@@ -6158,14 +6158,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "9fafc3de00878c3f72b23176c4ec72d86e7438d467955e6be8b1491c5249b02f",
+      "afterSha256": "fdfb6d3db2eb32be747621cdcaa3a683997c45e5b86a854de3327bfa5b7b7d56",
       "review": {
         "author": "/root",
         "reviewer": "/root/scene_window_docs_review",
         "date": "2026-11-29",
         "conclusion": "终稿正文与相应静态文档准入接受。集中质量门的验收依原件。",
-        "reviewedLines": 104,
-        "acceptanceScope": "终稿 100 原路径、集中门分段、PAL 恢复及原始失败。"
+        "reviewedLines": 106,
+        "acceptanceScope": "100 原路径、集中门分段、PAL 恢复、GitHub 首败与同名焦点用例的稳定化。"
       }
     },
     {
@@ -8012,8 +8012,8 @@
     },
     {
       "path": "docs/tasks/evidence/QUALITY-EDITOR-SPRITE-AUTHORING-1.tar.gz",
-      "sha256": "1f6f833b2e7339f5189a853c2ebd799c9a59f278274f27f0901e061ff055e6f2",
-      "bytes": 1471374,
+      "sha256": "3b7fee8c1fe091e01b0b7c426f20a057b9fcaffe61711328e51d96b573520d67",
+      "bytes": 2196264,
       "purpose": "精灵作者入口逐文件八维、用例迁移、真实失败与窗口执行原件。"
     }
   ],
