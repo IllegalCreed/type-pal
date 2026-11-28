@@ -63,22 +63,30 @@ function Harness(props: {
 function StatefulHarness(props: { onReorder(intent: DsReorderIntent): void }) {
   const [items, setItems] = useState(entries)
   return (
-    <DsReorderCollection
-      adoptionId="test/stateful"
-      scopeKey="test-stateful"
-      entries={items}
-      revision={items.map((item) => item.key).join('|')}
-      onReorder={(intent) => {
-        props.onReorder(intent)
-        setItems((current) => [...reorderDsItems(current, intent)])
-      }}
-    >
-      {items.map((entry) => (
-        <DsReorderItem itemKey={entry.key} key={entry.key}>
-          <div data-content={entry.key}>{entry.label}内容</div>
-        </DsReorderItem>
-      ))}
-    </DsReorderCollection>
+    <>
+      <button
+        type="button"
+        onClick={() => setItems((current) => current.filter(({ key }) => key !== 'c'))}
+      >
+        移除丙
+      </button>
+      <DsReorderCollection
+        adoptionId="test/stateful"
+        scopeKey="test-stateful"
+        entries={items}
+        revision={items.map((item) => item.key).join('|')}
+        onReorder={(intent) => {
+          props.onReorder(intent)
+          setItems((current) => [...reorderDsItems(current, intent)])
+        }}
+      >
+        {items.map((entry) => (
+          <DsReorderItem itemKey={entry.key} key={entry.key}>
+            <div data-content={entry.key}>{entry.label}内容</div>
+          </DsReorderItem>
+        ))}
+      </DsReorderCollection>
+    </>
   )
 }
 
@@ -626,39 +634,60 @@ describe('DsReorderCollection', () => {
 
   test('real rerender restores focus and scrolls the same logical handle into view', async () => {
     const onReorder = vi.fn()
-    const frameDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'requestAnimationFrame')
-    Object.defineProperty(globalThis, 'requestAnimationFrame', {
-      configurable: true,
-      value: (callback: FrameRequestCallback) => {
-        callback(0)
-        return 1
-      },
+    const frames = new Map<number, FrameRequestCallback>()
+    let nextFrameId = 0
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      const id = ++nextFrameId
+      frames.set(id, callback)
+      return id
     })
-    await act(async () => root.render(<StatefulHarness onReorder={onReorder} />))
-    const handle = host.querySelector<HTMLButtonElement>('[data-reorder-key="a"]')!
-    handle.scrollIntoView = vi.fn()
-    await act(async () => {
-      handle.focus()
-      handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
-      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
-      handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
-    })
-    expect(onReorder).toHaveBeenCalledOnce()
-    expect(document.activeElement).toBe(handle)
-    expect(handle.scrollIntoView).toHaveBeenCalledWith({
-      block: 'nearest',
-      inline: 'nearest',
-      behavior: 'auto',
-    })
-    expect(
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    const order = () =>
       [...host.querySelectorAll('[data-item-key]')].map((item) =>
         item.getAttribute('data-item-key'),
-      ),
-    ).toEqual(['b', 'c', 'a'])
-    if (frameDescriptor) Object.defineProperty(globalThis, 'requestAnimationFrame', frameDescriptor)
-    else
-      delete (globalThis as { requestAnimationFrame?: typeof requestAnimationFrame })
-        .requestAnimationFrame
+      )
+    const flushFrame = (time: number) =>
+      act(async () => {
+        const scheduled = [...frames.values()]
+        frames.clear()
+        for (const callback of scheduled) callback(time)
+      })
+    try {
+      await act(async () => root.render(<StatefulHarness onReorder={onReorder} />))
+      const handle = host.querySelector<HTMLButtonElement>('[data-reorder-key="a"]')!
+      const remove = host.querySelector<HTMLButtonElement>('button')!
+      const scrollIntoView = vi.fn()
+      handle.scrollIntoView = scrollIntoView
+      await act(async () => {
+        handle.focus()
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: ' ', bubbles: true }))
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'End', bubbles: true }))
+        handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+      })
+      expect(onReorder).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ toIndex: 2 }))
+      expect(order()).toEqual(['b', 'c', 'a'])
+      await act(async () => {
+        remove.focus()
+        remove.click()
+      })
+      expect(order()).toEqual(['b', 'a'])
+      expect(document.activeElement).toBe(remove)
+      expect(scrollIntoView).not.toHaveBeenCalled()
+      await flushFrame(16)
+      expect(document.activeElement).toBe(handle)
+      expect(scrollIntoView).toHaveBeenCalledExactlyOnceWith({
+        block: 'nearest',
+        inline: 'nearest',
+        behavior: 'auto',
+      })
+      await flushFrame(32)
+    } finally {
+      try {
+        await act(async () => root.render(null))
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    }
   })
 
   test('threshold, no-op, disabled, cancel and revision changes produce zero commands', async () => {
