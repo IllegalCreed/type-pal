@@ -9,6 +9,7 @@ import { isLatticeInside } from '@type-pal/reforge'
 import { relativeLatticeOffset, resolveRelativeLatticeOffset } from './map-lattice-transform.js'
 import type { GridPointRef, MapSelection, VisualSlotRef } from './map-selection.js'
 import { earliestCellSelectionPoint, gridPointKey, visualSlotKey } from './map-selection.js'
+import { nextAuthoredStampId } from './stamp-identity.js'
 
 export interface BuildStampTemplateInput {
   map: ProjectMap
@@ -34,23 +35,8 @@ export function defaultStampTemplateAnchor(
   return earliestCellSelectionPoint(selection)
 }
 
-function normalizedTemplateId(input: string): string {
-  return input
-    .normalize('NFKC')
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{Letter}\p{Number}-]+/gu, '-')
-    .replace(/^-+|-+$/g, '')
-}
-
 export function nextStampTemplateId(preferred: string, existingIds: Iterable<string>): string {
-  const used = new Set(existingIds)
-  const stem = normalizedTemplateId(preferred) || 'stamp'
-  if (!used.has(stem)) return stem
-  for (let index = 2; ; index++) {
-    const candidate = `${stem}-${index}`
-    if (!used.has(candidate)) return candidate
-  }
+  return nextAuthoredStampId(preferred, 'stamp', new Set(existingIds))
 }
 
 function matrix<T>(rows: number, cols: number, value: T): T[][] {

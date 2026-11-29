@@ -6,6 +6,7 @@ import {
   type StampTemplate,
 } from '@type-pal/content'
 import { isLatticeInside } from '@type-pal/reforge'
+import { relativeLatticeOffset, resolveRelativeLatticeOffset } from './map-lattice-transform.js'
 import type {
   MapPatchPermissionSnapshot,
   PreparedProjectMapPatch,
@@ -14,14 +15,8 @@ import type {
 import { ProjectMapPatchError, prepareProjectMapPatch } from './map-patch.js'
 import type { GridPointRef, VisualSlotRef } from './map-selection.js'
 import { gridPointKey, visualSlotKey } from './map-selection.js'
-import { relativeLatticeOffset, resolveRelativeLatticeOffset } from './map-transform.js'
+import { nextAuthoredStampId } from './stamp-identity.js'
 import { buildStampPlacementIndex } from './stamp-ownership.js'
-
-export {
-  buildStampPlacementIndex,
-  directStampPlacementOwners,
-  type StampPlacementIndex,
-} from './stamp-ownership.js'
 
 export interface StampLayerMapping {
   layerSlotId: string
@@ -82,15 +77,9 @@ export interface StampPlacementPlan {
   mapId: string
   baseMap: ProjectMap
   mapRevision: number
-  template: StampTemplate
   anchor: GridPointRef
-  /** 放置基准高度；template.heights 都是相对此值的增量。 */
-  placementBaseHeight: number
-  mappings: StampLayerMapping[]
-  permission: MapPatchPermissionSnapshot
   resolvedVisual: ResolvedStampVisual[]
   resolvedCollision: ResolvedStampCollision[]
-  patch: ProjectMapPatch
   placement: StampPlacementGroupV1
   conflicts: StampPlacementConflict[]
   issues: StampPlacementIssue[]
@@ -104,6 +93,7 @@ export interface PlanStampPlacementInput {
   mapRevision: number
   template: StampTemplate
   anchor: GridPointRef
+  /** 模板成员高度相对此基准值。 */
   placementBaseHeight: number
   mappings: readonly StampLayerMapping[]
   permission: Pick<MapPatchPermissionSnapshot, 'hiddenLayerIds' | 'lockedLayerIds'>
@@ -112,23 +102,8 @@ export interface PlanStampPlacementInput {
   placementId?: string
 }
 
-function normalizedIdStem(input: string): string {
-  return input
-    .normalize('NFKC')
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{Letter}\p{Number}-]+/gu, '-')
-    .replace(/^-+|-+$/g, '')
-}
-
-export function nextStampPlacementId(map: ProjectMap, preferred = 'stamp-placement'): string {
-  const used = buildStampPlacementIndex(map).byId
-  const stem = normalizedIdStem(preferred) || 'stamp-placement'
-  if (!used.has(stem)) return stem
-  for (let index = 2; ; index++) {
-    const candidate = `${stem}-${index}`
-    if (!used.has(candidate)) return candidate
-  }
+function nextStampPlacementId(map: ProjectMap, preferred: string): string {
+  return nextAuthoredStampId(preferred, 'stamp-placement', buildStampPlacementIndex(map).byId)
 }
 
 function issue(
@@ -141,7 +116,7 @@ function issue(
 }
 
 /** 组合相对高度的唯一落地公式。 */
-export function stampPlacementActualHeight(baseHeight: number, relativeHeight: number): number {
+function stampPlacementActualHeight(baseHeight: number, relativeHeight: number): number {
   if (!Number.isSafeInteger(baseHeight) || baseHeight < 0)
     throw new Error(`组合放置基准高度必须是非负安全整数，收到 ${baseHeight}`)
   if (!Number.isSafeInteger(relativeHeight) || relativeHeight < 0)
@@ -149,11 +124,68 @@ export function stampPlacementActualHeight(baseHeight: number, relativeHeight: n
   return baseHeight + relativeHeight
 }
 
+function resolveStampLayerMappings(
+  input: PlanStampPlacementInput,
+  issues: StampPlacementIssue[],
+): Map<string, ProjectMap['layers'][number]> {
+  const { map, template } = input
+  const sourceLayerIds = new Set(template.layers.map(({ id }) => id))
+  const targetLayersById = new Map(map.layers.map((layer) => [layer.id, layer]))
+  const mappingsByLayer = new Map<string, StampLayerMapping[]>()
+  for (const mapping of input.mappings) {
+    if (!sourceLayerIds.has(mapping.layerSlotId)) {
+      issue(issues, 'mapping-unknown-slot', `映射引用未知组合图层 "${mapping.layerSlotId}"。`, {
+        layerSlotId: mapping.layerSlotId,
+      })
+      continue
+    }
+    const bucket = mappingsByLayer.get(mapping.layerSlotId)
+    if (bucket) bucket.push(mapping)
+    else mappingsByLayer.set(mapping.layerSlotId, [mapping])
+  }
+
+  const targetLayerBySource = new Map<string, ProjectMap['layers'][number]>()
+  const hidden = new Set(input.permission.hiddenLayerIds)
+  const locked = new Set(input.permission.lockedLayerIds)
+  for (const sourceLayer of template.layers) {
+    const matches = mappingsByLayer.get(sourceLayer.id) ?? []
+    if (matches.length === 0) {
+      issue(issues, 'mapping-missing', `组合图层 "${sourceLayer.name}" 尚未映射目标图层。`, {
+        layerSlotId: sourceLayer.id,
+      })
+      continue
+    }
+    if (matches.length > 1) {
+      issue(issues, 'mapping-duplicate-slot', `组合图层 "${sourceLayer.name}" 被重复映射。`, {
+        layerSlotId: sourceLayer.id,
+      })
+      continue
+    }
+    const targetLayerId = matches[0]!.targetLayerId
+    const target = targetLayersById.get(targetLayerId)
+    if (!target) {
+      issue(issues, 'target-layer-missing', `目标图层 "${targetLayerId}" 不存在。`, {
+        layerSlotId: sourceLayer.id,
+      })
+      continue
+    }
+    targetLayerBySource.set(sourceLayer.id, target)
+    if (hidden.has(target.id))
+      issue(issues, 'hidden-layer', `目标图层 "${target.name}" 已隐藏，整组不能放置。`, {
+        layerSlotId: sourceLayer.id,
+      })
+    if (locked.has(target.id))
+      issue(issues, 'locked-layer', `目标图层 "${target.name}" 已锁定，整组不能放置。`, {
+        layerSlotId: sourceLayer.id,
+      })
+  }
+  return targetLayerBySource
+}
+
 export function planStampPlacement(input: PlanStampPlacementInput): StampPlacementPlan {
   const { map, template, anchor } = input
   const issues: StampPlacementIssue[] = []
   const conflicts: StampPlacementConflict[] = []
-  const mappings = input.mappings.map((mapping) => ({ ...mapping }))
   const placementId = input.placementId ?? nextStampPlacementId(map, `${template.id}-placement`)
   const placementIndex = buildStampPlacementIndex(map)
   let placementBaseHeight = input.placementBaseHeight
@@ -173,56 +205,8 @@ export function planStampPlacement(input: PlanStampPlacementInput): StampPlaceme
   if (placementIndex.byId.has(placementId))
     issue(issues, 'placement-id-duplicate', `放置组 ID "${placementId}" 已存在。`)
 
-  const layerById = new Map(template.layers.map((layer) => [layer.id, layer] as const))
-  const mappingsByLayer = new Map<string, StampLayerMapping[]>()
-  for (const mapping of mappings) {
-    if (!layerById.has(mapping.layerSlotId)) {
-      issue(issues, 'mapping-unknown-slot', `映射引用未知组合图层 "${mapping.layerSlotId}"。`, {
-        layerSlotId: mapping.layerSlotId,
-      })
-      continue
-    }
-    const bucket = mappingsByLayer.get(mapping.layerSlotId)
-    if (bucket) bucket.push(mapping)
-    else mappingsByLayer.set(mapping.layerSlotId, [mapping])
-  }
-
-  const targetLayerBySource = new Map<string, ProjectMap['layers'][number]>()
+  const targetLayerBySource = resolveStampLayerMappings(input, issues)
   const targetLayerIndexById = new Map(map.layers.map((layer, index) => [layer.id, index]))
-  const hidden = new Set(input.permission.hiddenLayerIds)
-  const locked = new Set(input.permission.lockedLayerIds)
-  for (const sourceLayer of template.layers) {
-    const matches = mappingsByLayer.get(sourceLayer.id) ?? []
-    if (matches.length === 0) {
-      issue(issues, 'mapping-missing', `组合图层 "${sourceLayer.name}" 尚未映射目标图层。`, {
-        layerSlotId: sourceLayer.id,
-      })
-      continue
-    }
-    if (matches.length > 1) {
-      issue(issues, 'mapping-duplicate-slot', `组合图层 "${sourceLayer.name}" 被重复映射。`, {
-        layerSlotId: sourceLayer.id,
-      })
-      continue
-    }
-    const targetLayerId = matches[0]!.targetLayerId
-    const target = map.layers.find(({ id }) => id === targetLayerId)
-    if (!target) {
-      issue(issues, 'target-layer-missing', `目标图层 "${targetLayerId}" 不存在。`, {
-        layerSlotId: sourceLayer.id,
-      })
-      continue
-    }
-    targetLayerBySource.set(sourceLayer.id, target)
-    if (hidden.has(target.id))
-      issue(issues, 'hidden-layer', `目标图层 "${target.name}" 已隐藏，整组不能放置。`, {
-        layerSlotId: sourceLayer.id,
-      })
-    if (locked.has(target.id))
-      issue(issues, 'locked-layer', `目标图层 "${target.name}" 已锁定，整组不能放置。`, {
-        layerSlotId: sourceLayer.id,
-      })
-  }
 
   const resolvedVisual: ResolvedStampVisual[] = []
   const visualDestinations = new Set<string>()
@@ -384,14 +368,9 @@ export function planStampPlacement(input: PlanStampPlacementInput): StampPlaceme
     mapId: input.mapId,
     baseMap: map,
     mapRevision: input.mapRevision,
-    template: structuredClone(template),
     anchor: { ...anchor },
-    placementBaseHeight,
-    mappings,
-    permission,
     resolvedVisual,
     resolvedCollision,
-    patch,
     placement,
     conflicts,
     issues,
