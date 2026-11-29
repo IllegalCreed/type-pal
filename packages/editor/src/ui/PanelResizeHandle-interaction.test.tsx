@@ -248,6 +248,34 @@ describe('current panel resize interactions', () => {
     expect(document.documentElement.hasAttribute('data-panel-resize')).toBe(false)
   })
 
+  test('removing an idle separator keeps the resize state of the captured separator', async () => {
+    const resizeOutliner = vi.fn()
+    const view = (showDrawer: boolean) => (
+      <>
+        <PanelHarness layout={layouts[0]} storageKey="outliner" onResize={resizeOutliner} />
+        {showDrawer ? (
+          <PanelHarness layout={layouts[2]} storageKey="drawer" onResize={() => {}} />
+        ) : null}
+      </>
+    )
+    await act(async () => root.render(view(true)))
+    const outliner = host.querySelector<HTMLElement>('hr[aria-label="outliner"]')!
+    await act(async () => outliner.dispatchEvent(pointerEvent('pointerdown')))
+    expect(outliner.hasPointerCapture(7)).toBe(true)
+    expect(document.documentElement.getAttribute('data-panel-resize')).toBe('vertical')
+
+    await act(async () => root.render(view(false)))
+    expect(host.querySelector('hr[aria-label="drawer"]')).toBeNull()
+    expect(outliner.hasPointerCapture(7)).toBe(true)
+    expect(document.documentElement.getAttribute('data-panel-resize')).toBe('vertical')
+    await act(async () => outliner.dispatchEvent(pointerEvent('pointermove', { x: 120 })))
+    expect(size(outliner)).toBe(fallbackSize + 20)
+    expect(resizeOutliner).toHaveBeenCalledExactlyOnceWith(20)
+
+    await act(async () => outliner.dispatchEvent(pointerEvent('pointerup')))
+    expect(document.documentElement.hasAttribute('data-panel-resize')).toBe(false)
+  })
+
   test('stored size and visibility recover, normalize bad values and persist later edits', async () => {
     const cases = [
       { raw: '219.6', flag: 'true', expected: 220, collapsed: true },

@@ -3,6 +3,7 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type SetStateAction,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -11,6 +12,24 @@ import { DsPressable } from './design-system/index.js'
 
 type Orientation = 'vertical' | 'horizontal'
 type ToggleDirection = 'up' | 'down' | 'left' | 'right'
+
+// Only a captured handle can release its share of the document-wide resize cursor.
+const activeHandles = new WeakMap<Document, Map<HTMLHRElement, Orientation>>()
+
+function setResizeMarker(handle: HTMLHRElement, orientation?: Orientation): void {
+  const document = handle.ownerDocument
+  const handles = activeHandles.get(document) ?? new Map<HTMLHRElement, Orientation>()
+  if (orientation) handles.set(handle, orientation)
+  else handles.delete(handle)
+  const cursor = [...handles.values()].at(-1)
+  if (cursor) {
+    activeHandles.set(document, handles)
+    document.documentElement.setAttribute('data-panel-resize', cursor)
+  } else {
+    activeHandles.delete(document)
+    document.documentElement.removeAttribute('data-panel-resize')
+  }
+}
 
 function readStoredValue<T>(key: string, fallback: T, parse: (raw: string) => T | undefined): T {
   if (typeof window === 'undefined') return fallback
@@ -87,7 +106,7 @@ export function PanelResizeHandle(props: {
   toggleLabel?: string
   onToggle?: () => void
 }) {
-  const pointer = useRef<{ id: number; coordinate: number } | null>(null)
+  const pointer = useRef<{ id: number; coordinate: number; handle: HTMLHRElement } | null>(null)
   const rootClassName =
     props.orientation === 'vertical'
       ? props.className === 'app-inspector-resizer'
@@ -103,25 +122,18 @@ export function PanelResizeHandle(props: {
   const coordinateOf = (event: ReactPointerEvent): number =>
     props.orientation === 'vertical' ? event.clientX : event.clientY
 
-  const clearResizeState = (): void => {
+  const clearResizeState = useCallback((): void => {
+    const active = pointer.current
+    if (!active) return
     pointer.current = null
-    document.documentElement.removeAttribute('data-panel-resize')
-  }
+    setResizeMarker(active.handle)
+    if (active.handle.hasPointerCapture(active.id)) active.handle.releasePointerCapture(active.id)
+  }, [])
 
-  useEffect(
-    () => () => {
-      pointer.current = null
-      document.documentElement.removeAttribute('data-panel-resize')
-    },
-    [],
-  )
+  useEffect(() => clearResizeState, [clearResizeState])
 
   const endPointer = (event: ReactPointerEvent<HTMLElement>): void => {
-    if (pointer.current?.id !== event.pointerId) return
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId)
-    }
-    clearResizeState()
+    if (pointer.current?.id === event.pointerId) clearResizeState()
   }
 
   const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
@@ -165,10 +177,11 @@ export function PanelResizeHandle(props: {
         onKeyDown={onKeyDown}
         onDoubleClick={() => props.onReset()}
         onPointerDown={(event) => {
-          if (props.disabled || event.button !== 0) return
-          pointer.current = { id: event.pointerId, coordinate: coordinateOf(event) }
-          event.currentTarget.setPointerCapture(event.pointerId)
-          document.documentElement.setAttribute('data-panel-resize', props.orientation)
+          if (props.disabled || event.button !== 0 || pointer.current) return
+          const handle = event.currentTarget
+          handle.setPointerCapture(event.pointerId)
+          pointer.current = { id: event.pointerId, coordinate: coordinateOf(event), handle }
+          setResizeMarker(handle, props.orientation)
           event.preventDefault()
         }}
         onPointerMove={(event) => {

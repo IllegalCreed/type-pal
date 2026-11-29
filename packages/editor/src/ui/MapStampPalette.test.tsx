@@ -197,4 +197,17 @@ describe('地图的组合选取与分页', () => {
     expect(host.textContent).toContain('没有匹配组合')
     expect(cards()).toEqual([])
   })
+
+  test('已登记的 all 分类与全部分类各自筛选', async () => {
+    const values = templates(2).map((stamp, index) => ({
+      ...stamp,
+      category: index === 0 ? 'all' : '建筑',
+    }))
+    await mountPalette(validateStampTemplates(values))
+    expect(mountedTemplateIds()).toEqual(['stamp-0000', 'stamp-0001'])
+    await chooseCategory('all')
+    expect(mountedTemplateIds()).toEqual(['stamp-0000'])
+    await chooseCategory('全部分类')
+    expect(mountedTemplateIds()).toEqual(['stamp-0000', 'stamp-0001'])
+  })
 })

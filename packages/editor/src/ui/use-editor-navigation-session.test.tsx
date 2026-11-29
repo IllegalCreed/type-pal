@@ -3,6 +3,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { DsCatalogControls, DsCatalogRow, DsCatalogWorkspace } from './design-system/index.js'
 import type { EditorNavigationSession } from './use-editor-navigation-session.js'
 import {
   editorNavigationStorageKey,
@@ -39,12 +40,12 @@ function columns() {
   }
 }
 
-async function render(workspaceId = 'workspace-a', onPageChanged = vi.fn()) {
+async function render(workspaceId = 'workspace-a', onPageChanged = vi.fn(), View = Harness) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
   await act(async () =>
-    root!.render(<Harness workspaceId={workspaceId} onPageChanged={onPageChanged} />),
+    root!.render(<View workspaceId={workspaceId} onPageChanged={onPageChanged} />),
   )
   return onPageChanged
 }
@@ -163,6 +164,46 @@ describe('editor navigation session ownership', () => {
     expect(changed).toHaveBeenCalledOnce()
     expect(push).not.toHaveBeenCalled()
     expect(replace).not.toHaveBeenCalled()
+  })
+
+  test('restores the original catalog viewport after returning from another directory', async () => {
+    function CatalogHarness() {
+      const session = useEditorNavigationSession({ workspaceId: 'workspace-a', onPageChanged() {} })
+      current = session
+      return (
+        <div ref={session.bodyRef}>
+          <DsCatalogWorkspace
+            key={session.location.subpage}
+            label="对象目录"
+            className="outliner"
+            header={<DsCatalogControls title="对象" count={1} unit="项" />}
+          >
+            <DsCatalogRow title="测试对象" />
+          </DsCatalogWorkspace>
+        </div>
+      )
+    }
+    function viewport(): HTMLElement {
+      const element = host?.querySelector<HTMLElement>('nav[aria-label="对象目录"]')
+      if (!element) throw new Error('Expected a mounted directory viewport')
+      return element
+    }
+
+    window.history.replaceState({}, '', '/editor?module=battle&page=skill')
+    await render('workspace-a', vi.fn(), CatalogHarness)
+    const session = current
+    if (!session) throw new Error('Expected navigation session')
+    flushFrames()
+    viewport().scrollTop = 240
+    expect(viewport().parentElement?.scrollTop).toBe(0)
+
+    await act(async () => session.apply({ module: 'battle', subpage: 'enemy' }))
+    flushFrames()
+    expect(viewport().scrollTop).toBe(0)
+    await act(async () => session.apply({ module: 'battle', subpage: 'skill' }))
+    flushFrames()
+    expect(viewport().scrollTop).toBe(240)
+    expect(viewport().parentElement?.scrollTop).toBe(0)
   })
 
   test('unmount cancels the owned restore frame and detaches popstate', async () => {

@@ -6,6 +6,7 @@ import { DsButton, DsPressable, DsSelect, DsTextInput } from './design-system/in
 import { StampMiniPreview } from './StampPreviewCanvas.js'
 
 const STAMPS_PER_PAGE = 60
+const ALL_CATEGORIES = ''
 
 export const MapStampPalette = memo(function MapStampPalette(props: {
   stamps: readonly StampTemplate[]
@@ -30,7 +31,7 @@ export const MapStampPalette = memo(function MapStampPalette(props: {
     onOpenLibrary,
   } = props
   const [query, setQuery] = useState('')
-  const [category, setCategory] = useState('all')
+  const [category, setCategory] = useState(ALL_CATEGORIES)
   const [limit, setLimit] = useState(STAMPS_PER_PAGE)
   const categories = useMemo(
     () => [...new Set(stamps.flatMap((stamp) => (stamp.category ? [stamp.category] : [])))].sort(),
@@ -45,7 +46,7 @@ export const MapStampPalette = memo(function MapStampPalette(props: {
     return stamps
       .filter(
         (stamp) =>
-          (category === 'all' || stamp.category === category) &&
+          (category === ALL_CATEGORIES || stamp.category === category) &&
           (!needle ||
             stamp.name.toLocaleLowerCase().includes(needle) ||
             stamp.id.toLocaleLowerCase().includes(needle)),
@@ -79,7 +80,7 @@ export const MapStampPalette = memo(function MapStampPalette(props: {
           value={category}
           aria-label="筛选组合分类"
           options={[
-            { value: 'all', label: '全部分类' },
+            { value: ALL_CATEGORIES, label: '全部分类' },
             ...categories.map((value) => ({ value, label: value })),
           ]}
           onValueChange={(value) => {

@@ -1905,6 +1905,7 @@ export function MapMode(props: {
   }
 
   const onDown = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (pointerGesture.isActive()) return
     if (event.button === 0) setCanvasContextMenu(undefined)
     event.currentTarget.focus()
     if (event.button !== 0 && event.button !== 1) return
@@ -2090,10 +2091,10 @@ export function MapMode(props: {
       }
       if (activeTool === 'rect') {
         const { wx, wy } = toWorld(event)
-        pointerGesture.beginPainting(pixelToLattice(wx, wy))
+        pointerGesture.beginPainting(event.pointerId, pixelToLattice(wx, wy))
         rectStrokeTo(event)
       } else {
-        pointerGesture.beginPainting()
+        pointerGesture.beginPainting(event.pointerId)
         paintAt(event)
       }
       return
@@ -2101,7 +2102,7 @@ export function MapMode(props: {
     if (activeTool !== 'pan' || (event.button !== 0 && event.button !== 1)) return
     event.currentTarget.setPointerCapture(event.pointerId)
     const current = viewRef.current
-    pointerGesture.beginPan({
+    pointerGesture.beginPan(event.pointerId, {
       sx: event.clientX,
       sy: event.clientY,
       panX: current.panX,
@@ -2110,15 +2111,14 @@ export function MapMode(props: {
   }
 
   const onMove = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (pointerGesture.isActive() && !pointerGesture.ownsPointer(event.pointerId)) return
     if (liveMap) {
       const { wx, wy } = toWorld(event)
       const point = pixelToLattice(wx, wy)
       const next = isLatticeInside(liveMap, point) ? point : null
       updateCoordinateHover(next)
     }
-    const selectionDrag = pointerGesture.selectionDrag()
-    if (selectionDrag) {
-      if (selectionDrag.pointerId !== event.pointerId) return
+    if (pointerGesture.selectionDrag()) {
       updateSelectionDrag(event)
       return
     }
@@ -2171,11 +2171,10 @@ export function MapMode(props: {
   }
 
   const onUp = (event: React.PointerEvent<HTMLCanvasElement>): void => {
-    const selectionDrag = pointerGesture.selectionDrag()
-    if (selectionDrag && selectionDrag.pointerId !== event.pointerId) return
-    if (selectionDrag) {
-      updateSelectionDrag(event)
-      const completed = pointerGesture.finishSelectionDrag(event.pointerId)!
+    if (pointerGesture.isActive() && !pointerGesture.ownsPointer(event.pointerId)) return
+    if (pointerGesture.selectionDrag()) updateSelectionDrag(event)
+    const completed = pointerGesture.finishSelectionDrag(event.pointerId)
+    if (completed) {
       const next = completed.selection
       if (completed.drag.scope === 'stamp-group' && next.kind !== 'stamp-placements')
         dispatchWorkspace({ type: 'set-stamp-group-selection', mapId, selection: next })
@@ -2236,7 +2235,12 @@ export function MapMode(props: {
     }
   }
 
-  const onLeave = (): void => {
+  const onCancel = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (pointerGesture.ownsPointer(event.pointerId)) cancelPointerInteraction()
+  }
+
+  const onLeave = (event: React.PointerEvent<HTMLCanvasElement>): void => {
+    if (pointerGesture.isActive() && !pointerGesture.ownsPointer(event.pointerId)) return
     updateCoordinateHover(null)
     if (pointerGesture.selectionDrag() || transformIntent) return
     if (!pointerGesture.hover()) return
@@ -2994,10 +2998,8 @@ export function MapMode(props: {
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={onUp}
-          onPointerCancel={cancelPointerInteraction}
-          onLostPointerCapture={() => {
-            if (pointerGesture.isActive()) cancelPointerInteraction()
-          }}
+          onPointerCancel={onCancel}
+          onLostPointerCapture={onCancel}
           onPointerLeave={onLeave}
           onClick={() => {
             // Chromium 可在 Alt+pointerdown 后才完成 canvas 的原生焦点默认动作；

@@ -1316,10 +1316,14 @@ describe('MapMode 地图内容选择交互', () => {
       objects.querySelector<HTMLButtonElement>('[aria-label="图层可见：上层"]')?.click(),
     )
 
-    await act(async () => pointer(canvas, 'pointerdown'))
+    await act(async () => {
+      pointer(canvas, 'pointerdown')
+      pointer(canvas, 'pointerup')
+    })
     expect(host.querySelector('.stamp-group-selection-head')).toBeNull()
     await act(async () => {
       pointer(canvas, 'pointerdown', { altKey: true })
+      pointer(canvas, 'pointerup', { altKey: true })
       pointer(canvas, 'click', { altKey: true })
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
@@ -1514,6 +1518,38 @@ describe('MapMode 地图内容选择交互', () => {
     await rerenderWithSession(nextSession)
     expect(host.querySelector('.stamp-group-selection-head')).toBeNull()
     expect(host.querySelector('.stamp-group-selection-head.editing')).toBeNull()
+  })
+
+  test('只完成发起涂改的指针，第二指针抬起不提前提交', async () => {
+    const { host, canvas, session } = await mountMapMode()
+    await act(async () => {
+      button(host, '碰撞').click()
+    })
+    const initialRevision = session.getMapRevision('map-a')
+    const dispatch = (type: string, pointerId: number) => {
+      canvas.dispatchEvent(
+        new PointerEvent(type, {
+          pointerId,
+          pointerType: 'touch',
+          isPrimary: pointerId === 4,
+          button: 0,
+          clientX: 1,
+          clientY: 1,
+          bubbles: true,
+          cancelable: true,
+        }),
+      )
+    }
+    await act(async () => dispatch('pointerdown', 4))
+    expect(session.getMapRevision('map-a')).toBe(initialRevision)
+    await act(async () => {
+      dispatch('pointerdown', 9)
+      dispatch('pointerup', 9)
+    })
+    expect(session.getMapRevision('map-a')).toBe(initialRevision)
+    await act(async () => dispatch('pointerup', 4))
+    expect(session.getMapRevision('map-a')).toBe(initialRevision + 1)
+    expect(session.getState().maps['map-a']?.collision[0]?.[0]).toBe(1)
   })
 
   test('组内 Alt 与普通剪贴板快捷键不能打开外部候选或变换', async () => {

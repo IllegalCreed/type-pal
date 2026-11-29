@@ -36,13 +36,13 @@ describe('map pointer gesture session ownership', () => {
     expect(mapModeSource).not.toMatch(
       /\b(?:strokeRef|selectionDragRef|selectionPreviewRef|paintingRef|rectAnchorRef|panRef|hoverRef|coordinateHoverRef|cancelPointerInteractionRef)\b/,
     )
-    expect(mapModeSource).toContain('onPointerCancel={cancelPointerInteraction}')
-    expect(mapModeSource).toContain('if (pointerGesture.isActive()) cancelPointerInteraction()')
+    expect(mapModeSource).toContain('onPointerCancel={onCancel}')
+    expect(mapModeSource).toContain('onLostPointerCapture={onCancel}')
   })
 
   test('a painting stroke replaces duplicate cells and can be consumed exactly once', () => {
     const session = new MapPointerGestureSession()
-    session.beginPainting({ row: 0, col: 0 })
+    session.beginPainting(4, { row: 0, col: 0 })
     session.rememberStroke('tile:floor:0:0', {
       kind: 'tile',
       edit: { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
@@ -81,29 +81,27 @@ describe('map pointer gesture session ownership', () => {
     expect(session.finishSelectionDrag(4)).toBeUndefined()
   })
 
-  test('cancel synchronously clears selection, paint and pan without returning edits', () => {
+  test('cancel consumes a pending paint gesture without returning edits', () => {
     const session = new MapPointerGestureSession()
-    session.beginSelectionDrag(drag())
-    session.setSelectionPreview(selection(2))
-    session.beginPainting()
+    session.beginPainting(4)
     session.rememberStroke('collision:0:0', {
       kind: 'collision',
       edit: { row: 0, col: 0, value: 1 },
     })
-    session.beginPan({ sx: 1, sy: 2, panX: 3, panY: 4 })
 
+    expect(session.ownsPointer(4)).toBe(true)
+    expect(session.ownsPointer(9)).toBe(false)
     expect(session.cancel()).toEqual({ paintPreviewInvalidated: true })
-    expect(session.isActive()).toBe(false)
-    expect(session.selectionDrag()).toBeNull()
+    expect(session.ownsPointer(4)).toBe(false)
     expect(session.strokeItems()).toEqual([])
-    expect(session.pan()).toBeNull()
+    expect(session.finishPainting()).toBeUndefined()
   })
 
   test('reset may preserve the sampled coordinate while always releasing active gestures', () => {
     const session = new MapPointerGestureSession()
     session.setHover({ row: 1, col: 2 })
     session.setCoordinateHover({ row: 3, col: 4 })
-    session.beginPan({ sx: 1, sy: 2, panX: 3, panY: 4 })
+    session.beginPan(4, { sx: 1, sy: 2, panX: 3, panY: 4 })
 
     session.reset({ preserveCoordinateHover: true })
     expect(session.hover()).toBeNull()
@@ -146,7 +144,7 @@ describe('map pointer gesture session ownership', () => {
       expect(onPaintPreviewInvalidated).not.toHaveBeenCalled()
 
       act(() => {
-        runtime.beginPainting()
+        runtime.beginPainting(4)
         runtime.rememberStroke('collision:0:0', {
           kind: 'collision',
           edit: { row: 0, col: 0, value: 1 },

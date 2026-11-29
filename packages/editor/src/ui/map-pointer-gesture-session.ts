@@ -32,15 +32,17 @@ export interface MapPointerCancelResult {
   paintPreviewInvalidated: boolean
 }
 
+type CanvasGesture =
+  | { kind: 'paint'; pointerId: number; anchor: LatticePos | null }
+  | { kind: 'pan'; pointerId: number; origin: MapPanGesture }
+  | { kind: 'selection'; drag: MapSelectionDrag }
+
 /** Owns the synchronous, transient state of one map-canvas pointer interaction. */
 export class MapPointerGestureSession {
   readonly #strokes = new Map<string, MapStrokeEdit>()
   #hover: LatticePos | null = null
   #coordinateHover: LatticePos | null = null
-  #pan: MapPanGesture | null = null
-  #painting = false
-  #rectAnchor: LatticePos | null = null
-  #selectionDrag: MapSelectionDrag | null = null
+  #gesture: CanvasGesture | null = null
   #selectionPreview: MapSelection | undefined
 
   strokeItems(): MapStrokeEdit[] {
@@ -55,57 +57,56 @@ export class MapPointerGestureSession {
     this.#strokes.clear()
   }
 
-  beginPainting(rectAnchor: LatticePos | null = null): void {
-    this.#painting = true
-    this.#rectAnchor = rectAnchor
+  beginPainting(pointerId: number, anchor: LatticePos | null = null): void {
+    this.#gesture = { kind: 'paint', pointerId, anchor }
   }
 
   isPainting(): boolean {
-    return this.#painting
+    return this.#gesture?.kind === 'paint'
   }
 
   rectAnchor(): LatticePos | null {
-    return this.#rectAnchor
+    return this.#gesture?.kind === 'paint' ? this.#gesture.anchor : null
   }
 
   finishPainting(): MapStrokeEdit[] | undefined {
-    if (!this.#painting) return undefined
+    if (!this.isPainting()) return undefined
     const edits = this.strokeItems()
-    this.#painting = false
-    this.#rectAnchor = null
+    this.#gesture = null
     this.#strokes.clear()
     return edits
   }
 
-  beginPan(pan: MapPanGesture): void {
-    this.#pan = pan
+  beginPan(pointerId: number, origin: MapPanGesture): void {
+    this.#gesture = { kind: 'pan', pointerId, origin }
   }
 
   pan(): MapPanGesture | null {
-    return this.#pan
+    return this.#gesture?.kind === 'pan' ? this.#gesture.origin : null
   }
 
   endPan(): void {
-    this.#pan = null
+    if (this.#gesture?.kind === 'pan') this.#gesture = null
   }
 
   beginSelectionDrag(drag: MapSelectionDrag): void {
-    this.#selectionDrag = { ...drag }
+    this.#gesture = { kind: 'selection', drag: { ...drag } }
   }
 
   selectionDrag(): Readonly<MapSelectionDrag> | null {
-    return this.#selectionDrag
+    return this.#gesture?.kind === 'selection' ? this.#gesture.drag : null
   }
 
   updateSelectionDrag(
     pointerId: number,
     currentClient: { x: number; y: number },
   ): Readonly<MapSelectionDrag> | null {
-    const drag = this.#selectionDrag
+    const drag = this.selectionDrag()
     if (!drag || drag.pointerId !== pointerId) return null
-    if (!drag.dragging && isMapSelectionDrag(drag.startClient, currentClient))
-      this.#selectionDrag = { ...drag, dragging: true }
-    return this.#selectionDrag
+    if (drag.dragging || !isMapSelectionDrag(drag.startClient, currentClient)) return drag
+    const updated = { ...drag, dragging: true }
+    this.#gesture = { kind: 'selection', drag: updated }
+    return updated
   }
 
   setSelectionPreview(selection: MapSelection | undefined): void {
@@ -115,10 +116,10 @@ export class MapPointerGestureSession {
   finishSelectionDrag(
     pointerId: number,
   ): { drag: MapSelectionDrag; selection: MapSelection } | undefined {
-    const drag = this.#selectionDrag
+    const drag = this.selectionDrag()
     if (!drag || drag.pointerId !== pointerId) return undefined
     const selection = this.#selectionPreview ?? drag.base
-    this.#selectionDrag = null
+    this.#gesture = null
     this.#selectionPreview = undefined
     return { drag: { ...drag }, selection }
   }
@@ -143,17 +144,20 @@ export class MapPointerGestureSession {
   }
 
   isActive(): boolean {
-    return this.#selectionDrag !== null || this.#painting || this.#pan !== null
+    return this.#gesture !== null
+  }
+
+  ownsPointer(pointerId: number): boolean {
+    const gesture = this.#gesture
+    if (!gesture) return false
+    return (gesture.kind === 'selection' ? gesture.drag.pointerId : gesture.pointerId) === pointerId
   }
 
   cancel(): MapPointerCancelResult {
-    const paintPreviewInvalidated = this.#painting || this.#strokes.size > 0
-    this.#selectionDrag = null
+    const paintPreviewInvalidated = this.isPainting() || this.#strokes.size > 0
+    this.#gesture = null
     this.#selectionPreview = undefined
-    this.#painting = false
-    this.#rectAnchor = null
     this.#strokes.clear()
-    this.#pan = null
     return { paintPreviewInvalidated }
   }
 
