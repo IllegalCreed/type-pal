@@ -7,7 +7,7 @@ import {
 } from '../core/author-disk-baseline.js'
 import { battleSimulatorRemovalPaths } from '../core/battle-simulator-library.js'
 import { RenameProjectCommand } from '../core/commands.js'
-import type { EditSession } from '../core/edit-session.js'
+import type { EditorState, EditSession } from '../core/edit-session.js'
 import { exportProjectZip } from '../core/export-zip.js'
 import { type Opened, openExistingProject, pickDir, saveProjectAs } from '../core/open-actions.js'
 import type { EditorPlayIdentity } from '../core/play-url.js'
@@ -51,6 +51,16 @@ export interface EditorProjectSession {
   continueLeave(choice: ProjectLeaveChoice): void
   rename(): void
   exportZip(): void
+}
+
+function collectRemovedAuthorPaths(main: EditSession, state: EditorState): string[] {
+  return [
+    ...battleSimulatorRemovalPaths(state.battleSimulator),
+    ...scriptPreviewRemovalPaths(state.scriptPreview),
+    ...main.getDeletedScenePaths(),
+    ...main.getDeletedMapPaths(),
+    ...main.getDeletedAssetPaths(),
+  ]
 }
 
 /** Owns the editor's directory binding, save recovery state and project IO lifecycle. */
@@ -144,13 +154,7 @@ export function useEditorProjectSession(input: {
           await preflightFirstSaveTarget(workspace, directory, { resumesInterruptedAttempt })
         const saved = captureEditorSaveSnapshot(main, script)
         const savedState = saved.state
-        const removePaths = [
-          ...battleSimulatorRemovalPaths(savedState.battleSimulator),
-          ...scriptPreviewRemovalPaths(savedState.scriptPreview),
-          ...main.getDeletedScenePaths(),
-          ...main.getDeletedMapPaths(),
-          ...main.getDeletedAssetPaths(),
-        ]
+        const removePaths = collectRemovedAuthorPaths(main, savedState)
         setError('')
         updateActivity({ phase: 'preparing' })
         // Yield after the synchronous directory picker so the native modal can enter the top layer.
@@ -296,14 +300,7 @@ export function useEditorProjectSession(input: {
     setActivity({ phase: 'saving-as' })
     try {
       const saved = captureEditorSaveSnapshot(main, script)
-      const savedState = saved.state
-      const removePaths = [
-        ...battleSimulatorRemovalPaths(savedState.battleSimulator),
-        ...scriptPreviewRemovalPaths(savedState.scriptPreview),
-        ...main.getDeletedScenePaths(),
-        ...main.getDeletedMapPaths(),
-        ...main.getDeletedAssetPaths(),
-      ]
+      const removePaths = collectRemovedAuthorPaths(main, saved.state)
       const sourceDirectory = directoryRef.current ?? undefined
       const opened = await saveProjectAs(
         workspace,

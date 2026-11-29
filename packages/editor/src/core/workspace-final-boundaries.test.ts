@@ -3,13 +3,17 @@ import type { CurrentManifest } from '@type-pal/content'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import {
+  copyWorkspaceRecord,
+  memoryWorkspaceRecords,
+} from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
 
 import { createEmptyAuthorDiskBaseline } from './author-disk-baseline.js'
-import { loadWorkspaceRecord, type WorkspaceHandleRecord } from './handle-store.js'
+import { loadWorkspaceRecord } from './handle-store.js'
 import { openLocalProject } from './open-local.js'
 import { resumeOwnProjectSave, writeProject } from './project-io.js'
 import { buildBlankProject } from './seed.js'
@@ -29,68 +33,11 @@ import {
   withAuthorizedWorkspaceMutation,
 } from './workspace-persistence.js'
 
-const records = new Map<string, WorkspaceHandleRecord>()
-const commits: string[] = []
-const copyRecord = (value: WorkspaceHandleRecord | undefined) =>
-  value && { ...structuredClone({ ...value, handle: undefined }), handle: value.handle }
+const { records, commits, install } = memoryWorkspaceRecords()
 
 beforeEach(() => {
-  records.clear()
-  commits.length = 0
   authorSaveStorage.receipts.clear()
-  // Keep handle-store's registration, identity checks and locks real. Publish writes only at
-  // transaction completion, independently of the earlier request-success notification.
-  vi.stubGlobal('indexedDB', {
-    open(name: string, version: number) {
-      expect([name, version]).toEqual(['type-pal-editor', 2])
-      const opened = {
-        onsuccess: null as (() => void) | null,
-        result: {
-          transaction(store: string, mode: IDBTransactionMode) {
-            expect(store).toBe('project-handles')
-            const transaction = {
-              oncomplete: null as (() => void) | null,
-              objectStore() {
-                function request<T>(read: () => T, commit = () => {}) {
-                  const result = {
-                    result: undefined as T | undefined,
-                    onsuccess: null as (() => void) | null,
-                  }
-                  queueMicrotask(() => {
-                    result.result = read()
-                    result.onsuccess?.()
-                    queueMicrotask(() => {
-                      commit()
-                      transaction.oncomplete?.()
-                    })
-                  })
-                  return result
-                }
-                return {
-                  get: (id: string) => request(() => copyRecord(records.get(id))),
-                  getAll: () => request(() => [...records.values()].map(copyRecord)),
-                  put(value: WorkspaceHandleRecord) {
-                    expect(mode).toBe('readwrite')
-                    const saved = copyRecord(value)!
-                    return request(
-                      () => saved.workspaceId,
-                      () => {
-                        records.set(saved.workspaceId, saved)
-                        commits.push(saved.workspaceId)
-                      },
-                    )
-                  },
-                }
-              },
-            }
-            return transaction
-          },
-        },
-      }
-      queueMicrotask(() => opened.onsuccess?.())
-      return opened
-    },
-  })
+  install()
 })
 
 afterEach(() => {
@@ -103,7 +50,7 @@ function evidence(disk: Disk) {
   return {
     files: [...disk.files].map(([path, bytes]) => [path, [...new Uint8Array(bytes)]]),
     io: structuredClone(disk.changes),
-    records: [...records.values()].map(copyRecord),
+    records: [...records.values()].map(copyWorkspaceRecord),
     commits: [...commits],
     receipts: [...authorSaveStorage.receipts.values()].map((receipt) =>
       structuredClone({ ...receipt, handle: undefined }),

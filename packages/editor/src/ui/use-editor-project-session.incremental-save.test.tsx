@@ -15,6 +15,7 @@ import {
   memoryAuthorSaveStore,
 } from '../core/__tests__/author-save-store-fixture.js'
 import { previewAuthorScene, previewLibrary } from '../core/__tests__/script-preview-fixture.js'
+import { memoryWorkspaceRecords } from '../core/__tests__/workspace-record-test-port.js'
 import { observeAuthorSource } from '../core/author-disk-baseline.js'
 import { loadBattleSimulatorLibrary } from '../core/battle-simulator-library.js'
 import { EditSession } from '../core/edit-session.js'
@@ -39,33 +40,10 @@ import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { type EditorProjectSession, useEditorProjectSession } from './use-editor-project-session.js'
 
 // Replace only browser storage ports. Loader, policy, source checks, journal and hook stay real.
-const bindings = vi.hoisted(
-  () => new Map<string, import('../core/handle-store.js').WorkspaceHandleRecord>(),
-)
+const { records: bindings, install } = memoryWorkspaceRecords()
 vi.mock('../core/author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('../core/author-save-store.js')>()),
 )
-vi.mock('../core/handle-store.js', async (original) => {
-  const actual = await original<typeof import('../core/handle-store.js')>()
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const record of bindings.values())
-        if (await record.handle.isSameEntry(handle)) return record
-      return null
-    },
-    saveWorkspaceHandleUnderLock: async (
-      lock: import('../core/handle-store.js').WorkspaceRegistrationLock,
-      context: import('../core/workspace-context.js').WorkspaceContext,
-      name: string,
-      handle: FileSystemDirectoryHandle,
-    ) => {
-      actual.assertWorkspaceRegistrationLock(lock, context.workspaceId)
-      bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-    },
-  }
-})
 
 let root: Root
 let host: HTMLDivElement
@@ -74,7 +52,7 @@ beforeEach(async () => {
   await stubNodeTestHost()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
-  bindings.clear()
+  install()
   authorSaveStorage.receipts.clear()
   host = document.createElement('div')
   document.body.append(host)
