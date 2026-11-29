@@ -5,6 +5,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { installJsdomStageSemantics, pointerOn } from '../__tests__/canvas-stage-test-ports.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
@@ -26,37 +27,7 @@ beforeEach(async () => {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  // jsdom's canvas backend has Canvas2D, but does not expose the browser's Path2D constructor.
-  vi.stubGlobal(
-    'Path2D',
-    class {
-      moveTo() {}
-      lineTo() {}
-      closePath() {}
-      rect() {}
-    },
-  )
-  vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(function (
-    this: HTMLCanvasElement,
-  ) {
-    return new DOMRect(0, 0, this.width, this.height)
-  })
-  const ports = [
-    [HTMLCanvasElement.prototype, 'setPointerCapture'],
-    [HTMLCanvasElement.prototype, 'releasePointerCapture'],
-    [HTMLElement.prototype, 'scrollIntoView'],
-  ] as const
-  const restores = ports.map(([owner, name]) => {
-    const original = Object.getOwnPropertyDescriptor(owner, name)
-    Object.defineProperty(owner, name, { configurable: true, value: () => {} })
-    return () => {
-      if (original) Object.defineProperty(owner, name, original)
-      else Reflect.deleteProperty(owner, name)
-    }
-  })
-  restoreDomPorts = () => {
-    for (const restore of restores) restore()
-  }
+  restoreDomPorts = installJsdomStageSemantics()
 })
 
 afterEach(async () => {
@@ -135,21 +106,14 @@ const testPoint = { x: 48, y: 57 }
 
 function pointer(
   canvas: HTMLCanvasElement,
-  type: string,
+  type: Parameters<typeof pointerOn>[1],
   point = testPoint,
-  button = 0,
-  buttons = type === 'pointerdown' || type === 'pointermove' ? 1 : 0,
 ): void {
-  const event = new MouseEvent(type, {
-    bubbles: true,
-    cancelable: true,
-    button,
-    buttons,
+  pointerOn(canvas, type, {
     clientX: point.x,
     clientY: point.y,
+    buttons: type === 'pointerdown' || type === 'pointermove' ? 1 : 0,
   })
-  Object.defineProperty(event, 'pointerId', { value: 7 })
-  canvas.dispatchEvent(event)
 }
 
 async function startStroke(canvas: HTMLCanvasElement) {
@@ -177,7 +141,7 @@ describe('地图画布手势的提交权和取消', () => {
     'pointercancel',
     'lostpointercapture',
     'blur',
-  ])('%s 放弃笔画，迟到事件不落盘，下一笔写到指定格', async (ending) => {
+  ] as const)('%s 放弃笔画，迟到事件不落盘，下一笔写到指定格', async (ending) => {
     const session = authoringSession()
     const canvas = await renderWorkspace(session)
     await showTiles()

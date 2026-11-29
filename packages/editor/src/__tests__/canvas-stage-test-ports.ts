@@ -24,80 +24,75 @@ class RecordingPath2D {
 /**
  * Install the layout and pointer APIs unavailable in jsdom. Each mount gets a fresh capture table.
  */
-export function installJsdomStageSemantics(): void {
+export function installJsdomStageSemantics(): () => void {
   const captures = new WeakMap<Element, Set<number>>()
-  Object.defineProperty(HTMLCanvasElement.prototype, 'setPointerCapture', {
-    configurable: true,
-    value(this: HTMLCanvasElement, pointerId: number) {
+  const restore: Array<() => void> = []
+  const stubMethod = (target: object, name: string, value: unknown): void => {
+    const previous = Object.getOwnPropertyDescriptor(target, name)
+    Object.defineProperty(target, name, { configurable: true, value })
+    restore.push(() => {
+      if (previous) Object.defineProperty(target, name, previous)
+      else Reflect.deleteProperty(target, name)
+    })
+  }
+
+  stubMethod(
+    HTMLCanvasElement.prototype,
+    'setPointerCapture',
+    function (this: HTMLCanvasElement, pointerId: number) {
       const set = captures.get(this) ?? new Set<number>()
       set.add(pointerId)
       captures.set(this, set)
     },
-  })
-  Object.defineProperty(HTMLCanvasElement.prototype, 'hasPointerCapture', {
-    configurable: true,
-    value(this: HTMLCanvasElement, pointerId: number) {
+  )
+  stubMethod(
+    HTMLCanvasElement.prototype,
+    'hasPointerCapture',
+    function (this: HTMLCanvasElement, pointerId: number) {
       return captures.get(this)?.has(pointerId) ?? false
     },
-  })
-  Object.defineProperty(HTMLCanvasElement.prototype, 'releasePointerCapture', {
-    configurable: true,
-    value(this: HTMLCanvasElement, pointerId: number) {
+  )
+  stubMethod(
+    HTMLCanvasElement.prototype,
+    'releasePointerCapture',
+    function (this: HTMLCanvasElement, pointerId: number) {
       const set = captures.get(this)
       if (!set?.delete(pointerId)) return
       this.dispatchEvent(new PointerEvent('lostpointercapture', { bubbles: true, pointerId }))
     },
-  })
-  Object.defineProperty(HTMLCanvasElement.prototype, 'getBoundingClientRect', {
-    configurable: true,
-    value(this: HTMLCanvasElement) {
-      return {
-        x: 0,
-        y: 0,
-        top: 0,
-        left: 0,
-        right: this.width,
-        bottom: this.height,
-        width: this.width,
-        height: this.height,
-        toJSON: () => ({}),
-      }
+  )
+  stubMethod(
+    HTMLCanvasElement.prototype,
+    'getBoundingClientRect',
+    function (this: HTMLCanvasElement) {
+      return new DOMRect(0, 0, this.width, this.height)
     },
-  })
-  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-    configurable: true,
-    value: () => undefined,
-  })
+  )
+  stubMethod(HTMLElement.prototype, 'scrollIntoView', () => undefined)
   vi.stubGlobal('Path2D', RecordingPath2D)
+  return () => {
+    for (const reset of restore.reverse()) reset()
+  }
 }
 
 /** 统一指针事件入口：真实 PointerEvent + 显式 pointerId（jsdom PointerEvent 支持 init）。 */
 export function pointerOn(
   target: HTMLCanvasElement,
-  type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel' | 'pointerleave',
-  init: {
-    clientX: number
-    clientY: number
-    pointerId?: number
-    button?: number
-    altKey?: boolean
-    ctrlKey?: boolean
-    metaKey?: boolean
-    shiftKey?: boolean
-  },
+  type:
+    | 'pointerdown'
+    | 'pointermove'
+    | 'pointerup'
+    | 'pointercancel'
+    | 'pointerleave'
+    | 'lostpointercapture',
+  init: PointerEventInit & { clientX: number; clientY: number },
 ): void {
   target.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
       cancelable: true,
-      pointerId: init.pointerId ?? 7,
-      button: init.button ?? 0,
-      clientX: init.clientX,
-      clientY: init.clientY,
-      altKey: init.altKey ?? false,
-      ctrlKey: init.ctrlKey ?? false,
-      metaKey: init.metaKey ?? false,
-      shiftKey: init.shiftKey ?? false,
+      pointerId: 7,
+      ...init,
     }),
   )
 }
