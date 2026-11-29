@@ -7,6 +7,39 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // Map and scene workspaces: exact transfers and supported merges in QUALITY-EDITOR-MAP-WORKSPACES-1.
+    {
+      file: 'packages/editor/src/core/editor-history-foundations.test.ts',
+      previous: 14,
+      current: 6,
+      previousIdentityDigest: 'd8f31b2c3095228dea6cac55aa0efc9700289dc76040b38c25220f00d3829564',
+      currentIdentityDigest: '5b587322f92d1524eae7bbfc042b98eb5266176cb3cf2fdbc6758a3be937ffd8',
+      fileSha256: 'fb949f256fa6aff71ff97a1a47db6c703bd8abb8ed01c43b71d2439b182e3b34',
+    },
+    {
+      file: 'packages/editor/src/core/script-editor-projection.boundaries.test.ts',
+      previous: 4,
+      current: 3,
+      previousIdentityDigest: '35a7e5c36c68a4020d01e3645779effe2719a1c775754c945fa82da503492298',
+      currentIdentityDigest: '0356d97337068d5d91686b6d4ac4c74cdf3048b4d170e61ec1712ae45768429e',
+      fileSha256: '38bd2869346ac6f4ad8886519f45ed827ce54ec392cec2764b10352776b2c68a',
+    },
+    {
+      file: 'packages/editor/src/core/script-editor-projection.test.ts',
+      previous: 5,
+      current: 4,
+      previousIdentityDigest: '41cb439d160f1b210c095dad86c733882bd9151e7d302c272624fe658230e934',
+      currentIdentityDigest: 'f08db780bfeea446bc54c76f656043543fdb40c4a6bc7d45815c3e1d032d7f1f',
+      fileSha256: 'add798878a7eec32482556ff3776110fe6ccc88914526056cf0ca122b2f591e1',
+    },
+    {
+      file: 'packages/editor/src/core/zip.test.ts',
+      previous: 10,
+      current: 4,
+      previousIdentityDigest: '08568d56bcafd68b882b3b6a8c6eb759b15164eda83a4b585644cb7e1b269c81',
+      currentIdentityDigest: '9bf0e1e6792ac42a0486a00ba1c43e78ea42e350515aeefda1f96b9ae903dbd0',
+      fileSha256: '447a94c78322335649164554f96f7b94da45436936c5bad674f531d7e1707118',
+    },
     // Editor map authoring: exact case transitions in QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.
     {
       file: 'packages/editor/src/core/commands.test.ts',
