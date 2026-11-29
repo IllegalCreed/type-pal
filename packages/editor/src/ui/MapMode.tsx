@@ -51,7 +51,6 @@ import {
   gridPointKey,
   hitTestMapContent,
   type MapPointerHit,
-  type MapSelection,
   mapSelectionBounds,
   mapWorkspaceDocument,
   mapWorkspaceReducer,
@@ -127,7 +126,6 @@ import {
   type MapStrokeEdit as StrokeEdit,
   useMapPointerGestureSession,
 } from './map-pointer-gesture-session.js'
-import { drawMapSelectionOverlay } from './map-selection-overlay.js'
 import { useMapStampStructureSession } from './map-stamp-structure-session.js'
 import {
   isStampGroupTransform,
@@ -141,29 +139,22 @@ import {
   stampMemberPoint,
 } from './map-workspace-picking.js'
 import {
+  drawMapWorkspaceSelection,
+  type MapWorkspaceSelectionCache,
+} from './map-workspace-selection-render.js'
+import {
   type MapInspectorTab,
   type MapTool,
   useMapWorkspaceViewSession,
 } from './map-workspace-view-session.js'
 import { StampPlacementSelectionInspector } from './StampPlacementSelectionInspector.js'
 import { StampTemplateDialog } from './StampTemplateDialog.js'
-import {
-  mapBoxOf,
-  type StageAssets,
-  useSceneAssets,
-  useStageSize,
-  useViewZoomPan,
-} from './scene-stage.js'
+import { mapBoxOf, useSceneAssets, useStageSize, useViewZoomPan } from './scene-stage.js'
 import { drawStampPlacementOverlay } from './stamp-placement-overlay.js'
-import { drawStampPlacementSelectionOverlay } from './stamp-placement-selection-overlay.js'
 import { TilePalettePicker } from './TilePickerGrid.js'
 
 const DEFAULT_COLS = 24
 const DEFAULT_ROWS = 24
-
-export function mapLayerVisualToStorageIndex(layerCount: number, visualIndex: number): number {
-  return layerCount - 1 - visualIndex
-}
 
 /** 当前地图层承接组合底层，其余局部层按组合顺序向上落到相邻地图层。 */
 function stampMappingsFromActiveLayer(
@@ -420,29 +411,7 @@ export function MapMode(props: {
     session,
   ])
   const baseCanvasCacheRef = useRef<IsometricMapBaseCache | undefined>(undefined)
-  const selectionCanvasCacheRef = useRef<
-    | {
-        canvas: HTMLCanvasElement
-        map: ProjectMap
-        tilesets: StageAssets['tilesets']
-        selection: MapSelection
-        selectionPreview: MapSelection | undefined
-        transformPlan: MapTransformPlan | undefined
-        width: number
-        height: number
-        zoom: number
-        panX: number
-        panY: number
-        basePaintTick: number
-        hiddenKey: string
-        lockedKey: string
-        showCollision: boolean
-        stampGroupEditPlacementId: string | undefined
-        stampGroupEditSelection: MapSelection | undefined
-        activeLayerId: string
-      }
-    | undefined
-  >(undefined)
+  const selectionCanvasCacheRef = useRef<MapWorkspaceSelectionCache | undefined>(undefined)
   const { status, err, loadedRef } = useSceneAssets({
     canvasRef,
     assetBase,
@@ -769,8 +738,6 @@ export function MapMode(props: {
       map = paintProjectMapCollision(map, collisionEdits)
     }
     const { zoom, panX, panY } = view
-    const hiddenKey = JSON.stringify([...hiddenLayerIds].sort())
-    const lockedKey = JSON.stringify([...lockedLayerIds].sort())
     baseCanvasCacheRef.current = drawIsometricMapBase(
       ctx,
       {
@@ -788,101 +755,24 @@ export function MapMode(props: {
       baseCanvasCacheRef.current,
     )
 
-    const selectionCached = selectionCanvasCacheRef.current
-    const selectionOverlayChanged =
-      !selectionCached ||
-      selectionCached.map !== map ||
-      selectionCached.tilesets !== loaded.tilesets ||
-      selectionCached.selection !== selection ||
-      selectionCached.selectionPreview !== selectionPreview ||
-      selectionCached.transformPlan !== transformPlan ||
-      selectionCached.width !== ctx.canvas.width ||
-      selectionCached.height !== ctx.canvas.height ||
-      selectionCached.zoom !== zoom ||
-      selectionCached.panX !== panX ||
-      selectionCached.panY !== panY ||
-      selectionCached.basePaintTick !== basePaintTick ||
-      selectionCached.hiddenKey !== hiddenKey ||
-      selectionCached.lockedKey !== lockedKey ||
-      selectionCached.showCollision !== showCollision ||
-      selectionCached.stampGroupEditPlacementId !== stampGroupEditPlacementId ||
-      selectionCached.stampGroupEditSelection !== stampGroupEditSelection ||
-      selectionCached.activeLayerId !== activeLayerId
-    let selectionCanvas = selectionCached?.canvas
-    if (selectionOverlayChanged) {
-      selectionCanvas ??= document.createElement('canvas')
-      selectionCanvas.width = ctx.canvas.width
-      selectionCanvas.height = ctx.canvas.height
-      const overlayContext = selectionCanvas.getContext('2d')
-      if (overlayContext) {
-        if (selection.kind === 'stamp-placements')
-          drawStampPlacementSelectionOverlay(overlayContext, {
-            map,
-            placementIds: selection.placementIds,
-            view,
-            hiddenLayerIds,
-            lockedLayerIds,
-            showCollision,
-            editingPlacementId: stampGroupEditPlacementId,
-            editingSelection:
-              selectionPreview?.kind === 'cells' || selectionPreview?.kind === 'none'
-                ? selectionPreview
-                : stampGroupEditSelection,
-            activeLayerId,
-          })
-        else if (selectionPreview)
-          drawMapSelectionOverlay(overlayContext, selectionPreview, view, {
-            tone: 'preview',
-          })
-        else drawMapSelectionOverlay(overlayContext, selection, view)
-        if (transformPlan) {
-          drawMapSelectionOverlay(overlayContext, transformPlan.nextSelection, view, {
-            tone: 'preview',
-          })
-          if (transformPlan.conflicts.length > 0) {
-            const visualSlots = transformPlan.conflicts.flatMap((conflict) =>
-              conflict.channel === 'visual' && 'layerId' in conflict.ref ? [conflict.ref] : [],
-            )
-            const gridPoints = transformPlan.conflicts.map(({ ref }) => ({
-              row: ref.row,
-              col: ref.col,
-            }))
-            drawMapSelectionOverlay(
-              overlayContext,
-              {
-                kind: 'cells',
-                visualSlots,
-                gridPoints,
-                hitScope: workspaceMap.hitScope,
-              },
-              view,
-              { tone: 'conflict' },
-            )
-          }
-        }
-      }
-      selectionCanvasCacheRef.current = {
-        canvas: selectionCanvas,
+    selectionCanvasCacheRef.current = drawMapWorkspaceSelection(
+      ctx,
+      {
         map,
-        tilesets: loaded.tilesets,
+        view,
         selection,
-        selectionPreview,
-        transformPlan,
-        width: ctx.canvas.width,
-        height: ctx.canvas.height,
-        zoom,
-        panX,
-        panY,
-        basePaintTick,
-        hiddenKey,
-        lockedKey,
+        preview: selectionPreview,
+        transform: transformPlan,
+        hiddenLayerIds,
+        lockedLayerIds,
         showCollision,
-        stampGroupEditPlacementId,
-        stampGroupEditSelection,
+        editingPlacementId: stampGroupEditPlacementId,
+        editingSelection: stampGroupEditSelection,
         activeLayerId,
-      }
-    }
-    if (selectionCanvas) ctx.drawImage(selectionCanvas, 0, 0)
+        hitScope: workspaceMap.hitScope,
+      },
+      selectionCanvasCacheRef.current,
+    )
 
     if (stampPlan)
       drawStampPlacementOverlay(ctx, {
@@ -2318,7 +2208,8 @@ export function MapMode(props: {
       return
     }
     const index = liveMap.layers.findIndex((layer) => layer.id === layerId)
-    const toIndex = mapLayerVisualToStorageIndex(liveMap.layers.length, visualToIndex)
+    // The layer panel lists top first; the map stores bottom first.
+    const toIndex = liveMap.layers.length - 1 - visualToIndex
     if (index < 0 || index === toIndex || toIndex < 0 || toIndex >= liveMap.layers.length) return
     session.dispatch(new MoveProjectMapLayerCommand(mapId, layerId, toIndex))
   }

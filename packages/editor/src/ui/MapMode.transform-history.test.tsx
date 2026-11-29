@@ -1,45 +1,5 @@
 // @vitest-environment jsdom
-/**
- * TEST-KIMI-EDITOR-WORKFLOWS-1 K12（批C）：MapMode 真实地图变换工作流补测
- * （锚 MapMode.tsx:1327/1711/1901/2167/2619）。
- *
- * 与旧测试的本质差异：不 mock scene-stage/reforge —— useSceneAssets 真实磁盘+gzip+RLE 解码
- * starter 瓦片集，hitTestMapContent 走真实帧像素命中，会话为 loadLegalUiProject 的合法 blank
- * 项目 + 真实 EditSession + 活 EditorAssetReader + collectCurrentProjectReferenceIndex 活引用索引。
- *
- * 旧 file/title → 已证合同 → 本组缺口：
- * - MapMode.test.tsx（useSceneAssets/useViewZoomPan/drawGridBlocked 全 mock，editorState 字面量）：
- *   - '普通冲突在落点冻结后弹窗确认，移出画布不漂移，返回调整零写且覆盖可撤销' → 已证整组移动的
- *     冲突弹窗/返回调整/覆盖/undo（假瓦片假命中）；缺口：普通 cells 选区的粘贴预览 → 越界拒绝 →
- *     冲突弹窗（'覆盖并粘贴' 文案）→ 覆盖提交 → undo/redo（本文件 test 1，真实命中+真实剪贴板）。
- *   - '画布点击即冻结并放下移动目标，无冲突时不再要求去右栏二次提交' → 已证整组移动画布放下；
- *     缺口：cells 粘贴的画布放下与 '内容没有变化' 未变分支（test 1 / test 5）。
- *   - '切换 EditSession 会清掉旧项目正在进行的变换预览与剪贴板' → 已证会话切换清理；不重复。
- *   - '活动层锁定或隐藏后，笔刷与 Inspector 写操作禁用并显示原因' → 已证工具禁用态；缺口：变换
- *     预览**进行中**锁定/隐藏活动层 → Enter 提交被 permission 拒绝、地图/剪贴板完整保全、解锁后
- *     同一剪贴板可提交正控（test 2）。
- *   - '普通内容冲突随直接放置原子覆盖且可撤销，既有组合 ownership 仍阻止覆盖' 与 '跨层 ghost hover
- *     零写；有效点击一次原子放置' → 已证 commitStamp 覆盖与 undo（mock 资产）；缺口：commitStamp 在
- *     活动层锁定时的 plan 级 permission 拒绝（'整组不能放置'）零写 + 解锁正控（test 3，真实建组→
- *     真实放置）。
- *   - '整组移动把视觉、高度、碰撞和 placement ID 作为一步历史提交' → 已证整组移动成功链；缺口：
- *     预览期间地图被外部改写 → planStampGroupMove expectedMap 失配的「预览已过期」UI 拒绝、零写、
- *     剪贴板/选区保全与重做正控（test 4；dispatchAtMapRevision 的 revision 失配在 commitTransform
- *     每次渲染取新 mapRevision 后不可由 UI 触达，见回执）。
- *   - 'Ctrl/⌘ 可追加不规则瓦片选区、再次命中移除，并可直接提取组合' → 已证 ctrl 追加与建组入口；
- *     本文件 test 1/3 只把它当前置步骤。
- *   - '整组目标命中其他 placement 是硬冲突，不出现覆盖入口' → 已证；不重复。
- * - MapMode.catalog-coverage.test.tsx：目录增删改名（真实 blank 项目）→ 与画布变换正交，不重复。
- * - core/map-transform.test.ts + boundaries + background（Cursor 纯计划函数）：planMapPaste/Move/
- *   Delete 的 reject/overwrite/ownership/越界已全证 → 本文件只经真实 UI 触达，不直测计划函数。
- * - ui/map-transform-session.test.ts / map-pointer-gesture-session.test.tsx：reducer/手势会话纯态
- *   已证（含 cancel 清态）；缺口：画布 DOM pointercancel 中断选区拖框的零提交与后续干净态（test 5）。
- * - 键盘：旧测试只证组内 Ctrl+C/V 拒绝与 Esc 进出组内；缺口：Cmd+A 全选真实计数、Delete 删除 +
- *   undo/redo、Esc 清选区、粘贴不变分支（test 5）。
- *
- * jsdom 补齐（k12-fixtures.ts，观测范围以 fixture 头注释为准）：Path2D 记录型、pointer capture、
- * canvas 矩形、scrollIntoView。无产品 mock。
- */
+/** The actual asset loader, clipboard and EditSession are retained in these workbench flows. */
 import type { SceneDef } from '@type-pal/content'
 import type { AssetBase, ProjectMap } from '@type-pal/reforge'
 import { projectMapStampPlacements } from '@type-pal/reforge'
@@ -166,7 +126,7 @@ async function waitStageReady(): Promise<void> {
 }
 
 async function mount(): Promise<Mounted> {
-  const legal = await loadLegalUiProject('kimi-k12-mapmode')
+  const legal = await loadLegalUiProject('map-transform-history')
   const session = new EditSession(legal.state)
   const reader = createEditorAssetReader(legal.source, () => session.getState())
   currentSession = session
@@ -293,7 +253,7 @@ function overwriteDialog(): HTMLElement {
   return dialog!
 }
 
-describe('K12 MapMode 真实地图变换工作流', () => {
+describe('地图变换与作者历史', () => {
   test('cells 选区→复制→粘贴预览→越界拒绝→冲突弹窗返回调整→覆盖粘贴→undo/redo 全链', async () => {
     const mounted = await mount()
     // 前置真实编辑：笔刷 H3 写 (0,0)，碰撞标记 (0,0)，让剪贴板载荷与目标格可区分。

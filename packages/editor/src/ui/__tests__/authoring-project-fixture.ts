@@ -25,7 +25,14 @@ export interface LegalProject {
  * （jsdom 环境缺 CompressionStream/Response 所需的 Node Blob.stream）。
  */
 export async function loadLegalUiProject(name = 'editor-ui-fixture'): Promise<LegalProject> {
-  const disk = memoryAuthorDirectory(await buildBlankProject(name))
+  return loadLegalUiProjectFiles(await buildBlankProject(name))
+}
+
+/** Read a test-specific author project through the same loader and save preflight. */
+export async function loadLegalUiProjectFiles(
+  files: Record<string, unknown>,
+): Promise<LegalProject> {
+  const disk = memoryAuthorDirectory(files)
   const source = fsaSource(disk.dir)
   const project = await loadCurrentProjectFrom(source)
   const scenes = await loadAllAuthorScenes(project)
