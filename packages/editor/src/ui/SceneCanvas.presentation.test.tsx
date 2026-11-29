@@ -127,7 +127,9 @@ describe('SceneCanvas selection and pointer presentation', () => {
     const { pointer } = await mount(name)
     await pointer('pointerdown', ZONE)
     await pointer('pointerup', ZONE)
-    expect(host.querySelector('[aria-label="地图选中实体"]')?.textContent).toBe(`${name} · zone-a · `)
+    expect(host.querySelector('[aria-label="地图选中实体"]')?.textContent).toBe(
+      `${name} · zone-a · `,
+    )
     expect(selectEntity.mock.calls).toEqual([['zone-a']])
     expect(moveEntity).not.toHaveBeenCalled()
     expect(clearSelection).not.toHaveBeenCalled()
