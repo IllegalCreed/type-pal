@@ -1,6 +1,7 @@
-/** W8 跨层、跨通道地图 patch 的预检与纯应用。 */
-import type { ProjectMap, ProjectMapCollisionEdit, ProjectMapTileEdit } from '@type-pal/reforge'
+/** 地图修改在应用前汇总所有错误，并为一笔撤销保留完整的前后通道值。 */
+import type { ProjectMap } from '@type-pal/reforge'
 import {
+  isLatticeInside,
   mapInstanceHeight,
   mapInstanceTilesetId,
   paintProjectMapCollision,
@@ -87,10 +88,6 @@ function validCoordinate(ref: GridPointRef): boolean {
   return Number.isInteger(ref.row) && Number.isInteger(ref.col)
 }
 
-function inside(map: ProjectMap, ref: GridPointRef): boolean {
-  return ref.row >= 0 && ref.row < map.height * 2 && ref.col >= 0 && ref.col < map.width
-}
-
 function isNonNegativeSafeInteger(value: number): boolean {
   return Number.isSafeInteger(value) && value >= 0
 }
@@ -108,6 +105,49 @@ type MapPatchOwnershipScope =
   | { kind: 'ordinary' }
   | { kind: 'stamp-group-members'; placementId: string }
   | { kind: 'stamp-group-transform'; placementIds: ReadonlySet<string> }
+
+function patchOwnershipIssue(
+  scope: MapPatchOwnershipScope,
+  ownerPlacementId: string | undefined,
+  ref: VisualSlotRef | GridPointRef,
+  key: string,
+  channel: 'visual' | 'collision',
+): MapPatchIssue | undefined {
+  switch (scope.kind) {
+    case 'ordinary':
+      if (!ownerPlacementId) return undefined
+      break
+    case 'stamp-group-members':
+      if (ownerPlacementId === scope.placementId) return undefined
+      break
+    case 'stamp-group-transform':
+      if (ownerPlacementId === undefined || scope.placementIds.has(ownerPlacementId))
+        return undefined
+      break
+  }
+
+  const description = channel === 'visual' ? `视觉槽 ${key}` : `碰撞格点 ${key}`
+  const ownedCode = channel === 'visual' ? 'visual-owned' : 'collision-owned'
+  if (scope.kind === 'ordinary') {
+    return {
+      code: ownedCode,
+      message: `${description} 属于图章放置组 "${ownerPlacementId}"；请进入组内编辑或先解组`,
+      ref: { ...ref },
+      ownerPlacementId,
+    }
+  }
+
+  const groupTransform = scope.kind === 'stamp-group-transform'
+  const placementId = groupTransform ? '已选组合' : scope.placementId
+  return {
+    code: groupTransform ? ownedCode : 'outside-stamp-group',
+    message: ownerPlacementId
+      ? `${description} 属于另一放置组 "${ownerPlacementId}"，不能在组 "${placementId}" 内修改`
+      : `${description} 不属于放置组 "${placementId}"，组内编辑不能扩张到组外`,
+    ref: { ...ref },
+    ...(ownerPlacementId ? { ownerPlacementId } : {}),
+  }
+}
 
 function inspectProjectMapPatchOwnership(
   map: ProjectMap,
@@ -130,30 +170,14 @@ function inspectProjectMapPatchOwnership(
     const key = visualSlotKey(write.ref)
     if (checkedVisual.has(key)) continue
     checkedVisual.add(key)
-    const ownerPlacementId = index.visualOwnerByKey.get(key)
-    if (scope.kind === 'ordinary') {
-      if (ownerPlacementId)
-        issues.push({
-          code: 'visual-owned',
-          message: `视觉槽 ${key} 属于图章放置组 "${ownerPlacementId}"；请进入组内编辑或先解组`,
-          ref: { ...write.ref },
-          ownerPlacementId,
-        })
-    } else if (
-      scope.kind === 'stamp-group-transform'
-        ? ownerPlacementId !== undefined && !scope.placementIds.has(ownerPlacementId)
-        : ownerPlacementId !== scope.placementId
-    ) {
-      const placementId = scope.kind === 'stamp-group-members' ? scope.placementId : '已选组合'
-      issues.push({
-        code: scope.kind === 'stamp-group-transform' ? 'visual-owned' : 'outside-stamp-group',
-        message: ownerPlacementId
-          ? `视觉槽 ${key} 属于另一放置组 "${ownerPlacementId}"，不能在组 "${placementId}" 内修改`
-          : `视觉槽 ${key} 不属于放置组 "${placementId}"，组内编辑不能扩张到组外`,
-        ref: { ...write.ref },
-        ...(ownerPlacementId ? { ownerPlacementId } : {}),
-      })
-    }
+    const issue = patchOwnershipIssue(
+      scope,
+      index.visualOwnerByKey.get(key),
+      write.ref,
+      key,
+      'visual',
+    )
+    if (issue) issues.push(issue)
   }
 
   const checkedCollision = new Set<string>()
@@ -161,35 +185,19 @@ function inspectProjectMapPatchOwnership(
     const key = gridPointKey(write.ref)
     if (checkedCollision.has(key)) continue
     checkedCollision.add(key)
-    const ownerPlacementId = index.collisionOwnerByKey.get(key)
-    if (scope.kind === 'ordinary') {
-      if (ownerPlacementId)
-        issues.push({
-          code: 'collision-owned',
-          message: `碰撞格点 ${key} 属于图章放置组 "${ownerPlacementId}"；请进入组内编辑或先解组`,
-          ref: { ...write.ref },
-          ownerPlacementId,
-        })
-    } else if (
-      scope.kind === 'stamp-group-transform'
-        ? ownerPlacementId !== undefined && !scope.placementIds.has(ownerPlacementId)
-        : ownerPlacementId !== scope.placementId
-    ) {
-      const placementId = scope.kind === 'stamp-group-members' ? scope.placementId : '已选组合'
-      issues.push({
-        code: scope.kind === 'stamp-group-transform' ? 'collision-owned' : 'outside-stamp-group',
-        message: ownerPlacementId
-          ? `碰撞格点 ${key} 属于另一放置组 "${ownerPlacementId}"，不能在组 "${placementId}" 内修改`
-          : `碰撞格点 ${key} 不属于放置组 "${placementId}"，组内编辑不能扩张到组外`,
-        ref: { ...write.ref },
-        ...(ownerPlacementId ? { ownerPlacementId } : {}),
-      })
-    }
+    const issue = patchOwnershipIssue(
+      scope,
+      index.collisionOwnerByKey.get(key),
+      write.ref,
+      key,
+      'collision',
+    )
+    if (issue) issues.push(issue)
   }
   return issues
 }
 
-/** W8 规划器的只读前置检查；最终提交仍由 prepareProjectMapPatch 再守一次。 */
+/** 预览只读地检查归属。提交时预检仍根据当前地图重新判断。 */
 export function ordinaryProjectMapPatchOwnershipIssues(
   map: ProjectMap,
   patch: ProjectMapPatch,
@@ -277,7 +285,7 @@ function prepareProjectMapPatchWithOwnership(
     requiredLayers.add(ref.layerId)
     if (!validCoordinate(ref))
       pushRefIssue(issues, 'invalid-coordinate', `视觉槽 ${refKey} 坐标必须是整数`, ref)
-    else if (!inside(map, ref))
+    else if (!isLatticeInside(map, ref))
       pushRefIssue(issues, 'out-of-bounds', `视觉槽 ${refKey} 越出地图边界`, ref)
     const layer = layerById.get(ref.layerId)
     if (!layer) pushRefIssue(issues, 'layer-missing', `图层 "${ref.layerId}" 不存在`, ref)
@@ -325,7 +333,7 @@ function prepareProjectMapPatchWithOwnership(
     collisionByRef.set(refKey, { ref: { ...write.ref }, value: write.value })
     if (!validCoordinate(write.ref))
       pushRefIssue(issues, 'invalid-coordinate', `格点 ${refKey} 坐标必须是整数`, write.ref)
-    else if (!inside(map, write.ref))
+    else if (!isLatticeInside(map, write.ref))
       pushRefIssue(issues, 'out-of-bounds', `格点 ${refKey} 越出地图边界`, write.ref)
     if (!isNonNegativeSafeInteger(write.value))
       pushRefIssue(issues, 'invalid-value', 'collision 必须是非负安全整数', write.ref)
@@ -351,7 +359,7 @@ function prepareProjectMapPatchWithOwnership(
   const prevVisual: FullVisualSlotWrite[] = []
   for (const aggregate of visualByRef.values()) {
     const layer = layerById.get(aggregate.ref.layerId)
-    if (!layer || !validCoordinate(aggregate.ref) || !inside(map, aggregate.ref)) continue
+    if (!layer || !validCoordinate(aggregate.ref) || !isLatticeInside(map, aggregate.ref)) continue
     const oldTileId = layer.tiles[aggregate.ref.row]?.[aggregate.ref.col]
     if (oldTileId === undefined) continue
     const oldTilesetId =
@@ -390,7 +398,7 @@ function prepareProjectMapPatchWithOwnership(
   for (const write of collisionByRef.values()) {
     if (
       !validCoordinate(write.ref) ||
-      !inside(map, write.ref) ||
+      !isLatticeInside(map, write.ref) ||
       !isNonNegativeSafeInteger(write.value)
     )
       continue
@@ -416,11 +424,8 @@ export function applyPreparedProjectMapPatch<T extends ProjectMap>(
   const visual = direction === 'next' ? prepared.nextVisual : prepared.prevVisual
   const collision = direction === 'next' ? prepared.nextCollision : prepared.prevCollision
   if (visual.length === 0 && collision.length === 0) return map
-  const tileEdits: ProjectMapTileEdit[] = visual.map((write) => ({ ...write }))
-  const collisionEdits: ProjectMapCollisionEdit[] = collision.map((write) => ({ ...write }))
-  const withVisual = tileEdits.length > 0 ? paintProjectMapTiles(map, tileEdits) : map
-  const next =
-    collisionEdits.length > 0 ? paintProjectMapCollision(withVisual, collisionEdits) : withVisual
+  const withVisual = visual.length > 0 ? paintProjectMapTiles(map, visual) : map
+  const next = collision.length > 0 ? paintProjectMapCollision(withVisual, collision) : withVisual
   inheritStampPlacementIndex(map, next)
   return next
 }

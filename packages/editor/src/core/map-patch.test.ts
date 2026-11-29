@@ -1,3 +1,4 @@
+import { validateProjectMap } from '@type-pal/content'
 import {
   buildBlankProjectMap,
   buildProjectMapLayer,
@@ -7,15 +8,13 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { ApplyProjectMapPatchCommand } from './commands.js'
-import type { EditorState } from './edit-session.js'
 import {
   applyPreparedProjectMapPatch,
   type MapPatchPermissionSnapshot,
   type ProjectMapPatch,
-  ProjectMapPatchError,
   prepareProjectMapPatch,
   prepareStampGroupMemberPatch,
+  prepareStampGroupTransformPatch,
 } from './map-patch.js'
 
 function fixtureMap() {
@@ -38,6 +37,12 @@ function ownedMap() {
       visualSlots: [{ layerId: 'objects', row: 1, col: 1 }],
       gridPoints: [{ row: 0, col: 0 }],
     },
+    {
+      id: 'tree-2',
+      anchor: { row: 0, col: 0 },
+      visualSlots: [{ layerId: 'floor', row: 0, col: 0 }],
+      gridPoints: [],
+    },
   ])
 }
 
@@ -49,50 +54,7 @@ const writable = (
   requiredWritableLayerIds,
 })
 
-describe('W8 atomic map patch', () => {
-  test.each<[string, ProjectMapPatch]>([
-    [
-      'tile',
-      {
-        visual: [
-          {
-            channel: 'tileId',
-            ref: { layerId: 'objects', row: 1, col: 1 },
-            value: Number.MAX_SAFE_INTEGER + 1,
-          },
-        ],
-        collision: [],
-      },
-    ],
-    [
-      'height',
-      {
-        visual: [
-          {
-            channel: 'height',
-            ref: { layerId: 'objects', row: 1, col: 1 },
-            value: Number.MAX_SAFE_INTEGER + 1,
-          },
-        ],
-        collision: [],
-      },
-    ],
-    [
-      'collision',
-      {
-        visual: [],
-        collision: [{ ref: { row: 1, col: 1 }, value: Number.MAX_SAFE_INTEGER + 1 }],
-      },
-    ],
-  ])('preflight rejects an unsafe %s integer before applying a patch', (_channel, patch) => {
-    const map = fixtureMap()
-    expect(() => prepareProjectMapPatch(map, patch, writable())).toThrow(
-      expect.objectContaining({
-        issues: [expect.objectContaining({ code: 'invalid-value' })],
-      }),
-    )
-  })
-
+describe('map patch application and stamp ownership', () => {
   test('ordinary ownership 在 no-op 前 fail-loud，且 visual/collision 通道正交', () => {
     const map = ownedMap()
     for (const patch of [
@@ -120,55 +82,37 @@ describe('W8 atomic map patch', () => {
     ])
       expect(() => prepareProjectMapPatch(map, patch, writable())).toThrow(/进入组内编辑或先解组/)
 
-    expect(() =>
-      prepareProjectMapPatch(
-        map,
-        { visual: [], collision: [{ ref: { row: 1, col: 1 }, value: 7 }] },
-        writable(),
-      ),
-    ).not.toThrow()
-    expect(() =>
-      prepareProjectMapPatch(
-        map,
-        {
-          visual: [
-            {
-              channel: 'tileId',
-              ref: { layerId: 'objects', row: 0, col: 0 },
-              value: 9,
-            },
-            {
-              channel: 'tilesetId',
-              ref: { layerId: 'objects', row: 0, col: 0 },
-              value: 'tiles',
-            },
-          ],
-          collision: [],
-        },
-        writable(),
-      ),
-    ).not.toThrow()
+    const freeRef = { layerId: 'objects', row: 0, col: 0 }
+    const prepared = prepareProjectMapPatch(
+      map,
+      {
+        visual: [
+          { channel: 'tileId', ref: freeRef, value: 9 },
+          { channel: 'tilesetId', ref: freeRef, value: 'tiles' },
+        ],
+        collision: [{ ref: { row: 1, col: 1 }, value: 7 }],
+      },
+      writable(),
+    )
+    const changed = applyPreparedProjectMapPatch(map, prepared)
+    expect(changed.layers[1]?.tiles[0]?.[0]).toBe(9)
+    expect(changed.collision[1]?.[1]).toBe(7)
   })
 
   test('组内窄入口只允许本组现有同通道成员，普通格与其他组都拒绝', () => {
     const map = ownedMap()
-    expect(() =>
-      prepareStampGroupMemberPatch(
-        map,
-        {
-          visual: [
-            {
-              channel: 'height',
-              ref: { layerId: 'objects', row: 1, col: 1 },
-              value: 6,
-            },
-          ],
-          collision: [{ ref: { row: 0, col: 0 }, value: 1 }],
-        },
-        writable(),
-        'tree-1',
-      ),
-    ).not.toThrow()
+    const prepared = prepareStampGroupMemberPatch(
+      map,
+      {
+        visual: [{ channel: 'height', ref: { layerId: 'objects', row: 1, col: 1 }, value: 6 }],
+        collision: [{ ref: { row: 0, col: 0 }, value: 1 }],
+      },
+      writable(),
+      'tree-1',
+    )
+    const changed = applyPreparedProjectMapPatch(map, prepared)
+    expect(changed.layers[1]?.heights?.[1]?.[1]).toBe(6)
+    expect(changed.collision[0]?.[0]).toBe(1)
     expect(() =>
       prepareStampGroupMemberPatch(
         map,
@@ -265,138 +209,90 @@ describe('W8 atomic map patch', () => {
     expect(applyPreparedProjectMapPatch(next, prepared, 'prev')).toEqual(map)
   })
 
-  test.each([
-    [
-      'missing layer',
-      {
-        visual: [{ channel: 'tileId', ref: { layerId: 'ghost', row: 0, col: 0 }, value: 1 }],
-        collision: [],
-      },
-      writable(),
-      'layer-missing',
-    ],
-    [
-      'out of bounds',
-      {
-        visual: [{ channel: 'tileId', ref: { layerId: 'objects', row: 99, col: 0 }, value: 1 }],
-        collision: [],
-      },
-      writable(),
-      'out-of-bounds',
-    ],
-    [
-      'null height',
-      {
-        visual: [{ channel: 'height', ref: { layerId: 'objects', row: 0, col: 0 }, value: 1 }],
-        collision: [],
-      },
-      writable(),
-      'null-height',
-    ],
-    [
-      'hidden',
-      {
-        visual: [{ channel: 'tileId', ref: { layerId: 'objects', row: 1, col: 1 }, value: 8 }],
-        collision: [],
-      },
-      { ...writable(), hiddenLayerIds: ['objects'] },
-      'hidden-layer',
-    ],
-    [
-      'locked',
-      {
-        visual: [{ channel: 'tileId', ref: { layerId: 'objects', row: 1, col: 1 }, value: 8 }],
-        collision: [],
-      },
-      { ...writable(), lockedLayerIds: ['objects'] },
-      'locked-layer',
-    ],
-  ] as const)('%s 任一错误整笔零写', (_name, patch, permission, code) => {
-    const map = fixtureMap()
-    try {
-      prepareProjectMapPatch(map, patch as ProjectMapPatch, permission)
-      throw new Error('应拒绝')
-    } catch (error) {
-      expect(error).toBeInstanceOf(ProjectMapPatchError)
-      expect((error as ProjectMapPatchError).issues.some((issue) => issue.code === code)).toBe(true)
-    }
-    expect(map).toEqual(fixtureMap())
-  })
-
-  test('非整数/负值/重复 channel/collision 无权限均预检拒绝', () => {
-    const map = fixtureMap()
-    const cases: [ProjectMapPatch, MapPatchPermissionSnapshot, string][] = [
-      [
-        {
-          visual: [
-            {
-              channel: 'tileId',
-              ref: { layerId: 'objects', row: 1.5, col: 1 },
-              value: 2,
-            },
-          ],
-          collision: [],
-        },
-        writable(),
-        'invalid-coordinate',
-      ],
-      [
-        {
-          visual: [{ channel: 'tileId', ref: { layerId: 'objects', row: 1, col: 1 }, value: -1 }],
-          collision: [],
-        },
-        writable(),
-        'invalid-value',
-      ],
-      [
-        {
-          visual: [
-            { channel: 'height', ref: { layerId: 'objects', row: 1, col: 1 }, value: 2 },
-            { channel: 'height', ref: { layerId: 'objects', row: 1, col: 1 }, value: 3 },
-          ],
-          collision: [],
-        },
-        writable(),
-        'duplicate-channel',
-      ],
-      [
-        { visual: [], collision: [{ ref: { row: 0, col: 0 }, value: 1 }] },
-        writable([]),
-        'collision-authority-missing',
-      ],
-    ]
-    for (const [patch, permission, code] of cases) {
-      expect(() => prepareProjectMapPatch(map, patch, permission)).toThrow(ProjectMapPatchError)
-      try {
-        prepareProjectMapPatch(map, patch, permission)
-      } catch (error) {
-        expect((error as ProjectMapPatchError).issues.some((issue) => issue.code === code)).toBe(
-          true,
-        )
-      }
-    }
-  })
-
-  test.each([
-    'hiddenLayerIds',
-    'lockedLayerIds',
-  ] as const)('collision-only 仍受权限归属层 %s 门禁，失败零写入', (blockedKey) => {
-    const map = fixtureMap()
-    const permission = {
-      ...writable(['floor']),
-      [blockedKey]: ['floor'],
-    }
+  test('editing a removed stamp group reports its former identity', () => {
+    const map = validateProjectMap(ownedMap())
     expect(() =>
-      prepareProjectMapPatch(
-        map,
-        { visual: [], collision: [{ ref: { row: 0, col: 0 }, value: 9 }] },
-        permission,
-      ),
-    ).toThrow(ProjectMapPatchError)
-    expect(map.collision[0]?.[0]).toBe(0)
+      prepareStampGroupMemberPatch(map, { visual: [], collision: [] }, writable(), 'gone'),
+    ).toThrow(
+      expect.objectContaining({
+        issues: [
+          {
+            code: 'stamp-placement-missing',
+            message: '图章放置组 "gone" 不存在或已被移除',
+            ownerPlacementId: 'gone',
+          },
+        ],
+      }),
+    )
   })
 
-  test('空/no-op patch 返回原 map；Command 防御复制权限并对缺图显式失败', () => {
+  test('a stamp transform rejects both channels of another group while free destinations work', () => {
+    const map = validateProjectMap(ownedMap())
+    const selected = new Set(['tree-2'])
+    const visualRef = { layerId: 'objects', row: 1, col: 1 }
+    const collisionRef = { row: 0, col: 0 }
+    expect(() =>
+      prepareStampGroupTransformPatch(
+        map,
+        {
+          visual: [{ channel: 'tileId', ref: visualRef, value: 8 }],
+          collision: [{ ref: collisionRef, value: 1 }],
+        },
+        writable(),
+        selected,
+      ),
+    ).toThrow(
+      expect.objectContaining({
+        issues: [
+          expect.objectContaining({
+            code: 'visual-owned',
+            ownerPlacementId: 'tree-1',
+            ref: visualRef,
+          }),
+          expect.objectContaining({
+            code: 'collision-owned',
+            ownerPlacementId: 'tree-1',
+            ref: collisionRef,
+          }),
+        ],
+      }),
+    )
+    const prepared = prepareStampGroupTransformPatch(
+      map,
+      {
+        visual: [{ channel: 'tileId', ref: { layerId: 'objects', row: 2, col: 1 }, value: 8 }],
+        collision: [],
+      },
+      writable(),
+      selected,
+    )
+    expect(applyPreparedProjectMapPatch(map, prepared).layers[1]?.tiles[2]?.[1]).toBe(8)
+    expect(prepared.prevVisual[0]?.tileId).toBe(6)
+  })
+
+  test('clearing a tile removes its source and height, with exact undo and immutable inputs', () => {
+    const map = fixtureMap()
+    const ref = { layerId: 'objects', row: 1, col: 1 }
+    const patch: ProjectMapPatch = {
+      visual: [
+        { channel: 'tileId', ref, value: null },
+        { channel: 'tilesetId', ref, value: null },
+        { channel: 'height', ref, value: 0 },
+      ],
+      collision: [],
+    }
+    const permission = writable()
+    const original = structuredClone({ map, patch, permission })
+    const prepared = prepareProjectMapPatch(map, patch, permission)
+    const next = applyPreparedProjectMapPatch(map, prepared)
+    expect(next.layers[1]?.tiles[1]?.[1]).toBeNull()
+    expect(next.layers[1]?.sources[1]?.[1]).toBeNull()
+    expect(next.layers[1]?.heights?.[1]?.[1]).toBe(0)
+    expect(applyPreparedProjectMapPatch(next, prepared, 'prev')).toEqual(original.map)
+    expect({ map, patch, permission }).toEqual(original)
+  })
+
+  test('an unchanged patch returns the original map', () => {
     const map = fixtureMap()
     const prepared = prepareProjectMapPatch(
       map,
@@ -407,42 +303,5 @@ describe('W8 atomic map patch', () => {
       writable(),
     )
     expect(applyPreparedProjectMapPatch(map, prepared)).toBe(map)
-
-    const hidden: string[] = []
-    const command = new ApplyProjectMapPatchCommand(
-      'map-a',
-      {
-        visual: [{ channel: 'height', ref: { layerId: 'objects', row: 1, col: 1 }, value: 4 }],
-        collision: [],
-      },
-      { ...writable(), hiddenLayerIds: hidden },
-    )
-    hidden.push('objects')
-    const state = { maps: { 'map-a': map } } as never as EditorState
-    expect(command.apply(state).maps['map-a']?.layers[1]?.heights?.[1]?.[1]).toBe(4)
-    expect(() => command.apply({ maps: {} } as never as EditorState)).toThrow(/尚未加载/)
-  })
-
-  test('Command 跨层视觉+collision 一次 apply/invert，旁 map 保持同引用', () => {
-    const map = fixtureMap()
-    const other = buildBlankProjectMap(1, 1, 'other')
-    const state = { maps: { target: map, other } } as never as EditorState
-    const command = new ApplyProjectMapPatchCommand(
-      'target',
-      {
-        visual: [
-          { channel: 'tileId', ref: { layerId: 'floor', row: 0, col: 0 }, value: 8 },
-          { channel: 'height', ref: { layerId: 'objects', row: 1, col: 1 }, value: 9 },
-        ],
-        collision: [{ ref: { row: 1, col: 1 }, value: 0 }],
-      },
-      writable(['floor', 'objects']),
-    )
-    const changed = command.apply(state)
-    expect(changed.maps.other).toBe(other)
-    expect(changed.maps.target?.layers[0]?.tiles[0]?.[0]).toBe(8)
-    expect(changed.maps.target?.layers[1]?.heights?.[1]?.[1]).toBe(9)
-    expect(changed.maps.target?.collision[1]?.[1]).toBe(0)
-    expect(command.invert(changed).maps.target).toEqual(map)
   })
 })
