@@ -1,8 +1,9 @@
-import type { AuthorItemData, AuthorSceneDef, ItemData } from '@type-pal/content'
+import { type AuthorItemData, type ItemData, validateAuthorScenes } from '@type-pal/content'
 import { fsaSource, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
-import type { EditorState } from './edit-session.js'
+import { openLocalProject } from './open-local.js'
+import { serializeProjectWithMapCopies, toEditorState } from './project-io.js'
 import type { ScriptEditorState } from './script-editor.js'
 import {
   mergeEditorProjectionWithCurrentAuthorState,
@@ -12,7 +13,7 @@ import {
 } from './script-editor-projection.js'
 import { buildBlankProject } from './seed.js'
 
-function item(bodyFlag: string, name = '物品'): AuthorItemData {
+function item(ms: number, name = 'name.hero'): AuthorItemData {
   return {
     id: 'item-1',
     name,
@@ -29,7 +30,7 @@ function item(bodyFlag: string, name = '物品'): AuthorItemData {
           script: {
             id: 'use',
             label: '使用',
-            body: [{ kind: 'setFlag', flag: bodyFlag, value: true }],
+            body: [{ kind: 'wait', ms }],
           },
         },
       ],
@@ -39,19 +40,19 @@ function item(bodyFlag: string, name = '物品'): AuthorItemData {
 
 const canonical: ScriptEditorState = {
   scenes: [],
-  items: [item('canonical')],
+  items: [item(21)],
   sharedScripts: {
     'shared/current': {
       name: '当前脚本',
       self: 'none',
-      body: [{ kind: 'setFlag', flag: 'shared', value: true }],
+      body: [{ kind: 'wait', ms: 41 }],
     },
   },
 }
 
 describe('current script editor projection', () => {
   test('UI-only item shells retain author order while canonical private/shared bodies round-trip', async () => {
-    const author = item('canonical')
+    const author = item(21)
     author.id = '20'
     author.name = 'name.hero'
     const privateEffect = author.use!.effects[0]!
@@ -59,7 +60,7 @@ describe('current script editor projection', () => {
     privateEffect.script.body = [{ kind: 'wait', ms: 20 }]
     author.use!.target = 'oneAlly'
     author.use!.effects.push({ kind: 'healHp', amount: 10 })
-    const shared = item('unused')
+    const shared = item(99)
     shared.id = '3'
     shared.name = 'name.hero'
     shared.use!.effects = [{ kind: 'runScript', script: 'shared/current' }]
@@ -89,155 +90,83 @@ describe('current script editor projection', () => {
       ).items,
     ).toEqual([author, shared, withoutUse])
   })
-  test('keeps shell item fields but takes private script bodies from the script session', () => {
-    const projected = projectActiveScriptEditorState(canonical, [
-      item('stale', '主会话名称') as unknown as ItemData,
-    ])
+  test('shell edits and private author bodies meet at the UI and serialized project boundaries', async () => {
+    const files = await buildBlankProject('private-script-projection')
+    files['content/items.json'] = [item(80)]
+    files['content/shared-scripts.json'] = canonical.sharedScripts
+    const { project, scenes, stamps } = await openLocalProject(memoryAuthorDirectory(files).dir)
+    const shellItems = projectEditorItemShells(project)
+    shellItems[0] = { ...shellItems[0]!, name: 'name.other' }
+    const shell = { ...toEditorState(project, scenes, {}, {}, stamps), items: shellItems }
+    shell.locale = { ...shell.locale, 'name.other': '改过的名称' }
+    const current = { ...canonical, scenes }
+    const expected = item(21, 'name.other')
 
-    expect(projected.items[0]!.name).toBe('主会话名称')
-    expect(projected.items[0]!.use!.effects[0]).toMatchObject({
-      kind: 'itemPrivateScript',
-      script: { body: [{ flag: 'canonical' }] },
-    })
+    expect(projectActiveScriptEditorState(current, shellItems).items).toEqual([expected])
+    const merged = mergeEditorProjectionWithCurrentAuthorState(current, shell)
+    const output = await serializeProjectWithMapCopies(merged, project.source)
+    const reopened = await openLocalProject(memoryAuthorDirectory({ ...files, ...output }).dir)
+    expect(reopened.project.authorContent.items).toEqual([expected])
+    expect(reopened.project.authorContent.sharedScripts).toEqual(canonical.sharedScripts)
+    expect(project.authorContent.items).toEqual([item(80)])
   })
 
-  test('merges only current author state at the save boundary', () => {
-    const shell = {
-      scenes: [],
-      items: [item('stale', '主会话名称')],
-      sharedScripts: {},
-    } as unknown as EditorState
-
-    const merged = mergeEditorProjectionWithCurrentAuthorState(canonical, shell)
-    expect(merged.items[0]!.name).toBe('主会话名称')
-    expect(merged.items[0]!.use!.effects[0]).toMatchObject({
-      kind: 'itemPrivateScript',
-      script: { body: [{ flag: 'canonical' }] },
-    })
-    expect(merged.sharedScripts).toEqual(canonical.sharedScripts)
-  })
-
-  test('shell removal does not revive a detached canonical item script', () => {
-    const shellItem = {
-      ...(item('stale') as unknown as ItemData),
-      use: { target: 'scene' as const, consuming: true, effects: [] },
+  test('removing the shell effect or use section does not revive detached author commands', async () => {
+    const files = await buildBlankProject('detached-private-script')
+    files['content/items.json'] = [item(80)]
+    const { project, scenes, stamps } = await openLocalProject(memoryAuthorDirectory(files).dir)
+    const projected = projectEditorItemShells(project)[0]!
+    const shell = toEditorState(project, scenes, {}, {}, stamps)
+    const current = { ...canonical, scenes }
+    const noEffects: ItemData = { ...projected, use: { ...projected.use!, effects: [] } }
+    const noUse: ItemData = { ...projected }
+    delete noUse.use
+    for (const candidate of [noEffects, noUse]) {
+      expect(projectActiveScriptEditorState(current, [candidate]).items[0]!.use).toEqual(
+        candidate.use,
+      )
+      const merged = mergeEditorProjectionWithCurrentAuthorState(current, {
+        ...shell,
+        items: [candidate],
+      })
+      expect(merged.items[0]!.use).toEqual(candidate.use)
     }
-    const projected = projectActiveScriptEditorState(canonical, [shellItem])
-    expect(projected.items[0]!.use!.effects).toEqual([])
-
-    const merged = mergeEditorProjectionWithCurrentAuthorState(canonical, {
-      scenes: [],
-      items: [shellItem],
-      sharedScripts: {},
-    } as unknown as EditorState)
-    expect(merged.items[0]!.use!.effects).toEqual([])
-
-    const shellWithoutUse = { ...shellItem } as ItemData
-    delete shellWithoutUse.use
-    expect(
-      projectActiveScriptEditorState(canonical, [shellWithoutUse]).items[0]!.use,
-    ).toBeUndefined()
-    const mergedWithoutUse = mergeEditorProjectionWithCurrentAuthorState(canonical, {
-      scenes: [],
-      items: [shellWithoutUse],
-      sharedScripts: {},
-    } as unknown as EditorState)
-    expect(mergedWithoutUse.items[0]!.use).toBeUndefined()
   })
 
-  test('projects only reference-relevant slices without mutating shell metadata', () => {
-    const shell = {
-      scenes: [
-        {
-          id: 'scene-1',
-          name: '主会话场景名',
-          mapId: 'map-1',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [
-            {
-              id: 'entity-1',
-              sprite: 'sprite-1',
-              pos: { col: 1, row: 1, height: 0 },
-              pages: [{ id: 'default', label: '默认', trigger: 'talk' }],
-              initialPage: 'default',
-            },
-          ],
-        },
-      ],
-      items: [item('stale', '主会话名称')],
-      sharedScripts: {},
-    } as unknown as EditorState
-    const author = {
-      scenes: [
-        {
-          id: 'scene-1',
-          mapId: 'map-1',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [
-            {
-              id: 'entity-1',
-              sprite: 'sprite-1',
-              pos: { col: 1, row: 1, height: 0 },
-              behaviors: {
-                trigger: {
-                  talk: {
-                    label: '交谈',
-                    order: 0,
-                    flow: {
-                      kind: 'stages',
-                      initial: 'start',
-                      stages: [
-                        {
-                          id: 'start',
-                          body: [{ kind: 'playSound', asset: 'sound.entity-live' }],
-                        },
-                      ],
-                    },
-                  },
-                },
-              },
-            },
-          ],
-          hooks: {
-            onEnter: {
-              initial: 'intro',
-              variants: {
-                intro: {
-                  label: '入场',
-                  order: 0,
-                  flow: {
-                    kind: 'stages',
-                    initial: 'start',
-                    stages: [
-                      {
-                        id: 'start',
-                        body: [{ kind: 'playVideo', asset: 'video.hook-live' }],
-                      },
-                    ],
-                  },
-                },
+  test('reference projection uses current shell identities and the canonical scene body', async () => {
+    const files = await buildBlankProject('author-reference-projection')
+    const { project, scenes, stamps } = await openLocalProject(memoryAuthorDirectory(files).dir)
+    const shell = toEditorState(project, scenes, {}, {}, stamps)
+    const entry = scenes[0]!
+    const body = [{ kind: 'wait' as const, ms: 33 }]
+    const authored = validateAuthorScenes([
+      {
+        ...entry,
+        hooks: {
+          onEnter: {
+            initial: 'intro',
+            variants: {
+              intro: {
+                label: '入场',
+                order: 0,
+                flow: { kind: 'stages', initial: 'first', stages: [{ id: 'first', body }] },
               },
             },
           },
         },
-      ],
-      items: [item('canonical', '作者态名称')],
-      sharedScripts: canonical.sharedScripts,
-    } as unknown as ScriptEditorState
-    const originalShell = structuredClone(shell)
-
-    const projected = projectCurrentAuthorReferenceSlices(author, shell)
-    const projectedScene = projected.scenes[0] as unknown as AuthorSceneDef
-
-    expect(projectedScene).toMatchObject({ name: '主会话场景名' })
-    expect(projectedScene.hooks).toEqual(author.scenes[0]!.hooks)
-    expect(projectedScene.entities[0]!.behaviors).toEqual(author.scenes[0]!.entities[0]!.behaviors)
-    expect(projected.items[0]!.name).toBe('主会话名称')
-    expect(projected.items[0]!.use!.effects[0]).toMatchObject({
-      kind: 'itemPrivateScript',
-      script: { body: [{ flag: 'canonical' }] },
-    })
-    expect(projected.sharedScripts).toEqual(author.sharedScripts)
-    expect(shell).toEqual(originalShell)
+      },
+    ])
+    shell.scenes[0] = {
+      ...shell.scenes[0]!,
+      entry: { pos: { col: 10, row: 1, height: 0 }, facing: 'up' },
+    }
+    const before = structuredClone(shell.scenes)
+    const slices = projectCurrentAuthorReferenceSlices({ ...canonical, scenes: authored }, shell)
+    expect(Object.keys(slices).sort()).toEqual(['items', 'scenes', 'sharedScripts'])
+    const merged = validateAuthorScenes(slices.scenes)[0]!
+    expect(merged.entry).toEqual({ pos: { col: 10, row: 1, height: 0 }, facing: 'up' })
+    expect(merged.hooks).toEqual(authored[0]!.hooks)
+    expect(slices.sharedScripts).toEqual(canonical.sharedScripts)
+    expect(shell.scenes).toEqual(before)
   })
 })

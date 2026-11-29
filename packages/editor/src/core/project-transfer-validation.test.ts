@@ -1,16 +1,3 @@
-/**
- * EDITOR-SAVE-RECOVERY-1 · GLM 并行资源校验测试分工（R1–R3 返工版）。
- *
- * 真实调用 cloneFromPal / exportProjectZip / 正式校验器与保存 journal；仅替身环境边界：
- * FSA（memoryAuthorDirectory）、IndexedDB（memoryAuthorSaveStore / handle-store 记忆替身）、
- * 下载 DOM（node 环境最小 document 桩 + URL.createObjectURL 捕获）。
- *
- * R1：正控使用 buildBlankProject 自带的**真实合法 tileset**（generated starter，真实 gzip/RLE），
- * 失败用例只改动该资产的磁盘字节或对应 catalog 记录，同 kind/格式/路径合同。
- * R2：失败用例断言凭据若存在只能是 staging 且未封存（planHash null）、无 save-state、
- * 进度从未进入 writing、未报告落盘完成。
- * R3：ZIP 三种拒绝均对比源目录前后快照并断言 fixture.changes 全空（零创建/关闭/删除）。
- */
 import type { AssetCatalogV1 } from '@type-pal/content'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
@@ -106,7 +93,7 @@ async function cloneInto(source: ReturnType<typeof memoryAuthorDirectory>) {
   }
 }
 
-/** R2：目标凭据若存在只能是未封存的 staging；无 save-state；从未进入 writing/未报告完成。 */
+/** Failed preflight may stage private data while the author directory is untouched. */
 function assertNeverSealedOrCompleted(
   target: ReturnType<typeof memoryAuthorDirectory>,
   progress: Array<[number, number, string]>,
@@ -129,7 +116,10 @@ test('克隆正控：原样合法项目（真实 tileset）完整克隆并提交
   expect(target.files.get(TILESET_PATH)).toEqual(files[TILESET_PATH])
   expect(target.files.has('manifest.json')).toBe(true)
   expect(target.json(STATE_PATH).phase).toBe('committed')
-  expect(progress.at(-1)).toEqual([progress.at(-1)![0], progress.at(-1)![1], 'writing'])
+  const finalBytes = [...target.files]
+    .filter(([path]) => path !== '.type-pal' && !path.startsWith('.type-pal/'))
+    .reduce((total, [, bytes]) => total + bytes.byteLength, 0)
+  expect(progress.at(-1)).toEqual([finalBytes, finalBytes, 'writing'])
 })
 
 test('克隆资源长度与 catalog 不符：拒绝、零作者写入、未封存未报告完成', async () => {
@@ -182,12 +172,12 @@ test('manifest 缺地图索引声明是非法当前输入：克隆拒绝、零�
 
 // ═══ ZIP 导出校验失败路径 ═══
 
-/** R3：导出拒绝必须同时证明源目录零写删：前后快照一致 + fixture 变更记录全空。 */
+/** Verify both source byte preservation and that the browser never receives a download. */
 async function assertExportRejects(
   source: ReturnType<typeof memoryAuthorDirectory>,
   pattern: RegExp,
 ) {
-  const before = new Map(source.files)
+  const before = new Map([...source.files].map(([path, bytes]) => [path, bytes.slice(0)]))
   source.resetChanges()
   await expect(exportProjectZip(source.dir, 'pal')).rejects.toThrow(pattern)
   expect(clicks).toBe(0)

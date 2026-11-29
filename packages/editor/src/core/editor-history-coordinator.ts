@@ -2,7 +2,7 @@
  * 一个项目只有一个提交时间线。session的局部栈只是带事务ID的执行索引；
  * 所有普通dispatch与成对操作均在准备成功后原子提交，最后才发布通知。
  */
-import type { Command } from './commands.js'
+import type { Command } from './command-contract.js'
 import { CompositeCommand } from './composite-command.js'
 import type { EditSession } from './edit-session.js'
 import { notifyEditorObservers, type PreparedHistoryChange } from './editor-history-participant.js'
@@ -86,7 +86,7 @@ export class EditorHistoryCoordinator {
   }
 
   getVersion = (): number => this.version
-  /** Chrome只订阅有效动作元数据；同名连续编辑不能让已优化页面整页重渲染。 */
+  /** App subscribes to toolbar metadata separately from author state and map revisions. */
   getToolbarSnapshot = (): string =>
     JSON.stringify([this.getUndoLabel(), this.getRedoLabel(), this.canUndo(), this.canRedo()])
   canUndo(): boolean {
@@ -189,7 +189,7 @@ export class EditorHistoryCoordinator {
       }
       changes.push(prepared)
     }
-    // 参与者dispatch各自一次性清future；只为未参与的一侧补行政失效，不产生新作者动作。
+    // Dispatch clears the participating history. Retire redo on the other side of the same timeline.
     const other =
       entry.main && !entry.script
         ? this.scriptSession.prepareHistoryDiscard(this)

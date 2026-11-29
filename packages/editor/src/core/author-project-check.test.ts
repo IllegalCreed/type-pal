@@ -127,7 +127,11 @@ describe('standalone author audit reuses the author-save validation kernel', () 
     const sprites = f.disk.json('content/sprites.json')
     sprites[0].asset = 'sprite.missing'
     f.disk.set('content/sprites.json', sprites)
-    await expect(f.check()).rejects.toThrow(/sprite\.missing/)
+    const observed: string[] = []
+    await expect(f.check((path) => observed.push(path))).rejects.toThrow(/sprite\.missing/)
+    expect(
+      observed.filter((path) => path.startsWith('assets/') && path !== 'assets/index.json'),
+    ).toEqual([])
     f.unchanged()
   })
 
