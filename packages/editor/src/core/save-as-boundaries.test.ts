@@ -8,93 +8,27 @@ import {
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import {
+  copyWorkspaceRecord,
+  memoryWorkspaceRecords,
+} from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
 
 import { authorBaselineDirectory, observeAuthorSource } from './author-disk-baseline.js'
-import { loadWorkspaceRecord, type WorkspaceHandleRecord } from './handle-store.js'
+import { loadWorkspaceRecord } from './handle-store.js'
 import { finishOpen, saveProjectAs } from './open-actions.js'
 import { serializeProjectWithMapCopies, toEditorState } from './project-io.js'
 import { buildBlankProject } from './seed.js'
 import { createSandboxWorkspaceContext } from './workspace-context.js'
 
-// Only the IDB storage boundary is replaced, not handle-store's identity/lock business functions.
-// Each production transaction issues one request. Writes become visible at completion, not at
-// request success; an aborted transaction cannot commit. FSA handles retain native-style identity.
-const records = new Map<string, WorkspaceHandleRecord>()
-const commits: string[] = []
-const copyRecord = (value: WorkspaceHandleRecord | undefined) =>
-  value && {
-    ...structuredClone({ ...value, handle: undefined }),
-    handle: value.handle,
-  }
+const { records, commits, install } = memoryWorkspaceRecords()
+
 beforeEach(() => {
-  records.clear()
-  commits.length = 0
   authorSaveStorage.receipts.clear()
-  vi.stubGlobal('indexedDB', {
-    open(name: string, version: number) {
-      expect([name, version]).toEqual(['type-pal-editor', 2])
-      const request = {
-        onsuccess: null as (() => void) | null,
-        result: {
-          transaction(store: string, mode: string) {
-            expect(store).toBe('project-handles')
-            let ended = false
-            const tx = {
-              oncomplete: null as (() => void) | null,
-              onabort: null as (() => void) | null,
-              abort() {
-                if (ended) return
-                ended = true
-                queueMicrotask(() => tx.onabort?.())
-              },
-              objectStore() {
-                function request<T>(read: () => T, commit = () => {}) {
-                  const r = {
-                    result: undefined as T | undefined,
-                    onsuccess: null as (() => void) | null,
-                  }
-                  queueMicrotask(() => {
-                    if (ended) return
-                    r.result = read()
-                    r.onsuccess?.()
-                    queueMicrotask(() => {
-                      if (ended) return
-                      ended = true
-                      commit()
-                      tx.oncomplete?.()
-                    })
-                  })
-                  return r
-                }
-                return {
-                  get: (key: string) => request(() => copyRecord(records.get(key))),
-                  getAll: () => request(() => [...records.values()].map(copyRecord)),
-                  put(value: WorkspaceHandleRecord) {
-                    expect(mode).toBe('readwrite')
-                    const saved = copyRecord(value)!
-                    return request(
-                      () => saved.workspaceId,
-                      () => {
-                        records.set(saved.workspaceId, saved)
-                        commits.push(saved.workspaceId)
-                      },
-                    )
-                  },
-                }
-              },
-            }
-            return tx
-          },
-        },
-      }
-      queueMicrotask(() => request.onsuccess?.())
-      return request
-    },
-  })
+  install()
 })
 afterEach(() => {
   vi.restoreAllMocks()
@@ -108,7 +42,7 @@ const diskEvidence = (disk: Disk) => ({
   io: structuredClone(disk.changes),
 })
 const registryEvidence = () => ({
-  records: [...records.values()].map(copyRecord),
+  records: [...records.values()].map(copyWorkspaceRecord),
   commits: [...commits],
   receipts: [...authorSaveStorage.receipts.values()].map((r) =>
     structuredClone({ ...r, handle: undefined }),
@@ -210,6 +144,76 @@ test('build failure propagates its original error without target staging or rece
   expect(registryEvidence()).toEqual(registryBefore)
   await assertSaved(f, await f.save())
   expect(diskEvidence(f.source)).toEqual(sourceBefore)
+})
+
+test.each([
+  'occupied',
+  'descendant',
+] as const)('Save As rejects a %s destination before building or writing', async (destination) => {
+  const f = await fixture()
+  if (destination === 'occupied') f.target.set('notes.txt', 'keep the existing file')
+  else {
+    f.picker.mockResolvedValue(await f.source.dir.getDirectoryHandle('backup', { create: true }))
+    f.source.resetChanges()
+  }
+  const sourceBefore = diskEvidence(f.source)
+  const targetBefore = diskEvidence(f.target)
+  const registryBefore = registryEvidence()
+  await expect(f.save()).rejects.toThrow(
+    destination === 'occupied' ? '目标文件夹必须为空' : '不能是源项目目录本身或其子目录',
+  )
+  expect(f.build).not.toHaveBeenCalled()
+  expect(diskEvidence(f.source)).toEqual(sourceBefore)
+  expect(diskEvidence(f.target)).toEqual(targetBefore)
+  expect(registryEvidence()).toEqual(registryBefore)
+})
+
+test.each([
+  'write',
+  'remove',
+] as const)('Save As refuses a planned %s of identity metadata before enumerating or copying the source', async (operation) => {
+  const f = await fixture()
+  const sourceBefore = diskEvidence(f.source)
+  const targetBefore = diskEvidence(f.target)
+  const registryBefore = registryEvidence()
+  const readEntries = vi.spyOn(f.source.dir, 'entries')
+  const files = operation === 'write' ? { ...f.files, '.TYPE-PAL/workspace.json': {} } : f.files
+  const removals = operation === 'remove' ? ['.type-pal./workspace.json'] : []
+  await expect(
+    saveProjectAs(f.loaded.workspace, async () => files, f.sourceDir, removals, f.evidence),
+  ).rejects.toThrow('不能覆盖 workspace identity')
+  expect(readEntries).not.toHaveBeenCalled()
+  expect(diskEvidence(f.source)).toEqual(sourceBefore)
+  expect(diskEvidence(f.target)).toEqual(targetBefore)
+  expect(registryEvidence()).toEqual(registryBefore)
+})
+
+test('Save As resamples directory containment after private staging and before author writes', async () => {
+  const f = await fixture()
+  f.source.set('notes/attachment.txt', 'user data travels with the project')
+  const sourceBefore = diskEvidence(f.source)
+  let moved = false
+  vi.spyOn(f.source.dir, 'resolve').mockImplementation(async () => (moved ? ['backup'] : null))
+  f.source.hooks.afterRead = (path) => {
+    if (
+      path === 'notes/attachment.txt' &&
+      f.target.changes.closes.some((written) => written.includes('/blobs/'))
+    )
+      moved = true
+  }
+  await expect(f.save()).rejects.toThrow('不能是源项目目录本身或其子目录')
+  expect(moved).toBe(true)
+  expect([...f.target.files.keys()].filter((path) => !path.startsWith('.type-pal/'))).toEqual([])
+  // The journal publishes its pending marker before the final author admission.
+  const receipts = [...authorSaveStorage.receipts.values()]
+  expect(receipts).toHaveLength(1)
+  expect(receipts[0]).toMatchObject({ phase: 'ready', completed: 0, issued: false })
+  expect(f.target.json('.type-pal/save-state.json')).toMatchObject({
+    phase: 'pending',
+    operationId: receipts[0]?.operationId,
+  })
+  expect(diskEvidence(f.source)).toEqual(sourceBefore)
+  expect(records.size).toBe(1)
 })
 
 test.each([

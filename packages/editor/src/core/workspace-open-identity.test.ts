@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
+import { deferred, memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
 import {
   copyWorkspaceRecord,
@@ -91,6 +91,38 @@ test('无 marker 目录首次打开 → local-project + 真实登记 local-direc
   const record = records.get(opened.workspace.workspaceId)
   expect(record?.handle).toBe(disk.dir)
   expect(record).toMatchObject({ mode: 'local-project', source: 'local-directory' })
+})
+
+test('concurrent first opens of one unmarked author directory reuse one recorded identity', async () => {
+  const disk = await blankDir('concurrent-local-open')
+  const reached = deferred()
+  const release = deferred()
+  let firstRead = true
+  disk.hooks.afterRead = async (path) => {
+    if (!firstRead || path !== 'content/scenes/start.json') return
+    firstRead = false
+    reached.resolve()
+    await release.promise
+  }
+  const opening = finishOpen(disk.dir)
+  let second: ReturnType<typeof finishOpen> | undefined
+  try {
+    await Promise.race([opening, reached.promise])
+    expect(firstRead).toBe(false)
+    expect(records.size).toBe(0)
+    second = finishOpen(disk.dir)
+  } finally {
+    release.resolve()
+    if (!second) await opening
+  }
+  const [first, again] = await Promise.all([opening, second])
+  expect(first.workspace.mode).toBe('local-project')
+  expect(again!.workspace).toEqual(first.workspace)
+  expect(first.dir).toBe(disk.dir)
+  expect(again!.dir).toBe(disk.dir)
+  expect([...records.keys()]).toEqual([first.workspace.workspaceId])
+  expect(records.get(first.workspace.workspaceId)?.handle).toBe(disk.dir)
+  expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
 })
 
 test('最近记录 projectId 漂移时拒绝，不降级不覆盖原记录', async () => {

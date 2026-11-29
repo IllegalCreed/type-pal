@@ -4,40 +4,12 @@ import { PROJECT_SAVE_STATE_PATH } from '@type-pal/reforge'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
+const { records: bindings, install } = memoryWorkspaceRecords()
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  const save = async (
-    context: import('./workspace-context.js').WorkspaceContext,
-    name: string,
-    handle: FileSystemDirectoryHandle,
-  ) => {
-    bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-  }
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const record of bindings.values())
-        if (await record.handle.isSameEntry(handle)) return record
-      return null
-    },
-    saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (
-      lock: import('./handle-store.js').WorkspaceRegistrationLock,
-      ...args: Parameters<typeof save>
-    ) => {
-      actual.assertWorkspaceRegistrationLock(lock, args[0].workspaceId)
-      await save(...args)
-    },
-  }
-})
 
 import type { CloneProgress } from './clone.js'
 import {
@@ -53,7 +25,7 @@ import { PAL_DEVELOPMENT_SENTINEL_PATH } from './workspace-context.js'
 import { authorizeBoundWorkspaceTarget } from './workspace-persistence.js'
 
 beforeEach(() => {
-  bindings.clear()
+  install()
   authorSaveStorage.receipts.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -295,6 +267,20 @@ test.each([
   expect(f.target.changes).toEqual({ creates: [], closes: [], removes: [] })
   expect(authorSaveStorage.receipts.size).toBe(0)
   expect(bindings.size).toBe(0)
+})
+
+test.each([
+  'blank',
+  'clone',
+] as const)('%s creation rejects an occupied directory before any staged or author write', async (mode) => {
+  const f = await fixture(mode)
+  f.target.set('notes.txt', 'keep this user file')
+  const before = new Map(f.target.files)
+  await expect(f.run()).rejects.toThrow('目标文件夹必须为空')
+  expect(f.target.files).toEqual(before)
+  expect(f.target.changes).toEqual({ creates: [], closes: [], removes: [] })
+  expect(bindings.size).toBe(0)
+  expect(authorSaveStorage.receipts.size).toBe(0)
 })
 
 test.each([

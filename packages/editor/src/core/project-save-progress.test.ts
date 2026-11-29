@@ -1,41 +1,19 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
+const { install } = memoryWorkspaceRecords()
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  const save = async (
-    context: import('./workspace-context.js').WorkspaceContext,
-    name: string,
-    handle: FileSystemDirectoryHandle,
-  ) => {
-    bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-  }
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const r of bindings.values()) if (await r.handle.isSameEntry(handle)) return r
-      return null
-    },
-    saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (_lock: unknown, ...args: Parameters<typeof save>) =>
-      save(...args),
-  }
-})
 
 import { finishOpen, type SaveAsProgress, saveProjectAs } from './open-actions.js'
 import { serializeProjectWithMapCopies, toEditorState } from './project-io.js'
 import { buildBlankProject } from './seed.js'
 
 beforeEach(() => {
-  bindings.clear()
+  install()
   authorSaveStorage.receipts.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
