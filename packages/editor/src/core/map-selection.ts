@@ -144,6 +144,20 @@ export function gridPointKey(ref: GridPointRef): string {
   return `${ref.row}:${ref.col}`
 }
 
+/** Selects the topmost, then leftmost slot or collision point as a stable anchor. */
+export function earliestCellSelectionPoint(
+  selection: Extract<MapSelection, { kind: 'cells' }>,
+): GridPointRef | undefined {
+  let anchor: GridPointRef | undefined
+  const consider = (point: GridPointRef): void => {
+    if (!anchor || point.row < anchor.row || (point.row === anchor.row && point.col < anchor.col))
+      anchor = { row: point.row, col: point.col }
+  }
+  for (const slot of selection.visualSlots) consider(slot)
+  for (const point of selection.gridPoints) consider(point)
+  return anchor
+}
+
 function uniqueBy<T>(values: readonly T[], keyOf: (value: T) => string): T[] {
   const found = new Map<string, T>()
   for (const value of values) found.set(keyOf(value), value)

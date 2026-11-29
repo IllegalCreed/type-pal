@@ -8,7 +8,7 @@ import {
 } from './map-lattice-transform.js'
 import { ordinaryProjectMapPatchOwnershipIssues, type ProjectMapPatch } from './map-patch.js'
 import type { GridPointRef, MapHitScope, MapSelection, VisualSlotRef } from './map-selection.js'
-import { gridPointKey, visualSlotKey } from './map-selection.js'
+import { earliestCellSelectionPoint, gridPointKey, visualSlotKey } from './map-selection.js'
 
 export {
   type IsometricNudgeDirection,
@@ -87,19 +87,6 @@ function assertNever(value: never): never {
   throw new Error(`尚未支持的地图选区分支：${JSON.stringify(value)}`)
 }
 
-function selectionAnchor(
-  selection: Extract<MapSelection, { kind: 'cells' }>,
-): GridPointRef | undefined {
-  let anchor: GridPointRef | undefined
-  const consider = (point: GridPointRef): void => {
-    if (!anchor || point.row < anchor.row || (point.row === anchor.row && point.col < anchor.col))
-      anchor = { row: point.row, col: point.col }
-  }
-  for (const slot of selection.visualSlots) consider(slot)
-  for (const point of selection.gridPoints) consider(point)
-  return anchor
-}
-
 /** null 视觉槽不进内容 payload；includeCollision 时 0 也保留，表达显式通道覆盖。 */
 export function captureMapClipboard(
   mapId: string,
@@ -113,7 +100,7 @@ export function captureMapClipboard(
     case 'stamp-placements':
       return undefined
     case 'cells': {
-      const sourceAnchor = selectionAnchor(selection)
+      const sourceAnchor = earliestCellSelectionPoint(selection)
       if (!sourceAnchor) return undefined
       const seenVisual = new Set<string>()
       const visual: MapClipboardVisualCell[] = []
