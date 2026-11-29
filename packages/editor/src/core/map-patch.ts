@@ -1,5 +1,5 @@
 /** 地图修改在应用前汇总所有错误，并为一笔撤销保留完整的前后通道值。 */
-import type { ProjectMap } from '@type-pal/reforge'
+import type { IsometricMapLayer, ProjectMap } from '@type-pal/reforge'
 import {
   isLatticeInside,
   mapInstanceHeight,
@@ -242,33 +242,26 @@ export function prepareStampGroupTransformPatch(
   })
 }
 
-function prepareProjectMapPatchWithOwnership(
+interface VisualSlotWrites {
+  ref: VisualSlotRef
+  tileId?: number | null
+  hasTileId: boolean
+  tilesetId?: string | null
+  hasTilesetId: boolean
+  height?: number
+  hasHeight: boolean
+}
+
+function collectVisualWrites(
   map: ProjectMap,
-  patch: ProjectMapPatch,
-  permission: MapPatchPermissionSnapshot,
-  ownershipScope: MapPatchOwnershipScope,
-): PreparedProjectMapPatch {
-  // ownership 必须在 no-op 折叠前检查：普通入口“写回同值”也不能借机触碰组成员。
-  const issues: MapPatchIssue[] = inspectProjectMapPatchOwnership(map, patch, ownershipScope)
-  const layerById = new Map(map.layers.map((layer) => [layer.id, layer]))
-  const hidden = new Set(permission.hiddenLayerIds)
-  const locked = new Set(permission.lockedLayerIds)
-  const requiredLayers = new Set(permission.requiredWritableLayerIds)
-  const visualByRef = new Map<
-    string,
-    {
-      ref: VisualSlotRef
-      tileId?: number | null
-      hasTileId: boolean
-      tilesetId?: string | null
-      hasTilesetId: boolean
-      height?: number
-      hasHeight: boolean
-    }
-  >()
+  layerById: ReadonlyMap<string, IsometricMapLayer>,
+  writes: readonly ProjectMapVisualWrite[],
+  issues: MapPatchIssue[],
+): Map<string, VisualSlotWrites> {
+  const visualByRef = new Map<string, VisualSlotWrites>()
   const seenChannels = new Set<string>()
 
-  for (const write of patch.visual) {
+  for (const write of writes) {
     const ref = write.ref
     const refKey = visualSlotKey(ref)
     const channelKey = `${refKey}:${write.channel}`
@@ -282,7 +275,6 @@ function prepareProjectMapPatchWithOwnership(
       continue
     }
     seenChannels.add(channelKey)
-    requiredLayers.add(ref.layerId)
     if (!validCoordinate(ref))
       pushRefIssue(issues, 'invalid-coordinate', `视觉槽 ${refKey} 坐标必须是整数`, ref)
     else if (!isLatticeInside(map, ref))
@@ -317,9 +309,16 @@ function prepareProjectMapPatchWithOwnership(
     }
     visualByRef.set(refKey, aggregate)
   }
+  return visualByRef
+}
 
+function collectCollisionWrites(
+  map: ProjectMap,
+  writes: readonly ProjectMapCollisionWrite[],
+  issues: MapPatchIssue[],
+): Map<string, ProjectMapCollisionWrite> {
   const collisionByRef = new Map<string, ProjectMapCollisionWrite>()
-  for (const write of patch.collision) {
+  for (const write of writes) {
     const refKey = gridPointKey(write.ref)
     if (collisionByRef.has(refKey)) {
       pushRefIssue(
@@ -338,26 +337,19 @@ function prepareProjectMapPatchWithOwnership(
     if (!isNonNegativeSafeInteger(write.value))
       pushRefIssue(issues, 'invalid-value', 'collision 必须是非负安全整数', write.ref)
   }
-  if (patch.collision.length > 0 && requiredLayers.size === 0)
-    issues.push({
-      code: 'collision-authority-missing',
-      message: '碰撞修改必须声明活动层或目标层的写入权限',
-    })
+  return collisionByRef
+}
 
-  for (const layerId of requiredLayers) {
-    if (!layerById.has(layerId)) {
-      issues.push({ code: 'layer-missing', message: `写入权限图层 "${layerId}" 不存在` })
-      continue
-    }
-    if (hidden.has(layerId))
-      issues.push({ code: 'hidden-layer', message: `图层 "${layerId}" 已隐藏，整笔修改已拒绝` })
-    if (locked.has(layerId))
-      issues.push({ code: 'locked-layer', message: `图层 "${layerId}" 已锁定，整笔修改已拒绝` })
-  }
-
+/** Overlay provided channels on the old slot and retain both values for undo and redo. */
+function prepareVisualChanges(
+  map: ProjectMap,
+  layerById: ReadonlyMap<string, IsometricMapLayer>,
+  writes: Iterable<VisualSlotWrites>,
+  issues: MapPatchIssue[],
+): Pick<PreparedProjectMapPatch, 'nextVisual' | 'prevVisual'> {
   const nextVisual: FullVisualSlotWrite[] = []
   const prevVisual: FullVisualSlotWrite[] = []
-  for (const aggregate of visualByRef.values()) {
+  for (const aggregate of writes) {
     const layer = layerById.get(aggregate.ref.layerId)
     if (!layer || !validCoordinate(aggregate.ref) || !isLatticeInside(map, aggregate.ref)) continue
     const oldTileId = layer.tiles[aggregate.ref.row]?.[aggregate.ref.col]
@@ -392,7 +384,42 @@ function prepareProjectMapPatchWithOwnership(
     })
     nextVisual.push({ ...aggregate.ref, tileId, tilesetId, height })
   }
+  return { nextVisual, prevVisual }
+}
 
+function prepareProjectMapPatchWithOwnership(
+  map: ProjectMap,
+  patch: ProjectMapPatch,
+  permission: MapPatchPermissionSnapshot,
+  ownershipScope: MapPatchOwnershipScope,
+): PreparedProjectMapPatch {
+  // A write to another group's slot is forbidden even when its proposed value is unchanged.
+  const issues = inspectProjectMapPatchOwnership(map, patch, ownershipScope)
+  const layerById = new Map(map.layers.map((layer) => [layer.id, layer]))
+  const visualByRef = collectVisualWrites(map, layerById, patch.visual, issues)
+  const collisionByRef = collectCollisionWrites(map, patch.collision, issues)
+  const hidden = new Set(permission.hiddenLayerIds)
+  const locked = new Set(permission.lockedLayerIds)
+  const requiredLayers = new Set(permission.requiredWritableLayerIds)
+  for (const { ref } of visualByRef.values()) requiredLayers.add(ref.layerId)
+  if (collisionByRef.size > 0 && requiredLayers.size === 0)
+    issues.push({
+      code: 'collision-authority-missing',
+      message: '碰撞修改必须声明活动层或目标层的写入权限',
+    })
+
+  for (const layerId of requiredLayers) {
+    if (!layerById.has(layerId)) {
+      issues.push({ code: 'layer-missing', message: `写入权限图层 "${layerId}" 不存在` })
+      continue
+    }
+    if (hidden.has(layerId))
+      issues.push({ code: 'hidden-layer', message: `图层 "${layerId}" 已隐藏，整笔修改已拒绝` })
+    if (locked.has(layerId))
+      issues.push({ code: 'locked-layer', message: `图层 "${layerId}" 已锁定，整笔修改已拒绝` })
+  }
+
+  const visual = prepareVisualChanges(map, layerById, visualByRef.values(), issues)
   const nextCollision: FullCollisionWrite[] = []
   const prevCollision: FullCollisionWrite[] = []
   for (const write of collisionByRef.values()) {
@@ -409,7 +436,7 @@ function prepareProjectMapPatchWithOwnership(
   }
 
   if (issues.length > 0) throw new ProjectMapPatchError(issues)
-  return { nextVisual, prevVisual, nextCollision, prevCollision }
+  return { ...visual, nextCollision, prevCollision }
 }
 
 export function preparedProjectMapPatchChanged(prepared: PreparedProjectMapPatch): boolean {
