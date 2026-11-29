@@ -1,5 +1,6 @@
-import type { ProjectMap } from '@type-pal/content'
+import type { ProjectMap, StampPlacementGroupV1 } from '@type-pal/content'
 import {
+  isLatticeInside,
   projectMapStampPlacements,
   removeProjectMapLayer,
   resizeProjectMap,
@@ -17,28 +18,26 @@ export type StampStructureOperation =
   | { kind: 'remove-layer'; layerId: string }
   | { kind: 'resize'; width: number; height: number }
 
-export type StampStructureResolution = 'reject' | 'ungroup' | 'delete-groups'
-
 type StampStructurePermission = Pick<
   MapPatchPermissionSnapshot,
   'hiddenLayerIds' | 'lockedLayerIds'
 >
 
-export type StampStructureResolutionOptions =
+export type StampStructureResolutionOptions = {
+  /** 地图 revision 之外，核对确认弹窗实际预览过的地图对象。 */
+  expectedMap?: ProjectMap
+} & (
   | {
       resolution?: 'reject'
       permission?: never
-      /** 对话打开时的地图引用；和 map revision 一起封住过期确认。 */
-      expectedMap?: ProjectMap
     }
   | {
-      resolution: Exclude<StampStructureResolution, 'reject'>
+      resolution: 'ungroup' | 'delete-groups'
       permission: StampStructurePermission
-      /** 对话打开时的地图引用；和 map revision 一起封住过期确认。 */
-      expectedMap?: ProjectMap
     }
+)
 
-export interface StampStructureImpact {
+interface StampStructureImpact {
   placementIds: string[]
 }
 
@@ -50,10 +49,6 @@ export class StampStructureLifecycleError extends Error {
     this.name = 'StampStructureLifecycleError'
     this.placementIds = [...placementIds]
   }
-}
-
-function insideSize(width: number, height: number, ref: { row: number; col: number }): boolean {
-  return ref.row >= 0 && ref.row < height * 2 && ref.col >= 0 && ref.col < width
 }
 
 /** 只报告会破坏 placement 完整性的结构操作；扩图、改名、重排均不受影响。 */
@@ -74,20 +69,15 @@ export function inspectStampStructureImpact(
     const affected =
       operation.kind === 'remove-layer'
         ? placement.visualSlots.some((ref) => ref.layerId === operation.layerId)
-        : !insideSize(operation.width, operation.height, placement.anchor) ||
-          placement.visualSlots.some(
-            (ref) => !insideSize(operation.width, operation.height, ref),
-          ) ||
-          placement.gridPoints.some((ref) => !insideSize(operation.width, operation.height, ref))
+        : !isLatticeInside(operation, placement.anchor) ||
+          placement.visualSlots.some((ref) => !isLatticeInside(operation, ref)) ||
+          placement.gridPoints.some((ref) => !isLatticeInside(operation, ref))
     return affected ? [placement.id] : []
   })
   return { placementIds }
 }
 
-function deletePlacementContentPatch(map: ProjectMap, placementIds: ReadonlySet<string>) {
-  const placements = projectMapStampPlacements(map).filter((placement) =>
-    placementIds.has(placement.id),
-  )
+function deletePlacementContentPatch(placements: readonly StampPlacementGroupV1[]) {
   const visual: ProjectMapPatch['visual'][number][] = []
   for (const placement of placements) {
     for (const ref of placement.visualSlots) {
@@ -113,9 +103,7 @@ function applyStructureOperation(map: ProjectMap, operation: StampStructureOpera
   }
 }
 
-/**
- * S13 唯一结构入口：默认 fail-loud；显式解组/删除受影响整组与结构变化在同一 map 原子中完成。
- */
+/** 先解决受影响的组合，再应用结构修改，避免提交悬空的组成员。 */
 export function resolveStampStructureOperation(
   map: ProjectMap,
   operation: StampStructureOperation,
@@ -150,16 +138,16 @@ export function resolveStampStructureOperation(
     removedPlacementIds: impact.placementIds,
   })
   const permission: MapPatchPermissionSnapshot = {
-    hiddenLayerIds: [...options.permission.hiddenLayerIds],
-    lockedLayerIds: [...options.permission.lockedLayerIds],
+    hiddenLayerIds: options.permission.hiddenLayerIds,
+    lockedLayerIds: options.permission.lockedLayerIds,
     requiredWritableLayerIds,
   }
   const patch =
     resolution === 'delete-groups'
-      ? deletePlacementContentPatch(map, removed)
+      ? deletePlacementContentPatch(affected)
       : ({ visual: [], collision: [] } satisfies ProjectMapPatch)
   const prepared = prepareProjectMapPatch(withoutAffected, patch, permission)
-  const resolved = applyPreparedProjectMapPatch(withoutAffected, prepared, 'next')
+  const resolved = applyPreparedProjectMapPatch(withoutAffected, prepared)
   const next = applyStructureOperation(resolved, operation)
   inheritStampPlacementIndex(resolved, next)
   return next
