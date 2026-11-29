@@ -9,7 +9,7 @@ import {
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
 import { editorStateWithMap } from './__tests__/cursor-map-logic-fixtures.js'
-import { PaintCollisionCommand, PaintTilesCommand } from './commands.js'
+import { ApplyProjectMapPatchCommand } from './commands.js'
 import { EditSession } from './edit-session.js'
 import { planStampPlacement } from './stamp-placement.js'
 import { PlaceStampCommand, StampPlacementCommandError } from './stamp-placement-command.js'
@@ -68,6 +68,21 @@ function plan(map: ProjectMap = fixtureMap(), revision = 0, anchor = { row: 0, c
     availableTileIdsByTileset: new Map([['tiles-a', new Set([1, 2])]]),
     conflictPolicy: 'overwrite',
   })
+}
+
+function paintFloor(row: number, col: number, tileId: number) {
+  const ref = { layerId: 'floor', row, col }
+  return new ApplyProjectMapPatchCommand(
+    'map-a',
+    {
+      visual: [
+        { channel: 'tileId', ref, value: tileId },
+        { channel: 'tilesetId', ref, value: 'tiles-a' },
+      ],
+      collision: [],
+    },
+    { hiddenLayerIds: [], lockedLayerIds: [], requiredWritableLayerIds: ['floor'] },
+  )
 }
 
 describe('PlaceStampCommand', () => {
@@ -140,35 +155,13 @@ describe('PlaceStampCommand', () => {
     expect(session.dispatch(new PlaceStampCommand(plan(session.getState().maps['map-a']!)))).toBe(
       true,
     )
-    session.dispatch(
-      new PaintTilesCommand('map-a', [
-        { layerId: 'floor', row: 2, col: 1, tileId: 2, tilesetId: 'tiles-a', height: 0 },
-      ]),
-    )
+    expect(() => session.dispatch(paintFloor(0, 0, 2))).toThrow(/进入组内编辑或先解组/)
+    expect(session.dispatch(paintFloor(2, 1, 2))).toBe(true)
     expect(session.undo()).toBe(true)
     expect(projectMapStampPlacements(session.getState().maps['map-a']!)).toHaveLength(1)
     expect(session.undo()).toBe(true)
     expect(session.getState().maps['map-a']?.version).toBe(4)
     expect(projectMapStampPlacements(session.getState().maps['map-a']!)).toHaveLength(0)
-  })
-
-  test('legacy Paint* 也不能旁路 ownership，失败不进 history/dirty', async () => {
-    const session = await openSession()
-    session.dispatch(new PlaceStampCommand(plan(session.getState().maps['map-a']!)))
-    session.markSaved()
-    const before = session.getState()
-    expect(() =>
-      session.dispatch(
-        new PaintTilesCommand('map-a', [
-          { layerId: 'objects', row: 1, col: 0, tileId: 9, tilesetId: 'tiles-a', height: 4 },
-        ]),
-      ),
-    ).toThrow(/进入组内编辑或先解组/)
-    expect(() =>
-      session.dispatch(new PaintCollisionCommand('map-a', [{ row: 1, col: 0, value: 1 }])),
-    ).toThrow(/进入组内编辑或先解组/)
-    expect(session.getState()).toBe(before)
-    expect(session.isDirty()).toBe(false)
   })
 
   test('Place → undo 后旧 revision 计划仍被 session 原子拒绝且不清 redo', async () => {
@@ -191,11 +184,7 @@ describe('PlaceStampCommand', () => {
     const initial = fixtureMap()
     const session = await openSession(initial)
     const stalePlan = plan(initial)
-    session.dispatch(
-      new PaintTilesCommand('map-a', [
-        { layerId: 'floor', row: 4, col: 0, tileId: 1, tilesetId: 'tiles-a', height: 0 },
-      ]),
-    )
+    expect(session.dispatch(paintFloor(4, 0, 1))).toBe(true)
     session.undo()
     const beforeAttempt = session.getState()
     expect(session.canRedo()).toBe(true)

@@ -19,7 +19,7 @@ import { observeAuthorSource } from '../core/author-disk-baseline.js'
 import { loadBattleSimulatorLibrary } from '../core/battle-simulator-library.js'
 import { EditSession } from '../core/edit-session.js'
 import { CreateMapAssetCommand } from '../core/map-asset-commands.js'
-import { PaintCollisionCommand } from '../core/map-edit-commands.js'
+import { ApplyProjectMapPatchCommand } from '../core/map-patch-command.js'
 import { openLocalProject } from '../core/open-local.js'
 import { toEditorState } from '../core/project-io.js'
 import { ProjectLeaveGuard } from '../core/project-leave-guard.js'
@@ -243,7 +243,15 @@ test('new map saves its captured revision, retains later edits, then copies clea
       saving = session().save()
       await Promise.race([saving, reached.promise])
     })
-    main.dispatch(new PaintCollisionCommand('annex', [{ col: 0, row: 0, value: changedValue }]))
+    expect(
+      main.dispatch(
+        new ApplyProjectMapPatchCommand(
+          'annex',
+          { visual: [], collision: [{ ref: { col: 0, row: 0 }, value: changedValue }] },
+          { hiddenLayerIds: [], lockedLayerIds: [], requiredWritableLayerIds: ['floor'] },
+        ),
+      ),
+    ).toBe(true)
   } finally {
     await act(async () => {
       release.resolve()

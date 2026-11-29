@@ -8,7 +8,7 @@
 import type { StampTemplate } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { baseState, deepSnapshot } from './__tests__/glm-editor-logic-fixtures.js'
-import { PaintTilesCommand } from './commands.js'
+import { ApplyProjectMapPatchCommand } from './commands.js'
 import { type EditorState, EditSession } from './edit-session.js'
 import {
   AddStampTemplateCommand,
@@ -54,10 +54,15 @@ function state(stamps: StampTemplate[] = []): EditorState {
 }
 
 /** 真实地图编辑（触发引用事实 generation bump，构造旧 proof 的真实过期）。 */
-function paintEdit(mapRel: string): PaintTilesCommand {
-  return new PaintTilesCommand(mapRel, [
-    { layerId: 'floor', row: 0, col: 0, tileId: 2, tilesetId: 'tiles', height: 0 },
-  ])
+function paintEdit(mapId: string): ApplyProjectMapPatchCommand {
+  return new ApplyProjectMapPatchCommand(
+    mapId,
+    {
+      visual: [{ channel: 'tileId', ref: { layerId: 'floor', row: 0, col: 0 }, value: 2 }],
+      collision: [],
+    },
+    { hiddenLayerIds: [], lockedLayerIds: [], requiredWritableLayerIds: ['floor'] },
+  )
 }
 
 function deleteCommand(session: EditSession, id: string): DeleteStampTemplateCommand {
@@ -139,7 +144,7 @@ describe('C4 DeleteStampTemplateCommand · 边界', () => {
     ).toThrow(/删除组合前必须完成全项目引用扫描/)
   })
   test('真实旧 proof：取证后地图数据变化 → 事实/索引失配拒绝；重新取证后放行（真实状态变化非伪造字段）', async () => {
-    // 状态带一张真实地图；取证 → 真实 PaintTiles 使引用事实过期（重扫未完成/覆盖失配）→ 旧 proof 被生产拒绝。
+    // 一笔地图编辑使旧引用事实过期。删除要等当前地图重新取证。
     const withMap = state([template('tree')])
     withMap.maps = {
       'map-s': {

@@ -16,6 +16,7 @@ import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
 import { EditSession } from './edit-session.js'
 import {
+  BindSceneMapCommand,
   CreateMapAssetCommand,
   DeleteMapAssetCommand,
   DuplicateMapAssetCommand,
@@ -89,6 +90,16 @@ test('renaming trims the display label and preserves identity and storage path',
   expect(session.getState().mapIndex.maps).toEqual([
     { id: 'start', name: '起始地图', path: startPath },
   ])
+})
+
+test('binding ignores absent scenes, absent maps and the existing binding', async () => {
+  const { state } = await loadBoundaryProject('map-bind-no-change')
+  const session = new EditSession(state)
+  expect(session.dispatch(new BindSceneMapCommand('missing', 'start'))).toBe(false)
+  expect(session.dispatch(new BindSceneMapCommand('start', 'missing'))).toBe(false)
+  expect(session.dispatch(new BindSceneMapCommand('start', 'start'))).toBe(false)
+  expect(session.getState()).toBe(state)
+  expect(session.canUndo()).toBe(false)
 })
 
 test('copy waits for a loaded source and leaves history clean while it is absent', async () => {
