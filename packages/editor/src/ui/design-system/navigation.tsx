@@ -1,4 +1,4 @@
-import { type KeyboardEvent, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { DsFloatingLayer } from './floating-layer.js'
 import { DsIcon, type DsIconName } from './icons.js'
 
@@ -236,14 +236,4 @@ export function DsMenuBar(props: {
       ))}
     </div>
   )
-}
-
-export function handleMenuCharacterSearch(
-  event: KeyboardEvent<HTMLElement>,
-  labels: readonly string[],
-): number | undefined {
-  if (event.key.length !== 1 || event.metaKey || event.ctrlKey || event.altKey) return undefined
-  const needle = event.key.toLocaleLowerCase()
-  const index = labels.findIndex((label) => label.toLocaleLowerCase().startsWith(needle))
-  return index >= 0 ? index : undefined
 }
