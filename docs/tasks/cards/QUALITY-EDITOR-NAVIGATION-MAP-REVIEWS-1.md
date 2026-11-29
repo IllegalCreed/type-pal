@@ -1,6 +1,6 @@
 # QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1 — 编辑器导航与地图留审收口
 
-Status: review
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -72,3 +72,7 @@ Visual Verification Timing: functional
 | `kimi-editor-workflows/kit.ts` | 位图安装／恢复、拖动端口、文件读门和 PNG 字节由原函数提供 | 移除旧执行批号；公共夹具各自说明用途 | 测试硬件边界、文件选择与图像数据分别维护 | 同合同调用继续使用已经共享的实际模块 | 真实设备替身、延迟 IO 和字节判据保全；AST 核调用语义 | 从导入直接判断是解码、拖拽还是输入文件 | 移除四次无附加行为的中转 | 确定性读门、替身清理和固定像素源继续可独立布置 |
 
 代码固定为 `30c16f1d8`。56 个改动的接线文件经 AST 核对，含 52 个测试的业务正文对照。52 套 213 项定向测试和 Editor 两套 typecheck 均 exit 0，stderr 0 字节。源树未发现旧入口消费者。两原路径已从 live 账本退出，变更的调用者沿其原账本状态。详细迁移及执行见[地图工作台统一归档](../evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz)。本次源码净删 302 字节、63 行，2 个旧路径退出，集中门随地图工作台窗口执行。
+
+### 收口
+
+两份旧共用夹具已按上述方案退役。现行调用与仓库集中质量门已复验，见[地图工作台集中质量门](QUALITY-EDITOR-MAP-WORKSPACES-1.md#集中质量门)。本卡清单的两项原留审到此闭合。

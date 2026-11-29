@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "81fbbefef4c3f5d6073487a3399d76e74abac216d202cd807c6cee6ad0d66cb4",
+      "afterSha256": "043b84f06dc2fc0807649a594d3468aef3697ec828473629bddb8550cc7b3cbd",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -682,9 +682,9 @@
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
-        "reviewedLines": 2494,
-        "acceptanceScope": "核基点、候选、实际路径处置及机器计数。"
+        "conclusion": "独立验收已收口的地图工作台窗口增量。",
+        "reviewedLines": 2495,
+        "acceptanceScope": "复核基点和 98 个原待核路径，补录第 45 个承接路径，核实 live 计数 3859/2318/9/1532。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "6437fa089f7fea8a37a59a2fc8ddb25fef267a6362dc66330ccbe2414d7cce83",
+      "afterSha256": "63a23c32452454b3f04fcb1ac813dcfd32a7fcc7f1b628fe4f24bf92696001fc",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "conclusion": "独立验收已收口的地图工作台窗口增量。",
         "reviewedLines": 174,
-        "acceptanceScope": "核新留审、活动草稿链接及历史 Owner 文字。"
+        "acceptanceScope": "核终态只留任务编号，三张现行风险卡和既有 review 保留活动入口。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "02059fa741fcdf672f9b9da377da534b3ff56b1bba88c6294d19a85897c395b5",
+      "afterSha256": "4f0079f7631d3c3b6513ea7f22193a7f2912c591b3a1174e5b8b493550a46f7c",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "conclusion": "独立验收已收口的地图工作台窗口增量。",
         "reviewedLines": 653,
-        "acceptanceScope": "核生成索引及当前新增四卡。"
+        "acceptanceScope": "生成索引的两张任务终态同步。"
       }
     },
     {
@@ -6301,14 +6301,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "2298528e5b79ed1c6ad8fcb9aece0cf2a6bd757402f567169152628f3968729e",
+      "afterSha256": "3fd57e43f696b4fe1ce6e91d3b50a88f509edf3fa28c4d3b2a9395a778e2f257",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
-        "reviewedLines": 75,
-        "acceptanceScope": "核两份旧 review 夹具退役及真实接线验证。"
+        "conclusion": "独立验收已收口的地图工作台窗口增量。",
+        "reviewedLines": 79,
+        "acceptanceScope": "原两处保留夹具的接线与退役，以及集中门来源。"
       }
     },
     {
@@ -6366,14 +6366,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "57efbab6d186a57e54ce7285ff3d0d6ebefae2be0ef236cc5f384484267847a3",
+      "afterSha256": "dbe31cc35c9dd92e16f28a1c96148b1ceab9aa9a2b63c7d3464db273b7c65616",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
-        "reviewedLines": 58,
-        "acceptanceScope": "核实际 98 原路径、44 后继、留审 9 个及已落盘原件。"
+        "conclusion": "独立验收已收口的地图工作台窗口增量。",
+        "reviewedLines": 62,
+        "acceptanceScope": "核已完成工作量、截止原件、逐项恢复与相邻包结果，留审核心判据及复验方式。"
       }
     },
     {
@@ -8224,8 +8224,8 @@
     },
     {
       "path": "docs/tasks/evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz",
-      "sha256": "346211dfa35010c969a708c23dff6af816a64d430bb4ae530c0a351425b3cb83",
-      "bytes": 325638,
+      "sha256": "e3c3f8eb7daf1b01ec629c66f2a0c88c7ca0d6e548664b3ab08df1c97972d88f",
+      "bytes": 629591,
       "purpose": "地图、场景和保存工作台的逐文件、用例去向及实际执行原件。"
     }
   ],

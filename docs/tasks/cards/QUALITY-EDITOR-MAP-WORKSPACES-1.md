@@ -1,6 +1,6 @@
 # QUALITY-EDITOR-MAP-WORKSPACES-1 — 编辑器地图和场景工作台治理
 
-Status: review
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -37,9 +37,9 @@ Template: task-card-v1 / 1.0.0
 
 ## 逐文件验收
 
-基点为 d9a4bd900，产品与测试候选为 84fa7749。按基点 live 表和候选 Git 路径逐一核对，原 pending 中 69 个验证保留、29 个按职责退役，共完成 98 个。44 个后继路径独立取证。13 个历史 closed 路径本次补读，另有一处历史关闭撤回。原两处共用夹具的 review 均按旧入口退役收口。52 个测试文件及 4 个间接夹具的导入迁移沿用既有状态。
+基点为 d9a4bd900，逐文件的交付候选为 06e7cee9f，地图文档回绑的源码对象为 84fa7749。按基点 live 表和候选 Git 路径逐一核对，原 pending 中 69 个验证保留、29 个按职责退役，共完成 98 个。45 个后继路径独立取证。13 个历史 closed 路径本次补读，另有一处历史关闭撤回。原两处共用夹具的 review 均按旧入口退役收口。52 个测试文件及 4 个间接夹具的导入迁移沿用既有状态。
 
-[单一执行归档](../evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz)包含 path-index.json、五份逐文件八维记录、用例去向、通过及失败原件、反控补丁与独立复验入口。首次圈复杂度与重复读路径定位见索引的范围说明。包内合计新增 44 个路径、移除 31 个旧路径，生产、测试与测试配置的净字节变化为 -82,871。旧字节由基点 Git 对象恢复。
+[单一执行归档](../evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz)包含 path-index.json、五份逐文件八维记录、用例去向、通过及失败原件、反控补丁与独立复验入口。首次圈复杂度与重复读路径定位见索引的范围说明。包内合计新增 45 个路径、移除 31 个旧路径，生产、测试与测试配置的净字节变化为 −82,914。旧字节由基点 Git 对象恢复。
 
 - 真实场景删除红例显示撤销覆盖较新地图，后继只恢复本命令拥有的场景与目录。合法工程的场景生命周期及相邻测试已通过。
 - 地图命中职责从工作台宿主抽出，单次手势只计算一次命中。选区临时绘制和缓存独立，实际作者提交由原会话持有。启动入口、色彩草稿、克隆库存、连接测试和写入的 author 路径分别整理。
@@ -54,4 +54,8 @@ startup-entries 的 requireDefaultEntry 与 editor-asset-reader 的 urlFor 缺�
 
 ## 集中质量门
 
-合并前按同一治理分支的最终候选执行 pnpm check、官方覆盖率 ratchet、protected fast、lint-zero 和账本，配对[地图指针装配来源回执](../evidence/QUALITY-EDITOR-MAP-WORKSPACES-1-source-binding.md)。候选记录和每门原件随集中执行落定。历史门禁沿用原始结果。
+- 定向复验。两份夹具迁移覆盖 52 套 213 项，末片 26 套 204 项。存档冲突的 11 个 jsdom 用例改为挂载正式项目会话，和相邻回归共 4 套 48 项。引用提供者 2 套 26 项及 Editor 两套类型检查均通过。各执行范围有重叠。
+- 全仓检查。原 pnpm check 的文档与覆盖率工具先完成，账本阶段查出新测试路径未补录并退出 1。补录后接续原命令，质量工具、E2E 工具和脚本治理通过。逐包阶段中 Editor 的设计系统审计查出氛围颜色子组件漏登记及两个仍引用旧函数名的目录／主卡摘要，共 3 套 10 项失败。登记修正后真实审计通过，两套专测先通过 24 项。精确清单数从 109 校准到 111 后，余下一项单独复验通过。目录及主卡的两个摘要按原属性重绑，同套 6 项通过。其余 Editor 套件及各相邻包完成原命令的检查，Migrate 单独补跑。最终文档随封存归档准入，发布前按影响范围复验。原失败、复验及用例总数见归档的 gate-recovery.md 和 final-gate-index.json。
+- 官方覆盖率。首跑的源码拼接测试失效，迁到实际挂载的项目会话后再执行 ratchet。最终 protected fast 对 d9a4bd900 的 fast 基线通过，共 19,809 项。仍存在的 5 个测试文件按旧、新用例身份和源文件摘要锁定净迁移；具体去向见 case-destinations.md。
+- lint-zero 的 error、warning、info 均为 0。账本为 3,859 tracked、2,318 closed、9 review、1,532 pending。配对[地图指针装配来源回执](../evidence/QUALITY-EDITOR-MAP-WORKSPACES-1-source-binding.md)。
+- 后续优先按本卡留审的真实入口开展。存档冲突旧文件余下 Node 合同和来源探针仍属 pending，可在同一保存模块复核。

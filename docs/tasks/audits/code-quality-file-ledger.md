@@ -17,10 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,858。
-当前已闭合核验：2,317；已读但待审：9；尚未逐文件核验：1,532；合计未闭合：1,541。
+起始基点机器清单：2,962。当前 tracked 清单：3,859。
+当前已闭合核验：2,318；已读但待审：9；尚未逐文件核验：1,532；合计未闭合：1,541。
 
-2026-11-30，本窗完成 98 个原 pending 的逐文件处置：69 个保留，29 个按职责退役。44 个承接文件独立登记。8 个本次原待核文件和 1 个历史原已验证文件进入 review。见[本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收)。
+2026-11-30，本窗完成 98 个原 pending 的逐文件处置：69 个保留，29 个按职责退役。45 个承接文件独立登记。8 个本次原待核文件和 1 个历史原已验证文件进入 review。见[本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收)。
 
 2026-11-30，两份原 review 共用夹具按实际归属替换调用后退役。56 个接线文件沿用原状态。见[夹具后继裁定](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#两份共用夹具的后继裁定)。
 
@@ -2486,6 +2486,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/scene-stage.viewport.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/ui/use-editor-project-session.binding.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/ui/use-editor-project-session.incremental-save.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
+| `packages/editor/src/ui/use-editor-project-session.save-conflicts.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/ui/use-editor-project-session.save-progress.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/ui/use-editor-project-session.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/ui/use-scene-workspace-session.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
