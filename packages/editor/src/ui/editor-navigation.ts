@@ -588,13 +588,6 @@ export const editorLinks = {
     view: 'definition',
     actionId,
   }),
-  battleSpriteDefinition: (definitionId: string): EditorLocation => ({
-    module: 'asset',
-    subpage: 'sprite',
-    objectId: definitionId,
-    domain: 'battle',
-    view: 'definition',
-  }),
   battleSpriteAsset: (assetId: string): EditorLocation => ({
     module: 'asset',
     subpage: 'sprite',

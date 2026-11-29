@@ -1,15 +1,23 @@
 /** W8 结构化地图剪贴板与可逆变换规划器（纯函数，不直接 dispatch）。 */
 import type { ProjectMap } from '@type-pal/reforge'
-import { mapInstanceHeight, mapInstanceTilesetId } from '@type-pal/reforge'
+import { isLatticeInside, mapInstanceHeight, mapInstanceTilesetId } from '@type-pal/reforge'
+import {
+  type RelativeLatticeOffset,
+  relativeLatticeOffset,
+  resolveRelativeLatticeOffset,
+} from './map-lattice-transform.js'
 import { ordinaryProjectMapPatchOwnershipIssues, type ProjectMapPatch } from './map-patch.js'
 import type { GridPointRef, MapHitScope, MapSelection, VisualSlotRef } from './map-selection.js'
-import { gridPointKey, visualSlotKey } from './map-selection.js'
+import { earliestCellSelectionPoint, gridPointKey, visualSlotKey } from './map-selection.js'
 
-export interface RelativeLatticeOffset {
-  dRow: number
-  /** u = 2*col + rowParity；不能用 raw dCol，否则跨奇偶行会横移 16px。 */
-  du: number
-}
+export {
+  type IsometricNudgeDirection,
+  latticeU,
+  nudgeIsometricLattice,
+  type RelativeLatticeOffset,
+  relativeLatticeOffset,
+  resolveRelativeLatticeOffset,
+} from './map-lattice-transform.js'
 
 export interface MapClipboardVisualCell {
   sourceLayerId: string
@@ -79,54 +87,6 @@ function assertNever(value: never): never {
   throw new Error(`尚未支持的地图选区分支：${JSON.stringify(value)}`)
 }
 
-export function latticeU(point: GridPointRef): number {
-  return point.col * 2 + (point.row & 1)
-}
-
-export function relativeLatticeOffset(
-  point: GridPointRef,
-  anchor: GridPointRef,
-): RelativeLatticeOffset {
-  return { dRow: point.row - anchor.row, du: latticeU(point) - latticeU(anchor) }
-}
-
-export function resolveRelativeLatticeOffset(
-  anchor: GridPointRef,
-  offset: RelativeLatticeOffset,
-): GridPointRef {
-  const row = anchor.row + offset.dRow
-  const u = latticeU(anchor) + offset.du
-  return { row, col: (u - (row & 1)) / 2 }
-}
-
-export type IsometricNudgeDirection = 'up' | 'down' | 'left' | 'right'
-
-const ISOMETRIC_NUDGE_OFFSETS: Readonly<Record<IsometricNudgeDirection, RelativeLatticeOffset>> = {
-  // PAL 的四向沿菱形边移动：上/下分别是屏幕右上/左下，左/右分别是左上/右下。
-  up: { dRow: -1, du: 1 },
-  down: { dRow: 1, du: -1 },
-  left: { dRow: -1, du: -1 },
-  right: { dRow: 1, du: 1 },
-}
-
-/** 沿错排菱形 lattice 的一个相邻格微调，不能用朴素 dRow/dCol 造成跨格或奇偶行漂移。 */
-export function nudgeIsometricLattice(
-  anchor: GridPointRef,
-  direction: IsometricNudgeDirection,
-): GridPointRef {
-  return resolveRelativeLatticeOffset(anchor, ISOMETRIC_NUDGE_OFFSETS[direction])
-}
-
-function selectionAnchor(
-  selection: Extract<MapSelection, { kind: 'cells' }>,
-): GridPointRef | undefined {
-  const refs = [
-    ...selection.visualSlots.map(({ row, col }) => ({ row, col })),
-    ...selection.gridPoints,
-  ]
-  return refs.sort((a, b) => a.row - b.row || latticeU(a) - latticeU(b))[0]
-}
-
 /** null 视觉槽不进内容 payload；includeCollision 时 0 也保留，表达显式通道覆盖。 */
 export function captureMapClipboard(
   mapId: string,
@@ -140,7 +100,7 @@ export function captureMapClipboard(
     case 'stamp-placements':
       return undefined
     case 'cells': {
-      const sourceAnchor = selectionAnchor(selection)
+      const sourceAnchor = earliestCellSelectionPoint(selection)
       if (!sourceAnchor) return undefined
       const seenVisual = new Set<string>()
       const visual: MapClipboardVisualCell[] = []
@@ -196,6 +156,22 @@ export function captureMapClipboard(
   }
 }
 
+interface VisualCellValue {
+  tileId: number | null
+  tilesetId: string | null
+  height: number
+}
+
+const EMPTY_VISUAL_CELL: VisualCellValue = { tileId: null, tilesetId: null, height: 0 }
+
+function visualCellWrites(ref: VisualSlotRef, cell: VisualCellValue) {
+  return [
+    { channel: 'tileId', ref, value: cell.tileId },
+    { channel: 'tilesetId', ref, value: cell.tilesetId },
+    { channel: 'height', ref, value: cell.height },
+  ] as const
+}
+
 function mappedLayerId(sourceLayerId: string, mappings: readonly MapLayerMapping[]): string {
   return (
     mappings.find((mapping) => mapping.sourceLayerId === sourceLayerId)?.targetLayerId ??
@@ -203,15 +179,8 @@ function mappedLayerId(sourceLayerId: string, mappings: readonly MapLayerMapping
   )
 }
 
-function inside(map: ProjectMap, ref: GridPointRef): boolean {
-  return (
-    Number.isInteger(ref.row) &&
-    Number.isInteger(ref.col) &&
-    ref.row >= 0 &&
-    ref.row < map.height * 2 &&
-    ref.col >= 0 &&
-    ref.col < map.width
-  )
+function isLegalDestination(map: ProjectMap, ref: GridPointRef): boolean {
+  return Number.isInteger(ref.row) && Number.isInteger(ref.col) && isLatticeInside(map, ref)
 }
 
 function buildNextSelection(
@@ -295,7 +264,7 @@ function destinationCells(
     const point = resolveRelativeLatticeOffset(targetAnchor, source.offset)
     const ref = { ...point, layerId: mappedLayerId(source.sourceLayerId, mappings) }
     requiredLayers.add(ref.layerId)
-    if (!inside(map, ref)) {
+    if (!isLegalDestination(map, ref)) {
       issues.push({ code: 'out-of-bounds', message: `目标视觉槽越出地图边界`, ref })
       continue
     }
@@ -320,7 +289,7 @@ function destinationCells(
     clipboard.collision.kind === 'included'
       ? clipboard.collision.cells.flatMap((source) => {
           const ref = resolveRelativeLatticeOffset(targetAnchor, source.offset)
-          if (!inside(map, ref)) {
+          if (!isLegalDestination(map, ref)) {
             issues.push({ code: 'out-of-bounds', message: `目标碰撞格点越出地图边界`, ref })
             return []
           }
@@ -381,11 +350,7 @@ export function planMapPaste(
       })
   }
   const patch: ProjectMapPatch = {
-    visual: destination.visual.flatMap(({ source, ref }) => [
-      { channel: 'tileId' as const, ref, value: source.tileId },
-      { channel: 'tilesetId' as const, ref, value: source.tilesetId },
-      { channel: 'height' as const, ref, value: source.height },
-    ]),
+    visual: destination.visual.flatMap(({ source, ref }) => visualCellWrites(ref, source)),
     collision: destination.collision.map(({ source, ref }) => ({ ref, value: source.value })),
   }
   return finishPlan(
@@ -458,11 +423,7 @@ export function planMapDelete(
   return finishPlan(
     map,
     {
-      visual: visual.flatMap((ref) => [
-        { channel: 'tileId' as const, ref, value: null },
-        { channel: 'tilesetId' as const, ref, value: null },
-        { channel: 'height' as const, ref, value: 0 },
-      ]),
+      visual: visual.flatMap((ref) => visualCellWrites(ref, EMPTY_VISUAL_CELL)),
       collision: includeCollision ? collisionPoints.map((ref) => ({ ref, value: 0 })) : [],
     },
     requiredLayers,
@@ -532,24 +493,14 @@ export function planMapMove(
       })
   }
 
-  const tileIdWrites = new Map<
-    string,
-    Extract<ProjectMapPatch['visual'][number], { channel: 'tileId' }>
-  >()
-  const heightWrites = new Map<
-    string,
-    Extract<ProjectMapPatch['visual'][number], { channel: 'height' }>
-  >()
-  const tilesetWrites = new Map<
-    string,
-    Extract<ProjectMapPatch['visual'][number], { channel: 'tilesetId' }>
-  >()
+  // Unchanged order within each channel; later destination writes take precedence on overlap.
+  const writesBySlot = new Map<string, ReturnType<typeof visualCellWrites>>()
   const collisionWrites = new Map<string, ProjectMapPatch['collision'][number]>()
   for (const source of clipboard.visual) {
-    const key = visualSlotKey(source.sourceRef)
-    tileIdWrites.set(key, { channel: 'tileId', ref: source.sourceRef, value: null })
-    tilesetWrites.set(key, { channel: 'tilesetId', ref: source.sourceRef, value: null })
-    heightWrites.set(key, { channel: 'height', ref: source.sourceRef, value: 0 })
+    writesBySlot.set(
+      visualSlotKey(source.sourceRef),
+      visualCellWrites(source.sourceRef, EMPTY_VISUAL_CELL),
+    )
     destination.requiredLayers.add(source.sourceLayerId)
   }
   if (clipboard.collision.kind === 'included') {
@@ -557,19 +508,20 @@ export function planMapMove(
     for (const source of clipboard.collision.cells)
       collisionWrites.set(gridPointKey(source.sourceRef), { ref: source.sourceRef, value: 0 })
   }
-  for (const { source, ref } of destination.visual) {
-    const key = visualSlotKey(ref)
-    tileIdWrites.set(key, { channel: 'tileId', ref, value: source.tileId })
-    tilesetWrites.set(key, { channel: 'tilesetId', ref, value: source.tilesetId })
-    heightWrites.set(key, { channel: 'height', ref, value: source.height })
-  }
+  for (const { source, ref } of destination.visual)
+    writesBySlot.set(visualSlotKey(ref), visualCellWrites(ref, source))
   for (const { source, ref } of destination.collision)
     collisionWrites.set(gridPointKey(ref), { ref, value: source.value })
 
+  const visualWrites = [...writesBySlot.values()]
   return finishPlan(
     map,
     {
-      visual: [...tileIdWrites.values(), ...tilesetWrites.values(), ...heightWrites.values()],
+      visual: [
+        ...visualWrites.map(([tileId]) => tileId),
+        ...visualWrites.map(([, tilesetId]) => tilesetId),
+        ...visualWrites.map(([, , height]) => height),
+      ],
       collision: [...collisionWrites.values()],
     },
     destination.requiredLayers,

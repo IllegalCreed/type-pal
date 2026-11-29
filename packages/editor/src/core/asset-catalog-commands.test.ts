@@ -55,6 +55,14 @@ async function portraitProject() {
   }
 }
 
+function snapshotEditorState(state: EditorState): EditorState {
+  const snapshot = structuredClone(state)
+  // Cloning gives the map lookup a prototype. Keep its original lookup shape
+  // so the strict comparison can detect changes to either the contents or the lookup.
+  Object.setPrototypeOf(snapshot.maps, Object.getPrototypeOf(state.maps))
+  return snapshot
+}
+
 function scriptUsingPortrait(): ScriptEditorState {
   return {
     scenes: [],
@@ -95,7 +103,7 @@ test('clearing a displayed name removes the field, keeps the resource, and is un
 
 test('missing deletion targets skip the oracle; oracle failure leaves state and history unchanged', async () => {
   const { state } = await portraitProject()
-  const before = structuredClone(state)
+  const before = snapshotEditorState(state)
   const unavailable = new Error('oracle unavailable')
   const provider = vi.fn(() => {
     throw unavailable
@@ -113,7 +121,7 @@ test('missing deletion targets skip the oracle; oracle failure leaves state and 
 
 test('live canonical references block deletion before it enters history', async () => {
   const { state } = await portraitProject()
-  const before = structuredClone(state)
+  const before = snapshotEditorState(state)
   const session = new EditSession(state)
   const scripts = scriptUsingPortrait()
   const provider = (current: EditorState) => collectCurrentProjectReferenceIndex(current, scripts)

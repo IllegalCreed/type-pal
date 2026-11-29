@@ -345,7 +345,7 @@ describe('跨模块唯一链接', () => {
       view: 'definition',
       actionId: 'whip',
     })
-    expect(editorLinks.battleSpriteDefinition('enemy-001')).toEqual({
+    expect(editorLinks.battleSprite('enemy-001')).toEqual({
       module: 'asset',
       subpage: 'sprite',
       objectId: 'enemy-001',

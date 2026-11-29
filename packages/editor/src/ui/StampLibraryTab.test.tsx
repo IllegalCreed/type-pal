@@ -1,60 +1,27 @@
 // @vitest-environment jsdom
-import type { AssetCatalogV1, ProjectMap, StampTemplate } from '@type-pal/content'
-import type { TilesetDef } from '@type-pal/reforge'
-import { buildBlankProjectMap, latticeCenter, paintProjectMapTiles } from '@type-pal/reforge'
-import { act, useSyncExternalStore } from 'react'
+import type { ProjectMap, StampTemplate } from '@type-pal/content'
+import {
+  buildBlankProjectMap,
+  latticeCenter,
+  paintProjectMapTiles,
+  withProjectMapStampPlacements,
+} from '@type-pal/reforge'
+import { act, useMemo, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { EditorState } from '../core/edit-session.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { waitForReact } from '../__tests__/react-io-wait.js'
+import { referenceTilesetState } from '../core/__tests__/tileset-reference-project.js'
 import { EditSession } from '../core/edit-session.js'
-import { ReplaceStampTemplateCommand } from '../core/stamp-commands.js'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
+import { AddStampTemplateCommand } from '../core/stamp-commands.js'
 import { createBlankStampDraft } from '../core/stamp-draft.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { buttonByLabel, setInputValue } from './__tests__/dom-gestures.js'
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 import { verifyInspectorTabs } from './inspector-tabs-test-utils.js'
 import { StampLibraryTab } from './StampLibraryTab.js'
 import { mapBoxOf } from './scene-stage.js'
-
-vi.mock('@type-pal/reforge', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@type-pal/reforge')>()
-  const frame: import('@type-pal/reforge').RleFrame = {
-    width: 32,
-    height: 16,
-    pixels: new Uint8Array(32 * 16),
-    opaque: new Uint8Array(32 * 16),
-  }
-  return {
-    ...original,
-    loadStandardPalette: vi.fn(async () => ({
-      colors: Array.from({ length: 256 }, () => [0, 0, 0]),
-      cycles: [],
-    })),
-    loadTilesetAsset: vi.fn(async () => new Map([0, 1, 2].map((tileId) => [tileId, frame]))),
-    bakeFrame: vi.fn(() => document.createElement('canvas')),
-  }
-})
-
-const tilesetFixture: TilesetDef = {
-  id: 'tiles-a',
-  name: '测试瓦片集',
-  category: 'test',
-  asset: 'tileset.a',
-}
-
-const assetCatalogFixture: AssetCatalogV1 = {
-  version: 1,
-  assets: {
-    'tileset.a': {
-      kind: 'tileset',
-      path: 'assets/authored/tilesets/a.rle',
-      mediaType: 'application/vnd.type-pal.rle',
-      bytes: 1,
-      sha256: 'a'.repeat(64),
-      origin: { kind: 'authored' },
-    },
-  },
-}
-const assetReaderFixture = {} as never
-const assetBaseFixture = {} as never
 
 function matrix<T>(rows: number, columns: number, value: T): T[][] {
   return Array.from({ length: rows }, () => Array<T>(columns).fill(value))
@@ -110,78 +77,53 @@ function placedMap(sourceStampId: string, tilesetId = 'tiles-a'): ProjectMap {
   map = paintProjectMapTiles(map, [
     { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId, height: 0 },
   ])
-  return {
-    ...map,
-    version: 4,
-    authoring: {
-      version: 1,
-      stampPlacements: [
-        {
-          id: 'placement-1',
-          sourceStampId,
-          anchor: { row: 0, col: 0 },
-          visualSlots: [{ layerId: 'floor', row: 0, col: 0 }],
-          gridPoints: [],
-        },
-      ],
+  return withProjectMapStampPlacements(map, [
+    {
+      id: 'placement-1',
+      sourceStampId,
+      anchor: { row: 0, col: 0 },
+      visualSlots: [{ layerId: 'floor', row: 0, col: 0 }],
+      gridPoints: [],
     },
-  }
+  ])
 }
 
-function state(stamps: StampTemplate[], maps: Record<string, ProjectMap>): EditorState {
-  return {
-    manifest: { content: { stamps: 'content/stamps.json' } } as unknown as EditorState['manifest'],
-    scenes: [],
-    sceneIndex: { version: 1, scenes: [] },
-    actors: [],
-    skills: [],
-    levelUp: {},
-    items: [],
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps,
-    mapIndex: {
+async function state(stamps: StampTemplate[], maps: Record<string, ProjectMap>) {
+  return referenceTilesetState(
+    {
       version: 1,
       maps: Object.keys(maps).map((id) => ({ id, name: id, path: `content/maps/${id}.json` })),
     },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
+    maps,
     stamps,
-  } as EditorState
+  )
 }
 
 function Harness(props: {
   session: EditSession
-  tilesets?: readonly TilesetDef[]
-  assetCatalog?: AssetCatalogV1
+  focusObjectId?: string
   onObjectFocus?: (id: string | undefined) => void
   onOpenMap?: (id: string) => void
   onStatusNotice?: (notice: { kind: 'info' | 'error'; message: string } | undefined) => void
 }) {
-  const {
-    session,
-    tilesets = [tilesetFixture],
-    assetCatalog = assetCatalogFixture,
-    onObjectFocus,
-    onOpenMap,
-    onStatusNotice,
-  } = props
+  const { session, focusObjectId, onObjectFocus, onOpenMap, onStatusNotice } = props
   useSyncExternalStore(
     (callback) => session.subscribe(callback),
     () => session.getVersion(),
   )
   const current = session.getState()
+  const reader = useMemo(
+    () => createEditorAssetReader(project.source, () => session.getState()),
+    [session],
+  )
   return (
     <StampLibraryTab
       stamps={current.stamps}
-      tilesets={tilesets}
-      assetCatalog={assetCatalog}
-      assetReader={assetReaderFixture}
-      assetBase={assetBaseFixture}
+      tilesets={current.tilesets ?? []}
+      assetCatalog={current.assetCatalog}
+      assetReader={reader}
+      assetBase={project.assetBase}
+      focusObjectId={focusObjectId}
       session={session}
       mapIndex={current.mapIndex}
       onObjectFocus={onObjectFocus}
@@ -200,22 +142,8 @@ function button(text: string, root: ParentNode = document): HTMLButtonElement {
   )!
 }
 
-async function input(element: HTMLInputElement, value: string): Promise<void> {
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    setter.call(element, value)
-    element.dispatchEvent(new Event('input', { bubbles: true }))
-    element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-  })
-}
-
 async function commitNumber(element: HTMLInputElement, value: number): Promise<void> {
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    setter.call(element, String(value))
-    element.dispatchEvent(new Event('input', { bubbles: true }))
-    element.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-  })
+  await setInputValue(element, String(value))
 }
 
 async function chooseSelectOption(label: string, optionText: string): Promise<void> {
@@ -301,82 +229,43 @@ function draftPointClient(
 
 let root: Root
 let host: HTMLDivElement
+let project: Awaited<ReturnType<typeof loadLegalUiProject>>
 
-beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-  document.body.innerHTML = ''
+beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installBrowserHardwarePorts()
+  project = await loadLegalUiProject('stamp-library')
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-    configurable: true,
-    value: () => ({
-      clearRect: vi.fn(),
-      fillRect: vi.fn(),
-      setTransform: vi.fn(),
-      drawImage: vi.fn(),
-      beginPath: vi.fn(),
-      moveTo: vi.fn(),
-      lineTo: vi.fn(),
-      closePath: vi.fn(),
-      fill: vi.fn(),
-      stroke: vi.fn(),
-      arc: vi.fn(),
-      imageSmoothingEnabled: false,
-      lineWidth: 1,
-      fillStyle: '',
-      strokeStyle: '',
-      globalAlpha: 1,
-    }),
-  })
-  Object.defineProperty(HTMLCanvasElement.prototype, 'getBoundingClientRect', {
-    configurable: true,
-    value() {
-      return {
-        x: 0,
-        y: 0,
-        top: 0,
-        left: 0,
-        right: this.width,
-        bottom: this.height,
-        width: this.width,
-        height: this.height,
-        toJSON: () => ({}),
-      }
-    },
+  // The UI suites use real asset IO and editor commands. Only the display device is stubbed.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockImplementation(() => null)
+  vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockImplementation(function (
+    this: HTMLCanvasElement,
+  ) {
+    return new DOMRect(0, 0, this.width, this.height)
   })
   Object.defineProperty(HTMLCanvasElement.prototype, 'setPointerCapture', {
     configurable: true,
-    value: vi.fn(),
-  })
-  Object.defineProperty(HTMLCanvasElement.prototype, 'hasPointerCapture', {
-    configurable: true,
-    value: () => true,
-  })
-  Object.defineProperty(HTMLCanvasElement.prototype, 'releasePointerCapture', {
-    configurable: true,
-    value: vi.fn(),
-  })
-  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true,
-    value() {
-      this.setAttribute('open', '')
-    },
-  })
-  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-    configurable: true,
-    value() {
-      this.removeAttribute('open')
-    },
+    value: () => {},
   })
 })
 
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  Reflect.deleteProperty(HTMLCanvasElement.prototype, 'setPointerCapture')
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
-describe('StampLibraryTab', () => {
+const canvasSelector = 'canvas[aria-label="组合地图编辑画布"]'
+
+async function waitEditor(): Promise<void> {
+  await waitForReact(() => expect(host.querySelector(canvasSelector)).not.toBeNull())
+}
+
+describe('组合库浏览、引用和编辑', () => {
   test('搜索、标签和来源覆盖各值、组合、空结果和清空恢复，且不偷换选择', async () => {
     const authoredTree = template('tree', 'tiles-a')
     const authoredShrub = { ...template('shrub', 'tiles-b'), name: '灌木' }
@@ -386,7 +275,7 @@ describe('StampLibraryTab', () => {
       category: '地貌',
       origin: 'migrated' as const,
     }
-    const session = new EditSession(state([authoredTree, authoredShrub, migratedRock], {}))
+    const session = new EditSession(await state([authoredTree, authoredShrub, migratedRock], {}))
     await act(async () => {
       root.render(<Harness session={session} />)
       await Promise.resolve()
@@ -418,11 +307,11 @@ describe('StampLibraryTab', () => {
   })
 
   test('检查器使用共享属性/引用/瓦片 Tab，且选中模板直接进入编辑工作区', async () => {
-    const session = new EditSession(state([template()], {}))
+    const session = new EditSession(await state([template()], {}))
     await act(async () => {
       root.render(<Harness session={session} />)
-      await Promise.resolve()
     })
+    await waitEditor()
     await verifyInspectorTabs(host, '组合模板检查器', ['属性', /^引用 \d+$/, '瓦片'])
     expect(host.querySelector('[aria-label="组合地图编辑画布"]')).not.toBeNull()
     expect(host.textContent).not.toContain('编辑组合内容')
@@ -442,23 +331,16 @@ describe('StampLibraryTab', () => {
 
   test('改名/标签/复制/删除均走 undo，删除模板不改 placement 且库级显示悬空来源', async () => {
     const map = placedMap('tree')
-    const session = new EditSession(state([template()], { 'map-a': map }))
+    const session = new EditSession(await state([template()], { 'map-a': map }))
     const beforeMap = structuredClone(map)
     const onOpenMap = vi.fn()
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          onOpenMap={onOpenMap}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} onOpenMap={onOpenMap} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
 
-    await input(host.querySelector<HTMLInputElement>('[aria-label="组合名称"]')!, '古树')
-    await input(host.querySelector<HTMLInputElement>('[aria-label="组合标签"]')!, '古迹')
+    await setInputValue(host.querySelector<HTMLInputElement>('[aria-label="组合名称"]')!, '古树')
+    await setInputValue(host.querySelector<HTMLInputElement>('[aria-label="组合标签"]')!, '古迹')
     expect(session.getState().stamps[0]).toMatchObject({ name: '古树', category: '古迹' })
 
     await act(async () =>
@@ -496,10 +378,13 @@ describe('StampLibraryTab', () => {
   })
 
   test('地图扫描失败时不把 partial 0 当精确值，也不允许确认删除', async () => {
-    const initial = state([template()], {})
+    const initial = await state([template()], {})
     initial.mapIndex = {
       version: 1,
-      maps: [{ id: 'missing-map', name: '缺失地图', path: 'content/maps/missing.json' }],
+      maps: [
+        ...initial.mapIndex.maps,
+        { id: 'missing-map', name: '缺失地图', path: 'content/maps/missing.json' },
+      ],
     }
     const session = new EditSession(initial)
     await act(async () => {
@@ -519,10 +404,13 @@ describe('StampLibraryTab', () => {
   })
 
   test('扫描失败提示会在重试成功时清除，卸载时也不残留', async () => {
-    const initial = state([template()], {})
+    const initial = await state([template()], {})
     initial.mapIndex = {
       version: 1,
-      maps: [{ id: 'recover-map', name: '可恢复地图', path: 'content/maps/recover.json' }],
+      maps: [
+        ...initial.mapIndex.maps,
+        { id: 'recover-map', name: '可恢复地图', path: 'content/maps/recover.json' },
+      ],
     }
     const loadMap = vi
       .fn<(mapId: string) => Promise<ProjectMap>>()
@@ -543,7 +431,7 @@ describe('StampLibraryTab', () => {
       button('重试扫描', host).click()
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
-    expect(host.textContent).toContain('已扫描 1/1 张地图')
+    expect(host.textContent).toContain('已扫描 2/2 张地图')
     expect(loadMap).toHaveBeenCalledTimes(2)
     expect(onStatusNotice).toHaveBeenLastCalledWith(undefined)
 
@@ -553,10 +441,13 @@ describe('StampLibraryTab', () => {
   })
 
   test('组合页重进复用会话级引用索引，不重复读取或 hydrate 全部地图', async () => {
-    const initial = state([template()], {})
+    const initial = await state([template()], {})
     initial.mapIndex = {
       version: 1,
-      maps: [{ id: 'map-a', name: '地图 A', path: 'content/maps/a.json' }],
+      maps: [
+        ...initial.mapIndex.maps,
+        { id: 'map-a', name: '地图 A', path: 'content/maps/a.json' },
+      ],
     }
     const loadMap = vi.fn(async () => placedMap('tree'))
     const session = new EditSession(initial, { loadMap })
@@ -565,9 +456,9 @@ describe('StampLibraryTab', () => {
       root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
-    expect(host.textContent).toContain('已扫描 1/1 张地图')
+    expect(host.textContent).toContain('已扫描 2/2 张地图')
     expect(loadMap).toHaveBeenCalledTimes(1)
-    expect(session.getState().maps).toEqual({})
+    expect(session.getState().maps['map-a']).toBeUndefined()
 
     await act(async () => root.unmount())
     root = createRoot(host)
@@ -575,16 +466,17 @@ describe('StampLibraryTab', () => {
       root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
-    expect(host.textContent).toContain('已扫描 1/1 张地图')
+    expect(host.textContent).toContain('已扫描 2/2 张地图')
     expect(loadMap).toHaveBeenCalledTimes(1)
   })
 
   test('锚点操作只在选择工具中出现，并对当前单格选择生效', async () => {
-    const session = new EditSession(state([template()], {}))
+    const session = new EditSession(await state([template()], {}))
     await act(async () => {
       root.render(<Harness session={session} />)
       await Promise.resolve()
     })
+    await waitEditor()
     const toolbar = host.querySelector('.stamp-content-editor > .map-toolbar')!
     expect(button('设为锚点', toolbar)).toBeUndefined()
     await act(async () => button('选择', toolbar).click())
@@ -600,7 +492,7 @@ describe('StampLibraryTab', () => {
   })
 
   test('属性页调整组合画布尺寸后立即进入全局编辑会话并保持矩阵同构', async () => {
-    const session = new EditSession(state([template()], {}))
+    const session = new EditSession(await state([template()], {}))
     await act(async () => {
       root.render(<Harness session={session} />)
       await Promise.resolve()
@@ -618,27 +510,21 @@ describe('StampLibraryTab', () => {
 
   test('内容编辑直接提交全局 history，且全程不改地图与 MapIndex', async () => {
     const map = placedMap('tree')
-    const session = new EditSession(state([template()], { 'map-a': map }))
+    const session = new EditSession(await state([template()], { 'map-a': map }))
     const beforeMaps = structuredClone(session.getState().maps)
     const beforeMapIndex = structuredClone(session.getState().mapIndex)
     const historyBefore = session.getHistoryVersion()
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
 
-    await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
+    await waitEditor()
     await act(async () => button('瓦片', host).click())
     const tilePalette = host.querySelector('.stamp-inspector-palette-host .tile-palette-picker')!
     expect(tilePalette.querySelector(':scope > .ds-select')).not.toBeNull()
     expect(tilePalette.querySelector(':scope > .tile-picker-grid')).not.toBeNull()
-    expect(host.querySelectorAll('.tile-picker-item')).toHaveLength(3)
+    expect(host.querySelectorAll('.tile-picker-item')).toHaveLength(4)
     const toolbar = host.querySelector('.stamp-content-editor > .map-toolbar')!
     for (const label of ['平移', '选择', '取样', '笔刷', '矩形', '填充', '擦除', '碰撞', '视图'])
       expect(button(label, toolbar)).not.toBeNull()
@@ -705,18 +591,12 @@ describe('StampLibraryTab', () => {
   })
 
   test('组合中央复用地图工具栏并闭合矩形、填充、取样和平移', async () => {
-    const session = new EditSession(state([template()], {}))
+    const session = new EditSession(await state([template()], {}))
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
-    await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
+    await waitEditor()
     await act(async () => button('瓦片', host).click())
     const toolbar = host.querySelector('.stamp-content-editor > .map-toolbar')!
 
@@ -728,7 +608,7 @@ describe('StampLibraryTab', () => {
     await act(async () => button('取样', toolbar).click())
     await clickDraftPoint({ row: 1, col: 1 })
     const currentPaintTile = toolbar.querySelector<HTMLButtonElement>(
-      '[aria-label="当前绘制瓦片：测试瓦片集（tiles-a） · 瓦片 #2；打开瓦片面板"]',
+      '[aria-label="当前绘制瓦片：瓦片 A（tiles-a） · 瓦片 #2；打开瓦片面板"]',
     )!
     expect(currentPaintTile.querySelector('canvas')).not.toBeNull()
     expect(
@@ -773,18 +653,12 @@ describe('StampLibraryTab', () => {
   })
 
   test('组合笔刷面积用横向图标托盘选择并按 2 × 2 写入草稿', async () => {
-    const session = new EditSession(state([template()], {}))
+    const session = new EditSession(await state([template()], {}))
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
-    await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
+    await waitEditor()
     await act(async () => button('瓦片', host).click())
     const toolbar = host.querySelector('.stamp-content-editor > .map-toolbar')!
     expect(toolbar.querySelector('[aria-label="笔刷面积"]')).not.toBeNull()
@@ -807,18 +681,12 @@ describe('StampLibraryTab', () => {
   })
 
   test('组合 5 × 5 笔刷按菱形双轴完整写入 25 格', async () => {
-    const session = new EditSession(state([template()], {}))
+    const session = new EditSession(await state([template()], {}))
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
-    await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
+    await waitEditor()
     await act(async () => button('瓦片', host).click())
     await chooseToolOption('笔刷面积', '5 × 5')
     await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="瓦片 #2"]')!.click())
@@ -830,16 +698,10 @@ describe('StampLibraryTab', () => {
 
   test('预置组合未接管时保持只读，切换组合不再出现局部草稿确认', async () => {
     const migrated = { ...template('tree'), origin: 'migrated' as const }
-    const session = new EditSession(state([migrated, template('rock')], {}))
+    const session = new EditSession(await state([migrated, template('rock')], {}))
     const historyBefore = session.getHistoryVersion()
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
     await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
@@ -850,27 +712,69 @@ describe('StampLibraryTab', () => {
     expect(document.querySelector('dialog')).toBeNull()
     expect(session.getState().stamps[0]?.origin).toBe('migrated')
     expect(session.getHistoryVersion()).toBe(historyBefore)
-    expect(host.querySelector('[aria-label="组合地图编辑画布"]')).not.toBeNull()
+    await waitEditor()
+  })
+
+  test('已有模板时，新建草稿留在画布直到首次绘制登记', async () => {
+    const original = template()
+    const session = new EditSession(await state([original], {}))
+    await act(async () => root.render(<Harness session={session} />))
+    await waitEditor()
+    await act(async () => buttonByLabel(host, '新建组合').click())
+    await setInputValue(
+      document.querySelector<HTMLInputElement>('[aria-label="新组合名称"]')!,
+      '新模板',
+    )
+    await act(async () => button('进入内容编辑', document).click())
+    expect(host.querySelector<HTMLInputElement>('[aria-label="组合名称"]')?.value).toBe('新模板')
+    expect(session.getState().stamps).toEqual([original])
+    const blank = createBlankStampDraft('stamp-user', '新模板', 'starter')
+    await waitEditor()
+    await clickDraftPoint(blank.anchor, blank)
+    expect(session.getState().stamps.map(({ id }) => id)).toEqual(['tree', blank.id])
+    expect(session.getState().stamps[0]).toEqual(original)
+  })
+
+  test('撤销唯一模板时编辑器退出，不再保留已消失的内容', async () => {
+    const session = new EditSession(await state([], {}))
+    session.dispatch(new AddStampTemplateCommand(template()))
+    await act(async () => root.render(<Harness session={session} />))
+    await waitEditor()
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().stamps).toEqual([])
+    expect(host.querySelector(canvasSelector)).toBeNull()
+    expect(host.querySelector('.stamp-workspace-empty')?.textContent).toContain('创建第一个组合')
+  })
+
+  test('深链定位可在已加载的模板间切换并更新真实编辑字段', async () => {
+    const session = new EditSession(await state([template('tree'), template('rock')], {}))
+    await act(async () => root.render(<Harness session={session} focusObjectId="rock" />))
+    expect(host.querySelector('.stamp-library-row.selected')?.getAttribute('data-stamp-id')).toBe(
+      'rock',
+    )
+    await act(async () => root.render(<Harness session={session} focusObjectId="tree" />))
+    expect(host.querySelector('.stamp-library-row.selected')?.getAttribute('data-stamp-id')).toBe(
+      'tree',
+    )
+    expect(host.querySelector<HTMLInputElement>('[aria-label="组合名称"]')?.value).toBe('tree')
   })
 
   test('空库新建组合在首次有效绘制时原子进入全局会话', async () => {
-    const session = new EditSession(state([], {}))
+    const session = new EditSession(await state([], {}))
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
     await act(async () => button('新建组合', host).click())
-    await input(document.querySelector<HTMLInputElement>('[aria-label="新组合名称"]')!, '村口门楼')
+    await setInputValue(
+      document.querySelector<HTMLInputElement>('[aria-label="新组合名称"]')!,
+      '村口门楼',
+    )
+    await chooseSelectOption('新组合初始绘制瓦片集', '瓦片 A')
     await act(async () => button('进入内容编辑', document).click())
-    await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
+    await waitEditor()
     await act(async () => button('瓦片', host).click())
-    expect(host.querySelectorAll('.tile-picker-item')).toHaveLength(3)
+    expect(host.querySelectorAll('.tile-picker-item')).toHaveLength(4)
     expect(session.getState().stamps).toHaveLength(0)
     const blank = createBlankStampDraft('stamp-user', '村口门楼', 'tiles-a')
     await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="瓦片 #1"]')!.click())
@@ -890,15 +794,9 @@ describe('StampLibraryTab', () => {
 
   test('迁移预置内容显式接管后立即进入全局会话', async () => {
     const migrated = { ...template(), origin: 'migrated' as const }
-    const session = new EditSession(state([migrated], {}))
+    const session = new EditSession(await state([migrated], {}))
     await act(async () => {
-      root.render(
-        <Harness
-          session={session}
-          tilesets={[tilesetFixture]}
-          assetCatalog={assetCatalogFixture}
-        />,
-      )
+      root.render(<Harness session={session} />)
       await new Promise((resolve) => window.setTimeout(resolve, 0))
     })
     await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
@@ -909,12 +807,20 @@ describe('StampLibraryTab', () => {
       takeover?.click()
     })
     expect(session.getState().stamps[0]?.origin).toBe('authored')
+    await waitEditor()
     await act(async () => button('笔刷', host).click())
     await clickDraftPoint({ row: 1, col: 0 })
     expect(visualMembers(session.getState().stamps[0]!)).toHaveLength(2)
     expect(session.getHistoryVersion()).toBe(2)
     await act(async () => session.undo())
     expect(session.getState().stamps[0]?.origin).toBe('authored')
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().stamps[0]).toEqual(migrated)
+    expect(host.querySelector<HTMLInputElement>('[aria-label="组合名称"]')?.disabled).toBe(true)
+    expect(
+      host.querySelector<HTMLInputElement>('.stamp-content-properties input[type="checkbox"]')
+        ?.checked,
+    ).toBe(false)
   })
 
   test('预置组合未接管时编辑控件禁用，接管后恢复', async () => {
@@ -924,7 +830,7 @@ describe('StampLibraryTab', () => {
       origin: 'migrated' as const,
       layers: [base.layers[0]!, { ...structuredClone(base.layers[0]!), id: 'upper', name: '上层' }],
     }
-    const session = new EditSession(state([migrated], {}))
+    const session = new EditSession(await state([migrated], {}))
     await act(async () => {
       root.render(<Harness session={session} />)
       await Promise.resolve()
@@ -965,12 +871,9 @@ describe('StampLibraryTab', () => {
       host.querySelector<HTMLButtonElement>('[aria-label="删除选中图层：地板"]')?.disabled,
     ).toBe(false)
 
-    const dispatch = vi.spyOn(session, 'dispatch')
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label="上移图层：地板"]')!.click(),
     )
-    expect(dispatch).toHaveBeenCalledOnce()
-    expect(dispatch.mock.calls[0]?.[0]).toBeInstanceOf(ReplaceStampTemplateCommand)
     expect(session.getState().stamps[0]?.layers.map((layer) => layer.id)).toEqual([
       'upper',
       'floor',
@@ -981,12 +884,9 @@ describe('StampLibraryTab', () => {
       'upper',
     ])
 
-    dispatch.mockClear()
     await act(async () =>
       host.querySelector<HTMLButtonElement>('[aria-label="删除选中图层：地板"]')!.click(),
     )
-    expect(dispatch).toHaveBeenCalledOnce()
-    expect(dispatch.mock.calls[0]?.[0]).toBeInstanceOf(ReplaceStampTemplateCommand)
     expect(session.getState().stamps[0]?.layers.map((layer) => layer.id)).toEqual(['upper'])
     await act(async () => expect(session.undo()).toBe(true))
     expect(session.getState().stamps[0]?.layers.map((layer) => layer.id)).toEqual([

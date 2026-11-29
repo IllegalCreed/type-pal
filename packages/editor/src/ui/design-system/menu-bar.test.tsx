@@ -131,6 +131,64 @@ describe('menu navigation and commands', () => {
     expect(document.activeElement).toBe(trigger('编辑'))
   })
 
+  test('arrow and end navigation skip a trigger hidden by the responsive menu layout', async () => {
+    await act(async () =>
+      root.render(
+        <>
+          <style>{'.ds-menu[data-menu-visibility="wide-medium"] { display: none; }'}</style>
+          <DsMenuBar
+            label="主菜单"
+            menus={[
+              { id: 'file', label: '文件', items: [] },
+              { id: 'battle', label: '战斗', items: [], visibility: 'wide-medium' },
+              { id: 'navigation', label: '导航', items: [], visibility: 'narrow' },
+              { id: 'project', label: '项目设置', items: [], visibility: 'wide-medium' },
+            ]}
+          />
+        </>,
+      ),
+    )
+    const file = trigger('文件')
+    const navigation = trigger('导航')
+    file.focus()
+    await key(file, 'ArrowRight')
+    expect(document.activeElement).toBe(navigation)
+    file.focus()
+    await key(file, 'End')
+    expect(document.activeElement).toBe(navigation)
+  })
+
+  test('a printable menu character focuses the matching enabled link', async () => {
+    await act(async () =>
+      root.render(
+        <DsMenuBar
+          label="主菜单"
+          menus={[
+            {
+              id: 'battle',
+              label: '战斗',
+              items: [
+                { id: 'skill', label: '技能', href: '?module=battle&page=skill' },
+                { id: 'locked', label: '毒效果', disabled: true },
+                { id: 'poison', label: '毒', href: '?module=battle&page=poison' },
+              ],
+            },
+          ]}
+        />,
+      ),
+    )
+    await click(trigger('战斗'))
+    const links = [...document.querySelectorAll<HTMLAnchorElement>('[role="menu"] a')]
+    const first = links.find((link) => link.getAttribute('href') === '?module=battle&page=skill')
+    const poison = links.find((link) => link.getAttribute('href') === '?module=battle&page=poison')
+    if (!first || !poison) throw new Error('Expected the skill and poison menu entries')
+    first.focus()
+    expect(document.activeElement).toBe(first)
+
+    await key(first, '毒')
+    expect(document.activeElement).toBe(poison)
+  })
+
   test('sections, checkbox items, href navigation and disabled entries keep their contracts', async () => {
     const onNavigate = vi.fn<NonNullable<Parameters<typeof DsMenuBar>[0]['onNavigate']>>((event) =>
       event.preventDefault(),

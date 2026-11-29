@@ -14,21 +14,21 @@
       "lines": "403-420",
       "anchor": "} = useMapPointerGestureSession({",
       "role": "caller",
-      "sha256": "a0f2dbdac3c4643cd68f8c6634b20989621860decfb83c561ec9339125ac4926"
+      "sha256": "219d4cb9e753e1cf787ddf01074a186c1304ada8afcd96032ab17c72bf9769c6"
     },
     {
       "path": "packages/editor/src/ui/map-pointer-gesture-session.ts",
-      "lines": "36-59",
+      "lines": "41-61",
       "anchor": "export class MapPointerGestureSession",
       "role": "contract",
-      "sha256": "15cbbf02f5c8001dae025a71d6e829228582f0dddb77578f7ef415db77f5925b"
+      "sha256": "c676de3e4169e4fcfdcce79eaab29ce2e1492b350ebecba2a6a5baaee5a7a898"
     },
     {
       "path": "packages/editor/src/ui/map-pointer-gesture-session.test.tsx",
       "lines": "33-50",
       "anchor": "describe('map pointer gesture session ownership'",
       "role": "oracle",
-      "sha256": "3eae838658f42fc09dda7d2221e54ecd7b2773bee62c47221fe77228ccb3f7bb"
+      "sha256": "af5274356e2894837db9cec381056f6a1d621b021a5a6ac755724bd8f722ecbd"
     },
     {
       "path": "packages/editor/src/ui/map-transform-session.test.ts",
@@ -83,7 +83,7 @@
       "result": "source-backed",
       "evidence": [
         "packages/editor/src/ui/MapMode.tsx:403-420",
-        "packages/editor/src/ui/map-pointer-gesture-session.ts:36-59",
+        "packages/editor/src/ui/map-pointer-gesture-session.ts:41-61",
         "packages/editor/src/ui/map-pointer-gesture-session.test.tsx:33-50",
         "packages/editor/src/ui/map-transform-session.test.ts:61-78",
         "packages/editor/src/ui/map-workspace-view-session.test.tsx:36-53",
@@ -185,6 +185,36 @@
         }
       ],
       "scope": "三处专测的现行源码坐标只随原片段移动。保全已刊历史执行、候选、断言和证据状态。"
+    },
+    {
+      "action": "editor-map-pointer-owner-source-rebinding",
+      "base": "c08133c30f8e3aa5d991ddd1af9ec445f2381885",
+      "date": "2026-11-29",
+      "evidence": "docs/tasks/evidence/EDITOR-MAP-POINTER-OWNERSHIP-1-source-binding.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/editor/src/ui/MapMode.tsx",
+          "lines": "403-420",
+          "anchor": "} = useMapPointerGestureSession({",
+          "role": "caller",
+          "sha256": "a0f2dbdac3c4643cd68f8c6634b20989621860decfb83c561ec9339125ac4926"
+        },
+        {
+          "path": "packages/editor/src/ui/map-pointer-gesture-session.ts",
+          "lines": "36-59",
+          "anchor": "export class MapPointerGestureSession",
+          "role": "contract",
+          "sha256": "15cbbf02f5c8001dae025a71d6e829228582f0dddb77578f7ef415db77f5925b"
+        },
+        {
+          "path": "packages/editor/src/ui/map-pointer-gesture-session.test.tsx",
+          "lines": "33-50",
+          "anchor": "describe('map pointer gesture session ownership'",
+          "role": "oracle",
+          "sha256": "3eae838658f42fc09dda7d2221e54ecd7b2773bee62c47221fe77228ccb3f7bb"
+        }
+      ],
+      "scope": "现行引用绑定单指针画布会话及对应专测。原报告的业务判据、历史执行及版本仍取当时记录。"
     }
   ],
   "_governance": {

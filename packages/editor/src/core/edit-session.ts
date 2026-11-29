@@ -29,6 +29,7 @@ import {
   type SessionHistoryBinding,
   type SessionHistoryRouter,
 } from './editor-history-participant.js'
+import { mapDocumentById, mapDocumentLookup } from './map-documents.js'
 import {
   buildMapReferenceEdgeBatch,
   extractProjectMapReferenceFacts,
@@ -264,9 +265,12 @@ export class EditSession {
         : (direction === 'undo' ? this.past : this.future).at(-1)
     if (!record || record.id !== id || record.command !== command)
       throw new Error('主会话执行索引与项目历史不一致')
-    const next = direction === 'undo' ? command.invert(before) : command.apply(before)
-    if (direction === 'dispatch' && next === before) return undefined
-    const maps = this.prepareMapChanges(before, next, command.mapReferenceStampIds)
+    const candidate = direction === 'undo' ? command.invert(before) : command.apply(before)
+    if (direction === 'dispatch' && candidate === before) return undefined
+    const documents =
+      candidate.maps === before.maps ? candidate.maps : mapDocumentLookup(candidate.maps)
+    const next = candidate.maps === documents ? candidate : { ...candidate, maps: documents }
+    const mapChanges = this.prepareMapChanges(before, next, command.mapReferenceStampIds)
     let used = false
     return {
       validate: () => {
@@ -277,7 +281,7 @@ export class EditSession {
       commit: () => {
         used = true
         this.state = next
-        maps?.commit()
+        mapChanges?.commit()
         if (direction === 'undo') {
           this.past.pop()
           this.future.push(record)
@@ -289,7 +293,7 @@ export class EditSession {
         this.dirty = true
         this.historyVersion += 1
       },
-      ...(maps
+      ...(mapChanges
         ? { publishReferences: () => notifyEditorObservers(this.mapReferenceListeners) }
         : {}),
     }
@@ -459,7 +463,7 @@ export class EditSession {
         const processTarget = async (target: (typeof captured)[number]): Promise<void> => {
           if (!this.mapReferenceTargetIsCurrent(target)) return
           try {
-            const loaded = this.state.maps[target.mapId]
+            const loaded = mapDocumentById(this.state.maps, target.mapId)
             const pending = this.mapLoads.get(target.mapId)
             const map =
               loaded ??
@@ -467,7 +471,7 @@ export class EditSession {
                 ? await pending.promise
                 : await this.readMapForReferences(target.mapId, target.path, target.mapRevision))
             if (!this.mapReferenceTargetIsCurrent(target)) return
-            const currentMap = this.state.maps[target.mapId] ?? map
+            const currentMap = mapDocumentById(this.state.maps, target.mapId) ?? map
             this.mapReferenceFacts.set(
               target.mapId,
               extractProjectMapReferenceFacts(currentMap, target),
@@ -476,7 +480,7 @@ export class EditSession {
             this.bumpMapReferenceGeneration()
           } catch (cause) {
             if (!this.mapReferenceTargetIsCurrent(target)) return
-            const currentMap = this.state.maps[target.mapId]
+            const currentMap = mapDocumentById(this.state.maps, target.mapId)
             if (currentMap) {
               this.mapReferenceFacts.set(
                 target.mapId,
@@ -541,7 +545,8 @@ export class EditSession {
   }
 
   getMapDocumentStatus(mapId: string): MapDocumentStatus {
-    if (this.state.maps[mapId]) return { state: 'ready', dirty: this.dirtyMapIds.has(mapId) }
+    if (mapDocumentById(this.state.maps, mapId))
+      return { state: 'ready', dirty: this.dirtyMapIds.has(mapId) }
     const path = this.state.mapIndex.maps.find((entry) => entry.id === mapId)?.path
     const error = this.mapErrors.get(mapId)
     if (error && error.path === path && error.mapRevision === this.getMapRevision(mapId))
@@ -554,7 +559,7 @@ export class EditSession {
 
   /** 按需 hydrate 不是作者操作：不入 undo、不置脏，并去重并发读。 */
   async ensureMapLoaded(mapId: string): Promise<ProjectMap> {
-    const ready = this.state.maps[mapId]
+    const ready = mapDocumentById(this.state.maps, mapId)
     if (ready) {
       this.touchMap(mapId)
       return ready
@@ -579,7 +584,10 @@ export class EditSession {
           this.getMapRevision(mapId) !== loadRevision
         )
           throw new Error(`地图 "${mapId}" 已变化；已丢弃旧读取结果。`)
-        this.state = { ...this.state, maps: { ...this.state.maps, [mapId]: map } }
+        this.state = {
+          ...this.state,
+          maps: mapDocumentLookup({ ...this.state.maps, [mapId]: map }),
+        }
         this.bumpMapRevision(mapId)
         this.updateMapReferenceFact(mapId, map)
         this.emitMapReferenceUpdate()
@@ -669,7 +677,7 @@ export class EditSession {
     ])
     let changed = before.stamps !== after.stamps || before.mapIndex !== after.mapIndex
     for (const id of ids) {
-      const mapChanged = before.maps[id] !== after.maps[id]
+      const mapChanged = mapDocumentById(before.maps, id) !== mapDocumentById(after.maps, id)
       const indexChanged = beforeAssets.get(id)?.path !== afterAssets.get(id)?.path
       if (!mapChanged && !indexChanged) continue
       revisions.set(id, (revisions.get(id) ?? 0) + 1)
@@ -849,7 +857,7 @@ export class EditSession {
   private evictCleanMaps(protectedId: string): void {
     let loaded = Object.keys(this.state.maps).length
     if (loaded <= this.maxLoadedMaps) return
-    const maps = { ...this.state.maps }
+    const maps = mapDocumentLookup({ ...this.state.maps })
     for (const id of this.mapLru) {
       if (loaded <= this.maxLoadedMaps) break
       if (id === protectedId || this.pinnedMapIds.has(id) || this.dirtyMapIds.has(id)) continue

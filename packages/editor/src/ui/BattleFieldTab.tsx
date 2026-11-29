@@ -5,9 +5,9 @@ import {
   type BattleFieldDef,
   DEFAULT_BATTLE_FIELD_ID,
   type ElementVec,
+  findAssetRecord,
 } from '@type-pal/content'
-import type { AssetBase } from '@type-pal/reforge'
-import { loadBattleBg, loadStandardPalette } from '@type-pal/reforge'
+import { type AssetBase, AssetResolver, loadBattleBg, loadStandardPalette } from '@type-pal/reforge'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
   AddBattleFieldCommand,
@@ -58,42 +58,65 @@ function fieldTitle(field: BattleFieldDef): string {
   return field.name?.trim() || `战场 #${String(field.id).padStart(3, '0')}`
 }
 
-function FieldPreview(props: { assetBase: AssetBase; field: BattleFieldDef }) {
-  const { assetBase, field } = props
+function FieldPreview(props: {
+  assetBase: AssetBase
+  assetCatalog: AssetCatalogV1
+  background: AssetId | undefined
+  pendingPath: string | undefined
+  pendingBytes: ArrayBuffer | undefined
+}) {
+  const { assetBase, assetCatalog, background, pendingPath, pendingBytes } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [error, setError] = useState('')
   useEffect(() => {
+    const context = canvasRef.current?.getContext('2d')
+    context?.clearRect(0, 0, 320, 200)
+    setError('')
+    if (!background) return
+
+    // The chooser and full preview use the same editor catalog and pending file revision.
+    const source = pendingBytes
+      ? {
+          ...assetBase.source,
+          readBytes(path: string, signal?: AbortSignal): Promise<ArrayBuffer> {
+            signal?.throwIfAborted()
+            if (path === pendingPath) return Promise.resolve(pendingBytes.slice(0))
+            return assetBase.source.readBytes(path, signal)
+          },
+        }
+      : assetBase.source
+    const previewBase: AssetBase = {
+      source,
+      assetResolver: new AssetResolver(
+        assetBase.assetResolver.projectId,
+        assetCatalog,
+        assetBase.assetResolver.roles,
+        source,
+      ),
+    }
     let alive = true
     void (async () => {
       try {
-        if (!field.background) {
-          canvasRef.current?.getContext('2d')?.clearRect(0, 0, 320, 200)
-          if (alive) setError('')
-          return
-        }
         const palette = await loadStandardPalette(assetBase)
-        const background = await loadBattleBg(assetBase, field.background, palette)
-        if (!alive || !canvasRef.current) return
-        const context = canvasRef.current.getContext('2d')
-        if (!context) return
+        if (!alive) return
+        const image = await loadBattleBg(previewBase, background, palette)
+        if (!alive || !context) return
         context.imageSmoothingEnabled = false
-        context.clearRect(0, 0, 320, 200)
-        context.drawImage(background, 0, 0, 320, 200)
-        setError('')
+        context.drawImage(image, 0, 0, 320, 200)
       } catch (cause) {
         if (!alive) return
-        canvasRef.current?.getContext('2d')?.clearRect(0, 0, 320, 200)
+        context?.clearRect(0, 0, 320, 200)
         setError(cause instanceof Error ? cause.message : String(cause))
       }
     })()
     return () => {
       alive = false
     }
-  }, [assetBase, field.background])
+  }, [assetBase, assetCatalog, background, pendingPath, pendingBytes])
   return (
     <div className="bf-preview-frame">
       <canvas ref={canvasRef} width={320} height={200} className="bf-tab-preview" />
-      {!field.background ? (
+      {!background ? (
         <div className="bf-preview-empty">黑底战场</div>
       ) : error ? (
         <div className="bf-preview-error">背景加载失败：{error}</div>
@@ -152,6 +175,9 @@ export function BattleFieldTab(props: {
     [filter, sorted],
   )
   const field = sorted.find((candidate) => candidate.id === selId) ?? shown[0]
+  const backgroundPath = field?.background
+    ? findAssetRecord(assetCatalog, field.background)?.path
+    : undefined
   const references = useMemo(
     () =>
       field
@@ -394,7 +420,15 @@ export function BattleFieldTab(props: {
                 contentClassName="bf-identity-card"
               >
                 <div className="bf-preview-column">
-                  <FieldPreview assetBase={assetBase} field={field} />
+                  <FieldPreview
+                    assetBase={assetBase}
+                    assetCatalog={assetCatalog}
+                    background={field.background}
+                    pendingPath={backgroundPath}
+                    pendingBytes={
+                      backgroundPath ? session.getState().assetBlobs[backgroundPath] : undefined
+                    }
+                  />
                 </div>
                 <div className="bf-card-fields">
                   <DsField label="名称">

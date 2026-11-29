@@ -1,5 +1,6 @@
 import type { Command } from './commands.js'
 import type { EditorState } from './edit-session.js'
+import { mapDocumentById } from './map-documents.js'
 import { applyPreparedProjectMapPatch } from './map-patch.js'
 import type { StampPlacementPlan } from './stamp-placement.js'
 import { applyStampPlacementMutation } from './stamp-placement-mutation.js'
@@ -26,23 +27,19 @@ export class PlaceStampCommand implements Command {
             ? `图章目标有 ${plan.conflicts.length} 处普通内容冲突。`
             : '图章放置计划不可提交。'),
       )
-    this.label = `放置图章“${plan.template.name}”`
+    this.label = `放置图章“${plan.placement.sourceStampName ?? plan.placement.id}”`
     this.mapId = plan.mapId
     this.beforeMap = plan.baseMap
 
     // 顺序不可交换：先写普通值，再登记指向非空视觉槽的 placement。
-    const withValues = applyPreparedProjectMapPatch(
-      this.beforeMap,
-      structuredClone(plan.preparedPatch),
-      'next',
-    )
+    const withValues = applyPreparedProjectMapPatch(this.beforeMap, plan.preparedPatch, 'next')
     this.afterMap = applyStampPlacementMutation(this.beforeMap, withValues, {
-      upsertPlacements: [structuredClone(plan.placement)],
+      upsertPlacements: [plan.placement],
     })
   }
 
   apply(state: EditorState): EditorState {
-    const current = state.maps[this.mapId]
+    const current = mapDocumentById(state.maps, this.mapId)
     if (!current) throw new StampPlacementCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
     if (current !== this.beforeMap)
       throw new StampPlacementCommandError('图章放置计划已过期；请按当前地图重新预览后提交。')
@@ -50,7 +47,7 @@ export class PlaceStampCommand implements Command {
   }
 
   invert(state: EditorState): EditorState {
-    const current = state.maps[this.mapId]
+    const current = mapDocumentById(state.maps, this.mapId)
     if (!current) throw new StampPlacementCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
     // 线性 history 会先撤销后续命令；后续命令 invert 通常产生语义相同但引用不同的新 map，
     // 因此这里不能用 afterMap 引用守卫。精确恢复 beforeMap 仍保持 metadata/矩阵无中间非法态。

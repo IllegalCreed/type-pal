@@ -21,7 +21,7 @@ export interface IsometricMapBaseCache {
   tilesets: TilesetFrameRegistry
 }
 
-export interface DrawIsometricMapBaseOptions {
+interface DrawIsometricMapBaseOptions {
   map: IsometricMapContent<number | null>
   assets: { renderer: StageAssets['renderer']; tilesets: TilesetFrameRegistry }
   view: StageView
@@ -41,7 +41,7 @@ export interface DrawIsometricMapBaseOptions {
  * Map and stamp workbenches share this viewport clipping rule. Keeping it here prevents the
  * stamp editor from materializing and scanning a private rectangle of lattice cells.
  */
-export function visibleMapRoom(
+function visibleMapRoom(
   map: IsometricMapContent<number | null>,
   tilesets: TilesetFrameRegistry,
   canvas: HTMLCanvasElement,

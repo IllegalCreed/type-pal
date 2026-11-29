@@ -1,13 +1,16 @@
 // @vitest-environment jsdom
 
+import { validateAssetCatalog } from '@type-pal/content'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
+  battleBackgroundFixture,
   createBattleFieldTestHost,
   battleField as field,
   TEST_BACKGROUND,
 } from '../__tests__/battle-field-workspace-fixture.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
+import { UpsertAssetCommand } from '../core/asset-commands.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import {
   chooseComboboxOption,
@@ -183,6 +186,45 @@ describe('战场属性与预览', () => {
     expect(session.getHistoryVersion()).toBe(before + 2)
     expect(host.querySelector('.bf-preview-empty')?.textContent).toBe('黑底战场')
     expect(context.getImageData(0, 0, 1, 1).data[3]).toBe(0)
+  })
+
+  test('大预览读取当前会话导入和替换的同一背景', async () => {
+    const { session } = await workspace.mount({ fields: [field(1)] })
+    // The blank project's palette has distinct entries at 1 and 7, while high indices are black.
+    const asset = await battleBackgroundFixture(1)
+    await act(async () => {
+      expect(
+        session.dispatch(new UpsertAssetCommand(TEST_BACKGROUND.id, asset.record, asset.bytes)),
+      ).toBe(true)
+    })
+    const state = session.getState()
+    expect(validateAssetCatalog(state.assetCatalog).assets[TEST_BACKGROUND.id]).toEqual(
+      asset.record,
+    )
+    expect(state.assetBlobs[asset.record.path]).toEqual(asset.bytes)
+
+    await chooseComboboxOption(
+      comboboxByAriaLabel(host, '战场 1 背景'),
+      `${TEST_BACKGROUND.name} (${TEST_BACKGROUND.id})`,
+    )
+    expect(session.getState().battleFields?.[0]?.background).toBe(TEST_BACKGROUND.id)
+    assertProjectSaveValid(session.getState())
+    const context = previewContext()
+    const pixel = () => [...context.getImageData(0, 0, 1, 1).data]
+    await waitForReact(() => {
+      expect(host.querySelector('.bf-preview-error')?.textContent ?? null).toBeNull()
+      expect(pixel()).toEqual([104, 158, 74, 255])
+    })
+
+    const next = await battleBackgroundFixture(7)
+    await act(async () => {
+      expect(
+        session.dispatch(new UpsertAssetCommand(TEST_BACKGROUND.id, next.record, next.bytes)),
+      ).toBe(true)
+    })
+    await waitForReact(() => expect(pixel()).toEqual([74, 108, 176, 255]))
+    act(() => expect(session.undo()).toBe(true))
+    await waitForReact(() => expect(pixel()).toEqual([104, 158, 74, 255]))
   })
 
   test('已登记但丢失的背景会报错，战场仍可编辑并可切到黑底', async () => {

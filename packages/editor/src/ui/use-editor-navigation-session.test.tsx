@@ -3,6 +3,13 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import {
+  DsCatalogControls,
+  DsCatalogRow,
+  DsCatalogWorkspace,
+  DsInspectorTabs,
+  DsObjectWorkspace,
+} from './design-system/index.js'
 import type { EditorNavigationSession } from './use-editor-navigation-session.js'
 import {
   editorNavigationStorageKey,
@@ -39,12 +46,12 @@ function columns() {
   }
 }
 
-async function render(workspaceId = 'workspace-a', onPageChanged = vi.fn()) {
+async function render(workspaceId = 'workspace-a', onPageChanged = vi.fn(), View = Harness) {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
   await act(async () =>
-    root!.render(<Harness workspaceId={workspaceId} onPageChanged={onPageChanged} />),
+    root!.render(<View workspaceId={workspaceId} onPageChanged={onPageChanged} />),
   )
   return onPageChanged
 }
@@ -163,6 +170,68 @@ describe('editor navigation session ownership', () => {
     expect(changed).toHaveBeenCalledOnce()
     expect(push).not.toHaveBeenCalled()
     expect(replace).not.toHaveBeenCalled()
+  })
+
+  test('restores design-system scroll owners after returning to a directory', async () => {
+    const positions = { catalog: 240, main: 100, inspector: 50 }
+    function CatalogHarness() {
+      const session = useEditorNavigationSession({ workspaceId: 'workspace-a', onPageChanged() {} })
+      current = session
+      return (
+        <div ref={session.bodyRef}>
+          <Page key={session.location.subpage} />
+        </div>
+      )
+    }
+
+    function Page() {
+      return (
+        <>
+          <DsCatalogWorkspace
+            label="对象目录"
+            className="outliner"
+            header={<DsCatalogControls title="对象" count={1} unit="项" />}
+          >
+            <DsCatalogRow title="测试对象" />
+          </DsCatalogWorkspace>
+          <DsObjectWorkspace label="对象工作区" className="data-body">
+            <p>对象属性</p>
+          </DsObjectWorkspace>
+          <DsInspectorTabs
+            className="inspector"
+            id="directory-inspector"
+            label="辅助属性"
+            items={[{ id: 'properties', label: '属性', panel: <p>详细属性</p> }]}
+            activeId="properties"
+            onChange={() => {}}
+          />
+        </>
+      )
+    }
+
+    function viewport(region: string): HTMLElement {
+      const element = host?.querySelector<HTMLElement>(`[data-ds-scroll-owner="${region}"]`)
+      if (!element) throw new Error(`Expected a mounted ${region} viewport`)
+      return element
+    }
+
+    window.history.replaceState({}, '', '/editor?module=battle&page=skill')
+    await render('workspace-a', vi.fn(), CatalogHarness)
+    const session = current
+    if (!session) throw new Error('Expected navigation session')
+    flushFrames()
+    for (const [region, top] of Object.entries(positions)) viewport(region).scrollTop = top
+
+    await act(async () => session.apply({ module: 'battle', subpage: 'enemy' }))
+    flushFrames()
+    for (const region of Object.keys(positions)) expect(viewport(region).scrollTop).toBe(0)
+    await act(async () => session.apply({ module: 'battle', subpage: 'skill' }))
+    flushFrames()
+    for (const [region, top] of Object.entries(positions))
+      expect(viewport(region).scrollTop).toBe(top)
+    for (const column of host?.querySelectorAll<HTMLElement>('.outliner, .data-body, .inspector') ??
+      [])
+      expect(column.scrollTop).toBe(0)
   })
 
   test('unmount cancels the owned restore frame and detaches popstate', async () => {

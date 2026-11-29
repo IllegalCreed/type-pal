@@ -6,7 +6,7 @@ import {
 } from '@type-pal/reforge'
 import { expect, test, vi } from 'vitest'
 import type { Command } from './commands.js'
-import { ApplyProjectMapPatchCommand, PaintTilesCommand } from './commands.js'
+import { ApplyProjectMapPatchCommand } from './commands.js'
 import { type EditorState, EditSession, MoveEntityCommand } from './edit-session.js'
 import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
 import { AddSharedScriptCommand, ScriptEditSession } from './script-editor.js'
@@ -52,6 +52,21 @@ const entPos = (s: {
   row: number
   height: number
 } => s.scenes[0]!.entities[0]!.pos
+
+function paintFloor(mapId: string, row: number, tileId: number): ApplyProjectMapPatchCommand {
+  const ref = { layerId: 'floor', col: 0, row }
+  return new ApplyProjectMapPatchCommand(
+    mapId,
+    {
+      visual: [
+        { channel: 'tileId', ref, value: tileId },
+        { channel: 'tilesetId', ref, value: 'tileset-001' },
+      ],
+      collision: [],
+    },
+    { hiddenLayerIds: [], lockedLayerIds: [], requiredWritableLayerIds: ['floor'] },
+  )
+}
 
 test('dispatch 改状态;原状态不被 mutate(不可变)', () => {
   const s0 = mkState()
@@ -108,11 +123,7 @@ test('map revision 只随该地图内容变化且覆盖 dispatch/undo/redo，过
   const beforeVersion = sess.getVersion()
   expect(sess.getMapRevision('map-a')).toBe(0)
 
-  sess.dispatch(
-    new PaintTilesCommand('map-a', [
-      { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
-    ]),
-  )
+  expect(sess.dispatch(paintFloor('map-a', 0, 1))).toBe(true)
   expect(sess.getMapRevision('map-a')).toBe(1)
   expect(sess.getMapRevision('map-b')).toBe(0)
   sess.undo()
@@ -126,15 +137,7 @@ test('map revision 只随该地图内容变化且覆盖 dispatch/undo/redo，过
 
   const stateBeforeStale = sess.getState()
   const versionBeforeStale = sess.getVersion()
-  expect(() =>
-    sess.dispatchAtMapRevision(
-      'map-a',
-      2,
-      new PaintTilesCommand('map-a', [
-        { layerId: 'floor', row: 1, col: 0, tileId: 2, tilesetId: 'tiles', height: 0 },
-      ]),
-    ),
-  ).toThrow('已变化')
+  expect(() => sess.dispatchAtMapRevision('map-a', 2, paintFloor('map-a', 1, 2))).toThrow('已变化')
   expect(sess.getState()).toBe(stateBeforeStale)
   expect(sess.getVersion()).toBe(versionBeforeStale)
   expect(sess.getVersion()).toBeGreaterThan(beforeVersion)
@@ -536,11 +539,7 @@ test('干净地图可被 LRU 淘汰；撤销链触及的地图保存后仍 pin�
     loadMap: async () => buildBlankProjectMap(2, 2, 'tileset-001'),
   })
   await sess.ensureMapLoaded('a')
-  sess.dispatch(
-    new PaintTilesCommand('a', [
-      { layerId: 'floor', col: 0, row: 0, tileId: 7, tilesetId: 'tiles', height: 0 },
-    ]),
-  )
+  expect(sess.dispatch(paintFloor('a', 0, 7))).toBe(true)
   sess.markSaved()
 
   await sess.ensureMapLoaded('b')

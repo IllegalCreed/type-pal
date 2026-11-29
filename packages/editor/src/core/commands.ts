@@ -73,22 +73,19 @@ export { UpdateLocaleCommand } from './locale-commands.js'
 export {
   BindSceneMapCommand,
   CreateMapAssetCommand,
-  CreateProjectMapCommand,
   DeleteMapAssetCommand,
   DuplicateMapAssetCommand,
   MapAssetInUseError,
   RenameMapAssetCommand,
 } from './map-asset-commands.js'
+export { ApplyProjectMapPatchCommand } from './map-patch-command.js'
 export {
   AddProjectMapLayerCommand,
-  ApplyProjectMapPatchCommand,
   MoveProjectMapLayerCommand,
-  PaintCollisionCommand,
-  PaintTilesCommand,
   RemoveProjectMapLayerCommand,
   ResizeProjectMapCommand,
   UpdateProjectMapLayerCommand,
-} from './map-edit-commands.js'
+} from './map-structure-commands.js'
 export type { PoisonPatch } from './poison-commands.js'
 export {
   AddPoisonCommand,

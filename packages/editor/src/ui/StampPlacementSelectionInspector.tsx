@@ -6,7 +6,13 @@ import {
 } from '@type-pal/reforge'
 import { useMemo } from 'react'
 import type { ProjectMapPatch } from '../core/map-patch.js'
-import type { GridPointRef, StampGroupCellSelection, VisualSlotRef } from '../core/map-selection.js'
+import {
+  type GridPointRef,
+  gridPointKey,
+  type StampGroupCellSelection,
+  type VisualSlotRef,
+  visualSlotKey,
+} from '../core/map-selection.js'
 import { buildStampPlacementIndex } from '../core/stamp-ownership.js'
 import {
   DsButton,
@@ -44,7 +50,8 @@ export interface StampPlacementSelectionInspectorProps {
 }
 
 function mixedValue(values: readonly number[]): number | '' {
-  return values.length > 0 && values.every((value) => value === values[0]) ? values[0]! : ''
+  const first = values[0]
+  return first !== undefined && values.every((value) => value === first) ? first : ''
 }
 
 export function StampPlacementSelectionInspector(props: StampPlacementSelectionInspectorProps) {
@@ -78,29 +85,22 @@ export function StampPlacementSelectionInspector(props: StampPlacementSelectionI
   for (const placement of placements)
     for (const ref of placement.visualSlots)
       layerCounts.set(ref.layerId, (layerCounts.get(ref.layerId) ?? 0) + 1)
-  const allLayerIds = [...layerCounts.keys()]
-  const blockedLayerIds = allLayerIds.filter(
+  const blockedLayerIds = [...layerCounts.keys()].filter(
     (id) => hiddenLayerIds.has(id) || lockedLayerIds.has(id),
   )
   const activeLayer = map.layers.find((layer) => layer.id === activeLayerId)
   const selectedVisualKeys = new Set(
-    editingSelection?.kind === 'cells'
-      ? editingSelection.visualSlots.map((ref) => `${ref.layerId}:${ref.row}:${ref.col}`)
-      : [],
+    editingSelection?.kind === 'cells' ? editingSelection.visualSlots.map(visualSlotKey) : [],
   )
   const selectedGridKeys = new Set(
-    editingSelection?.kind === 'cells'
-      ? editingSelection.gridPoints.map((ref) => `${ref.row}:${ref.col}`)
-      : [],
+    editingSelection?.kind === 'cells' ? editingSelection.gridPoints.map(gridPointKey) : [],
   )
   const activeVisual =
     editing?.visualSlots.filter(
-      (ref) =>
-        ref.layerId === activeLayerId &&
-        selectedVisualKeys.has(`${ref.layerId}:${ref.row}:${ref.col}`),
+      (ref) => ref.layerId === activeLayerId && selectedVisualKeys.has(visualSlotKey(ref)),
     ) ?? []
   const selectedGridPoints =
-    editing?.gridPoints.filter((ref) => selectedGridKeys.has(`${ref.row}:${ref.col}`)) ?? []
+    editing?.gridPoints.filter((ref) => selectedGridKeys.has(gridPointKey(ref))) ?? []
   const activeTiles = activeVisual.flatMap((ref) => {
     const value = activeLayer?.tiles[ref.row]?.[ref.col]
     return value === null || value === undefined ? [] : [value]
@@ -109,11 +109,10 @@ export function StampPlacementSelectionInspector(props: StampPlacementSelectionI
     if (!activeLayer) return []
     return [mapInstanceHeight(activeLayer, ref.row, ref.col)]
   })
-  const collisionValues =
-    selectedGridPoints.flatMap((ref) => {
-      const value = map.collision[ref.row]?.[ref.col]
-      return value === undefined ? [] : [value]
-    }) ?? []
+  const collisionValues = selectedGridPoints.flatMap((ref) => {
+    const value = map.collision[ref.row]?.[ref.col]
+    return value === undefined ? [] : [value]
+  })
   const activeReadOnly =
     Boolean(editingBlockedReason) ||
     !activeLayer ||
@@ -132,7 +131,7 @@ export function StampPlacementSelectionInspector(props: StampPlacementSelectionI
   const parseNonNegative = (raw: string, field: string): number | undefined => {
     if (!raw.trim()) return undefined
     const value = Number(raw)
-    if (!Number.isInteger(value) || value < 0) {
+    if (!Number.isSafeInteger(value) || value < 0) {
       onValidationError(`${field} 必须是非负整数。`)
       return undefined
     }

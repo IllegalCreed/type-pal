@@ -44,6 +44,20 @@ export const TEST_BACKGROUND = {
   path: 'assets/authored/clouds.png',
 }
 
+export async function battleBackgroundFixture(index = 41) {
+  const bytes = pngRgba(320, 200, solidRgba(320, 200, [index, index, index, 255])).buffer
+  const record: AssetRecordV1 = {
+    kind: 'battle-background',
+    path: TEST_BACKGROUND.path,
+    bytes: bytes.byteLength,
+    mediaType: 'image/png',
+    sha256: await sha256Hex(bytes),
+    label: TEST_BACKGROUND.name,
+    origin: { kind: 'authored' },
+  }
+  return { bytes, record }
+}
+
 interface OpenWorkspaceOptions {
   fields: readonly BattleFieldDef[]
   sceneBattleField?: number
@@ -96,20 +110,13 @@ function ConnectedBattleField(props: BattleFieldWorkspace & WorkspaceProps) {
 async function openWorkspace(options: OpenWorkspaceOptions) {
   const files = await buildBlankProject('battle-field-workspace')
   if (options.withBackground) {
-    const asset = TEST_BACKGROUND
-    const bytes = pngRgba(320, 200, solidRgba(320, 200, [41, 41, 41, 255])).buffer
+    const { bytes, record } = await battleBackgroundFixture()
     const catalog = validateAssetCatalog(files['assets/index.json'])
-    const record: AssetRecordV1 = {
-      kind: 'battle-background',
-      path: asset.path,
-      bytes: bytes.byteLength,
-      mediaType: 'image/png',
-      sha256: await sha256Hex(bytes),
-      label: asset.name,
-      origin: { kind: 'authored' },
+    files['assets/index.json'] = {
+      ...catalog,
+      assets: { ...catalog.assets, [TEST_BACKGROUND.id]: record },
     }
-    files['assets/index.json'] = { ...catalog, assets: { ...catalog.assets, [asset.id]: record } }
-    files[asset.path] = bytes
+    files[record.path] = bytes
   }
   const disk = memoryAuthorDirectory(files)
   const source = fsaSource(disk.dir)

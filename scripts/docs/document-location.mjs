@@ -54,6 +54,7 @@ import {
   isTestingBattleThrowStatusSource,
   isTestingBattleWindBlowSource,
   isTestingCliffEntrySource,
+  isTestingEditorMapPointerSource,
   isTestingEditorMapWorkspaceSource,
   isTestingMenuIsolationSource,
   isTestingPartyPoseSource,
@@ -117,6 +118,7 @@ import {
   restoreTestingBattleVictorySourceBindings,
   restoreTestingBattleWindBlowSourceBindings,
   restoreTestingCliffEntrySourceBindings,
+  restoreTestingEditorMapPointerBindings,
   restoreTestingEditorMapWorkspaceBindings,
   restoreTestingMenuIsolationSourceBindings,
   restoreTestingPartyPoseSourceBindings,
@@ -197,6 +199,7 @@ import {
   testingBattleVictorySourceRevision,
   testingBattleWindBlowPublicationBase,
   testingCliffEntryPublicationBase,
+  testingEditorMapPointerBase,
   testingEditorMapWorkspaceBase,
   testingMenuIsolationPublicationBase,
   testingPartyPosePublicationBase,
@@ -718,8 +721,18 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const editorMapWorkspaceRevision = admission.testingEditorMapWorkspaceSourceRevision
   if (editorMapWorkspaceRevision)
     assert(sceneOwnershipRevision && /^[a-f0-9]{40}$/u.test(editorMapWorkspaceRevision))
-  const editorMapWorkspace = sourceApplicability({
+  const editorMapPointerRevision = admission.testingEditorMapPointerSourceRevision
+  if (editorMapPointerRevision)
+    assert(editorMapWorkspaceRevision && /^[a-f0-9]{40}$/u.test(editorMapPointerRevision))
+  const editorMapPointer = sourceApplicability({
     readCurrent: readCurrentSource,
+    revision: editorMapPointerRevision,
+    baseRevision: testingEditorMapPointerBase,
+    restoreBindings: restoreTestingEditorMapPointerBindings,
+    isSource: isTestingEditorMapPointerSource,
+  })
+  const editorMapWorkspace = sourceApplicability({
+    readCurrent: editorMapPointer.read,
     revision: editorMapWorkspaceRevision,
     baseRevision: testingEditorMapWorkspaceBase,
     restoreBindings: restoreTestingEditorMapWorkspaceBindings,
@@ -2284,7 +2297,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
         path,
         worldControls.restore(
           path,
-          sceneOwnership.restore(path, editorMapWorkspace.restore(path, current)),
+          sceneOwnership.restore(
+            path,
+            editorMapWorkspace.restore(path, editorMapPointer.restore(path, current)),
+          ),
         ),
       ),
     )

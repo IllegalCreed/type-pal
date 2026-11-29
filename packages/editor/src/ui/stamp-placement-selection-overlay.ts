@@ -44,28 +44,23 @@ export function drawStampPlacementSelectionOverlay(
     const hasLockedMember = visibleVisual.some((ref) => options.lockedLayerIds.has(ref.layerId))
     const outer = cells(visibleVisual, gridPoints)
     if (placement.id === options.editingPlacementId) {
-      const selectedVisualKeys = new Set(
-        options.editingSelection?.kind === 'cells'
-          ? options.editingSelection.visualSlots.map(visualSlotKey)
-          : visibleVisual.map(visualSlotKey),
-      )
-      const selectedGridKeys = new Set(
-        options.editingSelection?.kind === 'cells'
-          ? options.editingSelection.gridPoints.map(gridPointKey)
-          : gridPoints.map(gridPointKey),
-      )
       drawMapSelectionOverlay(ctx, outer, options.view, { tone: 'preview' })
-      drawMapSelectionOverlay(
-        ctx,
-        cells(
-          visibleVisual.filter(
-            (ref) =>
-              ref.layerId === options.activeLayerId && selectedVisualKeys.has(visualSlotKey(ref)),
+      const selection = options.editingSelection
+      if (selection?.kind === 'cells') {
+        const selectedVisualKeys = new Set(selection.visualSlots.map(visualSlotKey))
+        const selectedGridKeys = new Set(selection.gridPoints.map(gridPointKey))
+        drawMapSelectionOverlay(
+          ctx,
+          cells(
+            visibleVisual.filter(
+              (ref) =>
+                ref.layerId === options.activeLayerId && selectedVisualKeys.has(visualSlotKey(ref)),
+            ),
+            gridPoints.filter((ref) => selectedGridKeys.has(gridPointKey(ref))),
           ),
-          gridPoints.filter((ref) => selectedGridKeys.has(gridPointKey(ref))),
-        ),
-        options.view,
-      )
+          options.view,
+        )
+      }
     } else {
       drawMapSelectionOverlay(ctx, outer, options.view, {
         tone: hasLockedMember ? 'locked' : 'selected',

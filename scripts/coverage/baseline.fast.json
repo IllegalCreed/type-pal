@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-11-29T04:29:54.019Z",
+  "generatedAt": "2026-11-29T12:59:20.987Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 881,
-  "testCount": 19917,
+  "sourceFileCount": 887,
+  "testCount": 19812,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -6738,7 +6738,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 333,
+      "sourceFileCount": 339,
       "sourceFiles": [
         "packages/editor/src/core/actor-commands.ts",
         "packages/editor/src/core/actor-dialogue-commands.ts",
@@ -6813,10 +6813,14 @@
         "packages/editor/src/core/load-play-project.ts",
         "packages/editor/src/core/locale-commands.ts",
         "packages/editor/src/core/map-asset-commands.ts",
-        "packages/editor/src/core/map-edit-commands.ts",
+        "packages/editor/src/core/map-content-hit.ts",
+        "packages/editor/src/core/map-documents.ts",
+        "packages/editor/src/core/map-lattice-transform.ts",
+        "packages/editor/src/core/map-patch-command.ts",
         "packages/editor/src/core/map-patch.ts",
         "packages/editor/src/core/map-reference-facts.ts",
         "packages/editor/src/core/map-selection.ts",
+        "packages/editor/src/core/map-structure-commands.ts",
         "packages/editor/src/core/map-transform.ts",
         "packages/editor/src/core/music-picker-preview.ts",
         "packages/editor/src/core/open-actions.ts",
@@ -6861,8 +6865,10 @@
         "packages/editor/src/core/sprite-script-preview-projection.ts",
         "packages/editor/src/core/stamp-commands.ts",
         "packages/editor/src/core/stamp-draft.ts",
+        "packages/editor/src/core/stamp-group-clipboard.ts",
         "packages/editor/src/core/stamp-group-command.ts",
         "packages/editor/src/core/stamp-group-transform.ts",
+        "packages/editor/src/core/stamp-identity.ts",
         "packages/editor/src/core/stamp-lifecycle.ts",
         "packages/editor/src/core/stamp-ownership.ts",
         "packages/editor/src/core/stamp-placement-command.ts",
@@ -6942,7 +6948,6 @@
         "packages/editor/src/ui/MapSelectionInspector.tsx",
         "packages/editor/src/ui/MapStampPalette.tsx",
         "packages/editor/src/ui/MediaAssetLifecycle.tsx",
-        "packages/editor/src/ui/ModuleNav.tsx",
         "packages/editor/src/ui/MusicPicker.tsx",
         "packages/editor/src/ui/MusicTab.tsx",
         "packages/editor/src/ui/NamedIdPicker.tsx",
@@ -7064,6 +7069,7 @@
         "packages/editor/src/ui/sprite-frame-canvas.ts",
         "packages/editor/src/ui/stamp-placement-overlay.ts",
         "packages/editor/src/ui/stamp-placement-selection-overlay.ts",
+        "packages/editor/src/ui/stamp-preview-assets.ts",
         "packages/editor/src/ui/use-battle-trial-session.ts",
         "packages/editor/src/ui/use-editor-navigation-session.ts",
         "packages/editor/src/ui/use-editor-project-session.ts",
@@ -7074,10 +7080,10 @@
         "packages/editor/src/ui/use-scene-workspace-session.ts",
         "packages/editor/src/ui/world-sprite-action-preview.ts"
       ],
-      "scopeDigest": "58173cc3e48a6dba076de4a5758b58edb2e1893533004dec29d6b17e9785c892",
+      "scopeDigest": "9b8baff7b0a1a85b33d58ee51d71cb8b97024dd75b8680538a28424c007158c9",
       "fastTests": {
-        "testCount": 4433,
-        "testFileCount": 574,
+        "testCount": 4328,
+        "testFileCount": 544,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
           "packages/editor/scripts/battle-simulator-ui.test.tsx",
@@ -7090,8 +7096,6 @@
           "packages/editor/scripts/editor-sidecar-http.test.mjs",
           "packages/editor/scripts/pal-simulator-presets.test.ts",
           "packages/editor/src/__tests__/architecture-lab/app-lifecycle.test.tsx",
-          "packages/editor/src/__tests__/architecture-lab/map-gesture.test.tsx",
-          "packages/editor/src/__tests__/architecture-lab/map-scope.test.tsx",
           "packages/editor/src/__tests__/architecture-lab/playback-scope.test.tsx",
           "packages/editor/src/__tests__/architecture-lab/script-draft.test.tsx",
           "packages/editor/src/__tests__/architecture-lab/startup.test.tsx",
@@ -7135,7 +7139,6 @@
           "packages/editor/src/core/clone.test.ts",
           "packages/editor/src/core/command-asset-record.test.ts",
           "packages/editor/src/core/commands-catalog.boundaries.test.ts",
-          "packages/editor/src/core/commands-map.boundaries.test.ts",
           "packages/editor/src/core/commands.test.ts",
           "packages/editor/src/core/composite-command.test.ts",
           "packages/editor/src/core/edit-session.test.ts",
@@ -7183,21 +7186,20 @@
           "packages/editor/src/core/level-up-commands.test.ts",
           "packages/editor/src/core/load-play-project.test.ts",
           "packages/editor/src/core/locale-commands.test.ts",
-          "packages/editor/src/core/map-asset-commands.glm-l.test.ts",
-          "packages/editor/src/core/map-asset-commands.residual.test.ts",
-          "packages/editor/src/core/map-edit-commands.glm-l.test.ts",
-          "packages/editor/src/core/map-patch.boundaries.test.ts",
-          "packages/editor/src/core/map-patch.glm-l.test.ts",
+          "packages/editor/src/core/map-asset-commands.test.ts",
+          "packages/editor/src/core/map-content-hit.test.ts",
+          "packages/editor/src/core/map-document-lookup.test.ts",
+          "packages/editor/src/core/map-lattice-transform.test.ts",
+          "packages/editor/src/core/map-paste-conflicts.test.ts",
+          "packages/editor/src/core/map-patch-command.test.ts",
+          "packages/editor/src/core/map-patch-validation.test.ts",
           "packages/editor/src/core/map-patch.test.ts",
-          "packages/editor/src/core/map-reference-session-next2.glm-p.test.ts",
-          "packages/editor/src/core/map-selection.background.test.ts",
-          "packages/editor/src/core/map-selection.boundaries.test.ts",
-          "packages/editor/src/core/map-selection.glm-l.test.ts",
+          "packages/editor/src/core/map-reference-hydration.test.ts",
+          "packages/editor/src/core/map-reference-session.test.ts",
           "packages/editor/src/core/map-selection.test.ts",
-          "packages/editor/src/core/map-transform.background.test.ts",
-          "packages/editor/src/core/map-transform.boundaries.test.ts",
-          "packages/editor/src/core/map-transform.glm-l.test.ts",
+          "packages/editor/src/core/map-structure-commands.test.ts",
           "packages/editor/src/core/map-transform.test.ts",
+          "packages/editor/src/core/map-workspace-selection.test.ts",
           "packages/editor/src/core/open-actions.test.ts",
           "packages/editor/src/core/open-local.test.ts",
           "packages/editor/src/core/pal-save-identity.test.ts",
@@ -7279,40 +7281,23 @@
           "packages/editor/src/core/sprite-reference-commands.test.ts",
           "packages/editor/src/core/sprite-script-canonical-sampling.test.ts",
           "packages/editor/src/core/sprite-script-projected-frames.test.ts",
-          "packages/editor/src/core/stamp-commands.boundaries.test.ts",
-          "packages/editor/src/core/stamp-commands.c08-g04.cursor-r1.test.ts",
           "packages/editor/src/core/stamp-commands.test.ts",
-          "packages/editor/src/core/stamp-draft.background.test.ts",
-          "packages/editor/src/core/stamp-draft.boundaries.test.ts",
-          "packages/editor/src/core/stamp-draft.c08-g05.cursor-r1.test.ts",
-          "packages/editor/src/core/stamp-draft.glm-l.test.ts",
           "packages/editor/src/core/stamp-draft.test.ts",
-          "packages/editor/src/core/stamp-group-command.glm-l.test.ts",
+          "packages/editor/src/core/stamp-group-clipboard.test.ts",
           "packages/editor/src/core/stamp-group-command.test.ts",
-          "packages/editor/src/core/stamp-group-transform.background.test.ts",
-          "packages/editor/src/core/stamp-group-transform.boundaries.test.ts",
-          "packages/editor/src/core/stamp-group-transform.glm-l.test.ts",
           "packages/editor/src/core/stamp-group-transform.test.ts",
           "packages/editor/src/core/stamp-lifecycle.test.ts",
           "packages/editor/src/core/stamp-ownership.test.ts",
           "packages/editor/src/core/stamp-placement-command.test.ts",
           "packages/editor/src/core/stamp-placement-mutation.test.ts",
-          "packages/editor/src/core/stamp-placement.background.test.ts",
-          "packages/editor/src/core/stamp-placement.boundaries.test.ts",
-          "packages/editor/src/core/stamp-placement.glm-l.test.ts",
-          "packages/editor/src/core/stamp-placement.glm-leaf-wave.test.ts",
           "packages/editor/src/core/stamp-placement.test.ts",
-          "packages/editor/src/core/stamp-template.boundaries.test.ts",
-          "packages/editor/src/core/stamp-template.c08-g06.cursor-r1.test.ts",
+          "packages/editor/src/core/stamp-template-scale.test.ts",
           "packages/editor/src/core/stamp-template.test.ts",
           "packages/editor/src/core/startup-commands.residual.test.ts",
-          "packages/editor/src/core/tileset-commands.c08-g01.cursor-r1.test.ts",
-          "packages/editor/src/core/tileset-commands.glm-boundaries.test.ts",
-          "packages/editor/src/core/tileset-commands.residual.test.ts",
           "packages/editor/src/core/tileset-lifecycle.test.ts",
-          "packages/editor/src/core/tileset-references.c08-g02.cursor-r1.test.ts",
+          "packages/editor/src/core/tileset-metadata.test.ts",
           "packages/editor/src/core/tileset-references.test.ts",
-          "packages/editor/src/core/tileset-references.wave2.test.ts",
+          "packages/editor/src/core/tileset-snapshots.test.ts",
           "packages/editor/src/core/ui-review-samples.test.ts",
           "packages/editor/src/core/video-metadata.test.ts",
           "packages/editor/src/core/workspace-capability-lifecycle.test.ts",
@@ -7450,11 +7435,9 @@
           "packages/editor/src/ui/MapContentSelectionPreview.test.tsx",
           "packages/editor/src/ui/MapMode.catalog-coverage.test.tsx",
           "packages/editor/src/ui/MapMode.cov85.test.tsx",
+          "packages/editor/src/ui/MapMode.gesture-lifecycle.test.tsx",
           "packages/editor/src/ui/MapMode.kimi-workflows.test.tsx",
           "packages/editor/src/ui/MapMode.test.tsx",
-          "packages/editor/src/ui/MapSelectionInspector.glm-l.test.tsx",
-          "packages/editor/src/ui/MapSelectionInspector.glm-leaf-wave.test.tsx",
-          "packages/editor/src/ui/MapSelectionInspector.glm-p.test.tsx",
           "packages/editor/src/ui/MapSelectionInspector.test.tsx",
           "packages/editor/src/ui/MapStampPalette.test.tsx",
           "packages/editor/src/ui/MediaAssetLifecycle.test.tsx",
@@ -7463,7 +7446,6 @@
           "packages/editor/src/ui/MusicTab.workbench.test.tsx",
           "packages/editor/src/ui/NamedIdPicker.test.tsx",
           "packages/editor/src/ui/PanelResizeHandle-interaction.test.tsx",
-          "packages/editor/src/ui/PanelResizeHandle.glm-leaf-wave.test.tsx",
           "packages/editor/src/ui/PanelResizeHandle.test.ts",
           "packages/editor/src/ui/PoisonTab.glm-data-authoring.test.tsx",
           "packages/editor/src/ui/PoisonTab.glm-leaf-wave.test.tsx",
@@ -7549,20 +7531,13 @@
           "packages/editor/src/ui/SpriteUploadWizard.lifecycle.test.tsx",
           "packages/editor/src/ui/SpriteUploadWizard.registration.test.tsx",
           "packages/editor/src/ui/SpriteUploadWizard.selection.test.tsx",
-          "packages/editor/src/ui/StampContentEditor.glm-leaf-wave.test.tsx",
-          "packages/editor/src/ui/StampLeaves.c08-g07.cursor-r1.test.tsx",
-          "packages/editor/src/ui/StampLibraryTab.glm-large-wave.test.tsx",
+          "packages/editor/src/ui/StampContentEditor.test.tsx",
           "packages/editor/src/ui/StampLibraryTab.test.tsx",
+          "packages/editor/src/ui/StampMiniPreview.lifecycle.test.tsx",
           "packages/editor/src/ui/StampPlacementInspector.test.tsx",
-          "packages/editor/src/ui/StampPlacementSelectionInspector.glm-leaf-wave.test.tsx",
-          "packages/editor/src/ui/StampPreviewCanvas.c06-g07.cursor-r1.test.tsx",
-          "packages/editor/src/ui/StampPreviewCanvas.test.tsx",
-          "packages/editor/src/ui/StampTemplateDialog.glm-l.test.tsx",
-          "packages/editor/src/ui/StampTemplateDialog.glm-leaf-wave.test.tsx",
+          "packages/editor/src/ui/StampPlacementSelectionInspector.test.tsx",
           "packages/editor/src/ui/StampTemplateDialog.test.tsx",
-          "packages/editor/src/ui/TilesetTab.c08-g03.cursor-r1.test.tsx",
-          "packages/editor/src/ui/TilesetTab.glm-ui-wave.test.tsx",
-          "packages/editor/src/ui/TilesetTab.kimi-workflows.test.tsx",
+          "packages/editor/src/ui/TilesetTab.authoring.test.tsx",
           "packages/editor/src/ui/TilesetTab.test.tsx",
           "packages/editor/src/ui/VarsTab.glm-leaf-wave.test.tsx",
           "packages/editor/src/ui/VarsTab.test.tsx",
@@ -7630,6 +7605,7 @@
           "packages/editor/src/ui/enemy-defeated-events.glm-leaf-wave.test.ts",
           "packages/editor/src/ui/enemy-defeated-events.test.ts",
           "packages/editor/src/ui/image-asset-catalog.test.ts",
+          "packages/editor/src/ui/isometric-map-render.test.ts",
           "packages/editor/src/ui/map-pointer-gesture-session.test.tsx",
           "packages/editor/src/ui/map-selection-overlay.test.ts",
           "packages/editor/src/ui/map-stamp-structure-session.test.tsx",
@@ -7709,16 +7685,6 @@
             "file": "packages/editor/src/__tests__/architecture-lab/app-lifecycle.test.tsx",
             "testCount": 3,
             "identityDigest": "2f518c5a372951fd35f1f9fba8401d04de3e96b9387ea534ceb2b7e8258601b5"
-          },
-          {
-            "file": "packages/editor/src/__tests__/architecture-lab/map-gesture.test.tsx",
-            "testCount": 6,
-            "identityDigest": "39535cfdec72a11deb30192e11a8de271911fb69e31b5c101bd7e12a2a1d093d"
-          },
-          {
-            "file": "packages/editor/src/__tests__/architecture-lab/map-scope.test.tsx",
-            "testCount": 3,
-            "identityDigest": "a2a7687640f8454cf82b087d3724d3c68f6c068ebfe1e8c982d80ef9e53bc615"
           },
           {
             "file": "packages/editor/src/__tests__/architecture-lab/playback-scope.test.tsx",
@@ -7936,14 +7902,9 @@
             "identityDigest": "3155a3b32e967e6d01ccd002d81f315ebc7ecba06f2d9e73727667d9dd57f71c"
           },
           {
-            "file": "packages/editor/src/core/commands-map.boundaries.test.ts",
-            "testCount": 10,
-            "identityDigest": "d20b9087cac7ad3e5fa91ac3a6f5868ef59541e2ced846e8767405e996b8bbe9"
-          },
-          {
             "file": "packages/editor/src/core/commands.test.ts",
-            "testCount": 114,
-            "identityDigest": "2bceaf343848835ec77109b3c730105bf8d79927101420a67e5c748da15c8a7b"
+            "testCount": 106,
+            "identityDigest": "e0a3c535d9a4344f0e347e5bfb42c7da336c8890841260756c069b8d239a67b8"
           },
           {
             "file": "packages/editor/src/core/composite-command.test.ts",
@@ -8176,79 +8137,74 @@
             "identityDigest": "36a7142a28f88a134c45eed984ac0656cc4c74a3119fe5f46aaffb12fd0b551f"
           },
           {
-            "file": "packages/editor/src/core/map-asset-commands.glm-l.test.ts",
-            "testCount": 5,
-            "identityDigest": "09952e317523f064fc6cf4ea22ef438afbcf11a896b78bc52ffbe32aaa83875e"
+            "file": "packages/editor/src/core/map-asset-commands.test.ts",
+            "testCount": 7,
+            "identityDigest": "433d8097fc4ad5edd141656ac9ae3c87d2efc1a825007c66322d850adefc059e"
           },
           {
-            "file": "packages/editor/src/core/map-asset-commands.residual.test.ts",
-            "testCount": 2,
-            "identityDigest": "8199c795b02b1e1d2a730580bc8fa3723bfb8f9b1939d3200a256995cd4448d6"
+            "file": "packages/editor/src/core/map-content-hit.test.ts",
+            "testCount": 3,
+            "identityDigest": "91171d454b22714a2fbc757e7b4d23ba17c72f699e2daca4a8e7b62041226644"
           },
           {
-            "file": "packages/editor/src/core/map-edit-commands.glm-l.test.ts",
-            "testCount": 6,
-            "identityDigest": "40a3bc204a84d2824d31884fcc6e59137f442f6c59ac5ad3119af8b624d88c19"
-          },
-          {
-            "file": "packages/editor/src/core/map-patch.boundaries.test.ts",
-            "testCount": 2,
-            "identityDigest": "753cdf8ba211e6a04d82142d1551ea830d6b1a4caa9b6705c5bbcc1430fead1f"
-          },
-          {
-            "file": "packages/editor/src/core/map-patch.glm-l.test.ts",
+            "file": "packages/editor/src/core/map-document-lookup.test.ts",
             "testCount": 4,
-            "identityDigest": "9fba2e223ebd3f03b0fd8eee0552e5978d0bec9c957772c3c0f3fd834c4d6f63"
+            "identityDigest": "3eeda3ea3f6def358a5f46df19a31fcc24ab863c6e47653fba1045be09360bd8"
+          },
+          {
+            "file": "packages/editor/src/core/map-lattice-transform.test.ts",
+            "testCount": 10,
+            "identityDigest": "16647f50f7517d00bb96dd8ba474c7245861b2cf2b16bf83bab2240da9465b7d"
+          },
+          {
+            "file": "packages/editor/src/core/map-paste-conflicts.test.ts",
+            "testCount": 8,
+            "identityDigest": "1bb1eb062e1e86ba216ecf09c2a811582e9f61529ffdceebecf6a3715e007607"
+          },
+          {
+            "file": "packages/editor/src/core/map-patch-command.test.ts",
+            "testCount": 5,
+            "identityDigest": "ad8fc8dac54a302561a0fff28bfcadcec67e059f0f00cf0606c98de8b30a5852"
+          },
+          {
+            "file": "packages/editor/src/core/map-patch-validation.test.ts",
+            "testCount": 19,
+            "identityDigest": "f15fa59844646facd6dcccd769cc3efc2e1c0004e15d9bedbcc4370da8e7ad18"
           },
           {
             "file": "packages/editor/src/core/map-patch.test.ts",
-            "testCount": 14,
-            "identityDigest": "b39296509e3ed3f5786637c93ba3b0cc5216b29316673618edd4cdeab968ee96"
+            "testCount": 8,
+            "identityDigest": "ee48ffb1078ba6edce146ece8521ba82eea38346e799713c28989ae673dcd158"
           },
           {
-            "file": "packages/editor/src/core/map-reference-session-next2.glm-p.test.ts",
+            "file": "packages/editor/src/core/map-reference-hydration.test.ts",
+            "testCount": 4,
+            "identityDigest": "54aeb92e352ba037541c25b6b6fe0524cbee3b5b813be5dd7d0dc5a77696072a"
+          },
+          {
+            "file": "packages/editor/src/core/map-reference-session.test.ts",
             "testCount": 12,
-            "identityDigest": "88940eb223ea1323c16ebc6d362c53feda626c99d62c06789b516128d2793dc4"
-          },
-          {
-            "file": "packages/editor/src/core/map-selection.background.test.ts",
-            "testCount": 5,
-            "identityDigest": "88bc2e0639d63a7eee7e9d6f2f64af1d7292db95db1946d194276916487036d8"
-          },
-          {
-            "file": "packages/editor/src/core/map-selection.boundaries.test.ts",
-            "testCount": 3,
-            "identityDigest": "6d5704e30b1def8e197b2393e2fc65301e47c7087ecd45c1211e2a3447011f7b"
-          },
-          {
-            "file": "packages/editor/src/core/map-selection.glm-l.test.ts",
-            "testCount": 5,
-            "identityDigest": "00f5b78653b1281c28c82781efb1c861a6c9e2c577b11016249e8295925ffa09"
+            "identityDigest": "93565eec168c24830bdaf4dc1a310d567f01d006ceba390ac7b2a39b6c101542"
           },
           {
             "file": "packages/editor/src/core/map-selection.test.ts",
-            "testCount": 15,
-            "identityDigest": "b2904dbce4ea9305c2b58ca1b3e1bf2e10145402df243a139b0c61ca21be0060"
+            "testCount": 18,
+            "identityDigest": "d77212406bdf4dc41ca649fc04be1f486fe65656bc935c3a66985f583384b629"
           },
           {
-            "file": "packages/editor/src/core/map-transform.background.test.ts",
+            "file": "packages/editor/src/core/map-structure-commands.test.ts",
             "testCount": 6,
-            "identityDigest": "a25552a7e2a2c34ac1e06755ef43e0914f504de8efdde2121e05a26b02b1d8c5"
-          },
-          {
-            "file": "packages/editor/src/core/map-transform.boundaries.test.ts",
-            "testCount": 3,
-            "identityDigest": "ba2662725f860eda80aaf3e2aa9aeb23ef195de01e35a59ed3eb73a6b26933fc"
-          },
-          {
-            "file": "packages/editor/src/core/map-transform.glm-l.test.ts",
-            "testCount": 5,
-            "identityDigest": "1904e2ade5556faaed8f5cfe09d2f0fd4d8e9562fefed1da4a0e5587f843903b"
+            "identityDigest": "6ab2559bd0e981e2b6b2c67b321b43b285aa50f6644860c43524748d1c71d9db"
           },
           {
             "file": "packages/editor/src/core/map-transform.test.ts",
-            "testCount": 20,
-            "identityDigest": "fe6df193ccbcbad12265dd1d424cd355fbf0162df291ecf5f12da26aa8acc9a2"
+            "testCount": 16,
+            "identityDigest": "a169871381b92b1071196987855477105e4bf08ce988c2a44d6c5fe74b054f70"
+          },
+          {
+            "file": "packages/editor/src/core/map-workspace-selection.test.ts",
+            "testCount": 7,
+            "identityDigest": "3d7d0e88f3affed78c3e80287ab9ed696adae12339e15ce1257f497df695fbd8"
           },
           {
             "file": "packages/editor/src/core/open-actions.test.ts",
@@ -8656,89 +8612,44 @@
             "identityDigest": "5fc88ba2a07b0ebba4359a3ce8d7543e9ad399db67a286c0495bc346baf17e32"
           },
           {
-            "file": "packages/editor/src/core/stamp-commands.boundaries.test.ts",
-            "testCount": 8,
-            "identityDigest": "e1475faa1330ff33b4a26adaec5aaae069ee9af93d0a0135a4f6c4b056679b14"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-commands.c08-g04.cursor-r1.test.ts",
-            "testCount": 10,
-            "identityDigest": "c7a1de7a69ee4df3549435f508800a365bf5eaeb4fccd09f1dabbbd521a024c6"
-          },
-          {
             "file": "packages/editor/src/core/stamp-commands.test.ts",
-            "testCount": 6,
-            "identityDigest": "66c170420dfb4446e8b8f2c81387c658b9ff8d32e2f32aed106d729c8c03f9ab"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-draft.background.test.ts",
-            "testCount": 6,
-            "identityDigest": "660d2fff5c7902d9cccae1a1bcfa33580b22fac889620914ad323e67abe30e2b"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-draft.boundaries.test.ts",
-            "testCount": 4,
-            "identityDigest": "e89cc881b767eb071f2927dfc80a7d47aacfa878fb96264e75cc42fd422504bb"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-draft.c08-g05.cursor-r1.test.ts",
-            "testCount": 10,
-            "identityDigest": "7c65ea453a646ad9991d11ed7cb3f27f21c175b32c66d84c71ebd6f64fab5c6a"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-draft.glm-l.test.ts",
-            "testCount": 4,
-            "identityDigest": "64514ca33a6bb9171b92bcdf6419eda7b4c0122ed138c7cd9b35dd66c4e95a2c"
+            "testCount": 11,
+            "identityDigest": "9e77dc7553a40730b27c90abb1dd6bfde8097e7dca9d4a8027e82fb1db5bc17c"
           },
           {
             "file": "packages/editor/src/core/stamp-draft.test.ts",
-            "testCount": 7,
-            "identityDigest": "dc2254938391f75bdd98a2e3c9a23f4516acb397659185baf21ace8bb5280514"
+            "testCount": 15,
+            "identityDigest": "a13f1635c411741bf8d53d0a417027dab4ffba5ecdcbf92ebf8325eeb54abb9c"
           },
           {
-            "file": "packages/editor/src/core/stamp-group-command.glm-l.test.ts",
-            "testCount": 8,
-            "identityDigest": "8f107c9a466301905496c993f3e9b89e0ce7e5d193a8aad2f2252ceaf41241b0"
+            "file": "packages/editor/src/core/stamp-group-clipboard.test.ts",
+            "testCount": 3,
+            "identityDigest": "0b6cec294436a6be3742ece926c9fa4c68220c63e60da8c3c39fa7b330176fab"
           },
           {
             "file": "packages/editor/src/core/stamp-group-command.test.ts",
-            "testCount": 11,
-            "identityDigest": "6e394e97e84f3de053a7a1453f2200baed509bb8a1804d4bb890437031bf83ec"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-group-transform.background.test.ts",
-            "testCount": 4,
-            "identityDigest": "98540697b4fcf5b043d7c0dd56c8334bccfa47c26ce32c634cdb259d77714b81"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-group-transform.boundaries.test.ts",
-            "testCount": 2,
-            "identityDigest": "42597d0ac668c19ffa35c45dc052452232a045df62f29ea407f79fae02616908"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-group-transform.glm-l.test.ts",
-            "testCount": 5,
-            "identityDigest": "ef70346c19e0bbeed890fa9684d44c60618ce3b5fe9915c479d161909604927f"
+            "testCount": 15,
+            "identityDigest": "625817414aebec036892e769213aba38298d946280b954993a8aa3e9c8779577"
           },
           {
             "file": "packages/editor/src/core/stamp-group-transform.test.ts",
-            "testCount": 8,
-            "identityDigest": "3ffa37f399e45efec8eee1ddfb39187da8f6d920201891e99e1b62ca01ad0fde"
+            "testCount": 15,
+            "identityDigest": "fef79ec727d9e9dbd47a08b37a71ac0c7cf38dd5f98f7b41773f3bbf4b19a10b"
           },
           {
             "file": "packages/editor/src/core/stamp-lifecycle.test.ts",
-            "testCount": 6,
-            "identityDigest": "86a4718e2b43af472c76a72b3a0bc99bf09c0b814d606f08272dc180e9054ee7"
+            "testCount": 7,
+            "identityDigest": "2015f35297d647654aaebe664eb9e1c42521688e94bf2ca739f3da408fe96dab"
           },
           {
             "file": "packages/editor/src/core/stamp-ownership.test.ts",
-            "testCount": 10,
-            "identityDigest": "4459c56fc8e8a53af108d9b65827a81395d20099bf21f948e6c5723d13e8b118"
+            "testCount": 12,
+            "identityDigest": "46c4b5dacea3cc074234c25a10f6f68837385815dbd5209933fb73c27f17653d"
           },
           {
             "file": "packages/editor/src/core/stamp-placement-command.test.ts",
-            "testCount": 7,
-            "identityDigest": "1df0c46bff452cea3685ccf33c795938ea9c4298ad4e4510d0d3ea7c2dbee3a6"
+            "testCount": 6,
+            "identityDigest": "82dbbbc8e5d3bc860fe045d65de05be6bed36acc92de12f6e1a7db93ec4bde9c"
           },
           {
             "file": "packages/editor/src/core/stamp-placement-mutation.test.ts",
@@ -8746,44 +8657,19 @@
             "identityDigest": "bb7fae3b18ff98ccc25a3e17771bf959c3379cdc42cfe8031aad011f6fbe416f"
           },
           {
-            "file": "packages/editor/src/core/stamp-placement.background.test.ts",
-            "testCount": 4,
-            "identityDigest": "1c19e049831839d59f77956bd216d89f1b8e5b5771385ed86f622df28a374f84"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-placement.boundaries.test.ts",
-            "testCount": 1,
-            "identityDigest": "21938c5ea8000ab7a247bfb91d2001be9dcae2a91675be55c992353966f9df54"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-placement.glm-l.test.ts",
-            "testCount": 2,
-            "identityDigest": "54f12ba2e728e8a19c7fedb55f375ef4890ff860da6b69f6e7ee4db63f89d1ff"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-placement.glm-leaf-wave.test.ts",
-            "testCount": 5,
-            "identityDigest": "641b794821c33667467ce876a85525c20f8d73d96dad67c723bdc2a52bdb6228"
-          },
-          {
             "file": "packages/editor/src/core/stamp-placement.test.ts",
-            "testCount": 9,
-            "identityDigest": "991d46c1d9093a0aa019a2ad307ca112ad52bbfc48afb34bf3fcdcf64ba82740"
+            "testCount": 13,
+            "identityDigest": "0c42251a8e2bd68612b58cdb8d3d6e5ded5d948dfba64ba37c7721f9c5ba79df"
           },
           {
-            "file": "packages/editor/src/core/stamp-template.boundaries.test.ts",
-            "testCount": 3,
-            "identityDigest": "d6a8973975e6ef1250fcf2c0e38a272a94993762a73abed6e0eaa88b5fd648b5"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-template.c08-g06.cursor-r1.test.ts",
-            "testCount": 10,
-            "identityDigest": "9151e09c14c58093fca0835428a0065dfe03a2353f71a7a70dd8d5a9e59d5723"
+            "file": "packages/editor/src/core/stamp-template-scale.test.ts",
+            "testCount": 1,
+            "identityDigest": "26002f3b4521eee96f0ca9a2c84aeb1c85a60b95c7f9d5c4de7f46d9d2d82980"
           },
           {
             "file": "packages/editor/src/core/stamp-template.test.ts",
-            "testCount": 3,
-            "identityDigest": "76841dd7dec52b586068ca14e73a8035f21073bd330e5eb762dbfd8401a83640"
+            "testCount": 8,
+            "identityDigest": "4f33a590e4d7d4e9ce61d98be6a8df99e31a2e8c7497d02af4b7cc021dc1faa8"
           },
           {
             "file": "packages/editor/src/core/startup-commands.residual.test.ts",
@@ -8791,39 +8677,24 @@
             "identityDigest": "7fbb8078fffc3d42433a77501ad2ffe3ca7dcfc11e39b229f69d8bf60b3d801c"
           },
           {
-            "file": "packages/editor/src/core/tileset-commands.c08-g01.cursor-r1.test.ts",
-            "testCount": 10,
-            "identityDigest": "638ee36b320bea5945a35af796968be4d31a1a0b5d19591e5096695a1935c7df"
-          },
-          {
-            "file": "packages/editor/src/core/tileset-commands.glm-boundaries.test.ts",
-            "testCount": 9,
-            "identityDigest": "b299dad04f90c3ba493d3c142e74d072036845c7465b36e60b9e57aff0e923f3"
-          },
-          {
-            "file": "packages/editor/src/core/tileset-commands.residual.test.ts",
-            "testCount": 5,
-            "identityDigest": "b9d13831715a5e62f5b5455ba7f58883fc1777d134fbbc7735d4afda98c27111"
-          },
-          {
             "file": "packages/editor/src/core/tileset-lifecycle.test.ts",
-            "testCount": 7,
-            "identityDigest": "027760dd6995e21a14f4a3b12e325db5addfc633644925d105311094719c2b94"
+            "testCount": 6,
+            "identityDigest": "8ff17c99ef54966d88345cb15e3d36b9f02f64805429307e7ad6e14c864bbab2"
           },
           {
-            "file": "packages/editor/src/core/tileset-references.c08-g02.cursor-r1.test.ts",
-            "testCount": 10,
-            "identityDigest": "bcbaa85c1bc64c7416ca4db70e8017504d055930636683953bf0a372e8a12406"
+            "file": "packages/editor/src/core/tileset-metadata.test.ts",
+            "testCount": 2,
+            "identityDigest": "a2a40faf83bf09e01d7663a69e104bbab8066af7fc9263b6ddcedfe0530f2120"
           },
           {
             "file": "packages/editor/src/core/tileset-references.test.ts",
-            "testCount": 9,
-            "identityDigest": "0052c42a116ae140916f9111450aa0304e6ed000dae38ef71810d80b37435e64"
+            "testCount": 8,
+            "identityDigest": "39ff2135e743e97fdbd4e6241e8a2709dac8e656312faa769010d116c78a184b"
           },
           {
-            "file": "packages/editor/src/core/tileset-references.wave2.test.ts",
-            "testCount": 2,
-            "identityDigest": "1bf25b87c7a8edc617995063688346bb497a6175aa6b1257c6e1d8cccff2fabc"
+            "file": "packages/editor/src/core/tileset-snapshots.test.ts",
+            "testCount": 3,
+            "identityDigest": "212d284302e5e33d168fdc8cf2302ddde9207f5e7ef583242a32475c66897c44"
           },
           {
             "file": "packages/editor/src/core/ui-review-samples.test.ts",
@@ -8987,8 +8858,8 @@
           },
           {
             "file": "packages/editor/src/ui/BattleFieldTab.authoring.test.tsx",
-            "testCount": 9,
-            "identityDigest": "d5ce06af3026c1b57497a56f4a6b8f7db45d52e91d76821feb74ec6080612cf8"
+            "testCount": 10,
+            "identityDigest": "097c20fabf60ea8d3aaa0a9e645cb492c1b478be808afe87155bf4d18a70f145"
           },
           {
             "file": "packages/editor/src/ui/BattleFieldTab.test.tsx",
@@ -9397,8 +9268,8 @@
           },
           {
             "file": "packages/editor/src/ui/IsometricEditorToolbar.test.tsx",
-            "testCount": 5,
-            "identityDigest": "21100f4492d6ad57eb6132e6a7b6d8d9393d42bd3bac094e5a41e8bab789848d"
+            "testCount": 6,
+            "identityDigest": "3e9d081400994153ca328d1fd485d4bfcbc4edba9d3526a8e2cd53a28b95ff4e"
           },
           {
             "file": "packages/editor/src/ui/ItemAcquisitionEditor.test.tsx",
@@ -9511,39 +9382,29 @@
             "identityDigest": "8127cdfc39aacebbe7012a933265973632671b2dc526ec7cf960c4cc6d174e55"
           },
           {
+            "file": "packages/editor/src/ui/MapMode.gesture-lifecycle.test.tsx",
+            "testCount": 7,
+            "identityDigest": "caa1564ab58dc42e78415c81310c4393e9baa5e60f368abe83721e3a19ea0de4"
+          },
+          {
             "file": "packages/editor/src/ui/MapMode.kimi-workflows.test.tsx",
             "testCount": 5,
             "identityDigest": "9843bdb1950f6f0993401e0ffbfa6d20eb57594b00023e9fcb7a94e51b95a8f8"
           },
           {
             "file": "packages/editor/src/ui/MapMode.test.tsx",
-            "testCount": 74,
-            "identityDigest": "ffc7c870ebf99e343faa1002d55d439b6f9ea054f2f5af1349a64d360fe2ec2f"
-          },
-          {
-            "file": "packages/editor/src/ui/MapSelectionInspector.glm-l.test.tsx",
-            "testCount": 5,
-            "identityDigest": "5f460c592d3793ee9e36cc93fc637bd2cfd3f0bba8b5629bfe509152766b3366"
-          },
-          {
-            "file": "packages/editor/src/ui/MapSelectionInspector.glm-leaf-wave.test.tsx",
-            "testCount": 5,
-            "identityDigest": "880e6916671fbf01cfa54fd87d5b3f58eda23f26834ad795bea3996197711c69"
-          },
-          {
-            "file": "packages/editor/src/ui/MapSelectionInspector.glm-p.test.tsx",
-            "testCount": 8,
-            "identityDigest": "b100e098725ba4c96462940c6996d4d640cb5f44b43ad9ed07bb1dfeee194ed1"
+            "testCount": 75,
+            "identityDigest": "44faba32f2f725f8f66304e3dd653f2f67d25e9882c2ed632c03bb8e8ecca9c6"
           },
           {
             "file": "packages/editor/src/ui/MapSelectionInspector.test.tsx",
-            "testCount": 5,
-            "identityDigest": "9d5b7001000751a7bfd840965bcd18f737e28038e0d024f3ab74349d4e220b2c"
+            "testCount": 15,
+            "identityDigest": "87e63cbea608862382f515d3fc1fe6085f1ffd2dcb283dba0c4765c22c8b34c8"
           },
           {
             "file": "packages/editor/src/ui/MapStampPalette.test.tsx",
-            "testCount": 4,
-            "identityDigest": "d3eaf26caecef2b900c807270ec9f637d313f9a161601b76806cdb907729e44d"
+            "testCount": 5,
+            "identityDigest": "a76e28dd3873f35ca0078b04a73bc5999894c7fcd90e2484c076b7ff9fd11bd1"
           },
           {
             "file": "packages/editor/src/ui/MediaAssetLifecycle.test.tsx",
@@ -9572,18 +9433,13 @@
           },
           {
             "file": "packages/editor/src/ui/PanelResizeHandle-interaction.test.tsx",
-            "testCount": 9,
-            "identityDigest": "05c9a71bc5ee0cff5d3b3c7424322c53e1e982ee37e08ef86ab0ec2236f6bc58"
-          },
-          {
-            "file": "packages/editor/src/ui/PanelResizeHandle.glm-leaf-wave.test.tsx",
-            "testCount": 4,
-            "identityDigest": "fc10dbf267ee9a2af056a16c657dfa29433807526a3e7d7931b231b9d203921c"
+            "testCount": 10,
+            "identityDigest": "8cb7c5706d4f78184a27717c8cedbf4a8eaf0fb756e23c047892b6785a208c1c"
           },
           {
             "file": "packages/editor/src/ui/PanelResizeHandle.test.ts",
             "testCount": 2,
-            "identityDigest": "a8e1184fbaa8ae65d600e6cb41b2fd87fc4088d62f099d03185d914612c61203"
+            "identityDigest": "989e309d24d8cd9299aefa299e58a48f334f3e26928011a36cb9ed2f3b964929"
           },
           {
             "file": "packages/editor/src/ui/PoisonTab.glm-data-authoring.test.tsx",
@@ -10006,79 +9862,44 @@
             "identityDigest": "35b4d9a9defc8940dca80d9f522ac57876263a9f86b8a10005e53a3871490eff"
           },
           {
-            "file": "packages/editor/src/ui/StampContentEditor.glm-leaf-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "c150005f889a2063f61f8c2966c29dbabd6ef8b5aaff308b3ae865c6b994df54"
-          },
-          {
-            "file": "packages/editor/src/ui/StampLeaves.c08-g07.cursor-r1.test.tsx",
-            "testCount": 10,
-            "identityDigest": "a72b580d07a7108f066fb7c0a4dfe275d4d05147eb07a9a72640b81af22c94c2"
-          },
-          {
-            "file": "packages/editor/src/ui/StampLibraryTab.glm-large-wave.test.tsx",
-            "testCount": 1,
-            "identityDigest": "26f38733805739c0eabc811157d141ae7bf784156ab1c1684a16166bb70cb994"
+            "file": "packages/editor/src/ui/StampContentEditor.test.tsx",
+            "testCount": 5,
+            "identityDigest": "709556fa99633317b585938f97ca6c8e9a822ee93de9ff76b1e5dd25d37b3a3f"
           },
           {
             "file": "packages/editor/src/ui/StampLibraryTab.test.tsx",
-            "testCount": 16,
-            "identityDigest": "1852137b1923f06454693938e1de8baeb39d7c89e317ce6c08b31df3d79b945c"
+            "testCount": 19,
+            "identityDigest": "c348cbe2e4f2842acdbc0ade1c57d441d5753fc906504cc4feba0e6585a363f8"
+          },
+          {
+            "file": "packages/editor/src/ui/StampMiniPreview.lifecycle.test.tsx",
+            "testCount": 3,
+            "identityDigest": "ada1d080309b5cc14cdac1ccc1b4951233859e713f00159f06602a3c9414090d"
           },
           {
             "file": "packages/editor/src/ui/StampPlacementInspector.test.tsx",
             "testCount": 2,
-            "identityDigest": "5a0b1ed70cacf176d276ec763655b6c549e546c3b6d44d47de18768fb501e159"
+            "identityDigest": "f5c1dea67b5ec80a6ae46815450211e82dc7291d89f4836f0434b3cb40048073"
           },
           {
-            "file": "packages/editor/src/ui/StampPlacementSelectionInspector.glm-leaf-wave.test.tsx",
-            "testCount": 8,
-            "identityDigest": "5435031a9e61ed30e7283052b2bc9e8e1426e65a585c3bbf51d0d1be60c47028"
-          },
-          {
-            "file": "packages/editor/src/ui/StampPreviewCanvas.c06-g07.cursor-r1.test.tsx",
-            "testCount": 10,
-            "identityDigest": "df03120f1a6f33850921e37965b9959353923067f13885f0215f216e6b7025c2"
-          },
-          {
-            "file": "packages/editor/src/ui/StampPreviewCanvas.test.tsx",
-            "testCount": 2,
-            "identityDigest": "d2042b253508d3e7ef056ba41efdda2a4ca41e57537618c3fa98fb75a359247e"
-          },
-          {
-            "file": "packages/editor/src/ui/StampTemplateDialog.glm-l.test.tsx",
-            "testCount": 2,
-            "identityDigest": "817715c8fedfd1e588cf915f71a1f71a317b26ca8165699721c8cc3c1cc3506d"
-          },
-          {
-            "file": "packages/editor/src/ui/StampTemplateDialog.glm-leaf-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "8f4ab5fb269824bd421d7a7098cf54ee9bb1a9930b8b96583f1e0b5fc4b4f767"
+            "file": "packages/editor/src/ui/StampPlacementSelectionInspector.test.tsx",
+            "testCount": 11,
+            "identityDigest": "629b393c1d2cd06e37bab7575aa08b6e5a3675856c91ef3449fd31ae6293e5d5"
           },
           {
             "file": "packages/editor/src/ui/StampTemplateDialog.test.tsx",
-            "testCount": 6,
-            "identityDigest": "6225c80a52fa0e4a5f93bf054b9c7561d6e8b347b222462c34a0b1b86f11bbdd"
-          },
-          {
-            "file": "packages/editor/src/ui/TilesetTab.c08-g03.cursor-r1.test.tsx",
             "testCount": 10,
-            "identityDigest": "aef46acdd9d61c121d033c93e2cb8133d13a0faaa6447281071e9f1e606ba0ee"
+            "identityDigest": "ae5a2efcf662e30b8ed335dcb3a2b7467e4053a4230b2c275b4c25851053e835"
           },
           {
-            "file": "packages/editor/src/ui/TilesetTab.glm-ui-wave.test.tsx",
-            "testCount": 2,
-            "identityDigest": "6a50256f9c13d6d21ff5c5c537b3c6244fd455824e47c665e0145f102e6187e1"
-          },
-          {
-            "file": "packages/editor/src/ui/TilesetTab.kimi-workflows.test.tsx",
-            "testCount": 6,
-            "identityDigest": "3c01761d1b7002901403825c471ce6cb5828b7a46c0962843467a0804505d49a"
+            "file": "packages/editor/src/ui/TilesetTab.authoring.test.tsx",
+            "testCount": 9,
+            "identityDigest": "0d88214ce08d8fff50eb4d846dce202a33a528dc6fd289bf2e1e135b921104a7"
           },
           {
             "file": "packages/editor/src/ui/TilesetTab.test.tsx",
-            "testCount": 9,
-            "identityDigest": "65dfbedfe8c49d08ccb825e84c5ef800b29401893fa53c54b52dd85d897013eb"
+            "testCount": 8,
+            "identityDigest": "43002a5f25e618bc01009c1bc8f3bc4721e2f9f5f434ba944ad1de682d4a696c"
           },
           {
             "file": "packages/editor/src/ui/VarsTab.glm-leaf-wave.test.tsx",
@@ -10282,8 +10103,8 @@
           },
           {
             "file": "packages/editor/src/ui/design-system/menu-bar.test.tsx",
-            "testCount": 6,
-            "identityDigest": "a575f3e777f65d81f56a63a610760c484473b440f6bdc8003452a585012fbdb1"
+            "testCount": 8,
+            "identityDigest": "4e569927833e1c352e5941c0f2839fa9a1b03b60983d4240e0a8ca1fe69a5855"
           },
           {
             "file": "packages/editor/src/ui/design-system/multi-select.test.tsx",
@@ -10378,7 +10199,7 @@
           {
             "file": "packages/editor/src/ui/editor-target.test.ts",
             "testCount": 15,
-            "identityDigest": "8ab529255c0866ff83ca0d056629806e391a29a1cbe687bda903c37908481202"
+            "identityDigest": "7c3b99d63e73492f9685b71c5d09c36b757a73b1f4fdc3c5ebf1c5e098e01d8d"
           },
           {
             "file": "packages/editor/src/ui/enemy-defeated-events-boundary.test.mjs",
@@ -10411,9 +10232,14 @@
             "identityDigest": "2356b3617151c371a93918f87992bb55308ae3972fb92eb27879127f35c9051f"
           },
           {
+            "file": "packages/editor/src/ui/isometric-map-render.test.ts",
+            "testCount": 1,
+            "identityDigest": "6be9be33a8aaa85b8d361a43f0bf54bdd357f6bcf23609c8e82d1ca54c1ad7d4"
+          },
+          {
             "file": "packages/editor/src/ui/map-pointer-gesture-session.test.tsx",
             "testCount": 6,
-            "identityDigest": "26ec0050adfe63841c082709b381ad277d30c96f3665aad65812918f2497a7c1"
+            "identityDigest": "e83e68d63d54d98773899570215384ebd13cfd0b380cf71efb30442b51980abc"
           },
           {
             "file": "packages/editor/src/ui/map-selection-overlay.test.ts",
@@ -10487,8 +10313,8 @@
           },
           {
             "file": "packages/editor/src/ui/stamp-placement-selection-overlay.test.ts",
-            "testCount": 2,
-            "identityDigest": "7c181e89600882213bfdc9bf59bf8d2b40273fc45d2d84fecf9ad6313060cf3b"
+            "testCount": 3,
+            "identityDigest": "c7532fb2943dc7d01373a1c24e630b82a2e825a360ae16e2e3ddaa392efbef1d"
           },
           {
             "file": "packages/editor/src/ui/use-battle-trial-session.test.tsx",
@@ -10497,8 +10323,8 @@
           },
           {
             "file": "packages/editor/src/ui/use-editor-navigation-session.test.tsx",
-            "testCount": 5,
-            "identityDigest": "74ee7a8f8539405f4354935c548a136ffe3d1724c5fd8b6501d6dc1551ef260e"
+            "testCount": 6,
+            "identityDigest": "34dd38119550c553ede0bbf4a100b7c3632af16b5958743621df48249008086e"
           },
           {
             "file": "packages/editor/src/ui/use-editor-project-session.glm-large-wave.test.ts",
@@ -10526,46 +10352,46 @@
             "identityDigest": "0e153892d54ad4c2d78a775dcfb4dc94b7d08461b61e6531d00ad29d4b72a127"
           }
         ],
-        "identityDigest": "f4d8bdf2cd7fd0e4f0dfafeec6069029c0e98f15bfce73df712b8cb2989c1705",
+        "identityDigest": "737d8ebe1fb22db31952e2452ce7f70703abd4beeeda360acc1cf4652450aca9",
         "duplicateIdentityCount": 8,
-        "executionDigest": "c13a09055851714f9aa2fd3188ccaea61b0c00a577569be286edd4d23e15a781"
+        "executionDigest": "ca810ed2d42a77d1a93bedc66295639ebe218e3df2bb78153186bf8604ba6e5e"
       },
       "metrics": {
         "statements": {
-          "covered": 31565,
-          "total": 34896
+          "covered": 31363,
+          "total": 34652
         },
         "branches": {
-          "covered": 25491,
-          "total": 30470
+          "covered": 25337,
+          "total": 30278
         },
         "functions": {
-          "covered": 8065,
-          "total": 8953
+          "covered": 7975,
+          "total": 8842
         },
         "lines": {
-          "covered": 28297,
-          "total": 30516
+          "covered": 28154,
+          "total": 30327
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76805,
-      "total": 84183
+      "covered": 76603,
+      "total": 83939
     },
     "branches": {
-      "covered": 56195,
-      "total": 66309
+      "covered": 56041,
+      "total": 66117
     },
     "functions": {
-      "covered": 14501,
-      "total": 16007
+      "covered": 14411,
+      "total": 15896
     },
     "lines": {
-      "covered": 68671,
-      "total": 73694
+      "covered": 68528,
+      "total": 73505
     }
   }
 }

@@ -36,6 +36,12 @@ function groupMenuItems(items: readonly DsMenuItem[]) {
   return groups
 }
 
+function enabledMenuItems(menu: HTMLElement | null): HTMLElement[] {
+  return Array.from(
+    menu?.querySelectorAll<HTMLElement>('.ds-menu-item:not([aria-disabled="true"])') ?? [],
+  )
+}
+
 export function DsMenuBar(props: {
   label: string
   menus: readonly DsMenuDefinition[]
@@ -46,37 +52,37 @@ export function DsMenuBar(props: {
   const triggerRefs = useRef(new Map<string, HTMLButtonElement>())
   const activeTriggerRef = useRef<HTMLButtonElement>(null)
   const menuLayerRef = useRef<HTMLDivElement>(null)
-  const itemRefs = useRef(new Map<string, HTMLElement[]>())
 
   function openMenu(id: string): void {
     activeTriggerRef.current = triggerRefs.current.get(id) ?? null
     setOpenId(id)
   }
 
-  function menuIndex(id: string): number {
-    return props.menus.findIndex((menu) => menu.id === id)
-  }
-
   function focusMenu(fromId: string, direction: -1 | 1 | 'first' | 'last'): void {
-    if (props.menus.length === 0) return
-    const current = menuIndex(fromId)
+    // The layout CSS owns breakpoint visibility. Use the rendered entries for keyboard order.
+    const visible = props.menus.flatMap(({ id }) => {
+      const trigger = triggerRefs.current.get(id)
+      const menu = trigger?.parentElement
+      return trigger && menu && getComputedStyle(menu).display !== 'none' ? [{ id, trigger }] : []
+    })
+    if (visible.length === 0) return
+    const current = visible.findIndex(({ id }) => id === fromId)
     const index =
       direction === 'first'
         ? 0
         : direction === 'last'
-          ? props.menus.length - 1
-          : (current + direction + props.menus.length) % props.menus.length
-    const target = props.menus[index]
+          ? visible.length - 1
+          : (current + direction + visible.length) % visible.length
+    const target = visible[index]
     if (!target) return
-    triggerRefs.current.get(target.id)?.focus()
+    target.trigger.focus()
     if (openId) openMenu(target.id)
   }
 
-  function focusItem(menuId: string, index: number): void {
-    const items = itemRefs.current.get(menuId) ?? []
-    const enabled = items.filter((item) => item.getAttribute('aria-disabled') !== 'true')
-    if (enabled.length === 0) return
-    enabled[Math.max(0, Math.min(enabled.length - 1, index))]?.focus()
+  function focusFirstItem(menuId: string): void {
+    if (triggerRefs.current.get(menuId)?.getAttribute('aria-expanded') === 'true') {
+      enabledMenuItems(menuLayerRef.current)[0]?.focus()
+    }
   }
 
   return (
@@ -98,7 +104,7 @@ export function DsMenuBar(props: {
               const next = openId === menu.id ? undefined : menu.id
               if (next) openMenu(next)
               else setOpenId(undefined)
-              if (next) requestAnimationFrame(() => focusItem(menu.id, 0))
+              if (next) requestAnimationFrame(() => focusFirstItem(menu.id))
             }}
             onKeyDown={(event) => {
               if (event.key === 'ArrowLeft') focusMenu(menu.id, -1)
@@ -107,7 +113,7 @@ export function DsMenuBar(props: {
               else if (event.key === 'End') focusMenu(menu.id, 'last')
               else if (['ArrowDown', 'Enter', ' '].includes(event.key)) {
                 openMenu(menu.id)
-                requestAnimationFrame(() => focusItem(menu.id, 0))
+                requestAnimationFrame(() => focusFirstItem(menu.id))
               } else return
               event.preventDefault()
             }}
@@ -135,10 +141,10 @@ export function DsMenuBar(props: {
               role="menu"
               aria-label={menu.label}
               onKeyDown={(event) => {
-                const items = (itemRefs.current.get(menu.id) ?? []).filter(
-                  (item) => item.getAttribute('aria-disabled') !== 'true',
-                )
-                const current = items.indexOf(document.activeElement as HTMLElement)
+                const items = enabledMenuItems(event.currentTarget)
+                const activeElement = document.activeElement
+                const current =
+                  activeElement instanceof HTMLElement ? items.indexOf(activeElement) : -1
                 if (event.key === 'Escape') {
                   setOpenId(undefined)
                   triggerRefs.current.get(menu.id)?.focus()
@@ -150,7 +156,27 @@ export function DsMenuBar(props: {
                 else if (event.key === 'End') items[items.length - 1]?.focus()
                 else if (event.key === 'ArrowLeft') focusMenu(menu.id, -1)
                 else if (event.key === 'ArrowRight') focusMenu(menu.id, 1)
-                else return
+                else {
+                  if (
+                    event.ctrlKey ||
+                    event.metaKey ||
+                    event.altKey ||
+                    event.nativeEvent.isComposing ||
+                    event.key === ' ' ||
+                    [...event.key].length !== 1
+                  )
+                    return
+                  const prefix = event.key.toLocaleLowerCase()
+                  const from = current + 1
+                  const target = [...items.slice(from), ...items.slice(0, from)].find((item) =>
+                    item
+                      .querySelector('.ds-menu-item__label')
+                      ?.textContent?.toLocaleLowerCase()
+                      .startsWith(prefix),
+                  )
+                  if (!target) return
+                  target.focus()
+                }
                 event.preventDefault()
               }}
             >
@@ -176,12 +202,6 @@ export function DsMenuBar(props: {
                         'aria-disabled': item.disabled || undefined,
                         'aria-current': item.current ? ('page' as const) : undefined,
                         'aria-checked': item.checked,
-                        ref: (node: HTMLElement | null) => {
-                          const current = itemRefs.current.get(menu.id) ?? []
-                          if (node) current[itemIndex] = node
-                          else current.splice(itemIndex, 1)
-                          itemRefs.current.set(menu.id, current)
-                        },
                       }
                       const content = (
                         <>

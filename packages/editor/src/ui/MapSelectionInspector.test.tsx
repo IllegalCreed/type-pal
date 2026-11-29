@@ -3,228 +3,243 @@ import {
   buildBlankProjectMap,
   buildProjectMapLayer,
   insertProjectMapLayer,
+  mapInstanceHeight,
+  mapInstanceTilesetId,
   paintProjectMapCollision,
   paintProjectMapTiles,
+  removeProjectMapLayer,
 } from '@type-pal/reforge'
 import { act, type ComponentProps } from 'react'
-import { createRoot } from 'react-dom/client'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { MapSelection } from '../core/map-selection.js'
+import { applyPreparedProjectMapPatch, prepareProjectMapPatch } from '../core/map-patch.js'
+import type { GridPointRef, MapSelection, VisualSlotRef } from '../core/map-selection.js'
+import {
+  buttonByLabel,
+  chooseComboboxOption,
+  comboboxByAriaLabel,
+  setInputValue,
+} from './__tests__/dom-gestures.js'
 import { DsInspectorHost } from './design-system/index.js'
-import { MapSelectionInspector as MapSelectionInspectorContent } from './MapSelectionInspector.js'
+import { MapSelectionInspector } from './MapSelectionInspector.js'
 
-beforeEach(() => vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true))
-afterEach(() => vi.unstubAllGlobals())
+type InspectorProps = ComponentProps<typeof MapSelectionInspector>
 
-function MapSelectionInspector(props: ComponentProps<typeof MapSelectionInspectorContent>) {
-  return (
-    <DsInspectorHost>
-      <MapSelectionInspectorContent {...props} />
-    </DsInspectorHost>
-  )
+let host: HTMLDivElement
+let root: Root
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
+})
+
+afterEach(async () => {
+  await act(async () => root.unmount())
+  host.remove()
+  vi.unstubAllGlobals()
+})
+
+const first = { layerId: 'objects', row: 0, col: 0 }
+const second = { layerId: 'objects', row: 1, col: 0 }
+const vacant = { layerId: 'objects', row: 2, col: 0 }
+const floorTile = { layerId: 'floor', row: 0, col: 1 }
+
+function cells(
+  visualSlots: VisualSlotRef[],
+  gridPoints: GridPointRef[] = [],
+): Extract<MapSelection, { kind: 'cells' }> {
+  return { kind: 'cells', visualSlots, gridPoints, hitScope: 'visible-unlocked-layers' }
 }
 
 function fixture() {
-  let map = buildBlankProjectMap(3, 2, 'tiles')
-  map = insertProjectMapLayer(map, buildProjectMapLayer(map, 'objects', '物件'))
-  map = paintProjectMapTiles(map, [
-    { layerId: 'objects', row: 0, col: 0, tileId: 2, tilesetId: 'tiles', height: 1 },
-    { layerId: 'objects', row: 1, col: 0, tileId: 3, tilesetId: 'tiles', height: 4 },
-  ])
-  map = paintProjectMapCollision(map, [{ row: 1, col: 0, value: 5 }])
-  const selection: Extract<MapSelection, { kind: 'cells' }> = {
-    kind: 'cells',
-    visualSlots: [
-      { layerId: 'objects', row: 0, col: 0 },
-      { layerId: 'objects', row: 1, col: 0 },
-      { layerId: 'objects', row: 2, col: 0 },
-    ],
-    gridPoints: [
-      { row: 0, col: 0 },
-      { row: 1, col: 0 },
-    ],
-    hitScope: 'active-layer',
-  }
-  return { map, selection }
+  const blank = buildBlankProjectMap(3, 2, 'tiles')
+  const layered = insertProjectMapLayer(blank, buildProjectMapLayer(blank, 'objects', '物件'))
+  const map = paintProjectMapCollision(
+    paintProjectMapTiles(layered, [
+      { ...first, tileId: 2, tilesetId: 'tiles', height: 3 },
+      { ...second, tileId: 3, tilesetId: 'tiles', height: 0 },
+      { ...floorTile, tileId: 6, tilesetId: 'tiles', height: 5 },
+    ]),
+    [{ row: 1, col: 0, value: 5 }],
+  )
+  return map
 }
 
-describe('MapSelectionInspector React output', () => {
-  test('mixed tile/height/collision 显式呈现，空槽跳过说明且不重复底栏 live region', () => {
-    const { map, selection } = fixture()
-    const html = renderToStaticMarkup(
-      <MapSelectionInspector
-        map={map}
-        selection={selection}
-        activeLayerId="objects"
-        hiddenLayerIds={new Set()}
-        lockedLayerIds={new Set()}
-        onPatch={vi.fn()}
-        onValidationError={vi.fn()}
-        onMoveToLayer={vi.fn()}
-        onClearSelection={vi.fn()}
-      />,
-    )
-    expect(html).toContain('placeholder="混合"')
-    expect(html).toContain('跳过 1 个空槽')
-    expect(html).toContain('格点 / 碰撞')
-    expect(html).toContain('aria-label="清空地图选区"')
-    expect(html).toContain('aria-label="清空所选视觉实例"')
-    expect(html).toContain('aria-label="高度减 1"')
-    expect(html).toContain('aria-label="高度加 1"')
-    expect(html).toContain('role="tooltip"')
-    expect(html).not.toContain('修改只作用于指定通道')
-    expect(html).not.toContain('aria-live="polite"')
-  })
-
-  test('图标动作保留清空、调高和移动语义', async () => {
-    const { map, selection } = fixture()
-    const host = document.createElement('div')
-    document.body.append(host)
-    const root = createRoot(host)
-    const onPatch = vi.fn()
-    const onMoveToLayer = vi.fn()
-    const onClearSelection = vi.fn()
+async function mount(overrides: Partial<InspectorProps> = {}) {
+  let current = overrides.map ?? fixture()
+  const defaults: InspectorProps = {
+    map: current,
+    selection: cells([first, second, vacant], [first, second]),
+    activeLayerId: 'objects',
+    hiddenLayerIds: new Set(),
+    lockedLayerIds: new Set(),
+    onPatch: (patch, layerIds) => {
+      const prepared = prepareProjectMapPatch(current, patch, {
+        requiredWritableLayerIds: layerIds,
+        hiddenLayerIds: [...(overrides.hiddenLayerIds ?? [])],
+        lockedLayerIds: [...(overrides.lockedLayerIds ?? [])],
+      })
+      current = applyPreparedProjectMapPatch(current, prepared, 'next')
+    },
+    onValidationError: vi.fn(),
+    onMoveToLayer: vi.fn(),
+    onClearSelection: vi.fn(),
+    ...overrides,
+  }
+  async function render(props: Partial<InspectorProps> = {}) {
     await act(async () =>
       root.render(
-        <MapSelectionInspector
-          map={map}
-          selection={selection}
-          activeLayerId="objects"
-          hiddenLayerIds={new Set()}
-          lockedLayerIds={new Set()}
-          onPatch={onPatch}
-          onValidationError={vi.fn()}
-          onMoveToLayer={onMoveToLayer}
-          onClearSelection={onClearSelection}
-        />,
+        <DsInspectorHost>
+          <MapSelectionInspector {...defaults} {...props} />
+        </DsInspectorHost>,
       ),
     )
+  }
+  await render()
+  return { render, readMap: () => current, originalMap: defaults.map }
+}
 
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[aria-label="清空地图选区"]')?.click(),
-    )
-    expect(onClearSelection).toHaveBeenCalledTimes(1)
+function field(label: string): HTMLInputElement {
+  const control = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+  if (!control) throw new Error(`缺少选区字段：${label}`)
+  return control
+}
 
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[aria-label="清空所选视觉实例"]')?.click(),
-    )
-    expect(onPatch).toHaveBeenLastCalledWith(expect.any(Object), ['objects'], '清空选区视觉实例')
+function layer(map: ReturnType<typeof fixture>, id: string) {
+  const found = map.layers.find((candidate) => candidate.id === id)
+  if (!found) throw new Error(`缺少图层：${id}`)
+  return found
+}
 
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="高度加 1"]')?.click())
-    expect(onPatch).toHaveBeenLastCalledWith(expect.any(Object), ['objects'], '选区高度 +1')
-
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[aria-label="移动到图层：物件"]')?.click(),
-    )
-    expect(onMoveToLayer).toHaveBeenCalledWith('objects')
-
-    await act(async () => root.unmount())
-    host.remove()
+describe('地图选区摘要与权限', () => {
+  test('三种混合值有各自的占位，空槽只在高度操作中跳过', async () => {
+    await mount()
+    for (const label of ['选区 tileId', '选区实例高度', '选区 collision'])
+      expect(field(label).placeholder).toBe('混合')
+    expect(host.textContent).toContain('跳过 1 个空槽')
+    expect(host.querySelector('[aria-live="polite"]')).toBeNull()
   })
 
-  test('隐藏或锁定成员显示原因并禁用写控件，不只靠颜色', () => {
-    const { map, selection } = fixture()
-    const hidden = renderToStaticMarkup(
-      <MapSelectionInspector
-        map={map}
-        selection={selection}
-        activeLayerId="objects"
-        hiddenLayerIds={new Set(['objects'])}
-        lockedLayerIds={new Set()}
-        onPatch={vi.fn()}
-        onValidationError={vi.fn()}
-        onMoveToLayer={vi.fn()}
-        onClearSelection={vi.fn()}
-      />,
-    )
-    expect(hidden).toContain('当前活动层已隐藏')
-    expect(hidden).toContain('disabled=""')
-
-    const locked = renderToStaticMarkup(
-      <MapSelectionInspector
-        map={map}
-        selection={selection}
-        activeLayerId="objects"
-        hiddenLayerIds={new Set()}
-        lockedLayerIds={new Set(['objects'])}
-        notice={{ kind: 'error', message: '整笔修改已拒绝' }}
-        onPatch={vi.fn()}
-        onValidationError={vi.fn()}
-        onMoveToLayer={vi.fn()}
-        onClearSelection={vi.fn()}
-      />,
-    )
-    expect(locked).toContain('当前活动层已锁定')
-    expect(locked).toContain('整笔修改已拒绝')
-    expect(locked).toContain('map-selection-notice error')
-  })
-
-  test('非法字段同时给出字段旁错误与全局通知，切换选区后清除', async () => {
-    const { map, selection } = fixture()
-    const host = document.createElement('div')
-    document.body.append(host)
-    const root = createRoot(host)
-    const onValidationError = vi.fn()
-    const render = (nextSelection: typeof selection) => (
-      <MapSelectionInspector
-        map={map}
-        selection={nextSelection}
-        activeLayerId="objects"
-        hiddenLayerIds={new Set()}
-        lockedLayerIds={new Set()}
-        onPatch={vi.fn()}
-        onValidationError={onValidationError}
-        onMoveToLayer={vi.fn()}
-        onClearSelection={vi.fn()}
-      />
-    )
-    await act(async () => root.render(render(selection)))
-    const input = host.querySelector<HTMLInputElement>('[aria-label="选区 tileId"]')!
-    await act(async () => {
-      input.value = '-1'
-      input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+  test.each([
+    ['活动层隐藏', ['objects'], [], '当前活动层已隐藏'],
+    ['活动层锁定', [], ['objects'], '当前活动层已锁定'],
+    ['选中层隐藏', ['floor'], [], '选区含 1 个隐藏层成员'],
+    ['选中层锁定', [], ['floor'], '选区含 1 个锁定层成员'],
+  ] as const)('%s 时显示具体阻断原因，并禁用所有内容写入', async (_, hidden, locked, warning) => {
+    await mount({
+      selection: cells([first, floorTile, { ...floorTile, row: 2 }], [first]),
+      hiddenLayerIds: new Set(hidden),
+      lockedLayerIds: new Set(locked),
     })
-    expect(input.getAttribute('aria-invalid')).toBe('true')
-    expect(host.textContent).toContain('tileId 必须是非负整数。')
-    expect(onValidationError).toHaveBeenCalledWith('tileId 必须是非负整数。')
-
-    await act(async () =>
-      root.render(
-        render({
-          ...selection,
-          visualSlots: selection.visualSlots.slice(0, 1),
-        }),
-      ),
-    )
-    expect(host.querySelector('[aria-invalid="true"]')).toBeNull()
-    await act(async () => root.unmount())
-    host.remove()
+    expect(host.querySelector('.map-selection-warning')?.textContent).toContain(warning)
+    expect(field('选区 tileId').disabled).toBe(true)
+    expect(field('选区实例高度').disabled).toBe(true)
+    expect(field('选区 collision').disabled).toBe(true)
+    expect(buttonByLabel(host, '清空所选视觉实例').disabled).toBe(true)
   })
 
-  test('选区属性只编辑选中内容，不重复承载组合库操作', async () => {
-    const { map, selection } = fixture()
-    const host = document.createElement('div')
-    document.body.append(host)
-    const root = createRoot(host)
-    const render = () => (
-      <MapSelectionInspector
-        map={map}
-        selection={selection}
-        activeLayerId="objects"
-        hiddenLayerIds={new Set()}
-        lockedLayerIds={new Set()}
-        onPatch={vi.fn()}
-        onValidationError={vi.fn()}
-        onMoveToLayer={vi.fn()}
-        onClearSelection={vi.fn()}
-      />
-    )
-    await act(async () => root.render(render()))
-    expect(host.textContent).not.toContain('复用为组合')
-    expect(host.textContent).not.toContain('保存为组合')
-    expect(host.textContent).not.toContain('打开组合库')
-    await act(async () => root.unmount())
-    host.remove()
+  test('跨层范围从当前选区计算，纯格点选区保持独立碰撞控件', async () => {
+    const { render } = await mount({ selection: cells([first, floorTile]) })
+    const summary = () => host.querySelector('.map-selection-summary')?.textContent
+    expect(summary()).toContain('物件、地板')
+    expect(summary()).toContain('r0:c0 → r0:c1')
+    await render({ selection: cells([], [{ row: 2, col: 1 }]) })
+    expect(summary()).toContain('无视觉层')
+    expect(summary()).toContain('r2:c1 → r2:c1')
+    expect(field('选区 collision').disabled).toBe(false)
+    expect(field('选区 tileId').disabled).toBe(true)
+  })
+
+  test('移动动作取得实际选择的层，目标删除后回到活动层', async () => {
+    const onMoveToLayer = vi.fn()
+    const { originalMap, render } = await mount({ onMoveToLayer, activeLayerId: 'floor' })
+    await chooseComboboxOption(comboboxByAriaLabel(host, '选区目标图层'), '物件objects')
+    await act(async () => buttonByLabel(host, '移动到图层：物件').click())
+    expect(onMoveToLayer).toHaveBeenCalledExactlyOnceWith('objects')
+    const detached = removeProjectMapLayer(originalMap, 'objects')
+    await render({ map: detached, selection: cells([floorTile]) })
+    expect(buttonByLabel(host, '移动到图层：地板').disabled).toBe(false)
+  })
+})
+
+describe('地图选区通道提交', () => {
+  test('设置 tileId 和碰撞只改所选通道，保留高度和非选中层', async () => {
+    const { readMap } = await mount({ selection: cells([first, second], [second]) })
+    await setInputValue(field('选区 tileId'), '9')
+    await setInputValue(field('选区 collision'), '0')
+    const after = readMap()
+    const objects = layer(after, 'objects')
+    expect([objects.tiles[0]?.[0], objects.tiles[1]?.[0]]).toEqual([9, 9])
+    expect(mapInstanceHeight(objects, 0, 0)).toBe(3)
+    expect(layer(after, 'floor').tiles[0]?.[1]).toBe(6)
+    expect(after.collision[1]?.[0]).toBe(0)
+  })
+
+  test('清空视觉实例释放瓦片、来源和高度，保留同格的碰撞值', async () => {
+    const { readMap } = await mount()
+    await act(async () => buttonByLabel(host, '清空所选视觉实例').click())
+    const after = readMap()
+    const objects = layer(after, 'objects')
+    expect(objects.tiles[0]?.[0]).toBeNull()
+    expect(mapInstanceTilesetId(after, objects, 0, 0)).toBeUndefined()
+    expect(mapInstanceHeight(objects, 0, 0)).toBe(0)
+    expect(after.collision[1]?.[0]).toBe(5)
+  })
+
+  test('高度减 1 仅修改选中的实体，0 下钳且空槽保留', async () => {
+    const { readMap } = await mount()
+    await act(async () => buttonByLabel(host, '高度减 1').click())
+    const objects = layer(readMap(), 'objects')
+    expect([mapInstanceHeight(objects, 0, 0), mapInstanceHeight(objects, 1, 0)]).toEqual([2, 0])
+    expect(objects.tiles[2]?.[0]).toBeNull()
+    expect(mapInstanceHeight(layer(readMap(), 'floor'), 0, 1)).toBe(5)
+  })
+
+  test('高度 Enter 走真实焦点提交，更新两块瓦片但不填空槽', async () => {
+    const { readMap } = await mount()
+    const height = field('选区实例高度')
+    await act(async () => {
+      height.focus()
+      height.value = '7'
+      height.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))
+    })
+    expect(document.activeElement).not.toBe(height)
+    const objects = layer(readMap(), 'objects')
+    expect([mapInstanceHeight(objects, 0, 0), mapInstanceHeight(objects, 1, 0)]).toEqual([7, 7])
+    expect(objects.tiles[2]?.[0]).toBeNull()
+  })
+
+  test.each([
+    '选区 tileId',
+    '选区实例高度',
+    '选区 collision',
+  ])('%s 的不可精确表示整数在输入处拒绝，空输入清除错误', async (label) => {
+    const onPatch = vi.fn<InspectorProps['onPatch']>()
+    const onValidationError = vi.fn<InspectorProps['onValidationError']>()
+    await mount({ onPatch, onValidationError })
+    const input = field(label)
+    await setInputValue(input, '9007199254740993')
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    expect(onValidationError).toHaveBeenCalledOnce()
+    expect(onPatch).not.toHaveBeenCalled()
+    await setInputValue(input, '')
+    expect(input.getAttribute('aria-invalid')).not.toBe('true')
+    expect(host.querySelector('[role="alert"]')).toBeNull()
+    expect(onPatch).not.toHaveBeenCalled()
+  })
+
+  test('切换选区清理字段错误，清除按钮只提交选择动作', async () => {
+    const onPatch = vi.fn<InspectorProps['onPatch']>()
+    const onClearSelection = vi.fn<InspectorProps['onClearSelection']>()
+    const { render } = await mount({ onPatch, onClearSelection })
+    await setInputValue(field('选区 collision'), '1.5')
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('collision 必须是非负整数。')
+    await render({ selection: cells([first], [first]) })
+    expect(host.querySelector('[role="alert"]')).toBeNull()
+    await act(async () => buttonByLabel(host, '清空地图选区').click())
+    expect(onClearSelection).toHaveBeenCalledOnce()
+    expect(onPatch).not.toHaveBeenCalled()
   })
 })

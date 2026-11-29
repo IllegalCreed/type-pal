@@ -1,4 +1,5 @@
 import type { ProjectMap, StampTemplate } from '@type-pal/content'
+import { useMemo } from 'react'
 import type { StampLayerMapping, StampPlacementPlan } from '../core/stamp-placement.js'
 import {
   DsButton,
@@ -12,9 +13,15 @@ function refLabel(ref: { row: number; col: number; layerId?: string }): string {
   return `${ref.layerId ? `${ref.layerId} · ` : ''}r${ref.row}:c${ref.col}`
 }
 
+function assignedCellCount(rows: readonly (readonly (number | null)[])[]): number {
+  let count = 0
+  for (const row of rows) for (const value of row) if (value !== null) count++
+  return count
+}
+
 export function StampPlacementInspector(props: {
   template: StampTemplate
-  map: ProjectMap
+  map: Pick<ProjectMap, 'layers'>
   mappings: readonly StampLayerMapping[]
   plan?: StampPlacementPlan
   activeLayerId: string
@@ -48,15 +55,31 @@ export function StampPlacementInspector(props: {
   const activeLayer = map.layers.find((layer) => layer.id === activeLayerId)
   const allMapped = mappedCount === template.layers.length
   const problemCount = (plan?.issues.length ?? 0) + (plan?.conflicts.length ?? 0)
-  const visualCount = template.layers.reduce(
-    (count, layer) =>
-      count + layer.tiles.reduce((sum, row) => sum + row.filter((tile) => tile !== null).length, 0),
-    0,
+  const canUseActive =
+    activeLayer !== undefined &&
+    !hiddenLayerIds.has(activeLayer.id) &&
+    !lockedLayerIds.has(activeLayer.id)
+  const { visualCount, collisionCount } = useMemo(
+    () => ({
+      visualCount: template.layers.reduce((sum, layer) => sum + assignedCellCount(layer.tiles), 0),
+      collisionCount: assignedCellCount(template.collision),
+    }),
+    [template],
   )
-  const collisionCount = template.collision.reduce(
-    (count, row) => count + row.filter((value) => value !== null).length,
-    0,
-  )
+  const targetLayerOptions = [
+    { value: '', label: '未映射' },
+    ...map.layers.map((layer) => ({
+      value: layer.id,
+      label: layer.name,
+      description: [
+        layer.id,
+        hiddenLayerIds.has(layer.id) ? '已隐藏' : '',
+        lockedLayerIds.has(layer.id) ? '已锁定' : '',
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    })),
+  ]
 
   return (
     <div className="section stamp-placement-inspector">
@@ -88,10 +111,6 @@ export function StampPlacementInspector(props: {
       <div className="stamp-mapping-list">
         {template.layers.map((slot) => {
           const mapping = mappingBySlot.get(slot.id)
-          const canUseActive =
-            activeLayer !== undefined &&
-            !hiddenLayerIds.has(activeLayer.id) &&
-            !lockedLayerIds.has(activeLayer.id)
           return (
             <div key={slot.id} className={issueSlots.has(slot.id) ? 'invalid' : ''}>
               <div className="stamp-mapping-field">
@@ -104,20 +123,7 @@ export function StampPlacementInspector(props: {
                   invalid={issueSlots.has(slot.id)}
                   aria-label={`${slot.name} 的目标图层`}
                   placeholder="请选择目标层…"
-                  options={[
-                    { value: '', label: '未映射' },
-                    ...map.layers.map((layer) => ({
-                      value: layer.id,
-                      label: layer.name,
-                      description: [
-                        layer.id,
-                        hiddenLayerIds.has(layer.id) ? '已隐藏' : '',
-                        lockedLayerIds.has(layer.id) ? '已锁定' : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' · '),
-                    })),
-                  ]}
+                  options={targetLayerOptions}
                   onValueChange={(value) => onMapSlot(slot.id, value)}
                 />
               </div>

@@ -8,7 +8,7 @@ import type {
   SceneDef,
   SpriteDef,
 } from '@type-pal/content'
-import { buildBlankProjectMap, buildProjectMapLayer, paintProjectMapTiles } from '@type-pal/reforge'
+import { buildBlankProjectMap, paintProjectMapTiles } from '@type-pal/reforge'
 import { describe, expect, test, vi } from 'vitest'
 import {
   AddAmbienceCommand,
@@ -17,7 +17,6 @@ import {
   AddEnemyCommand,
   AddEntityCommand,
   AddPoisonCommand,
-  AddProjectMapLayerCommand,
   AddSceneCommand,
   AddSpriteCommand,
   AddSpriteDefinitionCommand,
@@ -29,7 +28,6 @@ import {
   CompositeCommand,
   CopyBattleFieldCommand,
   CreateMapAssetCommand,
-  CreateProjectMapCommand,
   DeleteAmbienceCommand,
   DeleteAssetCommand,
   DeleteBattleFieldCommand,
@@ -42,12 +40,8 @@ import {
   DuplicateMapAssetCommand,
   MapAssetInUseError,
   MoveEntityCommand,
-  MoveProjectMapLayerCommand,
   nextBattleFieldId,
-  PaintCollisionCommand,
-  PaintTilesCommand,
   RemoveBattleSpriteDefinitionCommand,
-  RemoveProjectMapLayerCommand,
   RemoveSpriteDefinitionCommand,
   RenameMapAssetCommand,
   RenameProjectCommand,
@@ -67,7 +61,6 @@ import {
   UpdateLevelUpCommand,
   UpdateManifestAssetRolesCommand,
   UpdatePoisonCommand,
-  UpdateProjectMapLayerCommand,
   UpdateSceneCommand,
   UpdateSpriteCommand,
   UpsertAssetCommand,
@@ -2275,56 +2268,6 @@ describe('C6 升级学技能命令(levelUp 表)', () => {
   })
 })
 
-describe('CreateProjectMapCommand', () => {
-  const stMap = (): EditorState =>
-    ({
-      ...st(),
-      scenes: [
-        {
-          id: 's',
-          mapId: 'map-020',
-          entry: { pos: { col: 5, row: 5, height: 0 }, facing: 'down' },
-          entities: [],
-        },
-      ],
-      maps: {},
-      mapIndex: { version: 1, maps: [] },
-    }) as never
-
-  test('apply:场景换绑 mapId + entry 重置 + index/maps 存图;源不变', () => {
-    const s0 = stMap()
-    const map = buildBlankProjectMap(3, 3, 'tileset/20.rle')
-    const cmd = new CreateProjectMapCommand('s', 'content/maps/s.json', map, {
-      col: 1,
-      row: 2,
-      height: 0,
-    })
-    const s1 = cmd.apply(s0)
-    expect(s1.scenes[0]!.mapId).toBe('s')
-    expect(s1.scenes[0]!.entry.pos).toEqual({ col: 1, row: 2, height: 0 })
-    expect(s1.maps.s).toEqual(map)
-    expect(s1.mapIndex.maps).toEqual([{ id: 's', name: 's', path: 'content/maps/s.json' }])
-    // 不可变:源 state 不动
-    expect(s0.scenes[0]!.mapId).toBe('map-020')
-    expect(s0.maps).toEqual({})
-  })
-
-  test('invert:还原 mapId/entry + 丢掉 maps 该键', () => {
-    const s0 = stMap()
-    const cmd = new CreateProjectMapCommand(
-      's',
-      'content/maps/s.json',
-      buildBlankProjectMap(3, 3, 'tileset/20.rle'),
-      { col: 1, row: 2, height: 0 },
-    )
-    const s2 = cmd.invert(cmd.apply(s0))
-    expect(s2.scenes[0]!.mapId).toBe('map-020')
-    expect(s2.scenes[0]!.entry.pos).toEqual({ col: 5, row: 5, height: 0 })
-    expect(s2.maps.s).toBeUndefined()
-    expect(s2.mapIndex.maps).toEqual([])
-  })
-})
-
 describe('地图资产命令', () => {
   const map = () => buildBlankProjectMap(3, 3, 't')
   const catalog = (): EditorState => {
@@ -2534,110 +2477,6 @@ describe('地图资产命令', () => {
       /reference builder unavailable/,
     )
     expect(withMap.maps.target).toBeDefined()
-  })
-})
-
-describe('ProjectMap 绘制与图层命令', () => {
-  const rel = 'content/maps/s.json'
-  const stPaint = (): EditorState => {
-    return { ...st(), maps: { [rel]: buildBlankProjectMap(3, 3, 't') } } as never
-  }
-
-  test('画瓦按稳定 layer.id 写入；invert 还原，源 state 不动', () => {
-    const s0 = stPaint()
-    const cmd = new PaintTilesCommand(rel, [
-      { layerId: 'floor', col: 0, row: 0, tileId: 5, tilesetId: 'tiles', height: 0 },
-      { layerId: 'floor', col: 1, row: 1, tileId: 900, tilesetId: 'tiles', height: 0 },
-    ])
-    const s1 = cmd.apply(s0)
-    expect(s1.maps[rel]!.layers[0]?.tiles[0]?.[0]).toBe(5)
-    expect(s1.maps[rel]!.layers[0]?.tiles[1]?.[1]).toBe(900)
-    expect(s0.maps[rel]!.layers[0]?.tiles[0]?.[0]).toBeNull()
-    const back = cmd.invert(s1)
-    expect(back.maps[rel]!.layers[0]?.tiles[0]?.[0]).toBeNull()
-    expect(back.maps[rel]!.layers[0]?.tiles[1]?.[1]).toBeNull()
-  })
-
-  test('同格重复编辑以后者为准；undo 回到 stroke 前', () => {
-    const s0 = stPaint()
-    const c1 = new PaintTilesCommand(rel, [
-      { layerId: 'floor', col: 0, row: 0, tileId: 3, tilesetId: 'tiles', height: 0 },
-    ])
-    const s1 = c1.apply(s0)
-    const c2 = new PaintTilesCommand(rel, [
-      { layerId: 'floor', col: 0, row: 0, tileId: 7, tilesetId: 'tiles', height: 0 },
-      { layerId: 'floor', col: 0, row: 0, tileId: 8, tilesetId: 'tiles', height: 0 },
-    ])
-    const s2 = c2.apply(s1)
-    expect(s2.maps[rel]!.layers[0]?.tiles[0]?.[0]).toBe(8)
-    expect(c2.invert(s2).maps[rel]!.layers[0]?.tiles[0]?.[0]).toBe(3)
-  })
-
-  test('实例高度与 tileId 同笔写入；undo 同时恢复两者', () => {
-    const s0 = stPaint()
-    const layer = buildProjectMapLayer(s0.maps[rel]!, 'objects', '物件')
-    const withLayer = new AddProjectMapLayerCommand(rel, layer).apply(s0)
-    const command = new PaintTilesCommand(rel, [
-      { layerId: 'objects', col: 1, row: 2, tileId: 18, tilesetId: 'tiles', height: 3 },
-    ])
-    const painted = command.apply(withLayer)
-    const objectLayer = painted.maps[rel]!.layers.find((item) => item.id === 'objects')!
-    expect(objectLayer.tiles[2]?.[1]).toBe(18)
-    expect(objectLayer.heights?.[2]?.[1]).toBe(3)
-
-    const restored = command
-      .invert(painted)
-      .maps[rel]!.layers.find((item) => item.id === 'objects')!
-    expect(restored.tiles[2]?.[1]).toBeNull()
-    expect(restored.heights?.[2]?.[1] ?? 0).toBe(0)
-  })
-
-  test('独立碰撞命令与视觉层正交并可撤销', () => {
-    const s0 = stPaint()
-    const painted = new PaintTilesCommand(rel, [
-      { layerId: 'floor', col: 0, row: 0, tileId: 12, tilesetId: 'tiles', height: 0 },
-    ]).apply(s0)
-    const cmd = new PaintCollisionCommand(rel, [{ col: 0, row: 0, value: 1 }])
-    const s1 = cmd.apply(painted)
-    expect(s1.maps[rel]!.collision[0]?.[0]).toBe(1)
-    expect(s1.maps[rel]!.layers[0]?.tiles[0]?.[0]).toBe(12)
-    const back = cmd.invert(s1)
-    expect(back.maps[rel]!.collision[0]?.[0]).toBe(0)
-    expect(back.maps[rel]!.layers[0]?.tiles[0]?.[0]).toBe(12)
-  })
-
-  test('图层新增、重排、属性更新、删除均 apply/invert', () => {
-    const s0 = stPaint()
-    const layer = buildProjectMapLayer(s0.maps[rel]!, 'objects', '物件')
-    const add = new AddProjectMapLayerCommand(rel, layer)
-    const s1 = add.apply(s0)
-    expect(s1.maps[rel]!.layers.map((item) => item.id)).toEqual(['floor', 'objects'])
-
-    const move = new MoveProjectMapLayerCommand(rel, 'objects', 0)
-    const s2 = move.apply(s1)
-    expect(s2.maps[rel]!.layers.map((item) => item.id)).toEqual(['objects', 'floor'])
-    expect(move.invert(s2).maps[rel]!.layers.map((item) => item.id)).toEqual(['floor', 'objects'])
-
-    const update = new UpdateProjectMapLayerCommand(rel, 'objects', {
-      name: '遮挡物',
-    })
-    const s3 = update.apply(s2)
-    expect(s3.maps[rel]!.layers[0]).toMatchObject({ name: '遮挡物' })
-    expect(update.invert(s3).maps[rel]!.layers[0]).toMatchObject({ name: '物件' })
-
-    const remove = new RemoveProjectMapLayerCommand(rel, 'objects')
-    const s4 = remove.apply(s3)
-    expect(s4.maps[rel]!.layers.map((item) => item.id)).toEqual(['floor'])
-    expect(remove.invert(s4).maps[rel]!.layers.map((item) => item.id)).toEqual(['objects', 'floor'])
-    expect(add.invert(s1).maps[rel]!.layers.map((item) => item.id)).toEqual(['floor'])
-  })
-
-  test('地图不存在(rel 悬空)→ noop', () => {
-    const s0 = stPaint()
-    const cmd = new PaintTilesCommand('content/maps/ghost.json', [
-      { layerId: 'floor', col: 0, row: 0, tileId: 5, tilesetId: 'tiles', height: 0 },
-    ])
-    expect(cmd.apply(s0)).toBe(s0)
   })
 })
 

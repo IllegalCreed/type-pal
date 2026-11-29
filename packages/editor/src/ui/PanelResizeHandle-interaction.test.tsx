@@ -172,7 +172,6 @@ describe('current panel resize interactions', () => {
     ])
       expect((await key(separator, ignored)).defaultPrevented).toBe(false)
     expect(resize).not.toHaveBeenCalled()
-    expect(host.querySelector('.panel-resizer-toggle')).toBeNull()
   })
 
   test.each([
@@ -226,6 +225,7 @@ describe('current panel resize interactions', () => {
 
   test('disabled handles reject resize events and unmount releases the global drag state', async () => {
     const resize = vi.fn()
+    localStorage.setItem('disabled', '260')
     await act(async () =>
       root.render(
         <PanelHarness layout={layouts[1]} storageKey="disabled" disabled onResize={resize} />,
@@ -237,6 +237,8 @@ describe('current panel resize interactions', () => {
     await act(async () => separator.dispatchEvent(pointerEvent('pointermove', { x: 130 })))
     expect(resize).not.toHaveBeenCalled()
     expect(separator.hasPointerCapture(7)).toBe(false)
+    expect(size(separator)).toBe(260)
+    expect((await key(separator, 'Home')).defaultPrevented).toBe(true)
     expect(size(separator)).toBe(fallbackSize)
     await act(async () =>
       root.render(<PanelHarness layout={layouts[1]} storageKey="disabled" onResize={resize} />),
@@ -245,6 +247,35 @@ describe('current panel resize interactions', () => {
     await act(async () => separator.dispatchEvent(pointerEvent('pointerdown')))
     expect(document.documentElement.getAttribute('data-panel-resize')).toBe('vertical')
     await act(async () => root.render(null))
+    expect(separator.hasPointerCapture(7)).toBe(false)
+    expect(document.documentElement.hasAttribute('data-panel-resize')).toBe(false)
+  })
+
+  test('removing an idle separator keeps the resize state of the captured separator', async () => {
+    const resizeOutliner = vi.fn()
+    const view = (showDrawer: boolean) => (
+      <>
+        <PanelHarness layout={layouts[0]} storageKey="outliner" onResize={resizeOutliner} />
+        {showDrawer ? (
+          <PanelHarness layout={layouts[2]} storageKey="drawer" onResize={() => {}} />
+        ) : null}
+      </>
+    )
+    await act(async () => root.render(view(true)))
+    const outliner = host.querySelector<HTMLElement>('hr[aria-label="outliner"]')!
+    await act(async () => outliner.dispatchEvent(pointerEvent('pointerdown')))
+    expect(outliner.hasPointerCapture(7)).toBe(true)
+    expect(document.documentElement.getAttribute('data-panel-resize')).toBe('vertical')
+
+    await act(async () => root.render(view(false)))
+    expect(host.querySelector('hr[aria-label="drawer"]')).toBeNull()
+    expect(outliner.hasPointerCapture(7)).toBe(true)
+    expect(document.documentElement.getAttribute('data-panel-resize')).toBe('vertical')
+    await act(async () => outliner.dispatchEvent(pointerEvent('pointermove', { x: 120 })))
+    expect(size(outliner)).toBe(fallbackSize + 20)
+    expect(resizeOutliner).toHaveBeenCalledExactlyOnceWith(20)
+
+    await act(async () => outliner.dispatchEvent(pointerEvent('pointerup')))
     expect(document.documentElement.hasAttribute('data-panel-resize')).toBe(false)
   })
 

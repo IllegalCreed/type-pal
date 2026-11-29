@@ -1,6 +1,7 @@
 import type { ProjectMap, StampPlacementGroupV1 } from '@type-pal/content'
 import type { Command } from './commands.js'
 import type { EditorState } from './edit-session.js'
+import { mapDocumentById } from './map-documents.js'
 import {
   applyPreparedProjectMapPatch,
   cloneProjectMapPatch,
@@ -37,13 +38,15 @@ export interface EditStampPlacementCommandInput {
   label?: string
 }
 
-function clonePlacement(placement: StampPlacementGroupV1): StampPlacementGroupV1 {
-  return {
-    ...placement,
-    anchor: { ...placement.anchor },
-    visualSlots: placement.visualSlots.map((ref) => ({ ...ref })),
-    gridPoints: placement.gridPoints.map((ref) => ({ ...ref })),
-  }
+function requireEditableMap(state: EditorState, mapId: string): ProjectMap {
+  const map = mapDocumentById(state.maps, mapId)
+  if (!map) throw new StampGroupCommandError(`地图 "${mapId}" 尚未加载或不存在。`)
+  return map
+}
+
+function restoreGroupMap(state: EditorState, mapId: string, beforeMap: ProjectMap): EditorState {
+  requireEditableMap(state, mapId)
+  return { ...state, maps: { ...state.maps, [mapId]: beforeMap } }
 }
 
 /** 当前 placement + 当前显式活动层的窄编辑原子。 */
@@ -67,27 +70,29 @@ export class EditStampPlacementCommand implements Command {
       throw new StampGroupCommandError(`活动图层 "${input.activeLayerId}" 不存在，不能组内编辑。`)
 
     const patch = cloneProjectMapPatch(input.patch)
-    const memberVisualKeys = new Set(placement.visualSlots.map(visualSlotKey))
+    const visualMembers = new Map(placement.visualSlots.map((ref) => [visualSlotKey(ref), ref]))
     const memberGridKeys = new Set(placement.gridPoints.map(gridPointKey))
-    const removeVisualKeys = new Set<string>()
+    const removeVisualMembers = new Map<string, VisualSlotRef>()
     const removeGridKeys = new Set<string>()
 
     for (const ref of input.removeVisualSlots ?? []) {
       const key = visualSlotKey(ref)
-      if (!memberVisualKeys.has(key))
+      const member = visualMembers.get(key)
+      if (!member)
         throw new StampGroupCommandError(`视觉槽 ${key} 不属于放置组 "${placement.id}"。`)
       if (ref.layerId !== input.activeLayerId)
         throw new StampGroupCommandError('组内视觉编辑只能作用于当前活动层成员。')
-      removeVisualKeys.add(key)
+      removeVisualMembers.set(key, member)
     }
     for (const write of patch.visual) {
       if (write.ref.layerId !== input.activeLayerId)
         throw new StampGroupCommandError('组内视觉编辑只能作用于当前活动层成员。')
       if (write.channel === 'tileId' && write.value === null) {
         const key = visualSlotKey(write.ref)
-        if (!memberVisualKeys.has(key))
+        const member = visualMembers.get(key)
+        if (!member)
           throw new StampGroupCommandError(`视觉槽 ${key} 不属于放置组 "${placement.id}"。`)
-        removeVisualKeys.add(key)
+        removeVisualMembers.set(key, member)
       }
     }
     for (const ref of input.removeGridPoints ?? []) {
@@ -104,19 +109,17 @@ export class EditStampPlacementCommand implements Command {
         `碰撞格点 ${gridPointKey(collisionWriteRemovedFromGroup.ref)} 不能同时修改并移出放置组；移出 membership 必须保留当前矩阵值。`,
       )
 
-    const visual = patch.visual.filter((write) => {
-      const key = visualSlotKey(write.ref)
-      return !removeVisualKeys.has(key)
-    })
-    for (const key of removeVisualKeys) {
-      const ref = placement.visualSlots.find((candidate) => visualSlotKey(candidate) === key)!
+    const visual = patch.visual.filter(
+      (write) => !removeVisualMembers.has(visualSlotKey(write.ref)),
+    )
+    for (const ref of removeVisualMembers.values()) {
       visual.push({ channel: 'tileId', ref: { ...ref }, value: null })
       visual.push({ channel: 'tilesetId', ref: { ...ref }, value: null })
       visual.push({ channel: 'height', ref: { ...ref }, value: 0 })
     }
     const normalizedPatch: ProjectMapPatch = { visual, collision: patch.collision }
     const nextVisualSlots = placement.visualSlots.filter(
-      (ref) => !removeVisualKeys.has(visualSlotKey(ref)),
+      (ref) => !removeVisualMembers.has(visualSlotKey(ref)),
     )
     if (nextVisualSlots.length === 0)
       throw new StampGroupCommandError('不能擦除放置组最后一个视觉成员；请删除整组或先解组。')
@@ -138,7 +141,7 @@ export class EditStampPlacementCommand implements Command {
       permission,
       placement.id,
     )
-    const structuralChange = removeVisualKeys.size > 0 || removeGridKeys.size > 0
+    const structuralChange = removeVisualMembers.size > 0 || removeGridKeys.size > 0
     if (!preparedProjectMapPatchChanged(prepared) && !structuralChange) {
       this.afterMap = this.beforeMap
       return
@@ -146,9 +149,9 @@ export class EditStampPlacementCommand implements Command {
 
     const withValues = applyPreparedProjectMapPatch(input.map, prepared, 'next')
     const nextPlacement: StampPlacementGroupV1 = {
-      ...clonePlacement(placement),
-      visualSlots: nextVisualSlots.map((ref) => ({ ...ref })),
-      gridPoints: nextGridPoints.map((ref) => ({ ...ref })),
+      ...placement,
+      visualSlots: nextVisualSlots,
+      gridPoints: nextGridPoints,
     }
     this.afterMap = applyStampPlacementMutation(this.beforeMap, withValues, {
       upsertPlacements: [nextPlacement],
@@ -156,8 +159,7 @@ export class EditStampPlacementCommand implements Command {
   }
 
   apply(state: EditorState): EditorState {
-    const current = state.maps[this.mapId]
-    if (!current) throw new StampGroupCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
+    const current = requireEditableMap(state, this.mapId)
     if (current !== this.beforeMap)
       throw new StampGroupCommandError('图章放置组编辑计划已过期；请按当前地图重新操作。')
     if (this.afterMap === this.beforeMap) return state
@@ -166,9 +168,7 @@ export class EditStampPlacementCommand implements Command {
 
   invert(state: EditorState): EditorState {
     if (this.afterMap === this.beforeMap) return state
-    if (!state.maps[this.mapId])
-      throw new StampGroupCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
-    return { ...state, maps: { ...state.maps, [this.mapId]: this.beforeMap } }
+    return restoreGroupMap(state, this.mapId, this.beforeMap)
   }
 }
 
@@ -214,17 +214,14 @@ export class UngroupStampPlacementsCommand implements Command {
   }
 
   apply(state: EditorState): EditorState {
-    const current = state.maps[this.mapId]
-    if (!current) throw new StampGroupCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
+    const current = requireEditableMap(state, this.mapId)
     if (current !== this.beforeMap)
       throw new StampGroupCommandError('解组计划已过期；请按当前地图重新操作。')
     return { ...state, maps: { ...state.maps, [this.mapId]: this.afterMap } }
   }
 
   invert(state: EditorState): EditorState {
-    if (!state.maps[this.mapId])
-      throw new StampGroupCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
-    return { ...state, maps: { ...state.maps, [this.mapId]: this.beforeMap } }
+    return restoreGroupMap(state, this.mapId, this.beforeMap)
   }
 }
 
@@ -258,21 +255,18 @@ export class TransformStampPlacementsCommand implements Command {
     )
     this.afterMap = applyStampPlacementMutation(this.beforeMap, withValues, {
       removedPlacementIds: plan.removePlacementIds,
-      upsertPlacements: plan.upsertPlacements.map(clonePlacement),
+      upsertPlacements: plan.upsertPlacements,
     })
   }
 
   apply(state: EditorState): EditorState {
-    const current = state.maps[this.mapId]
-    if (!current) throw new StampGroupCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
+    const current = requireEditableMap(state, this.mapId)
     if (current !== this.beforeMap)
       throw new StampGroupCommandError('组合变换计划已过期；请按当前地图重新预览后提交。')
     return { ...state, maps: { ...state.maps, [this.mapId]: this.afterMap } }
   }
 
   invert(state: EditorState): EditorState {
-    if (!state.maps[this.mapId])
-      throw new StampGroupCommandError(`地图 "${this.mapId}" 尚未加载或不存在。`)
-    return { ...state, maps: { ...state.maps, [this.mapId]: this.beforeMap } }
+    return restoreGroupMap(state, this.mapId, this.beforeMap)
   }
 }

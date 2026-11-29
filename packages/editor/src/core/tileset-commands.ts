@@ -27,7 +27,7 @@ export class AddTilesetCommand implements Command {
   constructor(def: TilesetDef, record: AssetRecordV1, blob: ArrayBuffer) {
     this.def = structuredClone(def)
     this.record = structuredClone(record)
-    this.blob = blob
+    this.blob = blob.slice(0)
   }
 
   apply(state: EditorState): EditorState {
@@ -85,13 +85,16 @@ export class RemoveTilesetCommand implements Command {
   private removedIndex: number | undefined
   private oldCatalog: EditorState['assetCatalog'] | undefined
   private oldBlobs: EditorState['assetBlobs'] | undefined
+  private readonly persistedBytes: ArrayBuffer | undefined
 
   constructor(
     private readonly tilesetId: string,
     private readonly proof: TilesetRemovalProof,
     private readonly currentBatch: CurrentMapReferenceBatchProvider,
-    private readonly persistedBytes?: ArrayBuffer,
-  ) {}
+    persistedBytes?: ArrayBuffer,
+  ) {
+    this.persistedBytes = persistedBytes?.slice(0)
+  }
 
   apply(state: EditorState): EditorState {
     const list = state.tilesets ?? []
@@ -188,16 +191,24 @@ export class ReplaceTilesetAssetCommand implements Command {
   readonly label = '替换瓦片集图像'
   private oldCatalog: EditorState['assetCatalog'] | undefined
   private oldBlobs: EditorState['assetBlobs'] | undefined
+  private readonly record: AssetRecordV1
+  private readonly bytes: ArrayBuffer
+  private readonly previousBytes: ArrayBuffer | undefined
 
   constructor(
     private readonly tilesetId: string,
     private readonly asset: AssetId,
-    private readonly record: AssetRecordV1,
-    private readonly bytes: ArrayBuffer,
-    private readonly previousBytes: ArrayBuffer | undefined,
+    record: AssetRecordV1,
+    bytes: ArrayBuffer,
+    previousBytes: ArrayBuffer | undefined,
     private readonly proof: TilesetReplacementProof,
     private readonly currentBatch: CurrentMapReferenceBatchProvider,
-  ) {}
+  ) {
+    // Apply and redo publish from the accepted command input, even after the caller releases it.
+    this.record = structuredClone(record)
+    this.bytes = bytes.slice(0)
+    this.previousBytes = previousBytes?.slice(0)
+  }
 
   apply(state: EditorState): EditorState {
     const previous = state.assetCatalog.assets[this.asset]

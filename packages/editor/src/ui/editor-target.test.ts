@@ -262,20 +262,8 @@ describe('editorObjectTargetMissing', () => {
     ).toBe(true)
   })
 
-  test('脚本库深链同时识别 canonical 作者脚本与 runtime script index', () => {
-    const state = makeState({
-      scriptIndex: {
-        version: 1,
-        shards: { shared: 16, global: {} },
-        chunks: {},
-        library: {
-          'legacy/story': {
-            name: '运行时脚本',
-            self: 'none',
-          },
-        },
-      },
-    })
+  test('当作者脚本已移除时，原深链失去目标', async () => {
+    const { state } = await loadBoundaryProject('script-location')
     const canonicalSharedScripts = {
       'shared/user/canonical': {
         name: 'Canonical 脚本',
@@ -299,14 +287,7 @@ describe('editorObjectTargetMissing', () => {
       editorObjectTargetMissing(state, {
         module: 'story',
         subpage: 'scripts',
-        objectId: 'legacy/story',
-      }),
-    ).toBe(false)
-    expect(
-      editorObjectTargetMissing(state, {
-        module: 'story',
-        subpage: 'scripts',
-        objectId: 'missing',
+        objectId: 'shared/user/canonical',
       }),
     ).toBe(true)
   })

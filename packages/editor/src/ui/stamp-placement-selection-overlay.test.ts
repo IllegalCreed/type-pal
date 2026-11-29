@@ -8,6 +8,8 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { stampPlacementAllMemberSelection } from '../core/map-selection.js'
+import { buildStampPlacementIndex } from '../core/stamp-ownership.js'
 import { drawMapSelectionOverlay } from './map-selection-overlay.js'
 import { drawStampPlacementSelectionOverlay } from './stamp-placement-selection-overlay.js'
 
@@ -84,6 +86,9 @@ describe('stamp placement selection overlay', () => {
       lockedLayerIds: new Set(),
       showCollision: true,
       editingPlacementId: 'tree-1',
+      editingSelection: stampPlacementAllMemberSelection(
+        buildStampPlacementIndex(map).byId.get('tree-1'),
+      ),
       activeLayerId: 'objects',
     })
     const [outer, inner] = vi.mocked(drawMapSelectionOverlay).mock.calls
@@ -112,5 +117,36 @@ describe('stamp placement selection overlay', () => {
       view,
     ])
     expect(drawMapSelectionOverlay).toHaveBeenCalledTimes(2)
+  })
+
+  test('组内显式清空时只留完整组合轮廓', () => {
+    const ctx = context()
+    const map = mapFixture()
+    const view = { zoom: 1, panX: -20, panY: -20 }
+    drawStampPlacementSelectionOverlay(ctx, {
+      map,
+      placementIds: ['tree-1'],
+      view,
+      hiddenLayerIds: new Set(),
+      lockedLayerIds: new Set(),
+      showCollision: true,
+      editingPlacementId: 'tree-1',
+      editingSelection: { kind: 'none' },
+      activeLayerId: 'objects',
+    })
+    expect(vi.mocked(drawMapSelectionOverlay)).toHaveBeenCalledExactlyOnceWith(
+      ctx,
+      {
+        kind: 'cells',
+        visualSlots: [
+          { layerId: 'floor', row: 0, col: 0 },
+          { layerId: 'objects', row: 0, col: 0 },
+        ],
+        gridPoints: [{ row: 0, col: 0 }],
+        hitScope: 'visible-unlocked-layers',
+      },
+      view,
+      { tone: 'preview' },
+    )
   })
 })

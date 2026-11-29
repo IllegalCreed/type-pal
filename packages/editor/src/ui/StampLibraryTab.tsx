@@ -38,10 +38,6 @@ import { StampMiniPreview } from './StampPreviewCanvas.js'
 const STAMP_PAGE_SIZE = 100
 
 type StampInspectorTab = 'properties' | 'references' | 'tiles'
-type StampContentEditorState = {
-  mode: 'create' | 'edit'
-  template: StampTemplate
-}
 
 export function StampLibraryTab(props: {
   stamps: readonly StampTemplate[]
@@ -72,7 +68,6 @@ export function StampLibraryTab(props: {
     onStatusNotice,
   } = props
   const initialSelectedId = focusObjectId ?? stamps[0]?.id ?? ''
-  const initialSelected = stamps.find((template) => template.id === initialSelectedId)
   const [selectedId, setSelectedId] = useState(initialSelectedId)
   const [inspectorTab, setInspectorTab] = useState<StampInspectorTab>('properties')
   const [query, setQuery] = useState('')
@@ -81,9 +76,8 @@ export function StampLibraryTab(props: {
   const [page, setPage] = useState(0)
   const [deleteTargetId, setDeleteTargetId] = useState<string>()
   const [error, setError] = useState('')
-  const [contentEditor, setContentEditor] = useState<StampContentEditorState | undefined>(() =>
-    initialSelected ? { mode: 'edit', template: structuredClone(initialSelected) } : undefined,
-  )
+  // Only a new, unregistered draft belongs to the library. Existing templates follow session state.
+  const [creationDraft, setCreationDraft] = useState<StampTemplate>()
   const [paletteHost, setPaletteHost] = useState<HTMLDivElement | null>(null)
   const [propertiesHost, setPropertiesHost] = useState<HTMLDivElement | null>(null)
   const [layersHost, setLayersHost] = useState<HTMLDivElement | null>(null)
@@ -103,7 +97,7 @@ export function StampLibraryTab(props: {
   useSyncExternalStore(subscribeMapReferences, readMapReferenceVersion, readMapReferenceVersion)
 
   const selected = stamps.find((template) => template.id === selectedId)
-  const inspectorTemplate = contentEditor?.template ?? selected
+  const editorTemplate = creationDraft ?? selected
   const bindPaletteHost = useCallback((node: HTMLDivElement | null) => setPaletteHost(node), [])
   const bindPropertiesHost = useCallback(
     (node: HTMLDivElement | null) => setPropertiesHost(node),
@@ -143,12 +137,11 @@ export function StampLibraryTab(props: {
   const pagedShown = shown.slice(safePage * STAMP_PAGE_SIZE, (safePage + 1) * STAMP_PAGE_SIZE)
   const focusTemplate = useCallback(
     (id: string): void => {
-      const template = stamps.find((candidate) => candidate.id === id)
+      setCreationDraft(undefined)
       setSelectedId(id)
       onObjectFocus?.(id)
-      setContentEditor(template ? { mode: 'edit', template: structuredClone(template) } : undefined)
     },
-    [onObjectFocus, stamps],
+    [onObjectFocus],
   )
 
   useEffect(() => {
@@ -156,11 +149,11 @@ export function StampLibraryTab(props: {
     focusTemplate(focusObjectId)
   }, [focusObjectId, focusTemplate, selectedId])
   useEffect(() => {
-    if (selectedId && stamps.some((template) => template.id === selectedId)) return
+    if (creationDraft?.id === selectedId || selected) return
     const next = stamps[0]?.id ?? ''
     setSelectedId(next)
     onObjectFocus?.(next || undefined)
-  }, [onObjectFocus, selectedId, stamps])
+  }, [creationDraft?.id, onObjectFocus, selected, selectedId, stamps])
   useEffect(() => {
     const selectedIndex = shown.findIndex((template) => template.id === selectedId)
     if (selectedIndex >= 0) setPage(Math.floor(selectedIndex / STAMP_PAGE_SIZE))
@@ -176,13 +169,13 @@ export function StampLibraryTab(props: {
     if (!mapReferenceBatch.done && !mapReferenceBatch.running)
       void session.ensureMapReferencesIndexed()
   }, [mapReferenceBatch.done, mapReferenceBatch.running, session])
-  const mapReferenceIndex = useMemo(
-    () => createProjectReferenceIndex(mapReferenceBatch.projectReferences),
-    [mapReferenceBatch],
+  const allPlacementReferences = useMemo(
+    () =>
+      createProjectReferenceIndex(mapReferenceBatch.projectReferences)
+        .allReferences()
+        .filter((reference) => reference.relation.kind === 'stamp-placement-source'),
+    [mapReferenceBatch.projectReferences],
   )
-  const allPlacementReferences = mapReferenceIndex
-    .allReferences()
-    .filter((reference) => reference.relation.kind === 'stamp-placement-source')
   const usage = useMemo(() => {
     const stampIds = new Set(stamps.map((template) => template.id))
     const ids = new Set(
@@ -243,14 +236,6 @@ export function StampLibraryTab(props: {
     ? stampPlacementReferences(mapReferenceBatch, selected.id)
     : []
   const selectedUsage = selected ? usage.byStampId[selected.id] : undefined
-  const requestFocusTemplate = (id: string): void => {
-    if (!contentEditor || contentEditor.template.id === id) {
-      focusTemplate(id)
-      return
-    }
-    setContentEditor(undefined)
-    focusTemplate(id)
-  }
   const openCreate = (): void => {
     const id = nextStampTemplateId(
       'stamp-user',
@@ -288,7 +273,7 @@ export function StampLibraryTab(props: {
     const next = createBlankStampDraft(id, name, createTilesetId)
     setSelectedId(id)
     onObjectFocus?.(id)
-    setContentEditor({ mode: 'create', template: structuredClone(next) })
+    setCreationDraft(next)
     setCreateOpen(false)
     onStatusNotice?.({
       kind: 'info',
@@ -299,16 +284,16 @@ export function StampLibraryTab(props: {
     const hasVisual = next.layers.some((layer) =>
       layer.tiles.some((row) => row.some((tileId) => tileId !== null)),
     )
-    if (contentEditor?.mode === 'create') {
+    if (creationDraft) {
       if (!hasVisual) {
-        setContentEditor({ mode: 'create', template: structuredClone(next) })
+        setCreationDraft(next)
         return
       }
       session.dispatch(new AddStampTemplateCommand(next))
+      setCreationDraft(undefined)
     } else session.dispatch(new ReplaceStampTemplateCommand(next, { takeOwnership }))
     setSelectedId(next.id)
     onObjectFocus?.(next.id)
-    setContentEditor({ mode: 'edit', template: structuredClone(next) })
   }
   const duplicate = (template: StampTemplate): void => {
     try {
@@ -317,7 +302,7 @@ export function StampLibraryTab(props: {
         stamps.map((template) => template.id),
       )
       session.dispatch(new DuplicateStampTemplateCommand(template.id, id, `${template.name} 副本`))
-      requestFocusTemplate(id)
+      focusTemplate(id)
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : String(cause)
       setError(message)
@@ -336,8 +321,6 @@ export function StampLibraryTab(props: {
       if (selected?.id === id) {
         setSelectedId(nextId ?? '')
         onObjectFocus?.(nextId)
-        const next = stamps.find((template) => template.id === nextId)
-        setContentEditor(next ? { mode: 'edit', template: structuredClone(next) } : undefined)
       }
       setDeleteTargetId(undefined)
       setError('')
@@ -391,16 +374,6 @@ export function StampLibraryTab(props: {
       ))}
     </section>
   ) : null
-
-  useEffect(() => {
-    if (!selected) return
-    if (
-      contentEditor?.template.id === selected.id &&
-      JSON.stringify(contentEditor.template) === JSON.stringify(selected)
-    )
-      return
-    setContentEditor({ mode: 'edit', template: structuredClone(selected) })
-  }, [contentEditor?.template, selected])
 
   return (
     <>
@@ -480,7 +453,7 @@ export function StampLibraryTab(props: {
                       ? 0
                       : -1
                   }
-                  onClick={() => requestFocusTemplate(template.id)}
+                  onClick={() => focusTemplate(template.id)}
                   onKeyDown={(event) => {
                     if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
                     event.preventDefault()
@@ -506,7 +479,7 @@ export function StampLibraryTab(props: {
                             ]
                     if (next?.dataset.stampId) {
                       next.focus()
-                      requestFocusTemplate(next.dataset.stampId)
+                      focusTemplate(next.dataset.stampId)
                     }
                   }}
                 >
@@ -579,14 +552,14 @@ export function StampLibraryTab(props: {
             </DsPressable>
           </nav>
         ) : null}
-        {contentEditor ? <div ref={bindLayersHost} className="stamp-layer-host" /> : null}
+        {editorTemplate ? <div ref={bindLayersHost} className="stamp-layer-host" /> : null}
       </div>
 
       <main className="center stamp-center">
-        {contentEditor ? (
+        {editorTemplate ? (
           <StampContentEditor
-            key={contentEditor.template.id}
-            template={contentEditor.template}
+            key={editorTemplate.id}
+            template={editorTemplate}
             tilesets={tilesets}
             assetCatalog={assetCatalog}
             assetReader={assetReader}
@@ -617,11 +590,9 @@ export function StampLibraryTab(props: {
       <DsInspectorHost as="aside" className="inspector inspector--tabbed stamp-inspector">
         <div className="insp-head">
           <div className="what">组合模板</div>
-          <div className="who">
-            {contentEditor?.template.name ?? selected?.name ?? selected?.id ?? '未选择'}
-          </div>
+          <div className="who">{editorTemplate?.name ?? '未选择'}</div>
         </div>
-        {inspectorTemplate ? (
+        {editorTemplate ? (
           <DsInspectorTabs
             id="stamp-inspector"
             label="组合模板检查器"

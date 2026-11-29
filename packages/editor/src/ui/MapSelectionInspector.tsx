@@ -12,6 +12,9 @@ import { DsControlGroup, DsIconButton, DsNumberInput, DsSelect } from './design-
 import { DsInspectorSection, DsPropertyGrid, DsPropertyRow } from './design-system/index.js'
 import { MapContentSelectionPreview } from './MapContentSelectionPreview.js'
 
+const integerFieldLabels = { tileId: 'tileId', height: '高度', collision: 'collision' } as const
+type IntegerField = keyof typeof integerFieldLabels
+
 export interface MapSelectionInspectorProps {
   map: ProjectMap
   selection: Extract<MapSelection, { kind: 'cells' }>
@@ -53,7 +56,7 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
   const summary = useMemo(() => summarizeMapSelection(selection, map), [selection, map])
   const [targetLayerId, setTargetLayerId] = useState(activeLayerId)
   const [fieldError, setFieldError] = useState<
-    { field: 'tileId' | 'height' | 'collision'; message: string } | undefined
+    { field: IntegerField; message: string } | undefined
   >()
   const previousSelection = useRef(selection)
   useEffect(() => {
@@ -71,20 +74,24 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
   )
   const selectedHidden = selectedLayers.filter((layer) => hiddenLayerIds.has(layer.id))
   const selectedLocked = selectedLayers.filter((layer) => lockedLayerIds.has(layer.id))
-  const selectedTileIds = useMemo(
+  const selectedLayerNames = selectedLayers.map((layer) => layer.name).join('、') || '无视觉层'
+  const selectedTiles = useMemo(
     () =>
       selection.visualSlots.flatMap((ref) => {
         const layer = layerById.get(ref.layerId)
-        const tileId = layer?.tiles[ref.row]?.[ref.col]
-        return tileId === null || tileId === undefined ? [] : [tileId]
+        if (!layer) return []
+        const tileId = layer.tiles[ref.row]?.[ref.col]
+        return tileId == null
+          ? []
+          : [{ ref, tileId, height: mapInstanceHeight(layer, ref.row, ref.col) }]
       }),
     [selection.visualSlots, layerById],
   )
   const selectionPreviewTitle =
-    selectedTileIds.length === 1
-      ? `所选瓦片 #${selectedTileIds[0]}`
-      : selectedTileIds.length > 1
-        ? `所选内容 · ${selectedTileIds.length} 个瓦片实例`
+    selectedTiles.length === 1
+      ? `所选瓦片 #${selectedTiles[0]?.tileId}`
+      : selectedTiles.length > 1
+        ? `所选内容 · ${selectedTiles.length} 个瓦片实例`
         : '所选格点'
   useEffect(() => setTargetLayerId(activeLayerId), [activeLayerId])
   const activeHidden = hiddenLayerIds.has(activeLayerId)
@@ -102,15 +109,7 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
     hiddenLayerIds.has(effectiveTargetLayerId) ||
     lockedLayerIds.has(effectiveTargetLayerId)
   const targetLayerName = layerById.get(effectiveTargetLayerId)?.name ?? effectiveTargetLayerId
-  const eligibleHeightRefs = useMemo(
-    () =>
-      selection.visualSlots.filter((ref) => {
-        const layer = layerById.get(ref.layerId)
-        return layer?.tiles[ref.row]?.[ref.col] != null
-      }),
-    [selection.visualSlots, layerById],
-  )
-  const skippedHeight = selection.visualSlots.length - eligibleHeightRefs.length
+  const skippedHeight = selection.visualSlots.length - selectedTiles.length
   const bounds = summary.bounds
   const warning = editingBlockedReason
     ? editingBlockedReason
@@ -124,19 +123,25 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
             ? `选区含 ${selectedLocked.length} 个锁定层成员，整笔修改已禁用。`
             : undefined
 
-  const applyTileId = (raw: string): void => {
-    if (!raw.trim()) {
+  const readIntegerField = (field: IntegerField, raw: string): number | undefined => {
+    if (raw.trim() === '') {
       setFieldError(undefined)
-      return
+      return undefined
     }
     const value = Number(raw)
-    if (!Number.isInteger(value) || value < 0) {
-      const message = 'tileId 必须是非负整数。'
-      setFieldError({ field: 'tileId', message })
+    if (!Number.isSafeInteger(value) || value < 0) {
+      const message = `${integerFieldLabels[field]} 必须是非负整数。`
+      setFieldError({ field, message })
       onValidationError(message)
-      return
+      return undefined
     }
     setFieldError(undefined)
+    return value
+  }
+
+  const applyTileId = (raw: string): void => {
+    const value = readIntegerField('tileId', raw)
+    if (value === undefined) return
     onPatch(
       {
         visual: selection.visualSlots.map((ref) => ({ channel: 'tileId', ref, value })),
@@ -168,11 +173,9 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
     setFieldError(undefined)
     onPatch(
       {
-        visual: eligibleHeightRefs.map((ref) => {
-          const layer = map.layers.find((candidate) => candidate.id === ref.layerId)!
-          const current = mapInstanceHeight(layer, ref.row, ref.col)
-          const next = typeof value === 'function' ? value(current) : value
-          return { channel: 'height' as const, ref, value: Math.max(0, Math.floor(next)) }
+        visual: selectedTiles.map(({ ref, height }) => {
+          const next = typeof value === 'function' ? value(height) : value
+          return { channel: 'height' as const, ref, value: Math.max(0, next) }
         }),
         collision: [],
       },
@@ -182,18 +185,8 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
   }
 
   const applyCollision = (raw: string): void => {
-    if (!raw.trim()) {
-      setFieldError(undefined)
-      return
-    }
-    const value = Number(raw)
-    if (!Number.isInteger(value) || value < 0) {
-      const message = 'collision 必须是非负整数。'
-      setFieldError({ field: 'collision', message })
-      onValidationError(message)
-      return
-    }
-    setFieldError(undefined)
+    const value = readIntegerField('collision', raw)
+    if (value === undefined) return
     onPatch(
       {
         visual: [],
@@ -227,7 +220,7 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
           tilesets={tilesets}
           palette={palette}
           title={selectionPreviewTitle}
-          subtitle={selectedLayers.map((layer) => layer.name).join('、') || '无视觉层'}
+          subtitle={selectedLayerNames}
         />
         <DsPropertyGrid className="map-selection-summary">
           <DsPropertyRow label="槽位">
@@ -235,9 +228,7 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
               {summary.visualSlotCount}（空 {summary.emptySlotCount}）
             </span>
           </DsPropertyRow>
-          <DsPropertyRow label="图层">
-            {selectedLayers.map((layer) => layer.name).join('、') || '无视觉层'}
-          </DsPropertyRow>
+          <DsPropertyRow label="图层">{selectedLayerNames}</DsPropertyRow>
           {bounds ? (
             <DsPropertyRow label="范围">
               <span className="mono">
@@ -324,24 +315,15 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
                   size="compact"
                   defaultValue={summary.height.kind === 'single' ? summary.height.value : ''}
                   placeholder={mixedLabel(summary.height)}
-                  disabled={writeDisabled || eligibleHeightRefs.length === 0}
+                  disabled={writeDisabled || selectedTiles.length === 0}
                   aria-label="选区实例高度"
                   invalid={fieldError?.field === 'height'}
                   aria-describedby={
                     fieldError?.field === 'height' ? 'map-height-field-error' : undefined
                   }
                   onBlur={(event) => {
-                    if (!event.currentTarget.value.trim()) {
-                      setFieldError(undefined)
-                      return
-                    }
-                    const value = Number(event.currentTarget.value)
-                    if (!Number.isInteger(value) || value < 0) {
-                      const message = '高度必须是非负整数。'
-                      setFieldError({ field: 'height', message })
-                      onValidationError(message)
-                      return
-                    }
+                    const value = readIntegerField('height', event.currentTarget.value)
+                    if (value === undefined) return
                     applyHeight(value, `选区高度设为 ${value}`)
                   }}
                   onKeyDown={(event) => {
@@ -355,14 +337,14 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
                     icon="chevron-down"
                     label="高度减 1"
                     size="compact"
-                    disabled={writeDisabled || eligibleHeightRefs.length === 0}
+                    disabled={writeDisabled || selectedTiles.length === 0}
                     onClick={() => applyHeight((height) => height - 1, '选区高度 -1')}
                   />
                   <DsIconButton
                     icon="chevron-up"
                     label="高度加 1"
                     size="compact"
-                    disabled={writeDisabled || eligibleHeightRefs.length === 0}
+                    disabled={writeDisabled || selectedTiles.length === 0}
                     onClick={() => applyHeight((height) => height + 1, '选区高度 +1')}
                   />
                 </>

@@ -180,8 +180,19 @@ function navigationColumns(body: HTMLDivElement): {
   inspector: HTMLElement | null
 } {
   return {
-    outliner: body.querySelector<HTMLElement>(':scope > .outliner'),
-    center: body.querySelector<HTMLElement>(':scope > .center, :scope > .data-body'),
-    inspector: body.querySelector<HTMLElement>(':scope > .inspector'),
+    outliner: columnScrollOwner(body, ':scope > .outliner', 'catalog'),
+    center: columnScrollOwner(body, ':scope > .center, :scope > .data-body', 'main'),
+    inspector: columnScrollOwner(body, ':scope > .inspector', 'inspector'),
   }
+}
+
+function columnScrollOwner(
+  body: HTMLDivElement,
+  columnSelector: string,
+  region: 'catalog' | 'main' | 'inspector',
+): HTMLElement | null {
+  const column = body.querySelector<HTMLElement>(columnSelector)
+  const owner = `[data-ds-scroll-owner="${region}"][data-ds-scroll-axis="y"]`
+  // The column remains the viewport on pages that do not contain a design-system scroll owner.
+  return column?.querySelector<HTMLElement>(owner) ?? column
 }

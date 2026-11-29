@@ -7,7 +7,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { editorStateWithMap, legalGroupMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { editorStateWithMap, legalGroupMap } from './__tests__/map-authoring-fixtures.js'
 import { EditSession } from './edit-session.js'
 import { visualSlotKey } from './map-selection.js'
 import { TransformStampPlacementsCommand } from './stamp-group-command.js'
@@ -327,5 +327,64 @@ describe('组内填充和差分索引边界', () => {
     expect(index.byId.size).toBe(0)
     expect(index.visualOwnerByKey.get('floor:0:0')).toBeUndefined()
     expect(index.visualOwnerByKey.get('floor:1:0')).toBeUndefined()
+  })
+})
+
+describe('stamp member flood fill', () => {
+  test('组内 fill 不能从组外起步，也不能借普通格桥接两个成员', () => {
+    let map: ProjectMap = buildBlankProjectMap(2, 2, 'tiles')
+    map = paintProjectMapTiles(map, [
+      { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
+      { layerId: 'floor', row: 1, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
+      { layerId: 'floor', row: 2, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
+    ])
+    map = withProjectMapStampPlacements(map, [
+      {
+        id: 'split',
+        anchor: { row: 0, col: 0 },
+        visualSlots: [
+          { layerId: 'floor', row: 0, col: 0 },
+          { layerId: 'floor', row: 2, col: 0 },
+        ],
+        gridPoints: [],
+      },
+    ])
+    expect(
+      floodFillStampPlacementTiles(map, 'split', 'floor', { row: 1, col: 0 }, 9, 'tiles', 0),
+    ).toEqual([])
+    expect(
+      floodFillStampPlacementTiles(map, 'split', 'floor', { row: 0, col: 0 }, 9, 'tiles', 0),
+    ).toEqual([{ layerId: 'floor', row: 0, col: 0, tileId: 9, tilesetId: 'tiles', height: 0 }])
+  })
+
+  test('组内 fill 以 tileId + height 连通，不跨越同 tile 的其他高度', () => {
+    let map: ProjectMap = buildBlankProjectMap(2, 2, 'tiles')
+    map = insertProjectMapLayer(map, buildProjectMapLayer(map, 'objects', '物件'))
+    map = paintProjectMapTiles(map, [
+      { layerId: 'objects', row: 0, col: 0, tileId: 1, tilesetId: 'tiles', height: 1 },
+      { layerId: 'objects', row: 1, col: 0, tileId: 1, tilesetId: 'tiles', height: 2 },
+    ])
+    map = withProjectMapStampPlacements(map, [
+      {
+        id: 'mixed-height',
+        anchor: { row: 0, col: 0 },
+        visualSlots: [
+          { layerId: 'objects', row: 0, col: 0 },
+          { layerId: 'objects', row: 1, col: 0 },
+        ],
+        gridPoints: [],
+      },
+    ])
+    expect(
+      floodFillStampPlacementTiles(
+        map,
+        'mixed-height',
+        'objects',
+        { row: 0, col: 0 },
+        9,
+        'tiles',
+        3,
+      ),
+    ).toEqual([{ layerId: 'objects', row: 0, col: 0, tileId: 9, tilesetId: 'tiles', height: 3 }])
   })
 })

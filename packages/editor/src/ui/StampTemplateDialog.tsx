@@ -24,6 +24,14 @@ import {
 type CellsSelection = Extract<MapSelection, { kind: 'cells' }>
 type InvalidField = 'id' | 'name' | 'anchor-row' | 'anchor-col' | 'target'
 
+function slotNamesFor(
+  layers: readonly { id: string; name: string }[],
+  template?: StampTemplate,
+): Record<string, string> {
+  const existing = new Map(template?.layers.map(({ id, name }) => [id, name]))
+  return Object.fromEntries(layers.map(({ id, name }) => [id, existing.get(id) ?? name]))
+}
+
 export function StampTemplateDialog(props: {
   map: ProjectMap
   selection: CellsSelection
@@ -35,26 +43,23 @@ export function StampTemplateDialog(props: {
   onSaved: (id: string, mode: 'create' | 'update') => void
 }) {
   const { map, selection, stamps, session, onClose, onSaved, initialMode, initialTargetId } = props
-  const compatible = stamps
   const suggestedAnchor = defaultStampTemplateAnchor(selection) ?? { row: 0, col: 0 }
-  const sourceLayers = useMemo(
-    () =>
-      map.layers.flatMap((layer) => {
-        const count = selection.visualSlots.filter(
-          (ref) => ref.layerId === layer.id && layer.tiles[ref.row]?.[ref.col] != null,
-        ).length
-        return count ? [{ id: layer.id, name: layer.name, count }] : []
-      }),
-    [map.layers, selection.visualSlots],
-  )
+  const sourceLayers = useMemo(() => {
+    const layerById = new Map(map.layers.map((layer) => [layer.id, layer]))
+    const counts = new Map<string, number>()
+    for (const { layerId, row, col } of selection.visualSlots) {
+      if (layerById.get(layerId)?.tiles[row]?.[col] != null)
+        counts.set(layerId, (counts.get(layerId) ?? 0) + 1)
+    }
+    return map.layers.flatMap(({ id, name }) => {
+      const count = counts.get(id)
+      return count ? [{ id, name, count }] : []
+    })
+  }, [map.layers, selection.visualSlots])
   const exactInitialTarget = initialTargetId
-    ? compatible.find((template) => template.id === initialTargetId)
+    ? stamps.find((template) => template.id === initialTargetId)
     : undefined
-  const initialTarget = initialMode === 'update' ? exactInitialTarget : compatible[0]
-  const sourceSlotNames = useMemo(
-    () => Object.fromEntries(sourceLayers.map((layer) => [layer.id, layer.name])),
-    [sourceLayers],
-  )
+  const initialTarget = initialMode === 'update' ? exactInitialTarget : stamps[0]
   const [mode, setMode] = useState<'create' | 'update'>(initialMode ?? 'create')
   const [targetId, setTargetId] = useState(initialTarget?.id ?? '')
   const [name, setName] = useState(
@@ -70,14 +75,7 @@ export function StampTemplateDialog(props: {
     initialMode === 'update' && initialTarget ? (initialTarget.category ?? '') : '',
   )
   const [slotNames, setSlotNames] = useState<Record<string, string>>(() =>
-    initialMode === 'update' && initialTarget
-      ? Object.fromEntries(
-          sourceLayers.map((layer) => [
-            layer.id,
-            initialTarget.layers.find((slot) => slot.id === layer.id)?.name ?? layer.name,
-          ]),
-        )
-      : sourceSlotNames,
+    slotNamesFor(sourceLayers, initialMode === 'update' ? initialTarget : undefined),
   )
   const [anchorRow, setAnchorRow] = useState(String(suggestedAnchor.row))
   const [anchorCol, setAnchorCol] = useState(String(suggestedAnchor.col))
@@ -92,32 +90,22 @@ export function StampTemplateDialog(props: {
   const targetRef = useRef<HTMLButtonElement>(null)
   const errorRef = useRef<HTMLParagraphElement>(null)
   const errorId = useId()
-  const target = compatible.find((template) => template.id === targetId)
+  const target = stamps.find((template) => template.id === targetId)
   const collisionZeroCount = selection.gridPoints.filter(
     (point) => map.collision[point.row]?.[point.col] === 0,
   ).length
-  const nonEmptyVisualCount = selection.visualSlots.filter((ref) => {
-    const layer = map.layers.find((candidate) => candidate.id === ref.layerId)
-    return layer?.tiles[ref.row]?.[ref.col] != null
-  }).length
+  const nonEmptyVisualCount = sourceLayers.reduce((total, layer) => total + layer.count, 0)
 
   const selectTarget = (nextId: string): void => {
     setTargetId(nextId)
     setTakeOwnership(false)
     setError('')
     setInvalidField(undefined)
-    const next = compatible.find((template) => template.id === nextId)
+    const next = stamps.find((template) => template.id === nextId)
     if (!next) return
     setName(next.name)
     setCategory(next.category ?? '')
-    setSlotNames(
-      Object.fromEntries(
-        sourceLayers.map((layer) => [
-          layer.id,
-          next.layers.find((slot) => slot.id === layer.id)?.name ?? layer.name,
-        ]),
-      ),
-    )
+    setSlotNames(slotNamesFor(sourceLayers, next))
   }
 
   const switchMode = (nextMode: 'create' | 'update'): void => {
@@ -128,23 +116,11 @@ export function StampTemplateDialog(props: {
     if (nextMode === 'create') {
       setName('新组合')
       setCategory('')
-      setSlotNames(sourceSlotNames)
+      setSlotNames(slotNamesFor(sourceLayers))
       return
     }
-    const nextTarget = target ?? compatible[0]
-    if (nextTarget) {
-      setTargetId(nextTarget.id)
-      setName(nextTarget.name)
-      setCategory(nextTarget.category ?? '')
-      setSlotNames(
-        Object.fromEntries(
-          sourceLayers.map((layer) => [
-            layer.id,
-            nextTarget.layers.find((slot) => slot.id === layer.id)?.name ?? layer.name,
-          ]),
-        ),
-      )
-    }
+    const nextTarget = target ?? stamps[0]
+    if (nextTarget) selectTarget(nextTarget.id)
   }
 
   const reportError = (message: string, field: InvalidField, focus: () => void): void => {
@@ -170,11 +146,11 @@ export function StampTemplateDialog(props: {
       reportError('名称不能为空。', 'name', () => nameRef.current?.focus())
       return
     }
-    if (!Number.isSafeInteger(row)) {
+    if (anchorRow.trim() === '' || !Number.isSafeInteger(row)) {
       reportError('锚点行必须是整数。', 'anchor-row', () => anchorRowRef.current?.focus())
       return
     }
-    if (!Number.isSafeInteger(col)) {
+    if (anchorCol.trim() === '' || !Number.isSafeInteger(col)) {
       reportError('锚点列必须是整数。', 'anchor-col', () => anchorColRef.current?.focus())
       return
     }
@@ -186,24 +162,25 @@ export function StampTemplateDialog(props: {
       setError('预置组合必须先明确接管，才能用当前选区替换。')
       return
     }
+    const replacing = mode === 'update' ? target : undefined
     try {
       const template = buildStampTemplateFromSelection({
         map,
         selection,
-        id: mode === 'create' ? id.trim() : target!.id,
+        id: replacing?.id ?? id.trim(),
         name: name.trim(),
         ...(category.trim() ? { category: category.trim() } : {}),
         anchor: { row, col },
         includeCollision,
         layerSlotNames: slotNames,
       })
-      if (mode === 'create') session.dispatch(new AddStampTemplateCommand(template))
-      else
+      if (replacing)
         session.dispatch(
           new ReplaceStampTemplateCommand(template, {
-            takeOwnership: target!.origin === 'migrated' && takeOwnership,
+            takeOwnership: replacing.origin === 'migrated' && takeOwnership,
           }),
         )
+      else session.dispatch(new AddStampTemplateCommand(template))
       onSaved(template.id, mode)
       onClose()
     } catch (cause) {
@@ -244,7 +221,7 @@ export function StampTemplateDialog(props: {
               size="compact"
               variant={mode === 'update' ? 'primary' : 'secondary'}
               aria-pressed={mode === 'update'}
-              disabled={compatible.length === 0}
+              disabled={stamps.length === 0}
               onClick={() => switchMode('update')}
             >
               更新已有模板
@@ -260,7 +237,7 @@ export function StampTemplateDialog(props: {
                 value={targetId}
                 invalid={invalidField === 'target'}
                 aria-describedby={invalidField === 'target' ? errorId : undefined}
-                options={compatible.map((template) => ({
+                options={stamps.map((template) => ({
                   value: template.id,
                   label: template.name,
                   description: `${template.id}${template.origin === 'migrated' ? ' · 预置' : ''}`,

@@ -123,6 +123,38 @@ describe('地图与组合的浮动工具托盘', () => {
     expect(document.activeElement).toBe(trigger)
   })
 
+  test('快速重开托盘只把焦点交给这次打开的当前选项', async () => {
+    const frames = new Map<number, FrameRequestCallback>()
+    let nextFrame = 1
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      const id = nextFrame++
+      frames.set(id, callback)
+      return id
+    })
+    vi.stubGlobal('cancelAnimationFrame', (id: number) => frames.delete(id))
+    const focused: string[] = []
+    const recordFocus = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement && event.target.getAttribute('role') === 'option')
+        focused.push(event.target.textContent ?? '')
+    }
+    document.addEventListener('focusin', recordFocus)
+    try {
+      await renderToolbar({ paintHeight: 0 })
+      const trigger = buttonByLabel(host, '绘制高度')
+      await click(trigger)
+      await keyDown(openOptionTray(trigger), 'Escape')
+      await renderToolbar({ paintHeight: 2 })
+      await click(trigger)
+
+      for (const callback of frames.values()) callback(performance.now())
+      expect(focused).toEqual(['H2'])
+      expect(document.activeElement).toBe(buttonByLabel(openOptionTray(trigger), 'H2'))
+    } finally {
+      document.removeEventListener('focusin', recordFocus)
+      vi.unstubAllGlobals()
+    }
+  })
+
   test('绘制高度上限决定可选项，禁用后既关闭托盘也不接收键盘', async () => {
     const { onPaintHeightChange } = await renderToolbar({ maxPaintHeight: 2 })
     const trigger = buttonByLabel(host, '绘制高度')

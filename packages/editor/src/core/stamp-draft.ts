@@ -1,9 +1,6 @@
 import { mapInstanceTilesetId, type StampTemplate, validateStampTemplates } from '@type-pal/content'
+import { isLatticeInside } from '@type-pal/reforge'
 import type { GridPointRef } from './map-selection.js'
-import type { IsometricNudgeDirection } from './map-transform.js'
-import { latticeU, nudgeIsometricLattice } from './map-transform.js'
-
-export type StampDraftChannel = { kind: 'visual'; layerSlotId: string } | { kind: 'collision' }
 
 function matrix<T>(rows: number, cols: number, value: T): T[][] {
   return Array.from({ length: rows }, () => Array<T>(cols).fill(value))
@@ -18,15 +15,6 @@ function resizeMatrix<T>(
   return Array.from({ length: rows }, (_, row) =>
     Array.from({ length: cols }, (_, col) => source[row]?.[col] ?? value),
   )
-}
-
-export function stampDraftPointKey(point: GridPointRef): string {
-  return `${point.row}:${point.col}`
-}
-
-/** Canonical 组合已直接使用局部 lattice 坐标；不再存在 offset adapter。 */
-export function stampDraftPoint(point: GridPointRef): GridPointRef {
-  return point
 }
 
 export function openStampDraft(template: StampTemplate): StampTemplate {
@@ -60,7 +48,7 @@ export function createBlankStampDraft(id: string, name: string, tilesetId: strin
 
 export function canonicalizeStampDraft(
   draft: StampTemplate,
-  availableTiles?: ReadonlyMap<string, ReadonlySet<number>> | ReadonlySet<number>,
+  availableTiles?: ReadonlyMap<string, ReadonlySet<number>>,
 ): StampTemplate {
   if (availableTiles)
     for (const layer of draft.layers)
@@ -69,12 +57,7 @@ export function canonicalizeStampDraft(
           const tileId = layer.tiles[row]?.[col]
           if (tileId === null || tileId === undefined) continue
           const tilesetId = mapInstanceTilesetId(draft, layer, row, col)
-          const available =
-            availableTiles instanceof Set
-              ? availableTiles
-              : tilesetId && 'get' in availableTiles
-                ? availableTiles.get(tilesetId)
-                : undefined
+          const available = tilesetId ? availableTiles.get(tilesetId) : undefined
           if (!available?.has(tileId))
             throw new Error(`瓦片集 ${tilesetId ?? '(缺失来源)'} 缺少 tileId：${tileId}。`)
         }
@@ -138,16 +121,6 @@ export function updateStampDraftLayer(
   }
 }
 
-export function moveStampDraftLayer(
-  draft: StampTemplate,
-  layerId: string,
-  direction: -1 | 1,
-): StampTemplate {
-  const index = draft.layers.findIndex(({ id }) => id === layerId)
-  if (index < 0) throw new Error(`组合图层 “${layerId}” 不存在。`)
-  return moveStampDraftLayerTo(draft, layerId, index + direction)
-}
-
 export function moveStampDraftLayerTo(
   draft: StampTemplate,
   layerId: string,
@@ -164,25 +137,14 @@ export function moveStampDraftLayerTo(
 
 export function deleteStampDraftLayer(draft: StampTemplate, layerId: string): StampTemplate {
   if (draft.layers.length <= 1) throw new Error('组合必须至少保留一个视觉层。')
-  const layer = draft.layers.find(({ id }) => id === layerId)
-  if (!layer) throw new Error(`组合图层 “${layerId}” 不存在。`)
-  const visualCount = draft.layers.reduce(
-    (count, candidate) =>
-      count +
-      (candidate.id === layerId
-        ? 0
-        : candidate.tiles.reduce(
-            (layerCount, row) => layerCount + row.filter((tileId) => tileId !== null).length,
-            0,
-          )),
-    0,
+  if (!draft.layers.some(({ id }) => id === layerId))
+    throw new Error(`组合图层 “${layerId}” 不存在。`)
+  const remaining = draft.layers.filter(({ id }) => id !== layerId)
+  const hasVisualMember = remaining.some(({ tiles }) =>
+    tiles.some((row) => row.some((tileId) => tileId !== null)),
   )
-  if (!visualCount) throw new Error('不能删除包含最后一个视觉成员的图层。')
-  return { ...draft, layers: draft.layers.filter(({ id }) => id !== layerId) }
-}
-
-function inside(draft: StampTemplate, point: GridPointRef): boolean {
-  return point.row >= 0 && point.row < draft.height * 2 && point.col >= 0 && point.col < draft.width
+  if (!hasVisualMember) throw new Error('不能删除包含最后一个视觉成员的图层。')
+  return { ...draft, layers: remaining }
 }
 
 function ensureTilesetSource(
@@ -218,7 +180,7 @@ export function setStampDraftVisual(
   tilesetId: string,
   height: number,
 ): StampTemplate {
-  if (!inside(input, point)) throw new Error('组合绘制点超出局部地图边界。')
+  if (!isLatticeInside(input, point)) throw new Error('组合绘制点超出局部地图边界。')
   if (!Number.isSafeInteger(tileId) || tileId < 0) throw new Error('tileId 必须是非负整数。')
   if (!Number.isSafeInteger(height) || height < 0) throw new Error('高度必须是非负整数。')
   const normalized = ensureTilesetSource(input, tilesetId)
@@ -228,13 +190,17 @@ export function setStampDraftVisual(
   const layer = layers[layerIndex]!
   const tiles = layer.tiles.map((row, index) => (index === point.row ? [...row] : row))
   const sources = layer.sources.map((row, index) => (index === point.row ? [...row] : row))
-  const heights = (
-    layer.heights ?? matrix(normalized.draft.height * 2, normalized.draft.width, 0)
-  ).map((row, index) => (index === point.row ? [...row] : row))
   tiles[point.row]![point.col] = tileId
   sources[point.row]![point.col] = normalized.source
-  heights[point.row]![point.col] = height
-  layers[layerIndex] = { ...layer, tiles, sources, ...(height || layer.heights ? { heights } : {}) }
+  if (height !== 0 || layer.heights) {
+    const heights = (
+      layer.heights ?? matrix(normalized.draft.height * 2, normalized.draft.width, 0)
+    ).map((row, index) => (index === point.row ? [...row] : row))
+    heights[point.row]![point.col] = height
+    layers[layerIndex] = { ...layer, tiles, sources, heights }
+  } else {
+    layers[layerIndex] = { ...layer, tiles, sources }
+  }
   return { ...normalized.draft, layers }
 }
 
@@ -271,7 +237,7 @@ export function setStampDraftCollision(
   point: GridPointRef,
   value: number,
 ): StampTemplate {
-  if (!inside(draft, point)) throw new Error('组合绘制点超出局部地图边界。')
+  if (!isLatticeInside(draft, point)) throw new Error('组合绘制点超出局部地图边界。')
   if (!Number.isSafeInteger(value) || value < 0) throw new Error('碰撞值必须是非负整数。')
   const collision = draft.collision.map((row, index) => (index === point.row ? [...row] : row))
   collision[point.row]![point.col] = value
@@ -279,14 +245,15 @@ export function setStampDraftCollision(
 }
 
 export function eraseStampDraftCollision(draft: StampTemplate, point: GridPointRef): StampTemplate {
-  if (!inside(draft, point) || draft.collision[point.row]?.[point.col] === null) return draft
+  if (!isLatticeInside(draft, point) || draft.collision[point.row]?.[point.col] === null)
+    return draft
   const collision = draft.collision.map((row, index) => (index === point.row ? [...row] : row))
   collision[point.row]![point.col] = null
   return { ...draft, collision }
 }
 
 export function reanchorStampDraft(draft: StampTemplate, nextAnchor: GridPointRef): StampTemplate {
-  if (!inside(draft, nextAnchor)) throw new Error('组合锚点必须位于局部地图边界内。')
+  if (!isLatticeInside(draft, nextAnchor)) throw new Error('组合锚点必须位于局部地图边界内。')
   return { ...draft, anchor: { ...nextAnchor } }
 }
 
@@ -328,73 +295,5 @@ export function resizeStampDraft(
         : { heights: undefined }),
     })),
     collision: resizeMatrix(draft.collision, rows, width, null),
-  }
-}
-
-export function moveStampDraftSelection(
-  draft: StampTemplate,
-  channel: StampDraftChannel,
-  points: readonly GridPointRef[],
-  direction: IsometricNudgeDirection,
-): StampTemplate {
-  if (!points.length) return draft
-  const moves = points.map((source) => ({
-    source,
-    target: nudgeIsometricLattice(source, direction),
-  }))
-  if (moves.some(({ target }) => !inside(draft, target))) throw new Error('移动目标超出组合边界。')
-  if (channel.kind === 'collision') {
-    const collision = draft.collision.map((row) => [...row])
-    const selected = new Set(points.map(stampDraftPointKey))
-    for (const { target } of moves)
-      if (collision[target.row]?.[target.col] !== null && !selected.has(stampDraftPointKey(target)))
-        throw new Error('移动目标已有碰撞成员，请先清理目标位置。')
-    const values = moves.map(({ source }) => collision[source.row]![source.col]!)
-    for (const { source } of moves) collision[source.row]![source.col] = null
-    moves.forEach(({ target }, index) => {
-      collision[target.row]![target.col] = values[index]!
-    })
-    return { ...draft, collision }
-  }
-  const layerIndex = draft.layers.findIndex(({ id }) => id === channel.layerSlotId)
-  const layer = draft.layers[layerIndex]
-  if (!layer) throw new Error(`组合图层 “${channel.layerSlotId}” 不存在。`)
-  const selected = new Set(points.map(stampDraftPointKey))
-  for (const { target } of moves)
-    if (layer.tiles[target.row]?.[target.col] !== null && !selected.has(stampDraftPointKey(target)))
-      throw new Error('移动目标在当前视觉层已有成员，请先清理目标位置。')
-  const tiles = layer.tiles.map((row) => [...row])
-  const sources = layer.sources.map((row) => [...row])
-  const heights = (layer.heights ?? matrix(draft.height * 2, draft.width, 0)).map((row) => [...row])
-  const values = moves.map(({ source }) => ({
-    tile: tiles[source.row]![source.col]!,
-    source: sources[source.row]![source.col]!,
-    height: heights[source.row]![source.col]!,
-  }))
-  for (const { source } of moves) {
-    tiles[source.row]![source.col] = null
-    sources[source.row]![source.col] = null
-    heights[source.row]![source.col] = 0
-  }
-  moves.forEach(({ target }, index) => {
-    const value = values[index]!
-    tiles[target.row]![target.col] = value.tile
-    sources[target.row]![target.col] = value.source
-    heights[target.row]![target.col] = value.height
-  })
-  const hasHeight = heights.some((row) => row.some((value) => value !== 0))
-  const layers = [...draft.layers]
-  layers[layerIndex] = { ...layer, tiles, sources, ...(hasHeight ? { heights } : {}) }
-  return { ...draft, layers }
-}
-
-export function stampDraftBounds(draft: StampTemplate, padding = 2) {
-  return {
-    minRow: -padding,
-    maxRow: draft.height * 2 - 1 + padding,
-    minCol: -padding,
-    maxCol: draft.width - 1 + padding,
-    minU: -padding * 2,
-    maxU: latticeU({ row: draft.height * 2 - 1, col: draft.width - 1 }) + padding * 2,
   }
 }

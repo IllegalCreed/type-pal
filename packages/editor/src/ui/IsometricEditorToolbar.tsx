@@ -2,7 +2,6 @@ import {
   Fragment,
   type KeyboardEvent,
   type ReactNode,
-  useCallback,
   useEffect,
   useId,
   useRef,
@@ -84,17 +83,15 @@ function ToolOptionTray<T extends number>(props: {
   const triggerRef = useRef<HTMLButtonElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const optionRefs = useRef(new Map<T, HTMLButtonElement>())
-  const focusOption = useCallback((value: T): void => {
-    requestAnimationFrame(() => optionRefs.current.get(value)?.focus())
-  }, [])
-
   useEffect(() => {
     if (props.disabled) setOpen(false)
   }, [props.disabled])
 
   useEffect(() => {
-    if (open) focusOption(props.value)
-  }, [focusOption, open, props.value])
+    if (!open) return
+    const frame = requestAnimationFrame(() => optionRefs.current.get(props.value)?.focus())
+    return () => cancelAnimationFrame(frame)
+  }, [open, props.value])
 
   function openTray(): void {
     if (props.disabled) return

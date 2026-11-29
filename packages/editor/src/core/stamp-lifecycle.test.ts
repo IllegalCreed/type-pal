@@ -9,23 +9,29 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
+import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
 import {
+  CreateMapAssetCommand,
   DeleteMapAssetCommand,
   DuplicateMapAssetCommand,
   RemoveProjectMapLayerCommand,
   ResizeProjectMapCommand,
 } from './commands.js'
-import type { EditorState } from './edit-session.js'
-import { buildProjectReferenceSnapshot, createProjectReferenceIndex } from './project-reference.js'
-import { inspectStampStructureImpact, resolveStampStructureOperation } from './stamp-lifecycle.js'
+import { EditSession } from './edit-session.js'
+import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
+import {
+  inspectStampStructureImpact,
+  resolveStampStructureOperation,
+  StampStructureLifecycleError,
+} from './stamp-lifecycle.js'
 
 function fixtureMap(): ProjectMap {
-  let map: ProjectMap = buildBlankProjectMap(3, 2, 'tiles-a')
+  let map: ProjectMap = buildBlankProjectMap(3, 2, 'starter')
   map = insertProjectMapLayer(map, buildProjectMapLayer(map, 'objects', '物件'))
   map = paintProjectMapTiles(map, [
-    { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
-    { layerId: 'objects', row: 1, col: 0, tileId: 2, tilesetId: 'tiles', height: 3 },
-    { layerId: 'floor', row: 3, col: 2, tileId: 4, tilesetId: 'tiles', height: 0 },
+    { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId: 'starter', height: 0 },
+    { layerId: 'objects', row: 1, col: 0, tileId: 0, tilesetId: 'starter', height: 3 },
+    { layerId: 'floor', row: 3, col: 2, tileId: 1, tilesetId: 'starter', height: 0 },
   ])
   map = paintProjectMapCollision(map, [
     { row: 1, col: 0, value: 5 },
@@ -34,7 +40,6 @@ function fixtureMap(): ProjectMap {
   return withProjectMapStampPlacements(map, [
     {
       id: 'span',
-      sourceStampId: 'tree',
       sourceStampName: '跨层树',
       anchor: { row: 0, col: 0 },
       visualSlots: [
@@ -45,7 +50,6 @@ function fixtureMap(): ProjectMap {
     },
     {
       id: 'edge',
-      sourceStampId: 'edge',
       sourceStampName: '边缘组合',
       anchor: { row: 3, col: 2 },
       visualSlots: [{ layerId: 'floor', row: 3, col: 2 }],
@@ -54,35 +58,27 @@ function fixtureMap(): ProjectMap {
   ])
 }
 
-function state(map = fixtureMap()): EditorState {
-  return {
-    manifest: { content: { maps: 'content/maps.json' } },
-    scenes: [],
-    actors: [],
-    skills: [],
-    levelUp: {},
-    items: [],
-    locale: {},
-    sprites: [],
-    maps: { 'map-a': map },
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: {
-      version: 1,
-      maps: [{ id: 'map-a', name: '地图 A', path: 'content/maps/map-a.json' }],
-    },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-    stamps: [],
-  } as unknown as EditorState
+async function openPlacedMap() {
+  const { state } = await loadBoundaryProject('placed-map-structure')
+  const session = new EditSession(state)
+  session.dispatch(
+    new CreateMapAssetCommand(
+      { id: 'map-a', name: '地图 A', path: 'content/maps/map-a.json' },
+      fixtureMap(),
+    ),
+  )
+  session.markSaved()
+  const readMap = (id = 'map-a') => {
+    const map = session.getState().maps[id]
+    if (!map) throw new Error(`地图工作区缺已登记的组合地图 "${id}"`)
+    return map
+  }
+  return { map: readMap(), readMap, session }
 }
 
-const writable = { hiddenLayerIds: [] as string[], lockedLayerIds: [] as string[] }
-const noReferences = () => createProjectReferenceIndex(buildProjectReferenceSnapshot([]))
+const writable = { hiddenLayerIds: [], lockedLayerIds: [] }
 
-describe('W7G-E stamp structure lifecycle', () => {
+describe('placed stamp ownership across map structure edits', () => {
   test('impact 只包含真正受删层/缩图影响的 placement', () => {
     const map = fixtureMap()
     expect(
@@ -96,78 +92,88 @@ describe('W7G-E stamp structure lifecycle', () => {
     ).toEqual([])
   })
 
-  test('默认删层 fail-loud；显式解组与删整组均和删层同一命令可逆', () => {
-    const before = state()
-    const beforeMap = before.maps['map-a']
-    expect(() => new RemoveProjectMapLayerCommand('map-a', 'objects').apply(before)).toThrow(
-      /先解组/,
+  test('layer removal rejects by default and each resolution is one undoable edit', async () => {
+    const { map, readMap, session } = await openPlacedMap()
+    const before = session.getState()
+    const version = session.getHistoryVersion()
+    expect(() => session.dispatch(new RemoveProjectMapLayerCommand('map-a', 'objects'))).toThrow(
+      expect.objectContaining({ name: StampStructureLifecycleError.name, placementIds: ['span'] }),
     )
-    expect(before.maps['map-a']).toBe(beforeMap)
+    expect(session.getState()).toBe(before)
+    expect(session.getHistoryVersion()).toBe(version)
+    expect(session.isDirty()).toBe(false)
 
     const ungroup = new RemoveProjectMapLayerCommand('map-a', 'objects', {
       resolution: 'ungroup',
       permission: writable,
     })
-    const ungrouped = ungroup.apply(before)
-    const ungroupedMap = ungrouped.maps['map-a']!
+    expect(session.dispatch(ungroup)).toBe(true)
+    const ungroupedMap = readMap()
     expect(ungroupedMap.layers.map((layer) => layer.id)).toEqual(['floor'])
     expect(projectMapStampPlacements(ungroupedMap).map((placement) => placement.id)).toEqual([
       'edge',
     ])
     expect(ungroupedMap.layers[0]?.tiles[0]?.[0]).toBe(1)
     expect(ungroupedMap.collision[1]?.[0]).toBe(5)
-    expect(ungroup.invert(ungrouped).maps['map-a']).toBe(before.maps['map-a'])
+    expect(session.undo()).toBe(true)
+    expect(session.getState().maps['map-a']).toBe(map)
 
     const removeGroup = new RemoveProjectMapLayerCommand('map-a', 'objects', {
       resolution: 'delete-groups',
       permission: writable,
     })
-    const deleted = removeGroup.apply(before)
-    const deletedMap = deleted.maps['map-a']!
+    expect(session.dispatch(removeGroup)).toBe(true)
+    const deletedMap = readMap()
     expect(deletedMap.layers[0]?.tiles[0]?.[0]).toBeNull()
     expect(deletedMap.collision[1]?.[0]).toBe(0)
     expect(projectMapStampPlacements(deletedMap).map((placement) => placement.id)).toEqual(['edge'])
-    expect(removeGroup.invert(deleted).maps['map-a']).toBe(before.maps['map-a'])
+    expect(session.undo()).toBe(true)
+    expect(session.getState().maps['map-a']).toBe(map)
   })
 
-  test('缩图默认阻止越界 anchor/visual/grid；扩图保持 placement', () => {
-    const before = state()
-    expect(() => new ResizeProjectMapCommand('map-a', 2, 1).apply(before)).toThrow(/1 个组合/)
+  test('cropping needs explicit resolution while expansion keeps both groups', async () => {
+    const { map, readMap, session } = await openPlacedMap()
+    expect(() => session.dispatch(new ResizeProjectMapCommand('map-a', 2, 1))).toThrow(
+      expect.objectContaining({ placementIds: ['edge'] }),
+    )
 
     const shrink = new ResizeProjectMapCommand('map-a', 2, 1, {
       resolution: 'ungroup',
       permission: writable,
     })
-    const shrunk = shrink.apply(before)
-    expect(shrunk.maps['map-a']).toMatchObject({ width: 2, height: 1 })
-    expect(projectMapStampPlacements(shrunk.maps['map-a']!).map(({ id }) => id)).toEqual(['span'])
-    expect(shrink.invert(shrunk).maps['map-a']).toBe(before.maps['map-a'])
+    expect(session.dispatch(shrink)).toBe(true)
+    const shrunk = readMap()
+    expect(shrunk).toMatchObject({ width: 2, height: 1 })
+    expect(projectMapStampPlacements(shrunk).map(({ id }) => id)).toEqual(['span'])
+    expect(session.undo()).toBe(true)
+    expect(session.getState().maps['map-a']).toBe(map)
 
-    const expand = new ResizeProjectMapCommand('map-a', 4, 3)
-    const expanded = expand.apply(before)
-    expect(projectMapStampPlacements(expanded.maps['map-a']!).map(({ id }) => id)).toEqual([
-      'edge',
-      'span',
-    ])
+    expect(session.dispatch(new ResizeProjectMapCommand('map-a', 4, 3))).toBe(true)
+    const expanded = readMap()
+    expect(projectMapStampPlacements(expanded).map(({ id }) => id)).toEqual(['edge', 'span'])
   })
 
-  test('显式解组/删组仍要求全部受影响视觉层可写', () => {
+  test.each([
+    {
+      resolution: 'ungroup',
+      permission: { hiddenLayerIds: [], lockedLayerIds: ['floor'] },
+      code: 'locked-layer',
+    },
+    {
+      resolution: 'delete-groups',
+      permission: { hiddenLayerIds: ['floor'], lockedLayerIds: [] },
+      code: 'hidden-layer',
+    },
+  ] as const)('$resolution needs permission on every affected group layer', ({
+    code,
+    ...options
+  }) => {
     const map = fixtureMap()
+    const before = structuredClone(map)
     expect(() =>
-      resolveStampStructureOperation(
-        map,
-        { kind: 'remove-layer', layerId: 'objects' },
-        {
-          resolution: 'ungroup',
-          permission: { hiddenLayerIds: [], lockedLayerIds: ['floor'] },
-        },
-      ),
-    ).toThrow(/锁定/)
-    expect(() =>
-      resolveStampStructureOperation(map, { kind: 'remove-layer', layerId: 'objects' }, {
-        resolution: 'ungroup',
-      } as never),
-    ).toThrow(/显式声明图层可写权限/)
+      resolveStampStructureOperation(map, { kind: 'remove-layer', layerId: 'objects' }, options),
+    ).toThrow(expect.objectContaining({ issues: [expect.objectContaining({ code })] }))
+    expect(map).toEqual(before)
   })
 
   test('对话确认持有 beforeMap 引用，任何中途地图变化都 fail-loud', () => {
@@ -186,27 +192,26 @@ describe('W7G-E stamp structure lifecycle', () => {
     ).toThrow(/确认已过期/)
   })
 
-  test('地图 clone 保留 map-local groupId 且深复制；删除地图随图删除并可撤销', () => {
-    const before = state()
+  test('cloning and deleting a map keeps stamp group ownership in that map document', async () => {
+    const { map, readMap, session } = await openPlacedMap()
     const duplicate = new DuplicateMapAssetCommand('map-a', {
       id: 'map-copy',
       name: '地图副本',
       path: 'content/maps/map-copy.json',
     })
-    const copied = duplicate.apply(before)
-    expect(projectMapStampPlacements(copied.maps['map-copy']!).map(({ id }) => id)).toEqual([
-      'edge',
-      'span',
-    ])
-    expect(copied.maps['map-copy']).not.toBe(before.maps['map-a'])
-    expect(copied.maps['map-copy']?.layers).not.toBe(before.maps['map-a']?.layers)
-    expect(duplicate.invert(copied).maps['map-copy']).toBeUndefined()
+    expect(session.dispatch(duplicate)).toBe(true)
+    const copy = readMap('map-copy')
+    expect(projectMapStampPlacements(copy).map(({ id }) => id)).toEqual(['edge', 'span'])
+    expect(copy).not.toBe(map)
+    expect(copy.layers).not.toBe(map.layers)
+    expect(session.undo()).toBe(true)
+    expect(session.getState().maps['map-copy']).toBeUndefined()
 
-    const remove = new DeleteMapAssetCommand('map-a', noReferences)
-    const removed = remove.apply(before)
-    expect(removed.maps['map-a']).toBeUndefined()
     expect(
-      projectMapStampPlacements(remove.invert(removed).maps['map-a']!).map(({ id }) => id),
-    ).toEqual(['edge', 'span'])
+      session.dispatch(new DeleteMapAssetCommand('map-a', collectCurrentProjectReferenceIndex)),
+    ).toBe(true)
+    expect(session.getState().maps['map-a']).toBeUndefined()
+    expect(session.undo()).toBe(true)
+    expect(projectMapStampPlacements(readMap()).map(({ id }) => id)).toEqual(['edge', 'span'])
   })
 })

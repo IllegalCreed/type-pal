@@ -7,6 +7,63 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // Editor map authoring: exact case transitions in QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.
+    {
+      file: 'packages/editor/src/core/commands.test.ts',
+      previous: 114,
+      current: 106,
+      previousIdentityDigest: '2bceaf343848835ec77109b3c730105bf8d79927101420a67e5c748da15c8a7b',
+      currentIdentityDigest: 'e0a3c535d9a4344f0e347e5bfb42c7da336c8890841260756c069b8d239a67b8',
+      fileSha256: 'f7d853b71edd8b5cf5bb255c97f649fd40b885e5a7121142d80700e2b65a62b3',
+    },
+    {
+      file: 'packages/editor/src/core/map-patch.test.ts',
+      previous: 14,
+      current: 8,
+      previousIdentityDigest: 'b39296509e3ed3f5786637c93ba3b0cc5216b29316673618edd4cdeab968ee96',
+      currentIdentityDigest: 'ee48ffb1078ba6edce146ece8521ba82eea38346e799713c28989ae673dcd158',
+      fileSha256: '4874f34531b8e0c11eafa79fab871a7e9abf113c889c735aa6f56242106c9016',
+    },
+    {
+      file: 'packages/editor/src/core/map-transform.test.ts',
+      previous: 20,
+      current: 16,
+      previousIdentityDigest: 'fe6df193ccbcbad12265dd1d424cd355fbf0162df291ecf5f12da26aa8acc9a2',
+      currentIdentityDigest: 'a169871381b92b1071196987855477105e4bf08ce988c2a44d6c5fe74b054f70',
+      fileSha256: '051716c72a09a21d5dc03392680ac3f2bc0655536697e82410eeba504f4c280e',
+    },
+    {
+      file: 'packages/editor/src/core/stamp-placement-command.test.ts',
+      previous: 7,
+      current: 6,
+      previousIdentityDigest: '1df0c46bff452cea3685ccf33c795938ea9c4298ad4e4510d0d3ea7c2dbee3a6',
+      currentIdentityDigest: '82dbbbc8e5d3bc860fe045d65de05be6bed36acc92de12f6e1a7db93ec4bde9c',
+      fileSha256: '9d99c7ae78091db804e7e500f218b8bdf556cb11a061631e62a77178415b1149',
+    },
+    {
+      file: 'packages/editor/src/core/tileset-lifecycle.test.ts',
+      previous: 7,
+      current: 6,
+      previousIdentityDigest: '027760dd6995e21a14f4a3b12e325db5addfc633644925d105311094719c2b94',
+      currentIdentityDigest: '8ff17c99ef54966d88345cb15e3d36b9f02f64805429307e7ad6e14c864bbab2',
+      fileSha256: '5bbc4451dd9cbea1594e5901f9989cfc1829a586b01a841bf3593b333f0267b2',
+    },
+    {
+      file: 'packages/editor/src/core/tileset-references.test.ts',
+      previous: 9,
+      current: 8,
+      previousIdentityDigest: '0052c42a116ae140916f9111450aa0304e6ed000dae38ef71810d80b37435e64',
+      currentIdentityDigest: '39ff2135e743e97fdbd4e6241e8a2709dac8e656312faa769010d116c78a184b',
+      fileSha256: '8650faad9f49ad0c8274cbcdb05451c255d43a95799bce69b420890c043abf75',
+    },
+    {
+      file: 'packages/editor/src/ui/TilesetTab.test.tsx',
+      previous: 9,
+      current: 8,
+      previousIdentityDigest: '65dfbedfe8c49d08ccb825e84c5ef800b29401893fa53c54b52dd85d897013eb',
+      currentIdentityDigest: '43002a5f25e618bc01009c1bc8f3bc4721e2f9f5f434ba944ad1de682d4a696c',
+      fileSha256: '44023fc09d35a0d26d73d14c66bae559658be54f9f50ee518eddf39e68e32011',
+    },
     // Editor catalog window: the AST cases run under the scanner's own suite.
     {
       file: 'packages/editor/scripts/design-system-audit-layering.test.mjs',

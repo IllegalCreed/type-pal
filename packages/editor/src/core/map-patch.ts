@@ -1,6 +1,7 @@
-/** W8 跨层、跨通道地图 patch 的预检与纯应用。 */
-import type { ProjectMap, ProjectMapCollisionEdit, ProjectMapTileEdit } from '@type-pal/reforge'
+/** 地图修改在应用前汇总所有错误，并为一笔撤销保留完整的前后通道值。 */
+import type { IsometricMapLayer, ProjectMap } from '@type-pal/reforge'
 import {
+  isLatticeInside,
   mapInstanceHeight,
   mapInstanceTilesetId,
   paintProjectMapCollision,
@@ -87,12 +88,8 @@ function validCoordinate(ref: GridPointRef): boolean {
   return Number.isInteger(ref.row) && Number.isInteger(ref.col)
 }
 
-function inside(map: ProjectMap, ref: GridPointRef): boolean {
-  return ref.row >= 0 && ref.row < map.height * 2 && ref.col >= 0 && ref.col < map.width
-}
-
-function validNonNegative(value: number): boolean {
-  return Number.isInteger(value) && value >= 0
+function isNonNegativeSafeInteger(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0
 }
 
 function pushRefIssue(
@@ -108,6 +105,49 @@ type MapPatchOwnershipScope =
   | { kind: 'ordinary' }
   | { kind: 'stamp-group-members'; placementId: string }
   | { kind: 'stamp-group-transform'; placementIds: ReadonlySet<string> }
+
+function patchOwnershipIssue(
+  scope: MapPatchOwnershipScope,
+  ownerPlacementId: string | undefined,
+  ref: VisualSlotRef | GridPointRef,
+  key: string,
+  channel: 'visual' | 'collision',
+): MapPatchIssue | undefined {
+  switch (scope.kind) {
+    case 'ordinary':
+      if (!ownerPlacementId) return undefined
+      break
+    case 'stamp-group-members':
+      if (ownerPlacementId === scope.placementId) return undefined
+      break
+    case 'stamp-group-transform':
+      if (ownerPlacementId === undefined || scope.placementIds.has(ownerPlacementId))
+        return undefined
+      break
+  }
+
+  const description = channel === 'visual' ? `视觉槽 ${key}` : `碰撞格点 ${key}`
+  const ownedCode = channel === 'visual' ? 'visual-owned' : 'collision-owned'
+  if (scope.kind === 'ordinary') {
+    return {
+      code: ownedCode,
+      message: `${description} 属于图章放置组 "${ownerPlacementId}"；请进入组内编辑或先解组`,
+      ref: { ...ref },
+      ownerPlacementId,
+    }
+  }
+
+  const groupTransform = scope.kind === 'stamp-group-transform'
+  const placementId = groupTransform ? '已选组合' : scope.placementId
+  return {
+    code: groupTransform ? ownedCode : 'outside-stamp-group',
+    message: ownerPlacementId
+      ? `${description} 属于另一放置组 "${ownerPlacementId}"，不能在组 "${placementId}" 内修改`
+      : `${description} 不属于放置组 "${placementId}"，组内编辑不能扩张到组外`,
+    ref: { ...ref },
+    ...(ownerPlacementId ? { ownerPlacementId } : {}),
+  }
+}
 
 function inspectProjectMapPatchOwnership(
   map: ProjectMap,
@@ -130,30 +170,14 @@ function inspectProjectMapPatchOwnership(
     const key = visualSlotKey(write.ref)
     if (checkedVisual.has(key)) continue
     checkedVisual.add(key)
-    const ownerPlacementId = index.visualOwnerByKey.get(key)
-    if (scope.kind === 'ordinary') {
-      if (ownerPlacementId)
-        issues.push({
-          code: 'visual-owned',
-          message: `视觉槽 ${key} 属于图章放置组 "${ownerPlacementId}"；请进入组内编辑或先解组`,
-          ref: { ...write.ref },
-          ownerPlacementId,
-        })
-    } else if (
-      scope.kind === 'stamp-group-transform'
-        ? ownerPlacementId !== undefined && !scope.placementIds.has(ownerPlacementId)
-        : ownerPlacementId !== scope.placementId
-    ) {
-      const placementId = scope.kind === 'stamp-group-members' ? scope.placementId : '已选组合'
-      issues.push({
-        code: scope.kind === 'stamp-group-transform' ? 'visual-owned' : 'outside-stamp-group',
-        message: ownerPlacementId
-          ? `视觉槽 ${key} 属于另一放置组 "${ownerPlacementId}"，不能在组 "${placementId}" 内修改`
-          : `视觉槽 ${key} 不属于放置组 "${placementId}"，组内编辑不能扩张到组外`,
-        ref: { ...write.ref },
-        ...(ownerPlacementId ? { ownerPlacementId } : {}),
-      })
-    }
+    const issue = patchOwnershipIssue(
+      scope,
+      index.visualOwnerByKey.get(key),
+      write.ref,
+      key,
+      'visual',
+    )
+    if (issue) issues.push(issue)
   }
 
   const checkedCollision = new Set<string>()
@@ -161,35 +185,19 @@ function inspectProjectMapPatchOwnership(
     const key = gridPointKey(write.ref)
     if (checkedCollision.has(key)) continue
     checkedCollision.add(key)
-    const ownerPlacementId = index.collisionOwnerByKey.get(key)
-    if (scope.kind === 'ordinary') {
-      if (ownerPlacementId)
-        issues.push({
-          code: 'collision-owned',
-          message: `碰撞格点 ${key} 属于图章放置组 "${ownerPlacementId}"；请进入组内编辑或先解组`,
-          ref: { ...write.ref },
-          ownerPlacementId,
-        })
-    } else if (
-      scope.kind === 'stamp-group-transform'
-        ? ownerPlacementId !== undefined && !scope.placementIds.has(ownerPlacementId)
-        : ownerPlacementId !== scope.placementId
-    ) {
-      const placementId = scope.kind === 'stamp-group-members' ? scope.placementId : '已选组合'
-      issues.push({
-        code: scope.kind === 'stamp-group-transform' ? 'collision-owned' : 'outside-stamp-group',
-        message: ownerPlacementId
-          ? `碰撞格点 ${key} 属于另一放置组 "${ownerPlacementId}"，不能在组 "${placementId}" 内修改`
-          : `碰撞格点 ${key} 不属于放置组 "${placementId}"，组内编辑不能扩张到组外`,
-        ref: { ...write.ref },
-        ...(ownerPlacementId ? { ownerPlacementId } : {}),
-      })
-    }
+    const issue = patchOwnershipIssue(
+      scope,
+      index.collisionOwnerByKey.get(key),
+      write.ref,
+      key,
+      'collision',
+    )
+    if (issue) issues.push(issue)
   }
   return issues
 }
 
-/** W8 规划器的只读前置检查；最终提交仍由 prepareProjectMapPatch 再守一次。 */
+/** 预览只读地检查归属。提交时预检仍根据当前地图重新判断。 */
 export function ordinaryProjectMapPatchOwnershipIssues(
   map: ProjectMap,
   patch: ProjectMapPatch,
@@ -234,33 +242,26 @@ export function prepareStampGroupTransformPatch(
   })
 }
 
-function prepareProjectMapPatchWithOwnership(
+interface VisualSlotWrites {
+  ref: VisualSlotRef
+  tileId?: number | null
+  hasTileId: boolean
+  tilesetId?: string | null
+  hasTilesetId: boolean
+  height?: number
+  hasHeight: boolean
+}
+
+function collectVisualWrites(
   map: ProjectMap,
-  patch: ProjectMapPatch,
-  permission: MapPatchPermissionSnapshot,
-  ownershipScope: MapPatchOwnershipScope,
-): PreparedProjectMapPatch {
-  // ownership 必须在 no-op 折叠前检查：普通入口“写回同值”也不能借机触碰组成员。
-  const issues: MapPatchIssue[] = inspectProjectMapPatchOwnership(map, patch, ownershipScope)
-  const layerById = new Map(map.layers.map((layer) => [layer.id, layer]))
-  const hidden = new Set(permission.hiddenLayerIds)
-  const locked = new Set(permission.lockedLayerIds)
-  const requiredLayers = new Set(permission.requiredWritableLayerIds)
-  const visualByRef = new Map<
-    string,
-    {
-      ref: VisualSlotRef
-      tileId?: number | null
-      hasTileId: boolean
-      tilesetId?: string | null
-      hasTilesetId: boolean
-      height?: number
-      hasHeight: boolean
-    }
-  >()
+  layerById: ReadonlyMap<string, IsometricMapLayer>,
+  writes: readonly ProjectMapVisualWrite[],
+  issues: MapPatchIssue[],
+): Map<string, VisualSlotWrites> {
+  const visualByRef = new Map<string, VisualSlotWrites>()
   const seenChannels = new Set<string>()
 
-  for (const write of patch.visual) {
+  for (const write of writes) {
     const ref = write.ref
     const refKey = visualSlotKey(ref)
     const channelKey = `${refKey}:${write.channel}`
@@ -274,22 +275,21 @@ function prepareProjectMapPatchWithOwnership(
       continue
     }
     seenChannels.add(channelKey)
-    requiredLayers.add(ref.layerId)
     if (!validCoordinate(ref))
       pushRefIssue(issues, 'invalid-coordinate', `视觉槽 ${refKey} 坐标必须是整数`, ref)
-    else if (!inside(map, ref))
+    else if (!isLatticeInside(map, ref))
       pushRefIssue(issues, 'out-of-bounds', `视觉槽 ${refKey} 越出地图边界`, ref)
     const layer = layerById.get(ref.layerId)
     if (!layer) pushRefIssue(issues, 'layer-missing', `图层 "${ref.layerId}" 不存在`, ref)
     if (write.channel === 'tileId') {
-      if (write.value !== null && !validNonNegative(write.value))
-        pushRefIssue(issues, 'invalid-value', `tileId 必须是非负整数或 null`, ref)
+      if (write.value !== null && !isNonNegativeSafeInteger(write.value))
+        pushRefIssue(issues, 'invalid-value', 'tileId 必须是非负安全整数或 null', ref)
     } else if (write.channel === 'tilesetId') {
       if (write.value !== null && (typeof write.value !== 'string' || !write.value))
         pushRefIssue(issues, 'invalid-value', `tilesetId 必须是非空字符串或 null`, ref)
     } else {
-      if (!validNonNegative(write.value))
-        pushRefIssue(issues, 'invalid-value', `实例高度必须是非负整数`, ref)
+      if (!isNonNegativeSafeInteger(write.value))
+        pushRefIssue(issues, 'invalid-value', '实例高度必须是非负安全整数', ref)
     }
     const aggregate = visualByRef.get(refKey) ?? {
       ref: { ...ref },
@@ -309,9 +309,16 @@ function prepareProjectMapPatchWithOwnership(
     }
     visualByRef.set(refKey, aggregate)
   }
+  return visualByRef
+}
 
+function collectCollisionWrites(
+  map: ProjectMap,
+  writes: readonly ProjectMapCollisionWrite[],
+  issues: MapPatchIssue[],
+): Map<string, ProjectMapCollisionWrite> {
   const collisionByRef = new Map<string, ProjectMapCollisionWrite>()
-  for (const write of patch.collision) {
+  for (const write of writes) {
     const refKey = gridPointKey(write.ref)
     if (collisionByRef.has(refKey)) {
       pushRefIssue(
@@ -325,33 +332,26 @@ function prepareProjectMapPatchWithOwnership(
     collisionByRef.set(refKey, { ref: { ...write.ref }, value: write.value })
     if (!validCoordinate(write.ref))
       pushRefIssue(issues, 'invalid-coordinate', `格点 ${refKey} 坐标必须是整数`, write.ref)
-    else if (!inside(map, write.ref))
+    else if (!isLatticeInside(map, write.ref))
       pushRefIssue(issues, 'out-of-bounds', `格点 ${refKey} 越出地图边界`, write.ref)
-    if (!validNonNegative(write.value))
-      pushRefIssue(issues, 'invalid-value', `collision 必须是非负整数`, write.ref)
+    if (!isNonNegativeSafeInteger(write.value))
+      pushRefIssue(issues, 'invalid-value', 'collision 必须是非负安全整数', write.ref)
   }
-  if (patch.collision.length > 0 && requiredLayers.size === 0)
-    issues.push({
-      code: 'collision-authority-missing',
-      message: '碰撞修改必须声明活动层或目标层的写入权限',
-    })
+  return collisionByRef
+}
 
-  for (const layerId of requiredLayers) {
-    if (!layerById.has(layerId)) {
-      issues.push({ code: 'layer-missing', message: `写入权限图层 "${layerId}" 不存在` })
-      continue
-    }
-    if (hidden.has(layerId))
-      issues.push({ code: 'hidden-layer', message: `图层 "${layerId}" 已隐藏，整笔修改已拒绝` })
-    if (locked.has(layerId))
-      issues.push({ code: 'locked-layer', message: `图层 "${layerId}" 已锁定，整笔修改已拒绝` })
-  }
-
+/** Overlay provided channels on the old slot and retain both values for undo and redo. */
+function prepareVisualChanges(
+  map: ProjectMap,
+  layerById: ReadonlyMap<string, IsometricMapLayer>,
+  writes: Iterable<VisualSlotWrites>,
+  issues: MapPatchIssue[],
+): Pick<PreparedProjectMapPatch, 'nextVisual' | 'prevVisual'> {
   const nextVisual: FullVisualSlotWrite[] = []
   const prevVisual: FullVisualSlotWrite[] = []
-  for (const aggregate of visualByRef.values()) {
+  for (const aggregate of writes) {
     const layer = layerById.get(aggregate.ref.layerId)
-    if (!layer || !validCoordinate(aggregate.ref) || !inside(map, aggregate.ref)) continue
+    if (!layer || !validCoordinate(aggregate.ref) || !isLatticeInside(map, aggregate.ref)) continue
     const oldTileId = layer.tiles[aggregate.ref.row]?.[aggregate.ref.col]
     if (oldTileId === undefined) continue
     const oldTilesetId =
@@ -384,11 +384,50 @@ function prepareProjectMapPatchWithOwnership(
     })
     nextVisual.push({ ...aggregate.ref, tileId, tilesetId, height })
   }
+  return { nextVisual, prevVisual }
+}
 
+function prepareProjectMapPatchWithOwnership(
+  map: ProjectMap,
+  patch: ProjectMapPatch,
+  permission: MapPatchPermissionSnapshot,
+  ownershipScope: MapPatchOwnershipScope,
+): PreparedProjectMapPatch {
+  // A write to another group's slot is forbidden even when its proposed value is unchanged.
+  const issues = inspectProjectMapPatchOwnership(map, patch, ownershipScope)
+  const layerById = new Map(map.layers.map((layer) => [layer.id, layer]))
+  const visualByRef = collectVisualWrites(map, layerById, patch.visual, issues)
+  const collisionByRef = collectCollisionWrites(map, patch.collision, issues)
+  const hidden = new Set(permission.hiddenLayerIds)
+  const locked = new Set(permission.lockedLayerIds)
+  const requiredLayers = new Set(permission.requiredWritableLayerIds)
+  for (const { ref } of visualByRef.values()) requiredLayers.add(ref.layerId)
+  if (collisionByRef.size > 0 && requiredLayers.size === 0)
+    issues.push({
+      code: 'collision-authority-missing',
+      message: '碰撞修改必须声明活动层或目标层的写入权限',
+    })
+
+  for (const layerId of requiredLayers) {
+    if (!layerById.has(layerId)) {
+      issues.push({ code: 'layer-missing', message: `写入权限图层 "${layerId}" 不存在` })
+      continue
+    }
+    if (hidden.has(layerId))
+      issues.push({ code: 'hidden-layer', message: `图层 "${layerId}" 已隐藏，整笔修改已拒绝` })
+    if (locked.has(layerId))
+      issues.push({ code: 'locked-layer', message: `图层 "${layerId}" 已锁定，整笔修改已拒绝` })
+  }
+
+  const visual = prepareVisualChanges(map, layerById, visualByRef.values(), issues)
   const nextCollision: FullCollisionWrite[] = []
   const prevCollision: FullCollisionWrite[] = []
   for (const write of collisionByRef.values()) {
-    if (!validCoordinate(write.ref) || !inside(map, write.ref) || !validNonNegative(write.value))
+    if (
+      !validCoordinate(write.ref) ||
+      !isLatticeInside(map, write.ref) ||
+      !isNonNegativeSafeInteger(write.value)
+    )
       continue
     const oldValue = map.collision[write.ref.row]?.[write.ref.col]
     if (oldValue === undefined || oldValue === write.value) continue
@@ -397,7 +436,7 @@ function prepareProjectMapPatchWithOwnership(
   }
 
   if (issues.length > 0) throw new ProjectMapPatchError(issues)
-  return { nextVisual, prevVisual, nextCollision, prevCollision }
+  return { ...visual, nextCollision, prevCollision }
 }
 
 export function preparedProjectMapPatchChanged(prepared: PreparedProjectMapPatch): boolean {
@@ -412,11 +451,8 @@ export function applyPreparedProjectMapPatch<T extends ProjectMap>(
   const visual = direction === 'next' ? prepared.nextVisual : prepared.prevVisual
   const collision = direction === 'next' ? prepared.nextCollision : prepared.prevCollision
   if (visual.length === 0 && collision.length === 0) return map
-  const tileEdits: ProjectMapTileEdit[] = visual.map((write) => ({ ...write }))
-  const collisionEdits: ProjectMapCollisionEdit[] = collision.map((write) => ({ ...write }))
-  const withVisual = tileEdits.length > 0 ? paintProjectMapTiles(map, tileEdits) : map
-  const next =
-    collisionEdits.length > 0 ? paintProjectMapCollision(withVisual, collisionEdits) : withVisual
+  const withVisual = visual.length > 0 ? paintProjectMapTiles(map, visual) : map
+  const next = collision.length > 0 ? paintProjectMapCollision(withVisual, collision) : withVisual
   inheritStampPlacementIndex(map, next)
   return next
 }

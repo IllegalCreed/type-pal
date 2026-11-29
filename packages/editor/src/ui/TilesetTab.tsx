@@ -67,16 +67,16 @@ const FRAME_PAGE_SIZE = 128
 
 type TilesetInspectorTab = 'resource' | 'references'
 
-const CATEGORY_LABELS: Readonly<Record<string, string>> = {
-  builtin: '内置',
-  outdoor: '户外',
-  indoor: '室内',
-  dungeon: '迷宫',
-  misc: '其他',
-}
+const CATEGORY_LABELS = new Map([
+  ['builtin', '内置'],
+  ['outdoor', '户外'],
+  ['indoor', '室内'],
+  ['dungeon', '迷宫'],
+  ['misc', '其他'],
+])
 
 function categoryLabel(category: string): string {
-  return CATEGORY_LABELS[category] ?? category
+  return CATEGORY_LABELS.get(category) ?? category
 }
 
 /** 瓦片帧网格预览(bake 后贴 canvas;量化预览与条目详情共用)。 */
@@ -221,6 +221,7 @@ export function TilesetTab(props: {
   const [editCategory, setEditCategory] = useState('')
   const [err, setErr] = useState('')
   const [palette, setPalette] = useState<Palette | null>(null)
+  const atlasReadRevision = useRef(0)
   const fileRef = useRef<HTMLInputElement>(null)
   const tileWidthId = useId()
   const tileHeightId = useId()
@@ -236,11 +237,20 @@ export function TilesetTab(props: {
       .then((p) => {
         if (alive) setPalette(p)
       })
-      .catch((e) => setErr(e instanceof Error ? e.message : String(e)))
+      .catch((e) => {
+        if (alive) setErr(e instanceof Error ? e.message : String(e))
+      })
     return () => {
       alive = false
     }
   }, [assetBase])
+
+  useEffect(
+    () => () => {
+      atlasReadRevision.current++
+    },
+    [],
+  )
 
   const categories = useMemo(
     () => [...new Set(tilesets.map((tileset) => tileset.category))].sort(),
@@ -284,6 +294,7 @@ export function TilesetTab(props: {
 
   useEffect(() => {
     if (focusObjectId === undefined) return
+    atlasReadRevision.current++
     setSelectedId(focusObjectId)
     setUploading(false)
     setErr('')
@@ -372,32 +383,37 @@ export function TilesetTab(props: {
   )
 
   const pickFile = async (file: File): Promise<void> => {
+    const revision = ++atlasReadRevision.current
     setErr('')
     try {
       const bitmap = await createImageBitmap(file)
-      const cvs = document.createElement('canvas')
-      cvs.width = bitmap.width
-      cvs.height = bitmap.height
-      const ctx = cvs.getContext('2d')
-      if (!ctx) throw new Error('2d context 不可用')
-      ctx.drawImage(bitmap, 0, 0)
-      bitmap.close()
-      const data = ctx.getImageData(0, 0, cvs.width, cvs.height)
-      const base = file.name
-        .replace(/\.[^.]*$/, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9-]+/g, '-')
-      setDraft({
-        fileName: file.name,
-        imgW: cvs.width,
-        imgH: cvs.height,
-        rgba: new Uint8Array(data.data.buffer.slice(0)),
-        srcUrl: cvs.toDataURL(),
-      })
-      setNewId(base || 'tileset')
-      setNewName(base || '新瓦片集')
+      try {
+        if (revision !== atlasReadRevision.current) return
+        const canvas = document.createElement('canvas')
+        canvas.width = bitmap.width
+        canvas.height = bitmap.height
+        const context = canvas.getContext('2d')
+        if (!context) throw new Error('2d context 不可用')
+        context.drawImage(bitmap, 0, 0)
+        const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+        const base = file.name
+          .replace(/\.[^.]*$/, '')
+          .toLowerCase()
+          .replace(/[^a-z0-9-]+/g, '-')
+        setDraft({
+          fileName: file.name,
+          imgW: canvas.width,
+          imgH: canvas.height,
+          rgba: new Uint8Array(data),
+          srcUrl: canvas.toDataURL(),
+        })
+        setNewId(base || 'tileset')
+        setNewName(base || '新瓦片集')
+      } finally {
+        bitmap.close()
+      }
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e))
+      if (revision === atlasReadRevision.current) setErr(e instanceof Error ? e.message : String(e))
     }
   }
 
@@ -491,6 +507,7 @@ export function TilesetTab(props: {
           ),
         )
       }
+      atlasReadRevision.current++
       setUploading(false)
       setReplaceTargetId(undefined)
       setDraft(null)
@@ -565,6 +582,7 @@ export function TilesetTab(props: {
       )
     )
       return
+    atlasReadRevision.current++
     setReplaceTargetId(selected.id)
     setUploading(true)
     setDraft(null)
@@ -594,6 +612,7 @@ export function TilesetTab(props: {
               label: '上传 PNG、WebP 或 GIF 图集',
               icon: 'add',
               onClick: () => {
+                atlasReadRevision.current++
                 setUploading(true)
                 setReplaceTargetId(undefined)
                 setDraft(null)
@@ -637,6 +656,7 @@ export function TilesetTab(props: {
               className={`tileset-library-row${!uploading && selectedId === tileset.id ? ' selected' : ''}`}
               aria-pressed={!uploading && selectedId === tileset.id}
               onClick={() => {
+                atlasReadRevision.current++
                 setSelectedId(tileset.id)
                 onObjectFocus?.(tileset.id)
                 setUploading(false)
@@ -930,6 +950,7 @@ export function TilesetTab(props: {
                 type="button"
                 className="tileset-secondary-action"
                 onClick={() => {
+                  atlasReadRevision.current++
                   setUploading(false)
                   setReplaceTargetId(undefined)
                   setDraft(null)

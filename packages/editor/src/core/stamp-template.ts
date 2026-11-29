@@ -6,9 +6,10 @@ import {
   validateStampTemplates,
 } from '@type-pal/content'
 import { isLatticeInside } from '@type-pal/reforge'
-import type { GridPointRef, MapSelection } from './map-selection.js'
-import { gridPointKey, visualSlotKey } from './map-selection.js'
-import { latticeU, relativeLatticeOffset, resolveRelativeLatticeOffset } from './map-transform.js'
+import { relativeLatticeOffset, resolveRelativeLatticeOffset } from './map-lattice-transform.js'
+import type { GridPointRef, MapSelection, VisualSlotRef } from './map-selection.js'
+import { earliestCellSelectionPoint, gridPointKey, visualSlotKey } from './map-selection.js'
+import { nextAuthoredStampId } from './stamp-identity.js'
 
 export interface BuildStampTemplateInput {
   map: ProjectMap
@@ -31,30 +32,11 @@ export interface StampSelectionSource {
 export function defaultStampTemplateAnchor(
   selection: Extract<MapSelection, { kind: 'cells' }>,
 ): GridPointRef | undefined {
-  const points = [
-    ...selection.visualSlots.map(({ row, col }) => ({ row, col })),
-    ...selection.gridPoints,
-  ]
-  return points.sort((left, right) => left.row - right.row || latticeU(left) - latticeU(right))[0]
-}
-
-function normalizedTemplateId(input: string): string {
-  return input
-    .normalize('NFKC')
-    .trim()
-    .toLowerCase()
-    .replace(/[^\p{Letter}\p{Number}-]+/gu, '-')
-    .replace(/^-+|-+$/g, '')
+  return earliestCellSelectionPoint(selection)
 }
 
 export function nextStampTemplateId(preferred: string, existingIds: Iterable<string>): string {
-  const used = new Set(existingIds)
-  const stem = normalizedTemplateId(preferred) || 'stamp'
-  if (!used.has(stem)) return stem
-  for (let index = 2; ; index++) {
-    const candidate = `${stem}-${index}`
-    if (!used.has(candidate)) return candidate
-  }
+  return nextAuthoredStampId(preferred, 'stamp', new Set(existingIds))
 }
 
 function matrix<T>(rows: number, cols: number, value: T): T[][] {
@@ -70,7 +52,7 @@ export function buildStampTemplateFromSelection(input: BuildStampTemplateInput):
   if (!isLatticeInside(map, input.anchor)) throw new Error('组合锚点必须位于当前地图内。')
 
   const layerById = new Map(map.layers.map((layer) => [layer.id, layer] as const))
-  const selectedVisual = new Map<string, { layerId: string; row: number; col: number }>()
+  const selectedVisual = new Map<string, { ref: VisualSlotRef; tileId: number }>()
   for (const ref of selection.visualSlots) {
     const key = visualSlotKey(ref)
     if (selectedVisual.has(key)) continue
@@ -78,7 +60,7 @@ export function buildStampTemplateFromSelection(input: BuildStampTemplateInput):
     const layer = layerById.get(ref.layerId)
     if (!layer) throw new Error(`选区引用的图层 "${ref.layerId}" 不存在。`)
     const tileId = layer.tiles[ref.row]?.[ref.col]
-    if (tileId !== null && tileId !== undefined) selectedVisual.set(key, { ...ref })
+    if (tileId !== null && tileId !== undefined) selectedVisual.set(key, { ref, tileId })
   }
   if (selectedVisual.size === 0) throw new Error('选区没有可保存的非空视觉实例。')
 
@@ -91,57 +73,81 @@ export function buildStampTemplateFromSelection(input: BuildStampTemplateInput):
       selectedCollision.set(key, { ...ref })
     }
 
-  const points = [input.anchor, ...selectedVisual.values(), ...selectedCollision.values()]
-  const offsets = points.map((point) => relativeLatticeOffset(point, input.anchor))
-  const minDRow = Math.min(...offsets.map(({ dRow }) => dRow))
-  const localAnchorRow = Math.ceil(Math.max(0, -minDRow) / 2) * 2
+  const points = [
+    input.anchor,
+    ...Array.from(selectedVisual.values(), ({ ref }) => ref),
+    ...selectedCollision.values(),
+  ]
+  let topRow = input.anchor.row
+  for (const point of points) topRow = Math.min(topRow, point.row)
+  const localAnchorRow = Math.ceil((input.anchor.row - topRow) / 2) * 2
   const provisionalAnchor = { row: localAnchorRow, col: 0 }
-  const provisional = offsets.map((offset) =>
-    resolveRelativeLatticeOffset(provisionalAnchor, offset),
-  )
-  const localAnchorCol = Math.max(0, -Math.min(...provisional.map(({ col }) => col)))
-  const anchor = { row: localAnchorRow, col: localAnchorCol }
+  let minCol = 0
+  let maxCol = 0
+  let maxRow = localAnchorRow
+  // A dense 256 × 256 map has 131,072 lattice cells before layering or collision.
+  // Scan bounds without passing the selection as a function's argument list.
+  for (const point of points) {
+    const local = resolveRelativeLatticeOffset(
+      provisionalAnchor,
+      relativeLatticeOffset(point, input.anchor),
+    )
+    minCol = Math.min(minCol, local.col)
+    maxCol = Math.max(maxCol, local.col)
+    maxRow = Math.max(maxRow, local.row)
+  }
+  const anchor = { row: localAnchorRow, col: Math.max(0, -minCol) }
   const toLocal = (point: GridPointRef): GridPointRef =>
     resolveRelativeLatticeOffset(anchor, relativeLatticeOffset(point, input.anchor))
-  const localPoints = points.map(toLocal)
-  const width = Math.max(...localPoints.map(({ col }) => col)) + 1
-  const latticeRows = Math.max(...localPoints.map(({ row }) => row)) + 1
-  const height = Math.max(1, Math.ceil(latticeRows / 2))
+  const width = maxCol - minCol + 1
+  const height = Math.ceil((maxRow + 1) / 2)
   const rows = height * 2
 
-  const usedLayerIds = new Set([...selectedVisual.values()].map(({ layerId }) => layerId))
-  const usedLayers = map.layers.filter(({ id }) => usedLayerIds.has(id))
+  const membersByLayer = new Map<
+    string,
+    { point: GridPointRef; tileId: number; tilesetId: string; height: number }[]
+  >()
   const usedTilesetIds = new Set<string>()
-  for (const ref of selectedVisual.values()) {
-    const layer = layerById.get(ref.layerId)!
-    const tilesetId = mapInstanceTilesetId(map, layer, ref.row, ref.col)
-    if (!tilesetId) throw new Error(`视觉槽 ${visualSlotKey(ref)} 缺少瓦片集来源。`)
+  for (const { ref, tileId } of selectedVisual.values()) {
+    const sourceLayer = layerById.get(ref.layerId)
+    const tilesetId = sourceLayer && mapInstanceTilesetId(map, sourceLayer, ref.row, ref.col)
+    if (!sourceLayer || !tilesetId) throw new Error(`视觉槽 ${visualSlotKey(ref)} 缺少瓦片集来源。`)
     usedTilesetIds.add(tilesetId)
+    const member = {
+      point: toLocal(ref),
+      tileId,
+      tilesetId,
+      height: mapInstanceHeight(sourceLayer, ref.row, ref.col),
+    }
+    const members = membersByLayer.get(ref.layerId)
+    if (members) members.push(member)
+    else membersByLayer.set(ref.layerId, [member])
   }
   const tilesetRefs = [...usedTilesetIds].sort()
   const sourceIndex = new Map(tilesetRefs.map((tilesetId, index) => [tilesetId, index]))
 
-  const layers = usedLayers.map((sourceLayer) => {
+  const layers = map.layers.flatMap((sourceLayer) => {
+    const members = membersByLayer.get(sourceLayer.id)
+    if (!members) return []
     const tiles = matrix<number | null>(rows, width, null)
     const sources = matrix<number | null>(rows, width, null)
     const heights = matrix(rows, width, 0)
-    for (const ref of selectedVisual.values()) {
-      if (ref.layerId !== sourceLayer.id) continue
-      const point = toLocal(ref)
-      const tileId = sourceLayer.tiles[ref.row]?.[ref.col]
-      const tilesetId = mapInstanceTilesetId(map, sourceLayer, ref.row, ref.col)
-      if (tileId === null || tileId === undefined || !tilesetId) continue
+    let hasHeight = false
+    for (const { point, tileId, tilesetId, height } of members) {
       tiles[point.row]![point.col] = tileId
       sources[point.row]![point.col] = sourceIndex.get(tilesetId)!
-      heights[point.row]![point.col] = mapInstanceHeight(sourceLayer, ref.row, ref.col)
+      heights[point.row]![point.col] = height
+      if (height !== 0) hasHeight = true
     }
-    return {
-      id: sourceLayer.id,
-      name: input.layerSlotNames?.[sourceLayer.id]?.trim() || sourceLayer.name,
-      tiles,
-      sources,
-      ...(heights.some((row) => row.some((value) => value !== 0)) ? { heights } : {}),
-    }
+    return [
+      {
+        id: sourceLayer.id,
+        name: input.layerSlotNames?.[sourceLayer.id]?.trim() || sourceLayer.name,
+        tiles,
+        sources,
+        ...(hasHeight ? { heights } : {}),
+      },
+    ]
   })
   const collision = matrix<number | null>(rows, width, null)
   for (const ref of selectedCollision.values()) {
