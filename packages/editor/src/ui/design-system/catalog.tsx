@@ -183,7 +183,7 @@ export function DsCatalogControls(props: DsCatalogControlsProps) {
           ) : null}
           {filterItems.length > 0 ? (
             <div className="ds-catalog-controls__filters" data-filter-count={filterItems.length}>
-              {Children.map(filters, (filter) => (
+              {Children.map(filterItems, (filter) => (
                 <div className="ds-catalog-controls__filter">{filter}</div>
               ))}
             </div>

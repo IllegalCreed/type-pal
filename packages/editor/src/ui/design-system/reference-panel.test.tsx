@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { unmountHost } from '../../__tests__/react-host-cleanup.js'
 import { DsReferenceGroup, DsReferenceList, DsReferencePanel, DsReferenceRow } from './index.js'
 
 let host: HTMLDivElement
@@ -15,14 +16,15 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  try {
+    await unmountHost({ host, root })
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('reference surfaces', () => {
   test('reference rows keep domain content in slots while sharing one interaction contract', async () => {
-    const onClick = vi.fn()
     await act(async () =>
       root.render(
         <DsReferenceList>
@@ -30,7 +32,7 @@ describe('reference surfaces', () => {
             title="人物 wu-hou"
             detail="初始仙术"
             path="actors[3].battler.initialMagic[0]"
-            action={{ label: '打开', onActivate: onClick }}
+            action={{ label: '打开', onActivate: () => {} }}
           />
         </DsReferenceList>,
       ),
@@ -43,8 +45,6 @@ describe('reference surfaces', () => {
     )
     expect(row.querySelector('.ds-reference-row__trailing .ds-icon')).not.toBeNull()
     expect(row.textContent).not.toContain('↗')
-    await act(async () => row.click())
-    expect(onClick).toHaveBeenCalledOnce()
   })
 
   test('reference panels expose the complete state and count contract without inventing exact counts', async () => {
@@ -85,7 +85,7 @@ describe('reference surfaces', () => {
             key="button"
             title="可定位命令"
             labels={[{ label: '阻断删除', tone: 'warning' }]}
-            action={{ label: '打开', onActivate }}
+            action={{ label: '打开', href: undefined, onActivate }}
           />
           <DsReferenceRow
             key="link"

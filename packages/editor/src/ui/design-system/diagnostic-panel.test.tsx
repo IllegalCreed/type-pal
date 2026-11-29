@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { unmountHost } from '../../__tests__/react-host-cleanup.js'
 import { DsDiagnosticList, DsDiagnosticPanel, DsDiagnosticRow } from './index.js'
 
 let host: HTMLDivElement
@@ -15,9 +16,11 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  try {
+    await unmountHost({ host, root })
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('diagnostic surfaces', () => {

@@ -2,6 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { unmountHost } from '../../__tests__/react-host-cleanup.js'
 import {
   DsButton,
   DsCatalogControls,
@@ -11,6 +12,7 @@ import {
   DsCatalogGroupList,
   DsCatalogRow,
   DsCatalogWorkspace,
+  DsSelect,
 } from './index.js'
 
 let host: HTMLDivElement
@@ -24,9 +26,11 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  try {
+    await unmountHost({ host, root })
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('catalog surfaces', () => {
@@ -38,7 +42,7 @@ describe('catalog surfaces', () => {
           selected
           title="李逍遥"
           meta="li-xiaoyao"
-          leading={<span>▶</span>}
+          leading={<img src="/fixtures/li-xiaoyao.png" alt="" />}
           onClick={onClick}
         />,
       ),
@@ -48,7 +52,9 @@ describe('catalog surfaces', () => {
     expect(row.dataset.selected).toBe('true')
     expect(row.dataset.density).toBe('standard')
     expect(row.dataset.leading).toBe('present')
-    expect(row.querySelector('.ds-catalog-row__leading')?.textContent).toBe('▶')
+    expect(row.querySelector('.ds-catalog-row__leading img')?.getAttribute('src')).toBe(
+      '/fixtures/li-xiaoyao.png',
+    )
     await act(async () => row.click())
     expect(onClick).toHaveBeenCalledOnce()
 
@@ -180,6 +186,46 @@ describe('catalog surfaces', () => {
       expect(filters?.getAttribute('data-filter-count')).toBe(String(count))
       expect(filters?.querySelectorAll('.ds-catalog-controls__filter')).toHaveLength(count)
     }
+  })
+
+  test('catalog controls give a conditional filter cell only to a rendered control', async () => {
+    const view = (showOrigin: boolean) => (
+      <DsCatalogControls
+        title="组合库"
+        count={3}
+        unit="项"
+        filters={[
+          showOrigin && (
+            <DsSelect
+              key="origin"
+              aria-label="筛选组合来源"
+              value="all"
+              options={[{ value: 'all', label: '全部来源' }]}
+              onValueChange={() => {}}
+            />
+          ),
+          <DsSelect
+            key="category"
+            aria-label="筛选组合标签"
+            value="all"
+            options={[{ value: 'all', label: '全部标签' }]}
+            onValueChange={() => {}}
+          />,
+        ]}
+      />
+    )
+    await act(async () => root.render(view(false)))
+    const grid = host.querySelector('.ds-catalog-controls__filters')!
+    const cells = () =>
+      [...grid.children].map((cell) => cell.querySelector('[role="combobox"]')?.ariaLabel)
+    expect(grid.getAttribute('data-filter-count')).toBe('1')
+    expect(cells()).toEqual(['筛选组合标签'])
+
+    const category = grid.querySelector('[aria-label="筛选组合标签"]')
+    await act(async () => root.render(view(true)))
+    expect(grid.getAttribute('data-filter-count')).toBe('2')
+    expect(cells()).toEqual(['筛选组合来源', '筛选组合标签'])
+    expect(grid.querySelector('[aria-label="筛选组合标签"]')).toBe(category)
   })
 
   test('catalog controls render search without an empty filter container', async () => {

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-type DsLocatorRowAction =
+export type DsLocatorRowAction = (
   | {
       href: string
       ariaLabel?: string
@@ -15,6 +15,7 @@ type DsLocatorRowAction =
       target?: never
       rel?: never
     }
+) & { label?: ReactNode }
 
 /** Reference 与 Diagnostic 共用的唯一定位行根节点；业务语义仍由各自公开配方持有。 */
 export function DsLocatorRowFrame(props: {
@@ -22,7 +23,7 @@ export function DsLocatorRowFrame(props: {
   className: string
   content: ReactNode
 }) {
-  if (props.action && 'href' in props.action)
+  if (typeof props.action?.href === 'string')
     return (
       <a
         className={props.className}

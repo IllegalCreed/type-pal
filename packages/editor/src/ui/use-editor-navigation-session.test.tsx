@@ -107,6 +107,7 @@ describe('editor navigation session ownership', () => {
 
   test('page navigation captures old columns, persists the new location and restores on replace', async () => {
     const changed = vi.fn()
+    const readPreference = vi.spyOn(Storage.prototype, 'getItem')
     await render('workspace-a', changed)
     flushFrames()
     const first = columns()
@@ -119,6 +120,7 @@ describe('editor navigation session ownership', () => {
     )
     expect(changed).toHaveBeenCalledOnce()
     expect(window.location.search).toBe('?module=actor&page=workspace&object=hero')
+    expect(readPreference.mock.calls).toEqual([[editorNavigationStorageKey('workspace-a')]])
     expect(JSON.parse(localStorage.getItem(editorNavigationStorageKey('workspace-a'))!)).toEqual(
       expect.objectContaining({
         last: {

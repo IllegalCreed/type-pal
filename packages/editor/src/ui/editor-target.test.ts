@@ -1,41 +1,44 @@
+import {
+  type AssetKind,
+  type AssetRecordV1,
+  validateAssetCatalog,
+  validateAuthorSharedScripts,
+} from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import type { EditorState } from '../core/edit-session.js'
+import { createCatalogTestState } from '../__tests__/catalog-project-fixture.js'
+import { loadBoundaryProject } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { type EditorState, EditSession } from '../core/edit-session.js'
+import { AddSkillCommand } from '../core/skill-commands.js'
 import { editorObjectTargetMissing } from './editor-target.js'
 
 function makeState(overrides: Partial<EditorState> = {}): EditorState {
+  return { ...createCatalogTestState({ version: 1, assets: {} }), ...overrides }
+}
+
+/** Deep links check catalog metadata. No asset reader is part of this contract. */
+function metadata(kind: AssetKind, id: string): AssetRecordV1 {
   return {
-    manifest: {
-      id: 'test',
-      name: 'Test',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 'start',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      content: {},
-      assets: { catalog: 'assets/index.json', roles: {} },
-    },
-    scenes: [],
-    actors: [],
-    sprites: [],
-    battleSprites: [],
-    tilesets: [],
-    stamps: [],
-    ambiences: [],
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    assetCatalog: { version: 1, assets: {} },
-    ...overrides,
-  } as unknown as EditorState
+    kind,
+    path: `assets/authored/${id}`,
+    mediaType: 'application/octet-stream',
+    bytes: 4,
+    sha256: 'd'.repeat(64),
+    origin: { kind: 'authored' },
+  }
 }
 
 describe('editorObjectTargetMissing', () => {
+  test('共享脚本深链只识别实际登记，可打开工程真的命名为 constructor 的脚本', () => {
+    const state = makeState()
+    const location = { module: 'story', subpage: 'scripts', objectId: 'constructor' } as const
+    const missing = validateAuthorSharedScripts({})
+    const registered = validateAuthorSharedScripts({
+      constructor: { name: '构造场景', self: 'none', body: [] },
+    })
+    expect(editorObjectTargetMissing(state, location, registered)).toBe(false)
+    expect(editorObjectTargetMissing(state, location, missing)).toBe(true)
+  })
+
   test('入口点深链只接受真实稳定入口 id', () => {
     const state = makeState()
     expect(
@@ -126,9 +129,9 @@ describe('editorObjectTargetMissing', () => {
       assetCatalog: {
         version: 1,
         assets: {
-          'sprite.hero': { kind: 'sprite' } as never,
-          'sprite.unused': { kind: 'sprite' } as never,
-          'music.not-sprite': { kind: 'music' } as never,
+          'sprite.hero': metadata('sprite', 'sprite.hero'),
+          'sprite.unused': metadata('sprite', 'sprite.unused'),
+          'music.not-sprite': metadata('music', 'music.not-sprite'),
         },
       },
     })
@@ -166,8 +169,8 @@ describe('editorObjectTargetMissing', () => {
       assetCatalog: {
         version: 1,
         assets: {
-          'sprite.world': { kind: 'sprite' } as never,
-          shared: { kind: 'battle-sprite' } as never,
+          'sprite.world': metadata('sprite', 'sprite.world'),
+          shared: metadata('battle-sprite', 'shared'),
         },
       },
     })
@@ -304,6 +307,121 @@ describe('editorObjectTargetMissing', () => {
         module: 'story',
         subpage: 'scripts',
         objectId: 'missing',
+      }),
+    ).toBe(true)
+  })
+
+  test('场景、地图和角色工作区只识别实际稳定 ID', async () => {
+    const { state } = await loadBoundaryProject('object-target')
+    const actorId = 'hero'
+    const sceneId = 'start'
+    const mapId = 'start'
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'scene',
+        subpage: 'workspace',
+        objectId: sceneId,
+      }),
+    ).toBe(false)
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'scene',
+        subpage: 'workspace',
+        objectId: 'scene.gone',
+      }),
+    ).toBe(true)
+    expect(
+      editorObjectTargetMissing(state, { module: 'map', subpage: 'workspace', objectId: mapId }),
+    ).toBe(false)
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'map',
+        subpage: 'workspace',
+        objectId: 'map.gone',
+      }),
+    ).toBe(true)
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'actor',
+        subpage: 'workspace',
+        objectId: actorId,
+      }),
+    ).toBe(false)
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'actor',
+        subpage: 'workspace',
+        objectId: 'actor.gone',
+      }),
+    ).toBe(true)
+  })
+
+  test('技能深链通过正式命令创建后才能打开', async () => {
+    const project = await loadBoundaryProject('object-target-skill')
+    const session = new EditSession(project.state)
+    session.dispatch(new AddSkillCommand('skill.lab.001', '实验技能'))
+    const state = session.getState()
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'battle',
+        subpage: 'skill',
+        objectId: 'skill.lab.001',
+      }),
+    ).toBe(false)
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'battle',
+        subpage: 'skill',
+        objectId: 'skill.gone',
+      }),
+    ).toBe(true)
+  })
+
+  test('声音、音乐、静图和演出只接受各页支持的资源类型', () => {
+    const state = makeState({
+      assetCatalog: validateAssetCatalog({
+        version: 1,
+        assets: {
+          'music.intro': metadata('music', 'music.intro'),
+          'sound.hit': metadata('sound', 'sound.hit'),
+          'portrait.hero': metadata('portrait', 'portrait.hero'),
+          'video.intro': metadata('video', 'video.intro'),
+          'frames.intro': metadata('frame-animation', 'frames.intro'),
+        },
+      }),
+    })
+    const unavailable = (subpage: string, objectId: string) =>
+      editorObjectTargetMissing(state, { module: 'asset', subpage, objectId })
+    expect(unavailable('music', 'music.intro')).toBe(false)
+    expect(unavailable('music', 'sound.hit')).toBe(true)
+    expect(unavailable('sound', 'sound.hit')).toBe(false)
+    expect(unavailable('sound', 'music.intro')).toBe(true)
+    expect(unavailable('image', 'portrait.hero')).toBe(false)
+    expect(unavailable('image', 'music.intro')).toBe(true)
+    expect(unavailable('image', 'asset.gone')).toBe(true)
+    expect(unavailable('cutscene', 'video.intro')).toBe(false)
+    expect(unavailable('cutscene', 'frames.intro')).toBe(false)
+    expect(unavailable('cutscene', 'portrait.hero')).toBe(true)
+  })
+
+  test('省略域时按大世界定义定位，资源和战斗定义各有自己的身份', async () => {
+    const { state } = await loadBoundaryProject('object-target-sprite')
+    const worldDefinition = { module: 'asset', subpage: 'sprite', objectId: 'hero' } as const
+    expect(editorObjectTargetMissing(state, worldDefinition)).toBe(false)
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'asset',
+        subpage: 'sprite',
+        objectId: 'hero',
+        view: 'asset',
+      }),
+    ).toBe(true)
+    expect(
+      editorObjectTargetMissing(state, {
+        module: 'asset',
+        subpage: 'sprite',
+        objectId: 'hero',
+        domain: 'battle',
       }),
     ).toBe(true)
   })

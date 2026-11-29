@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactNode, useState } from 'react'
 import { DsButton, DsStatus, DsTag, type DsTagTone, dsClasses } from './controls.js'
 import { DsIcon } from './icons.js'
-import { DsLocatorRowFrame } from './locator-row.js'
+import { type DsLocatorRowAction, DsLocatorRowFrame } from './locator-row.js'
 
 export type DsReferenceCount =
   | { kind: 'exact'; value: number }
@@ -49,16 +49,11 @@ export function DsReferencePanel(props: {
   const tone =
     props.state === 'error'
       ? 'error'
-      : props.state === 'partial' ||
-          (props.state === 'ready' &&
-            props.impact.kind === 'blocking' &&
-            props.count?.kind !== 'exact')
+      : props.state === 'partial' || (props.state === 'ready' && props.impact.kind === 'blocking')
         ? 'warning'
         : props.state === 'empty'
           ? 'success'
-          : props.state === 'ready' && props.impact.kind === 'blocking'
-            ? 'warning'
-            : 'neutral'
+          : 'neutral'
   const impactLabel =
     props.impact.label ?? (props.impact.kind === 'blocking' ? '阻断删除' : '仅供定位')
   return (
@@ -100,23 +95,7 @@ export function DsReferenceGroup(props: {
   )
 }
 
-export type DsReferenceRowAction =
-  | {
-      href: string
-      label?: ReactNode
-      ariaLabel?: string
-      target?: string
-      rel?: string
-      onActivate?: never
-    }
-  | {
-      onActivate: () => void
-      label?: ReactNode
-      ariaLabel?: string
-      href?: never
-      target?: never
-      rel?: never
-    }
+export type DsReferenceRowAction = DsLocatorRowAction
 
 export interface DsReferenceRowStatus {
   label: ReactNode

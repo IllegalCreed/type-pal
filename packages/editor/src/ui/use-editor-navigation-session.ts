@@ -72,16 +72,19 @@ export function useEditorNavigationSession(input: {
 }): EditorNavigationSession {
   const { workspaceId, onPageChanged } = input
   const bodyRef = useRef<HTMLDivElement>(null)
-  const storedNavigationRef = useRef(readStoredEditorNavigation(workspaceId))
-  const [location, setLocation] = useState<EditorLocation>(() =>
-    initialEditorLocation(storedNavigationRef.current),
-  )
+  const [initial] = useState(() => {
+    const stored = readStoredEditorNavigation(workspaceId)
+    const location = initialEditorLocation(stored)
+    return {
+      location,
+      modules: { ...stored.modules, [location.module]: location },
+      scroll: stored.scroll ?? {},
+    }
+  })
+  const [location, setLocation] = useState(initial.location)
   const locationRef = useRef(location)
-  const [moduleLocations, setModuleLocations] = useState<
-    Partial<Record<EditorModuleId, EditorLocation>>
-  >(() => ({ ...storedNavigationRef.current.modules, [location.module]: location }))
-  const moduleLocationsRef = useRef(moduleLocations)
-  const scrollPositionsRef = useRef(storedNavigationRef.current.scroll ?? {})
+  const moduleLocationsRef = useRef(initial.modules)
+  const scrollPositionsRef = useRef(initial.scroll)
   const storageKey = editorNavigationStorageKey(workspaceId)
 
   const persist = useCallback(
@@ -106,10 +109,13 @@ export function useEditorNavigationSession(input: {
     const body = bodyRef.current
     if (!body) return
     const columns = navigationColumns(body)
-    scrollPositionsRef.current[editorScrollKey(current)] = {
-      outliner: columns.outliner?.scrollTop ?? 0,
-      center: columns.center?.scrollTop ?? 0,
-      inspector: columns.inspector?.scrollTop ?? 0,
+    scrollPositionsRef.current = {
+      ...scrollPositionsRef.current,
+      [editorScrollKey(current)]: {
+        outliner: columns.outliner?.scrollTop ?? 0,
+        center: columns.center?.scrollTop ?? 0,
+        inspector: columns.inspector?.scrollTop ?? 0,
+      },
     }
   }, [])
 
@@ -125,9 +131,7 @@ export function useEditorNavigationSession(input: {
       if (!sameEditorLocation(current, next)) {
         locationRef.current = next
         setLocation(next)
-        const nextModules = { ...moduleLocationsRef.current, [next.module]: next }
-        moduleLocationsRef.current = nextModules
-        setModuleLocations(nextModules)
+        moduleLocationsRef.current = { ...moduleLocationsRef.current, [next.module]: next }
       }
       persist(next)
       if (historyMode === 'none') return

@@ -1,7 +1,7 @@
 import { Children, isValidElement, type ReactNode, useState } from 'react'
 import { DsButton, DsTag, dsClasses } from './controls.js'
 import { DsIcon } from './icons.js'
-import { DsLocatorRowFrame } from './locator-row.js'
+import { type DsLocatorRowAction, DsLocatorRowFrame } from './locator-row.js'
 
 export type DsDiagnosticPanelState = 'ready' | 'clear' | 'partial' | 'failure'
 
@@ -98,23 +98,7 @@ export function DsDiagnosticPanel(props: {
 
 export type DsDiagnosticSeverity = 'error' | 'warning'
 
-export type DsDiagnosticRowAction =
-  | {
-      href: string
-      label?: ReactNode
-      ariaLabel?: string
-      target?: string
-      rel?: string
-      onActivate?: never
-    }
-  | {
-      onActivate: () => void
-      label?: ReactNode
-      ariaLabel?: string
-      href?: never
-      target?: never
-      rel?: never
-    }
+export type DsDiagnosticRowAction = DsLocatorRowAction
 
 /** 单条诊断。严重度文本始终可见；不能定位的条目保持静态 article。 */
 export function DsDiagnosticRow(props: {
