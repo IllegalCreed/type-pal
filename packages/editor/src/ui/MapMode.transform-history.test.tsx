@@ -30,11 +30,12 @@ type Notices = Array<{ kind: 'info' | 'error'; message: string }>
 let host: HTMLDivElement
 let root: Root
 let notices: Notices
+let restoreStageDom: () => void
 
 beforeEach(() => {
   useActEnvironment()
   installBrowserHardwarePorts()
-  installJsdomStageSemantics()
+  restoreStageDom = installJsdomStageSemantics()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -44,6 +45,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  restoreStageDom()
   vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })

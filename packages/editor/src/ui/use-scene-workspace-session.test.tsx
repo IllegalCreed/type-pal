@@ -4,6 +4,7 @@ import type { SceneDef } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import type { EditorLocation } from './editor-navigation.js'
 import type { EditorNavigationHistoryMode } from './use-editor-navigation-session.js'
 import { useSceneWorkspaceSession } from './use-scene-workspace-session.js'
@@ -13,6 +14,7 @@ type ApplyLocation = (location: EditorLocation, mode?: EditorNavigationHistoryMo
 let current: Session | undefined
 let root: Root | undefined
 let host: HTMLDivElement | undefined
+let restoreActEnvironment: () => void
 
 const scenes: SceneDef[] = [
   {
@@ -50,7 +52,7 @@ async function render(location: EditorLocation, applyLocation: ApplyLocation = v
 }
 
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  restoreActEnvironment = installReactActEnvironment()
   current = undefined
 })
 
@@ -59,7 +61,7 @@ afterEach(async () => {
   host?.remove()
   root = undefined
   host = undefined
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+  restoreActEnvironment()
 })
 
 describe('scene workspace session ownership', () => {
