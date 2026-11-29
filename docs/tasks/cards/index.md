@@ -53,7 +53,6 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-DIAGNOSTICS-2 — C02 宿主与删除生命周期](QUALITY-EDITOR-DIAGNOSTICS-2.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-3 — C02 导入、迟到操作者与历史回流](QUALITY-EDITOR-DIAGNOSTICS-3.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-4 — Kimi 战斗精灵真实工作流](QUALITY-EDITOR-DIAGNOSTICS-4.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1 — 编辑器地图与图章编辑命令治理](QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1 — 编辑器导航与地图留审收口](QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1 — C03上传向导真实IO与测试精简](QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1 — Game 收口后历次关闭复核](QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -575,6 +574,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1 — 编辑器战斗与精灵预览质量审核](QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-FORM-FIXTURES-1 — 数值表单宿主、合法夹具与oracle](QUALITY-EDITOR-FORM-FIXTURES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1 — 编辑器地图与图章编辑命令治理](QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1 — 编辑器成长编辑与素材预览质量审核](QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-SPRITE-AUTHORING-1 — 编辑器精灵动作与编排质量审核](QUALITY-EDITOR-SPRITE-AUTHORING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1 — C03 查看器宿主、回调与迟到读取](QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1.md) | done | 完成证据、历史签字与交接见原卡。 |

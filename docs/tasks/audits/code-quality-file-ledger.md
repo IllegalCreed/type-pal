@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,871。
-当前已闭合核验：2,147；已读但待审：2；尚未逐文件核验：1,722；合计未闭合：1,724。
+起始基点机器清单：2,962。当前 tracked 清单：3,845。
+当前已闭合核验：2,205；已读但待审：2；尚未逐文件核验：1,638；合计未闭合：1,640。
+
+2026-11-29，地图与图章集中窗口完成 99 个原 pending。 41 个保留、58 个按职责退役，33 个接替路径单列。两份共用夹具保持 review。见[集中窗口逐文件验收](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收)。
 
 2026-11-29，编辑器地图与图章命令已完成首模块 15 个原路径，6 个验证保留、9 个退役，10 个承接路径独立验证。相邻接线沿原状态。证据见[逐文件八维](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维)。
 
@@ -2308,3 +2310,61 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/map-structure-commands.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
 | `packages/editor/src/core/stamp-lifecycle.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
 | `packages/editor/src/core/stamp-lifecycle.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/__tests__/map-authoring-fixtures.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/__tests__/tileset-authoring-project.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/__tests__/tileset-reference-project.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-content-hit.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-content-hit.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-lattice-transform.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-lattice-transform.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-paste-conflicts.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-reference-hydration.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-selection.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-selection.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-transform.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-transform.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/map-workspace-selection.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-commands.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-commands.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-draft.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-draft.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-group-clipboard.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-group-clipboard.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-group-command.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-group-command.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-group-transform.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-group-transform.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-identity.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-placement.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-placement.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-template-scale.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-template.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/stamp-template.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/tileset-commands.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/tileset-lifecycle.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/tileset-metadata.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/tileset-references.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/tileset-references.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/core/tileset-snapshots.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/MapMode.gesture-lifecycle.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/MapSelectionInspector.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/MapSelectionInspector.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampContentEditor.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampContentEditor.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampLibraryTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampLibraryTab.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampMiniPreview.lifecycle.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampPlacementInspector.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampPlacementInspector.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampPlacementSelectionInspector.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampPlacementSelectionInspector.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampPreviewCanvas.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampTemplateDialog.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/StampTemplateDialog.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/TilePickerGrid.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/TilesetTab.authoring.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/TilesetTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/TilesetTab.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/isometric-map-render.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/isometric-map-render.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
+| `packages/editor/src/ui/stamp-preview-assets.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
