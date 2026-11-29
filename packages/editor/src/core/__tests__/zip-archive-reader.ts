@@ -1,5 +1,10 @@
-import { crc32, inflateRawSync } from 'node:zlib'
-import { expect } from 'vitest'
+import { expect, vi } from 'vitest'
+
+// This test-only native port keeps Node types out of the browser compiler environment.
+const { crc32, inflateRawSync } = await vi.importActual<{
+  crc32(data: Uint8Array): number
+  inflateRawSync(data: Uint8Array): Uint8Array
+}>('node:zlib')
 
 /** 解 zip(测试用最小 reader):按中央目录逐条取出并解压,验 roundtrip。 */
 export function readZip(zip: Uint8Array): Map<string, Uint8Array> {

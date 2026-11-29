@@ -19,9 +19,8 @@ const jsonFiles = new Map(
   ).map(([path, text]) => [path.split('/projects/pal/')[1]!, text]),
 )
 
-test('PAL actual read evidence covers current serialized author paths without decoding maps or reading binary resources', async () => {
+test('PAL author baseline covers current output paths without hydrating maps or reading binary assets', async () => {
   const reads: string[] = []
-  let bytesRead = 0
   const readBytes = async (path: string) => {
     validateProjectRelativePath(path, 'PAL baseline fixture')
     const text = jsonFiles.get(path)
@@ -29,7 +28,6 @@ test('PAL actual read evidence covers current serialized author paths without de
       throw new DOMException(`PAL author fixture missing ${path}`, 'NotFoundError')
     const bytes = new TextEncoder().encode(text)
     reads.push(path)
-    bytesRead += bytes.byteLength
     return bytes.buffer
   }
   const source: FileSource = {
@@ -41,7 +39,6 @@ test('PAL actual read evidence covers current serialized author paths without de
       throw new Error('baseline must not resolve media URLs')
     },
   }
-  const start = performance.now()
   const observed = observeAuthorSource(source)
   const project = await loadCurrentProjectFrom(observed.source)
   const [scenes, stamps] = await Promise.all([
@@ -49,12 +46,6 @@ test('PAL actual read evidence covers current serialized author paths without de
     loadStampTemplates(project),
   ])
   const baseline = await observed.finish(project)
-  const metrics = {
-    elapsedMs: Math.round(performance.now() - start),
-    reads: reads.length,
-    totalBytesRead: bytesRead,
-    ...authorBaselineSummary(baseline),
-  }
   const editor = toEditorState(project, scenes, {}, {}, stamps)
   const files = await serializeProjectWithMapCopies(editor, project.source)
   expect(authorBaselineSummary(baseline).paths).toEqual(Object.keys(files).sort())
@@ -63,5 +54,4 @@ test('PAL actual read evidence covers current serialized author paths without de
     Object.values(project.assetCatalog.assets).map((asset) => asset.path),
   )
   expect(reads.filter((path) => resourcePaths.has(path))).toEqual([])
-  console.info('PAL author baseline read cost', { ...metrics, paths: metrics.paths.length })
 })

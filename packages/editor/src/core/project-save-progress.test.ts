@@ -93,8 +93,15 @@ test('public save-as reports durable staging, verified writing and actual reopen
   )
   expect(stages.every((event) => event.total === lastStage.total)).toBe(true)
   const writing = events.filter((event) => event.phase === 'writing')
+  const writtenBytes = authorCloses().reduce((total, path) => {
+    const bytes = target.files.get(path)
+    if (!bytes) throw new Error(`Saved author file is missing: ${path}`)
+    return total + bytes.byteLength
+  }, 0)
+  expect(writtenBytes).toBeGreaterThan(0)
   expect(writing[0]?.completed).toBe(0)
-  expect(writing.at(-1)?.completed).toBe(writing.at(-1)?.total)
+  expect(writing.at(-1)).toEqual({ phase: 'writing', completed: writtenBytes, total: writtenBytes })
+  expect(writing.every((event) => event.total === writtenBytes)).toBe(true)
   expect(writing.every((event, i) => i === 0 || event.completed > writing[i - 1]!.completed)).toBe(
     true,
   )
