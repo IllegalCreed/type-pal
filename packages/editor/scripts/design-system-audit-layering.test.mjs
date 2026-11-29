@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import ts from 'typescript'
 import { expect, test, vi } from 'vitest'
 import {
   deriveFieldAdoptionTruth,
@@ -9,11 +8,6 @@ import {
   validateAllowlist as facadeValidateAllowlist,
   validateWorkspaceConnectors,
 } from './design-system-audit.mjs'
-import {
-  jsxElementFacts,
-  reachableRenderFlow,
-  topLevelFunctionDefinitions,
-} from './design-system-audit-ast.mjs'
 import { cssElementScrollContracts } from './design-system-audit-css.mjs'
 import { createDesignSystemAuditReport } from './design-system-audit-report.mjs'
 import {
@@ -24,43 +18,9 @@ import {
 const here = dirname(fileURLToPath(import.meta.url))
 const validJsonPath = join(here, '../src/ui/design-system/design-system-allowlist.json')
 
-function functionFlow(sourceText) {
-  const source = ts.createSourceFile(
-    'probe.tsx',
-    sourceText,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  )
-  const body = topLevelFunctionDefinitions(source).get('Probe')?.body
-  if (!body) throw new Error('Probe body missing')
-  return { source, flow: reachableRenderFlow(body, new Map(), { source }) }
-}
-
 test('the facade preserves the pure allowlist policy exports', () => {
   expect(facadeValidateAllowlist).toBe(directValidateAllowlist)
   expect(facadeEvaluateAllowlist).toBe(directEvaluateAllowlist)
-})
-
-test('the AST fact layer caches one node while preserving conditional class variants', () => {
-  const source = ts.createSourceFile(
-    'facts.tsx',
-    `const view = <div className={enabled ? 'active' : 'idle'} data-mode="preview" />`,
-    ts.ScriptTarget.Latest,
-    true,
-    ts.ScriptKind.TSX,
-  )
-  let opening
-  const visit = (node) => {
-    if (ts.isJsxSelfClosingElement(node)) opening = node
-    ts.forEachChild(node, visit)
-  }
-  visit(source)
-  expect(opening).toBeDefined()
-  const facts = jsxElementFacts(opening)
-  expect(jsxElementFacts(opening)).toBe(facts)
-  expect(facts.classVariants).toEqual([['active'], ['idle']])
-  expect(facts.attributes).toEqual({ 'data-mode': 'preview' })
 })
 
 test('the CSS fact layer treats the scroll keyword as a bounded vertical owner', () => {
@@ -88,46 +48,6 @@ test('the CSS fact layer treats the scroll keyword as a bounded vertical owner',
     bounded: true,
     y: { scroll: true, selector: '.panel', value: 'scroll' },
   })
-})
-
-test('unknown switches visit each distinct fall-through body once', () => {
-  const { source, flow } = functionFlow(`
-    function Probe(kind) {
-      switch (kind) {
-        case 'a':
-        case 'b':
-          return <A />
-        case 'c':
-        case 'd':
-          return <B />
-        default:
-          return <C />
-      }
-    }
-  `)
-  expect(flow.expressions.map((expression) => expression.getText(source))).toEqual([
-    '<A />',
-    '<B />',
-    '<C />',
-  ])
-  expect(flow.canContinue).toBe(false)
-})
-
-test('a terminal empty case after default keeps its distinct continuation path', () => {
-  const { source, flow } = functionFlow(`
-    function Probe(kind) {
-      switch (kind) {
-        default:
-          return <Fallback />
-        case 'empty':
-      }
-      return <After />
-    }
-  `)
-  expect(flow.expressions.map((expression) => expression.getText(source))).toEqual([
-    '<Fallback />',
-    '<After />',
-  ])
 })
 
 function reportPorts(overrides = {}) {

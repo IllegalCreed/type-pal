@@ -1,6 +1,6 @@
 import * as content from '@type-pal/content'
 import { describe, expect, test, vi } from 'vitest'
-import { catalogControlsEditorState } from '../ui/catalog-controls-test-utils.js'
+import { createCatalogTestState } from '../__tests__/catalog-project-fixture.js'
 import { RenameProjectCommand } from './commands.js'
 import { type Command, EditSession } from './edit-session.js'
 import * as assetReferences from './editor-asset-references.js'
@@ -53,10 +53,10 @@ function canonical(): ScriptEditorState {
 }
 
 function fixture(): {
-  state: ReturnType<typeof catalogControlsEditorState>
+  state: ReturnType<typeof createCatalogTestState>
   canonical: ScriptEditorState
 } {
-  const state = catalogControlsEditorState()
+  const state = createCatalogTestState()
   state.scenes = [
     {
       id: 's001',
@@ -119,10 +119,10 @@ function fixture(): {
 const DIAGNOSTIC_DIFFERENTIAL_FIXTURES = [
   {
     name: 'invalid asset reference',
-    invalid: (state: ReturnType<typeof catalogControlsEditorState>) => {
+    invalid: (state: ReturnType<typeof createCatalogTestState>) => {
       state.manifest.entryPoints[0]!.introVideo = 'video.missing'
     },
-    valid: (state: ReturnType<typeof catalogControlsEditorState>) => {
+    valid: (state: ReturnType<typeof createCatalogTestState>) => {
       state.manifest.entryPoints[0]!.introVideo = 'video.ok'
     },
     matches: (issue: { path: string }) => issue.path === 'entryPoints[0].introVideo',
@@ -130,10 +130,10 @@ const DIAGNOSTIC_DIFFERENTIAL_FIXTURES = [
   },
   {
     name: 'invalid startWorld seed',
-    invalid: (state: ReturnType<typeof catalogControlsEditorState>) => {
+    invalid: (state: ReturnType<typeof createCatalogTestState>) => {
       state.manifest.entryPoints[0]!.startWorld.seedStats = { hero: { hp: -1 } }
     },
-    valid: (state: ReturnType<typeof catalogControlsEditorState>) => {
+    valid: (state: ReturnType<typeof createCatalogTestState>) => {
       state.manifest.entryPoints[0]!.startWorld.seedStats = { hero: { hp: 1 } }
     },
     matches: (issue: { path: string }) => issue.path.includes('seedStats.hero.hp'),
@@ -141,7 +141,7 @@ const DIAGNOSTIC_DIFFERENTIAL_FIXTURES = [
   },
   {
     name: 'dangling entity address',
-    invalid: (_state: ReturnType<typeof catalogControlsEditorState>, script: ScriptEditorState) => {
+    invalid: (_state: ReturnType<typeof createCatalogTestState>, script: ScriptEditorState) => {
       script.sharedScripts.bad = {
         name: 'bad',
         self: 'none',
@@ -154,7 +154,7 @@ const DIAGNOSTIC_DIFFERENTIAL_FIXTURES = [
         ],
       }
     },
-    valid: (_state: ReturnType<typeof catalogControlsEditorState>, script: ScriptEditorState) => {
+    valid: (_state: ReturnType<typeof createCatalogTestState>, script: ScriptEditorState) => {
       script.sharedScripts.good = {
         name: 'good',
         self: 'none',
@@ -172,14 +172,14 @@ const DIAGNOSTIC_DIFFERENTIAL_FIXTURES = [
   },
   {
     name: 'missing canonical shared script',
-    invalid: (_state: ReturnType<typeof catalogControlsEditorState>, script: ScriptEditorState) => {
+    invalid: (_state: ReturnType<typeof createCatalogTestState>, script: ScriptEditorState) => {
       script.sharedScripts.bad = {
         name: 'bad',
         self: 'none',
         body: [{ kind: 'callScript', script: 'shared/missing' }],
       }
     },
-    valid: (_state: ReturnType<typeof catalogControlsEditorState>, script: ScriptEditorState) => {
+    valid: (_state: ReturnType<typeof createCatalogTestState>, script: ScriptEditorState) => {
       script.sharedScripts.target = { name: 'target', self: 'none', body: [] }
       script.sharedScripts.good = {
         name: 'good',
@@ -192,14 +192,14 @@ const DIAGNOSTIC_DIFFERENTIAL_FIXTURES = [
   },
   {
     name: 'undeclared world variable',
-    invalid: (_state: ReturnType<typeof catalogControlsEditorState>, script: ScriptEditorState) => {
+    invalid: (_state: ReturnType<typeof createCatalogTestState>, script: ScriptEditorState) => {
       script.sharedScripts.bad = {
         name: 'bad',
         self: 'none',
         body: [{ kind: 'setFlag', flag: 'quest.open', value: true }],
       }
     },
-    valid: (state: ReturnType<typeof catalogControlsEditorState>, script: ScriptEditorState) => {
+    valid: (state: ReturnType<typeof createCatalogTestState>, script: ScriptEditorState) => {
       state.worldVariables = {
         'quest.open': { kind: 'flag', name: '任务开启', description: '', initial: false },
       }
@@ -215,14 +215,14 @@ const DIAGNOSTIC_DIFFERENTIAL_FIXTURES = [
 ] as const
 
 function inputOf(
-  state: ReturnType<typeof catalogControlsEditorState>,
+  state: ReturnType<typeof createCatalogTestState>,
   script: ScriptEditorState,
 ): EditorDerivedInput {
   return { state: editorDiagnosticState(state), canonical: script }
 }
 
 function fullWorkerData(
-  state: ReturnType<typeof catalogControlsEditorState>,
+  state: ReturnType<typeof createCatalogTestState>,
   script: ScriptEditorState,
 ): EditorDerivedData {
   const reply = createEditorDerivedWorkerRuntime().handle({
@@ -237,7 +237,7 @@ function fullWorkerData(
 }
 
 function synchronousData(
-  state: ReturnType<typeof catalogControlsEditorState>,
+  state: ReturnType<typeof createCatalogTestState>,
   script: ScriptEditorState,
 ): EditorDerivedData {
   const shell = {
@@ -261,7 +261,7 @@ async function flushRefresh(): Promise<void> {
 
 describe('editor derived worker store', () => {
   test('initializes without maps or blobs and incrementally patches metadata', async () => {
-    const main = new EditSession(catalogControlsEditorState())
+    const main = new EditSession(createCatalogTestState())
     const script = new ScriptEditSession(canonical())
     const worker = new ManualWorker()
     const runtime = createEditorDerivedWorkerRuntime()
@@ -314,7 +314,7 @@ describe('editor derived worker store', () => {
       collectProjectIssues: vi.spyOn(diagnostics, 'collectProjectIssues'),
       collectEditorAssetReferences: vi.spyOn(assetReferences, 'collectEditorAssetReferences'),
     }
-    const main = new EditSession(catalogControlsEditorState())
+    const main = new EditSession(createCatalogTestState())
     const script = new ScriptEditSession(canonical())
     const worker = new ManualWorker()
     const runtime = createEditorDerivedWorkerRuntime()
@@ -338,7 +338,7 @@ describe('editor derived worker store', () => {
   })
 
   test('discards an old result, coalesces to latest revision and fails closed', async () => {
-    const main = new EditSession(catalogControlsEditorState())
+    const main = new EditSession(createCatalogTestState())
     const script = new ScriptEditSession(canonical())
     const worker = new ManualWorker()
     const runtime = createEditorDerivedWorkerRuntime()
@@ -388,7 +388,7 @@ describe('editor derived worker store', () => {
   })
 
   test('restarts from the latest revision after stale/current failures and ignores the old worker', async () => {
-    const main = new EditSession(catalogControlsEditorState())
+    const main = new EditSession(createCatalogTestState())
     const script = new ScriptEditSession(canonical())
     const workers: ManualWorker[] = []
     const runtime = createEditorDerivedWorkerRuntime()
@@ -474,7 +474,7 @@ describe('editor derived worker store', () => {
   })
 
   test('preserves last-known data while retrying a failed current revision', () => {
-    const main = new EditSession(catalogControlsEditorState())
+    const main = new EditSession(createCatalogTestState())
     const script = new ScriptEditSession(canonical())
     const workers: ManualWorker[] = []
     const runtime = createEditorDerivedWorkerRuntime()
@@ -545,7 +545,7 @@ describe('editor derived worker store', () => {
   })
 
   test('stop cancels a queued refresh and ignores late worker events', async () => {
-    const main = new EditSession(catalogControlsEditorState())
+    const main = new EditSession(createCatalogTestState())
     const script = new ScriptEditSession(canonical())
     const workers: ManualWorker[] = []
     const runtime = createEditorDerivedWorkerRuntime()
@@ -579,7 +579,7 @@ describe('editor derived worker store', () => {
   })
 
   test('encodes deletion of an optional diagnostic slice and matches a cold full scan', async () => {
-    const initial = catalogControlsEditorState()
+    const initial = createCatalogTestState()
     initial.worldVariables = {
       temporary: { kind: 'flag', name: '临时', description: '', initial: false },
     }
@@ -723,7 +723,7 @@ describe('editor derived worker store', () => {
   })
 
   test('publishes only the affected canonical record after script edits', async () => {
-    const main = new EditSession(catalogControlsEditorState())
+    const main = new EditSession(createCatalogTestState())
     const script = new ScriptEditSession({
       scenes: [],
       items: [],
@@ -760,7 +760,7 @@ describe('editor derived worker store', () => {
   })
 
   test('diagnostic state helper never exposes binary or map working sets', () => {
-    const diagnostic = editorDiagnosticState(catalogControlsEditorState())
+    const diagnostic = editorDiagnosticState(createCatalogTestState())
     expect(structuredClone(diagnostic)).toEqual(diagnostic)
     expect(diagnostic).not.toHaveProperty('maps')
     expect(diagnostic).not.toHaveProperty('assetBlobs')

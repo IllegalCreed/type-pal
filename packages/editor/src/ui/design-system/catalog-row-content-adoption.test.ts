@@ -1,4 +1,3 @@
-// @ts-nocheck -- Vitest-only source census; editor production bundle intentionally has no Node types.
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -6,6 +5,7 @@ import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
+import matrix from './catalog-row-content-adoption.json' with { type: 'json' }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
@@ -304,6 +304,16 @@ function heroMediaCallsites(root = uiRoot) {
   })
 }
 
+function indexHeroMediaCallsites(callsites: ReturnType<typeof heroMediaCallsites>) {
+  const index = new Map<string, (typeof callsites)[number]>()
+  for (const entry of callsites) {
+    const identity = `${entry.source}@${entry.fingerprint}`
+    if (index.has(identity)) throw new Error(`ambiguous Hero media callsite: ${identity}`)
+    index.set(identity, entry)
+  }
+  return index
+}
+
 function source(file: string): string {
   return readFileSync(join(uiRoot, file), 'utf8')
 }
@@ -366,7 +376,6 @@ function catalogRowDeclaration(content: string): string {
 
 describe('catalog row content adoption gate', () => {
   test('closes over every production DsCatalogRow callsite with a bound content decision', () => {
-    const matrix = JSON.parse(readFileSync(join(here, 'catalog-row-content-adoption.json'), 'utf8'))
     const actual = productionRegistry()
     const actualByIdentity = new Map(actual.map((entry) => [entry.identity, entry]))
     const recorded = matrix.entries.map((entry) => `${entry.source}@${entry.jsxFingerprint}`)
@@ -388,7 +397,7 @@ describe('catalog row content adoption gate', () => {
     for (const entry of matrix.entries) {
       const identity = `${entry.source}@${entry.jsxFingerprint}`
       const callsite = actualByIdentity.get(identity)
-      expect(callsite, `${entry.id} must bind to its reviewed JSX callsite`).toBeDefined()
+      if (!callsite) throw new Error(`${entry.id} must bind to its reviewed JSX callsite`)
       expect(entry.id).toMatch(/^[a-z0-9/-]+$/)
       expect(entry.family).toMatch(/^[a-z0-9/-]+$/)
       expect(entry.jsxFingerprint).toMatch(/^[a-f0-9]{16}$/)
@@ -423,7 +432,10 @@ describe('catalog row content adoption gate', () => {
       expect(entry.reason.length).toBeGreaterThan(12)
     }
 
-    const idsFor = (field: string, value: string): string[] =>
+    const idsFor = (
+      field: 'titleKind' | 'identitySlot' | 'idPresentation',
+      value: string,
+    ): string[] =>
       matrix.entries
         .filter((entry) => entry[field] === value)
         .map((entry) => entry.id)
@@ -485,11 +497,7 @@ describe('catalog row content adoption gate', () => {
   })
 
   test('closes every production object Hero media owner without raw glyph fallbacks', () => {
-    const matrix = JSON.parse(readFileSync(join(here, 'catalog-row-content-adoption.json'), 'utf8'))
-    const actual = heroMediaCallsites()
-    const actualByIdentity = new Map(
-      actual.map((entry) => [`${entry.source}@${entry.fingerprint}`, entry]),
-    )
+    const actualByIdentity = indexHeroMediaCallsites(heroMediaCallsites())
     const recorded = matrix.heroMedia.map((entry) => `${entry.source}@${entry.jsxFingerprint}`)
 
     expect([...recorded].sort()).toEqual([...actualByIdentity.keys()].sort())
@@ -527,8 +535,29 @@ describe('catalog row content adoption gate', () => {
     expect(source('VarsTab.tsx')).not.toMatch(/media=.*[⚑№]/u)
   })
 
+  test('refuses ambiguous Hero owners with identical media in two live callsites', () => {
+    const root = mkdtempSync(join(tmpdir(), 'type-pal-hero-media-'))
+    try {
+      const filename = join(root, 'Consumer.tsx')
+      const first =
+        '<DsObjectHero eyebrow="角色" title={firstName} media={<ActorAvatar actor={actor} />} />'
+      const second =
+        '<DsObjectHero eyebrow="人物" title={secondName} media={<ActorAvatar actor={actor} />} />'
+      writeFileSync(filename, `const hero = ${first}\n`)
+      expect(indexHeroMediaCallsites(heroMediaCallsites(root)).size).toBe(1)
+
+      writeFileSync(filename, `const hero = ${first}\nconst summary = ${second}\n`)
+      const callsites = heroMediaCallsites(root)
+      expect(callsites).toHaveLength(2)
+      expect(() => indexHeroMediaCallsites(callsites)).toThrow(
+        /ambiguous Hero media.*Consumer\.tsx/,
+      )
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
+  })
+
   test('keeps every catalog family on one leading-slot strategy', () => {
-    const matrix = JSON.parse(readFileSync(join(here, 'catalog-row-content-adoption.json'), 'utf8'))
     const strategies = new Map<string, Set<string>>()
     for (const entry of matrix.entries) {
       const values = strategies.get(entry.family) ?? new Set<string>()
@@ -637,7 +666,7 @@ describe('catalog row content adoption gate', () => {
     })
     expect(fakeObjectAliases).toEqual([])
 
-    const rowDeclaration = catalogRowDeclaration(readFileSync(join(here, 'catalog.tsx'), 'utf8'))
+    const rowDeclaration = catalogRowDeclaration(source('design-system/catalog.tsx'))
     expect(rowDeclaration).not.toBe('')
     expect(rowDeclaration).not.toMatch(reorderContractPattern)
   })
@@ -656,7 +685,7 @@ describe('catalog row content adoption gate', () => {
       )
       const nested = productionRegistry(root)
       expect(nested).toHaveLength(1)
-      expect(nested[0].source).toBe('nested/Consumer.tsx')
+      expect(nested[0]?.source).toBe('nested/Consumer.tsx')
 
       const before = catalogCallsites(
         'Consumer.tsx',
@@ -666,7 +695,9 @@ describe('catalog row content adoption gate', () => {
         'Consumer.tsx',
         'const view = <DsCatalogRow title={name} meta={otherId} />',
       )[0]
-      expect(after.fingerprint).not.toBe(before.fingerprint)
+      expect(before?.fingerprint).toMatch(/^[a-f0-9]{16}$/)
+      expect(after?.fingerprint).toMatch(/^[a-f0-9]{16}$/)
+      expect(after?.fingerprint).not.toBe(before?.fingerprint)
       expect(() =>
         catalogCallsites(
           'Alias.tsx',

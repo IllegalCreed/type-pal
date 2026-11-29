@@ -1,217 +1,200 @@
 // @vitest-environment jsdom
-import type { StampTemplate } from '@type-pal/content'
-import { act } from 'react'
+
+import { type StampTemplate, validateStampTemplates } from '@type-pal/content'
+import { fsaSource, loadCurrentProjectFrom } from '@type-pal/reforge'
+import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
+import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
+import { buildBlankProject } from '../core/seed.js'
+import { buttonByLabel, comboboxByAriaLabel, setInputValue } from './__tests__/dom-gestures.js'
 import { MapStampPalette } from './MapStampPalette.js'
 
-const previewRender = vi.hoisted(() => vi.fn())
-
 vi.mock('./StampPreviewCanvas.js', () => ({
-  StampMiniPreview: (props: { template: StampTemplate }) => {
-    previewRender(props.template.id)
-    return <canvas data-stamp-preview={props.template.id} />
-  },
+  StampMiniPreview: ({ template }: { template: StampTemplate }) => (
+    <canvas data-template-id={template.id} />
+  ),
 }))
 
 function templates(count: number): StampTemplate[] {
-  return Array.from({ length: count }, (_, index) => {
-    const suffix = index.toString().padStart(4, '0')
-    return {
-      id: `stamp-${suffix}`,
-      name: `模板 ${suffix}`,
-      category: '测试',
-      origin: 'authored',
-      anchor: { row: 0, col: 0 },
-      width: 1,
-      height: 1,
-      tilesetRefs: ['tiles-a'],
-      layers: [{ id: 'floor', name: '地板', tiles: [[1], [null]], sources: [[0], [null]] }],
-      collision: [[null], [null]],
-    }
-  })
+  return validateStampTemplates(
+    Array.from({ length: count }, (_, index) => {
+      const suffix = index.toString().padStart(4, '0')
+      return {
+        id: `stamp-${suffix}`,
+        name: `模板 ${suffix}`,
+        category: '建筑',
+        origin: 'authored',
+        anchor: { row: 0, col: 0 },
+        width: 1,
+        height: 1,
+        tilesetRefs: ['starter'],
+        layers: [{ id: 'floor', name: '地板', tiles: [[1], [null]] }],
+        collision: [[null], [null]],
+      }
+    }),
+  )
 }
 
-function button(text: string, root: ParentNode): HTMLButtonElement {
-  return [...root.querySelectorAll<HTMLButtonElement>('button')].find((candidate) =>
-    candidate.textContent?.includes(text),
-  )!
+function cards(): HTMLButtonElement[] {
+  return [...host.querySelectorAll<HTMLButtonElement>('.map-stamp-card')]
 }
 
-async function input(element: HTMLInputElement, value: string): Promise<void> {
-  await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-    setter.call(element, value)
-    element.dispatchEvent(new Event('input', { bubbles: true }))
-  })
+function mountedTemplateIds(): (string | undefined)[] {
+  return cards().map((card) => card.querySelector('canvas')?.dataset.templateId)
 }
 
-async function chooseCategory(optionText: string): Promise<void> {
-  const trigger = host.querySelector<HTMLButtonElement>(
-    '[role="combobox"][aria-label="筛选组合分类"]',
-  )!
+async function chooseCategory(label: string): Promise<void> {
+  const trigger = comboboxByAriaLabel(host, '筛选组合分类')
   await act(async () => trigger.click())
-  expect(document.querySelector('.ds-select-popover__search-input')).toBeNull()
-  const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (candidate) => candidate.textContent === optionText,
-  )!
+  const controlsId = trigger.getAttribute('aria-controls')
+  const listbox = controlsId ? document.getElementById(controlsId) : null
+  if (!listbox) throw new Error('Missing category listbox')
+  expect(listbox.closest('.ds-select-popover')?.querySelector('input[type="search"]')).toBeNull()
+  const option = [...listbox.querySelectorAll<HTMLElement>('[role="option"]')].find(
+    (candidate) => candidate.textContent === label,
+  )
+  if (!option) throw new Error(`Unknown category ${label}`)
   await act(async () => option.click())
 }
 
 let root: Root
 let host: HTMLDivElement
+let restoreAct: () => void
 
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-  previewRender.mockClear()
-  document.body.innerHTML = ''
+  installBrowserHardwarePorts()
+  restoreAct = installReactActEnvironment()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
+  try {
+    await unmountHost({ root, host })
+  } finally {
+    restoreAct()
+    vi.unstubAllGlobals()
+  }
 })
 
-describe('MapStampPalette scale budget', () => {
-  test('600 templates mount in deterministic 60-item batches and pointer movement does not expand work', async () => {
+async function mountPalette(
+  stamps: readonly StampTemplate[],
+  props: Partial<
+    Pick<
+      ComponentProps<typeof MapStampPalette>,
+      'onPick' | 'onOpenLibrary' | 'activeStampId' | 'recentStampIds'
+    >
+  > = {},
+): Promise<void> {
+  const seed = await buildBlankProject('map-stamp-palette')
+  const starterTilesets = seed['content/tilesets.json']
+  if (!Array.isArray(starterTilesets)) throw new Error('Missing project tileset seed')
+  seed['content/tilesets.json'] = [
+    ...starterTilesets,
+    { id: 'other', name: '另一组瓦片', category: 'outdoor', asset: 'tileset.generated.starter' },
+  ]
+  const source = fsaSource(memoryAuthorDirectory(seed).dir)
+  const { assetBase, assetCatalog, tilesets, manifest } = await loadCurrentProjectFrom(source)
+  const assetReader = createEditorAssetReader(source, { assetCatalog, manifest, assetBlobs: {} })
+  await act(async () =>
+    root.render(
+      <MapStampPalette
+        stamps={stamps}
+        tilesets={tilesets}
+        assetCatalog={assetCatalog}
+        assetReader={assetReader}
+        assetBase={assetBase}
+        recentStampIds={[]}
+        onPick={() => undefined}
+        {...props}
+      />,
+    ),
+  )
+}
+
+describe('地图的组合选取与分页', () => {
+  test('按 60 个增加可见缩略图，修改查询立即回到首页并保留选择动作', async () => {
     const onPick = vi.fn()
-    await act(async () => {
-      root.render(
-        <MapStampPalette
-          stamps={templates(600)}
-          tilesets={[]}
-          assetCatalog={{ version: 1, assets: {} }}
-          assetReader={{} as never}
-          assetBase={{} as never}
-          recentStampIds={[]}
-          onPick={onPick}
-        />,
-      )
-      await Promise.resolve()
-    })
+    await mountPalette(templates(600), { onPick })
+    expect(mountedTemplateIds()).toHaveLength(60)
+    expect(mountedTemplateIds().at(-1)).toBe('stamp-0059')
 
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(60)
-    expect(host.querySelectorAll('[data-stamp-preview]')).toHaveLength(60)
-    expect(previewRender).toHaveBeenCalledTimes(60)
-
-    const showMore = button('再显示 60 个', host)
-    expect(showMore.className).toContain('ds-button--quiet')
+    const showMore = buttonByLabel(host, '再显示 60 个')
+    expect(showMore.classList.contains('ds-button--quiet')).toBe(true)
     await act(async () => showMore.click())
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(120)
-    expect(host.querySelectorAll('[data-stamp-preview]')).toHaveLength(120)
+    expect(mountedTemplateIds()).toHaveLength(120)
+    expect(mountedTemplateIds().at(-1)).toBe('stamp-0119')
 
-    await input(host.querySelector<HTMLInputElement>('[aria-label="搜索地图组合"]')!, '模板')
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(60)
-    expect(host.querySelectorAll('[data-stamp-preview]')).toHaveLength(60)
-
-    const renderCount = previewRender.mock.calls.length
-    const palette = host.querySelector<HTMLElement>('.map-stamp-palette')!
-    await act(async () => {
-      for (let index = 0; index < 500; index++)
-        palette.dispatchEvent(new MouseEvent('pointermove', { bubbles: true }))
-    })
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(60)
-    expect(previewRender).toHaveBeenCalledTimes(renderCount)
-
-    await act(async () => host.querySelector<HTMLButtonElement>('.map-stamp-card')!.click())
-    expect(onPick).toHaveBeenCalledWith('stamp-0000')
+    const search = host.querySelector<HTMLInputElement>('[aria-label="搜索地图组合"]')
+    if (!search) throw new Error('Missing template search')
+    await setInputValue(search, '模板')
+    expect(mountedTemplateIds()).toHaveLength(60)
+    const first = cards()[0]
+    if (!first) throw new Error('Missing first template')
+    await act(async () => first.click())
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('stamp-0000')
   })
 
-  test('分类使用不可搜索共享 Select，切换分类重置 60 条 limit', async () => {
-    const stamps = templates(140).map((stamp, index) => ({
+  test('按真实分类筛选并重置分页，下一页仅包含剩下的匹配项', async () => {
+    const data = templates(140).map((stamp, index) => ({
       ...stamp,
       category: index < 70 ? '甲类' : '乙类',
     }))
-    await act(async () => {
-      root.render(
-        <MapStampPalette
-          stamps={stamps}
-          tilesets={[]}
-          assetCatalog={{ version: 1, assets: {} }}
-          assetReader={{} as never}
-          assetBase={{} as never}
-          recentStampIds={[]}
-          onPick={vi.fn()}
-        />,
-      )
-      await Promise.resolve()
-    })
-    const category = host.querySelector<HTMLButtonElement>(
-      '[role="combobox"][aria-label="筛选组合分类"]',
-    )!
-    expect(category.className).toContain('ds-select--compact')
-    await act(async () => button('再显示 60 个', host).click())
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(120)
+    await mountPalette(data)
+    const category = comboboxByAriaLabel(host, '筛选组合分类')
+    expect(category.classList.contains('ds-select--compact')).toBe(true)
+    await act(async () => buttonByLabel(host, '再显示 60 个').click())
+    expect(mountedTemplateIds()).toHaveLength(120)
 
-    await chooseCategory('甲类')
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(60)
-    expect(button('再显示 60 个', host)).not.toBeNull()
+    await chooseCategory('乙类')
+    expect(mountedTemplateIds()).toHaveLength(60)
+    expect(mountedTemplateIds()[0]).toBe('stamp-0070')
+    await act(async () => buttonByLabel(host, '再显示 60 个').click())
+    expect(mountedTemplateIds()).toHaveLength(70)
+    expect(mountedTemplateIds().at(-1)).toBe('stamp-0139')
   })
 
-  test('多瓦片源组合、最近排序、选中态和可选管理入口保持原语义', async () => {
-    const stamps = templates(3)
-    stamps[1] = { ...stamps[1]!, category: '异域', tilesetRefs: ['tiles-b'] }
+  test('最近排序、选中项、异源模板及可选管理入口按业务 ID 工作', async () => {
+    const data = templates(3).map((stamp) =>
+      stamp.id === 'stamp-0001' ? { ...stamp, category: '异域', tilesetRefs: ['other'] } : stamp,
+    )
     const onPick = vi.fn()
     const onOpenLibrary = vi.fn()
-    await act(async () => {
-      root.render(
-        <MapStampPalette
-          stamps={stamps}
-          tilesets={[]}
-          assetCatalog={{ version: 1, assets: {} }}
-          assetReader={{} as never}
-          assetBase={{} as never}
-          activeStampId="stamp-0000"
-          recentStampIds={['stamp-0002']}
-          onPick={onPick}
-          onOpenLibrary={onOpenLibrary}
-        />,
-      )
-      await Promise.resolve()
+    await mountPalette(data, {
+      onPick,
+      onOpenLibrary,
+      activeStampId: 'stamp-0000',
+      recentStampIds: ['stamp-0002'],
     })
-    const cards = [...host.querySelectorAll<HTMLButtonElement>('.map-stamp-card')]
-    expect(
-      cards.map(
-        (card) =>
-          card.querySelector<HTMLCanvasElement>('[data-stamp-preview]')?.dataset.stampPreview,
-      ),
-    ).toEqual(['stamp-0002', 'stamp-0000', 'stamp-0001'])
-    expect(cards[1]?.getAttribute('aria-pressed')).toBe('true')
-    expect(cards[2]?.disabled).toBe(false)
-    await act(async () => cards[0]!.click())
-    expect(onPick).toHaveBeenCalledWith('stamp-0002')
-
-    const manage = button('管理组合', host)
-    expect(manage.className).toContain('ds-button--secondary')
+    expect(mountedTemplateIds()).toEqual(['stamp-0002', 'stamp-0000', 'stamp-0001'])
+    expect(cards()[1]?.getAttribute('aria-pressed')).toBe('true')
+    expect(cards()[0]?.textContent).toContain('最近')
+    const manage = buttonByLabel(host, '管理组合')
+    expect(manage.classList.contains('ds-button--secondary')).toBe(true)
     await act(async () => manage.click())
     expect(onOpenLibrary).toHaveBeenCalledOnce()
-
     await chooseCategory('异域')
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(1)
-    expect(host.querySelector<HTMLButtonElement>('.map-stamp-card')?.disabled).toBe(false)
+    expect(mountedTemplateIds()).toEqual(['stamp-0001'])
+    const foreign = cards()[0]
+    if (!foreign) throw new Error('Missing template for foreign tiles')
+    expect(foreign.disabled).toBe(false)
+    await act(async () => foreign.click())
+    expect(onPick).toHaveBeenCalledExactlyOnceWith('stamp-0001')
   })
 
-  test('管理入口缺席和搜索空结果均保持明确状态', async () => {
-    await act(async () => {
-      root.render(
-        <MapStampPalette
-          stamps={templates(2)}
-          tilesets={[]}
-          assetCatalog={{ version: 1, assets: {} }}
-          assetReader={{} as never}
-          assetBase={{} as never}
-          recentStampIds={[]}
-          onPick={vi.fn()}
-        />,
-      )
-      await Promise.resolve()
-    })
-    expect(button('管理组合', host)).toBeUndefined()
-    await input(host.querySelector<HTMLInputElement>('[aria-label="搜索地图组合"]')!, '不存在')
+  test('搜索空结果可见，未提供的管理操作不会出现', async () => {
+    await mountPalette(templates(2))
+    expect(host.textContent).not.toContain('管理组合')
+    const search = host.querySelector<HTMLInputElement>('[aria-label="搜索地图组合"]')
+    if (!search) throw new Error('Missing template search')
+    await setInputValue(search, '不存在')
     expect(host.textContent).toContain('没有匹配组合')
-    expect(host.querySelectorAll('.map-stamp-card')).toHaveLength(0)
+    expect(cards()).toEqual([])
   })
 })

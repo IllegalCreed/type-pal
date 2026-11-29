@@ -25,11 +25,10 @@ export function ProjectSaveDialog(props: {
   const { activity } = props
   const progress = activity.phase === 'saving-as' ? activity.progress : activity
   const measured =
-    progress && (progress.phase === 'writing' || progress.phase === 'staging')
+    progress && (progress.phase === 'writing' || progress.phase === 'staging') && progress.total > 0
       ? progress
       : undefined
-  const determinate = !!measured && measured.total > 0
-  const percent = determinate
+  const percent = measured
     ? Math.min(100, Math.floor((measured.completed / measured.total) * 100))
     : undefined
   const stageLabel = progress?.phase === 'staging' ? '复制与暂存文件' : '写入并核验文件'
@@ -74,17 +73,17 @@ export function ProjectSaveDialog(props: {
       >
         <span className="project-save-spinner" aria-hidden="true" />
         <div
-          className={`project-save-progress${determinate ? '' : ' indeterminate'}`}
+          className={`project-save-progress${measured ? '' : ' indeterminate'}`}
           role="progressbar"
           aria-label="项目保存进度"
-          aria-valuemin={determinate ? 0 : undefined}
-          aria-valuemax={determinate ? 100 : undefined}
+          aria-valuemin={measured ? 0 : undefined}
+          aria-valuemax={measured ? 100 : undefined}
           aria-valuenow={percent}
         >
-          {determinate && <span style={{ width: `${percent}%` }} />}
+          {measured && <span style={{ width: `${percent}%` }} />}
         </div>
         <output className="project-save-progress-label">
-          {determinate
+          {measured
             ? measured.phase === 'staging'
               ? `${stageLabel} ${percent}% · ${measured.completed} / ${measured.total} 个文件`
               : `${stageLabel} ${percent}% · ${formatBytes(measured.completed)} / ${formatBytes(measured.total)}`

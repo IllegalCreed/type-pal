@@ -31,6 +31,7 @@ export type MapTransformIntent =
 export interface MapTransformSessionState {
   includeCollision: boolean
   clipboard?: MapWorkspaceClipboard
+  /** Session-only preview; MapMode prepares and commits the actual map patch. */
   intent?: MapTransformIntent
   targetLocked: boolean
   overwriteIntent?: MapTransformIntent
@@ -76,6 +77,7 @@ export function mapTransformSessionReducer(
     case 'reset-map':
       return {
         ...state,
+        // Structured cells can cross maps; placement IDs only identify groups in the open map.
         clipboard: state.clipboard?.kind === 'stamp-placements' ? undefined : state.clipboard,
         intent: undefined,
         targetLocked: false,

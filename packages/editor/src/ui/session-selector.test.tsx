@@ -4,10 +4,12 @@ import type { ItemData } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { createCatalogTestState } from '../__tests__/catalog-project-fixture.js'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import { RenameProjectCommand, UpdateItemCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { ScriptEditSession, UpdateSharedScriptMetadataCommand } from '../core/script-editor.js'
-import { catalogControlsEditorState } from './catalog-controls-test-utils.js'
 import {
   shallowSelectorArrayEqual,
   useEditSessionSelector,
@@ -26,7 +28,7 @@ function item(name: string): ItemData {
 }
 
 function mainSession(name = '甲'): EditSession {
-  const state = catalogControlsEditorState()
+  const state = createCatalogTestState()
   state.items = [item(name)]
   return new EditSession(state)
 }
@@ -34,18 +36,21 @@ function mainSession(name = '甲'): EditSession {
 describe('session selector hooks', () => {
   let host: HTMLDivElement
   let root: Root
+  let restoreAct: () => void
 
   beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    restoreAct = installReactActEnvironment()
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
   })
 
   afterEach(async () => {
-    await act(async () => root.unmount())
-    host.remove()
-    vi.restoreAllMocks()
+    try {
+      await unmountHost({ host, root, restoreResourceObservers: restoreAct })
+    } finally {
+      vi.restoreAllMocks()
+    }
   })
 
   test('preserves an equal main selection across unrelated revisions', async () => {

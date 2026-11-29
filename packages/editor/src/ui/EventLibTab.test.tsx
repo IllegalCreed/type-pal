@@ -4,23 +4,29 @@ import { RUNTIME_COMMAND_KINDS } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import { COMMAND_CATALOG } from '../core/command-catalog.js'
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 import { EventLibTab } from './EventLibTab.js'
 
 let root: Root
 let host: HTMLDivElement
+let restoreAct: () => void
 
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  restoreAct = installReactActEnvironment()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
+  try {
+    await unmountHost({ root, host })
+  } finally {
+    restoreAct()
+  }
 })
 
 describe('EventLibTab catalog controls', () => {
@@ -41,14 +47,13 @@ describe('EventLibTab catalog controls', () => {
       `${COMMAND_CATALOG.length} 条`,
     )
     const search = host.querySelector<HTMLInputElement>('input[aria-label="搜索指令手册"]')!
-    const target = COMMAND_CATALOG[0]!
-    await setCatalogSearch(search, target.kind)
-    expect(host.querySelector('.canvas-wrap')?.textContent).toContain(target.name)
-    expect(host.querySelectorAll('.cat-row').length).toBeLessThan(COMMAND_CATALOG.length)
+    const listedKinds = () =>
+      [...host.querySelectorAll('.cat-head .mono')].map((element) => element.textContent)
+    await setCatalogSearch(search, 'DITHERSCREEN')
+    expect(listedKinds()).toEqual(['ditherScreen'])
 
-    const commandWithParameter = COMMAND_CATALOG.find(({ params }) => params.length > 0)!
-    await setCatalogSearch(search, commandWithParameter.params[0]![0])
-    expect(host.querySelector('.canvas-wrap')?.textContent).toContain(commandWithParameter.name)
+    await setCatalogSearch(search, 'cue.speaker')
+    expect(listedKinds()).toContain('dialog')
 
     await setCatalogSearch(search, '不存在的指令')
     expect(host.querySelectorAll('.cat-row')).toHaveLength(0)

@@ -1,12 +1,25 @@
 import type { ProjectMap, StampPlacementGroupV1 } from '@type-pal/content'
-import { buildBlankProjectMap, withProjectMapStampPlacements } from '@type-pal/reforge'
+import {
+  buildBlankProjectMap,
+  buildProjectMapLayer,
+  insertProjectMapLayer,
+  paintProjectMapTiles,
+  withProjectMapStampPlacements,
+} from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
+import { editorStateWithMap, legalGroupMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { EditSession } from './edit-session.js'
 import { visualSlotKey } from './map-selection.js'
+import { TransformStampPlacementsCommand } from './stamp-group-command.js'
+import { planStampGroupMove } from './stamp-group-transform.js'
 import {
   buildStampPlacementIndex,
   directStampPlacementOwners,
+  floodFillStampPlacementTiles,
   inheritStampPlacementIndex,
   seedStampPlacementIndexDelta,
+  stampCollisionOwner,
+  stampVisualOwner,
 } from './stamp-ownership.js'
 
 function filledMap(width: number, height: number): ProjectMap {
@@ -65,7 +78,7 @@ describe('stamp ownership derived index', () => {
     expect(map.version).toBe(4)
 
     let authoringReads = 0
-    const observed = { ...map } as ProjectMap
+    const observed = { ...map }
     Object.defineProperty(observed, 'authoring', {
       enumerable: true,
       get: () => {
@@ -151,7 +164,7 @@ describe('stamp ownership derived index', () => {
     const ordinaryEdit = {
       ...after,
       layers: after.layers.map((layer) => ({ ...layer, name: `${layer.name}*` })),
-    } as ProjectMap
+    }
     inheritStampPlacementIndex(after, ordinaryEdit)
     expect(buildStampPlacementIndex(ordinaryEdit)).toBe(seeded)
     expect(buildStampPlacementIndex(before)).toBe(beforeIndex)
@@ -178,5 +191,141 @@ describe('stamp ownership derived index', () => {
     const direct = directStampPlacementOwners(current)
     expectSameOwners(indexed.visualOwnerByKey, direct.visual)
     expectSameOwners(indexed.collisionOwnerByKey, direct.collision)
+  })
+})
+
+describe('组合归属的读取和实际编辑', () => {
+  test('stampVisualOwner/stampCollisionOwner 在真实放置图上精确返回 id，普通邻格 undefined', () => {
+    const map = legalGroupMap()
+    const mapSnap = structuredClone(map)
+    const visualRef = { layerId: 'floor', row: 0, col: 0 }
+    const collisionRef = { row: 1, col: 0 }
+    const visualSnap = structuredClone(visualRef)
+    const collisionSnap = structuredClone(collisionRef)
+    expect(stampVisualOwner(map, visualRef)).toBe('tree-a')
+    expect(stampVisualOwner(map, { layerId: 'objects', row: 1, col: 0 })).toBe('tree-a')
+    expect(stampCollisionOwner(map, collisionRef)).toBe('tree-a')
+    expect(stampVisualOwner(map, { layerId: 'floor', row: 2, col: 2 })).toBeUndefined()
+    expect(stampCollisionOwner(map, { row: 0, col: 1 })).toBeUndefined()
+    expect(map).toEqual(mapSnap)
+    expect(visualRef).toEqual(visualSnap)
+    expect(collisionRef).toEqual(collisionSnap)
+  })
+
+  test('inheritStampPlacementIndex 在普通 paint 后公开 owner 不变，并与直接扫描一致', () => {
+    const before = legalGroupMap()
+    const after = paintProjectMapTiles(before, [
+      { layerId: 'floor', row: 2, col: 2, tileId: 9, tilesetId: 'tiles', height: 0 },
+    ])
+    const beforeSnap = structuredClone(before)
+    const afterSnap = structuredClone(after)
+    inheritStampPlacementIndex(before, after)
+    expect(before).toEqual(beforeSnap)
+    expect(after).toEqual(afterSnap)
+    expect(stampVisualOwner(after, { layerId: 'floor', row: 0, col: 0 })).toBe('tree-a')
+    expect(stampVisualOwner(after, { layerId: 'floor', row: 2, col: 2 })).toBeUndefined()
+  })
+
+  test('seedStampPlacementIndexDelta 缺 upsert id 抛出该 id；不读私有缓存', () => {
+    const map = legalGroupMap()
+    const mapSnap = structuredClone(map)
+    const delta = { upsertPlacementIds: ['missing-id'] }
+    const deltaSnap = structuredClone(delta)
+    expect(() => seedStampPlacementIndexDelta(map, map, delta)).toThrow(
+      '组合归属索引无法在 afterMap 找到 placement：missing-id',
+    )
+    expect(map).toEqual(mapSnap)
+    expect(delta).toEqual(deltaSnap)
+    expect(stampVisualOwner(map, { layerId: 'floor', row: 0, col: 0 })).toBe('tree-a')
+  })
+
+  test('planStampGroupMove 应用后公开查询：旧成员空，目标 tree-a，tree-b 组员仍在', async () => {
+    const before = legalGroupMap()
+    const mapSnap = structuredClone(before)
+    const session = new EditSession(await editorStateWithMap('map-a', before))
+    const input = {
+      mapId: 'map-a',
+      map: before,
+      mapRevision: 0,
+      placementIds: ['tree-a'],
+      targetAnchor: { row: 2, col: 1 },
+      permission: { hiddenLayerIds: [], lockedLayerIds: [] },
+    }
+    const inputSnapValue = structuredClone(input)
+    const plan = planStampGroupMove(input)
+    expect(before).toEqual(mapSnap)
+    expect(input).toEqual(inputSnapValue)
+    expect(plan.canApply).toBe(true)
+    const planSnap = structuredClone(plan)
+    const command = new TransformStampPlacementsCommand(plan)
+    expect(session.dispatch(command)).toBe(true)
+    expect(plan).toEqual(planSnap)
+    expect(before).toEqual(mapSnap)
+    const after = session.getState().maps['map-a']!
+    expect(stampVisualOwner(after, { layerId: 'floor', row: 0, col: 0 })).toBeUndefined()
+    expect(stampVisualOwner(after, { layerId: 'floor', row: 2, col: 1 })).toBe('tree-a')
+    expect(stampVisualOwner(after, { layerId: 'floor', row: 4, col: 3 })).toBe('tree-b')
+  })
+})
+
+function twoCellPlacementMap(): ProjectMap {
+  let map = buildBlankProjectMap(3, 2, 'tiles')
+  map = insertProjectMapLayer(map, buildProjectMapLayer(map, 'objects', '物件'))
+  map = paintProjectMapTiles(map, [
+    { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
+    { layerId: 'floor', row: 1, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
+  ])
+  return withProjectMapStampPlacements(map, [
+    {
+      id: 'duo',
+      sourceStampId: 'duo',
+      sourceStampName: '双格',
+      anchor: { row: 0, col: 0 },
+      visualSlots: [
+        { layerId: 'floor', row: 0, col: 0 },
+        { layerId: 'floor', row: 1, col: 0 },
+      ],
+      gridPoints: [],
+    },
+  ])
+}
+
+describe('组内填充和差分索引边界', () => {
+  test('组内 fill 对未知组、未知层与出界起点都返回空编辑', () => {
+    const map = twoCellPlacementMap()
+    expect(
+      floodFillStampPlacementTiles(map, 'nope', 'floor', { row: 0, col: 0 }, 9, 'tiles', 0),
+    ).toEqual([])
+    expect(
+      floodFillStampPlacementTiles(map, 'duo', 'missing-layer', { row: 0, col: 0 }, 9, 'tiles', 0),
+    ).toEqual([])
+    expect(
+      floodFillStampPlacementTiles(map, 'duo', 'floor', { row: 99, col: 0 }, 9, 'tiles', 0),
+    ).toEqual([])
+  })
+
+  test('差分登记对同一 afterMap 幂等返回同一索引', () => {
+    const before = twoCellPlacementMap()
+    const after = withProjectMapStampPlacements(before, [])
+    const first = seedStampPlacementIndexDelta(before, after, {
+      removedPlacementIds: ['duo'],
+    })
+    const second = seedStampPlacementIndexDelta(before, after, {
+      removedPlacementIds: ['duo'],
+    })
+    expect(second).toBe(first)
+    expect(first.byId.has('duo')).toBe(false)
+    expect(buildStampPlacementIndex(before).byId.has('duo')).toBe(true)
+  })
+
+  test('移除登记里的未知 id 被安全跳过，不改变既有归属', () => {
+    const before = twoCellPlacementMap()
+    const after = withProjectMapStampPlacements(before, [])
+    const index = seedStampPlacementIndexDelta(before, after, {
+      removedPlacementIds: ['duo', 'ghost'],
+    })
+    expect(index.byId.size).toBe(0)
+    expect(index.visualOwnerByKey.get('floor:0:0')).toBeUndefined()
+    expect(index.visualOwnerByKey.get('floor:1:0')).toBeUndefined()
   })
 })

@@ -47,17 +47,20 @@ export function validateAllowlist(document) {
 export function evaluateAllowlist(document, violations) {
   const problems = validateAllowlist(document)
   if (problems.length) return { code: 2, active: [], unapproved: [], stale: [], problems }
-  const allowlist = new Map(
-    document.entries.map((entry) => [`${entry.file}:${entry.line}:${entry.rule}`, entry]),
+  const registered = new Set(
+    document.entries.map(({ file, line, rule }) => `${file}:${line}:${rule}`),
   )
+  const unused = new Set(registered)
   const active = []
   const unapproved = []
   for (const violation of violations) {
     const identity = `${violation.file}:${violation.line}:${violation.rule}`
-    if (allowlist.has(identity)) active.push(identity)
-    else unapproved.push(violation)
+    if (registered.has(identity)) {
+      active.push(identity)
+      unused.delete(identity)
+    } else unapproved.push(violation)
   }
-  const stale = [...allowlist.keys()].filter((identity) => !active.includes(identity))
+  const stale = [...unused]
   return {
     code: stale.length ? 2 : unapproved.length ? 1 : 0,
     active,

@@ -1,7 +1,8 @@
 /**
- * 编辑器启动屏。只负责创建、选择和打开当前 canonical content23 项目；旧开发项目必须
+ * 编辑器启动屏。只负责创建、选择和打开当前工程版本；旧开发项目必须
  * 重新生成，不在产品启动流程中提供兼容工作台。
  */
+import { CONTENT_VERSION } from '@type-pal/content'
 import { useEffect, useState } from 'react'
 import { currentDirectoryPickerAvailability } from '../core/file-system-access.js'
 import {
@@ -20,6 +21,7 @@ import { type WorkspaceMode, workspaceModeLabel } from '../core/workspace-contex
 import { DsPressable } from './design-system/index.js'
 
 const mb = (value: number): string => (value / 1024 / 1024).toFixed(1)
+const RECOVERING = '正在完成上次保存'
 
 export function ProjectPicker(props: {
   onOpened: (opened: Opened) => void
@@ -59,7 +61,7 @@ export function ProjectPicker(props: {
       try {
         const opened = await action(() => {
           recovering = true
-          setBusy('正在完成上次保存')
+          setBusy(RECOVERING)
         })
         if (opened) onOpened(opened)
       } catch (reason) {
@@ -119,7 +121,7 @@ export function ProjectPicker(props: {
       <div className="picker-card">
         <h1 className="picker-title">type-pal 编辑器</h1>
         <p className="picker-sub">
-          选择当前 canonical content23 项目开始编辑。旧开发项目请重新生成。
+          选择当前 canonical content{CONTENT_VERSION} 项目开始编辑。旧开发项目请重新生成。
         </p>
 
         {busy ? (
@@ -137,7 +139,7 @@ export function ProjectPicker(props: {
               </>
             ) : (
               <div className="picker-busy-sub">
-                {busy === '正在完成上次保存'
+                {busy === RECOVERING
                   ? '正在恢复已暂存的项目内容，请勿关闭页面。'
                   : '选择文件夹并授权…'}
               </div>
@@ -154,11 +156,15 @@ export function ProjectPicker(props: {
               </DsPressable>
               <DsPressable type="button" className="picker-act" onClick={openProject}>
                 <span className="picker-act-t">打开项目</span>
-                <span className="picker-act-d">选择一个当前 content23 本地项目继续编辑。</span>
+                <span className="picker-act-d">
+                  选择一个当前 content{CONTENT_VERSION} 本地项目继续编辑。
+                </span>
               </DsPressable>
               <DsPressable type="button" className="picker-act" onClick={createBlank}>
                 <span className="picker-act-t">新建空白项目</span>
-                <span className="picker-act-d">创建包含起始场景与占位角色的 content23 项目。</span>
+                <span className="picker-act-d">
+                  创建包含起始场景与占位角色的 content{CONTENT_VERSION} 项目。
+                </span>
               </DsPressable>
             </div>
 

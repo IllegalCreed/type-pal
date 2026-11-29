@@ -1,3 +1,5 @@
+// @vitest-environment jsdom
+
 import {
   buildBlankProjectMap,
   buildProjectMapLayer,
@@ -32,62 +34,83 @@ function mapFixture() {
 }
 
 function context() {
-  return {
-    save: vi.fn(),
-    restore: vi.fn(),
-    beginPath: vi.fn(),
-    arc: vi.fn(),
-    fill: vi.fn(),
-    stroke: vi.fn(),
-    moveTo: vi.fn(),
-    lineTo: vi.fn(),
-  } as unknown as CanvasRenderingContext2D
+  const ctx = document.createElement('canvas').getContext('2d')
+  if (!ctx) throw new Error('Missing canvas for placement selection')
+  return ctx
 }
 
 describe('stamp placement selection overlay', () => {
-  beforeEach(() => vi.clearAllMocks())
+  beforeEach(() => {
+    vi.mocked(drawMapSelectionOverlay).mockClear()
+  })
 
   test('hidden visual 不画但 collision=0 membership 仍画，并标 anchor', () => {
     const ctx = context()
     const map = mapFixture()
+    const view = { zoom: 1, panX: -20, panY: -20 }
     drawStampPlacementSelectionOverlay(ctx, {
       map,
       placementIds: ['tree-1'],
-      view: { zoom: 1, panX: 0, panY: 0 },
+      view,
       hiddenLayerIds: new Set(['objects']),
       lockedLayerIds: new Set(),
       showCollision: true,
       activeLayerId: 'floor',
     })
-    expect(vi.mocked(drawMapSelectionOverlay)).toHaveBeenCalledWith(
+    expect(vi.mocked(drawMapSelectionOverlay)).toHaveBeenCalledExactlyOnceWith(
       ctx,
-      expect.objectContaining({
+      {
+        kind: 'cells',
         visualSlots: [{ layerId: 'floor', row: 0, col: 0 }],
         gridPoints: [{ row: 0, col: 0 }],
-      }),
-      expect.anything(),
-      expect.anything(),
+        hitScope: 'visible-unlocked-layers',
+      },
+      view,
+      { tone: 'selected' },
     )
-    expect(ctx.arc).toHaveBeenCalled()
+    expect([...ctx.getImageData(21, 22, 1, 1).data]).toEqual([11, 23, 40, 255])
+    expect(ctx.getImageData(40, 40, 1, 1).data[3]).toBe(0)
   })
 
   test('组内模式先画整组轮廓，再只突出活动层视觉与独立碰撞', () => {
     const ctx = context()
     const map = mapFixture()
+    const view = { zoom: 1, panX: 0, panY: 0 }
     drawStampPlacementSelectionOverlay(ctx, {
       map,
       placementIds: ['tree-1'],
-      view: { zoom: 1, panX: 0, panY: 0 },
+      view,
       hiddenLayerIds: new Set(),
       lockedLayerIds: new Set(),
       showCollision: true,
       editingPlacementId: 'tree-1',
       activeLayerId: 'objects',
     })
-    expect(vi.mocked(drawMapSelectionOverlay)).toHaveBeenCalledTimes(2)
-    expect(vi.mocked(drawMapSelectionOverlay).mock.calls[1]?.[1]).toMatchObject({
-      visualSlots: [{ layerId: 'objects', row: 0, col: 0 }],
-      gridPoints: [{ row: 0, col: 0 }],
-    })
+    const [outer, inner] = vi.mocked(drawMapSelectionOverlay).mock.calls
+    expect(outer).toEqual([
+      ctx,
+      {
+        kind: 'cells',
+        visualSlots: [
+          { layerId: 'floor', row: 0, col: 0 },
+          { layerId: 'objects', row: 0, col: 0 },
+        ],
+        gridPoints: [{ row: 0, col: 0 }],
+        hitScope: 'visible-unlocked-layers',
+      },
+      view,
+      { tone: 'preview' },
+    ])
+    expect(inner).toEqual([
+      ctx,
+      {
+        kind: 'cells',
+        visualSlots: [{ layerId: 'objects', row: 0, col: 0 }],
+        gridPoints: [{ row: 0, col: 0 }],
+        hitScope: 'visible-unlocked-layers',
+      },
+      view,
+    ])
+    expect(drawMapSelectionOverlay).toHaveBeenCalledTimes(2)
   })
 })

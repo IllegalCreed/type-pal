@@ -1,6 +1,15 @@
-import { latticeCenter } from '@type-pal/reforge'
-import type { MapSelection } from '../core/map-selection.js'
-import { gridPointKey } from '../core/map-selection.js'
+import { type LatticePos, latticeCenter } from '@type-pal/reforge'
+import { gridPointKey, type MapSelection } from '../core/map-selection.js'
+
+const DIAMOND_HALF_WIDTH = 16
+const DIAMOND_HALF_HEIGHT = 8
+
+const OVERLAY_COLORS = {
+  selected: { fill: 'rgba(59,155,255,0.22)', outer: 'rgba(2,10,22,0.92)', inner: '#77c8ff' },
+  preview: { fill: 'rgba(87,224,166,0.18)', outer: 'rgba(3,18,12,0.9)', inner: '#62e6ad' },
+  conflict: { fill: 'rgba(255,72,78,0.23)', outer: 'rgba(18,4,5,0.9)', inner: '#ff6870' },
+  locked: { fill: 'rgba(255,196,95,0.16)', outer: 'rgba(24,15,3,0.92)', inner: '#ffc45f' },
+}
 
 export interface MapOverlayView {
   zoom: number
@@ -34,25 +43,27 @@ function edgeKey(from: OverlayPoint, to: OverlayPoint): string {
 
 /** 相邻菱形的共享边互相抵消，只留下选区并集的外轮廓与孔洞轮廓。 */
 export function mapSelectionBoundarySegments(
-  points: readonly { row: number; col: number }[],
+  points: Iterable<LatticePos>,
 ): MapSelectionBoundarySegment[] {
-  const unique = new Map(points.map((point) => [gridPointKey(point), point]))
+  const seen = new Set<string>()
   const boundary = new Map<string, MapSelectionBoundarySegment>()
-  for (const point of unique.values()) {
+  for (const point of points) {
+    const cellKey = gridPointKey(point)
+    if (seen.has(cellKey)) continue
+    seen.add(cellKey)
     const center = latticeCenter(point)
-    const vertices: OverlayPoint[] = [
-      { x: center.x, y: center.y - 8 },
-      { x: center.x + 16, y: center.y },
-      { x: center.x, y: center.y + 8 },
-      { x: center.x - 16, y: center.y },
-    ]
-    for (let index = 0; index < vertices.length; index++) {
-      const from = vertices[index]
-      const to = vertices[(index + 1) % vertices.length]
-      if (!from || !to) continue
+    const top = { x: center.x, y: center.y - DIAMOND_HALF_HEIGHT }
+    let from = top
+    for (const to of [
+      { x: center.x + DIAMOND_HALF_WIDTH, y: center.y },
+      { x: center.x, y: center.y + DIAMOND_HALF_HEIGHT },
+      { x: center.x - DIAMOND_HALF_WIDTH, y: center.y },
+      top,
+    ]) {
       const key = edgeKey(from, to)
       if (boundary.has(key)) boundary.delete(key)
       else boundary.set(key, { from, to })
+      from = to
     }
   }
   return [...boundary.values()]
@@ -66,28 +77,19 @@ export function drawMapSelectionOverlay(
   options: MapSelectionOverlayOptions = {},
 ): void {
   if (selection.kind !== 'cells') return
-  const tone = options.tone ?? 'selected'
-  const colors =
-    tone === 'conflict'
-      ? { fill: 'rgba(255,72,78,0.23)', outer: 'rgba(18,4,5,0.9)', inner: '#ff6870' }
-      : tone === 'locked'
-        ? { fill: 'rgba(255,196,95,0.16)', outer: 'rgba(24,15,3,0.92)', inner: '#ffc45f' }
-        : tone === 'preview'
-          ? { fill: 'rgba(87,224,166,0.18)', outer: 'rgba(3,18,12,0.9)', inner: '#62e6ad' }
-          : { fill: 'rgba(59,155,255,0.22)', outer: 'rgba(2,10,22,0.92)', inner: '#77c8ff' }
+  const colors = OVERLAY_COLORS[options.tone ?? 'selected']
   const { zoom, panX, panY } = view
-  const uniquePoints = new Map<string, { row: number; col: number }>()
+  const uniquePoints = new Map<string, LatticePos>()
   for (const ref of selection.gridPoints) uniquePoints.set(gridPointKey(ref), ref)
-  for (const ref of selection.visualSlots)
-    uniquePoints.set(gridPointKey(ref), { row: ref.row, col: ref.col })
+  for (const ref of selection.visualSlots) uniquePoints.set(gridPointKey(ref), ref)
 
   const fillPath = new Path2D()
+  const rx = DIAMOND_HALF_WIDTH * zoom
+  const ry = DIAMOND_HALF_HEIGHT * zoom
   for (const point of uniquePoints.values()) {
     const center = latticeCenter(point)
     const cx = (center.x - panX) * zoom
     const cy = (center.y - panY) * zoom
-    const rx = 16 * zoom
-    const ry = 8 * zoom
     if (cx + rx < 0 || cy + ry < 0 || cx - rx > ctx.canvas.width || cy - ry > ctx.canvas.height)
       continue
     fillPath.moveTo(cx, cy - ry)
@@ -97,7 +99,7 @@ export function drawMapSelectionOverlay(
     fillPath.closePath()
   }
   const boundaryPath = new Path2D()
-  for (const edge of mapSelectionBoundarySegments([...uniquePoints.values()])) {
+  for (const edge of mapSelectionBoundarySegments(uniquePoints.values())) {
     boundaryPath.moveTo((edge.from.x - panX) * zoom, (edge.from.y - panY) * zoom)
     boundaryPath.lineTo((edge.to.x - panX) * zoom, (edge.to.y - panY) * zoom)
   }

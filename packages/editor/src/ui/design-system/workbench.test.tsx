@@ -4,6 +4,7 @@ import { createPortal } from 'react-dom'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { unmountHost } from '../../__tests__/react-host-cleanup.js'
 import { DsTag as DsTagControls } from './controls.js'
 import {
   DsButton,
@@ -18,6 +19,7 @@ import {
   DsReadoutList,
   DsReadoutRow,
   DsTag,
+  DsWorkbench,
   DsWorkbenchSection,
 } from './index.js'
 import { DsTag as DsTagModule } from './status-values.js'
@@ -50,9 +52,11 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  try {
+    await unmountHost({ host, root })
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('workbench and Inspector', () => {
@@ -63,7 +67,7 @@ describe('workbench and Inspector', () => {
           eyebrow="技能"
           title="梦蛇"
           objectId="295"
-          media={<span>✨</span>}
+          media={<img src="/fixtures/meng-she.png" alt="梦蛇形象" />}
           summary="改变战斗形态"
           meta={<DsTag tone="neutral">自身</DsTag>}
           actions={<DsButton variant="secondary">试放</DsButton>}
@@ -72,7 +76,7 @@ describe('workbench and Inspector', () => {
     )
     expect(host.querySelectorAll('h1')).toHaveLength(1)
     expect(host.querySelector('.ds-object-hero__title')?.textContent).toBe('梦蛇')
-    expect(host.querySelector('.ds-object-hero__media')?.textContent).toBe('✨')
+    expect(host.querySelector('.ds-object-hero__media img')?.getAttribute('alt')).toBe('梦蛇形象')
     expect(host.querySelector('.ds-object-hero__actions')?.textContent).toBe('试放')
     expect(DsTag).toBe(DsTagModule)
     expect(DsTagControls).toBe(DsTagModule)
@@ -84,9 +88,12 @@ describe('workbench and Inspector', () => {
   })
 
   test('owns one constrained scroll content region below the object hero', async () => {
+    const releaseWorkspace = vi.fn()
+    const workspaceRef = vi.fn((node: HTMLElement | null) => (node ? releaseWorkspace : undefined))
     await act(async () =>
       root.render(
         <DsObjectWorkspace
+          ref={workspaceRef}
           label="音乐工作区"
           className="domain-workspace"
           contentClassName="domain-scroll"
@@ -97,6 +104,7 @@ describe('workbench and Inspector', () => {
       ),
     )
     const workspace = host.querySelector('.ds-object-workspace.domain-workspace')!
+    expect(workspaceRef).toHaveBeenCalledExactlyOnceWith(workspace)
     expect(workspace.getAttribute('aria-label')).toBe('音乐工作区')
     expect((workspace as HTMLElement).dataset.dsScrollScope).toBe('main')
     expect(workspace.querySelectorAll(':scope > .ds-object-hero')).toHaveLength(1)
@@ -106,6 +114,9 @@ describe('workbench and Inspector', () => {
     expect(content.dataset.dsScrollOwner).toBe('main')
     expect(content.dataset.dsScrollAxis).toBe('y')
     expect(content.querySelectorAll(':scope > .ds-workbench-section')).toHaveLength(1)
+    await act(async () => root.render(null))
+    expect(workspace.isConnected).toBe(false)
+    expect(releaseWorkspace).toHaveBeenCalledOnce()
   })
 
   test('central and inspector sections use separate semantic recipes', async () => {
@@ -164,47 +175,53 @@ describe('workbench and Inspector', () => {
   test('property grids cannot inherit Inspector context through an ordinary portal', async () => {
     const outside = document.createElement('div')
     document.body.append(outside)
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
-    await expect(
-      act(async () =>
-        root.render(
-          <DsInspectorHost>
-            {createPortal(
-              <DsPropertyGrid>
-                <DsPropertyRow label="越界">错误目标</DsPropertyRow>
-              </DsPropertyGrid>,
-              outside,
-            )}
-          </DsInspectorHost>,
+    try {
+      await expect(
+        act(async () =>
+          root.render(
+            <DsInspectorHost>
+              {createPortal(
+                <DsPropertyGrid>
+                  <DsPropertyRow label="越界">错误目标</DsPropertyRow>
+                </DsPropertyGrid>,
+                outside,
+              )}
+            </DsInspectorHost>,
+          ),
         ),
-      ),
-    ).rejects.toThrow('DsPropertyGrid must render under a real Inspector DOM host')
-    error.mockRestore()
-    outside.remove()
+      ).rejects.toThrow('DsPropertyGrid must render under a real Inspector DOM host')
+    } finally {
+      outside.remove()
+    }
   })
 
   test('Inspector portals reject non-Inspector targets and preserve the compact context', async () => {
     const invalidTarget = document.createElement('div')
-    expect(() => DsInspectorPortal({ host: invalidTarget, children: null })).toThrow(
-      'DsInspectorPortal target must be inside a DsInspector host',
-    )
+    expect(() =>
+      renderToStaticMarkup(<DsInspectorPortal host={invalidTarget}>属性</DsInspectorPortal>),
+    ).toThrow('DsInspectorPortal target must be inside a DsInspector host')
 
-    const shell = document.createElement('div')
-    shell.setAttribute('data-ds-inspector-host', '')
-    const target = document.createElement('div')
-    shell.append(target)
-    document.body.append(shell)
-    await act(async () =>
-      root.render(
-        <DsInspectorPortal host={target}>
-          <DsPropertyGrid className="portal-property-grid">
-            <DsPropertyRow label="名称">组合</DsPropertyRow>
-          </DsPropertyGrid>
-        </DsInspectorPortal>,
-      ),
+    const workbench = (portalHost?: HTMLElement) => (
+      <DsWorkbench
+        kind="object"
+        label="组合工作区"
+        main={
+          portalHost ? (
+            <DsInspectorPortal host={portalHost}>
+              <DsPropertyGrid className="portal-property-grid">
+                <DsPropertyRow label="名称">组合</DsPropertyRow>
+              </DsPropertyGrid>
+            </DsInspectorPortal>
+          ) : null
+        }
+        inspector={<div className="property-outlet" />}
+      />
     )
-    expect(target.querySelector('.portal-property-grid')).not.toBeNull()
-    shell.remove()
+    await act(async () => root.render(workbench()))
+    const target = host.querySelector<HTMLElement>('aside .property-outlet')!
+    await act(async () => root.render(workbench(target)))
+    expect(target.querySelector('.portal-property-grid')?.textContent).toContain('组合')
+    expect(host.querySelector('main')?.textContent).toBe('')
   })
 
   test('main readouts keep semantic description-list markup outside the Inspector track', async () => {

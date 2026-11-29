@@ -152,9 +152,8 @@ export function useEditorDerivedSelector<Selection>(
 }
 
 /**
- * Reference/delete affordances are diagnostic consumers, not command feedback. Publish their
- * worker status after the command's first paint so a stale/current badge cannot delay field commit
- * feedback; the worker itself still starts immediately and the status remains well inside 100ms.
+ * Defer reference and deletion status to the next animation frame so field commit feedback can
+ * render first. The worker still starts immediately. A newer notification replaces the queued one.
  */
 export function useEditorDerivedSnapshotAfterPaint(
   store: EditorDerivedStore,

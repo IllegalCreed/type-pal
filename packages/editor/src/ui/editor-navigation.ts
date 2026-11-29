@@ -464,23 +464,18 @@ export function defaultEditorLocation(moduleId: EditorModuleId = 'scene'): Edito
 export function normalizeEditorLocation(
   input: Partial<EditorLocation> | undefined,
 ): EditorLocation {
-  const moduleId = EDITOR_MODULE_IDS.includes(input?.module as EditorModuleId)
-    ? (input?.module as EditorModuleId)
-    : 'scene'
-  const module = editorModule(moduleId)
-  const requestedSubpage = input?.subpage
-  const subpage = module.subpages.some((candidate) => candidate.id === requestedSubpage)
-    ? (requestedSubpage as string)
-    : module.defaultSubpage
+  const module = editorModule(input?.module ?? 'scene')
+  const moduleId = module.id
+  const subpage =
+    module.subpages.find((candidate) => candidate.id === input?.subpage)?.id ??
+    module.defaultSubpage
   const objectId = typeof input?.objectId === 'string' ? input.objectId.trim() : ''
   const spriteLocation = moduleId === 'asset' && subpage === 'sprite'
   const actorLocation = moduleId === 'actor' && subpage === 'workspace'
   const domain = spriteLocation && input?.domain === 'battle' ? 'battle' : 'world'
   const view = spriteLocation && input?.view === 'asset' ? 'asset' : 'definition'
   const actionId = typeof input?.actionId === 'string' ? input.actionId.trim() : ''
-  const actorSection = ACTOR_WORKSPACE_SECTIONS.includes(actionId as ActorWorkspaceSection)
-    ? (actionId as ActorWorkspaceSection)
-    : undefined
+  const actorSection = ACTOR_WORKSPACE_SECTIONS.find((section) => section === actionId)
   return {
     module: moduleId,
     subpage,

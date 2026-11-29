@@ -1,6 +1,11 @@
 import type { ProjectMap } from '@type-pal/reforge'
 import { latticeCenter } from '@type-pal/reforge'
-import type { MapSelection, StampGroupCellSelection } from '../core/map-selection.js'
+import {
+  gridPointKey,
+  type MapSelection,
+  type StampGroupCellSelection,
+  visualSlotKey,
+} from '../core/map-selection.js'
 import { buildStampPlacementIndex } from '../core/stamp-ownership.js'
 import { drawMapSelectionOverlay, type MapOverlayView } from './map-selection-overlay.js'
 
@@ -35,37 +40,29 @@ export function drawStampPlacementSelectionOverlay(
     const visibleVisual = placement.visualSlots.filter(
       (ref) => !options.hiddenLayerIds.has(ref.layerId),
     )
-    const gridPoints = options.showCollision ? placement.gridPoints.map((ref) => ({ ...ref })) : []
+    const gridPoints = options.showCollision ? placement.gridPoints : []
     const hasLockedMember = visibleVisual.some((ref) => options.lockedLayerIds.has(ref.layerId))
-    const outer = cells(
-      visibleVisual.map((ref) => ({ ...ref })),
-      gridPoints,
-    )
+    const outer = cells(visibleVisual, gridPoints)
     if (placement.id === options.editingPlacementId) {
       const selectedVisualKeys = new Set(
         options.editingSelection?.kind === 'cells'
-          ? options.editingSelection.visualSlots.map(
-              (ref) => `${ref.layerId}:${ref.row}:${ref.col}`,
-            )
-          : visibleVisual.map((ref) => `${ref.layerId}:${ref.row}:${ref.col}`),
+          ? options.editingSelection.visualSlots.map(visualSlotKey)
+          : visibleVisual.map(visualSlotKey),
       )
       const selectedGridKeys = new Set(
         options.editingSelection?.kind === 'cells'
-          ? options.editingSelection.gridPoints.map((ref) => `${ref.row}:${ref.col}`)
-          : gridPoints.map((ref) => `${ref.row}:${ref.col}`),
+          ? options.editingSelection.gridPoints.map(gridPointKey)
+          : gridPoints.map(gridPointKey),
       )
       drawMapSelectionOverlay(ctx, outer, options.view, { tone: 'preview' })
       drawMapSelectionOverlay(
         ctx,
         cells(
-          visibleVisual
-            .filter(
-              (ref) =>
-                ref.layerId === options.activeLayerId &&
-                selectedVisualKeys.has(`${ref.layerId}:${ref.row}:${ref.col}`),
-            )
-            .map((ref) => ({ ...ref })),
-          gridPoints.filter((ref) => selectedGridKeys.has(`${ref.row}:${ref.col}`)),
+          visibleVisual.filter(
+            (ref) =>
+              ref.layerId === options.activeLayerId && selectedVisualKeys.has(visualSlotKey(ref)),
+          ),
+          gridPoints.filter((ref) => selectedGridKeys.has(gridPointKey(ref))),
         ),
         options.view,
       )

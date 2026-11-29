@@ -3,10 +3,18 @@
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { type LayerStackControlItem, LayerStackControls } from './LayerStackControls.js'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
+import { buttonByLabel, setInputValue } from './__tests__/dom-gestures.js'
+import {
+  LayerPaintContext,
+  type LayerStackControlItem,
+  LayerStackControls,
+} from './LayerStackControls.js'
 
 let host: HTMLDivElement
 let root: Root
+let restoreAct: () => void
 
 const items: readonly LayerStackControlItem[] = [
   { id: 'objects', name: '上层', detail: '12 格' },
@@ -14,15 +22,18 @@ const items: readonly LayerStackControlItem[] = [
 ]
 
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  restoreAct = installReactActEnvironment()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
+  try {
+    await unmountHost({ root, host })
+  } finally {
+    restoreAct()
+  }
 })
 
 function renderControls(
@@ -230,6 +241,19 @@ describe('LayerStackControls', () => {
     ).toBe(true)
   })
 
+  test('新增单独受限时保留删除能力，说明由新增按钮引用', async () => {
+    const reason = '组合放置期间不能增层。'
+    await renderControls({ addDisabledReason: reason })
+    const add = buttonByLabel(host, '新增图层')
+    const remove = buttonByLabel(host, '删除选中图层：上层')
+    const explanation = host.querySelector('.layer-stack-disabled-reason')
+    expect(add.disabled).toBe(true)
+    expect(remove.disabled).toBe(false)
+    expect(explanation?.textContent).toBe(reason)
+    expect(add.getAttribute('aria-describedby')?.split(/\s+/)).toContain(explanation?.id)
+    expect(remove.getAttribute('aria-describedby')?.split(/\s+/)).not.toContain(explanation?.id)
+  })
+
   test('moves the static minimum-layer rule into conceptual help without a persistent reason row', async () => {
     await renderControls({ deleteDisabledReason: '至少保留一个图层。' })
 
@@ -244,5 +268,49 @@ describe('LayerStackControls', () => {
     expect(helpDescription.getAttribute('role')).toBe('tooltip')
     expect(helpDescription.textContent).toBe('至少保留一个图层。')
     expect(remove.getAttribute('aria-describedby')!.split(/\s+/)).not.toContain(helpDescription.id)
+  })
+})
+
+function StatefulPaintContext() {
+  const [focusEnabled, setFocusEnabled] = useState(false)
+  const [viewHeight, setViewHeight] = useState(2)
+  return (
+    <LayerPaintContext
+      layerName="物件"
+      focusEnabled={focusEnabled}
+      viewHeight={viewHeight}
+      maxViewHeight={6}
+      onToggleFocus={() => setFocusEnabled((value) => !value)}
+      onViewHeightChange={setViewHeight}
+    />
+  )
+}
+
+describe('绘制层的聚焦与高度', () => {
+  test('真实切换更新当前聚焦状态和可撤销的按钮文案', async () => {
+    await act(async () => root.render(<StatefulPaintContext />))
+    const toggle = buttonByLabel(host, '聚焦当前图层和高度')
+    expect(toggle.textContent).toBe('聚焦当前')
+    expect(toggle.getAttribute('aria-pressed')).toBe('false')
+
+    await act(async () => toggle.click())
+    expect(buttonByLabel(host, '关闭其他图层聚焦')).toBe(toggle)
+    expect(toggle.textContent).toBe('只看当前')
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(toggle.title).toBe('关闭聚焦，全部正常显示')
+  })
+
+  test('整数高度范围的受控变化更新同一个关联读数', async () => {
+    await act(async () => root.render(<StatefulPaintContext />))
+    const range = host.querySelector<HTMLInputElement>('input[type="range"]')
+    if (!range) throw new Error('Missing display height control')
+    const output = host.querySelector('output')
+    expect(output?.getAttribute('for')).toBe(range.id)
+    expect(output?.textContent).toBe('2')
+    expect([range.min, range.max, range.step]).toEqual(['0', '6', '1'])
+
+    await setInputValue(range, '5')
+    expect(range.value).toBe('5')
+    expect(output?.textContent).toBe('5')
   })
 })

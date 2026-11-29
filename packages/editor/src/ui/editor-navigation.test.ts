@@ -138,6 +138,42 @@ describe('EditorLocation URL 契约', () => {
     })
   })
 
+  it('位置更新保留其它查询参数与散列，清理旧页专有字段', () => {
+    const href = editorLocationHref(
+      { module: 'actor', subpage: 'workspace', objectId: 'hero' },
+      `http://localhost:6010/editor?project=pal&module=asset&view=asset#${encodeURIComponent('调试面板')}`,
+    )
+    expect(href).toBe(
+      '/editor?project=pal&module=actor&page=workspace&object=hero#' +
+        encodeURIComponent('调试面板'),
+    )
+    const stale = editorLocationHref(
+      { module: 'scene', subpage: 'workspace' },
+      `http://localhost:6010/editor?project=pal&module=actor&page=workspace&object=hero&domain=world&view=definition&action=basic#${encodeURIComponent('锚点')}`,
+    )
+    expect(stale).toBe(
+      `/editor?project=pal&module=scene&page=workspace#${encodeURIComponent('锚点')}`,
+    )
+  })
+
+  it('战斗精灵资源地址往返保留域、视图与 AssetId', () => {
+    const location = normalizeEditorLocation({
+      module: 'asset',
+      subpage: 'sprite',
+      objectId: 'sprite.lab.001',
+      domain: 'battle',
+      view: 'asset',
+    })
+    const href = editorLocationHref(location, 'http://localhost:6010/editor?project=pal')
+    expect(decodeEditorLocation(new URL(href, 'http://localhost:6010').search)).toEqual(location)
+    expect(
+      sameEditorLocation(
+        location,
+        decodeEditorLocation(new URL(href, 'http://localhost:6010').search),
+      ),
+    ).toBe(true)
+  })
+
   it('归一化空对象 id，位置比较不受对象字面量身份影响', () => {
     const normalized = normalizeEditorLocation({
       module: 'asset',
@@ -199,6 +235,17 @@ describe('EditorLocation URL 契约', () => {
       domain: 'battle',
       view: 'asset',
     })
+  })
+
+  it('归一化有空白的角色 ID，并保留已有的工作区分区', () => {
+    expect(
+      normalizeEditorLocation({
+        module: 'actor',
+        subpage: 'workspace',
+        objectId: '  hero  ',
+        actionId: 'battle',
+      }),
+    ).toEqual({ module: 'actor', subpage: 'workspace', objectId: 'hero', actionId: 'battle' })
   })
 
   it('大世界精灵动作深链往返保留稳定 ActionId', () => {

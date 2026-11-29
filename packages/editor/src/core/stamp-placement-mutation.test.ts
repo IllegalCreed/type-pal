@@ -55,6 +55,10 @@ describe('applyStampPlacementMutation', () => {
       { layerId: 'floor', row: 1, col: 1 },
       { layerId: 'floor', row: 2, col: 1 },
     ])
+    expect(added.authoring!.stampPlacements[0]?.gridPoints).toEqual([
+      { row: 1, col: 1 },
+      { row: 2, col: 1 },
+    ])
 
     const replaced = applyStampPlacementMutation(added, added, {
       removedPlacementIds: ['b'],
@@ -145,9 +149,10 @@ describe('applyStampPlacementMutation', () => {
       ],
       ['越界', placement('a', 99, 0), /超出地图边界/],
     ]
-    for (const [_name, candidate, message] of invalid)
-      expect(() =>
-        applyStampPlacementMutation(base, base, { upsertPlacements: [candidate] }),
+    for (const [name, candidate, message] of invalid)
+      expect(
+        () => applyStampPlacementMutation(base, base, { upsertPlacements: [candidate] }),
+        name,
       ).toThrow(message)
 
     const empty = buildBlankProjectMap(5, 4, 'tiles-a')

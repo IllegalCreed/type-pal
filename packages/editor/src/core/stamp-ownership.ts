@@ -139,13 +139,17 @@ export function seedStampPlacementIndexDelta(
     return compacted
   }
 
-  const upsertIds = new Set(delta.upsertPlacementIds ?? [])
-  const upsertPlacements = [...upsertIds].map((id) => canonicalPlacementById(afterMap, id))
-  const missing = [...upsertIds].filter((_id, index) => !upsertPlacements[index])
+  const upsertPlacements: StampPlacementGroupV1[] = []
+  const missing: string[] = []
+  for (const id of new Set(delta.upsertPlacementIds)) {
+    const placement = canonicalPlacementById(afterMap, id)
+    if (placement) upsertPlacements.push(placement)
+    else missing.push(id)
+  }
   if (missing.length > 0)
     throw new Error(`组合归属索引无法在 afterMap 找到 placement：${missing.join(', ')}`)
   const removedIds = new Set(delta.removedPlacementIds ?? [])
-  for (const placement of upsertPlacements) if (placement) removedIds.add(placement.id)
+  for (const placement of upsertPlacements) removedIds.add(placement.id)
   const byIdChanges = new Map<string, OverlayChange<StampPlacementGroupV1>>()
   const visualChanges = new Map<string, OverlayChange<string>>()
   const collisionChanges = new Map<string, OverlayChange<string>>()
@@ -164,7 +168,6 @@ export function seedStampPlacementIndexDelta(
     }
   }
   for (const placement of upsertPlacements) {
-    if (!placement) continue
     byIdChanges.set(placement.id, placement)
     for (const ref of placement.visualSlots) visualChanges.set(visualSlotKey(ref), placement.id)
     for (const ref of placement.gridPoints) collisionChanges.set(gridPointKey(ref), placement.id)
@@ -187,7 +190,7 @@ export function stampCollisionOwner(map: ProjectMap, ref: GridPointRef): string 
   return buildStampPlacementIndex(map).collisionOwnerByKey.get(gridPointKey(ref))
 }
 
-/** 组内填充以 tileId + height 判断当前层成员的连通域；普通格不能作为起点或桥。 */
+/** 组内填充按瓦片来源、编号和高度判相同值。普通格不能作为起点或桥。 */
 export function floodFillStampPlacementTiles(
   map: ProjectMap,
   placementId: string,
@@ -201,13 +204,12 @@ export function floodFillStampPlacementTiles(
   const layer = map.layers.find((candidate) => candidate.id === layerId)
   if (!placement || !layer || !isLatticeInside(map, start)) return []
   const allowed = new Set(
-    placement.visualSlots.filter((ref) => ref.layerId === layerId).map((ref) => visualSlotKey(ref)),
+    placement.visualSlots.filter((ref) => ref.layerId === layerId).map(gridPointKey),
   )
-  if (!allowed.has(visualSlotKey({ layerId, ...start }))) return []
+  if (!allowed.has(gridPointKey(start))) return []
   return floodFillIsometricTiles({
     start,
-    isInside: (point) =>
-      isLatticeInside(map, point) && allowed.has(visualSlotKey({ layerId, ...point })),
+    isInside: (point) => isLatticeInside(map, point) && allowed.has(gridPointKey(point)),
     sampleAt: (point) => {
       const currentTileId = layer.tiles[point.row]?.[point.col]
       return currentTileId === undefined

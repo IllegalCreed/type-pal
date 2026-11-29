@@ -91,13 +91,15 @@ describe('editor layout commands', () => {
       actions.resetLayout,
     )
 
-    expect(
-      executeEditorLayoutShortcut(
-        { key: 'b', metaKey: true, ctrlKey: false, altKey: true },
-        actions,
-      ),
-    ).toBe(true)
+    for (const key of ['L', 'B', 'R']) {
+      expect(
+        executeEditorLayoutShortcut({ key, metaKey: true, ctrlKey: false, altKey: true }, actions),
+      ).toBe(true)
+    }
+    expect(actions.toggleOutliner).toHaveBeenCalledOnce()
     expect(actions.toggleScriptPanel).toHaveBeenCalledOnce()
+    expect(actions.toggleInspector).toHaveBeenCalledOnce()
+    expect(actions.resetLayout).not.toHaveBeenCalled()
   })
 
   test('does not consume unrelated or incomplete shortcuts', () => {
@@ -166,6 +168,6 @@ describe('editor layout commands', () => {
       focusRevision: 7,
     })
     expect(toggleSceneScriptPanelState(closed)).toEqual({ ...closed, open: true })
-    expect(closeSceneScriptPanelState({ ...closed, open: true })).toEqual(closed)
+    expect(closeSceneScriptPanelState(focused)).toEqual(closed)
   })
 })

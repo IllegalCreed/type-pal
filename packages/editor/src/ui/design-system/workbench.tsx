@@ -3,6 +3,7 @@ import {
   forwardRef,
   type ReactNode,
   type Ref,
+  useCallback,
   useContext,
   useLayoutEffect,
   useRef,
@@ -14,6 +15,16 @@ export type DsWorkbenchKind = 'object' | 'media' | 'script' | 'table'
 
 const DsInspectorContext = createContext(false)
 
+function useHostRef(ref: Ref<HTMLElement> | undefined) {
+  return useCallback(
+    (node: HTMLElement | null) => {
+      if (typeof ref === 'function') return ref(node)
+      if (ref) ref.current = node
+    },
+    [ref],
+  )
+}
+
 /** 真实 Inspector 外壳；业务页面不得自行写 data-ds-inspector-host。 */
 export function DsInspectorHost(props: {
   as?: 'div' | 'aside' | 'section'
@@ -23,10 +34,11 @@ export function DsInspectorHost(props: {
   'aria-label'?: string
 }) {
   const Element = props.as ?? 'div'
+  const attachHost = useHostRef(props.hostRef)
   return (
     <DsInspectorContext.Provider value>
       <Element
-        ref={props.hostRef as never}
+        ref={attachHost}
         className={props.className}
         aria-label={props['aria-label']}
         data-ds-inspector-host=""
@@ -59,11 +71,9 @@ export function DsWorkbench(props: {
       {props.list ? <aside className="ds-workbench__list">{props.list}</aside> : null}
       <main className="ds-workbench__main">{props.main}</main>
       {props.inspector ? (
-        <DsInspectorContext.Provider value>
-          <aside className="ds-workbench__inspector" data-ds-inspector-host="">
-            {props.inspector}
-          </aside>
-        </DsInspectorContext.Provider>
+        <DsInspectorHost as="aside" className="ds-workbench__inspector">
+          {props.inspector}
+        </DsInspectorHost>
       ) : null}
     </section>
   )
@@ -140,9 +150,10 @@ export const DsObjectWorkspace = forwardRef<
   }
 >(function DsObjectWorkspace(props, ref) {
   const Element = props.as ?? 'section'
+  const attachWorkspace = useHostRef(ref)
   return (
     <Element
-      ref={ref as never}
+      ref={attachWorkspace}
       className={dsClasses('ds-object-workspace', props.className)}
       aria-label={props.label}
       data-ds-scroll-scope="main"

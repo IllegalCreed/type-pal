@@ -106,13 +106,11 @@ export function LayerStackControls(props: {
   const activeLayer = props.items.find((layer) => layer.id === props.activeId)
   const minimumLayerRule = props.deleteDisabledReason === MINIMUM_LAYER_REASON
   const visibleDeleteDisabledReason = minimumLayerRule ? undefined : props.deleteDisabledReason
-  const sharedDisabledReason =
-    props.addDisabledReason && props.addDisabledReason === visibleDeleteDisabledReason
-      ? props.addDisabledReason
-      : undefined
+  const shareDescription =
+    Boolean(visibleDeleteDisabledReason) && props.addDisabledReason === visibleDeleteDisabledReason
   const addDescriptionId = props.addDisabledReason ? addReasonId : undefined
   const deleteDescriptionId = visibleDeleteDisabledReason
-    ? sharedDisabledReason
+    ? shareDescription
       ? addReasonId
       : deleteReasonId
     : undefined
@@ -145,24 +143,16 @@ export function LayerStackControls(props: {
           />
         </DsActionGroup>
       </div>
-      {sharedDisabledReason ? (
+      {props.addDisabledReason ? (
         <p className="layer-stack-disabled-reason" id={addReasonId}>
-          {sharedDisabledReason}
+          {props.addDisabledReason}
         </p>
-      ) : (
-        <>
-          {props.addDisabledReason ? (
-            <p className="layer-stack-disabled-reason" id={addReasonId}>
-              {props.addDisabledReason}
-            </p>
-          ) : null}
-          {visibleDeleteDisabledReason ? (
-            <p className="layer-stack-disabled-reason" id={deleteReasonId}>
-              {visibleDeleteDisabledReason}
-            </p>
-          ) : null}
-        </>
-      )}
+      ) : null}
+      {visibleDeleteDisabledReason && !shareDescription ? (
+        <p className="layer-stack-disabled-reason" id={deleteReasonId}>
+          {visibleDeleteDisabledReason}
+        </p>
+      ) : null}
       <DsReorderCollection
         adoptionId="map/layer-stack"
         scopeKey={props.reorderScopeKey}

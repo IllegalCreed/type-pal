@@ -12,28 +12,27 @@ const ast = ts.createSourceFile(
   ts.ScriptKind.TSX,
 )
 
-function nodes(predicate: (node: ts.Node) => boolean): ts.Node[] {
-  const found: ts.Node[] = []
-  const visit = (node: ts.Node): void => {
-    if (predicate(node)) found.push(node)
-    ts.forEachChild(node, visit)
-  }
-  visit(ast)
-  return found
-}
+const shell = ast.statements.find(
+  (node): node is ts.FunctionDeclaration =>
+    ts.isFunctionDeclaration(node) && node.name?.text === 'App',
+)
+if (!shell?.body) throw new Error('Editor App shell is missing')
 
-function hookCalls(name: string): ts.CallExpression[] {
-  return nodes(
-    (node) =>
-      ts.isCallExpression(node) &&
-      ts.isIdentifier(node.expression) &&
-      node.expression.text === name,
-  ) as ts.CallExpression[]
+const callsByName = new Map<string, ts.CallExpression[]>()
+function indexShellCalls(node: ts.Node): void {
+  if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+    const name = node.expression.text
+    const calls = callsByName.get(name)
+    if (calls) calls.push(node)
+    else callsByName.set(name, [node])
+  }
+  ts.forEachChild(node, indexShellCalls)
 }
+indexShellCalls(shell.body)
 
 function directStateBindings(hook: 'useState' | 'useRef'): Set<string> {
   const result = new Set<string>()
-  for (const call of hookCalls(hook)) {
+  for (const call of callsByName.get(hook) ?? []) {
     const declaration = call.parent
     if (!ts.isVariableDeclaration(declaration)) continue
     const collect = (name: ts.BindingName): void => {
@@ -46,50 +45,52 @@ function directStateBindings(hook: 'useState' | 'useRef'): Set<string> {
   return result
 }
 
-function inputKeys(name: string): string[] {
-  const calls = hookCalls(name)
+function inputKeys(name: string): Set<string> {
+  const calls = callsByName.get(name) ?? []
   expect(calls, `unique ${name}`).toHaveLength(1)
-  const input = calls[0]!.arguments[0]
-  if (!input) return []
-  expect(ts.isObjectLiteralExpression(input), `${name} receives an object port`).toBe(true)
-  if (!ts.isObjectLiteralExpression(input)) return []
-  return input.properties.map((property) => property.name?.getText(ast) ?? '')
+  const input = calls[0]?.arguments[0]
+  if (!input || !ts.isObjectLiteralExpression(input))
+    throw new Error(`${name} must receive an explicit object port`)
+  const keys = new Set(input.properties.map((property) => property.name?.getText(ast) ?? ''))
+  expect(keys.size, `unique ports for ${name}`).toBe(input.properties.length)
+  return keys
 }
 
 describe('editor app session ownership', () => {
   test('the editor shell constructs each extracted owner once through an explicit port', () => {
-    expect(inputKeys('useEditorNavigationSession')).toEqual(['workspaceId', 'onPageChanged'])
-    expect(inputKeys('useSceneWorkspaceSession')).toEqual([
-      'location',
-      'applyLocation',
-      'scenes',
-      'defaultSceneId',
-      'actors',
-      'sprites',
-    ])
-    expect(inputKeys('useEditorProjectSession')).toEqual([
-      'main',
-      'script',
-      'projectGuard',
-      'projectSource',
-      'workspace',
-      'initialDirectory',
-      'initialWarning',
-      'authorBaseline',
-      'forceSandbox',
-      'onOpened',
-      'onBackToPicker',
-    ])
-    expect(inputKeys('useBattleTrialSession')).toEqual([
-      'main',
-      'script',
-      'projectGuard',
-      'projectSource',
-      'playIdentity',
-      'getLocalDirectory',
-      'getAuthorBaseline',
-      'onResult',
-    ])
+    expect(inputKeys('useEditorNavigationSession')).toEqual(
+      new Set(['workspaceId', 'onPageChanged']),
+    )
+    expect(inputKeys('useSceneWorkspaceSession')).toEqual(
+      new Set(['location', 'applyLocation', 'scenes', 'defaultSceneId', 'actors', 'sprites']),
+    )
+    expect(inputKeys('useEditorProjectSession')).toEqual(
+      new Set([
+        'main',
+        'script',
+        'projectGuard',
+        'projectSource',
+        'workspace',
+        'initialDirectory',
+        'initialWarning',
+        'authorBaseline',
+        'forceSandbox',
+        'onOpened',
+        'onBackToPicker',
+      ]),
+    )
+    expect(inputKeys('useBattleTrialSession')).toEqual(
+      new Set([
+        'main',
+        'script',
+        'projectGuard',
+        'projectSource',
+        'playIdentity',
+        'getLocalDirectory',
+        'getAuthorBaseline',
+        'onResult',
+      ]),
+    )
   })
 
   test('the editor shell no longer creates the displaced navigation, scene, project or trial cells', () => {
