@@ -1,6 +1,3 @@
-/**
- * TEST-CURSOR-COMMAND-BOUNDARIES-3：启动入口命令残项。
- */
 import type { AssetId, EntryPoint } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
@@ -17,9 +14,9 @@ function legalEntry(overrides: Partial<EntryPoint> = {}): EntryPoint {
   }
 }
 
-describe('启动入口命令残项', () => {
+describe('project startup configuration', () => {
   test('UpdateManifestAssetRoles 清除 visual.standardColorTable，undo/redo 恢复原 AssetId', async () => {
-    const { state } = await loadBoundaryProject('startup-residual-role')
+    const { state } = await loadBoundaryProject('startup-asset-role')
     const session = new EditSession(state)
     const previous = state.manifest.assets.roles['visual.standardColorTable']
     expect(previous).toBe('color.project-standard')
@@ -38,50 +35,34 @@ describe('启动入口命令残项', () => {
     expect(session.getState().manifest.assets.roles['visual.standardColorTable']).toBeUndefined()
   })
 
-  test('SetStartupEntries 空/空白 defaultEntryId → 直接启动入口 id 必须是无首尾空格的非空字符串', () => {
+  test.each([
+    '',
+    '   ',
+    ' new-game',
+    'new-game ',
+  ])('rejects a blank or padded direct-start ID: %j', (defaultEntryId) => {
     expect(
-      () => new SetStartupEntriesCommand({ defaultEntryId: '', entryPoints: [legalEntry()] }),
-    ).toThrow(/直接启动入口 id 必须是无首尾空格的非空字符串/)
-    expect(
-      () => new SetStartupEntriesCommand({ defaultEntryId: '   ', entryPoints: [legalEntry()] }),
-    ).toThrow(/直接启动入口 id 必须是无首尾空格的非空字符串/)
-    expect(
-      () =>
-        new SetStartupEntriesCommand({ defaultEntryId: ' new-game ', entryPoints: [legalEntry()] }),
-    ).toThrow(/直接启动入口 id 必须是无首尾空格的非空字符串/)
+      () => new SetStartupEntriesCommand({ defaultEntryId, entryPoints: [legalEntry()] }),
+    ).toThrow('直接启动入口 id 必须是无首尾空格的非空字符串')
   })
 
-  test('SetStartupEntries 空入口名称 → 名称不能为空', () => {
+  test.each(['', '   '])('rejects a blank entry name: %j', (label) => {
     expect(
       () =>
         new SetStartupEntriesCommand({
           defaultEntryId: 'new-game',
-          entryPoints: [legalEntry({ label: '' })],
+          entryPoints: [legalEntry({ label })],
         }),
-    ).toThrow(/名称不能为空/)
-    expect(
-      () =>
-        new SetStartupEntriesCommand({
-          defaultEntryId: 'new-game',
-          entryPoints: [legalEntry({ label: '   ' })],
-        }),
-    ).toThrow(/名称不能为空/)
+    ).toThrow('名称不能为空')
   })
 
-  test('SetStartupEntries 空入口场景 → 场景不能为空', () => {
+  test.each(['', '   '])('rejects a blank entry scene: %j', (scene) => {
     expect(
       () =>
         new SetStartupEntriesCommand({
           defaultEntryId: 'new-game',
-          entryPoints: [legalEntry({ scene: '' })],
+          entryPoints: [legalEntry({ scene })],
         }),
-    ).toThrow(/场景不能为空/)
-    expect(
-      () =>
-        new SetStartupEntriesCommand({
-          defaultEntryId: 'new-game',
-          entryPoints: [legalEntry({ scene: '   ' })],
-        }),
-    ).toThrow(/场景不能为空/)
+    ).toThrow('场景不能为空')
   })
 })

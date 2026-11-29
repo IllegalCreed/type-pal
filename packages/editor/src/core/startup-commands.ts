@@ -90,19 +90,15 @@ export class SetStartupEntriesCommand implements Command {
   readonly label = '编辑启动入口'
   private readonly next: StartupEntryConfig
   private old: StartupEntryConfig | undefined
-  private captured = false
 
   constructor(next: StartupEntryConfig) {
     this.next = cloneStartupEntryConfig(next)
   }
 
   apply(state: EditorState): EditorState {
-    if (!this.captured) {
-      this.old = {
-        defaultEntryId: state.manifest.defaultEntryId,
-        entryPoints: cloneNonEmptyEntryPoints(state.manifest.entryPoints),
-      }
-      this.captured = true
+    this.old ??= {
+      defaultEntryId: state.manifest.defaultEntryId,
+      entryPoints: cloneNonEmptyEntryPoints(state.manifest.entryPoints),
     }
     return {
       ...state,
