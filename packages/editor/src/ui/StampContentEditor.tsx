@@ -179,6 +179,7 @@ export function StampContentEditor(props: {
     resetPointerGesture()
     draftRef.current = next
     dirtyRef.current = false
+    setTakeOwnership(next.origin !== 'migrated')
     setDraft(next)
   }, [props.template, resetPointerGesture])
 
