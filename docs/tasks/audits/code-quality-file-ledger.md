@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,870。
-当前已闭合核验：2,131；已读但待审：2；尚未逐文件核验：1,737；合计未闭合：1,739。
+起始基点机器清单：2,962。当前 tracked 清单：3,871。
+当前已闭合核验：2,147；已读但待审：2；尚未逐文件核验：1,722；合计未闭合：1,724。
+
+2026-11-29，编辑器地图与图章命令已完成首模块 15 个原路径，6 个验证保留、9 个退役，10 个承接路径独立验证。相邻接线沿原状态。证据见[逐文件八维](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维)。
 
 2026-11-29，导航、地图与战场的 15 项留审已有 12 个实现验证、1 个旧导航退役；其余两份共享夹具等 Owner 释放。分栏旧专测另退役，其实际有用断言已进入现行专测。见[逐文件复核](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维)。
 
@@ -2290,3 +2292,19 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/use-editor-navigation-session.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/use-editor-navigation-session.ts` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 读取实际设计系统滚动视口，实页返回恢复 480px。 |
 | `packages/editor/src/ui/use-project-leave-guard.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
+| `packages/editor/src/core/__tests__/map-reference-project.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-asset-commands.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-asset-commands.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-document-lookup.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-documents.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-patch-command.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-patch-command.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-patch-validation.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-patch.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-patch.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-reference-facts.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-reference-session.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-structure-commands.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/map-structure-commands.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/stamp-lifecycle.test.ts` | test | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |
+| `packages/editor/src/core/stamp-lifecycle.ts` | product | 已验证 | [地图命令首模块](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#逐文件八维) | 按职责核验真实入口、状态归属、命名和测试，源码与原件有固定身份。 |

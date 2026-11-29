@@ -77,6 +77,8 @@ Reforge 战斗治理已完成本窗口。账本为 1,492 closed、0 review。#77
 
 [导航与地图留审](cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md)已有 12 个实现通过定向验收，旧导航按设计规范退役。两个共用夹具等初态及预览 Owner 释放。集中门按稳定窗口执行。[地图指针归属](cards/EDITOR-MAP-POINTER-OWNERSHIP-1.md)和[战场大预览](cards/EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md)随该窗口进入 review，已补正式回归。
 
+[地图与图章命令治理](cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md)已完成首个模块的 15 个原路径。两项已批准的修复由[地图查表](cards/EDITOR-MAP-DOCUMENT-LOOKUP-1.md)和[地图数值边界](cards/EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md)持有。下一片推进地图选择和变换，集中门留到稳定窗口。
+
 ### 代码治理：最近完成的文件批次
 
 `QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1` 完成 73 个原 pending 的逐文件处置，含 24 个保留路径与 49 个按实际职责合并或退役的路径。68 个承接路径单列，3 项留审。法术声音及草稿、战斗和大世界源帧、两种精灵导入的回归见[逐文件与执行归档](evidence/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.tar.gz)。
