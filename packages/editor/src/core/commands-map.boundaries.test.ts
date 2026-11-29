@@ -10,7 +10,6 @@ import { baseState, deepSnapshot } from './__tests__/glm-editor-logic-fixtures.j
 import {
   AddProjectMapLayerCommand,
   BindSceneMapCommand,
-  CreateProjectMapCommand,
   MoveProjectMapLayerCommand,
   PaintTilesCommand,
   RemoveProjectMapLayerCommand,
@@ -119,19 +118,6 @@ describe('RenameMapAssetCommand · 边界', () => {
     expect(s1.mapIndex.maps[0]!.name).toBe('新名')
     const s2 = command.invert(s1)
     expect(s2.mapIndex.maps[0]!.name).toBe('地图')
-  })
-})
-
-describe('CreateProjectMapCommand · 边界', () => {
-  test('缺场景 no-op（现行合同）', () => {
-    const s0 = mapState()
-    expect(
-      new CreateProjectMapCommand('ghost', 'assets/maps/new.json', tinyMap(), {
-        col: 0,
-        row: 0,
-        height: 0,
-      }).apply(s0),
-    ).toBe(s0)
   })
 })
 

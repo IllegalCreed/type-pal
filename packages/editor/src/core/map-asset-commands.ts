@@ -1,9 +1,8 @@
 /**
- * 地图资产命令族：新建/复制/改名/删除地图，以及场景绑定。
- * 对 Command 仅 type import（commands.ts 反向 re-export），运行期无环。
+ * 作者地图的索引和正文由同一命令更新。场景只保存稳定的地图 ID，
+ * 显示名和文件路径分别由地图索引持有。
  */
-import type { GridPos, MapAssetDefV1, SceneDef } from '@type-pal/content'
-import { MAP_INDEX_PATH, mapIdStem, nextMapAssetId, validateMapIndex } from '@type-pal/content'
+import { type MapAssetDefV1, validateMapIndex } from '@type-pal/content'
 import type { ProjectMap } from '@type-pal/reforge'
 import type { Command } from './command-contract.js'
 import { findScene, withScene } from './command-scene-state.js'
@@ -15,22 +14,13 @@ import {
   collectCurrentProjectDeletionImpact,
 } from './project-reference-adapters.js'
 
-function withMapCatalogManifest(state: EditorState): EditorState['manifest'] {
-  if (state.manifest.content.maps) return state.manifest
-  return {
-    ...state.manifest,
-    content: { ...state.manifest.content, maps: MAP_INDEX_PATH },
-  }
-}
-
 function addMapAsset(state: EditorState, def: MapAssetDefV1, map: ProjectMap): EditorState {
-  const mapIndex = state.mapIndex ?? { version: 1 as const, maps: [] }
-  if (mapIndex.maps.some((asset) => asset.id === def.id) || Object.hasOwn(state.maps, def.id))
+  const definitions = state.mapIndex.maps
+  if (definitions.some((asset) => asset.id === def.id) || Object.hasOwn(state.maps, def.id))
     throw new Error(`地图 id "${def.id}" 已存在`)
-  const nextIndex = validateMapIndex({ version: 1, maps: [...mapIndex.maps, def] })
+  const nextIndex = validateMapIndex({ version: 1, maps: [...definitions, def] })
   return {
     ...state,
-    manifest: withMapCatalogManifest(state),
     mapIndex: nextIndex,
     maps: { ...state.maps, [def.id]: structuredClone(map) },
   }
@@ -67,7 +57,6 @@ export class CreateMapAssetCommand implements Command {
   readonly label = '新建地图'
   private readonly def: MapAssetDefV1
   private readonly map: ProjectMap
-  private previousManifest: EditorState['manifest'] | undefined
   private added = false
 
   constructor(def: MapAssetDefV1, map: ProjectMap) {
@@ -76,15 +65,13 @@ export class CreateMapAssetCommand implements Command {
   }
 
   apply(state: EditorState): EditorState {
-    if (this.previousManifest === undefined) this.previousManifest = state.manifest
     const next = addMapAsset(state, this.def, this.map)
     this.added = true
     return next
   }
 
   invert(state: EditorState): EditorState {
-    if (!this.added || !this.previousManifest) return state
-    return { ...removeMapAsset(state, this.def.id), manifest: this.previousManifest }
+    return this.added ? removeMapAsset(state, this.def.id) : state
   }
 }
 
@@ -93,7 +80,6 @@ export class DuplicateMapAssetCommand implements Command {
   readonly label = '复制地图'
   private readonly def: MapAssetDefV1
   private copiedMap: ProjectMap | undefined
-  private previousManifest: EditorState['manifest'] | undefined
 
   constructor(
     private readonly sourceId: string,
@@ -105,14 +91,14 @@ export class DuplicateMapAssetCommand implements Command {
   apply(state: EditorState): EditorState {
     const source = mapDocumentById(state.maps, this.sourceId)
     if (!source) return state
-    if (!this.copiedMap) this.copiedMap = structuredClone(source)
-    if (!this.previousManifest) this.previousManifest = state.manifest
-    return addMapAsset(state, this.def, this.copiedMap)
+    const snapshot = this.copiedMap ?? structuredClone(source)
+    const next = addMapAsset(state, this.def, snapshot)
+    this.copiedMap = snapshot
+    return next
   }
 
   invert(state: EditorState): EditorState {
-    if (!this.copiedMap || !this.previousManifest) return state
-    return { ...removeMapAsset(state, this.def.id), manifest: this.previousManifest }
+    return this.copiedMap ? removeMapAsset(state, this.def.id) : state
   }
 }
 
@@ -128,9 +114,10 @@ export class RenameMapAssetCommand implements Command {
 
   private write(state: EditorState, name: string): EditorState {
     const index = state.mapIndex.maps.findIndex((asset) => asset.id === this.mapId)
-    if (index < 0) return state
+    const selected = state.mapIndex.maps[index]
+    if (!selected) return state
     const maps = [...state.mapIndex.maps]
-    maps[index] = { ...maps[index]!, name }
+    maps[index] = { ...selected, name }
     return { ...state, mapIndex: { version: 1, maps } }
   }
 
@@ -184,8 +171,9 @@ export class DeleteMapAssetCommand implements Command {
 
   apply(state: EditorState): EditorState {
     const index = state.mapIndex.maps.findIndex((asset) => asset.id === this.mapId)
+    const def = state.mapIndex.maps[index]
     const map = mapDocumentById(state.maps, this.mapId)
-    if (index < 0 || !map) return state
+    if (!def || !map) return state
     const references = collectCurrentProjectDeletionImpact(this.currentReferences, state, {
       kind: 'map',
       id: this.mapId,
@@ -205,7 +193,7 @@ export class DeleteMapAssetCommand implements Command {
       )
     if (!this.removed)
       this.removed = {
-        def: structuredClone(state.mapIndex.maps[index]!),
+        def: structuredClone(def),
         map: structuredClone(map),
         index,
       }
@@ -220,64 +208,6 @@ export class DeleteMapAssetCommand implements Command {
       ...state,
       mapIndex: { version: 1, maps: defs },
       maps: { ...state.maps, [this.mapId]: this.removed.map },
-    }
-  }
-}
-
-/**
- * 便捷包装：创建资产、绑定场景、重置进场点一次完成。
- * 新 UI 分别使用 CreateMapAssetCommand / BindSceneMapCommand。
- */
-export class CreateProjectMapCommand implements Command {
-  readonly label = '新建并绑定地图'
-  private prevMapId: string | undefined
-  private prevEntry: SceneDef['entry'] | undefined
-  private previousManifest: EditorState['manifest'] | undefined
-  private mapId: string | undefined
-
-  constructor(
-    private readonly sceneId: string,
-    private readonly projectMapRel: string,
-    private readonly tilemap: ProjectMap,
-    private readonly entryPos: GridPos,
-  ) {}
-
-  apply(state: EditorState): EditorState {
-    const scene = findScene(state, this.sceneId)
-    if (!scene) return state
-    if (this.prevMapId === undefined) {
-      this.prevMapId = scene.mapId
-      this.prevEntry = structuredClone(scene.entry)
-      this.previousManifest = state.manifest
-      this.mapId = nextMapAssetId(state.mapIndex, mapIdStem(this.projectMapRel))
-    }
-    if (!this.mapId) return state
-    const withAsset = addMapAsset(
-      state,
-      { id: this.mapId, name: this.mapId, path: this.projectMapRel },
-      this.tilemap,
-    )
-    const next = withScene(state, this.sceneId, {
-      ...scene,
-      mapId: this.mapId,
-      entry: { ...scene.entry, pos: { ...this.entryPos } },
-    })
-    return { ...withAsset, scenes: next.scenes }
-  }
-
-  invert(state: EditorState): EditorState {
-    if (this.prevMapId === undefined) return state
-    const scene = findScene(state, this.sceneId)
-    if (!scene) return state
-    const next = withScene(state, this.sceneId, {
-      ...scene,
-      mapId: this.prevMapId,
-      entry: this.prevEntry ?? scene.entry,
-    })
-    if (!this.mapId) return next
-    return {
-      ...removeMapAsset(next, this.mapId),
-      manifest: this.previousManifest ?? next.manifest,
     }
   }
 }

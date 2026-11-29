@@ -73,7 +73,6 @@ export { UpdateLocaleCommand } from './locale-commands.js'
 export {
   BindSceneMapCommand,
   CreateMapAssetCommand,
-  CreateProjectMapCommand,
   DeleteMapAssetCommand,
   DuplicateMapAssetCommand,
   MapAssetInUseError,

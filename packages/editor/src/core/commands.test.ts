@@ -29,7 +29,6 @@ import {
   CompositeCommand,
   CopyBattleFieldCommand,
   CreateMapAssetCommand,
-  CreateProjectMapCommand,
   DeleteAmbienceCommand,
   DeleteAssetCommand,
   DeleteBattleFieldCommand,
@@ -2272,56 +2271,6 @@ describe('C6 升级学技能命令(levelUp 表)', () => {
     const s1 = c.apply(s0)
     expect(s1.levelUp.zhao).toHaveLength(1)
     expect('zhao' in c.invert(s1).levelUp).toBe(false)
-  })
-})
-
-describe('CreateProjectMapCommand', () => {
-  const stMap = (): EditorState =>
-    ({
-      ...st(),
-      scenes: [
-        {
-          id: 's',
-          mapId: 'map-020',
-          entry: { pos: { col: 5, row: 5, height: 0 }, facing: 'down' },
-          entities: [],
-        },
-      ],
-      maps: {},
-      mapIndex: { version: 1, maps: [] },
-    }) as never
-
-  test('apply:场景换绑 mapId + entry 重置 + index/maps 存图;源不变', () => {
-    const s0 = stMap()
-    const map = buildBlankProjectMap(3, 3, 'tileset/20.rle')
-    const cmd = new CreateProjectMapCommand('s', 'content/maps/s.json', map, {
-      col: 1,
-      row: 2,
-      height: 0,
-    })
-    const s1 = cmd.apply(s0)
-    expect(s1.scenes[0]!.mapId).toBe('s')
-    expect(s1.scenes[0]!.entry.pos).toEqual({ col: 1, row: 2, height: 0 })
-    expect(s1.maps.s).toEqual(map)
-    expect(s1.mapIndex.maps).toEqual([{ id: 's', name: 's', path: 'content/maps/s.json' }])
-    // 不可变:源 state 不动
-    expect(s0.scenes[0]!.mapId).toBe('map-020')
-    expect(s0.maps).toEqual({})
-  })
-
-  test('invert:还原 mapId/entry + 丢掉 maps 该键', () => {
-    const s0 = stMap()
-    const cmd = new CreateProjectMapCommand(
-      's',
-      'content/maps/s.json',
-      buildBlankProjectMap(3, 3, 'tileset/20.rle'),
-      { col: 1, row: 2, height: 0 },
-    )
-    const s2 = cmd.invert(cmd.apply(s0))
-    expect(s2.scenes[0]!.mapId).toBe('map-020')
-    expect(s2.scenes[0]!.entry.pos).toEqual({ col: 5, row: 5, height: 0 })
-    expect(s2.maps.s).toBeUndefined()
-    expect(s2.mapIndex.maps).toEqual([])
   })
 })
 
