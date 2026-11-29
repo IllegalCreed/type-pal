@@ -8,13 +8,7 @@ export async function readDirectoryCopy(src: FileSystemDirectoryHandle, source: 
     const directories: string[] = []
     const files: string[] = []
     const visit = async (dir: FileSystemDirectoryHandle, prefix: string) => {
-      // The editor DOM types do not include the browser async directory iterator.
-      const iterator = (
-        dir as unknown as {
-          entries(): AsyncIterable<[string, FileSystemDirectoryHandle | FileSystemFileHandle]>
-        }
-      ).entries()
-      for await (const [name, handle] of iterator) {
+      for await (const [name, handle] of dir.entries()) {
         const path = `${prefix}${name}`
         if (isWorkspaceIdentityPath(path)) continue
         if (handle.kind === 'file') files.push(path)
