@@ -5,46 +5,37 @@ import { assertStampDeletionAllowed, type StampDeletionProof } from './tileset-r
 
 const STAMPS_CONTENT_PATH = 'content/stamps.json'
 
-function cloneTemplate(template: StampTemplate): StampTemplate {
-  return structuredClone(template)
-}
-
-function validateNext(
+function validateTemplateChange(
   templates: readonly StampTemplate[],
-  changedIds?: readonly string[],
+  changedId?: string,
 ): StampTemplate[] {
-  const validated = validateStampTemplates(templates.map(cloneTemplate))
-  if (!changedIds) return validated
-  const changed = new Set(changedIds)
+  // The content validator builds a fresh template and complete matrices. Reuse untouched
+  // templates so reference indexing can identify the affected stamp by identity.
+  const validated = validateStampTemplates(templates)
+  if (changedId === undefined) return validated
   return validated.map((template, index) =>
-    changed.has(template.id) ? template : (templates[index] ?? template),
+    template.id === changedId ? template : (templates[index] ?? template),
   )
 }
 
 export class AddStampTemplateCommand implements Command {
   readonly label = '新增图章模板'
   private readonly template: StampTemplate
-  private added = false
-  private previousManifestPath: string | undefined
-  private manifestPathCaptured = false
+  private manifestBeforeAdd: { stampsPath: string | undefined } | undefined
 
   get mapReferenceStampIds(): readonly string[] {
     return [this.template.id]
   }
 
   constructor(template: StampTemplate) {
-    this.template = validateNext([template])[0]!
+    this.template = validateTemplateChange([template])[0]!
   }
 
   apply(state: EditorState): EditorState {
     if (state.stamps.some((candidate) => candidate.id === this.template.id))
       throw new Error(`图章模板 id "${this.template.id}" 已存在。`)
-    const stamps = validateNext([...state.stamps, this.template], [this.template.id])
-    if (!this.manifestPathCaptured) {
-      this.previousManifestPath = state.manifest.content.stamps
-      this.manifestPathCaptured = true
-    }
-    this.added = true
+    const stamps = validateTemplateChange([...state.stamps, this.template], this.template.id)
+    this.manifestBeforeAdd ??= { stampsPath: state.manifest.content.stamps }
     return {
       ...state,
       stamps,
@@ -58,10 +49,11 @@ export class AddStampTemplateCommand implements Command {
   }
 
   invert(state: EditorState): EditorState {
-    if (!this.added) return state
+    if (!this.manifestBeforeAdd) return state
     const content = { ...state.manifest.content }
-    if (this.previousManifestPath === undefined) delete content.stamps
-    else content.stamps = this.previousManifestPath
+    const { stampsPath } = this.manifestBeforeAdd
+    if (stampsPath === undefined) delete content.stamps
+    else content.stamps = stampsPath
     return {
       ...state,
       stamps: state.stamps.filter((candidate) => candidate.id !== this.template.id),
@@ -86,7 +78,7 @@ export class ReplaceStampTemplateCommand implements Command {
   }
 
   constructor(template: StampTemplate, options: ReplaceStampTemplateOptions = {}) {
-    this.template = validateNext([template])[0]!
+    this.template = validateTemplateChange([template])[0]!
     this.takeOwnership = options.takeOwnership === true
   }
 
@@ -100,11 +92,11 @@ export class ReplaceStampTemplateCommand implements Command {
       throw new Error(`接管预置图章 "${current.id}" 后 origin 必须为 authored。`)
     if (current.origin === 'authored' && this.template.origin !== 'authored')
       throw new Error(`作者图章 "${current.id}" 不能改回 migrated。`)
-    if (this.previous === undefined) this.previous = cloneTemplate(current)
+    if (this.previous === undefined) this.previous = structuredClone(current)
     if (JSON.stringify(current) === JSON.stringify(this.template)) return state
     const stamps = [...state.stamps]
     stamps[index] = this.template
-    return { ...state, stamps: validateNext(stamps, [this.template.id]) }
+    return { ...state, stamps: validateTemplateChange(stamps, this.template.id) }
   }
 
   invert(state: EditorState): EditorState {
@@ -113,7 +105,7 @@ export class ReplaceStampTemplateCommand implements Command {
     if (index < 0) return state
     const stamps = [...state.stamps]
     stamps[index] = this.previous
-    return { ...state, stamps: validateNext(stamps, [this.template.id]) }
+    return { ...state, stamps: validateTemplateChange(stamps, this.template.id) }
   }
 }
 
@@ -140,7 +132,7 @@ export class DuplicateStampTemplateCommand implements Command {
       const source = state.stamps.find((candidate) => candidate.id === this.sourceId)
       if (!source) throw new Error(`图章模板 "${this.sourceId}" 不存在。`)
       this.delegate = new AddStampTemplateCommand({
-        ...cloneTemplate(source),
+        ...source,
         id: this.targetId,
         name: this.targetName ?? `${source.name} 副本`,
         origin: 'authored',
@@ -175,7 +167,7 @@ export class DeleteStampTemplateCommand implements Command {
     const index = state.stamps.findIndex((candidate) => candidate.id === this.templateId)
     if (index < 0) return state
     assertStampDeletionAllowed(state, this.templateId, this.proof, this.currentBatch)
-    if (!this.removed) this.removed = { template: cloneTemplate(state.stamps[index]!), index }
+    if (!this.removed) this.removed = { template: structuredClone(state.stamps[index]!), index }
     return {
       ...state,
       stamps: state.stamps.filter((_, candidateIndex) => candidateIndex !== index),
@@ -187,6 +179,6 @@ export class DeleteStampTemplateCommand implements Command {
       return state
     const stamps = [...state.stamps]
     stamps.splice(this.removed.index, 0, this.removed.template)
-    return { ...state, stamps: validateNext(stamps, [this.templateId]) }
+    return { ...state, stamps: validateTemplateChange(stamps, this.templateId) }
   }
 }
