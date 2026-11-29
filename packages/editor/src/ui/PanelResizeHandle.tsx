@@ -8,10 +8,8 @@ import {
   useRef,
   useState,
 } from 'react'
-import { DsPressable } from './design-system/index.js'
 
 type Orientation = 'vertical' | 'horizontal'
-type ToggleDirection = 'up' | 'down' | 'left' | 'right'
 
 // Only a captured handle can release its share of the document-wide resize cursor.
 const activeHandles = new WeakMap<Document, Map<HTMLHRElement, Orientation>>()
@@ -102,9 +100,6 @@ export function PanelResizeHandle(props: {
     | 'script-height-resizer'
     | 'script-side-resizer'
   disabled?: boolean
-  toggleDirection?: ToggleDirection
-  toggleLabel?: string
-  onToggle?: () => void
 }) {
   const pointer = useRef<{ id: number; coordinate: number; handle: HTMLHRElement } | null>(null)
   const rootClassName =
@@ -140,11 +135,6 @@ export function PanelResizeHandle(props: {
     if (event.key === 'Home') {
       event.preventDefault()
       props.onReset()
-      return
-    }
-    if ((event.key === 'Enter' || event.key === ' ') && props.onToggle) {
-      event.preventDefault()
-      props.onToggle()
       return
     }
     const delta =
@@ -196,30 +186,6 @@ export function PanelResizeHandle(props: {
         onPointerCancel={endPointer}
         onLostPointerCapture={endPointer}
       />
-      {props.onToggle && props.toggleDirection && props.toggleLabel ? (
-        <DsPressable
-          type="button"
-          className="panel-resizer-toggle"
-          title={props.toggleLabel}
-          aria-label={props.toggleLabel}
-          onPointerDown={(event) => event.stopPropagation()}
-          onDoubleClick={(event) => event.stopPropagation()}
-          onClick={props.onToggle}
-        >
-          <span
-            className={
-              props.toggleDirection === 'up'
-                ? 'panel-resizer-toggle-icon panel-resizer-toggle-icon-up'
-                : props.toggleDirection === 'down'
-                  ? 'panel-resizer-toggle-icon panel-resizer-toggle-icon-down'
-                  : props.toggleDirection === 'left'
-                    ? 'panel-resizer-toggle-icon panel-resizer-toggle-icon-left'
-                    : 'panel-resizer-toggle-icon panel-resizer-toggle-icon-right'
-            }
-            aria-hidden="true"
-          />
-        </DsPressable>
-      ) : null}
     </div>
   )
 }

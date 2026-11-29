@@ -5,8 +5,6 @@ export function IsometricEditorSurface(props: {
   toolbar: ReactNode
   viewportRef?: Ref<HTMLDivElement>
   children: ReactNode
-  overlay?: ReactNode
-  footer?: ReactNode
 }) {
   const className =
     props.className === 'center map-center'
@@ -19,9 +17,7 @@ export function IsometricEditorSurface(props: {
       <header className="toolbar map-toolbar">{props.toolbar}</header>
       <div ref={props.viewportRef} className="viewport isometric-editor-surface__viewport">
         {props.children}
-        {props.overlay}
       </div>
-      {props.footer}
     </section>
   )
 }

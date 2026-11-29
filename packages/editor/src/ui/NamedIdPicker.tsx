@@ -6,10 +6,6 @@ export interface NamedIdChoice {
   name: string
 }
 
-export function namedIdChoiceLabel(choice: NamedIdChoice): string {
-  return `${choice.name}（${choice.id}）`
-}
-
 /** 稳定引用统一选择器：作者看名称，保存不透明 id；悬空引用必须显式报警。 */
 export function NamedIdPicker(props: {
   value: string

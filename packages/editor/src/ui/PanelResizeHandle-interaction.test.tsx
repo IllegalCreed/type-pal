@@ -172,7 +172,6 @@ describe('current panel resize interactions', () => {
     ])
       expect((await key(separator, ignored)).defaultPrevented).toBe(false)
     expect(resize).not.toHaveBeenCalled()
-    expect(host.querySelector('.panel-resizer-toggle')).toBeNull()
   })
 
   test.each([
@@ -226,6 +225,7 @@ describe('current panel resize interactions', () => {
 
   test('disabled handles reject resize events and unmount releases the global drag state', async () => {
     const resize = vi.fn()
+    localStorage.setItem('disabled', '260')
     await act(async () =>
       root.render(
         <PanelHarness layout={layouts[1]} storageKey="disabled" disabled onResize={resize} />,
@@ -237,6 +237,8 @@ describe('current panel resize interactions', () => {
     await act(async () => separator.dispatchEvent(pointerEvent('pointermove', { x: 130 })))
     expect(resize).not.toHaveBeenCalled()
     expect(separator.hasPointerCapture(7)).toBe(false)
+    expect(size(separator)).toBe(260)
+    expect((await key(separator, 'Home')).defaultPrevented).toBe(true)
     expect(size(separator)).toBe(fallbackSize)
     await act(async () =>
       root.render(<PanelHarness layout={layouts[1]} storageKey="disabled" onResize={resize} />),
@@ -245,6 +247,7 @@ describe('current panel resize interactions', () => {
     await act(async () => separator.dispatchEvent(pointerEvent('pointerdown')))
     expect(document.documentElement.getAttribute('data-panel-resize')).toBe('vertical')
     await act(async () => root.render(null))
+    expect(separator.hasPointerCapture(7)).toBe(false)
     expect(document.documentElement.hasAttribute('data-panel-resize')).toBe(false)
   })
 
