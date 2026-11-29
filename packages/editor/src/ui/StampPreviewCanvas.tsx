@@ -36,6 +36,9 @@ function cachedPalette(assetBase: AssetBase): Promise<Palette> {
   if (existing) return existing
   const pending = loadStandardPalette(assetBase)
   paletteCache.set(assetBase, pending)
+  void pending.catch(() => {
+    if (paletteCache.get(assetBase) === pending) paletteCache.delete(assetBase)
+  })
   return pending
 }
 
@@ -51,6 +54,9 @@ function cachedFrames(
   if (existing) return existing
   const pending = loadTilesetAsset(assetReader, tileset.asset)
   byRevision.set(key, pending)
+  void pending.catch(() => {
+    if (byRevision.get(key) === pending) byRevision.delete(key)
+  })
   return pending
 }
 
@@ -176,19 +182,24 @@ function drawPreview(
   const members = previewMembers(template, assets, hiddenLayerIds)
   const collisions = showCollision ? collisionMembers(template) : []
   const anchor = latticeCenter(template.anchor)
-  const points = [...collisions.map(latticeCenter), anchor]
-  let minX = Math.min(...members.map(({ rect }) => rect.x), ...points.map(({ x }) => x - 18))
-  let minY = Math.min(...members.map(({ rect }) => rect.y), ...points.map(({ y }) => y - 10))
-  let maxX = Math.max(
-    ...members.map(({ rect }) => rect.x + rect.width),
-    ...points.map(({ x }) => x + 18),
-  )
-  let maxY = Math.max(
-    ...members.map(({ rect }) => rect.y + rect.height),
-    ...points.map(({ y }) => y + 10),
-  )
-  if (!Number.isFinite(minX)) minX = minY = 0
-  if (!Number.isFinite(maxX)) maxX = maxY = 1
+  let minX = anchor.x - 18
+  let minY = anchor.y - 10
+  let maxX = anchor.x + 18
+  let maxY = anchor.y + 10
+  // Valid dense templates can contain more members than a JS call can accept as arguments.
+  for (const { rect } of members) {
+    minX = Math.min(minX, rect.x)
+    minY = Math.min(minY, rect.y)
+    maxX = Math.max(maxX, rect.x + rect.width)
+    maxY = Math.max(maxY, rect.y + rect.height)
+  }
+  for (const collision of collisions) {
+    const center = latticeCenter(collision)
+    minX = Math.min(minX, center.x - 18)
+    minY = Math.min(minY, center.y - 10)
+    maxX = Math.max(maxX, center.x + 18)
+    maxY = Math.max(maxY, center.y + 10)
+  }
   const padding = 18
   minX -= padding
   minY -= padding
@@ -209,8 +220,15 @@ function drawPreview(
     (target.width - naturalWidth * scale) / 2 - minX * scale,
     (target.height - naturalHeight * scale) / 2 - minY * scale,
   )
-  for (const member of members)
-    context.drawImage(bakeFrame(member.frame, assets.palette), member.rect.x, member.rect.y)
+  const bakedFrames = new Map<RleFrame, ReturnType<typeof bakeFrame>>()
+  for (const { frame, rect } of members) {
+    let baked = bakedFrames.get(frame)
+    if (!baked) {
+      baked = bakeFrame(frame, assets.palette)
+      bakedFrames.set(frame, baked)
+    }
+    context.drawImage(baked, rect.x, rect.y)
+  }
   if (showCollision)
     for (const collision of collisions) {
       const center = latticeCenter(collision)
@@ -396,8 +414,11 @@ export function StampMiniPreview(props: {
   const ref = useRef<HTMLCanvasElement>(null)
   const { assets } = useTemplateAssets(props)
   useEffect(() => {
-    if (ref.current && assets)
-      drawPreview(ref.current, props.template, assets, new Set(), false, { width: 34, height: 34 })
+    const canvas = ref.current
+    if (!canvas) return
+    if (assets)
+      drawPreview(canvas, props.template, assets, new Set(), false, { width: 34, height: 34 })
+    else canvas.width = 34
   }, [assets, props.template])
   return (
     <canvas
