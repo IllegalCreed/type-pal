@@ -1893,7 +1893,7 @@
     },
     {
       "registry": "scene/ambience",
-      "components": ["AmbienceScenePreview.tsx", "AmbienceTab.tsx"],
+      "components": ["AmbienceScenePreview.tsx", "AmbienceTab.tsx", "AmbienceTintFields.tsx"],
       "status": "adopted",
       "owners": {
         "catalog": "N/A: single project mechanism",
