@@ -75,13 +75,15 @@ Reforge 战斗治理已完成本窗口。账本为 1,492 closed、0 review。#77
 
 `QUALITY-EDITOR-CATALOG-RECIPES-1` 完成 99 个基点原路径。82 个验证保留，17 个按实际职责退役，19 个承接路径独立验收。集中质量门及失败复跑见[执行归档](evidence/QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz)。
 
-[导航与地图留审](cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md)已有 12 个实现通过定向验收，旧导航按设计规范退役。两个共用夹具等初态及预览 Owner 释放。集中门按稳定窗口执行。[地图指针归属](cards/EDITOR-MAP-POINTER-OWNERSHIP-1.md)和[战场大预览](cards/EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md)随该窗口进入 review，已补正式回归。
+[导航与地图留审](cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md)已有 12 个实现通过定向验收，旧导航及两份共用转发夹具已按实际归属退役。本次最后两项已退出逐文件留审，集中门随[地图和场景工作台](cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md)执行。[地图指针归属](cards/EDITOR-MAP-POINTER-OWNERSHIP-1.md)和[战场大预览](cards/EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md)各自保持 review，已补正式回归。
 
 [地图查表](cards/EDITOR-MAP-DOCUMENT-LOOKUP-1.md)和[地图数值边界](cards/EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md)保持 review。已批准的修复与各自红例沿地图命令窗口交付。
 
 ### 代码治理：最近完成的文件批次
 
-`QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1` 完成 99 个原 pending 的逐文件处置。41 个保留、58 个按职责退役，33 个接替路径单列。按实际作者入口验证地图选择、图章及瓦片集，原件见[集中归档](evidence/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1-window.tar.gz)。两份共享夹具继续等待原 Owner。
+本次[地图和场景工作台](cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md)完成 98 个原 pending 的逐文件处置。两份共用夹具退役；[场景触点归属](cards/EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md)、[舞台地图就绪版本](cards/EDITOR-STAGE-LIVE-MAP-REVISION-1.md)和[最近项目连接](cards/EDITOR-WORKSPACE-RECENT-CONNECTION-1.md)各自保留实测反例。集中验收见[执行归档](evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz)。
+
+`QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1` 完成 99 个原 pending 的逐文件处置。41 个保留、58 个按职责退役，33 个接替路径单列。按实际作者入口验证地图选择、图章及瓦片集，原件见[集中归档](evidence/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1-window.tar.gz)。
 
 `QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1` 完成 73 个原 pending 的逐文件处置，含 24 个保留路径与 49 个按实际职责合并或退役的路径。68 个承接路径单列，3 项留审。法术声音及草稿、战斗和大世界源帧、两种精灵导入的回归见[逐文件与执行归档](evidence/QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.tar.gz)。
 

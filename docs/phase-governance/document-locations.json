@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "7b2ce66b8f2632e877a283f2bf9d6d421ec507eeb908690592070cfc08087611",
+      "afterSha256": "81fbbefef4c3f5d6073487a3399d76e74abac216d202cd807c6cee6ad0d66cb4",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选和执行原件。",
-        "reviewedLines": 2371,
-        "acceptanceScope": "核实际保留、退役、接替范围和机器计数。"
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 2494,
+        "acceptanceScope": "核基点、候选、实际路径处置及机器计数。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "88a37185bf91ea1d2af9b12db90bcc1ba2b51422b95c0eb51cbf8837b620f4ca",
+      "afterSha256": "6437fa089f7fea8a37a59a2fc8ddb25fef267a6362dc66330ccbe2414d7cce83",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选和执行原件。",
-        "reviewedLines": 172,
-        "acceptanceScope": "核本窗收口和两个留有 Owner 的夹具。"
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 174,
+        "acceptanceScope": "核新留审、活动草稿链接及历史 Owner 文字。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "7c3a471ecb6108a64995dd24e521ffc57e8d927e10e0e90057fd6a7dcd1b2231",
+      "afterSha256": "d4c89b21e90f73d40c2287a9f7b7cb32eec6a65e2f4bc336fc30a5e16096eab6",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选和执行原件。",
-        "reviewedLines": 152,
-        "acceptanceScope": "核两阶段出处及执行原件恢复。"
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 153,
+        "acceptanceScope": "核唯一归档及现行回绑导航。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "92d7577b1f2458d4e44d2c85fc9a650750c1c3b85e7907b65ec5af8c8ee937bf",
+      "afterSha256": "02059fa741fcdf672f9b9da377da534b3ff56b1bba88c6294d19a85897c395b5",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选和执行原件。",
-        "reviewedLines": 649,
-        "acceptanceScope": "核生成的父卡状态和现行索引。"
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 653,
+        "acceptanceScope": "核生成索引及当前新增四卡。"
       }
     },
     {
@@ -4386,14 +4386,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "19db5963926ed0db97f5a57abb1d7e58b649f013635dde1d41e2a8e370b60ab1",
+      "afterSha256": "721c2d0000ab8272d59739145d1971e93aa8d1275e92ca49e45f276a3fb5da8a",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选及原件。",
-        "reviewedLines": 11560,
-        "acceptanceScope": "只核地图工作区现行来源锚点及追加履历，保全原执行。"
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 11576,
+        "acceptanceScope": "核唯一 MapMode caller 移位与历史保全。"
       }
     },
     {
@@ -4707,28 +4707,28 @@
     {
       "path": "docs/testing/domains/editor/map/map-workspace-sessions/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "8eb0f68134ca07b1693ee164d6863ec35b597e90660c397e93c5674fefc2cd63",
+      "afterSha256": "c6a71590c0513691df3d5d0a0b74a2f9b65008de376aa5a85cc262b8ed11fa4e",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选及原件。",
-        "reviewedLines": 259,
-        "acceptanceScope": "核三个固定源码范围、机器主张锚点和保全的原执行记录。"
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 275,
+        "acceptanceScope": "核机器行段、摘要及不改变历史证据。"
       }
     },
     {
       "path": "docs/testing/domains/editor/map/map-workspace-sessions/report.md",
       "mode": "reviewed",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "a77d8c9bc1c57db5a754107f0a21016bfee53b9dded7f84832358d2f166def41",
+      "afterSha256": "9b9bd6644242ee5fbccd9ece17c642cdbe06f64de1467534be3c45cc6e69b1a1",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选及原件。",
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
         "reviewedLines": 83,
-        "acceptanceScope": "核来源回绑的限域变更、候选身份与历史结论保全。"
+        "acceptanceScope": "核已刊报告行段适用性和旧正文范围。"
       }
     },
     {
@@ -6301,14 +6301,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "8bf7d2233a443109cbff43818b5c0a25436180bb0f36a43308d58db075f6dca2",
+      "afterSha256": "2298528e5b79ed1c6ad8fcb9aece0cf2a6bd757402f567169152628f3968729e",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-29",
-        "conclusion": "独立核准本轮有限正文增量、候选及原件。",
-        "reviewedLines": 64,
-        "acceptanceScope": "核原留审分布、后续归属、逐文件裁定和实际运行分组。"
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 75,
+        "acceptanceScope": "核两份旧 review 夹具退役及真实接线验证。"
       }
     },
     {
@@ -6361,6 +6361,71 @@
         "conclusion": "独立核准本轮有限正文增量、候选和执行原件。",
         "reviewedLines": 31,
         "acceptanceScope": "核现行数值约束、真实历史保护、批准范围与候选。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "57efbab6d186a57e54ce7285ff3d0d6ebefae2be0ef236cc5f384484267847a3",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 58,
+        "acceptanceScope": "核实际 98 原路径、44 后继、留审 9 个及已落盘原件。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "95e04a83c526d9a3c9a6c9114ce3e56fc5ae0a23e51e7c5954470fe815faf5e9",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 30,
+        "acceptanceScope": "核合法项目与单个正式失败、后继验收边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-STAGE-LIVE-MAP-REVISION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "99cd53c03c3e2c4f54950d233ffdcea782a4ea1a0a41a262951a718a235db623",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 30,
+        "acceptanceScope": "核原异步读取红例、原件和直接消费者。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-WORKSPACE-RECENT-CONNECTION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "8d7f2601437680840c9269bae18992ab7ffac637c052a81d81cc03c142e7873c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 31,
+        "acceptanceScope": "核两个最近目录连接关闭红例和事件边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-MAP-WORKSPACES-1-source-binding.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "80b2a9b5c7d6708377c51f7cdb3d161b3e2041ba7251adad0c1f22c0df80a386",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
+        "reviewedLines": 27,
+        "acceptanceScope": "核 18 行逐字一致及紧随其后的选区清理。"
       }
     }
   ],
@@ -8156,6 +8221,12 @@
       "sha256": "6f100f44a52e405510bcbf3e4dc6e3a6de569763d104f6d70a7194866c539cb6",
       "bytes": 693975,
       "purpose": "地图选择、变换、图章和瓦片集的逐路径复验、用例去向与集中门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz",
+      "sha256": "346211dfa35010c969a708c23dff6af816a64d430bb4ae530c0a351425b3cb83",
+      "bytes": 325638,
+      "purpose": "地图、场景和保存工作台的逐文件、用例去向及实际执行原件。"
     }
   ],
   "artifactAliases": [],

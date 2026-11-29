@@ -11,10 +11,10 @@
   "sourceRefs": [
     {
       "path": "packages/editor/src/ui/MapMode.tsx",
-      "lines": "403-420",
+      "lines": "387-404",
       "anchor": "} = useMapPointerGestureSession({",
       "role": "caller",
-      "sha256": "219d4cb9e753e1cf787ddf01074a186c1304ada8afcd96032ab17c72bf9769c6"
+      "sha256": "9dbe359440f501fc72882cd12c546ea8f09024dc92c32452297a9c89ec3ca8a7"
     },
     {
       "path": "packages/editor/src/ui/map-pointer-gesture-session.ts",
@@ -82,7 +82,7 @@
       "id": "editor-map-workspace-sessions-source-contract",
       "result": "source-backed",
       "evidence": [
-        "packages/editor/src/ui/MapMode.tsx:403-420",
+        "packages/editor/src/ui/MapMode.tsx:387-404",
         "packages/editor/src/ui/map-pointer-gesture-session.ts:41-61",
         "packages/editor/src/ui/map-pointer-gesture-session.test.tsx:33-50",
         "packages/editor/src/ui/map-transform-session.test.ts:61-78",
@@ -215,6 +215,22 @@
         }
       ],
       "scope": "现行引用绑定单指针画布会话及对应专测。原报告的业务判据、历史执行及版本仍取当时记录。"
+    },
+    {
+      "action": "editor-map-workspace-picking-source-rebinding",
+      "base": "d9a4bd9001c370b4ffd7e24f4b8af26fd092113d",
+      "date": "2026-11-30",
+      "evidence": "docs/tasks/evidence/QUALITY-EDITOR-MAP-WORKSPACES-1-source-binding.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/editor/src/ui/MapMode.tsx",
+          "lines": "403-420",
+          "anchor": "} = useMapPointerGestureSession({",
+          "role": "caller",
+          "sha256": "219d4cb9e753e1cf787ddf01074a186c1304ada8afcd96032ab17c72bf9769c6"
+        }
+      ],
+      "scope": "仅重绑逐字节一致的地图工作台指针调用片段。历史执行、候选、业务判据和版本沿用原记录。"
     }
   ],
   "_governance": {

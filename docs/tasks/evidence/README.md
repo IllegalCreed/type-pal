@@ -28,6 +28,7 @@ current只指导航；当前状态以原卡顶部及明确后继裁决为准。[
 | 编辑器目录与地图工作区 | [逐文件归档](QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz)、[三个测试来源回绑](QUALITY-EDITOR-CATALOG-RECIPES-1-map-sources.md) |
 | 编辑器导航与地图留审 | [逐文件复核及执行原件](QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.tar.gz)、[地图指针来源](EDITOR-MAP-POINTER-OWNERSHIP-1-source-binding.md) |
 | 编辑器地图与图章命令 | [首片命令证据](QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.tar.gz) · [集中窗口逐文件证据和门禁](QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1-window.tar.gz) |
+| 编辑器地图和场景工作台 | [逐文件、用例及执行归档](QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz) · [指针装配来源](QUALITY-EDITOR-MAP-WORKSPACES-1-source-binding.md) |
 | 全量文档治理与历史纠错 | [母卡](../cards/DOCS-FULL-TEMPLATE-1.md)、[治理证据](DOCS-FULL-TEMPLATE-1/README.md) |
 | 测试合同、E2E报告及其配对原件 | [测试入口](../../testing/README.md) |
 | 007–009 复验期间的测试来源核验 | [运行时测试来源回执](E2E-R4-1-runtime-source-bindings-20261106.md) |
