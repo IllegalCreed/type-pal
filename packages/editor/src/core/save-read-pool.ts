@@ -1,4 +1,4 @@
-/** Bounded fresh reads only. Never used for author IO, cursor advancement, or durable receipts. */
+/** Bound concurrent disk reads and drain outstanding work before the caller releases its lock. */
 export async function readSaveFiles<T>(
   inputs: readonly T[],
   read: (input: T) => Promise<void>,
