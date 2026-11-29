@@ -22,6 +22,7 @@ export function previewFlowCursor(flow: AuthorScriptFlow, selected?: FlowCursor)
   }
 }
 
+/** Workspace combines this key with the source identity when mounting a preview. */
 export function previewCursorKey(cursor: FlowCursor | undefined): string {
   return JSON.stringify(cursor ?? null)
 }

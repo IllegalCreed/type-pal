@@ -1,19 +1,11 @@
 import type { AuthorScriptFlow } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import {
-  flowOf,
-  move,
-  other,
-  pos,
-  preview,
-  scene,
-  target,
-} from './__tests__/cursor-preview-mid-1/fixtures.js'
+import { move, other, pos, scene, target } from './__tests__/movement-preview-fixture.js'
 import { previewFlowCursor, previewStepLabel } from './script-flow-preview.js'
 import { collectScriptMovementPreview } from './script-movement-preview.js'
 
-describe('C8 cursor-mid-1 纯函数组合', () => {
-  test('C8-01 选中 stage B 且 self 指向 guest 时只展开 B 内 guest 轨', () => {
+describe('selected movement preview stage', () => {
+  test('选中 stage B 且 self 指向 guest 时只展开 B 内 guest 轨', () => {
     const flow: AuthorScriptFlow = {
       kind: 'stages',
       initial: 'a',
@@ -45,7 +37,7 @@ describe('C8 cursor-mid-1 纯函数组合', () => {
     expect(result.tracks[0]?.nodes.some((node) => node.pos.col === 20)).toBe(false)
   })
 
-  test('C8-02 prepare-only：sceneEntry true 仅 prepare；false 时空轨', () => {
+  test('prepare-only：sceneEntry true 仅 prepare；false 时空轨', () => {
     const flow: AuthorScriptFlow = {
       kind: 'stages',
       initial: 'door',
@@ -79,7 +71,7 @@ describe('C8 cursor-mid-1 纯函数组合', () => {
     expect(without.tracks).toEqual([])
   })
 
-  test('C8-04 两次 collect 不同 cursor 不突变 flow/scene，且轨迹仅随 cursor 变', () => {
+  test('两次 collect 不同 cursor 不突变 flow/scene，且轨迹仅随 cursor 变', () => {
     const flow: AuthorScriptFlow = {
       kind: 'stages',
       initial: 'one',
@@ -105,7 +97,5 @@ describe('C8 cursor-mid-1 纯函数组合', () => {
     expect(second.tracks[0]?.nodes.at(-1)?.pos.col).toBe(8)
     expect(first).not.toEqual(second)
     expect({ flow, scene }).toEqual(before)
-    expect(preview([move(2)]).tracks[0]?.nodes.at(-1)?.pos.col).toBe(2)
-    expect(flowOf([move(2)]).kind).toBe('stages')
   })
 })

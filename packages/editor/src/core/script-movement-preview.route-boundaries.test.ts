@@ -12,11 +12,11 @@ import {
   preview,
   scene,
   target,
-} from './__tests__/cursor-preview-mid-1/fixtures.js'
+} from './__tests__/movement-preview-fixture.js'
 import { collectScriptMovementPreview } from './script-movement-preview.js'
 
-describe('C2 cursor-mid-1 分支合流知识', () => {
-  test('C2-01 两臂同落点但不同 node 时后续从合成起点连线，不跨回分支前', () => {
+describe('分支合流知识', () => {
+  test('两臂同落点但不同 node 时后续从合成起点连线，不跨回分支前', () => {
     const result = preview([
       move(2),
       {
@@ -43,7 +43,7 @@ describe('C2 cursor-mid-1 分支合流知识', () => {
     expect(result.notes.join(' ')).toContain('虚线表示条件或循环路线')
   })
 
-  test('C2-02 两臂都不改位置时保留分支前 node，后续实线直接衔接', () => {
+  test('两臂都不改位置时保留分支前 node，后续实线直接衔接', () => {
     const noop: AuthorCommand = { kind: 'animEntity', target }
     const result = preview([
       move(2),
@@ -62,7 +62,7 @@ describe('C2 cursor-mid-1 分支合流知识', () => {
     expect(result.tracks[0]?.nodes.filter((node) => node.pos.col === 2)).toHaveLength(1)
   })
 
-  test('C2-03 两臂同列 move 仍因 node 引用不同而清零起点，后续合成起点', () => {
+  test('两臂同列 move 仍因 node 引用不同而清零起点，后续合成起点', () => {
     const result = preview([
       move(2),
       {
@@ -86,8 +86,8 @@ describe('C2 cursor-mid-1 分支合流知识', () => {
   })
 })
 
-describe('C3 cursor-mid-1 挂载与追逐动态边界', () => {
-  test('C3-01 ride 标载具目标虚线，队伍位置清空且无队伍连线', () => {
+describe('挂载与追逐动态边界', () => {
+  test('ride 标载具目标虚线，队伍位置清空且无队伍连线', () => {
     const result = preview([
       { kind: 'ride', target, to: pos(4), speed: 'normal' },
       { kind: 'moveParty', to: pos(7), speed: 'normal' },
@@ -106,7 +106,7 @@ describe('C3 cursor-mid-1 挂载与追逐动态边界', () => {
     expect(result.notes.join(' ')).toContain('队伍挂载位置不作固定路径预测')
   })
 
-  test('C3-02 mountParty 清空队伍知识，后续绝对 moveParty 仅孤立节点不连旧位', () => {
+  test('mountParty 清空队伍知识，后续绝对 moveParty 仅孤立节点不连旧位', () => {
     const result = preview([
       { kind: 'mountParty', target },
       { kind: 'moveParty', to: pos(7), speed: 'normal' },
@@ -130,7 +130,7 @@ describe('C3 cursor-mid-1 挂载与追逐动态边界', () => {
     ).toEqual([[1, 3, false]])
   })
 
-  test('C3-03 顶层 chasePlayer 无 owner 时不绘制 dynamic，仅记缺少触发实体', () => {
+  test('顶层 chasePlayer 无 owner 时不绘制 dynamic，仅记缺少触发实体', () => {
     const result = collectScriptMovementPreview({
       scene,
       flow: flowOf([{ kind: 'chasePlayer' }, move(4)]),
@@ -140,7 +140,7 @@ describe('C3 cursor-mid-1 挂载与追逐动态边界', () => {
     expect(result.notes.join(' ')).toContain('追逐缺少当前场景的触发实体')
   })
 
-  test('C3-04 mount 后 setEntityPosRelParty 因队伍未知而清空实体位，不伪造落点', () => {
+  test('mount 后 setEntityPosRelParty 因队伍未知而清空实体位，不伪造落点', () => {
     const result = preview([
       { kind: 'mountParty', target },
       { kind: 'setEntityPosRelParty', target, dcol: 2, drow: 3 },
@@ -154,7 +154,7 @@ describe('C3 cursor-mid-1 挂载与追逐动态边界', () => {
     expect(result.tracks[0]?.nodes.map((node) => [node.kind, node.pos.col])).toEqual([['move', 6]])
   })
 
-  test('C3-05 ride 后其它实体仍可独立绝对移动', () => {
+  test('ride 后其它实体仍可独立绝对移动', () => {
     const result = preview([{ kind: 'ride', target, to: pos(4), speed: 'normal' }, move(11, other)])
     const aunt = result.tracks.find(
       (track) => track.target.kind === 'entity' && track.target.address.entity === 'aunt',
@@ -179,8 +179,8 @@ describe('C3 cursor-mid-1 挂载与追逐动态边界', () => {
   })
 })
 
-describe('C4 cursor-mid-1 条件结果族', () => {
-  test('C4-01 confirm 空同意臂与 onNo 虚线臂并存，分歧后单步无连入段', () => {
+describe('条件结果族', () => {
+  test('confirm 空同意臂与 onNo 虚线臂并存，分歧后单步无连入段', () => {
     const result = preview([
       move(2),
       {
@@ -201,7 +201,7 @@ describe('C4 cursor-mid-1 条件结果族', () => {
     expect(result.notes.join(' ')).toContain('分支后的未知位置')
   })
 
-  test('C4-02 startBattle 缺省胜利空臂，仅 onLose/onFlee 有虚线落点', () => {
+  test('startBattle 缺省胜利空臂，仅 onLose/onFlee 有虚线落点', () => {
     const result = preview([
       move(2),
       {
@@ -229,30 +229,7 @@ describe('C4 cursor-mid-1 条件结果族', () => {
     ])
   })
 
-  test('C4-03 startBattle 三结果臂从同一已知点发散，不含胜利实线拼接', () => {
-    const result = preview([
-      move(2),
-      {
-        kind: 'startBattle',
-        enemyTeamId: 'boss',
-        onLose: [move(3)],
-        onFlee: [move(5)],
-      },
-    ])
-    expect(cols(result)).toEqual([
-      [1, 2, false],
-      [2, 3, true],
-      [2, 5, true],
-    ])
-    expect(
-      result.tracks[0]?.segments.every(
-        (segment) => !segment.conditional || segment.from.pos.col === 2,
-      ),
-    ).toBe(true)
-    expect(result.notes.join(' ')).toContain('虚线表示条件或循环路线')
-  })
-
-  test('C4-04 teleportOut 展开 onFail 后 boundary，后续绝对移动不绘制', () => {
+  test('teleportOut 展开 onFail 后 boundary，后续绝对移动不绘制', () => {
     const result = preview([
       move(2),
       {
@@ -270,7 +247,7 @@ describe('C4 cursor-mid-1 条件结果族', () => {
     expect(result.notes.join(' ')).toContain('后续轨迹不在当前地图继续绘制')
   })
 
-  test('C4-05 confirm 同意保留原位、拒绝瞬移导致分歧，后续孤立节点无假连线', () => {
+  test('confirm 同意保留原位、拒绝瞬移导致分歧，后续孤立节点无假连线', () => {
     const result = preview([
       move(2),
       {
@@ -292,8 +269,8 @@ describe('C4 cursor-mid-1 条件结果族', () => {
   })
 })
 
-describe('C5 cursor-mid-1 共享调用域', () => {
-  test('C5-01 缺失共享脚本 invalidate 后后续绝对移动仅孤立节点，不伪造连线', () => {
+describe('共享调用域', () => {
+  test('缺失共享脚本 invalidate 后后续绝对移动仅孤立节点，不伪造连线', () => {
     const result = preview([move(2), { kind: 'callScript', script: 'missing' }, move(8), move(9)])
     expect(result.notes.join(' ')).toContain('共享脚本 missing 缺失')
     expect(cols(result)).toEqual([
@@ -303,7 +280,7 @@ describe('C5 cursor-mid-1 共享调用域', () => {
     expect(result.tracks[0]?.nodes.map((node) => node.pos.col)).toEqual([1, 2, 8, 9])
   })
 
-  test('C5-02 32 层嵌套共享调用触达上限后不再展开，末段列精确', () => {
+  test('32 层嵌套共享调用触达上限后不再展开，末段列精确', () => {
     const shared: AuthorScriptLibrary = {}
     for (let index = 0; index < 33; index++) {
       shared[`s${index}`] = {
@@ -321,7 +298,7 @@ describe('C5 cursor-mid-1 共享调用域', () => {
     expect(result.tracks[0]?.nodes.some((node) => node.pos.col === 7)).toBe(false)
   })
 
-  test('C5-03 self none 库被显式 self 调用时记不合法并 boundary，截断后续', () => {
+  test('self none 库被显式 self 调用时记不合法并 boundary，截断后续', () => {
     const shared: AuthorScriptLibrary = {
       none: { name: '无触发者', self: 'none', body: [move(3)] },
     }
@@ -330,15 +307,9 @@ describe('C5 cursor-mid-1 共享调用域', () => {
     })
     expect(result.notes.join(' ')).toContain('触发实体参数不合法')
     expect(result.tracks).toEqual([])
-    expect(result.tracks.some((track) => track.nodes.some((node) => node.pos.col === 3))).toBe(
-      false,
-    )
-    expect(result.tracks.some((track) => track.nodes.some((node) => node.pos.col === 8))).toBe(
-      false,
-    )
   })
 
-  test('C5-04 两个独立 sibling 共享脚本依次展开，轨迹不串台', () => {
+  test('两个独立 sibling 共享脚本依次展开，轨迹不串台', () => {
     const shared: AuthorScriptLibrary = {
       local: { name: '局部', self: 'none', body: [move(2)] },
       otherArm: { name: '另一库', self: 'none', body: [move(8, other)] },
@@ -364,15 +335,15 @@ describe('C5 cursor-mid-1 共享调用域', () => {
   })
 })
 
-describe('C6 cursor-mid-1 地图与可见目标', () => {
-  test('C6-01 setSceneMapOverride 当前场景 boundary，后续移动不进 segments', () => {
+describe('地图与可见目标', () => {
+  test('setSceneMapOverride 当前场景 boundary，后续移动不进 segments', () => {
     const result = preview([move(2), { kind: 'setSceneMapOverride', mapId: 'night-inn' }, move(5)])
     expect(cols(result)).toEqual([[1, 2, false]])
     expect(result.tracks[0]?.nodes.some((node) => node.pos.col === 5)).toBe(false)
     expect(result.notes.join(' ')).toContain('地图更换之后的轨迹不在当前底图显示')
   })
 
-  test('C6-02 setSceneMapOverride 显式当前 scene id 同样 boundary', () => {
+  test('setSceneMapOverride 显式当前 scene id 同样 boundary', () => {
     const result = preview([
       move(2),
       { kind: 'setSceneMapOverride', scene: 'inn', mapId: 'alt' },
@@ -382,7 +353,7 @@ describe('C6 cursor-mid-1 地图与可见目标', () => {
     expect(result.notes.join(' ')).toContain('地图更换')
   })
 
-  test('C6-03 setSceneMapOverride 仅其它 scene 不 boundary，后续本图移动照常', () => {
+  test('setSceneMapOverride 仅其它 scene 不 boundary，后续本图移动照常', () => {
     const result = preview([
       move(2),
       { kind: 'setSceneMapOverride', scene: 'forest', mapId: 'forest-night' },
@@ -395,7 +366,7 @@ describe('C6 cursor-mid-1 地图与可见目标', () => {
     expect(result.notes.join(' ')).not.toContain('地图更换')
   })
 
-  test('C6-04 当前 scene 无该实体时记不在当前场景，不建 track', () => {
+  test('当前 scene 无该实体时记不在当前场景，不建 track', () => {
     const result = preview([move(2, ghost), move(4)])
     expect(result.notes.join(' ')).toContain('移动目标 ghost 不在当前场景')
     expect(
@@ -406,7 +377,7 @@ describe('C6 cursor-mid-1 地图与可见目标', () => {
     expect(cols(result)).toEqual([[1, 4, false]])
   })
 
-  test('C6-05 跨 scene 实体坐标不绘制，且不依赖 loadScene', () => {
+  test('跨 scene 实体坐标不绘制，且不依赖 loadScene', () => {
     const result = preview([
       move(2),
       {
@@ -427,8 +398,8 @@ describe('C6 cursor-mid-1 地图与可见目标', () => {
   })
 })
 
-describe('C7 cursor-mid-1 显示容量与步号', () => {
-  test('C7-01 第 10001 条命令触发脚本过长 boundary，末列停在上限前最后一次 move', () => {
+describe('显示容量与步号', () => {
+  test('第 10001 条命令触发脚本过长 boundary，末列停在上限前最后一次 move', () => {
     const body: AuthorCommand[] = []
     for (let index = 0; index < 9999; index++) body.push({ kind: 'animEntity', target })
     body.push(move(3))
@@ -442,7 +413,7 @@ describe('C7 cursor-mid-1 显示容量与步号', () => {
     )
   })
 
-  test('C7-02 重复瞬移文案经 Set 去重，notes 数组仅一份', () => {
+  test('重复瞬移文案经 Set 去重，notes 数组仅一份', () => {
     const result = preview([
       { kind: 'teleportParty', pos: pos(10) },
       { kind: 'teleportParty', pos: pos(20) },
@@ -450,21 +421,20 @@ describe('C7 cursor-mid-1 显示容量与步号', () => {
     ])
     const diamond = result.notes.filter((note) => note.includes('菱形节点表示瞬移'))
     expect(diamond).toHaveLength(1)
-    expect(result.notes.filter((note) => note === diamond[0])).toHaveLength(1)
   })
 
-  test('C7-03 segment.from/to 引用同 track.nodes 内对象，非拷贝值相等', () => {
+  test('segment.from/to 引用同 track.nodes 内对象，非拷贝值相等', () => {
     const result = preview([move(2), move(3), move(4)])
     const track = result.tracks[0]!
-    for (const segment of track.segments) {
-      expect(track.nodes).toContain(segment.from)
-      expect(track.nodes).toContain(segment.to)
-      expect(track.nodes.indexOf(segment.from)).toBeGreaterThanOrEqual(0)
-      expect(track.nodes.indexOf(segment.to)).toBeGreaterThanOrEqual(0)
+    expect(track.nodes.map((node) => node.pos.col)).toEqual([1, 2, 3, 4])
+    expect(track.segments).toHaveLength(3)
+    for (const [index, segment] of track.segments.entries()) {
+      expect(segment.from).toBe(track.nodes[index])
+      expect(segment.to).toBe(track.nodes[index + 1])
     }
   })
 
-  test('C7-04 条件臂内 move 的 segment.conditional 为 true，且与实体轨独立编号', () => {
+  test('条件臂内 move 的 segment.conditional 为 true，且与实体轨独立编号', () => {
     const result = preview([
       {
         kind: 'branch',
@@ -475,7 +445,7 @@ describe('C7 cursor-mid-1 显示容量与步号', () => {
     ])
     const aunt = result.tracks[0]!
     const party = result.tracks.find((track) => track.target.kind === 'party')!
-    expect(aunt.segments.every((segment) => segment.conditional)).toBe(true)
+    expect(cols(result)).toEqual([[1, 4, true]])
     expect(aunt.nodes.map((node) => node.number)).toEqual([undefined, 1])
     expect(party.nodes.map((node) => [node.number, node.pos.col])).toEqual([
       [undefined, 0],

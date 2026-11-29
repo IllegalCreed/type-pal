@@ -17,6 +17,7 @@ import {
 } from '@type-pal/reforge'
 import { emptyBattleSimulatorLibrary } from '../battle-simulator-library.js'
 import { emptyTrialMember, emptyTrialPlan } from '../battle-simulator-state.js'
+import { sha256Hex } from '../binary-signature.js'
 import { toEditorState } from '../project-io.js'
 import { buildBlankProject } from '../seed.js'
 
@@ -71,9 +72,7 @@ export async function battleTrialProjectFiles() {
   const effectBytes = new ArrayBuffer(effect.byteLength)
   new Uint8Array(effectBytes).set(effect)
   files[effectPath] = effectBytes
-  const effectHash = [...new Uint8Array(await crypto.subtle.digest('SHA-256', effectBytes))]
-    .map((v) => v.toString(16).padStart(2, '0'))
-    .join('')
+  const effectHash = await sha256Hex(effectBytes)
   ;(files['assets/index.json'] as AssetCatalogV1).assets[palMagicEffectSpriteAssetId(0)] = {
     kind: 'effect-sprite',
     path: effectPath,

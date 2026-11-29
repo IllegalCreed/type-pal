@@ -1,6 +1,6 @@
 import { checkAuthorScriptLibrary, validatePoisons, validateSkills } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { referenceProject } from '../__tests__/coverage-wave2/d-reference-project.js'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
 import { collectBattleDataReferences } from './battle-data-references.js'
 
 test('exclude-script poison scan keeps the exact static references but omits canonical command references', async () => {

@@ -1,6 +1,6 @@
 import type { AuthorScriptFlow } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { previewFlowCursor, previewStepLabel } from './script-flow-preview.js'
+import { previewCursorKey, previewFlowCursor, previewStepLabel } from './script-flow-preview.js'
 
 const flow: AuthorScriptFlow = {
   kind: 'stages',
@@ -38,4 +38,30 @@ test('step titles include purpose while equal names still select different stabl
   expect(previewStepLabel(named, second)).toBe('步骤 2 · 进房')
   expect(previewStepLabel(named, { kind: 'stage', stage: 'first' })).toBe('步骤 1 · 进房')
   expect(previewStepLabel(named, { kind: 'stage', stage: 'deleted' })).toBe('步骤 deleted')
+})
+
+test('preview remount keys preserve the selected stage and distinguish absent selection', () => {
+  const keys = [
+    previewCursorKey(undefined),
+    previewCursorKey({ kind: 'stage', stage: 'first' }),
+    previewCursorKey({ kind: 'stage', stage: 'second' }),
+  ]
+  expect(keys).toEqual([
+    'null',
+    '{"kind":"stage","stage":"first"}',
+    '{"kind":"stage","stage":"second"}',
+  ])
+})
+
+test('pickup recipes expose their single configured step even after a stale selection', () => {
+  const pickup: AuthorScriptFlow = {
+    kind: 'acquisition',
+    recipe: 'builtin/item/pickup',
+    rewards: [{ kind: 'money', amount: 3 }],
+    notice: { kind: 'silent' },
+    stages: { available: { id: 'unclaimed', label: '拾取' } },
+  }
+  const selected = previewFlowCursor(pickup, { kind: 'stage', stage: 'collected' })
+  expect(selected).toEqual({ kind: 'stage', stage: 'unclaimed' })
+  expect(previewStepLabel(pickup, selected)).toBe('步骤 1 · 拾取')
 })

@@ -5,7 +5,7 @@ import type {
   EntityAddress,
   SceneDef,
 } from '@type-pal/content'
-import { collectScriptMovementPreview } from '../../script-movement-preview.js'
+import { collectScriptMovementPreview } from '../script-movement-preview.js'
 
 export const pos = (col: number, row = 0, height = 0) => ({ col, row, height })
 export const target: EntityAddress = { scene: 'inn', entity: 'aunt' }
