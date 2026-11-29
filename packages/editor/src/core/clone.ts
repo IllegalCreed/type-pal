@@ -12,6 +12,12 @@ import {
   loadBattleSimulatorDocument,
 } from './battle-simulator-library.js'
 import { sha256Hex } from './binary-signature.js'
+import {
+  cloneSeedManifest,
+  enumerateSeedFiles,
+  type SeedFile,
+  scenesDir,
+} from './clone-seed-files.js'
 import { observeProjectCopySource } from './project-copy-source.js'
 import { type ProjectCopyInput, type ProjectWriteResult, writeProject } from './project-io.js'
 import {
@@ -19,7 +25,6 @@ import {
   loadScriptPreviewDocument,
   SCRIPT_PREVIEW_PATH,
 } from './script-preview-library.js'
-import { enumerateSeedFiles, relativizeManifest, type SeedFile, scenesDir } from './seed.js'
 import {
   type AuthorizedWorkspaceInput,
   withAuthorizedWorkspaceMutation,
@@ -87,7 +92,7 @@ export async function cloneFromPal(
     return await writeProject(
       mutation,
       {
-        'manifest.json': relativizeManifest(manifest),
+        'manifest.json': cloneSeedManifest(manifest),
         [manifest.assets.catalog]: catalog,
       },
       {
