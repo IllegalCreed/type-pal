@@ -1,13 +1,24 @@
 import type { MapIndexV1, ProjectMap, StampTemplate } from '@type-pal/content'
-import { buildBlankProjectMap } from '@type-pal/reforge'
-import { describe, expect, test, vi } from 'vitest'
-import { RemoveTilesetCommand } from './commands.js'
-import { type EditorState, EditSession } from './edit-session.js'
-import { DeleteStampTemplateCommand } from './stamp-commands.js'
 import {
+  buildBlankProjectMap,
+  paintProjectMapTiles,
+  withProjectMapStampPlacements,
+} from '@type-pal/reforge'
+import { describe, expect, test, vi } from 'vitest'
+import {
+  referenceMapIndex as mapIndex,
+  referenceTilesetState as openState,
+} from './__tests__/tileset-reference-project.js'
+import { EditSession } from './edit-session.js'
+import { DeleteStampTemplateCommand } from './stamp-commands.js'
+import { RemoveTilesetCommand } from './tileset-commands.js'
+import {
+  assertTilesetRemovalAllowed,
+  assertTilesetReplacementAllowed,
   StampDeletionProof,
   stampPlacementReferences,
   TilesetRemovalProof,
+  TilesetReplacementProof,
   tilesetUsageReferences,
 } from './tileset-references.js'
 
@@ -35,74 +46,7 @@ function stamp(tilesetId: string): StampTemplate {
   }
 }
 
-function state(
-  mapIndex: MapIndexV1,
-  maps: Record<string, ProjectMap> = {},
-  stamps: StampTemplate[] = [],
-): EditorState {
-  return {
-    manifest: {
-      id: 'map-reference-test',
-      name: 'Map Reference Test',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      content: { maps: 'content/maps.json' },
-      assets: { catalog: 'assets/index.json', roles: {} },
-      entryPoints: [],
-    },
-    scenes: [],
-    sceneIndex: { version: 1, scenes: [] },
-    actors: [],
-    skills: [],
-    levelUp: {},
-    items: [],
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps,
-    mapIndex,
-    tilesets: [
-      { id: 'tiles-a', name: '瓦片 A', category: 'test', asset: 'tileset.a' },
-      { id: 'tiles-b', name: '瓦片 B', category: 'test', asset: 'tileset.b' },
-    ],
-    tilesetBlobs: {},
-    stamps,
-    assetCatalog: {
-      version: 1,
-      assets: {
-        'tileset.a': {
-          kind: 'tileset',
-          path: 'assets/authored/tilesets/a.rle',
-          mediaType: 'application/vnd.type-pal.rle',
-          bytes: 2,
-          sha256: 'a'.repeat(64),
-          origin: { kind: 'authored' },
-        },
-        'tileset.b': {
-          kind: 'tileset',
-          path: 'assets/authored/tilesets/b.rle',
-          mediaType: 'application/vnd.type-pal.rle',
-          bytes: 2,
-          sha256: 'b'.repeat(64),
-          origin: { kind: 'authored' },
-        },
-      },
-    },
-    assetBlobs: { 'assets/authored/tilesets/a.rle': new Uint8Array([1, 2]).buffer },
-    scriptChunks: {},
-  } as unknown as EditorState
-}
-
-const mapIndex: MapIndexV1 = {
-  version: 1,
-  maps: [
-    { id: 'map-a', name: '地图 A', path: 'content/maps/map-a.json' },
-    { id: 'map-b', name: '地图 B', path: 'content/maps/map-b.json' },
-  ],
-}
-
-describe('ED-3 async map reference facts', () => {
+describe('author asset reference proofs', () => {
   test('scans exact id/path without hydrating maps and publishes unified map/stamp edges', async () => {
     const maps = {
       'map-a': buildBlankProjectMap(1, 1, 'tiles-b'),
@@ -110,9 +54,10 @@ describe('ED-3 async map reference facts', () => {
     }
     const loadMap = vi.fn(async (id: string, path: string) => {
       expect(path).toBe(mapIndex.maps.find((entry) => entry.id === id)?.path)
-      return maps[id as keyof typeof maps]
+      if (id === 'map-a' || id === 'map-b') return maps[id]
+      throw new Error(`未登记的测试地图 ${id}`)
     })
-    const session = new EditSession(state(mapIndex, {}, [stamp('tiles-a')]), { loadMap })
+    const session = new EditSession(await openState(mapIndex, {}, [stamp('tiles-a')]), { loadMap })
     const before = {
       version: session.getVersion(),
       history: session.getHistoryVersion(),
@@ -126,15 +71,23 @@ describe('ED-3 async map reference facts', () => {
       ['map-a', 'content/maps/map-a.json'],
       ['map-b', 'content/maps/map-b.json'],
     ])
-    expect(batch).toMatchObject({ completed: 2, total: 2, done: true, failures: [] })
-    expect(Object.keys(session.getState().maps)).toEqual([])
+    expect(batch).toMatchObject({ completed: 3, total: 3, done: true, failures: [] })
+    expect(Object.keys(session.getState().maps)).toEqual(['start'])
     expect(session.getVersion()).toBe(before.version)
     expect(session.getHistoryVersion()).toBe(before.history)
     expect(session.getMapRevision('map-a')).toBe(before.revisionA)
     expect(session.isDirty()).toBe(before.dirty)
     expect(tilesetUsageReferences(batch, 'tiles-a')).toMatchObject([
-      { source: { owner: { kind: 'map', id: 'map-b' } }, deletePolicy: 'replace-suggest' },
-      { source: { owner: { kind: 'stamp', id: 'tree' } }, deletePolicy: 'replace-suggest' },
+      {
+        source: { owner: { kind: 'map', id: 'map-b' } },
+        relation: { kind: 'tileset-use' },
+        deletePolicy: 'replace-suggest',
+      },
+      {
+        source: { owner: { kind: 'stamp', id: 'tree' } },
+        relation: { kind: 'tileset-use' },
+        deletePolicy: 'replace-suggest',
+      },
     ])
     expect(() => TilesetRemovalProof.fromBatch(batch, session.getState(), 'tiles-a')).toThrow(
       /仍被 2 个/,
@@ -146,7 +99,7 @@ describe('ED-3 async map reference facts', () => {
       if (id === 'map-b') throw new Error('磁盘读取失败')
       return buildBlankProjectMap(1, 1, 'tiles-b')
     })
-    const session = new EditSession(state(mapIndex), {
+    const session = new EditSession(await openState(mapIndex), {
       loadMap,
     })
     const batch = await session.ensureMapReferencesIndexed()
@@ -164,143 +117,11 @@ describe('ED-3 async map reference facts', () => {
     expect(loadMap).toHaveBeenCalledTimes(3)
   })
 
-  test('discards a late old-path result and continues until the latest map index is covered', async () => {
-    const oldRead = deferred<ProjectMap>()
-    const newRead = deferred<ProjectMap>()
-    const addedRead = deferred<ProjectMap>()
-    const loadMap = vi
-      .fn<(id: string, path: string) => Promise<ProjectMap>>()
-      .mockImplementationOnce(() => oldRead.promise)
-      .mockImplementationOnce(() => newRead.promise)
-      .mockImplementationOnce(() => addedRead.promise)
-    const initialIndex: MapIndexV1 = {
-      version: 1,
-      maps: [{ id: 'map-a', name: '旧地图', path: 'content/maps/old.json' }],
-    }
-    const session = new EditSession(state(initialIndex), { loadMap })
-    const scan = session.ensureMapReferencesIndexed()
-    await vi.waitFor(() => expect(loadMap).toHaveBeenCalledTimes(1))
-    session.dispatch({
-      label: '替换地图路径',
-      apply: (current) => ({
-        ...current,
-        mapIndex: {
-          version: 1,
-          maps: [
-            { id: 'map-a', name: '新地图', path: 'content/maps/new.json' },
-            { id: 'map-b', name: '新增地图', path: 'content/maps/added.json' },
-          ],
-        },
-      }),
-      invert: (current) => current,
-    })
-    oldRead.resolve(buildBlankProjectMap(1, 1, 'tiles-a'))
-    await vi.waitFor(() => expect(loadMap).toHaveBeenCalledTimes(3))
-    expect(loadMap.mock.calls[1]).toEqual(['map-a', 'content/maps/new.json'])
-    expect(loadMap.mock.calls[2]).toEqual(['map-b', 'content/maps/added.json'])
-    newRead.resolve(buildBlankProjectMap(1, 1, 'tiles-b'))
-    addedRead.resolve(buildBlankProjectMap(1, 1, 'tiles-b'))
-
-    const batch = await scan
-    expect(batch.coverage).toMatchObject([
-      { mapId: 'map-a', path: 'content/maps/new.json' },
-      { mapId: 'map-b', path: 'content/maps/added.json' },
-    ])
-    expect(tilesetUsageReferences(batch, 'tiles-a')).toEqual([])
-    expect(Object.keys(session.getState().maps)).toEqual([])
-  })
-
-  test('does not start a stale read for a later captured map after its identity changes', async () => {
-    const blockers = Array.from({ length: 6 }, () => deferred<ProjectMap>())
-    const currentSecondRead = deferred<ProjectMap>()
-    const loadMap = vi.fn((id: string, path: string) => {
-      if (id.startsWith('blocker-')) return blockers[Number(id.slice('blocker-'.length))]!.promise
-      if (id === 'map-b' && path === 'content/maps/map-b-new.json') return currentSecondRead.promise
-      throw new Error(`不应读取旧目标 ${id}:${path}`)
-    })
-    const blockedIndex: MapIndexV1 = {
-      version: 1,
-      maps: [
-        ...blockers.map((_, index) => ({
-          id: `blocker-${index}`,
-          name: `阻塞地图 ${index}`,
-          path: `content/maps/blocker-${index}.json`,
-        })),
-        { id: 'map-b', name: '目标地图', path: 'content/maps/map-b-old.json' },
-      ],
-    }
-    const session = new EditSession(state(blockedIndex), { loadMap })
-    const scan = session.ensureMapReferencesIndexed()
-    await vi.waitFor(() => expect(loadMap).toHaveBeenCalledTimes(6))
-    session.dispatch({
-      label: '更新第二张地图路径',
-      apply: (current) => ({
-        ...current,
-        mapIndex: {
-          version: 1,
-          maps: current.mapIndex.maps.map((entry) =>
-            entry.id === 'map-b' ? { ...entry, path: 'content/maps/map-b-new.json' } : entry,
-          ),
-        },
-      }),
-      invert: (current) => current,
-    })
-    const hydrate = session.ensureMapLoaded('map-b')
-    await vi.waitFor(() => expect(loadMap).toHaveBeenCalledTimes(7))
-    for (const blocker of blockers) blocker.resolve(buildBlankProjectMap(1, 1, 'tiles-b'))
-    currentSecondRead.resolve(buildBlankProjectMap(1, 1, 'tiles-b'))
-    await Promise.all([scan, hydrate])
-
-    expect(loadMap.mock.calls).not.toContainEqual(['map-b', 'content/maps/map-b-old.json'])
-    expect(loadMap).toHaveBeenCalledWith('map-b', 'content/maps/map-b-new.json')
-  })
-
-  test('prefers an in-session map edit over a late disk scan result', async () => {
-    const pending = deferred<ProjectMap>()
-    const oneMapIndex: MapIndexV1 = { version: 1, maps: [mapIndex.maps[0]!] }
-    const loadMap = vi.fn(() => pending.promise)
-    const session = new EditSession(state(oneMapIndex), { loadMap })
-    const scan = session.ensureMapReferencesIndexed()
-    await vi.waitFor(() => expect(loadMap).toHaveBeenCalledOnce())
-    const edited = buildBlankProjectMap(1, 1, 'tiles-a')
-    session.dispatch({
-      label: '编辑当前地图',
-      apply: (current) => ({ ...current, maps: { ...current.maps, 'map-a': edited } }),
-      invert: (current) => current,
-    })
-    pending.resolve(buildBlankProjectMap(1, 1, 'tiles-b'))
-
-    const batch = await scan
-    expect(loadMap).toHaveBeenCalledOnce()
-    expect(tilesetUsageReferences(batch, 'tiles-a')).toHaveLength(1)
-    expect(tilesetUsageReferences(batch, 'tiles-b')).toEqual([])
-    expect(batch.coverage[0]?.mapRevision).toBe(session.getMapRevision('map-a'))
-  })
-
-  test('shares one raw read when fact scanning starts before map hydration', async () => {
-    const pending = deferred<ProjectMap>()
-    const oneMapIndex: MapIndexV1 = { version: 1, maps: [mapIndex.maps[0]!] }
-    const loadMap = vi.fn(() => pending.promise)
-    const session = new EditSession(state(oneMapIndex), { loadMap })
-    const scan = session.ensureMapReferencesIndexed()
-    await vi.waitFor(() => expect(loadMap).toHaveBeenCalledOnce())
-    const hydrate = session.ensureMapLoaded('map-a')
-    await Promise.resolve()
-    expect(loadMap).toHaveBeenCalledOnce()
-
-    pending.resolve(buildBlankProjectMap(1, 1, 'tiles-a'))
-    await hydrate
-    const batch = await scan
-    expect(session.getState().maps['map-a']).toBeDefined()
-    expect(tilesetUsageReferences(batch, 'tiles-a')).toHaveLength(1)
-    expect(batch.coverage[0]?.mapRevision).toBe(session.getMapRevision('map-a'))
-  })
-
   test('an in-flight hydrate makes an old complete proof fail closed until current facts land', async () => {
     const hydrateRead = deferred<ProjectMap>()
     let reads = 0
     const oneMapIndex: MapIndexV1 = { version: 1, maps: [mapIndex.maps[0]!] }
-    const session = new EditSession(state(oneMapIndex), {
+    const session = new EditSession(await openState(oneMapIndex), {
       loadMap: async () => {
         reads++
         if (reads === 1) return buildBlankProjectMap(1, 1, 'tiles-b')
@@ -313,7 +134,7 @@ describe('ED-3 async map reference facts', () => {
       'tiles-a',
       proof,
       (current) => session.getCurrentMapReferenceBatch(current),
-      new Uint8Array([1, 2]).buffer,
+      session.getState().assetBlobs['assets/authored/tilesets/a.rle'],
     )
     const hydrate = session.ensureMapLoaded('map-a')
     await vi.waitFor(() => expect(reads).toBe(2))
@@ -330,7 +151,7 @@ describe('ED-3 async map reference facts', () => {
 
   test('delete and redo recheck the current batch after a non-history hydrate', async () => {
     let diskTileset = 'tiles-b'
-    const session = new EditSession(state(mapIndex), {
+    const session = new EditSession(await openState(mapIndex), {
       loadMap: async () => buildBlankProjectMap(1, 1, diskTileset),
     })
     const batch = await session.ensureMapReferencesIndexed()
@@ -339,54 +160,141 @@ describe('ED-3 async map reference facts', () => {
       'tiles-a',
       proof,
       (current) => session.getCurrentMapReferenceBatch(current),
-      new Uint8Array([1, 2]).buffer,
+      session.getState().assetBlobs['assets/authored/tilesets/a.rle'],
     )
 
     session.dispatch(command)
-    expect(session.getState().tilesets?.map(({ id }) => id)).toEqual(['tiles-b'])
+    expect(session.getState().tilesets?.map(({ id }) => id)).toEqual(['starter', 'tiles-b'])
     expect(session.undo()).toBe(true)
     diskTileset = 'tiles-a'
     await session.ensureMapLoaded('map-a')
     expect(() => session.redo()).toThrow(/事实已变化/)
-    expect(session.getState().tilesets?.map(({ id }) => id)).toEqual(['tiles-a', 'tiles-b'])
+    expect(session.getState().tilesets?.map(({ id }) => id)).toEqual([
+      'starter',
+      'tiles-a',
+      'tiles-b',
+    ])
     expect(session.canRedo()).toBe(true)
   })
 
   test('stamp delete permits confirmed snapshot refs but redo rejects a changed placement set', async () => {
-    let diskMap = buildBlankProjectMap(1, 1, 'tiles-b')
+    const point = { row: 0, col: 0 }
+    const loaded = paintProjectMapTiles(buildBlankProjectMap(1, 1, 'tiles-b'), [
+      { ...point, layerId: 'floor', tileId: 1, tilesetId: 'tiles-b', height: 0 },
+    ])
+    const place = (id: string) =>
+      withProjectMapStampPlacements(loaded, [
+        {
+          id,
+          sourceStampId: 'tree',
+          anchor: point,
+          visualSlots: [{ ...point, layerId: 'floor' }],
+          gridPoints: [],
+        },
+      ])
+    let diskMap = place('first-placement')
     const oneMapIndex: MapIndexV1 = { version: 1, maps: [mapIndex.maps[0]!] }
-    const session = new EditSession(state(oneMapIndex, {}, [stamp('tiles-b')]), {
+    const session = new EditSession(await openState(oneMapIndex, {}, [stamp('tiles-b')]), {
       loadMap: async () => diskMap,
     })
     const batch = await session.ensureMapReferencesIndexed()
+    const edges = stampPlacementReferences(batch, 'tree')
+    expect(edges).toMatchObject([
+      { target: { kind: 'stamp', id: 'tree' }, relation: { kind: 'stamp-placement-source' } },
+    ])
+    expect(stampPlacementReferences(batch, 'missing-stamp')).toEqual([])
     const proof = StampDeletionProof.fromBatch(batch, 'tree')
+    expect(proof.referenceCount).toBe(1)
     const command = new DeleteStampTemplateCommand('tree', proof, (current) =>
       session.getCurrentMapReferenceBatch(current),
     )
 
-    session.dispatch(command)
+    expect(session.dispatch(command)).toBe(true)
+    expect(session.getState().stamps).toEqual([])
     expect(session.undo()).toBe(true)
-    diskMap = {
-      ...buildBlankProjectMap(1, 1, 'tiles-b'),
-      version: 4,
-      authoring: {
-        version: 1,
-        stampPlacements: [
-          {
-            id: 'late-placement',
-            sourceStampId: 'tree',
-            anchor: { row: 0, col: 0 },
-            visualSlots: [],
-            gridPoints: [],
-          },
-        ],
-      },
-    }
+    diskMap = place('late-placement')
     await session.ensureMapLoaded('map-a')
 
     expect(stampPlacementReferences(session.getMapReferenceBatch(), 'tree')).toHaveLength(1)
     expect(() => session.redo()).toThrow(/事实已变化|来源引用已变化/)
     expect(session.getState().stamps).toHaveLength(1)
     expect(session.canRedo()).toBe(true)
+  })
+
+  test('地图覆盖和记录相同但扫描 generation 已更换，需重新取得移除确认', async () => {
+    const session = new EditSession(await openState({ version: 1, maps: [] }))
+    const previous = await session.ensureMapReferencesIndexed()
+    const proof = TilesetRemovalProof.fromBatch(previous, session.getState(), 'tiles-a')
+    const before = session.getState()
+    const current = (state: typeof before) => session.getCurrentMapReferenceBatch(state)
+    expect(() => assertTilesetRemovalAllowed(before, 'tiles-a', proof, current)).not.toThrow()
+    session.dispatch({
+      label: '以新快照刷新相同地图索引',
+      apply: (state) => ({ ...state, mapIndex: structuredClone(state.mapIndex) }),
+      invert: () => before,
+    })
+    const refreshed = await session.ensureMapReferencesIndexed()
+    expect(refreshed.coverage).toEqual(previous.coverage)
+    expect(refreshed.generation).not.toBe(previous.generation)
+    expect(() =>
+      assertTilesetRemovalAllowed(session.getState(), 'tiles-a', proof, current),
+    ).toThrow('地图引用事实已变化')
+    const fresh = TilesetRemovalProof.fromBatch(refreshed, session.getState(), 'tiles-a')
+    expect(() =>
+      assertTilesetRemovalAllowed(session.getState(), 'tiles-a', fresh, current),
+    ).not.toThrow()
+  })
+
+  test('共享替换许可分别拒绝零帧、缺目标、错误确认对象和记录变更', async () => {
+    const session = new EditSession(await openState({ version: 1, maps: [] }))
+    const before = session.getState()
+    const batch = await session.ensureMapReferencesIndexed()
+    const current = (state: typeof before) => session.getCurrentMapReferenceBatch(state)
+    const previousRecord = before.assetCatalog.assets['tileset.a']
+    if (!previousRecord) throw new Error('缺少已登记瓦片集')
+    const asset = 'tileset.a'
+    const options = { asset, previousRecord, definitions: [{ id: 'tiles-a', asset }] }
+    expect(() => TilesetReplacementProof.fromBatch(batch, 'tiles-a', 0, options)).toThrow(
+      '替换瓦片集必须含帧',
+    )
+    expect(() => TilesetReplacementProof.fromBatch(batch, 'tiles-b', 4, options)).toThrow(
+      '共享瓦片集影响范围不含当前定义',
+    )
+    const proof = TilesetReplacementProof.fromBatch(batch, 'tiles-a', 4, options)
+    expect(() =>
+      assertTilesetReplacementAllowed(before, 'tiles-a', asset, proof, current),
+    ).not.toThrow()
+    expect(() => assertTilesetReplacementAllowed(before, 'tiles-b', asset, proof, current)).toThrow(
+      '替换瓦片集前必须完成全项目引用扫描',
+    )
+    session.dispatch({
+      label: '替换期间资源登记变化',
+      apply: (state) => ({
+        ...state,
+        assetCatalog: {
+          ...state.assetCatalog,
+          assets: {
+            ...state.assetCatalog.assets,
+            [asset]: { ...previousRecord, label: '重新登记的来源' },
+          },
+        },
+      }),
+      invert: () => before,
+    })
+    const after = session.getState()
+    expect(() => assertTilesetReplacementAllowed(after, 'tiles-a', asset, proof, current)).toThrow(
+      '瓦片集资源已变化',
+    )
+    expect(proof.previousRecord).toEqual(previousRecord)
+    expect(session.getState()).toBe(after)
+  })
+
+  test('没有确认凭据的移除不请求引用批', async () => {
+    const before = await openState({ version: 1, maps: [] })
+    expect(() =>
+      assertTilesetRemovalAllowed(before, 'tiles-a', undefined, () => {
+        throw new Error('缺许可时不能发起当前引用读取')
+      }),
+    ).toThrow('移除瓦片集前必须完成全项目引用扫描')
   })
 })

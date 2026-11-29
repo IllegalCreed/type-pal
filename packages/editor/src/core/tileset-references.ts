@@ -1,4 +1,4 @@
-import type { AssetRecordV1, TilesetDef } from '@type-pal/content'
+import { type AssetRecordV1, findAssetRecord, type TilesetDef } from '@type-pal/content'
 import type { CurrentMapReferenceBatchProvider, EditorState } from './edit-session.js'
 import type { MapReferenceCoverageEntry, MapReferenceEdgeBatch } from './map-reference-facts.js'
 import {
@@ -38,7 +38,7 @@ function completeCoverage(batch: MapReferenceEdgeBatch): readonly MapReferenceCo
     if (!fact || fact.path !== entry.path || fact.mapRevision !== entry.mapRevision)
       throw new Error(`地图引用扫描事实与覆盖不一致：${entry.mapId}。`)
   }
-  return batch.coverage.map((entry) => ({ ...entry }))
+  return batch.coverage
 }
 
 function sameCoverage(
@@ -95,6 +95,12 @@ export function stampPlacementReferences(
     .filter((reference) => reference.relation.kind === 'stamp-placement-source')
 }
 
+function captureCoverage(
+  coverage: readonly MapReferenceCoverageEntry[],
+): MapReferenceCoverageEntry[] {
+  return coverage.map((entry) => ({ ...entry }))
+}
+
 export class TilesetRemovalProof {
   readonly tilesetId: string
   readonly generation: number
@@ -104,15 +110,20 @@ export class TilesetRemovalProof {
   readonly recordSha256: string
   readonly definitionIds: readonly string[]
 
-  private constructor(batch: MapReferenceEdgeBatch, state: EditorState, tilesetId: string) {
+  private constructor(
+    batch: MapReferenceEdgeBatch,
+    coverage: readonly MapReferenceCoverageEntry[],
+    state: EditorState,
+    tilesetId: string,
+  ) {
     const definition = (state.tilesets ?? []).find((entry) => entry.id === tilesetId)
     if (!definition) throw new Error(`瓦片集定义 ${tilesetId} 已不存在。`)
-    const record = state.assetCatalog.assets[definition.asset]
+    const record = findAssetRecord(state.assetCatalog, definition.asset)
     if (!record || record.kind !== 'tileset')
       throw new Error(`瓦片集资源 ${definition.asset} 已不存在。`)
     this.tilesetId = tilesetId
     this.generation = batch.generation
-    this.coverage = completeCoverage(batch)
+    this.coverage = captureCoverage(coverage)
     this.asset = definition.asset
     this.recordPath = record.path
     this.recordSha256 = record.sha256
@@ -126,11 +137,11 @@ export class TilesetRemovalProof {
     state: EditorState,
     tilesetId: string,
   ): TilesetRemovalProof {
-    completeCoverage(batch)
+    const coverage = completeCoverage(batch)
     const references = tilesetUsageReferences(batch, tilesetId)
     if (references.length)
       throw new Error(`瓦片集仍被 ${references.length} 个地图或组合模板引用，不能移除。`)
-    return new TilesetRemovalProof(batch, state, tilesetId)
+    return new TilesetRemovalProof(batch, coverage, state, tilesetId)
   }
 }
 
@@ -140,12 +151,12 @@ export class TilesetReplacementProof {
   readonly generation: number
   readonly coverage: readonly MapReferenceCoverageEntry[]
   readonly asset: string
-  readonly previousSha256: string
   readonly previousRecord: AssetRecordV1
   readonly definitions: ReadonlyArray<{ id: string; asset: string }>
 
   private constructor(
     batch: MapReferenceEdgeBatch,
+    coverage: readonly MapReferenceCoverageEntry[],
     tilesetId: string,
     frameCount: number,
     options: {
@@ -157,10 +168,9 @@ export class TilesetReplacementProof {
     this.tilesetId = tilesetId
     this.frameCount = frameCount
     this.generation = batch.generation
-    this.coverage = completeCoverage(batch)
+    this.coverage = captureCoverage(coverage)
     this.asset = options.asset
     this.previousRecord = structuredClone(options.previousRecord)
-    this.previousSha256 = options.previousRecord.sha256
     this.definitions = options.definitions.map(({ id, asset }) => ({ id, asset }))
   }
 
@@ -175,7 +185,7 @@ export class TilesetReplacementProof {
     },
   ): TilesetReplacementProof {
     if (!Number.isInteger(frameCount) || frameCount <= 0) throw new Error('替换瓦片集必须含帧')
-    completeCoverage(batch)
+    const coverage = completeCoverage(batch)
     const definitions = options.definitions.map(({ id }) => id)
     if (!definitions.includes(tilesetId)) throw new Error('共享瓦片集影响范围不含当前定义。')
     if (new Set(definitions).size !== definitions.length)
@@ -183,54 +193,54 @@ export class TilesetReplacementProof {
     if (options.previousRecord.kind !== 'tileset') throw new Error('待替换资源不是瓦片集。')
     if (options.definitions.some((entry) => entry.asset !== options.asset))
       throw new Error('共享瓦片集定义的 AssetId 不一致。')
-    const targets = new Set(definitions)
-    const badMaps = batch.facts.flatMap((fact) =>
-      fact.tilesetIds.flatMap((id) =>
-        targets.has(id) && (fact.maxTileIdByTileset[id] ?? -1) >= frameCount
-          ? [{ mapId: fact.mapId, maxTileId: fact.maxTileIdByTileset[id] ?? -1 }]
-          : [],
-      ),
-    )
-    const badStamps = batch.stampFacts.flatMap((stamp) =>
-      stamp.tilesetIds.flatMap((id) =>
-        targets.has(id) && (stamp.maxTileIdByTileset[id] ?? -1) >= frameCount
-          ? [
-              {
-                stampId: stamp.stampId,
-                stampName: stamp.stampName,
-                maxTileId: stamp.maxTileIdByTileset[id] ?? -1,
-              },
-            ]
-          : [],
-      ),
-    )
-    if (badMaps.length || badStamps.length)
-      throw new Error(
-        `新瓦片集仅 ${frameCount} 帧，越界引用：${[
-          ...badMaps.map((entry) => `地图“${entry.mapId}” #${entry.maxTileId}`),
-          ...badStamps.map((entry) => `组合“${entry.stampName}” #${entry.maxTileId}`),
-        ].join('、')}`,
-      )
-    return new TilesetReplacementProof(batch, tilesetId, frameCount, options)
+    assertReplacementFitsReferences(batch, definitions, frameCount)
+    return new TilesetReplacementProof(batch, coverage, tilesetId, frameCount, options)
   }
+}
+
+function assertReplacementFitsReferences(
+  batch: MapReferenceEdgeBatch,
+  tilesetIds: readonly string[],
+  frameCount: number,
+): void {
+  const targets = new Set(tilesetIds)
+  const outOfRange: string[] = []
+  for (const fact of batch.facts) {
+    for (const id of fact.tilesetIds) {
+      const maximum = fact.maxTileIdByTileset[id] ?? -1
+      if (targets.has(id) && maximum >= frameCount)
+        outOfRange.push(`地图“${fact.mapId}” #${maximum}`)
+    }
+  }
+  for (const fact of batch.stampFacts) {
+    for (const id of fact.tilesetIds) {
+      const maximum = fact.maxTileIdByTileset[id] ?? -1
+      if (targets.has(id) && maximum >= frameCount)
+        outOfRange.push(`组合“${fact.stampName}” #${maximum}`)
+    }
+  }
+  if (outOfRange.length)
+    throw new Error(`新瓦片集仅 ${frameCount} 帧，越界引用：${outOfRange.join('、')}`)
 }
 
 export class StampDeletionProof {
   readonly stampId: string
   readonly referenceCount: number
-  readonly generation: number
   readonly coverage: readonly MapReferenceCoverageEntry[]
 
-  private constructor(batch: MapReferenceEdgeBatch, stampId: string) {
+  private constructor(
+    batch: MapReferenceEdgeBatch,
+    coverage: readonly MapReferenceCoverageEntry[],
+    stampId: string,
+  ) {
     this.stampId = stampId
     this.referenceCount = stampPlacementReferences(batch, stampId).length
-    this.generation = batch.generation
-    this.coverage = completeCoverage(batch)
+    this.coverage = captureCoverage(coverage)
   }
 
   static fromBatch(batch: MapReferenceEdgeBatch, stampId: string): StampDeletionProof {
-    completeCoverage(batch)
-    return new StampDeletionProof(batch, stampId)
+    const coverage = completeCoverage(batch)
+    return new StampDeletionProof(batch, coverage, stampId)
   }
 }
 
@@ -246,7 +256,7 @@ export function assertTilesetRemovalAllowed(
   const batch = currentBatch(state)
   assertCurrentProof(state, batch, proof.generation, proof.coverage)
   const definition = (state.tilesets ?? []).find((entry) => entry.id === tilesetId)
-  const record = definition ? state.assetCatalog.assets[definition.asset] : undefined
+  const record = definition ? findAssetRecord(state.assetCatalog, definition.asset) : undefined
   const definitionIds = (state.tilesets ?? [])
     .filter((entry) => entry.asset === proof.asset)
     .map((entry) => entry.id)
@@ -280,7 +290,7 @@ export function assertTilesetReplacementAllowed(
     throw new Error('替换瓦片集前必须完成全项目引用扫描。')
   const batch = currentBatch(state)
   assertCurrentProof(state, batch, proof.generation, proof.coverage)
-  const record = state.assetCatalog.assets[asset]
+  const record = findAssetRecord(state.assetCatalog, asset)
   if (!record || JSON.stringify(record) !== JSON.stringify(proof.previousRecord))
     throw new Error('瓦片集资源已变化；请重新扫描。')
   const actualDefinitions = (state.tilesets ?? [])
@@ -288,11 +298,11 @@ export function assertTilesetReplacementAllowed(
     .map(({ id, asset: definitionAsset }) => ({ id, asset: definitionAsset }))
   if (JSON.stringify(actualDefinitions) !== JSON.stringify(proof.definitions))
     throw new Error('共享瓦片集影响范围已变化；请重新扫描。')
-  TilesetReplacementProof.fromBatch(batch, tilesetId, proof.frameCount, {
-    asset,
-    previousRecord: proof.previousRecord,
-    definitions: actualDefinitions,
-  })
+  assertReplacementFitsReferences(
+    batch,
+    actualDefinitions.map(({ id }) => id),
+    proof.frameCount,
+  )
 }
 
 export function assertStampDeletionAllowed(

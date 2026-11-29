@@ -1,8 +1,7 @@
-import type { AssetRecordV1, TilesetDef } from '@type-pal/content'
+import type { TilesetDef } from '@type-pal/content'
 import { compressGzip, encodeSpriteChunk } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
-import { legalTilesetState } from './__tests__/glm-state-commands-c.js'
-import { sha256Hex } from './binary-signature.js'
+import { authoredTilesetRecord, legalTilesetState } from './__tests__/tileset-authoring-project.js'
 import { EditSession } from './edit-session.js'
 import { buildSeedAssets } from './seed-assets.js'
 import {
@@ -19,17 +18,6 @@ const forest: TilesetDef = {
   asset: 'tileset.forest',
 }
 
-async function record(path: string, bytes: ArrayBuffer): Promise<AssetRecordV1> {
-  return {
-    kind: 'tileset',
-    path: `assets/authored/tilesets/${path}.rle`,
-    bytes: bytes.byteLength,
-    sha256: await sha256Hex(bytes),
-    mediaType: 'application/vnd.type-pal.rle',
-    origin: { kind: 'authored' },
-  }
-}
-
 function changeCallerBuffer(bytes: ArrayBuffer): void {
   const view = new Uint8Array(bytes)
   const last = view.length - 1
@@ -38,7 +26,10 @@ function changeCallerBuffer(bytes: ArrayBuffer): void {
 
 async function loadedForest() {
   const previous = (await buildSeedAssets()).tilesetRle.slice(0)
-  const oldRecord = await record('forest-before', previous)
+  const oldRecord = await authoredTilesetRecord(
+    'assets/authored/tilesets/forest-before.rle',
+    previous,
+  )
   const state = await legalTilesetState({
     definitions: [forest],
     records: { [forest.asset]: oldRecord },
@@ -50,7 +41,7 @@ test('上传重做使用命令创建时的已校验资源字节', async () => {
   const session = new EditSession(await legalTilesetState())
   const payload = (await buildSeedAssets()).tilesetRle.slice(0)
   const expected = payload.slice(0)
-  const metadata = await record('new-forest', payload)
+  const metadata = await authoredTilesetRecord('assets/authored/tilesets/new-forest.rle', payload)
   expect(session.dispatch(new AddTilesetCommand(forest, metadata, payload))).toBe(true)
   expect(session.undo()).toBe(true)
   changeCallerBuffer(payload)
@@ -68,7 +59,7 @@ test('替换的重做与撤销都使用命令持有的记录和字节', async ()
     opaque: new Uint8Array(512).fill(1),
   }
   const payload = new Uint8Array(await compressGzip(encodeSpriteChunk([frame]))).buffer
-  const metadata = await record('forest-after', payload)
+  const metadata = await authoredTilesetRecord('assets/authored/tilesets/forest-after.rle', payload)
   const expected = payload.slice(0)
   const expectedPath = metadata.path
   const oldBytes = previous.slice(0)
