@@ -1,5 +1,6 @@
 import type { ProjectMap, StampPlacementGroupV1 } from '@type-pal/content'
-import { mapInstanceHeight, mapInstanceTilesetId } from '@type-pal/reforge'
+import { isLatticeInside } from '@type-pal/reforge'
+import { resolveRelativeLatticeOffset } from './map-lattice-transform.js'
 import {
   type MapPatchPermissionSnapshot,
   type PreparedProjectMapPatch,
@@ -10,50 +11,16 @@ import {
 } from './map-patch.js'
 import type { GridPointRef, MapSelection, VisualSlotRef } from './map-selection.js'
 import { gridPointKey, visualSlotKey } from './map-selection.js'
-import {
-  latticeU,
-  type MapTransformConflict,
-  type MapTransformConflictPolicy,
-  type MapTransformIssue,
-  type MapTransformPlan,
-  type RelativeLatticeOffset,
-  relativeLatticeOffset,
-  resolveRelativeLatticeOffset,
+import type {
+  MapTransformConflict,
+  MapTransformConflictPolicy,
+  MapTransformIssue,
+  MapTransformPlan,
 } from './map-transform.js'
+import { captureStampGroupClipboard, type StampGroupClipboard } from './stamp-group-clipboard.js'
 import { buildStampPlacementIndex } from './stamp-ownership.js'
 
-export interface StampGroupClipboardVisual {
-  sourceRef: VisualSlotRef
-  offset: RelativeLatticeOffset
-  tileId: number
-  tilesetId: string
-  height: number
-}
-
-export interface StampGroupClipboardCollision {
-  sourceRef: GridPointRef
-  offset: RelativeLatticeOffset
-  value: number
-}
-
-export interface StampGroupClipboardPlacement {
-  sourceId: string
-  sourceStampId?: string
-  sourceStampName?: string
-  anchorOffset: RelativeLatticeOffset
-  visual: StampGroupClipboardVisual[]
-  collision: StampGroupClipboardCollision[]
-}
-
-export interface StampGroupClipboard {
-  kind: 'stamp-placements'
-  sourceMapId: string
-  sourceTilesetIds: string[]
-  sourceAnchor: GridPointRef
-  /** cut 粘贴保留 id；copy/repeat 必须产生新的 map-local id。 */
-  identity: 'copy' | 'preserve'
-  placements: StampGroupClipboardPlacement[]
-}
+export { captureStampGroupClipboard, type StampGroupClipboard } from './stamp-group-clipboard.js'
 
 export type StampGroupTransformKind = 'move' | 'paste' | 'delete'
 
@@ -74,75 +41,8 @@ export interface StampGroupTransformPermission {
   lockedLayerIds: readonly string[]
 }
 
-function inside(map: ProjectMap, ref: GridPointRef): boolean {
-  return (
-    Number.isInteger(ref.row) &&
-    Number.isInteger(ref.col) &&
-    ref.row >= 0 &&
-    ref.row < map.height * 2 &&
-    ref.col >= 0 &&
-    ref.col < map.width
-  )
-}
-
-function firstAnchor(points: readonly GridPointRef[]): GridPointRef | undefined {
-  return [...points].sort((a, b) => a.row - b.row || latticeU(a) - latticeU(b))[0]
-}
-
-export function captureStampGroupClipboard(
-  mapId: string,
-  map: ProjectMap,
-  placementIds: readonly string[],
-  identity: StampGroupClipboard['identity'] = 'copy',
-): StampGroupClipboard | undefined {
-  const ids = [...new Set(placementIds)]
-  if (ids.length === 0) return undefined
-  const index = buildStampPlacementIndex(map)
-  const placements = ids.map((id) => index.byId.get(id))
-  if (placements.some((placement) => !placement)) return undefined
-  const sourceAnchor = firstAnchor(
-    placements.flatMap((placement) => [
-      placement!.anchor,
-      ...placement!.visualSlots,
-      ...placement!.gridPoints,
-    ]),
-  )
-  if (!sourceAnchor) return undefined
-  return {
-    kind: 'stamp-placements',
-    sourceMapId: mapId,
-    sourceTilesetIds: [...map.tilesetRefs],
-    sourceAnchor: { ...sourceAnchor },
-    identity,
-    placements: placements.map((placement) => ({
-      sourceId: placement!.id,
-      ...(placement!.sourceStampId ? { sourceStampId: placement!.sourceStampId } : {}),
-      ...(placement!.sourceStampName ? { sourceStampName: placement!.sourceStampName } : {}),
-      anchorOffset: relativeLatticeOffset(placement!.anchor, sourceAnchor),
-      visual: placement!.visualSlots.map((ref) => {
-        const layer = map.layers.find((candidate) => candidate.id === ref.layerId)
-        const tileId = layer?.tiles[ref.row]?.[ref.col]
-        if (!layer || tileId === null || tileId === undefined)
-          throw new Error(
-            `放置组“${placement!.id}”的视觉成员 ${visualSlotKey(ref)} 没有普通瓦片值。`,
-          )
-        const tilesetId = mapInstanceTilesetId(map, layer, ref.row, ref.col)
-        if (!tilesetId) throw new Error(`放置组视觉成员 ${visualSlotKey(ref)} 缺少瓦片来源。`)
-        return {
-          sourceRef: { ...ref },
-          offset: relativeLatticeOffset(ref, sourceAnchor),
-          tileId,
-          tilesetId,
-          height: mapInstanceHeight(layer, ref.row, ref.col),
-        }
-      }),
-      collision: placement!.gridPoints.map((ref) => ({
-        sourceRef: { ...ref },
-        offset: relativeLatticeOffset(ref, sourceAnchor),
-        value: map.collision[ref.row]?.[ref.col] ?? 0,
-      })),
-    })),
-  }
+function isLegalDestination(map: ProjectMap, ref: GridPointRef): boolean {
+  return Number.isInteger(ref.row) && Number.isInteger(ref.col) && isLatticeInside(map, ref)
 }
 
 function nextCopyId(
@@ -163,26 +63,18 @@ function nextCopyId(
   return id
 }
 
-function selectionForClipboard(
-  clipboard: StampGroupClipboard,
-  anchor: GridPointRef,
+function selectionForPreview(
+  placements: readonly StampPlacementGroupV1[],
 ): Extract<MapSelection, { kind: 'cells' }> {
   return {
     kind: 'cells',
     hitScope: 'visible-unlocked-layers',
-    visualSlots: clipboard.placements.flatMap((placement) =>
-      placement.visual.map((member) => ({
-        ...resolveRelativeLatticeOffset(anchor, member.offset),
-        layerId: member.sourceRef.layerId,
-      })),
-    ),
-    gridPoints: clipboard.placements.flatMap((placement) =>
-      placement.collision.map((member) => resolveRelativeLatticeOffset(anchor, member.offset)),
-    ),
+    visualSlots: placements.flatMap(({ visualSlots }) => visualSlots.map((ref) => ({ ...ref }))),
+    gridPoints: placements.flatMap(({ gridPoints }) => gridPoints.map((ref) => ({ ...ref }))),
   }
 }
 
-function commonPlan(input: {
+function planStampGroupTransform(input: {
   kind: StampGroupTransformKind
   mapId: string
   map: ProjectMap
@@ -241,15 +133,20 @@ function commonPlan(input: {
       placement.visual.map((member) => member.sourceRef.layerId),
     ),
   )
+  const moving = input.kind === 'move'
   const sourceVisualKeys = new Set(
-    input.clipboard.placements.flatMap((placement) =>
-      placement.visual.map((member) => visualSlotKey(member.sourceRef)),
-    ),
+    moving
+      ? input.clipboard.placements.flatMap(({ visual }) =>
+          visual.map(({ sourceRef }) => visualSlotKey(sourceRef)),
+        )
+      : [],
   )
   const sourceCollisionKeys = new Set(
-    input.clipboard.placements.flatMap((placement) =>
-      placement.collision.map((member) => gridPointKey(member.sourceRef)),
-    ),
+    moving
+      ? input.clipboard.placements.flatMap(({ collision }) =>
+          collision.map(({ sourceRef }) => gridPointKey(sourceRef)),
+        )
+      : [],
   )
   const tileWrites = new Map<string, ProjectMapPatch['visual'][number]>()
   const tilesetWrites = new Map<string, ProjectMapPatch['visual'][number]>()
@@ -277,7 +174,7 @@ function commonPlan(input: {
       const visualSlots: VisualSlotRef[] = []
       const gridPoints: GridPointRef[] = []
       const resolvedAnchor = resolveRelativeLatticeOffset(targetAnchor, placement.anchorOffset)
-      if (!inside(input.map, resolvedAnchor))
+      if (!isLegalDestination(input.map, resolvedAnchor))
         issues.push({
           code: 'out-of-bounds',
           message: `组合“${placement.sourceId}”的目标锚点越出地图边界。`,
@@ -287,7 +184,7 @@ function commonPlan(input: {
         const point = resolveRelativeLatticeOffset(targetAnchor, member.offset)
         const ref = { ...point, layerId: member.sourceRef.layerId }
         visualSlots.push(ref)
-        if (!inside(input.map, ref)) {
+        if (!isLegalDestination(input.map, ref)) {
           issues.push({ code: 'out-of-bounds', message: '组合目标视觉槽越出地图边界。', ref })
           continue
         }
@@ -297,7 +194,7 @@ function commonPlan(input: {
           continue
         }
         const key = visualSlotKey(ref)
-        const isMoveSource = input.kind === 'move' && sourceVisualKeys.has(key)
+        const isMoveSource = sourceVisualKeys.has(key)
         const current = layer.tiles[ref.row]?.[ref.col]
         if (!isMoveSource && current !== null && current !== undefined)
           conflicts.push({
@@ -313,12 +210,12 @@ function commonPlan(input: {
       for (const member of placement.collision) {
         const ref = resolveRelativeLatticeOffset(targetAnchor, member.offset)
         gridPoints.push(ref)
-        if (!inside(input.map, ref)) {
+        if (!isLegalDestination(input.map, ref)) {
           issues.push({ code: 'out-of-bounds', message: '组合目标碰撞格点越出地图边界。', ref })
           continue
         }
         const key = gridPointKey(ref)
-        const isMoveSource = input.kind === 'move' && sourceCollisionKeys.has(key)
+        const isMoveSource = sourceCollisionKeys.has(key)
         const current = input.map.collision[ref.row]?.[ref.col] ?? 0
         if (!isMoveSource && current !== 0)
           conflicts.push({
@@ -403,9 +300,7 @@ function commonPlan(input: {
     patch: canApply ? patch : { visual: [], collision: [] },
     requiredWritableLayerIds: [...requiredLayers],
     nextSelection:
-      input.kind === 'delete'
-        ? { kind: 'none' }
-        : selectionForClipboard(input.clipboard, targetAnchor),
+      input.kind === 'delete' ? { kind: 'none' } : selectionForPreview(resolvedPlacements),
     placementSelection:
       input.kind === 'delete'
         ? { kind: 'none' }
@@ -433,7 +328,7 @@ export function planStampGroupMove(input: {
     input.clipboard ??
     captureStampGroupClipboard(input.mapId, input.map, input.placementIds, 'preserve')
   if (!clipboard)
-    return commonPlan({
+    return planStampGroupTransform({
       kind: 'move',
       ...input,
       clipboard: {
@@ -449,7 +344,7 @@ export function planStampGroupMove(input: {
       conflictPolicy: input.conflictPolicy ?? 'reject',
       expectedMap: input.expectedMap,
     })
-  return commonPlan({
+  return planStampGroupTransform({
     kind: 'move',
     mapId: input.mapId,
     map: input.map,
@@ -472,7 +367,7 @@ export function planStampGroupPaste(input: {
   permission: StampGroupTransformPermission
   conflictPolicy?: MapTransformConflictPolicy
 }): StampGroupTransformPlan {
-  return commonPlan({
+  return planStampGroupTransform({
     kind: 'paste',
     mapId: input.mapId,
     map: input.map,
@@ -499,7 +394,7 @@ export function planStampGroupDelete(input: {
     'preserve',
   )
   if (!clipboard) throw new Error('请先选择至少一个完整放置组。')
-  return commonPlan({
+  return planStampGroupTransform({
     kind: 'delete',
     mapId: input.mapId,
     map: input.map,
