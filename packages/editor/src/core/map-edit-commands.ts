@@ -282,31 +282,31 @@ export class MoveProjectMapLayerCommand implements Command {
 
 export class UpdateProjectMapLayerCommand implements Command {
   readonly label = '修改地图层'
-  private oldPatch: Partial<Pick<IsometricMapLayer, 'name'>> | undefined
+  private readonly name: string | undefined
+  private previousName: string | undefined
 
   constructor(
     private readonly mapRel: string,
     private readonly layerId: string,
-    private readonly patch: Partial<Pick<IsometricMapLayer, 'name'>>,
-  ) {}
+    patch: Partial<Pick<IsometricMapLayer, 'name'>>,
+  ) {
+    this.name = patch.name
+  }
 
   apply(state: EditorState): EditorState {
     const map = state.maps[this.mapRel]
     const layer = map?.layers.find((candidate) => candidate.id === this.layerId)
-    if (!map || !layer) return state
-    if (!this.oldPatch) {
-      this.oldPatch = {}
-      if ('name' in this.patch) this.oldPatch.name = layer.name
-    }
-    const next = updateProjectMapLayer(map, this.layerId, this.patch)
+    if (!map || !layer || this.name === undefined || layer.name === this.name) return state
+    this.previousName ??= layer.name
+    const next = updateProjectMapLayer(map, this.layerId, { name: this.name })
     inheritStampPlacementIndex(map, next)
     return { ...state, maps: { ...state.maps, [this.mapRel]: next } }
   }
 
   invert(state: EditorState): EditorState {
     const map = state.maps[this.mapRel]
-    if (!map || !this.oldPatch) return state
-    const next = updateProjectMapLayer(map, this.layerId, this.oldPatch)
+    if (!map || this.previousName === undefined) return state
+    const next = updateProjectMapLayer(map, this.layerId, { name: this.previousName })
     inheritStampPlacementIndex(map, next)
     return {
       ...state,

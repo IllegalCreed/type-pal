@@ -1,4 +1,5 @@
 import type { ProjectMap } from '@type-pal/content'
+import { validateProjectMap } from '@type-pal/content'
 import {
   buildBlankProjectMap,
   buildProjectMapLayer,
@@ -8,7 +9,9 @@ import {
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
 import { waveLEditorState } from '../__tests__/glm-l/editor-state.js'
+import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
 import type { EditorState } from './edit-session.js'
+import { EditSession } from './edit-session.js'
 import {
   AddProjectMapLayerCommand,
   ApplyProjectMapPatchCommand,
@@ -127,5 +130,28 @@ describe('TEST-GLM-WAVE-L-1 L03 map edit command guards', () => {
     const base = state()
     expect(new UpdateProjectMapLayerCommand('map-a', 'ghost', { name: 'x' }).apply(base)).toBe(base)
     expect(new ResizeProjectMapCommand('ghost-map', 2, 2).apply(base)).toBe(base)
+  })
+
+  test('重复设置图层名称不置脏且保留已有的重做操作', async () => {
+    const { source, state: loaded } = await loadBoundaryProject('map-layer-history')
+    const map = validateProjectMap(await source.readJson('content/maps/start.json'))
+    const session = new EditSession({ ...loaded, maps: { start: map } })
+    const floor = map.layers.find((layer) => layer.id === 'floor')
+    if (!floor) throw new Error('起始地图缺少地面层')
+
+    expect(
+      session.dispatch(new UpdateProjectMapLayerCommand('start', floor.id, { name: '新地面' })),
+    ).toBe(true)
+    expect(session.undo()).toBe(true)
+    session.markSaved()
+
+    expect(
+      session.dispatch(new UpdateProjectMapLayerCommand('start', floor.id, { name: floor.name })),
+    ).toBe(false)
+    expect(session.isDirty()).toBe(false)
+    expect(session.redo()).toBe(true)
+    expect(session.getState().maps.start?.layers.find((layer) => layer.id === floor.id)?.name).toBe(
+      '新地面',
+    )
   })
 })
