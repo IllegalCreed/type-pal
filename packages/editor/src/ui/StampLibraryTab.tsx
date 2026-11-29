@@ -169,13 +169,13 @@ export function StampLibraryTab(props: {
     if (!mapReferenceBatch.done && !mapReferenceBatch.running)
       void session.ensureMapReferencesIndexed()
   }, [mapReferenceBatch.done, mapReferenceBatch.running, session])
-  const mapReferenceIndex = useMemo(
-    () => createProjectReferenceIndex(mapReferenceBatch.projectReferences),
-    [mapReferenceBatch],
+  const allPlacementReferences = useMemo(
+    () =>
+      createProjectReferenceIndex(mapReferenceBatch.projectReferences)
+        .allReferences()
+        .filter((reference) => reference.relation.kind === 'stamp-placement-source'),
+    [mapReferenceBatch.projectReferences],
   )
-  const allPlacementReferences = mapReferenceIndex
-    .allReferences()
-    .filter((reference) => reference.relation.kind === 'stamp-placement-source')
   const usage = useMemo(() => {
     const stampIds = new Set(stamps.map((template) => template.id))
     const ids = new Set(
@@ -590,9 +590,7 @@ export function StampLibraryTab(props: {
       <DsInspectorHost as="aside" className="inspector inspector--tabbed stamp-inspector">
         <div className="insp-head">
           <div className="what">组合模板</div>
-          <div className="who">
-            {editorTemplate?.name ?? '未选择'}
-          </div>
+          <div className="who">{editorTemplate?.name ?? '未选择'}</div>
         </div>
         {editorTemplate ? (
           <DsInspectorTabs

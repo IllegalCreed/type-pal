@@ -1,10 +1,11 @@
 import {
   type AssetCatalogV1,
+  findAssetRecord,
   mapInstanceHeight,
   mapInstanceTilesetId,
   type StampTemplate,
 } from '@type-pal/content'
-import type { AssetBase, Palette, RleFrame, TilesetDef } from '@type-pal/reforge'
+import type { AssetBase, RleFrame, TilesetDef } from '@type-pal/reforge'
 import { isLatticeInside, latticeInMapRect, pixelToLattice } from '@type-pal/reforge'
 import {
   type PointerEvent as ReactPointerEvent,
@@ -22,7 +23,6 @@ import type { GridPointRef, MapSelection } from '../core/map-selection.js'
 import {
   addStampDraftLayer,
   canonicalizeStampDraft,
-  createBlankStampDraft,
   deleteStampDraftLayer,
   eraseStampDraftCollision,
   eraseStampDraftVisual,
@@ -49,14 +49,11 @@ import { type IsometricEditorTool, IsometricEditorToolbar } from './IsometricEdi
 import { IsometricViewportStatus } from './IsometricViewportStatus.js'
 import { LayerPaintContext, LayerStackControls } from './LayerStackControls.js'
 import { drawMapSelectionOverlay } from './map-selection-overlay.js'
-import { loadStampPreviewAssets } from './StampPreviewCanvas.js'
 import { mapBoxOf, useStageSize, useViewZoomPan } from './scene-stage.js'
+import { loadStampPreviewAssets, type StampPreviewAssets } from './stamp-preview-assets.js'
 import { CurrentPaintTileButton, TilePalettePicker } from './TilePickerGrid.js'
 
-interface StampEditorAssets {
-  palette: Palette
-  tilesets: Map<string, Map<number, RleFrame>>
-}
+const EMPTY_TILESET = new Map<number, RleFrame>()
 
 function pointSelection(point: GridPointRef | undefined, layerId: string): MapSelection {
   return point
@@ -107,7 +104,7 @@ export function StampContentEditor(props: {
   const [hiddenLayerIds, setHiddenLayerIds] = useState<Set<string>>(() => new Set())
   const [lockedLayerIds, setLockedLayerIds] = useState<Set<string>>(() => new Set())
   const [selectedPoint, setSelectedPoint] = useState<GridPointRef>()
-  const [assets, setAssets] = useState<StampEditorAssets>()
+  const [assets, setAssets] = useState<StampPreviewAssets>()
   const [error, setError] = useState('')
   const [takeOwnership, setTakeOwnership] = useState(props.template.origin !== 'migrated')
   const canvasRef = useRef<HTMLCanvasElement>(null)
@@ -157,7 +154,7 @@ export function StampContentEditor(props: {
         : lockedLayerIds.has(activeLayerId)
           ? '先解锁当前图层，再删除。'
           : undefined
-  const selectedTiles = assets?.tilesets.get(selectedTilesetId) ?? new Map<number, RleFrame>()
+  const selectedTiles = assets?.tilesets.get(selectedTilesetId) ?? EMPTY_TILESET
   const maxViewHeight = useMemo(() => {
     let max = 0
     for (const layer of draft.layers)
@@ -166,11 +163,12 @@ export function StampContentEditor(props: {
   }, [draft.layers, viewHeight])
   const tilesetLoads = useMemo(
     () =>
-      props.tilesets.map((tileset) => ({
-        tileset,
-        revision: props.assetCatalog.assets[tileset.asset]?.sha256 ?? 'missing',
+      props.tilesets.map(({ id, asset }) => ({
+        id,
+        asset,
+        revision: findAssetRecord(props.assetCatalog, asset)?.sha256 ?? 'missing',
       })),
-    [props.assetCatalog.assets, props.tilesets],
+    [props.assetCatalog, props.tilesets],
   )
 
   useEffect(() => {
@@ -186,26 +184,9 @@ export function StampContentEditor(props: {
   useEffect(() => {
     let alive = true
     setError('')
-    void Promise.all(
-      tilesetLoads.map(
-        async ({ tileset, revision }) =>
-          [
-            tileset.id,
-            await loadStampPreviewAssets(props.assetBase, props.assetReader, tileset, revision),
-          ] as const,
-      ),
-    ).then(
-      (entries) => {
-        if (!alive) return
-        const first = entries[0]?.[1]
-        if (!first) {
-          setError('没有可用瓦片集。')
-          return
-        }
-        setAssets({
-          palette: first.palette,
-          tilesets: new Map(entries.map(([id, loaded]) => [id, loaded.frames])),
-        })
+    void loadStampPreviewAssets(props.assetBase, props.assetReader, tilesetLoads).then(
+      (value) => {
+        if (alive) setAssets(value)
       },
       (cause) => {
         if (alive) setError(cause instanceof Error ? cause.message : String(cause))
@@ -780,5 +761,3 @@ export function StampContentEditor(props: {
     </>
   )
 }
-
-export { createBlankStampDraft }
