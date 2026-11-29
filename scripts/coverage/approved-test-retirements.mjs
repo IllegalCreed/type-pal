@@ -7,6 +7,24 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // Editor catalog window: the AST cases run under the scanner's own suite.
+    {
+      file: 'packages/editor/scripts/design-system-audit-layering.test.mjs',
+      previous: 10,
+      current: 7,
+      previousIdentityDigest: '5558beae8369c904814bf41ee33bf3a1df03ce4d0d7266716cbaf64982ad349f',
+      currentIdentityDigest: '4789610d5ad6655b5ee45070bbaf37161c9d83a7975994eb114e4969b698f359',
+      fileSha256: '3ca53812216bf42c136a1dbdfdc7c51079b1087d884f433538dc652761186324',
+    },
+    // The user approved retiring the unused menu helper and its two direct cases.
+    {
+      file: 'packages/editor/src/ui/design-system/menu-bar.test.tsx',
+      previous: 8,
+      current: 6,
+      previousIdentityDigest: '896b9f73b00fd37a8016deff089f3b74173ba459c90586687257659a697042a8',
+      currentIdentityDigest: 'a575f3e777f65d81f56a63a610760c484473b440f6bdc8003452a585012fbdb1',
+      fileSha256: 'e37f44ede110abc95d5cbe32c74a7a8ee7906b0e77f970ccd4e9846d8cb2cb74',
+    },
     // Sprite authoring control responsibilities and original case identities are archived with the task.
     {
       file: 'packages/editor/src/ui/design-system/label-association.test.tsx',

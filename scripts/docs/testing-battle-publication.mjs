@@ -3340,6 +3340,60 @@ export function restoreTestingReforgeSceneOwnershipBindings(path, bytes, inputs)
   )
 }
 
+export const testingEditorMapWorkspaceBase = '95cb39abefbc8a5caef6d9d0ba986f37b75157b5'
+const editorMapWorkspaceEvidence = 'domains/editor/map/map-workspace-sessions/evidence.json'
+const editorMapWorkspaceReport = 'docs/testing/domains/editor/map/map-workspace-sessions/report.md'
+const editorMapWorkspaceStage = {
+  ranges: new Map([
+    ['packages/editor/src/ui/map-pointer-gesture-session.test.tsx', { '31-48': '33-50' }],
+    ['packages/editor/src/ui/map-transform-session.test.ts', { '37-54': '61-78' }],
+    ['packages/editor/src/ui/map-workspace-view-session.test.tsx', { '30-47': '36-53' }],
+  ]),
+  base: testingEditorMapWorkspaceBase,
+  receipt: 'docs/tasks/evidence/QUALITY-EDITOR-CATALOG-RECIPES-1-map-sources.md',
+  action: 'editor-map-workspace-oracle-rebinding',
+  date: '2026-11-29',
+}
+const editorMapWorkspaceBindings = new Map([
+  [
+    editorMapWorkspaceEvidence,
+    { id: 'editor-map-workspace-sessions', paths: [...editorMapWorkspaceStage.ranges.keys()] },
+  ],
+])
+const editorMapWorkspaceReports = new Map([[editorMapWorkspaceReport, editorMapWorkspaceEvidence]])
+
+export const isTestingEditorMapWorkspaceSource = (path) => editorMapWorkspaceStage.ranges.has(path)
+
+export function restoreTestingEditorMapWorkspaceBindings(path, bytes, inputs) {
+  if (
+    path !== catalogPath &&
+    path !== editorMapWorkspaceReport &&
+    path !== `docs/testing/${editorMapWorkspaceEvidence}`
+  )
+    return bytes
+  if (path === editorMapWorkspaceReport) {
+    let expected = testingReportBody(inputs.readBase(path))
+    for (const [source, ranges] of editorMapWorkspaceStage.ranges) {
+      for (const [before, after] of Object.entries(ranges)) {
+        expected = expected.replace(`\`${source}:${before}\``, `\`${source}:${after}\``)
+      }
+    }
+    assert.equal(
+      testingReportBody(bytes),
+      expected,
+      'editor map oracle binding changed report prose',
+    )
+  }
+  return restoreBattleSourceBindings(
+    path,
+    bytes,
+    inputs,
+    editorMapWorkspaceStage,
+    editorMapWorkspaceBindings,
+    editorMapWorkspaceReports,
+  )
+}
+
 export const isTestingBattleEvidencePath = (path) => path === evidencePath
 export const isTestingBattleSessionEvidencePath = (path) => path === sessionEvidencePath
 

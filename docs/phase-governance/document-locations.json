@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "ac26abc2d595fd00fff23b341646542a13e8fb73625dfe4148469125ff8f9b05",
+      "afterSha256": "7654d767488a5f74e17e92ff930ed13f63fb1d848f863aa0356254186845f292",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/scene_window_docs_review",
+        "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-29",
-        "conclusion": "终稿正文与相应静态文档准入接受。集中质量门的验收依原件。",
-        "reviewedLines": 2177,
-        "acceptanceScope": "100 个原路径、42 个承接和三项留审，核最新账本。"
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 2292,
+        "acceptanceScope": "99 个原路径、19 个承接及四类机器计数；原留审和归属保全。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "8adbaca9be87a4e226433096d2fb6fd53a9720f4228841b43720bf5b81ad4dd9",
+      "afterSha256": "78aa8ac27fcbf0fcd91753238f8d91a51a3ed407fa27350f21b0778a0238a9ec",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/scene_window_docs_review",
+        "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-29",
-        "conclusion": "终稿正文与相应静态文档准入接受。集中质量门的验收依原件。",
-        "reviewedLines": 164,
-        "acceptanceScope": "终态批次数字、活动 Owner 和后继范围。"
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 168,
+        "acceptanceScope": "当前批次、12 个新增留审与活动 Owner。"
       }
     },
     {
@@ -1982,16 +1982,16 @@
     {
       "path": "docs/ops/evidence/README.md",
       "mode": "reviewed",
-      "afterSha256": "ee9e175a4a7ce670c32e3db97e09b738acc6d005ba09e213f208435e7b21a8bf",
+      "afterSha256": "7fde44197616d4e95efb7f620203eebfe742ffe5c3f272466c4342ecc1b6862a",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/reforge_audio_review",
-        "date": "2026-11-24",
-        "conclusion": "战斗窗口从单一任务记录和 Q2 来源回执进入。",
-        "reviewedLines": 149,
-        "acceptanceScope": "导航指向实在卡与来源，继承史料引用未移动。"
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 150,
+        "acceptanceScope": "仅新增本批归档及测试来源回绑的导航。"
       },
       "historyDisposition": "fixed-git-source"
     },
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "ff2eda58b4be8dc8a29b7557b71a7519edb382ec108fbb8c8b5186ad5fee2d6d",
+      "afterSha256": "16b39d50ba3cd09babb4383c9df3ff7be3728cadbe880c741c0b928792c5356d",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/scene_window_docs_review",
+        "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-29",
-        "conclusion": "终稿正文与相应静态文档准入接受。集中质量门的验收依原件。",
-        "reviewedLines": 642,
-        "acceptanceScope": "生成索引和终态卡片一致。"
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 645,
+        "acceptanceScope": "任务卡状态与生成索引一致。"
       }
     },
     {
@@ -4386,14 +4386,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "f76f62e5a0bc512857f29bf346480ba8f731bc7c54d03f32bc588ade4b150de1",
+      "afterSha256": "42e301c5220b631aa5e3c2f7a3e1c9e85bf3c76ccd030c4d8f296f5eb1503242",
       "review": {
         "author": "/root",
-        "reviewer": "/root/scene_window_docs_review",
-        "date": "2026-11-27",
-        "conclusion": "验收六组记录的固定源码坐标与单次来源履历。",
-        "reviewedLines": 11500,
-        "acceptanceScope": "仅现行源码回绑，原执行候选、历史与业务主张保留。"
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 11530,
+        "acceptanceScope": "只更新地图工作区三个实际专测坐标和一条来源履历，冻结已刊执行。"
       }
     },
     {
@@ -4707,28 +4707,28 @@
     {
       "path": "docs/testing/domains/editor/map/map-workspace-sessions/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "cfa99bf699651da7a82a8780009e32b6ebacc0191be77407bba700ccf6042628",
+      "afterSha256": "4aded26161962927031a1c8d44d9dad32e68643284154e6432a22bde56c814fd",
       "review": {
         "author": "/root",
-        "reviewer": "/root/content_receipt_review",
-        "date": "2026-11-19",
-        "conclusion": "按实际增量、调用与执行原件独立接受当前正文。",
-        "reviewedLines": 199,
-        "acceptanceScope": "按固定已刊主线 778928d 逐值及原字节反解核验 editor-map-workspace-sessions 的原生 JSON：仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。原 execution、状态、主张、附件、其他引用和完整旧历史保持；不授予运行、E2E 或视觉信用。"
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 229,
+        "acceptanceScope": "已刊片段逐字节等价，现行来源与按行恢复测试通过，原执行结论有界。"
       }
     },
     {
       "path": "docs/testing/domains/editor/map/map-workspace-sessions/report.md",
       "mode": "reviewed",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "5e67dbf5ea6e50cfefa89645e61f4c1cc7948acb3694476d58ce80e79183000b",
+      "afterSha256": "998d5775ba89fea140bc8a0d5eecdcac93166370a9413bcb0c557f4c4c29232d",
       "review": {
         "author": "/root",
-        "reviewer": "/root/content_receipt_review",
-        "date": "2026-11-19",
-        "conclusion": "按实际增量、调用与执行原件独立接受当前正文。",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
         "reviewedLines": 83,
-        "acceptanceScope": "按固定已刊主线 778928d 批验 editor-map-workspace-sessions 的唯一 testing-meta，仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。元数据其余字段不变，元数据块外逐字节保留；不授予运行、E2E 或视觉信用。"
+        "acceptanceScope": "已刊片段逐字节等价，现行来源与按行恢复测试通过，原执行结论有界。"
       }
     },
     {
@@ -6244,6 +6244,58 @@
         "conclusion": "终稿正文与相应静态文档准入接受。集中质量门的验收依原件。",
         "reviewedLines": 32,
         "acceptanceScope": "批准的互动顺序、两次失败和 61 项定向恢复原件。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "5c279de372f894d4c49979fc6518bab902ab7a72604ba9b9e337302bae1e835a",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 80,
+        "acceptanceScope": "代码范围、账本、实际执行和剩余事项逐项核验。远端状态由 PR 对应提交单独证明。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "46cde0fd4435c11c6e202b2bb1b20ccd64c0e0f9ffa2122b52624ed5746ba0ce",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 31,
+        "acceptanceScope": "合法作者资源及大预览读取失败的反例，仅登记待裁决。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-MAP-POINTER-OWNERSHIP-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "7e07d8d18fd5bb0e89fe3e33765cd8c503c1bddef01b670ea9930edb44b9bd95",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 31,
+        "acceptanceScope": "复验另一指针提前提交的边界，仅登记成功和失败对照。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-CATALOG-RECIPES-1-map-sources.md",
+      "templateId": "evidence-receipt-v1",
+      "afterSha256": "1962cfe5be47df805d24a277248d2e72a5baeee193ddea527572ccab6bcfa958",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-29",
+        "conclusion": "独立核准有限文档增量与候选来源。",
+        "reviewedLines": 31,
+        "acceptanceScope": "核三份原文、新地址及绑定 Git 对象。未更换历史执行。"
       }
     }
   ],
@@ -8015,6 +8067,12 @@
       "sha256": "3b7fee8c1fe091e01b0b7c426f20a057b9fcaffe61711328e51d96b573520d67",
       "bytes": 2196264,
       "purpose": "精灵作者入口逐文件八维、用例迁移、真实失败与窗口执行原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz",
+      "sha256": "ddafdab6754fe871565f8993331bfe55a6b102122062135364b9dc1b03002671",
+      "bytes": 1875337,
+      "purpose": "Editor 目录、布局、地图和作者工具逐文件验收、行为反例与集中执行原件。"
     }
   ],
   "artifactAliases": [],
