@@ -5,13 +5,15 @@ import {
   buildBlankProjectMap,
   buildProjectMapLayer,
   insertProjectMapLayer,
+  paintProjectMapCollision,
   paintProjectMapTiles,
 } from '@type-pal/reforge'
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
-import type { EditorState } from '../core/edit-session.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
+import { referenceTilesetState } from '../core/__tests__/tileset-reference-project.js'
 import { EditSession } from '../core/edit-session.js'
 import type { MapSelection } from '../core/map-selection.js'
 import { StampTemplateDialog } from './StampTemplateDialog.js'
@@ -26,8 +28,10 @@ function fixture(tilesetId = 'tiles-a') {
   map = paintProjectMapTiles(map, [
     { layerId: 'objects', row: 1, col: 0, tileId: 2, tilesetId, height: 3 },
   ])
-  map.collision[0]![0] = 0
-  map.collision[1]![0] = 4
+  map = paintProjectMapCollision(map, [
+    { row: 0, col: 0, value: 0 },
+    { row: 1, col: 0, value: 4 },
+  ])
   const selection: Extract<MapSelection, { kind: 'cells' }> = {
     kind: 'cells',
     hitScope: 'visible-unlocked-layers',
@@ -61,29 +65,12 @@ function template(
   }
 }
 
-function state(stamps: StampTemplate[] = []): EditorState {
-  return {
-    manifest: {
-      content: stamps.length ? { stamps: 'content/stamps.json' } : {},
-    } as EditorState['manifest'],
-    scenes: [],
-    sceneIndex: { version: 1, scenes: [] },
-    actors: [],
-    skills: [],
-    levelUp: {},
-    items: [],
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    mapIndex: { version: 1, maps: [] },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-    stamps,
-  } as EditorState
+async function authoringSession(
+  map: ReturnType<typeof fixture>['map'],
+  stamps: StampTemplate[] = [],
+) {
+  const state = await referenceTilesetState(undefined, { start: map }, stamps)
+  return new EditSession(state)
 }
 
 function button(text: string): HTMLButtonElement {
@@ -107,19 +94,7 @@ let restoreActEnvironment = () => {}
 
 beforeEach(() => {
   restoreActEnvironment = installReactActEnvironment()
-  document.body.innerHTML = ''
-  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.open = true
-    },
-  })
-  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-    configurable: true,
-    value(this: HTMLDialogElement) {
-      this.open = false
-    },
-  })
+  installBrowserHardwarePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -128,6 +103,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   vi.useRealTimers()
+  vi.unstubAllGlobals()
   host.remove()
   restoreActEnvironment()
 })
@@ -135,7 +111,7 @@ afterEach(async () => {
 describe('StampTemplateDialog', () => {
   test('新建时显式保存跨层槽、anchor 与 collision 0', async () => {
     const { map, selection } = fixture()
-    const session = new EditSession(state())
+    const session = await authoringSession(map)
     await act(async () =>
       root.render(
         <StampTemplateDialog
@@ -164,7 +140,11 @@ describe('StampTemplateDialog', () => {
     expect(
       created.layers.flatMap((layer) => layer.tiles.flat()).filter((value) => value !== null),
     ).toHaveLength(2)
-    expect(created.collision.flat()).toEqual([0, 4])
+    expect(created.anchor).toEqual({ row: 0, col: 0 })
+    expect(created.collision).toEqual([[0], [4]])
+    expect(created.layers[1]?.heights?.[1]?.[0]).toBe(3)
+    expect(session.getState().maps.start).toEqual(map)
+    expect(session.getState().manifest.content.stamps).toBe('content/stamps.json')
   })
 
   test('新建模板不会继承同 tileset 旧模板的名称、分类或局部槽名', async () => {
@@ -175,7 +155,7 @@ describe('StampTemplateDialog', () => {
       category: '旧分类',
       layers: [{ id: 'floor', name: '旧地板槽', tiles: [[1], [null]], sources: [[0], [null]] }],
     }
-    const session = new EditSession(state([existing]))
+    const session = await authoringSession(map, [existing])
     await act(async () =>
       root.render(
         <StampTemplateDialog
@@ -210,7 +190,7 @@ describe('StampTemplateDialog', () => {
   test('migrated 更新未经确认拒绝，确认后整项接管且可撤销', async () => {
     const { map, selection } = fixture()
     const migrated = template('builtin-tree', 'tiles-a', 'migrated')
-    const session = new EditSession(state([migrated]))
+    const session = await authoringSession(map, [migrated])
     await act(async () =>
       root.render(
         <StampTemplateDialog
@@ -234,14 +214,14 @@ describe('StampTemplateDialog', () => {
     )
     await act(async () => button('替换模板内容').click())
     expect(session.getState().stamps[0]?.origin).toBe('authored')
-    session.undo()
+    await act(async () => expect(session.undo()).toBe(true))
     expect(session.getState().stamps[0]).toEqual(migrated)
   })
 
   test('精确 update target 可接收来自其他瓦片源的当前选区', async () => {
     const { map, selection } = fixture('tiles-b')
     const stamps = [template('wanted', 'tiles-a'), template('other', 'tiles-b')]
-    const session = new EditSession(state(stamps))
+    const session = await authoringSession(map, stamps)
     await act(async () =>
       root.render(
         <StampTemplateDialog
@@ -266,7 +246,7 @@ describe('StampTemplateDialog', () => {
 
   test('校验失败会标记并聚焦首个错误字段', async () => {
     const { map, selection } = fixture()
-    const session = new EditSession(state())
+    const session = await authoringSession(map)
     await act(async () =>
       root.render(
         <StampTemplateDialog
@@ -287,10 +267,82 @@ describe('StampTemplateDialog', () => {
     expect(document.activeElement).toBe(idInput)
   })
 
+  test.each([
+    ['row', '行', ''],
+    ['row', '行', '1.5'],
+    ['col', '列', ''],
+  ])('锚点 %s 空白或非整值时保留地图和历史（%s, %j）', async (axis, label, value) => {
+    const { map, selection } = fixture()
+    const session = await authoringSession(map)
+    const before = session.getState()
+    const onClose = vi.fn()
+    const onSaved = vi.fn()
+    await act(async () =>
+      root.render(
+        <StampTemplateDialog
+          map={map}
+          selection={selection}
+          stamps={before.stamps}
+          session={session}
+          onClose={onClose}
+          onSaved={onSaved}
+        />,
+      ),
+    )
+    const anchor = host.querySelector<HTMLInputElement>(`[name="stamp-anchor-${axis}"]`)!
+    await input(anchor, value)
+    // Native constraint handling for a fractional number is also useful; call the real form
+    // handler to verify it guards direct submissions independently of the browser UI.
+    await act(async () =>
+      anchor.form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })),
+    )
+    expect(session.getState().stamps).toEqual(before.stamps)
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe(`锚点${label}必须是整数。`)
+    expect(anchor.getAttribute('aria-invalid')).toBe('true')
+    await waitForReact(() => expect(document.activeElement).toBe(anchor))
+    expect(session.getState()).toBe(before)
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  test('名称空白与真正重名均原样拒绝，取消不入历史', async () => {
+    const { map, selection } = fixture()
+    const session = await authoringSession(map, [template('existing-stamp')])
+    const before = session.getState()
+    const onClose = vi.fn()
+    const onSaved = vi.fn()
+    await act(async () =>
+      root.render(
+        <StampTemplateDialog
+          map={map}
+          selection={selection}
+          stamps={before.stamps}
+          session={session}
+          onClose={onClose}
+          onSaved={onSaved}
+        />,
+      ),
+    )
+    const id = host.querySelector<HTMLInputElement>('[name="stamp-id"]')!
+    const name = host.querySelector<HTMLInputElement>('[name="stamp-name"]')!
+    const submit = () => act(async () => button('创建组合').click())
+    await input(id, 'existing-stamp')
+    await submit()
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('ID “existing-stamp” 已存在。')
+    await input(id, 'new-stamp')
+    await input(name, '   ')
+    await submit()
+    expect(host.querySelector('[role="alert"]')?.textContent).toBe('名称不能为空。')
+    await act(async () => button('取消').click())
+    expect(onClose).toHaveBeenCalledOnce()
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(session.getState()).toBe(before)
+  })
+
   test('Esc 关闭 native dialog 并把焦点还给触发按钮', async () => {
     vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
     const { map, selection } = fixture()
-    const session = new EditSession(state())
+    const session = await authoringSession(map)
     function Harness() {
       const [open, setOpen] = useState(false)
       return (

@@ -170,11 +170,11 @@ export function StampTemplateDialog(props: {
       reportError('名称不能为空。', 'name', () => nameRef.current?.focus())
       return
     }
-    if (!Number.isSafeInteger(row)) {
+    if (anchorRow.trim() === '' || !Number.isSafeInteger(row)) {
       reportError('锚点行必须是整数。', 'anchor-row', () => anchorRowRef.current?.focus())
       return
     }
-    if (!Number.isSafeInteger(col)) {
+    if (anchorCol.trim() === '' || !Number.isSafeInteger(col)) {
       reportError('锚点列必须是整数。', 'anchor-col', () => anchorColRef.current?.focus())
       return
     }
