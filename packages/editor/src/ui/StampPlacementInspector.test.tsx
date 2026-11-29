@@ -9,6 +9,7 @@ import {
 } from '@type-pal/reforge'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, test, vi } from 'vitest'
+import { createBlankStampDraft, setStampDraftVisual } from '../core/stamp-draft.js'
 import { planStampPlacement } from '../core/stamp-placement.js'
 import { StampPlacementInspector } from './StampPlacementInspector.js'
 
@@ -80,35 +81,32 @@ describe('StampPlacementInspector', () => {
     expect(details.textContent).toMatch(/普通碰撞.*r0:c0.*4 → 1/s)
   })
 
-  test('错误不截断，全部保留可读消息与可定位坐标', () => {
-    const map = buildBlankProjectMap(1, 1, 'tiles')
-    const stamp = template()
-    const basePlan = planStampPlacement({
+  test('同一瓦片的重复素材缺失分别显示自身的目标格', () => {
+    const map = buildBlankProjectMap(5, 1, 'tiles')
+    let stamp = createBlankStampDraft('missing-tiles', '小径', 'tiles')
+    for (let offset = 0; offset < 5; offset++) {
+      stamp = setStampDraftVisual(stamp, 'base', { row: 8, col: 7 + offset }, 1, 'tiles', 0)
+    }
+    const mappings = [{ layerSlotId: 'base', targetLayerId: 'floor' }]
+    const plan = planStampPlacement({
       mapId: 'map-a',
       map,
       mapRevision: 0,
       template: stamp,
       anchor: { row: 0, col: 0 },
       placementBaseHeight: 0,
-      mappings: [],
+      mappings,
       permission: { hiddenLayerIds: [], lockedLayerIds: [] },
-      availableTileIdsByTileset: new Map([['tiles', new Set([1])]]),
+      availableTileIdsByTileset: new Map([['tiles', new Set([0])]]),
       conflictPolicy: 'reject',
     })
-    const plan = {
-      ...basePlan,
-      issues: Array.from({ length: 5 }, (_, index) => ({
-        code: 'out-of-bounds' as const,
-        message: `错误 ${index + 1}`,
-        ref: { row: index, col: index + 1 },
-      })),
-    }
+    expect(plan.canApply).toBe(false)
     const host = document.createElement('div')
     host.innerHTML = renderToStaticMarkup(
       <StampPlacementInspector
         template={stamp}
         map={map}
-        mappings={[]}
+        mappings={mappings}
         plan={plan}
         activeLayerId="floor"
         hiddenLayerIds={new Set()}
@@ -120,8 +118,11 @@ describe('StampPlacementInspector', () => {
       />,
     )
     const details = host.querySelector('[aria-label="组合放置问题明细"]')!
-    expect(details.querySelectorAll('.ds-diagnostic-row--error')).toHaveLength(5)
-    expect(details.textContent).toContain('错误 5')
-    expect(details.textContent).toContain('r4:c5')
+    const rows = [...details.querySelectorAll('.ds-diagnostic-row--error')]
+    expect(rows).toHaveLength(5)
+    for (const [index, row] of rows.entries()) {
+      expect(row.textContent).toContain('瓦片集 tiles 缺少 #1')
+      expect(row.textContent).toContain(`floor · r0:c${index}`)
+    }
   })
 })

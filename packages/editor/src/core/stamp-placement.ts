@@ -238,15 +238,16 @@ export function planStampPlacement(input: PlanStampPlacementInput): StampPlaceme
           issue(issues, 'patch-invalid', `组合视觉实例 ${sourceLayer.id}:${row}:${col} 缺少来源。`)
           continue
         }
-        if (!input.availableTileIdsByTileset.get(tilesetId)?.has(tileId))
-          issue(issues, 'missing-tile', `瓦片集 ${tilesetId} 缺少 #${tileId}。`, {
-            layerSlotId: sourceLayer.id,
-          })
         const point = resolveRelativeLatticeOffset(
           anchor,
           relativeLatticeOffset({ row, col }, template.anchor),
         )
         const ref = { layerId: target.id, ...point }
+        if (!input.availableTileIdsByTileset.get(tilesetId)?.has(tileId))
+          issue(issues, 'missing-tile', `瓦片集 ${tilesetId} 缺少 #${tileId}。`, {
+            layerSlotId: sourceLayer.id,
+            ref,
+          })
         if (!Number.isInteger(point.row) || !Number.isInteger(point.col)) {
           issue(issues, 'invalid-coordinate', '组合视觉实例解析到非整数格点。', {
             layerSlotId: sourceLayer.id,
