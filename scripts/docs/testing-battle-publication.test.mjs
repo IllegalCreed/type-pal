@@ -27,6 +27,7 @@ import {
   restoreTestingBattleLifecycleSourceBindings,
   restoreTestingBattleReviewSourceBindings,
   restoreTestingBattleVictorySourceBindings,
+  restoreTestingEditorMapPointerBindings,
   restoreTestingEditorMapWorkspaceBindings,
   restoreTestingProjectVictoryVersionBindings,
   restoreTestingReforgeSceneOwnershipBindings,
@@ -48,6 +49,7 @@ import {
   testingBattleSessionSourcePath,
   testingBattleVictoryPublicationBase,
   testingBattleVictorySourceRevision,
+  testingEditorMapPointerBase,
   testingEditorMapWorkspaceBase,
   testingProjectVictoryPublicationBase,
   testingProjectVictoryVersionPath,
@@ -1172,7 +1174,7 @@ test('scene ownership restores the prior source metadata while guarding the move
 
 test('editor map oracle relocation preserves the published claim and rejects a shifted anchor', () => {
   const path = 'docs/testing/domains/editor/map/map-workspace-sessions/report.md'
-  const readSource = (source) => readFileSync(join(repository, source))
+  const readSource = (source) => readFixed(testingEditorMapPointerBase, source)
   const readBase = (source) => readFixed(testingEditorMapWorkspaceBase, source)
   const inputs = {
     readSource,
@@ -1194,5 +1196,38 @@ test('editor map oracle relocation preserves the published claim and rejects a s
   assert.throws(
     () => restoreTestingEditorMapWorkspaceBindings(path, wrongAnchor, inputs),
     /editor map oracle binding changed report prose/,
+  )
+})
+
+test('editor map pointer ownership keeps the published claim tied to exact source', () => {
+  const folder = 'docs/testing/domains/editor/map/map-workspace-sessions'
+  const readSource = (source) => readFileSync(join(repository, source))
+  const readBase = (source) => readFixed(testingEditorMapPointerBase, source)
+  const inputs = {
+    readSource,
+    readBase,
+    readFixed: (source) =>
+      readFixed(documentLocationAdmission.testingEditorMapPointerSourceRevision, source),
+  }
+  const reportPath = `${folder}/report.md`
+  const report = readSource(reportPath)
+  assert.deepEqual(
+    restoreTestingEditorMapPointerBindings(reportPath, report, inputs),
+    readBase(reportPath),
+  )
+  const evidencePath = `${folder}/evidence.json`
+  const evidence = readSource(evidencePath)
+  assert.deepEqual(
+    restoreTestingEditorMapPointerBindings(evidencePath, evidence, inputs),
+    readBase(evidencePath),
+  )
+  const forgedEvidence = Buffer.from(
+    evidence
+      .toString()
+      .replace('map-pointer-gesture-session.ts:41-61', 'map-pointer-gesture-session.ts:42-62'),
+  )
+  assert.throws(
+    () => restoreTestingEditorMapPointerBindings(evidencePath, forgedEvidence, inputs),
+    /Expected values to be strictly equal/,
   )
 })

@@ -38,8 +38,8 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [EDITOR-BATTLEFIELD-PREVIEW-REVISION-1 — 战场背景预览的编辑资源归属](EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [EDITOR-MAP-POINTER-OWNERSHIP-1 — 地图涂改的指针归属](EDITOR-MAP-POINTER-OWNERSHIP-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [EDITOR-BATTLEFIELD-PREVIEW-REVISION-1 — 战场背景预览的编辑资源归属](EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [EDITOR-MAP-POINTER-OWNERSHIP-1 — 地图涂改的指针归属](EDITOR-MAP-POINTER-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-ACTION-QUEUE-TIE-ORDER-1 — 第一阶段同速行动排序分叉](GAME-ACTION-QUEUE-TIE-ORDER-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-MAGIC-NUMERIC-ASSIGNMENT-1 — 第一阶段法术中间赋值与随机倍率数值差异](GAME-MAGIC-NUMERIC-ASSIGNMENT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-OUTSIDE-MAGIC-DISABLED-1 — 大世界已学法术的显示与禁用](GAME-OUTSIDE-MAGIC-DISABLED-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
@@ -51,6 +51,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-DIAGNOSTICS-2 — C02 宿主与删除生命周期](QUALITY-EDITOR-DIAGNOSTICS-2.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-3 — C02 导入、迟到操作者与历史回流](QUALITY-EDITOR-DIAGNOSTICS-3.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-4 — Kimi 战斗精灵真实工作流](QUALITY-EDITOR-DIAGNOSTICS-4.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1 — 编辑器导航与地图留审收口](QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1 — C03上传向导真实IO与测试精简](QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1 — Game 收口后历次关闭复核](QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-REFORGE-PRESENTATION-1 — Reforge 资源与呈现代码治理](QUALITY-REFORGE-PRESENTATION-1.md) | review | 以任务卡当前准入与看板分工为准。 |

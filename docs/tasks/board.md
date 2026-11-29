@@ -73,9 +73,9 @@ Reforge 战斗治理已完成本窗口。账本为 1,492 closed、0 review。#77
 
 `QUALITY-EDITOR-SPRITE-AUTHORING-1` 完成 100 个基点原路径，含 56 个验证保留及 44 个按职责退役。42 个承接路径单列。精灵动作、路由、完整场景地址、双库过期删除及候选键盘选择的依据见[逐文件与执行归档](evidence/QUALITY-EDITOR-SPRITE-AUTHORING-1.tar.gz)。两份在飞共用夹具等原 Owner 释放。
 
-`QUALITY-EDITOR-CATALOG-RECIPES-1` 完成 99 个基点原路径。82 个验证保留，17 个按实际职责退役，19 个承接路径独立验收。集中质量门及失败复跑见[执行归档](evidence/QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz)。15 个留审在任务卡与账本登记，其中两个共用夹具待原 Owner 释放。
+`QUALITY-EDITOR-CATALOG-RECIPES-1` 完成 99 个基点原路径。82 个验证保留，17 个按实际职责退役，19 个承接路径独立验收。集中质量门及失败复跑见[执行归档](evidence/QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz)。
 
-[地图涂改的指针归属](cards/EDITOR-MAP-POINTER-OWNERSHIP-1.md)和[战场大预览的编辑资源归属](cards/EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md)为 draft。已有真实入口反例，产品改动等待用户裁决。
+[导航与地图留审](cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md)已有 12 个实现通过定向验收，旧导航按设计规范退役。两个共用夹具等初态及预览 Owner 释放。集中门按稳定窗口执行。[地图指针归属](cards/EDITOR-MAP-POINTER-OWNERSHIP-1.md)和[战场大预览](cards/EDITOR-BATTLEFIELD-PREVIEW-REVISION-1.md)随该窗口进入 review，已补正式回归。
 
 ### 代码治理：最近完成的文件批次
 

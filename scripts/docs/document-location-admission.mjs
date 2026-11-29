@@ -2,7 +2,7 @@
 // manifest. A candidate manifest cannot authorize itself by recomputing hashes.
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
-  manifestSha256: '3812396b660070ba75e37ec2d6094424a6b0b36bc20915439764f964018b957b',
+  manifestSha256: '271f5bb1b916d5d563a70707b2300d664fd61d58ec6e4caddd7861ab21de11c2',
   // Exact accepted E2E catalog bytes precede the separately checked main source bridge.
   testingCatalogMaintenanceRevision: '98628aa7593a2d0867cb85b1d08f2be694e047d3',
   testingCatalogStagePublicationBaseRevision: 'c3273852ec273299d8caf41062bdc2a15442784d',
@@ -72,6 +72,7 @@ export const documentLocationAdmission = Object.freeze({
   testingReforgeWorldControlsRevision: 'd6e4af0461a22080e96696fcdc726b9acec22aca',
   testingReforgeSceneOwnershipRevision: 'b357ab23bbe26e163fbd0ca6b4cb4a88a72f7f6c',
   testingEditorMapWorkspaceSourceRevision: '758f49b6c6717a45993885f4a05dbddec2db7b44',
+  testingEditorMapPointerSourceRevision: 'cb1e537056e2d069ed6e5ab9db0ada1a202783dd',
   testingQ2QuestReportRevision: '0443a023ce59e8c18910244c54ed34e5d392870d',
   // The next publication reads the same version declarations from a changed character module.
   testingContentVersionRebinding: Object.freeze({

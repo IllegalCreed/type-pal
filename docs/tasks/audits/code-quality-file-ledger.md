@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,872。
-当前已闭合核验：2,119；已读但待审：15；尚未逐文件核验：1,738；合计未闭合：1,753。
+起始基点机器清单：2,962。当前 tracked 清单：3,870。
+当前已闭合核验：2,131；已读但待审：2；尚未逐文件核验：1,737；合计未闭合：1,739。
+
+2026-11-29，导航、地图与战场的 15 项留审已有 12 个实现验证、1 个旧导航退役；其余两份共享夹具等 Owner 释放。分栏旧专测另退役，其实际有用断言已进入现行专测。见[逐文件复核](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维)。
 
 2026-11-29，Editor 共享目录、布局、地图与作者工具完成 99 个原 pending，其中 82 个原路径验收保留、17 个按职责退役。19 个承接路径单列。12 个新留审和原菜单留审见[本轮治理](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收)。
 
@@ -1936,7 +1938,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/design-system/toolbar.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/toolbar.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/menu-bar.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
-| `packages/editor/src/ui/design-system/navigation.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | DS-L.6 字符定位和窄屏菜单焦点；旧 helper 已获准退役。 |
+| `packages/editor/src/ui/design-system/navigation.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | DS-L.6 字符定位与窄屏焦点实页通过。 |
 | `packages/editor/src/ui/design-system/media.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/media.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
 | `packages/editor/src/ui/design-system/tooltip-dismissal.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-SPRITE-AUTHORING-1.md#共享控件与测试组织) | 对应路径、八维、当前调用及测试承接见冻结执行归档。 |
@@ -2205,27 +2207,26 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/BattleFieldPicker.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/BattleFieldTab.authoring.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/BattleFieldTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/BattleFieldTab.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 尚未保存背景的现行编辑 revision 未进入大图预览。 |
+| `packages/editor/src/ui/BattleFieldTab.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 当前作者资源、同 ID 替换与撤销通过着色像素回归。 |
 | `packages/editor/src/ui/EditorAppHeader.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/EntityNameField.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/EntityNameField.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/EventLibTab.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/EventLibTab.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/IsometricEditorCanvas.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/IsometricEditorSurface.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 额外 overlay/footer 无现行传值，出口退役边界。 |
+| `packages/editor/src/ui/IsometricEditorSurface.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 保留两个现行地图宿主，退役无调用的两个布局槽。 |
 | `packages/editor/src/ui/IsometricEditorToolbar.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/IsometricEditorToolbar.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 关闭与快速重新打开时，未归属的焦点帧须复验。 |
+| `packages/editor/src/ui/IsometricEditorToolbar.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 重开时取消前次聚焦帧，正式焦点事件回归通过。 |
 | `packages/editor/src/ui/IsometricViewportStatus.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/LayerStackControls.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/LayerStackControls.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/MapContentSelectionPreview.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/MapContentSelectionPreview.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/MapStampPalette.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/MapStampPalette.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 合法 all 分类与全部筛选使用相同值。 |
-| `packages/editor/src/ui/ModuleNav.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 旧导航导出无现行 caller，CSS 采用登记需一起核实。 |
+| `packages/editor/src/ui/MapStampPalette.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 合法 all 分类独立筛选并保留分页。 |
 | `packages/editor/src/ui/NamedIdPicker.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/NamedIdPicker.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | namedIdChoiceLabel 旧导出无现行调用，需核退役。 |
-| `packages/editor/src/ui/PanelResizeHandle.tsx` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 独立手柄卸载提前清除仍在拖动的根标记；旧折叠接口待裁决。 |
+| `packages/editor/src/ui/NamedIdPicker.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 旧格式化出口退出，真实选择与引用诊断合同保留。 |
+| `packages/editor/src/ui/PanelResizeHandle.tsx` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 拖动归捕获手柄，过时折叠出口及专测退役。 |
 | `packages/editor/src/ui/ProjectLeaveDialog.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/ProjectPicker-recovery.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/ProjectPicker.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
@@ -2260,12 +2261,12 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/design-system/workbench.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/design-system/workbench.tsx` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/editor-navigation.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/editor-navigation.ts` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 旧 battleSpriteDefinition 出口的生产使用与退役裁决。 |
+| `packages/editor/src/ui/editor-navigation.ts` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 等价旧出口退役，定义定位断言归实际生产入口。 |
 | `packages/editor/src/ui/editor-target.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/editor-target.ts` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 现行字典规则已修；旧 scriptIndex fallback 仍需核定退役边界。 |
+| `packages/editor/src/ui/editor-target.ts` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 当前共享脚本存在性只取合法作者表。 |
 | `packages/editor/src/ui/inspector-tabs-test-utils.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/map-pointer-gesture-session.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/map-pointer-gesture-session.ts` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 实际 MapMode 的多指手势提前提交；单指作用域保留。 |
+| `packages/editor/src/ui/map-pointer-gesture-session.ts` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 同一发起指针拥有选择、移动和完成，真实编辑历史回归。 |
 | `packages/editor/src/ui/map-selection-overlay.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/map-selection-overlay.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/map-stamp-structure-session.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
@@ -2285,7 +2286,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/stamp-placement-overlay.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/stamp-placement-overlay.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
 | `packages/editor/src/ui/stamp-placement-selection-overlay.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/stamp-placement-selection-overlay.ts` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 显式空编辑选区的渲染语义与实页可达性。 |
+| `packages/editor/src/ui/stamp-placement-selection-overlay.ts` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 清空成员仍保留整组轮廓，实际像素及绘制命令验证。 |
 | `packages/editor/src/ui/use-editor-navigation-session.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
-| `packages/editor/src/ui/use-editor-navigation-session.ts` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 目录滚动所有权；真实技能页 480px 返回时归零。 |
+| `packages/editor/src/ui/use-editor-navigation-session.ts` | product | 已验证 | [留审收口](../cards/QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md#逐文件八维) | 读取实际设计系统滚动视口，实页返回恢复 480px。 |
 | `packages/editor/src/ui/use-project-leave-guard.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-CATALOG-RECIPES-1.md#逐文件验收) | 逐文件八维、现实调用、断言及核验入口见本轮归档。 |
