@@ -48,6 +48,7 @@ import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { waitForReact } from '../__tests__/react-io-wait.js'
+import { deferred } from '../__tests__/test-promises.js'
 import { sha256Hex } from '../core/binary-signature.js'
 import { AddTilesetCommand, UpsertAssetCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
@@ -294,6 +295,62 @@ async function seedTileset(
 }
 
 describe('K04 TilesetTab 真实图集工作流', () => {
+  test('显示作者自定义的 constructor 分类', async () => {
+    const mounted = await mountTab()
+    await seedTileset(mounted, {
+      id: 'label-test',
+      name: '自定义分类瓦片',
+      category: 'constructor',
+    })
+    expect(tilesetRow('label-test').querySelector('.tileset-category-badge')?.textContent).toBe(
+      'constructor',
+    )
+  })
+
+  test('后选图集先解码时，迟到图集不能覆盖其预览或登记 ID', async () => {
+    await mountTab()
+    const firstRead = deferred<void>()
+    const realDecode = globalThis.createImageBitmap
+    vi.spyOn(globalThis, 'createImageBitmap').mockImplementationOnce(async (image) => {
+      await firstRead.promise
+      return realDecode(image)
+    })
+    const colors = atlasColors(2)
+    await openUploadWizard()
+    const input = inputByAccept(host, ATLAS_ACCEPT)
+    try {
+      await loadFilesIntoInput(input, [pngFileOf('first.png', solidAtlasPng(32, 16, colors).bytes)])
+      await pickAtlas('last.png', solidAtlasPng(32, 16, colors.slice(1)).bytes, 32, 16)
+      await act(async () => firstRead.resolve())
+      expect(host.querySelector('.atlas-preview')?.getAttribute('alt')).toBe('last.png 原图预览')
+      expect(fieldControlByLabel<HTMLInputElement>(host, 'ID').value).toBe('last')
+    } finally {
+      firstRead.resolve()
+    }
+  })
+
+  test('图集画布初始化失败时释放已解码位图', async () => {
+    await mountTab()
+    await openUploadWizard()
+    const realDecode = globalThis.createImageBitmap
+    const close = vi.fn()
+    vi.spyOn(globalThis, 'createImageBitmap').mockImplementationOnce(async (image) => {
+      const bitmap = await realDecode(image)
+      Object.defineProperty(bitmap, 'close', { value: close })
+      return bitmap
+    })
+    vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValueOnce(null)
+    const atlas = solidAtlasPng(32, 16, atlasColors(1))
+    await loadFilesIntoInput(inputByAccept(host, ATLAS_ACCEPT), [
+      pngFileOf('atlas.png', atlas.bytes),
+    ])
+    await waitForReact(() =>
+      expect(host.querySelector('.tileset-error')?.textContent).toBe('2d context 不可用'),
+    )
+    expect(close).toHaveBeenCalledOnce()
+    expect(host.querySelector('.atlas-preview')).toBeNull()
+  })
+
   test('真实 PNG 切格入库：量化/编码/字节链精确落账且 undo/redo 对称', async () => {
     const mounted = await mountTab()
     const colors = atlasColors(6)
