@@ -40,7 +40,7 @@
     {
       "file": "PanelResizeHandle.tsx",
       "rule": "resize-gesture",
-      "fingerprint": "document.documentElement.setAttribute('data-panel-resize', props.orientation)",
+      "fingerprint": "document.documentElement.setAttribute('data-panel-resize', cursor)",
       "owner": "card:ED-REORDER-DRAG-1",
       "reason": "手势改变面板尺寸，不改变任何作者集合顺序。",
       "verification": "PanelResizeHandle 专项测试覆盖 pointer capture、键盘与单次结束事务。",
