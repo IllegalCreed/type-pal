@@ -69,7 +69,7 @@ import {
   DsReferenceRow,
   DsRepeatRow,
   DsWorkbenchSection,
-} from './design-system/recipes.js'
+} from './design-system/index.js'
 import {
   DsReorderCollection,
   type DsReorderIntent,

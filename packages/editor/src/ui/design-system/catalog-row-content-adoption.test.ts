@@ -343,7 +343,7 @@ function heroMediaPresence(sourceName: string, eyebrow: string): boolean[] {
 
 function catalogRowDeclaration(content: string): string {
   const sourceFile = ts.createSourceFile(
-    'recipes.tsx',
+    'catalog.tsx',
     content,
     ts.ScriptTarget.Latest,
     true,
@@ -637,9 +637,9 @@ describe('catalog row content adoption gate', () => {
     })
     expect(fakeObjectAliases).toEqual([])
 
-    const recipeDeclaration = catalogRowDeclaration(readFileSync(join(here, 'recipes.tsx'), 'utf8'))
-    expect(recipeDeclaration).not.toBe('')
-    expect(recipeDeclaration).not.toMatch(reorderContractPattern)
+    const rowDeclaration = catalogRowDeclaration(readFileSync(join(here, 'catalog.tsx'), 'utf8'))
+    expect(rowDeclaration).not.toBe('')
+    expect(rowDeclaration).not.toMatch(reorderContractPattern)
   })
 
   test('detects nested production calls, semantic drift, aliases, and scoped reorder ownership', () => {

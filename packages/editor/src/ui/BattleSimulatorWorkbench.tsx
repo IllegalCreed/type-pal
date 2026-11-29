@@ -40,7 +40,6 @@ import {
   DsSelectField,
   DsTag,
 } from './design-system/controls.js'
-import { DsDialog } from './design-system/overlays.js'
 import {
   DsCatalogControls,
   DsCatalogRow,
@@ -49,7 +48,8 @@ import {
   DsObjectHero,
   DsObjectWorkspace,
   DsWorkbenchSection,
-} from './design-system/recipes.js'
+} from './design-system/index.js'
+import { DsDialog } from './design-system/overlays.js'
 import './battle-simulator.css'
 
 export const SIMULATOR_LABELS = {

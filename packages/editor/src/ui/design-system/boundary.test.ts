@@ -7,6 +7,19 @@ import { describe, expect, test } from 'vitest'
 
 const here = dirname(fileURLToPath(import.meta.url))
 
+function readWorkbenchComponentSources(): string {
+  return [
+    'catalog.tsx',
+    'diagnostic-panel.tsx',
+    'field-layout.tsx',
+    'locator-row.tsx',
+    'reference-panel.tsx',
+    'workbench.tsx',
+  ]
+    .map((file) => readFileSync(join(here, file), 'utf8'))
+    .join('\n')
+}
+
 function filesUnder(root: string): string[] {
   return readdirSync(root).flatMap((entry) => {
     const path = join(root, entry)
@@ -1548,7 +1561,7 @@ describe('editor design-system static boundary', () => {
     expect(vars).toMatch(/<DsReferencePanel\b/)
     expect(vars).not.toMatch(/\b(?:var-head|ref-row|className="rw)\b/)
 
-    const recipes = readFileSync(join(here, 'recipes.tsx'), 'utf8')
+    const recipes = readWorkbenchComponentSources()
     expect(recipes).not.toMatch(/from ['"]\.\.\/core\//)
     expect(recipes).not.toMatch(/EditorState|EditorLocation|collector|Command/)
   })
@@ -1592,7 +1605,7 @@ describe('editor design-system static boundary', () => {
       expect(source, `${file} diagnostic row`).toMatch(/<DsDiagnosticRow\b/)
     }
 
-    const recipes = readFileSync(join(here, 'recipes.tsx'), 'utf8')
+    const recipes = readWorkbenchComponentSources()
     expect(recipes).not.toMatch(
       /ProjectIssue|MigrationDiagnostic|StampPlacementIssue|EditorLocation|AssetClosureIssue/,
     )
@@ -1765,7 +1778,7 @@ describe('editor design-system static boundary', () => {
 
   test('keeps workbench content inset semantic and edge-to-edge list consumers flush', () => {
     const uiRoot = dirname(here)
-    const recipes = readFileSync(join(here, 'recipes.tsx'), 'utf8')
+    const workbench = readFileSync(join(here, 'workbench.tsx'), 'utf8')
     const recipeCss = readFileSync(join(here, 'recipes.css'), 'utf8')
     const shop = readFileSync(join(uiRoot, 'ShopTab.tsx'), 'utf8')
     const scriptEditor = readFileSync(join(uiRoot, 'ScriptEditor.tsx'), 'utf8')
@@ -1775,7 +1788,7 @@ describe('editor design-system static boundary', () => {
       '.ds-workbench-section__content[data-content-layout="list"]',
     )
 
-    expect(recipes).toContain("contentLayout?: 'form' | 'list'")
+    expect(workbench).toContain("contentLayout?: 'form' | 'list'")
     expect(listContent).toHaveLength(1)
     expect(cssDeclaration(listContent[0]!, 'padding')).toBe('0')
     expect(cssDeclaration(listContent[0]!, 'gap')).toBe('0')

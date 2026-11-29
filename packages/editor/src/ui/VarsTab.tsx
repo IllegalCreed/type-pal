@@ -34,7 +34,7 @@ import {
   DsReferencePanel,
   DsReferenceRow,
   DsWorkbenchSection,
-} from './design-system/recipes.js'
+} from './design-system/index.js'
 
 interface Draft {
   name: string

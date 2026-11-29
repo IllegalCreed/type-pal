@@ -9,7 +9,7 @@ import type { ProjectMapPatch } from '../core/map-patch.js'
 import type { MapSelection } from '../core/map-selection.js'
 import { summarizeMapSelection } from '../core/map-selection.js'
 import { DsControlGroup, DsIconButton, DsNumberInput, DsSelect } from './design-system/controls.js'
-import { DsInspectorSection, DsPropertyGrid, DsPropertyRow } from './design-system/recipes.js'
+import { DsInspectorSection, DsPropertyGrid, DsPropertyRow } from './design-system/index.js'
 import { MapContentSelectionPreview } from './MapContentSelectionPreview.js'
 
 export interface MapSelectionInspectorProps {

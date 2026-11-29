@@ -34,7 +34,6 @@ import {
   DsStatus,
   DsTag,
 } from './design-system/controls.js'
-import { DsDialog } from './design-system/overlays.js'
 import {
   DsActionGroup,
   DsCatalogControls,
@@ -54,7 +53,8 @@ import {
   DsReferenceRow,
   DsSequenceIndex,
   DsWorkbenchSection,
-} from './design-system/recipes.js'
+} from './design-system/index.js'
+import { DsDialog } from './design-system/overlays.js'
 import {
   DsReorderCollection,
   type DsReorderIntent,

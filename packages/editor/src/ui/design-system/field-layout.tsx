@@ -1,4 +1,12 @@
-import { type ReactNode, useId } from 'react'
+import {
+  Children,
+  cloneElement,
+  isValidElement,
+  type ReactElement,
+  type ReactNode,
+  useId,
+} from 'react'
+import type { DsControlSize } from './control-types.js'
 import { classes } from './control-utils.js'
 import { DsHelpTip } from './help-tips.js'
 
@@ -119,6 +127,127 @@ export function DsControlGroup(props: {
       {props.leading ? <span className="ds-control-group__leading">{props.leading}</span> : null}
       <span className="ds-control-group__control">{props.control}</span>
       {props.actions ? <span className="ds-control-group__actions">{props.actions}</span> : null}
+    </span>
+  )
+}
+
+type DsSizedRecipeElement = ReactElement<{ size?: DsControlSize }>
+
+function assertRecipeOwnsDensity(children: ReactNode, owner: string): void {
+  Children.forEach(children, (child) => {
+    if (!isValidElement(child)) return
+    const childProps = child.props as { children?: ReactNode; size?: DsControlSize }
+    if (Object.hasOwn(childProps, 'size')) throw new Error(`density 只能由 ${owner} 设置`)
+    if (childProps.children !== undefined) assertRecipeOwnsDensity(childProps.children, owner)
+  })
+}
+
+function withRecipeDensity(
+  element: DsSizedRecipeElement,
+  density: DsControlSize,
+  owner: string,
+): DsSizedRecipeElement {
+  assertRecipeOwnsDensity(element, owner)
+  return cloneElement(element, { size: density })
+}
+
+/**
+ * 选择/输入与尾部文字动作的唯一同行配方。density 只能在父级选一次，业务槽位不得自行覆写。
+ */
+export function DsInlineComposer(props: {
+  density: DsControlSize
+  control: DsSizedRecipeElement
+  action: DsSizedRecipeElement
+  className?: string
+}) {
+  return (
+    <div className={classes('ds-inline-composer', props.className)} data-density={props.density}>
+      <div className="ds-inline-composer__layout">
+        <div className="ds-inline-composer__control">
+          {withRecipeDensity(props.control, props.density, 'DsInlineComposer')}
+        </div>
+        <div className="ds-inline-composer__action">
+          {withRecipeDensity(props.action, props.density, 'DsInlineComposer')}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/**
+ * 有序/可删除重复项的公共表面。领域 class 只决定列语义；尺寸档、边框和节奏由本配方持有。
+ */
+export function DsRepeatRow(props: {
+  density: DsControlSize
+  children: ReactNode
+  className?: string
+}) {
+  assertRecipeOwnsDensity(props.children, 'DsRepeatRow')
+  return (
+    <div className={classes('ds-repeat-row', props.className)} data-density={props.density}>
+      {props.children}
+    </div>
+  )
+}
+
+/** 不可拆的同项动作组；density 统一命中区，窄容器只能整组换行。 */
+export function DsActionGroup(props: {
+  density: DsControlSize
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <span className={classes('ds-action-group', props.className)} data-density={props.density}>
+      {props.children}
+    </span>
+  )
+}
+
+/** 数值字段的有界宽度；窄容器中仍允许收缩到可用宽度。 */
+export function DsFieldMeasure(props: {
+  measure: 'short-number'
+  children: ReactNode
+  className?: string
+}) {
+  return (
+    <div
+      className={classes('ds-field-measure', `ds-field-measure--${props.measure}`, props.className)}
+      data-measure={props.measure}
+    >
+      {props.children}
+    </div>
+  )
+}
+
+/** 主表单短数值集合的唯一响应式列配方；列数只由容器可用宽度决定。 */
+export function DsNumberFieldGrid(props: { children: ReactNode; className?: string }) {
+  return (
+    <div className={classes('ds-number-field-grid', props.className)} data-ds-number-field-grid="">
+      {props.children}
+    </div>
+  )
+}
+
+/**
+ * 有序编辑行的固定序号标记。它与 compact 控件同高，但不承担按钮或状态标签语义。
+ */
+export function DsSequenceIndex(props: {
+  value: string | number
+  accessibleLabel?: string
+  decorative?: boolean
+  className?: string
+}) {
+  return (
+    <span
+      className={classes('ds-sequence-index', props.className)}
+      aria-hidden={props.decorative || undefined}
+    >
+      <span aria-hidden="true">{props.value}</span>
+      {!props.decorative ? (
+        <span className="ds-visually-hidden">
+          {props.accessibleLabel ?? `第 ${props.value} 项`}
+        </span>
+      ) : null}
     </span>
   )
 }

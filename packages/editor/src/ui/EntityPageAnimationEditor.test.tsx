@@ -4,7 +4,7 @@ import type { EntityPage, SpriteActionBinding, SpriteDef } from '@type-pal/conte
 import { act, type ComponentProps, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { DsInspectorHost, DsPropertyGrid } from './design-system/recipes.js'
+import { DsInspectorHost, DsPropertyGrid } from './design-system/index.js'
 import { EntityPageAnimationFields } from './EntityPageAnimationEditor.js'
 
 const sprite: SpriteDef = {

@@ -236,7 +236,7 @@ describe('reorder visible surface adoption gate', () => {
 
   test('keeps Shop and spirit-gourd edge-to-edge with one density owner per action group', () => {
     const shop = source('ShopTab.tsx')
-    const recipes = source('design-system/recipes.tsx')
+    const fieldLayout = source('design-system/field-layout.tsx')
     const recipeCss = source('design-system/recipes.css')
     expect(shop).toMatch(/<DsActionGroup[^>]*density="compact"[^>]*className="shop-stock-actions"/s)
     expect(shop).toContain('<div className="shop-stock-row">')
@@ -246,7 +246,7 @@ describe('reorder visible surface adoption gate', () => {
     )
     expect(alchemy).toContain('<div className="item-alchemy-reward-row">')
     expect(alchemy).not.toMatch(/<DsRepeatRow[^>]*className="item-alchemy-reward-row"/s)
-    expect(recipes).toContain('export function DsActionGroup')
+    expect(fieldLayout).toContain('export function DsActionGroup')
     expect(
       cssRule(recipeCss, '.ds-action-group[data-density="compact"] .ds-icon-button'),
     ).toContain('var(--ds-hit-target-compact)')

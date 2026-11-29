@@ -19,8 +19,13 @@ import {
   DsFieldGroup,
   DsSelectField,
 } from './design-system/controls.js'
-import { DsAddPickerDialog, DsMultiSelect } from './design-system/index.js'
-import { DsInlineComposer, DsNumberFieldGrid, DsWorkbenchSection } from './design-system/recipes.js'
+import {
+  DsAddPickerDialog,
+  DsInlineComposer,
+  DsMultiSelect,
+  DsNumberFieldGrid,
+  DsWorkbenchSection,
+} from './design-system/index.js'
 
 const STAT_LABELS: Record<keyof TrialStats, string> = {
   level: '等级',
