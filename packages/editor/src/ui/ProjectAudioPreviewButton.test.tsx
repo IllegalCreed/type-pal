@@ -4,11 +4,11 @@ import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { SINGLE_NOTE_MIDI } from '../__tests__/audio-fixtures.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import { claimEditorAudioPreview, stopEditorAudioPreview } from '../core/audio-preview-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { blankProjectBase, seedMusic } from './__tests__/audio-workbench-harness.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
 import {
   ProjectAudioPreviewButton,
   type ProjectAudioPreviewTransport,

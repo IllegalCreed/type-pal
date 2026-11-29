@@ -35,13 +35,16 @@ import { buildBlankProjectMap, spriteBlitRect } from '@type-pal/reforge'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { AddEntityCommand, MoveEntityCommand } from '../core/entity-commands.js'
 import { UpdateSceneCommand, UpsertSceneEntryCommand } from '../core/scene-commands.js'
 import { loadEditorSprite } from '../core/sprite-assets.js'
-import { loadLegalUiProject, useActEnvironment } from './__tests__/glm-ui-wave-kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { useActEnvironment } from './__tests__/dom-gestures.js'
 import {
   diskMapIndex,
   installJsdomStageSemantics,
@@ -51,10 +54,6 @@ import {
   sceneGridClient,
   wheelOn,
 } from './__tests__/kimi-editor-workflows/k12-fixtures.js'
-import {
-  gatedFileSource,
-  installBrowserHardwarePorts,
-} from './__tests__/kimi-editor-workflows/kit.js'
 import { type SceneAnchorSelection, SceneCanvas } from './SceneCanvas.js'
 import { fitStageView, mapBoxOf } from './scene-stage.js'
 

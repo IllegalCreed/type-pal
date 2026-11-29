@@ -8,7 +8,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { useActEnvironment } from '../ui/__tests__/glm-ui-wave-kit.js'
+import { useActEnvironment } from '../ui/__tests__/dom-gestures.js'
 import { EDITOR_DESIGN_SYSTEM_VERSION } from '../ui/design-system/index.js'
 import { DesignLab } from './DesignLab.js'
 

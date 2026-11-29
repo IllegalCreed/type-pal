@@ -14,7 +14,7 @@ import { battleTrialRevision, loadAllAuthorScenes, loadCurrentProjectFrom } from
 import { act, createElement } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
-import { useActEnvironment } from '../ui/__tests__/glm-ui-wave-kit.js'
+import { useActEnvironment } from '../ui/__tests__/dom-gestures.js'
 import { type BattleTrialSession, useBattleTrialSession } from '../ui/use-battle-trial-session.js'
 import { battleTrialProjectFiles, fixtureSource } from './__tests__/battle-trial-project.js'
 import { observeAuthorSource } from './author-disk-baseline.js'
@@ -47,9 +47,7 @@ let config: BattleTrialConfig
 
 beforeAll(async () => {
   // Node test-host bridge：blank seed 的 gzip 依赖 Node Blob.stream（jsdom 的 Blob 缺该能力）。
-  const { installBrowserHardwarePorts } = await import(
-    '../ui/__tests__/kimi-editor-workflows/kit.js'
-  )
+  const { installBrowserHardwarePorts } = await import('../__tests__/bitmap-test-port.js')
   installBrowserHardwarePorts()
   const files = await battleTrialProjectFiles()
   const observed = observeAuthorSource(fixtureSource(files))

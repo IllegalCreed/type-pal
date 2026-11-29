@@ -16,8 +16,8 @@ import { ProjectLeaveGuard } from '../core/project-leave-guard.js'
 import { type ScriptEditorState, ScriptEditSession } from '../core/script-editor.js'
 import { buildBlankProject } from '../core/seed.js'
 import { createLocalWorkspaceContext } from '../core/workspace-context.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
 import { useEditorProjectSession } from './use-editor-project-session.js'
 
 // IDB 持久层端口替身（与 author-save-journal.test 同界）：内存 Maps 承接回执与句柄绑定。

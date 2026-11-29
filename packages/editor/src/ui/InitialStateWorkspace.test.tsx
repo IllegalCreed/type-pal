@@ -19,7 +19,7 @@ import {
   comboboxByAriaLabel,
   setInputValue,
   useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
+} from './__tests__/dom-gestures.js'
 import { InitialStateWorkspace } from './InitialStateWorkspace.js'
 import type { SceneCanvas } from './SceneCanvas.js'
 import { previewEntityName } from './SceneInitialStateEditor.js'

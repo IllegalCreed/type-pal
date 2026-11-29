@@ -157,7 +157,7 @@ async function createAppWorld(
 let world: AppWorld | undefined
 
 beforeEach(async () => {
-  const { installBrowserHardwarePorts } = await import('./__tests__/kimi-editor-workflows/kit.js')
+  const { installBrowserHardwarePorts } = await import('../__tests__/bitmap-test-port.js')
   installBrowserHardwarePorts()
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.stubGlobal('isSecureContext', true)

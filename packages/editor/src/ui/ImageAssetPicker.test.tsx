@@ -4,19 +4,16 @@ import type { AssetRecordV1 } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { pngRgba, solidRgba } from '../__tests__/png-fixtures.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import { UpsertAssetCommand } from '../core/asset-commands.js'
 import { sha256Hex } from '../core/binary-signature.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { installImageDomPorts, restoreImageDomPorts } from './__tests__/image-preview-ports.js'
-import {
-  installBrowserHardwarePorts,
-  pngRgba,
-  solidRgba,
-} from './__tests__/kimi-editor-workflows/kit.js'
 import { ImageAssetPicker, ImageAssetThumbnail } from './ImageAssetPicker.js'
 
 let host: HTMLDivElement

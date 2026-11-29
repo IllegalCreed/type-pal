@@ -3,6 +3,8 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
 import { installAudioContextPort } from '../__tests__/audio-ports.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { deferred } from '../__tests__/test-promises.js'
 import { claimEditorAudioPreview, stopEditorAudioPreview } from '../core/audio-preview-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
@@ -12,8 +14,6 @@ import {
   previewSound,
 } from '../core/sound-picker-preview.js'
 import { blankProjectBase, seedSound } from './__tests__/audio-workbench-harness.js'
-import { deferred } from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
 
 beforeEach(installBrowserHardwarePorts)
 afterEach(async () => {

@@ -19,7 +19,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { Playback } from '../core/playback.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { PreviewCanvas } from './PreviewCanvas.js'
 
 vi.mock('./scene-stage.js', () => ({

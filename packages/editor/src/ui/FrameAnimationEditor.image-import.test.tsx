@@ -3,10 +3,11 @@
 import { act } from 'react'
 import { describe, expect, test, vi } from 'vitest'
 import { dispatchDragEvent, MemoryDataTransfer } from '../__tests__/canvas-test-ports.js'
+import { pngFileOf, pngRgba, solidRgba } from '../__tests__/png-fixtures.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
+import { deferred } from '../__tests__/test-promises.js'
 import { installCutsceneTestHost } from './__tests__/cutscene-test-host.js'
-import { buttonByLabel, deferred, loadFilesIntoInput } from './__tests__/glm-ui-wave-kit.js'
-import { pngFileOf, pngRgba, solidRgba } from './__tests__/kimi-editor-workflows/kit.js'
+import { buttonByLabel, loadFilesIntoInput } from './__tests__/dom-gestures.js'
 
 const { host, mountTab } = installCutsceneTestHost()
 const frames = [

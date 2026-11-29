@@ -35,24 +35,22 @@ import {
 import { act, createElement, useEffect, useRef, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
+import { atlasColors, solidRgba } from '../__tests__/png-fixtures.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { sha256Hex } from '../core/binary-signature.js'
 import { ApplyProjectMapPatchCommand, UpsertAssetCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
-import { loadLegalUiProject, useActEnvironment } from './__tests__/glm-ui-wave-kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { useActEnvironment } from './__tests__/dom-gestures.js'
 import {
   diskMapIndex,
   installJsdomStageSemantics,
   type StageViewLike,
   wheelOn,
 } from './__tests__/kimi-editor-workflows/k12-fixtures.js'
-import {
-  atlasColors,
-  gatedFileSource,
-  installBrowserHardwarePorts,
-  solidRgba,
-} from './__tests__/kimi-editor-workflows/kit.js'
 import { type StageAssets, useSceneAssets, useViewZoomPan } from './scene-stage.js'
 
 const MAP_ID = 'start'

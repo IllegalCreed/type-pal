@@ -14,8 +14,8 @@ import { AddAmbienceCommand, UpdateAmbienceCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
 import { AmbienceTab } from './AmbienceTab.js'
 
 const previewProbe = vi.hoisted(() => ({ calls: [] as Array<Record<string, unknown>> }))

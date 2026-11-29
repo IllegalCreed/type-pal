@@ -11,8 +11,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import type { ScriptEditorState } from '../core/script-editor.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
 import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 
 /** 合法工程真实资产端口：locale/assetBase/mapIndex/catalog/reader 全部当前构造。 */

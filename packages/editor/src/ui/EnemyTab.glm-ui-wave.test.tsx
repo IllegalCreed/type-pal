@@ -20,13 +20,13 @@ import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   chooseComboboxOption,
   clickButton,
   clickCheckboxByLabel,
   fieldControlByLabel,
-  loadLegalUiProject,
-} from './__tests__/glm-ui-wave-kit.js'
+} from './__tests__/dom-gestures.js'
 import { EnemyTab } from './EnemyTab.js'
 
 function enemy(id: string): EnemyDef {

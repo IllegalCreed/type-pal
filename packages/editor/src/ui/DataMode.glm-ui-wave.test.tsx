@@ -21,7 +21,7 @@ import {
   buildProjectReferenceSnapshot,
   createProjectReferenceIndex,
 } from '../core/project-reference.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { DataMode } from './DataMode.js'
 
 const routeProbe = vi.hoisted(() => ({

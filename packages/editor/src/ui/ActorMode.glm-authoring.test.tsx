@@ -17,6 +17,7 @@ import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import {
   AddActorCommand,
   AddSkillCommand,
@@ -38,8 +39,7 @@ import {
   fieldControlByLabel,
   setInputValue,
   useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+} from './__tests__/dom-gestures.js'
 import { ActorMode } from './ActorMode.js'
 
 vi.mock('./BattleSpriteInlinePreview.js', () => ({

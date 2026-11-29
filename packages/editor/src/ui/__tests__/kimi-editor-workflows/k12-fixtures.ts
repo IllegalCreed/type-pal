@@ -227,7 +227,7 @@ export interface LegalProjectWithDiskMaps {
 
 /**
  * 合法 blank 项目 + 额外的「仅落盘、不进索引」地图文件（磁盘回退/迟到读取专用）。
- * 与 glm-ui-wave-kit 的 loadLegalUiProject 同一生产链路（seed→memory 目录→loader→
+ * 与 loadLegalUiProject 同一生产链路（seed→memory 目录→loader→
  * toEditorState→assertProjectSaveValid 自证），仅多写合法 serialize 的地图正文。
  */
 export async function loadLegalProjectWithDiskMaps(

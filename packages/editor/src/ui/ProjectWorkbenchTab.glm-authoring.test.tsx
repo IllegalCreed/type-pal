@@ -26,6 +26,7 @@ import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { loadFixtureProjectMaps } from '../__tests__/project-map-fixtures.js'
 import { paddedMp4Bytes } from '../__tests__/video-fixtures.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
@@ -44,12 +45,7 @@ import {
   createAuthoringSession,
   dispatchFixtureCommands,
 } from './__tests__/authoring-session-fixture.js'
-import {
-  buttonByLabel,
-  clickCheckboxByLabel,
-  useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+import { buttonByLabel, clickCheckboxByLabel, useActEnvironment } from './__tests__/dom-gestures.js'
 import {
   groupProjectIssues,
   type ProjectWorkbenchPage,

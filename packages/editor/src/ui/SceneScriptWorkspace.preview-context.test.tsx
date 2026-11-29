@@ -13,12 +13,12 @@ import { toEditorState } from '../core/project-io.js'
 import { ScriptEditSession } from '../core/script-editor.js'
 import { SetScriptPreviewLibraryCommand } from '../core/script-preview-library.js'
 import { buildBlankProject } from '../core/seed.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import {
   buttonByLabel,
   chooseComboboxOption,
   comboboxByAriaLabel,
-} from './__tests__/glm-ui-wave-kit.js'
+} from './__tests__/dom-gestures.js'
+import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { CanonicalSceneScriptWorkspace } from './SceneScriptWorkspace.js'
 
 // Asset rasterization is outside this navigation contract. The workspace, commands and controls

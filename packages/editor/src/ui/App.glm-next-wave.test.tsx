@@ -51,7 +51,7 @@ vi.mock('../core/handle-store.js', async (original) => {
 let context: AppScriptContext
 
 beforeAll(async () => {
-  const { installBrowserHardwarePorts } = await import('./__tests__/kimi-editor-workflows/kit.js')
+  const { installBrowserHardwarePorts } = await import('../__tests__/bitmap-test-port.js')
   installBrowserHardwarePorts()
 })
 

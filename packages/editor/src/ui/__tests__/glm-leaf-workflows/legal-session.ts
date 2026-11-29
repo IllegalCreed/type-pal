@@ -5,7 +5,7 @@
  */
 import { stubNodeTestHost } from './node-bridge.js'
 
-export { loadLegalUiProject } from '../glm-ui-wave-kit.js'
+export { loadLegalUiProject } from '../authoring-project-fixture.js'
 
 export async function prepareNodeTestHost(): Promise<void> {
   await stubNodeTestHost()

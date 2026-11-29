@@ -2,7 +2,7 @@
  * TEST-EDITOR-ALCHEMY-BOUNDARIES-1 专属夹具（白名单目录 item-alchemy-boundaries/）。
  * jsdom 挂载生命周期、真实订阅机制页 Surface、受控草稿输入驱动与炼蛊/灵葫
  * 合法项目播种。只被本卡新测试文件导入，不进生产；共享底座只读复用：
- * loadLegalUiProject（glm-ui-wave-kit 通用合法项目装载器）与 Node 宿主桥
+ * loadLegalUiProject（合法作者工程装载器）与 Node 宿主桥
  * （glm-leaf-workflows 白名单 node-bridge），不复制旧波 fixture 数值与断言。
  */
 import { type ItemData, type ItemRecipe, validateAuthorItems } from '@type-pal/content'
@@ -14,8 +14,8 @@ import type { EditorState } from '../../../core/edit-session.js'
 import { EditSession } from '../../../core/edit-session.js'
 import type { ItemAlchemySurface } from '../../../core/item-alchemy.js'
 import { ItemAlchemyTab } from '../../ItemAlchemyTab.js'
+import { loadLegalUiProject } from '../authoring-project-fixture.js'
 import { stubNodeTestHost } from '../glm-leaf-workflows/node-bridge.js'
-import { loadLegalUiProject } from '../glm-ui-wave-kit.js'
 
 export interface BoundaryHost {
   host: HTMLDivElement

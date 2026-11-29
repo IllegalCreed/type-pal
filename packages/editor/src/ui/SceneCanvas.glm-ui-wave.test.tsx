@@ -20,7 +20,7 @@ import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { AddEntityCommand } from '../core/entity-commands.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { SceneCanvas } from './SceneCanvas.js'
 
 vi.mock('@type-pal/reforge', async (importOriginal) => {

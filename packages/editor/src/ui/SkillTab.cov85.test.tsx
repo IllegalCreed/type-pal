@@ -29,14 +29,14 @@ import {
   type CurrentProjectReferenceIndexProvider,
   collectCurrentProjectReferenceIndex,
 } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   chooseComboboxOption,
   clickButton,
   comboboxByAriaLabel,
   fieldControlByLabel,
-  loadLegalUiProject,
   setInputValue,
-} from './__tests__/glm-ui-wave-kit.js'
+} from './__tests__/dom-gestures.js'
 import { SkillTab } from './SkillTab.js'
 
 vi.mock('./TrancePreview.js', () => ({
