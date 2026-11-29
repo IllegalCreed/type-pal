@@ -45,22 +45,21 @@ import type { AssetBase } from '@type-pal/reforge'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { UpdateActorCommand } from '../core/commands.js'
 import { type EditorState, EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   buttonByLabel,
   clickButton,
-  deepSnapshot,
   fieldControlByLabel,
-  loadLegalUiProject,
   setInputValue,
   useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+} from './__tests__/dom-gestures.js'
 import { SkillTab } from './SkillTab.js'
 
 interface Notice {
@@ -295,7 +294,7 @@ describe('K09 SkillTab 引用与生命周期工作流', () => {
     expect(mounted.focusLog).toEqual([])
 
     // 删除成功：选中回退到后继、焦点传出、通知清零、历史单步。
-    const skillsBeforeDelete = deepSnapshot(session.getState().skills)
+    const skillsBeforeDelete = structuredClone(session.getState().skills)
     const noticesBeforeDelete = mounted.notices.length
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     const beforeDelete = session.getHistoryVersion()
@@ -342,7 +341,7 @@ describe('K09 SkillTab 引用与生命周期工作流', () => {
     expect(deleteButton().disabled).toBe(false)
 
     // 删除被 DeleteSkillCommand 的 live oracle 阻断：失败保真，零污染。
-    const skillsBefore = deepSnapshot(session.getState().skills)
+    const skillsBefore = structuredClone(session.getState().skills)
     const historyBefore = session.getHistoryVersion()
     vi.spyOn(window, 'confirm').mockReturnValue(true)
     await clickButton(host, '删除技能')

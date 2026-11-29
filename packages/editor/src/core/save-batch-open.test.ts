@@ -1,47 +1,17 @@
 /**
- * EDITOR-SAVE-RECOVERY-1 · GLM batch-r1 · G1 打开/权限/身份（O1/O2/O3）。
- * 真实 openExistingProject/pickDir/finishOpen 调用链；仅替身 window/picker（浏览器边界）。
+ * 真实目录打开、权限和恢复入口。I/O 由内存文件夹、独立可信 HTTP 来源及浏览器存储替身提供。
  */
-import type { CurrentManifest } from '@type-pal/content'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const record of bindings.values())
-        if (await record.handle.isSameEntry(handle)) return record
-      return null
-    },
-    saveWorkspaceHandle: async (
-      context: import('./workspace-context.js').WorkspaceContext,
-      name: string,
-      handle: FileSystemDirectoryHandle,
-    ) => {
-      bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-    },
-    saveWorkspaceHandleUnderLock: async (
-      _lock: unknown,
-      context: import('./workspace-context.js').WorkspaceContext,
-      name: string,
-      handle: FileSystemDirectoryHandle,
-    ) => {
-      bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-    },
-  }
-})
+const { records: bindings, install } = memoryWorkspaceRecords()
 beforeEach(() => {
-  bindings.clear()
+  install()
   authorSaveStorage.receipts.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -50,47 +20,40 @@ import { recoverInterruptedAuthorSave } from './author-save-journal.js'
 import { finishOpen, openExistingProject } from './open-actions.js'
 import { writeProject } from './project-io.js'
 import { buildBlankProject } from './seed.js'
-import { createLocalWorkspaceContext, PAL_DEVELOPMENT_SENTINEL_PATH } from './workspace-context.js'
+import {
+  createLocalWorkspaceContext,
+  createSandboxWorkspaceContext,
+  PAL_DEVELOPMENT_SENTINEL_PATH,
+  SANDBOX_WORKSPACE_MARKER_PATH,
+  sandboxMarkerFor,
+} from './workspace-context.js'
 import {
   authorizeFirstSaveTarget,
   withAuthorizedWorkspaceMutation,
 } from './workspace-persistence.js'
 
-/** PAL 开发基线 fixture：blank 工程 + sentinel；HTTP proof 由 fetch 桩按路径提供。 */
-async function palProject(overrides?: {
-  sentinel?: unknown
-  httpOverrides?: Record<string, unknown>
-}) {
+/** The local directory and trusted HTTP source start with equal bytes and can diverge independently. */
+async function palProject(sentinel?: unknown) {
   const files = await buildBlankProject('pal')
-  const sentinel =
-    overrides?.sentinel ??
-    ({
-      kind: 'type-pal-editor-pal-development',
-      version: 1,
-      projectId: 'pal',
-      workspaceId: crypto.randomUUID(),
-    } as const)
-  files[PAL_DEVELOPMENT_SENTINEL_PATH] = sentinel
+  files[PAL_DEVELOPMENT_SENTINEL_PATH] = sentinel ?? {
+    kind: 'type-pal-editor-pal-development',
+    version: 1,
+    projectId: 'pal',
+    workspaceId: crypto.randomUUID(),
+  }
   const disk = memoryAuthorDirectory(files)
-  const fetchCounts = new Map<string, number>()
-  vi.stubGlobal(
-    'fetch',
-    vi.fn(async (input: string | URL | Request) => {
-      const raw = String(input)
-      const marker = 'projects/pal/'
-      const path = raw.includes(marker)
-        ? raw.slice(raw.lastIndexOf(marker) + marker.length).split('?')[0]!
-        : raw
-      const count = (fetchCounts.get(path) ?? 0) + 1
-      fetchCounts.set(path, count)
-      const override = overrides?.httpOverrides?.[`${path}#${count}`]
-      if (override !== undefined) return new Response(JSON.stringify(override))
-      const bytes = disk.files.get(path)
-      if (bytes === undefined) return new Response(null, { status: 404 })
-      return new Response(bytes.slice(0))
-    }),
-  )
-  return { files, disk, fetchCounts }
+  const trusted = memoryAuthorDirectory(files)
+  const fetch = vi.fn(async (input: string | URL | Request) => {
+    const raw = String(input)
+    const prefix = 'projects/pal/'
+    if (!raw.startsWith(prefix)) throw new Error(`Unexpected PAL URL: ${raw}`)
+    const path = decodeURIComponent(raw.slice(prefix.length).split('?')[0]!)
+    const bytes = trusted.files.get(path)
+    if (bytes === undefined) return new Response(null, { status: 404 })
+    return new Response(bytes.slice(0))
+  })
+  vi.stubGlobal('fetch', fetch)
+  return { files, disk, trusted, fetch }
 }
 
 async function project() {
@@ -132,47 +95,8 @@ test('O2: NotAllowedError 可见上抛；只有 AbortError 静默返回 null', a
   void disk
 })
 
-test('O3: expectedIdentity 指向其他目录时在加载/登记前拒绝，两个目录都保持原样', async () => {
-  const a = await project()
-  const b = await project()
-  const manifest = a.files['manifest.json'] as CurrentManifest
-  bindings.set('other-workspace', {
-    workspaceId: 'other-workspace',
-    projectId: manifest.id,
-    mode: 'local-project',
-    source: 'local-directory',
-    name: 'other',
-    handle: b.disk.dir,
-    updatedAt: 1,
-  })
-  const beforeA = new Map(a.disk.files)
-  const beforeB = new Map(b.disk.files)
-  a.disk.resetChanges()
-  b.disk.resetChanges()
-  await expect(
-    finishOpen(a.disk.dir, {
-      expectedIdentity: bindings.get(
-        'other-workspace',
-      ) as import('./handle-store.js').WorkspaceHandleRecord,
-    }),
-  ).rejects.toThrow('目录句柄与本次打开目标不一致')
-  expect(a.disk.files).toEqual(beforeA)
-  expect(b.disk.files).toEqual(beforeB)
-  expect(a.disk.changes).toEqual({ creates: [], closes: [], removes: [] })
-  expect(b.disk.changes).toEqual({ creates: [], closes: [], removes: [] })
-})
-
-// ═══ O4/O5/O6、P7(读侧)、B6：PAL/登记链 ═══
-
-test('O6: 合法 PAL sentinel+proof 的完整打开链装配 pal-development 会话', async () => {
-  const { disk } = await palProject()
-  const opened = await finishOpen(disk.dir)
-  expect(opened.workspace).toMatchObject({ mode: 'pal-development', projectId: 'pal' })
-  expect(bindings.get(opened.workspace.workspaceId)?.handle).toBe(disk.dir)
-})
-
 test('P7(读侧): sentinel 坏 JSON 不降级为普通 local，打开拒绝且零写删', async () => {
-  const { disk } = await palProject({ sentinel: '{not-json' })
+  const { disk } = await palProject('{not-json')
   const before = new Map(disk.files)
   disk.resetChanges()
   await expect(finishOpen(disk.dir)).rejects.toThrow()
@@ -181,22 +105,61 @@ test('P7(读侧): sentinel 坏 JSON 不降级为普通 local，打开拒绝且�
 })
 
 test('P7(读侧): sentinel 缺席时不走 PAL 链，按普通 local 打开', async () => {
-  const { disk } = await palProject()
+  const { disk, fetch } = await palProject()
   disk.files.delete(PAL_DEVELOPMENT_SENTINEL_PATH)
   const opened = await finishOpen(disk.dir)
   expect(opened.workspace.mode).toBe('local-project')
+  expect(fetch).not.toHaveBeenCalled()
 })
 
-test('O5: 打开到最终登记之间可信 HTTP proof 变化时拒绝装配新会话', async () => {
-  const { disk, fetchCounts } = await palProject({
-    httpOverrides: { 'content/scenes/index.json#2': { version: 1, scenes: [] } },
-  })
+test('a sandbox marker added during the actual author read prevents registration', async () => {
+  const disk = memoryAuthorDirectory(await buildBlankProject('open-with-new-marker'))
+  const marker = sandboxMarkerFor(
+    createSandboxWorkspaceContext('open-with-new-marker', 'review-copy'),
+  )
   const before = new Map(disk.files)
-  disk.resetChanges()
-  await expect(finishOpen(disk.dir)).rejects.toThrow()
-  expect((fetchCounts.get('content/scenes/index.json') ?? 0) >= 2).toBe(true)
-  expect(disk.files).toEqual(before)
+  let changed = false
+  disk.hooks.afterRead = (path) => {
+    if (path !== 'content/scenes/start.json' || changed) return
+    changed = true
+    disk.set(SANDBOX_WORKSPACE_MARKER_PATH, marker)
+  }
+  await expect(finishOpen(disk.dir)).rejects.toThrow('工作区 identity 在项目载入期间发生变化')
+  expect(changed).toBe(true)
+  expect(disk.json(SANDBOX_WORKSPACE_MARKER_PATH)).toEqual(marker)
+  expect(
+    new Map([...disk.files].filter(([path]) => path !== SANDBOX_WORKSPACE_MARKER_PATH)),
+  ).toEqual(before)
   expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
+  expect(bindings.size).toBe(0)
+})
+
+test.each([
+  'local',
+  'trusted-http',
+] as const)('PAL open rejects a change to the %s index during the actual scene read', async (source) => {
+  const { disk, trusted } = await palProject()
+  const changed = source === 'local' ? disk : trusted
+  const other = source === 'local' ? trusted : disk
+  const unchanged = new Map(other.files)
+  const key = 'content/maps/index.json'
+  const nextIndex = changed.json(key)
+  nextIndex.maps[0].name = 'changed during file read'
+  let moved = false
+  disk.hooks.afterRead = (path) => {
+    if (path !== 'content/scenes/start.json' || moved) return
+    moved = true
+    changed.set(key, nextIndex)
+  }
+  await expect(finishOpen(disk.dir)).rejects.toThrow(
+    source === 'local' ? '关键快照与本次会话预期不一致' : 'HTTP 快照在载入期间发生变化',
+  )
+  expect(moved).toBe(true)
+  expect(other.files).toEqual(unchanged)
+  expect(changed.json(key)).toEqual(nextIndex)
+  expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
+  expect(bindings.size).toBe(0)
+  expect(authorSaveStorage.receipts.size).toBe(0)
 })
 
 test('O4: B 目录的 registrationMutation 用于打开 A 时在载入前拒绝，两目录零写删', async () => {
@@ -269,8 +232,11 @@ test('B6: PAL 恢复完成后以 pal-bound 重新登记（清空持久 recent �
   const result = await recoverInterruptedAuthorSave(disk.dir)
   expect(result?.kind).toBe('committed')
   const record = bindings.get(context.workspaceId)
-  expect(record).toMatchObject({ mode: 'pal-development', persistencePolicy: 'pal-bound' })
+  expect(record).toMatchObject({ mode: 'pal-development', source: 'dev-http', handle: disk.dir })
   const reopened = await finishOpen(disk.dir)
-  expect(reopened.workspace.mode).toBe('pal-development')
+  expect(reopened.workspace).toMatchObject({
+    mode: 'pal-development',
+    persistencePolicy: 'pal-bound',
+  })
   expect(disk.json('content/locale.json')['name.hero']).toBe('PAL 新页恢复')
 })

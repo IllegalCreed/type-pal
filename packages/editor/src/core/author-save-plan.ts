@@ -1,4 +1,4 @@
-/** Immutable current-only save plan. This module validates data; it grants no IO capability. */
+/** Current save-plan data and validation. The journal seals a validated plan before author I/O. */
 import { CONTENT_VERSION, validateProjectRelativePath } from '@type-pal/content'
 import { beginSaveMeasurement } from './save-performance.js'
 import type { WorkspaceMode, WorkspaceSource } from './workspace-context.js'

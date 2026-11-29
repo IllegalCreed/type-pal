@@ -2,12 +2,15 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import {
+  copyWorkspaceRecord,
+  memoryWorkspaceRecords,
+} from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
 
-import type { WorkspaceHandleRecord } from './handle-store.js'
 import { finishOpen } from './open-actions.js'
 import { buildBlankProject } from './seed.js'
 import {
@@ -19,82 +22,13 @@ import {
 } from './workspace-context.js'
 import { resolveOpenedWorkspaceContext } from './workspace-persistence.js'
 
-// Only the IDB storage boundary is replaced, not handle-store's identity/lock business functions.
-// Each production transaction issues one request. Writes become visible at completion, not at
-// request success; an aborted transaction cannot commit. FSA handles retain native-style identity.
-const records = new Map<string, WorkspaceHandleRecord>()
-const commits: string[] = []
-const copyRecord = (value: WorkspaceHandleRecord | undefined) =>
-  value && {
-    ...structuredClone({ ...value, handle: undefined }),
-    handle: value.handle,
-  }
+const { records, commits, install } = memoryWorkspaceRecords()
+
 beforeEach(() => {
-  records.clear()
-  commits.length = 0
   authorSaveStorage.receipts.clear()
-  vi.stubGlobal('indexedDB', {
-    open(name: string, version: number) {
-      expect([name, version]).toEqual(['type-pal-editor', 2])
-      const request = {
-        onsuccess: null as (() => void) | null,
-        result: {
-          transaction(store: string, mode: string) {
-            expect(store).toBe('project-handles')
-            let ended = false
-            const tx = {
-              oncomplete: null as (() => void) | null,
-              onabort: null as (() => void) | null,
-              abort() {
-                if (ended) return
-                ended = true
-                queueMicrotask(() => tx.onabort?.())
-              },
-              objectStore() {
-                function request<T>(read: () => T, commit = () => {}) {
-                  const r = {
-                    result: undefined as T | undefined,
-                    onsuccess: null as (() => void) | null,
-                  }
-                  queueMicrotask(() => {
-                    if (ended) return
-                    r.result = read()
-                    r.onsuccess?.()
-                    queueMicrotask(() => {
-                      if (ended) return
-                      ended = true
-                      commit()
-                      tx.oncomplete?.()
-                    })
-                  })
-                  return r
-                }
-                return {
-                  get: (key: string) => request(() => copyRecord(records.get(key))),
-                  getAll: () => request(() => [...records.values()].map(copyRecord)),
-                  put(value: WorkspaceHandleRecord) {
-                    expect(mode).toBe('readwrite')
-                    const saved = copyRecord(value)!
-                    return request(
-                      () => saved.workspaceId,
-                      () => {
-                        records.set(saved.workspaceId, saved)
-                        commits.push(saved.workspaceId)
-                      },
-                    )
-                  },
-                }
-              },
-            }
-            return tx
-          },
-        },
-      }
-      queueMicrotask(() => request.onsuccess?.())
-      return request
-    },
-  })
+  install()
 })
+
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
@@ -105,7 +39,7 @@ function evidence(disk: Disk) {
   return {
     files: [...disk.files].map(([path, bytes]) => [path, [...new Uint8Array(bytes)]]),
     io: structuredClone(disk.changes),
-    records: [...records.values()].map(copyRecord),
+    records: [...records.values()].map(copyWorkspaceRecord),
     commits: [...commits],
     receipts: [...authorSaveStorage.receipts.values()].map((r) =>
       structuredClone({ ...r, handle: undefined }),

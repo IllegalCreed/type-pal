@@ -1,6 +1,7 @@
-import type { AuthorCommand, AuthorSceneDef, SceneDef } from '@type-pal/content'
+import type { AuthorCommand, AuthorSceneDef } from '@type-pal/content'
 import { collectCommandTargetReferences } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
+import { sceneGuardFixture, stageFlow } from './__tests__/scene-reference-fixture.js'
 import {
   AddEntityCommand,
   AddSceneCommand,
@@ -9,8 +10,7 @@ import {
   SceneInUseError,
   UpdateSceneNameCommand,
 } from './commands.js'
-import { type EditorState, EditSession } from './edit-session.js'
-import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
+import type { EditorState } from './edit-session.js'
 import {
   collectCurrentProjectReferenceIndex,
   createCurrentProjectReferenceIndexProvider,
@@ -21,137 +21,40 @@ import {
   DeleteSceneDefinitionCommand,
   DuplicateSceneDefinitionCommand,
   type ScriptEditorState,
-  ScriptEditSession,
 } from './script-editor.js'
 
 const commands: AuthorCommand[] = [
   {
     kind: 'branch',
-    cond: { kind: 'currentScene', scene: 'source' },
+    cond: { kind: 'currentScene', scene: 'start' },
     then: [
-      { kind: 'loadScene', scene: 'source', entryId: 'door' },
-      { kind: 'hideEntity', target: { scene: 'source', entity: 'npc' }, ticks: 1 },
+      { kind: 'hideEntity', target: { scene: 'start', entity: 'zone' }, ticks: 1 },
+      { kind: 'loadScene', scene: 'start', entryId: 'door' },
     ],
-    else: [{ kind: 'loadScene', scene: 'external' }],
+    else: [{ kind: 'loadScene', scene: 'target' }],
   },
 ]
 
-function sourceScene(): AuthorSceneDef {
-  return {
-    id: 'source',
-    mapId: 'map',
-    entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-    entries: { door: { label: '门', pos: { col: 1, row: 1, height: 0 } } },
-    entities: [
-      {
-        id: 'npc',
-        zone: true,
-        pos: { col: 2, row: 2, height: 0 },
-        behaviors: {
-          trigger: {
-            main: {
-              label: '主行为',
-              order: 0,
-              flow: { kind: 'stages', initial: 'start', stages: [{ id: 'start', body: commands }] },
-            },
-          },
-        },
-      },
-    ],
-  }
+function lifecycleFixture() {
+  return sceneGuardFixture(stageFlow(commands), 'trigger', (scene) => {
+    scene.entries = { door: { label: '门', pos: { ...scene.entry.pos } } }
+  })
 }
 
-function externalScene(): AuthorSceneDef {
-  return {
-    id: 'external',
-    mapId: 'map',
-    entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-    entities: [],
-  }
-}
-
-function editorState(): EditorState {
-  return {
-    manifest: {
-      id: 'scene-lifecycle',
-      name: '场景生命周期',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 'source',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      content: {
-        scenes: 'content/scenes/',
-        maps: 'content/maps/index.json',
-        worldVariables: 'content/world-variables.json',
-      },
-      assets: { catalog: 'assets/index.json', roles: {} },
-    },
-    scenes: [sourceScene(), externalScene()] as unknown as SceneDef[],
-    sceneIndex: {
-      version: 1,
-      scenes: [
-        { id: 'source', name: '来源场景', path: 'content/scenes/source.json' },
-        { id: 'external', name: '外部场景', path: 'content/scenes/external.json' },
-      ],
-    },
-    actors: [],
-    skills: [],
-    levelUp: {},
-    items: [],
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    mapIndex: {
-      version: 1,
-      maps: [{ id: 'map', name: '地图', path: 'content/maps/map.json' }],
-    },
-    tilesets: [],
-    stamps: [],
-    worldVariables: {},
-    tilesetBlobs: {},
-    scriptChunks: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    sharedScripts: {},
-  } as EditorState
-}
-
-function canonicalState(): ScriptEditorState {
-  return { scenes: [sourceScene(), externalScene()], items: [], sharedScripts: {} }
-}
-
-function sessions() {
-  const main = new EditSession(editorState())
-  const script = new ScriptEditSession(canonicalState())
-  const coordinator = new EditorHistoryCoordinator(main, script)
-  const mainReferences = createCurrentProjectReferenceIndexProvider(() => script.getStateSnapshot())
-  const scriptReferences = (canonical: ScriptEditorState) =>
-    collectCurrentProjectReferenceIndex(main.getState(), canonical)
-  return { main, script, coordinator, mainReferences, scriptReferences }
-}
-
-describe('scene lifecycle across main/script sessions', () => {
-  test('create immediately accepts entity editing and is one paired undo/redo unit', () => {
-    const { main, script, coordinator } = sessions()
-    const blank: AuthorSceneDef = {
+describe('scene lifecycle across main/script sessions', async () => {
+  test('create immediately accepts entity editing and is one paired undo/redo unit', async () => {
+    const { main, script, history: coordinator } = await lifecycleFixture()
+    const blank = {
       id: 'created',
-      mapId: 'map',
-      entry: { pos: { col: 3, row: 4, height: 0 }, facing: 'left' },
+      mapId: 'start',
+      entry: structuredClone(main.getState().scenes[0]!.entry),
       entities: [],
-    }
+    } satisfies AuthorSceneDef
     coordinator.dispatch(
       new AddSceneDefinitionCommand(blank),
       new AddSceneCommand(
         { id: 'created', name: '新场景', path: 'content/scenes/created.json' },
-        blank as SceneDef,
+        blank,
       ),
     )
     coordinator.dispatch(
@@ -180,28 +83,30 @@ describe('scene lifecycle across main/script sessions', () => {
     )
   })
 
-  test('copy rewrites only self scene targets, preserves local ids/external targets and input', () => {
-    const { main, script, coordinator } = sessions()
-    const before = script.getStateSnapshot().scenes.find((scene) => scene.id === 'source')
+  test('copy rewrites only self scene targets, preserves local ids/external targets and input', async () => {
+    const { main, script, history: coordinator } = await lifecycleFixture()
+    const original = () => script.getStateSnapshot().scenes.find((scene) => scene.id === 'start')
+    const before = structuredClone(original())
     coordinator.dispatch(
-      new DuplicateSceneDefinitionCommand('source', 'copy'),
-      new DuplicateSceneCommand('source', {
+      new DuplicateSceneDefinitionCommand('start', 'copy'),
+      new DuplicateSceneCommand('start', {
         id: 'copy',
         name: '来源场景 副本',
         path: 'content/scenes/copy.json',
       }),
     )
     const copied = script.getState().scenes.find((scene) => scene.id === 'copy')!
-    const refs = collectCommandTargetReferences(copied, 'copy')
-    expect(refs.some((reference) => JSON.stringify(reference.target).includes('source'))).toBe(
-      false,
-    )
-    expect(refs.some((reference) => JSON.stringify(reference.target).includes('external'))).toBe(
-      true,
-    )
-    expect(copied.entities[0]?.id).toBe('npc')
-    expect(copied.entries).toHaveProperty('door')
-    expect(before).toEqual(sourceScene())
+    const targets = collectCommandTargetReferences(copied, 'copy').map(({ target }) => target)
+    expect(targets).toEqual([
+      { kind: 'scene', id: 'copy' },
+      { kind: 'entity', sceneId: 'copy', entityId: 'zone' },
+      { kind: 'scene', id: 'copy' },
+      { kind: 'scene-entry', sceneId: 'copy', entryId: 'door' },
+      { kind: 'scene', id: 'target' },
+    ])
+    expect(copied.entities[0]?.id).toBe('zone')
+    expect(copied.entries?.door).toEqual(before?.entries?.door)
+    expect(original()).toEqual(before)
     expect(main.getState().sceneIndex.scenes.at(-1)).toEqual({
       id: 'copy',
       name: '来源场景 副本',
@@ -213,21 +118,27 @@ describe('scene lifecycle across main/script sessions', () => {
     expect(script.getState().scenes.some((scene) => scene.id === 'copy')).toBe(true)
   })
 
-  test('rename changes only directory metadata and remains undoable', () => {
-    const main = new EditSession(editorState())
+  test('rename changes only directory metadata and remains undoable', async () => {
+    const { main } = await sceneGuardFixture()
     const beforeScene = main.getState().scenes[0]
-    expect(main.dispatch(new UpdateSceneNameCommand('source', '客栈'))).toBe(true)
+    expect(main.dispatch(new UpdateSceneNameCommand('start', '客栈'))).toBe(true)
     expect(main.getState().sceneIndex.scenes[0]?.name).toBe('客栈')
     expect(main.getState().scenes[0]).toBe(beforeScene)
     expect(main.undo()).toBe(true)
-    expect(main.getState().sceneIndex.scenes[0]?.name).toBe('来源场景')
+    expect(main.getState().sceneIndex.scenes[0]?.name).toBe('起始场景')
   })
 
-  test('delete excludes copied self sources, tracks physical path and rechecks live blockers', () => {
-    const { main, script, coordinator, mainReferences, scriptReferences } = sessions()
+  test('delete excludes copied self sources, tracks physical path and rechecks live blockers', async () => {
+    const { main, script, history: coordinator } = await lifecycleFixture()
+    let authorWithNewEntry: EditorState | undefined
+    const scriptReferences = (canonical: ScriptEditorState) =>
+      collectCurrentProjectReferenceIndex(authorWithNewEntry ?? main.getState(), canonical)
+    const mainReferences = createCurrentProjectReferenceIndexProvider(() =>
+      script.getStateSnapshot(),
+    )
     coordinator.dispatch(
-      new DuplicateSceneDefinitionCommand('source', 'copy'),
-      new DuplicateSceneCommand('source', {
+      new DuplicateSceneDefinitionCommand('start', 'copy'),
+      new DuplicateSceneCommand('start', {
         id: 'copy',
         name: '副本',
         path: 'content/authored/copy.json',
@@ -243,17 +154,33 @@ describe('scene lifecycle across main/script sessions', () => {
     expect(coordinator.undo()).toBe(true)
     expect(main.getDeletedScenePaths()).toEqual([])
 
-    const blocker = main.getState().manifest.entryPoints[0]!
-    main.getState().manifest.entryPoints.push({ ...blocker, id: 'copy-entry', scene: 'copy' })
+    // Exercise redo's defensive live lookup at its provider boundary without mutating history.
+    const author = main.getState()
+    const entry = author.manifest.entryPoints[0]!
+    authorWithNewEntry = {
+      ...author,
+      manifest: {
+        ...author.manifest,
+        entryPoints: [
+          ...author.manifest.entryPoints,
+          { ...entry, id: 'copy-entry', scene: 'copy' },
+        ],
+      },
+    }
+    const beforeRedo = coordinator.getVersion()
+    expect(coordinator.canRedo()).toBe(true)
     expect(() => coordinator.redo()).toThrow(/仍有 1 个外部引用/)
+    expect(coordinator.getVersion()).toBe(beforeRedo)
     expect(main.getState().scenes.some((scene) => scene.id === 'copy')).toBe(true)
     expect(script.getState().scenes.some((scene) => scene.id === 'copy')).toBe(true)
   })
 
-  test('entry-point scene is blocked by the same current ED-3 oracle', () => {
-    const { main, mainReferences } = sessions()
-    expect(() => new DeleteSceneCommand('source', mainReferences).apply(main.getState())).toThrow(
-      SceneInUseError,
-    )
+  test('entry-point scene is blocked by the same current ED-3 oracle', async () => {
+    const { main } = await sceneGuardFixture()
+    expect(() =>
+      main.dispatch(new DeleteSceneCommand('start', collectCurrentProjectReferenceIndex)),
+    ).toThrow(SceneInUseError)
+    expect(main.canUndo()).toBe(false)
+    expect(main.getState().scenes.map(({ id }) => id)).toEqual(['start', 'target'])
   })
 })

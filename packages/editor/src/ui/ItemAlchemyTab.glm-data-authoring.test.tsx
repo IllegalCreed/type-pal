@@ -23,6 +23,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { EditSession } from '../core/edit-session.js'
 import { findItemAlchemyEffect } from '../core/item-alchemy.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   createDataBattleHost,
   type DataBattleHost,
@@ -30,7 +31,6 @@ import {
   fillAndBlur,
   undoInAct,
 } from './__tests__/glm-data-battle-kit.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
 import { CraftingAlchemyTab, SpiritGourdAlchemyTab } from './ItemAlchemyTab.js'
 
 let host: HTMLDivElement

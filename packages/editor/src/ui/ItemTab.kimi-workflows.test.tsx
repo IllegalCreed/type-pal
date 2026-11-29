@@ -29,18 +29,18 @@
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { serializeProjectWithMapCopies } from '../core/project-io.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import type { ScriptEditSession } from '../core/script-editor.js'
 import { mergeEditorProjectionWithCurrentAuthorState } from '../core/script-editor-projection.js'
-import { buttonByLabel, deepSnapshot, useActEnvironment } from './__tests__/glm-ui-wave-kit.js'
+import { buttonByLabel, useActEnvironment } from './__tests__/dom-gestures.js'
 import {
   assertK10SaveValid,
   type K10ItemRig,
   loadK10ItemProject,
 } from './__tests__/kimi-editor-workflows/k10-fixtures.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
 import { ItemTab } from './ItemTab.js'
 
 type Notice = { kind: 'info' | 'error'; message: string } | undefined
@@ -168,7 +168,7 @@ describe('K10 ItemTab 物品页真实业务工作流', () => {
       ],
     })
     const { notices } = await mountTab(rig)
-    const initialItem = deepSnapshot(itemAt(rig))
+    const initialItem = structuredClone(itemAt(rig))
 
     // 启用使用能力：开关 → patch → UpdateItemCommand，完整 UseSpec 落库。
     const history0 = rig.session.getHistoryVersion()
@@ -372,8 +372,8 @@ describe('K10 ItemTab 物品页真实业务工作流', () => {
     )
     const soloMount = await mountTab(solo)
     const soloNotices = soloMount.notices
-    const soloMain = deepSnapshot(solo.session.getState().items)
-    const soloCanonical = deepSnapshot(solo.scriptSession.getStateSnapshot().items)
+    const soloMain = structuredClone(solo.session.getState().items)
+    const soloCanonical = structuredClone(solo.scriptSession.getStateSnapshot().items)
     const soloHistory = [solo.session.getHistoryVersion(), solo.scriptSession.getHistoryVersion()]
     await act(async () => buttonByLabel(useChain(), '添加当前物品脚本').click())
     expect(soloNotices.at(-1)).toEqual({
@@ -577,8 +577,8 @@ describe('K10 ItemTab 物品页真实业务工作流', () => {
       { paired: false },
     )
     const soloMount = await mountTab(solo)
-    const soloMain = deepSnapshot(solo.session.getState().items)
-    const soloCanonical = deepSnapshot(solo.scriptSession.getStateSnapshot().items)
+    const soloMain = structuredClone(solo.session.getState().items)
+    const soloCanonical = structuredClone(solo.scriptSession.getStateSnapshot().items)
     const soloHistory = [solo.session.getHistoryVersion(), solo.scriptSession.getHistoryVersion()]
     await act(async () => capabilitySwitch('启用使用能力').click())
     expect(soloMount.notices.at(-1)).toEqual({

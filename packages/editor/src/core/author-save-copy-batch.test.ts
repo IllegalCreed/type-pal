@@ -2,40 +2,18 @@ import { fsaSource } from '@type-pal/reforge'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { deferred, memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
+const { install } = memoryWorkspaceRecords()
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  const save = async (
-    context: import('./workspace-context.js').WorkspaceContext,
-    name: string,
-    handle: FileSystemDirectoryHandle,
-  ) => {
-    bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-  }
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const r of bindings.values()) if (await r.handle.isSameEntry(handle)) return r
-      return null
-    },
-    saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (_lock: unknown, ...args: Parameters<typeof save>) =>
-      save(...args),
-  }
-})
 
 import {
   type AuthorSavePlan,
   copySaveBatchEnd,
   parseAuthorSavePlan,
-  savePrefix,
+  type SaveSignature,
 } from './author-save-plan.js'
 import { reconcileSaveCursor } from './author-save-prefix.js'
 import { finishOpen, saveProjectAs } from './open-actions.js'
@@ -43,7 +21,7 @@ import { serializeProjectWithMapCopies, toEditorState } from './project-io.js'
 import { buildBlankProject } from './seed.js'
 
 beforeEach(() => {
-  bindings.clear()
+  install()
   authorSaveStorage.receipts.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -146,12 +124,15 @@ test('failed private group drains its other native streams before returning; no 
   const saved = f.save().finally(() => {
     settled = true
   })
-  await vi.waitFor(() => expect(entered).toBeGreaterThan(2))
-  expect(settled).toBe(false)
-  expect(authorChanges(f.target)).toEqual([])
   const rejected = expect(saved).rejects.toThrow('injected private close')
-  held.resolve()
-  await rejected
+  try {
+    await vi.waitFor(() => expect(entered).toBeGreaterThan(2))
+    expect(settled).toBe(false)
+    expect(authorChanges(f.target)).toEqual([])
+  } finally {
+    held.resolve()
+    await rejected
+  }
   expect(f.receipt()).toMatchObject({
     version: 2,
     phase: 'staging',
@@ -178,13 +159,16 @@ async function interrupted() {
   const saved = f.save().finally(() => {
     settled = true
   })
-  await vi.waitFor(() => expect(entered).toBeGreaterThan(2))
-  expect(settled).toBe(false)
-  expect(f.receipt()).toMatchObject({ version: 2, phase: 'applying', issued: true })
   const rejected = expect(saved).rejects.toThrow('injected author close')
-  held.resolve()
-  await rejected
-  f.target.hooks.beforeClose = undefined
+  try {
+    await vi.waitFor(() => expect(entered).toBeGreaterThan(2))
+    expect(settled).toBe(false)
+    expect(f.receipt()).toMatchObject({ version: 2, phase: 'applying', issued: true })
+  } finally {
+    held.resolve()
+    await rejected
+    f.target.hooks.beforeClose = undefined
+  }
   expect(f.target.json('.type-pal/save-state.json').phase).toBe('pending')
   return f
 }
@@ -289,14 +273,18 @@ test('V2 issuance preserves serial barriers and rejects every out-of-range or ma
     plan.identity,
   )
   expect(copySaveBatchEnd(frozen32, start)).toBe(start + 32)
+  // Before the first parallel group, only the directory and the serial catalog write have closed.
+  const disk = {
+    files: new Map<string, SaveSignature>([
+      ['assets/catalog.json', `bin:1:${'0'.repeat(64)}`],
+      ...Array.from({ length: 64 }, (_, i): [string, null] => [`file-${i}.bin`, null]),
+      ['manifest.json', null],
+    ]),
+    directories: new Map([['assets', true]]),
+  }
   expect(
-    reconcileSaveCursor(
-      frozen32,
-      { completed: start, issued: true, batchEnd: start + 32 },
-      savePrefix(frozen32, start),
-    ),
+    reconcileSaveCursor(frozen32, { completed: start, issued: true, batchEnd: start + 32 }, disk),
   ).toEqual({ completed: start, issued: true, batchEnd: start + 32 })
-  const disk = savePrefix(plan, start)
   const first = plan.steps[start]!,
     last = plan.steps[end - 1]!
   if (first.kind !== 'write' || last.kind !== 'write') throw new Error('fixture')

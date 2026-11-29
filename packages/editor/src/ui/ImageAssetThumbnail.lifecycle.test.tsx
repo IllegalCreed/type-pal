@@ -9,8 +9,12 @@ import {
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
+import { pngRgba, solidRgba } from '../__tests__/png-fixtures.js'
 import { loadFixtureProjectMaps } from '../__tests__/project-map-fixtures.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
+import { type Deferred, deferred } from '../__tests__/test-promises.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import { UpsertAssetCommand } from '../core/asset-commands.js'
 import { sha256Hex } from '../core/binary-signature.js'
@@ -19,13 +23,7 @@ import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { toEditorState } from '../core/project-io.js'
 import { buildBlankProject } from '../core/seed.js'
-import { type Deferred, deferred, loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
-import {
-  gatedFileSource,
-  installBrowserHardwarePorts,
-  pngRgba,
-  solidRgba,
-} from './__tests__/kimi-editor-workflows/kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { ImageAssetThumbnail } from './ImageAssetPicker.js'
 
 let host: HTMLDivElement

@@ -23,6 +23,7 @@ import { AddPoisonCommand, UpdatePoisonCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   buttonByText,
   createDataBattleHost,
@@ -30,7 +31,6 @@ import {
   destroyDataBattleHost,
   undoInAct,
 } from './__tests__/glm-data-battle-kit.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
 import { PoisonTab } from './PoisonTab.js'
 
 let host: HTMLDivElement

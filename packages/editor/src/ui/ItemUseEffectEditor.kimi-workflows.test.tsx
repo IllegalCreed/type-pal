@@ -30,20 +30,19 @@ import { runtimeScriptRef } from '@type-pal/reforge'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { UpdateItemCommand } from '../core/commands.js'
 import {
   buttonByLabel,
-  deepSnapshot,
   fieldControlByLabel,
   setInputValue,
   useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
+} from './__tests__/dom-gestures.js'
 import {
   assertK10SaveValid,
   type K10ItemRig,
   loadK10ItemProject,
 } from './__tests__/kimi-editor-workflows/k10-fixtures.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
 import { ItemEffectChainEditor, ThrowEffectChainEditor } from './ItemUseEffectEditor.js'
 
 function UseChainHarness(props: { rig: K10ItemRig; itemId: string; errors: string[] }) {
@@ -203,7 +202,7 @@ describe('K10 ItemUseEffectEditor 效果链真实会话工作流', () => {
       root.render(<UseChainHarness rig={rig} itemId="herb" errors={errors} />)
       await Promise.resolve()
     })
-    const initial = deepSnapshot(useSpec(rig, 'herb'))
+    const initial = structuredClone(useSpec(rig, 'herb'))
 
     // 增：追加第一个可添加类型（healHp 默认 100）。
     await act(async () => buttonByLabel(host, '添加效果').click())
@@ -315,7 +314,7 @@ describe('K10 ItemUseEffectEditor 效果链真实会话工作流', () => {
       root.render(<UseChainHarness rig={rig} itemId="bell" errors={errors} />)
       await Promise.resolve()
     })
-    const initial = deepSnapshot(useSpec(rig, 'bell'))
+    const initial = structuredClone(useSpec(rig, 'bell'))
 
     // 正控：healHp 可战斗 → 仅战斗可用可开。
     expect(ruleCheckbox('仅战斗可用').disabled).toBe(false)
@@ -462,7 +461,7 @@ describe('K10 ItemUseEffectEditor 效果链真实会话工作流', () => {
       root.render(<UseChainHarness rig={rig} itemId="antidote" errors={errors} />)
       await Promise.resolve()
     })
-    const initial = deepSnapshot(useSpec(rig, 'antidote'))
+    const initial = structuredClone(useSpec(rig, 'antidote'))
     expect(rig.session.getState().poisons?.map((poison) => poison.id)).toEqual([1, 2])
 
     // 解毒方式 → 指定毒：默认取首个毒种（id 字符串化）。
@@ -550,7 +549,7 @@ describe('K10 ItemUseEffectEditor 效果链真实会话工作流', () => {
       root.render(<ThrowChainHarness rig={rig} itemId="dart" errors={errors} />)
       await Promise.resolve()
     })
-    const initial = deepSnapshot(throwSpec(rig, 'dart'))
+    const initial = structuredClone(throwSpec(rig, 'dart'))
 
     // 改类：固定伤害 → 法术伤害（默认固定力量 1）。
     await chooseOption(combobox(effectCard(0), '效果 1 类型'), '法术伤害')
@@ -629,7 +628,7 @@ describe('K10 ItemUseEffectEditor 效果链真实会话工作流', () => {
       host.querySelector<HTMLButtonElement>('button[aria-label="删除效果 2"]')!.click()
     })
     expect(throwSpec(rig, 'dart')?.effects).toHaveLength(1)
-    const beforeLastRemoval = deepSnapshot(throwSpec(rig, 'dart'))
+    const beforeLastRemoval = structuredClone(throwSpec(rig, 'dart'))
     const lastRemove = host.querySelector<HTMLButtonElement>('button[aria-label="删除效果 1"]')!
     expect(lastRemove.disabled).toBe(false)
     await act(async () => lastRemove.click())

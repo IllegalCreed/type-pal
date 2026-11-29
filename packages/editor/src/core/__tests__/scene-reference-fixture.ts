@@ -87,6 +87,7 @@ export function sceneReferences(index: ProjectReferenceIndex) {
 export async function sceneGuardFixture(
   flow: AuthorStagesFlow = stageFlow(),
   kind: GuardOwnerKind = 'onEnter',
+  configureSource?: (source: AuthorSceneDef) => void,
 ) {
   const disk = memoryAuthorDirectory(await buildBlankProject('scene-reference-guard'))
   const start: AuthorSceneDef = disk.json('content/scenes/start.json')
@@ -155,6 +156,7 @@ export async function sceneGuardFixture(
       path = 'items.guard-item.use.effects[0].script'
     }
   }
+  configureSource?.(start)
   disk.set('content/scenes/start.json', start)
   disk.set('content/scenes/target.json', target)
   const sceneIndex = disk.json('content/scenes/index.json')

@@ -129,6 +129,21 @@ describe('cloneFromPal', () => {
     )
   })
 
+  test('refuses two declared tables sharing one output before staging or registering a clone', async () => {
+    const source = memoryAuthorDirectory(await buildBlankProject('pal'))
+    const manifest = source.json('manifest.json')
+    manifest.content.skills = manifest.content.actors
+    source.set('manifest.json', manifest)
+    const target = memoryAuthorDirectory()
+    const progress = vi.fn()
+    await expect(
+      cloneFromPal(fsaSource(source.dir), await localTarget(target.dir), progress),
+    ).rejects.toThrow('克隆输出路径重复: content/actors.json')
+    expect(progress).not.toHaveBeenCalled()
+    expect(target.files.size).toBe(0)
+    expect(authorSaveStorage.receipts.size).toBe(0)
+  })
+
   test('后段源读取失败只留私有暂存，零目标作者写入、零完成进度', async () => {
     const source = memoryAuthorDirectory(await buildBlankProject('pal')),
       target = memoryAuthorDirectory()

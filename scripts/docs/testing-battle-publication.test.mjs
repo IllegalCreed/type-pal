@@ -27,6 +27,7 @@ import {
   restoreTestingBattleLifecycleSourceBindings,
   restoreTestingBattleReviewSourceBindings,
   restoreTestingBattleVictorySourceBindings,
+  restoreTestingEditorMapPickingBindings,
   restoreTestingEditorMapPointerBindings,
   restoreTestingEditorMapWorkspaceBindings,
   restoreTestingProjectVictoryVersionBindings,
@@ -49,6 +50,7 @@ import {
   testingBattleSessionSourcePath,
   testingBattleVictoryPublicationBase,
   testingBattleVictorySourceRevision,
+  testingEditorMapPickingBase,
   testingEditorMapPointerBase,
   testingEditorMapWorkspaceBase,
   testingProjectVictoryPublicationBase,
@@ -1201,7 +1203,7 @@ test('editor map oracle relocation preserves the published claim and rejects a s
 
 test('editor map pointer ownership keeps the published claim tied to exact source', () => {
   const folder = 'docs/testing/domains/editor/map/map-workspace-sessions'
-  const readSource = (source) => readFileSync(join(repository, source))
+  const readSource = (source) => readFixed(testingEditorMapPickingBase, source)
   const readBase = (source) => readFixed(testingEditorMapPointerBase, source)
   const inputs = {
     readSource,
@@ -1229,5 +1231,26 @@ test('editor map pointer ownership keeps the published claim tied to exact sourc
   assert.throws(
     () => restoreTestingEditorMapPointerBindings(evidencePath, forgedEvidence, inputs),
     /Expected values to be strictly equal/,
+  )
+})
+
+test('map workspace caller relocation preserves the pinned excerpt and publication', () => {
+  const path = 'docs/testing/domains/editor/map/map-workspace-sessions/report.md'
+  const readSource = (source) => readFileSync(join(repository, source))
+  const readBase = (source) => readFixed(testingEditorMapPickingBase, source)
+  const inputs = {
+    readSource,
+    readBase,
+    readFixed: (source) =>
+      readFixed(documentLocationAdmission.testingEditorMapPickingSourceRevision, source),
+  }
+  const report = readSource(path)
+  assert.deepEqual(restoreTestingEditorMapPickingBindings(path, report, inputs), readBase(path))
+  const changedRange = Buffer.from(
+    report.toString().replace('MapMode.tsx:387-404', 'MapMode.tsx:388-405'),
+  )
+  assert.throws(
+    () => restoreTestingEditorMapPickingBindings(path, changedRange, inputs),
+    /changed report prose/,
   )
 })

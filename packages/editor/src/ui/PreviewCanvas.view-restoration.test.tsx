@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
+import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
 import { requireRealCanvas2d } from '../__tests__/cursor-asset-r1/canvas-pixels.js'
 import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
 import { loadLegalProject, stubNodeTestHost } from '../__tests__/cursor-asset-r1/kit.js'
@@ -10,7 +11,6 @@ import {
   pumpPreviewRaf,
   unmountPreviewCanvas,
 } from '../__tests__/cursor-asset-r1/preview-canvas-harness.js'
-import { installJsdomStageSemantics } from '../__tests__/cursor-asset-r1/stage-ports.js'
 import { pollUntil } from '../__tests__/cursor-asset-r1/timing.js'
 
 let mounted: MountedPreviewCanvas | undefined

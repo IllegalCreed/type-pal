@@ -1,19 +1,10 @@
-/**
- * seed —— 自包含项目克隆的纯核(P4)。
- * relativizeManifest:深拷贝当前 manifest，避免克隆提交过程修改种子对象。
- * enumerateSeedFiles:汇总克隆要拉的**可复制**文件集(内容表 + 场景 + 全部素材);
- * manifest.json 本身走 relativizeManifest 单独写(不在此列)。
- */
+/** Build the starter author project and its generated artwork. */
 import {
-  type AssetCatalogV1,
-  type AssetRecordV1,
   CONTENT_VERSION,
   CURRENT_PROJECT_MINIMUM_SAVE_VERSION,
   type CurrentManifest,
   formatProjectMap,
-  type MapIndexV1,
   type ProjectMap,
-  type SceneIndexV1,
 } from '@type-pal/content'
 import { sha256Hex } from './binary-signature.js'
 import { buildSeedAssets } from './seed-assets.js'
@@ -42,23 +33,6 @@ function buildSeedMap(): ProjectMap {
       },
     ],
     collision,
-  }
-}
-
-/** 一个种子文件:从项目内 src 读 → 写本地 rel。 */
-export interface SeedFile {
-  rel: string
-  src: string
-  kind: 'json' | 'binary'
-  /** 字节数(素材有;内容 JSON 未知记 0)—— 克隆进度按累计 size / totalBytes。 */
-  size: number
-  commitPhase: 'binary' | 'content' | 'catalog'
-  catalogAsset?: {
-    id: string
-    kind: string
-    bytes: number
-    sha256: string
-    record: AssetRecordV1
   }
 }
 
@@ -251,79 +225,6 @@ export async function buildBlankProject(name: string): Promise<Record<string, un
         catalog: 'assets/index.json',
         roles: { 'visual.standardColorTable': colorAsset },
       },
-    },
+    } satisfies CurrentManifest,
   }
-}
-
-/** 当前 manifest 深拷；所有路径在进入项目边界前已经是项目相对路径。 */
-export function relativizeManifest(m: CurrentManifest): CurrentManifest {
-  return structuredClone(m)
-}
-
-/** 场景目录(manifest.content.scenes;规整为以 / 结尾)。 */
-export function scenesDir(m: CurrentManifest): string {
-  const dir = m.content.scenes ?? 'content/scenes/'
-  return dir.endsWith('/') ? dir : `${dir}/`
-}
-
-/**
- * 克隆要复制的文件集:内容表(manifest.content 各文件,scenes 目录除外)+ scenes index + 每场景
- * + catalog 登记的全部素材。
- */
-export function enumerateSeedFiles(
-  manifest: CurrentManifest,
-  sceneIndex: SceneIndexV1,
-  mapIndex?: MapIndexV1,
-  catalog?: AssetCatalogV1,
-): SeedFile[] {
-  const out: SeedFile[] = []
-  const json = (rel: string): void => {
-    out.push({
-      rel,
-      src: rel,
-      kind: 'json',
-      size: 0,
-      commitPhase: 'content',
-    })
-  }
-
-  // 内容表(scenes 是目录,跳过)
-  for (const [key, val] of Object.entries(manifest.content)) {
-    if (key === 'scenes' || typeof val !== 'string') continue
-    json(val)
-  }
-  // 场景正文必须先于 index；中断只会留下未发布 orphan，不会让 index 指向缺正文。
-  const dir = scenesDir(manifest)
-  for (const scene of sceneIndex.scenes) json(scene.path)
-  json(`${dir}index.json`)
-  // map index 本身已由 manifest.content 循环加入；这里补齐其登记的所有地图 JSON。
-  for (const asset of mapIndex?.maps ?? []) json(asset.path)
-  for (const [id, record] of Object.entries(catalog?.assets ?? {}))
-    out.push({
-      rel: record.path,
-      src: record.path,
-      kind: 'binary',
-      size: record.bytes,
-      commitPhase: 'binary',
-      catalogAsset: {
-        id,
-        kind: record.kind,
-        bytes: record.bytes,
-        sha256: record.sha256,
-        record,
-      },
-    })
-  out.push({
-    rel: manifest.assets.catalog,
-    src: manifest.assets.catalog,
-    kind: 'json',
-    size: 0,
-    commitPhase: 'catalog',
-  })
-  const paths = new Set<string>()
-  for (const file of out) {
-    if (paths.has(file.rel)) throw new Error(`克隆输出路径重复: ${file.rel}`)
-    paths.add(file.rel)
-  }
-  return out
 }

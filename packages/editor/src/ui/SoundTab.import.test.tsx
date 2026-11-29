@@ -19,7 +19,6 @@ import {
   inputByAriaLabel,
   loadFilesIntoInput,
 } from './__tests__/dom-gestures.js'
-import { deepSnapshot } from './__tests__/glm-ui-wave-kit.js'
 
 /** 交替 ±0.5 的 0.5s 采样（8kHz 单声道）：每个峰值 bucket 恒为 max 0.5 / min -0.5。 */
 const HIT_SAMPLES = Array.from({ length: 4000 }, (_, index) => (index % 2 === 0 ? 0.5 : -0.5))
@@ -118,7 +117,9 @@ describe('音效工作台导入与替换', () => {
     const context = audio.contexts[0]!
     expect(context.decodeCalls).toBe(1)
 
-    const recordBefore = deepSnapshot(mounted.session.getState().assetCatalog.assets['sound.hit']!)
+    const recordBefore = structuredClone(
+      mounted.session.getState().assetCatalog.assets['sound.hit']!,
+    )
     const shaBefore = await blobSha(mounted.session, seeded.path)
     const historyBefore = mounted.session.getHistoryVersion()
     await clickButton(host, '替换')

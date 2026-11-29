@@ -114,7 +114,7 @@
     {
       "registry": "scene/ambience",
       "status": "adopted",
-      "productionFiles": ["AmbienceTab.tsx"],
+      "productionFiles": ["AmbienceTab.tsx", "AmbienceTintFields.tsx"],
       "transactions": [
         {
           "id": "ambience-fields",
@@ -149,7 +149,7 @@
             "stampPlacement.height",
             "stampPlacement.collision"
           ],
-          "verification": "MapMode.test.tsx + MapSelectionInspector.test.tsx"
+          "verification": "MapMode.layer-editing.test.tsx + MapMode.stamp-placement-lifecycle.test.tsx + MapSelectionInspector.test.tsx + StampPlacementSelectionInspector.test.tsx"
         },
         {
           "id": "stamp-template-dialog",

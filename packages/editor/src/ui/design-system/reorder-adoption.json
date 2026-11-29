@@ -443,7 +443,7 @@
     {
       "id": "layer-stack",
       "integrationVerification": {
-        "file": "ui/MapMode.test.tsx",
+        "file": "ui/MapMode.layer-editing.test.tsx",
         "marker": "[reorder-family:layer-stack]"
       },
       "adoptions": [

@@ -14,6 +14,8 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest'
 import { encodeWavPcm16, fileOfBytes, midiSmf0 } from '../__tests__/audio-fixtures.js'
 import { installAudioContextPort } from '../__tests__/audio-ports.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import { loadFixtureProjectMaps } from '../__tests__/project-map-fixtures.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
@@ -24,11 +26,7 @@ import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { toEditorState } from '../core/project-io.js'
 import { buildBlankProject } from '../core/seed.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
-import {
-  gatedFileSource,
-  installBrowserHardwarePorts,
-} from './__tests__/kimi-editor-workflows/kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { authoredMidiRecord } from './MusicTab.js'
 import {
   createProjectAudioPreviewTransport,

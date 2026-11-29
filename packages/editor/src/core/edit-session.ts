@@ -627,7 +627,7 @@ export class EditSession {
     return promise
   }
 
-  /** 原目录中曾存在、但当前索引已删除的 map 文件；首次增量保存也能精确删除。 */
+  /** 原目录中曾存在、但当前场景索引已移除的文件。 */
   getDeletedScenePaths(): string[] {
     const current = new Set(this.state.sceneIndex.scenes.map((asset) => asset.path))
     return [...this.persistedScenePaths].filter((path) => !current.has(path))

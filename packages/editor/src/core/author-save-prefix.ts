@@ -8,7 +8,7 @@ import {
 
 export interface SaveCursor {
   completed: number
-  /** Durable issuance BEFORE author IO; at most one operation can be uncertain. */
+  /** Recorded before author I/O. One ordinary step or one sealed copy batch may be in flight. */
   issued: boolean
   batchEnd?: number | null
 }
@@ -27,8 +27,8 @@ export class AuthorSaveRecoveryConflict extends Error {
 }
 
 /**
- * Reconcile a crash's one uncertain operation against the FULL authorized prefix.
- * This does not perform writes or authorize recovery. Arbitrary future target bytes are rejected.
+ * Reconcile an interrupted step or copy batch against the full authorized prefix.
+ * Validation rejects bytes from future steps and leaves recovery writes to the journal.
  */
 export function reconcileSaveCursor(
   plan: AuthorSavePlan,

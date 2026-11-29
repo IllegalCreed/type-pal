@@ -22,8 +22,8 @@ import {
   type ScriptEditorState,
   ScriptEditSession,
 } from '../core/script-editor.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
 import { DataMode } from './DataMode.js'
 
 let root: Root

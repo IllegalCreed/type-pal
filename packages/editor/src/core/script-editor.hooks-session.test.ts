@@ -1,10 +1,4 @@
-/**
- * TEST-EDITOR-SCRIPT-HELPERS-1 S02（返工补齐）：场景 Hook 会话三轴。
- * 既有 script-editor.test 已覆盖选人/死人/载荷/取消/导航/刷新/单 undo 主干——不重复。
- * 本文件：SaveSceneHookDetails 的 default 隔离（取消当前 default 与修改非 default 区分）、
- * 缺 target 拒绝后 session/history 完整保真、最后未引用 hook 的 variant/channel/hooks
- * 逐层删除与 initial 引用拒删。状态由当前合法作者对象构造（构造期即过 validateState）。
- */
+import type { AuthorStagesFlow } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   DeleteSceneHookCommand,
@@ -14,11 +8,11 @@ import {
   SetSceneHookInitialCommand,
 } from './script-editor.js'
 
-const emptyFlow = {
+const emptyFlow: AuthorStagesFlow = {
   kind: 'stages',
   initial: 'main',
   stages: [{ id: 'main', body: [] }],
-} as const
+}
 
 function sessionState(): ScriptEditorState {
   return {
@@ -41,19 +35,10 @@ function sessionState(): ScriptEditorState {
     ],
     items: [],
     sharedScripts: {},
-  } as unknown as ScriptEditorState
-}
-
-/** 拒绝见证取值形式：返回 dispatch 的返回值或错误消息。 */
-function dispatchOf(run: () => boolean): boolean | string {
-  try {
-    return run()
-  } catch (error) {
-    return (error as Error).message
   }
 }
 
-describe('S02 SaveSceneHookDetails default 隔离', () => {
+describe('SaveSceneHookDetails default 隔离', () => {
   test('isDefault=true 换 default；修改非 default（isDefault=false）不动现有 default；取消当前 default 删 initial', () => {
     const session = new ScriptEditSession(sessionState())
     // 换 default：保存 hook-b 为 default → initial 变 b
@@ -91,7 +76,7 @@ describe('S02 SaveSceneHookDetails default 隔离', () => {
   })
 })
 
-describe('S02 缺 target 拒绝后 session/history 保真', () => {
+describe('缺 target 拒绝后 session/history 保真', () => {
   test('不存在的 hook/通道拒绝；拒绝后 state/undo/redo/version/dirty 全部不变（含非空 redo 完整保留）', () => {
     const session = new ScriptEditSession(sessionState())
     expect(
@@ -113,16 +98,12 @@ describe('S02 缺 target 拒绝后 session/history 保真', () => {
       version: session.getVersion(),
       dirty: session.isDirty(),
     }
-    expect(
-      dispatchOf(() =>
-        session.dispatch(new SaveSceneHookDetailsCommand('s1', 'onEnter', 'ghost', '名', false)),
-      ),
-    ).toBe('hook 不存在 s1/onEnter/ghost')
-    expect(
-      dispatchOf(() =>
-        session.dispatch(new DeleteSceneHookCommand('s1', 'onTeleport' as 'onEnter', 'hook-a')),
-      ),
-    ).toBe('hook 不存在 s1/onTeleport/hook-a')
+    expect(() =>
+      session.dispatch(new SaveSceneHookDetailsCommand('s1', 'onEnter', 'ghost', '名', false)),
+    ).toThrow('hook 不存在 s1/onEnter/ghost')
+    expect(() =>
+      session.dispatch(new DeleteSceneHookCommand('s1', 'onTeleport', 'hook-a')),
+    ).toThrow('hook 不存在 s1/onTeleport/hook-a')
     // 拒绝后一切保真：状态、历史栈、版本、dirty 均与拒绝前一致（redo 仍非空）
     expect(session.getState()).toEqual(before.state)
     expect(session.canUndo()).toBe(before.canUndo)
@@ -142,7 +123,7 @@ describe('S02 缺 target 拒绝后 session/history 保真', () => {
   })
 })
 
-describe('S02 最后未引用 hook 的逐层删除', () => {
+describe('最后未引用 hook 的逐层删除', () => {
   test('删非 initial 未引用 variant → 只删该变体；删 initial 引用的 hook 先拒绝、清 initial 后可删 → channel/hooks 逐层清理', () => {
     const session = new ScriptEditSession(sessionState())
     // hook-b 非 initial、无命令引用 → 直接删除，channel 仍在（还有 hook-a）
@@ -151,11 +132,9 @@ describe('S02 最后未引用 hook 的逐层删除', () => {
     expect(Object.keys(scene.hooks!.onEnter!.variants)).toEqual(['hook-a'])
 
     // hook-a 是 initial（自身就是引用）→ 拒绝删除并点名引用
-    const refused = dispatchOf(() =>
-      session.dispatch(new DeleteSceneHookCommand('s1', 'onEnter', 'hook-a')),
+    expect(() => session.dispatch(new DeleteSceneHookCommand('s1', 'onEnter', 'hook-a'))).toThrow(
+      /hook-a 仍有 1 个引用[\s\S]*scenes\.s1\.hooks\.onEnter\.initial/,
     )
-    expect(refused).toContain('hook-a 仍有 1 个引用')
-    expect(refused).toContain('scenes.s1.hooks.onEnter.initial')
 
     // 清 initial（SetSceneHookInitial undefined）后 → 最后一个 hook 可删：channel 一并删
     expect(session.dispatch(new SetSceneHookInitialCommand('s1', 'onEnter', undefined))).toBe(true)

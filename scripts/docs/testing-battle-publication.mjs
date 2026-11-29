@@ -3452,6 +3452,21 @@ export function restoreTestingEditorMapPointerBindings(path, bytes, inputs) {
   return restoreEditorMapReferences(path, bytes, inputs, editorMapPointerStage)
 }
 
+export const testingEditorMapPickingBase = 'd9a4bd9001c370b4ffd7e24f4b8af26fd092113d'
+const editorMapPickingStage = {
+  ranges: new Map([['packages/editor/src/ui/MapMode.tsx', { '403-420': '387-404' }]]),
+  base: testingEditorMapPickingBase,
+  receipt: 'docs/tasks/evidence/QUALITY-EDITOR-MAP-WORKSPACES-1-source-binding.md',
+  action: 'editor-map-workspace-picking-source-rebinding',
+  date: '2026-11-30',
+}
+
+export const isTestingEditorMapPickingSource = (path) => editorMapPickingStage.ranges.has(path)
+
+export function restoreTestingEditorMapPickingBindings(path, bytes, inputs) {
+  return restoreEditorMapReferences(path, bytes, inputs, editorMapPickingStage)
+}
+
 export const isTestingBattleEvidencePath = (path) => path === evidencePath
 export const isTestingBattleSessionEvidencePath = (path) => path === sessionEvidencePath
 

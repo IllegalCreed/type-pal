@@ -1,62 +1,67 @@
-import type { AuthorScriptFlow, ItemData } from '@type-pal/content'
+import type { AuthorItemData, AuthorSceneDef, AuthorStagesFlow } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { type Command, UpdateItemCommand } from './commands.js'
 import { type EditorState, EditSession } from './edit-session.js'
 import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
+import { openLocalProject } from './open-local.js'
+import { toEditorState } from './project-io.js'
 import {
   AddItemPrivateScriptCommand,
   DeleteItemPrivateScriptCommand,
   DeleteSceneHookCommand,
-  type ScriptEditorState,
   ScriptEditSession,
   SetSceneHookInitialCommand,
   UpdateSceneHookCommand,
 } from './script-editor.js'
+import { projectEditorItemShells } from './script-editor-projection.js'
 import { emptyScriptPreviewLibrary } from './script-preview-library.js'
+import { buildBlankProject } from './seed.js'
 
-const legacyItem = (): ItemData => ({
-  id: 'private',
-  name: '私有脚本物品',
-  desc: [],
-  buyPrice: 0,
-  sellPrice: 0,
-  sellable: false,
-  use: { target: 'scene', consuming: true, effects: [] },
-})
+async function projectHistory(flow?: AuthorStagesFlow) {
+  const files = await buildBlankProject('history-coordinator')
+  const item = {
+    id: 'private',
+    name: 'name.hero',
+    desc: [],
+    buyPrice: 0,
+    sellPrice: 0,
+    sellable: false,
+    use: { target: 'scene', consuming: true, effects: [] },
+  } satisfies AuthorItemData
+  files['content/items.json'] = [item]
+  if (flow) {
+    files['content/scenes/start.json'] = {
+      id: 'start',
+      mapId: 'start',
+      entry: { pos: { col: 12, row: 0, height: 0 }, facing: 'down' },
+      entities: [],
+      hooks: {
+        onEnter: { initial: 'main', variants: { main: { label: '入场', order: 0, flow } } },
+      },
+    } satisfies AuthorSceneDef
+  }
+  const { project, scenes, stamps } = await openLocalProject(memoryAuthorDirectory(files).dir)
+  const shell = {
+    ...toEditorState(project, scenes, {}, {}, stamps),
+    items: projectEditorItemShells(project),
+  }
+  const scriptState = {
+    scenes,
+    items: project.authorContent.items,
+    sharedScripts: project.authorContent.sharedScripts,
+  }
+  return { shell, scriptState }
+}
 
-const legacyState = (): EditorState =>
-  ({
-    items: [legacyItem()],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-    stamps: [],
-    manifest: {
-      id: 'test',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      content: {},
-      assets: { catalog: 'assets/index.json', roles: {} },
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-    },
-  }) as unknown as EditorState
-
-const scriptState = (): ScriptEditorState => ({
-  scenes: [],
-  items: [legacyItem() as never],
-  sharedScripts: {},
-})
+function expectPrivateScript(main: EditSession, script: ScriptEditSession): void {
+  expect(main.getState().items[0]!.use!.effects).toEqual([
+    { kind: 'runScript', script: { chunk: '__author-item-private-runtime', id: 'private' } },
+  ])
+  expect(script.getState().items[0]!.use!.effects).toEqual([
+    { kind: 'itemPrivateScript', script: { id: 'use', label: '私有正文', body: [] } },
+  ])
+}
 
 const shellCommand = (): UpdateItemCommand =>
   new UpdateItemCommand('private', {
@@ -72,10 +77,10 @@ const shellCommand = (): UpdateItemCommand =>
     },
   })
 
-class FailingLegacyCommand implements Command {
+class FailingMainCommand implements Command {
   readonly label = '注入第二笔失败'
   apply(): EditorState {
-    throw new Error('legacy second dispatch failed')
+    throw new Error('main history prepare failed')
   }
   invert(state: EditorState): EditorState {
     return state
@@ -83,8 +88,8 @@ class FailingLegacyCommand implements Command {
 }
 
 describe('EditorHistoryCoordinator', () => {
-  test('deleting a bound step removes its preview binding atomically and undo restores both', () => {
-    const flow: AuthorScriptFlow = {
+  test('deleting a bound step removes its preview binding atomically and undo restores both', async () => {
+    const flow: AuthorStagesFlow = {
       kind: 'stages',
       initial: 'stage-1',
       stages: [
@@ -92,41 +97,29 @@ describe('EditorHistoryCoordinator', () => {
         { id: 'stage-2', body: [] },
       ],
     }
+    const { shell, scriptState } = await projectHistory(flow)
     const main = new EditSession({
-      ...legacyState(),
+      ...shell,
       scriptPreview: {
         ...emptyScriptPreviewLibrary(),
         schemeDefaults: [
-          { entry: { sceneId: 's', channel: 'onEnter', schemeId: 'main' }, stateId: 'door' },
+          { entry: { sceneId: 'start', channel: 'onEnter', schemeId: 'main' }, stateId: 'door' },
         ],
-        states: [{ id: 'door', name: '门口', scenes: [{ sceneId: 's', entities: [] }] }],
+        states: [{ id: 'door', name: '门口', scenes: [{ sceneId: 'start', entities: [] }] }],
         bindings: [
           {
-            entry: { sceneId: 's', channel: 'onEnter', schemeId: 'main', stageId: 'stage-2' },
+            entry: { sceneId: 'start', channel: 'onEnter', schemeId: 'main', stageId: 'stage-2' },
             stateId: 'door',
           },
         ],
       },
     })
-    const script = new ScriptEditSession({
-      ...scriptState(),
-      scenes: [
-        {
-          id: 's',
-          mapId: 'map',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [],
-          hooks: {
-            onEnter: { initial: 'main', variants: { main: { label: '入场', order: 0, flow } } },
-          },
-        },
-      ],
-    })
+    const script = new ScriptEditSession(scriptState)
     const history = new EditorHistoryCoordinator(main, script)
     const observed: number[] = []
     script.subscribe(() => observed.push(main.getState().scriptPreview!.bindings.length))
     script.dispatch(
-      new UpdateSceneHookCommand('s', 'onEnter', 'main', {
+      new UpdateSceneHookCommand('start', 'onEnter', 'main', {
         flow: { ...flow, stages: [flow.stages[0]!] },
       }),
     )
@@ -138,38 +131,38 @@ describe('EditorHistoryCoordinator', () => {
     expect(script.getState().scenes[0]!.hooks!.onEnter!.variants.main!.flow).toEqual(flow)
     expect(history.redo()).toBe(true)
     // The real UI may reuse the deleted last step's ID; the new step must stay unbound.
-    script.dispatch(new UpdateSceneHookCommand('s', 'onEnter', 'main', { flow }))
+    script.dispatch(new UpdateSceneHookCommand('start', 'onEnter', 'main', { flow }))
     expect(main.getState().scriptPreview!.bindings).toEqual([])
     expect(main.getState().scriptPreview!.states).toHaveLength(1)
-    script.dispatch(new SetSceneHookInitialCommand('s', 'onEnter', undefined))
+    script.dispatch(new SetSceneHookInitialCommand('start', 'onEnter', undefined))
     const beforeSchemeDelete = structuredClone(main.getState().scriptPreview)
-    script.dispatch(new DeleteSceneHookCommand('s', 'onEnter', 'main'))
+    script.dispatch(new DeleteSceneHookCommand('start', 'onEnter', 'main'))
     expect(main.getState().scriptPreview!.schemeDefaults).toEqual([])
     expect(history.undo()).toBe(true)
     expect(main.getState().scriptPreview).toEqual(beforeSchemeDelete)
     expect(script.getState().scenes[0]!.hooks!.onEnter!.variants.main!.flow).toEqual(flow)
   })
 
-  test('私有正文与 shell ref 一次撤销/重做，顺序保持成对', () => {
-    const legacy = new EditSession(legacyState())
-    const script = new ScriptEditSession(scriptState())
-    const coordinator = new EditorHistoryCoordinator(legacy, script)
+  test('私有正文与 shell ref 一次撤销/重做，顺序保持成对', async () => {
+    const { shell, scriptState } = await projectHistory()
+    const main = new EditSession(shell)
+    const script = new ScriptEditSession(scriptState)
+    const coordinator = new EditorHistoryCoordinator(main, script)
     coordinator.dispatch(new AddItemPrivateScriptCommand('private', '私有正文'), shellCommand())
-    expect(legacy.getState().items[0]!.use!.effects).toHaveLength(1)
-    expect(script.getState().items[0]!.use!.effects).toHaveLength(1)
+    expectPrivateScript(main, script)
 
     expect(coordinator.undo()).toBe(true)
-    expect(legacy.getState().items[0]!.use!.effects).toEqual([])
+    expect(main.getState().items[0]!.use!.effects).toEqual([])
     expect(script.getState().items[0]!.use!.effects).toEqual([])
     expect(coordinator.redo()).toBe(true)
-    expect(legacy.getState().items[0]!.use!.effects).toHaveLength(1)
-    expect(script.getState().items[0]!.use!.effects).toHaveLength(1)
+    expectPrivateScript(main, script)
   })
 
-  test('删除私有正文与 shell ref 也是一次可撤销的成对动作', () => {
-    const legacy = new EditSession(legacyState())
-    const script = new ScriptEditSession(scriptState())
-    const coordinator = new EditorHistoryCoordinator(legacy, script)
+  test('删除私有正文与 shell ref 也是一次可撤销的成对动作', async () => {
+    const { shell, scriptState } = await projectHistory()
+    const main = new EditSession(shell)
+    const script = new ScriptEditSession(scriptState)
+    const coordinator = new EditorHistoryCoordinator(main, script)
     coordinator.dispatch(new AddItemPrivateScriptCommand('private', '私有正文'), shellCommand())
     coordinator.dispatch(
       new DeleteItemPrivateScriptCommand('private', 'use', 'use'),
@@ -177,48 +170,49 @@ describe('EditorHistoryCoordinator', () => {
         use: { target: 'scene', consuming: true, effects: [] },
       }),
     )
-    expect(legacy.getState().items[0]!.use!.effects).toHaveLength(0)
-    expect(script.getState().items[0]!.use!.effects).toHaveLength(0)
+    expect(main.getState().items[0]!.use!.effects).toEqual([])
+    expect(script.getState().items[0]!.use!.effects).toEqual([])
 
     expect(coordinator.undo()).toBe(true)
-    expect(legacy.getState().items[0]!.use!.effects).toHaveLength(1)
-    expect(script.getState().items[0]!.use!.effects).toHaveLength(1)
+    expectPrivateScript(main, script)
     expect(coordinator.redo()).toBe(true)
-    expect(legacy.getState().items[0]!.use!.effects).toHaveLength(0)
-    expect(script.getState().items[0]!.use!.effects).toHaveLength(0)
+    expect(main.getState().items[0]!.use!.effects).toEqual([])
+    expect(script.getState().items[0]!.use!.effects).toEqual([])
   })
 
-  test('第二笔 dispatch 抛错时沉默恢复第一笔，不能 redo 复活半状态', () => {
-    const legacy = new EditSession(legacyState())
-    const script = new ScriptEditSession(scriptState())
-    const coordinator = new EditorHistoryCoordinator(legacy, script)
+  test('主会话准备失败时两个会话都不提交', async () => {
+    const { shell, scriptState } = await projectHistory()
+    const main = new EditSession(shell)
+    const script = new ScriptEditSession(scriptState)
+    const coordinator = new EditorHistoryCoordinator(main, script)
     expect(() =>
       coordinator.dispatch(
         new AddItemPrivateScriptCommand('private', '私有正文'),
-        new FailingLegacyCommand(),
+        new FailingMainCommand(),
       ),
-    ).toThrow('legacy second dispatch failed')
-    expect(legacy.getState().items[0]!.use!.effects).toEqual([])
+    ).toThrow('main history prepare failed')
+    expect(main.getState().items[0]!.use!.effects).toEqual([])
     expect(script.getState().items[0]!.use!.effects).toEqual([])
-    expect(legacy.canUndo()).toBe(false)
+    expect(main.canUndo()).toBe(false)
     expect(script.canUndo()).toBe(false)
-    expect(legacy.redo()).toBe(false)
+    expect(main.redo()).toBe(false)
     expect(script.redo()).toBe(false)
-    expect(legacy.isDirty()).toBe(false)
+    expect(main.isDirty()).toBe(false)
     expect(script.isDirty()).toBe(false)
   })
 
-  test('配对撤销后任一侧新分支会清除另一侧孤儿 redo，不能重生半状态', () => {
-    const legacy = new EditSession(legacyState())
-    const script = new ScriptEditSession(scriptState())
-    const coordinator = new EditorHistoryCoordinator(legacy, script)
+  test('配对撤销后任一侧新分支会清除另一侧孤儿 redo，不能重生半状态', async () => {
+    const { shell, scriptState } = await projectHistory()
+    const main = new EditSession(shell)
+    const script = new ScriptEditSession(scriptState)
+    const coordinator = new EditorHistoryCoordinator(main, script)
     coordinator.dispatch(new AddItemPrivateScriptCommand('private', '私有正文'), shellCommand())
     expect(coordinator.undo()).toBe(true)
-    legacy.dispatch(new UpdateItemCommand('private', { name: '新历史分支' }))
+    main.dispatch(new UpdateItemCommand('private', { name: '新历史分支' }))
 
     expect(coordinator.redo()).toBe(false)
     expect(script.redo()).toBe(false)
     expect(script.getState().items[0]!.use!.effects).toEqual([])
-    expect(legacy.getState().items[0]!.name).toBe('新历史分支')
+    expect(main.getState().items[0]!.name).toBe('新历史分支')
   })
 })

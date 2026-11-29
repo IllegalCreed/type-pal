@@ -22,7 +22,6 @@ import {
   seedSound,
 } from './__tests__/audio-workbench-harness.js'
 import { buttonByLabel, clickButton } from './__tests__/dom-gestures.js'
-import { deepSnapshot } from './__tests__/glm-ui-wave-kit.js'
 
 /** 交替 ±0.5 的 0.5s 采样（8kHz 单声道）：每个峰值 bucket 恒为 max 0.5 / min -0.5。 */
 const HIT_SAMPLES = Array.from({ length: 4000 }, (_, index) => (index % 2 === 0 ? 0.5 : -0.5))
@@ -43,7 +42,9 @@ describe('音效引用与删除', () => {
     await seedSound(base, 'sound.heal', '治疗音效', encodeWavPcm16(HEAL_SAMPLES))
     const mounted = await renderTab('sound', base, 'sound.hit')
     await waitPlayerState('就绪')
-    const recordBefore = deepSnapshot(mounted.session.getState().assetCatalog.assets['sound.hit']!)
+    const recordBefore = structuredClone(
+      mounted.session.getState().assetCatalog.assets['sound.hit']!,
+    )
 
     // 取消侧：对话框打开后取消，零提交。
     await clickButton(host, '删除')
@@ -162,7 +163,7 @@ describe('音效引用与删除', () => {
     expect(gated.completed).toContain(path)
 
     // 删除确认后的字节预读卡在第二道闸门：busy 在途、读取已进入但未完成。
-    const recordBefore = deepSnapshot(session.getState().assetCatalog.assets['sound.disk']!)
+    const recordBefore = structuredClone(session.getState().assetCatalog.assets['sound.disk']!)
     const historyBefore = session.getHistoryVersion()
     const deleteGate = gated.gate(path)
     await clickButton(host, '删除')

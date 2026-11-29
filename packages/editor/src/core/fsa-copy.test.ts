@@ -4,13 +4,13 @@ import { fsaSource } from '@type-pal/reforge'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { deferred, memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
 
 import { readDirectoryCopy } from './fsa-copy.js'
-import type { WorkspaceHandleRecord } from './handle-store.js'
 import { openLocalProject } from './open-local.js'
 import { observeProjectCopySource } from './project-copy-source.js'
 import { writeProject } from './project-io.js'
@@ -29,69 +29,12 @@ import {
   withAuthorizedWorkspaceMutation,
 } from './workspace-persistence.js'
 
-const records = new Map<string, WorkspaceHandleRecord>()
-const commits: string[] = []
-const copyRecord = (value: WorkspaceHandleRecord | undefined) =>
-  value && { ...structuredClone({ ...value, handle: undefined }), handle: value.handle }
+const { records, commits, install } = memoryWorkspaceRecords()
 
 beforeEach(() => {
-  records.clear()
-  commits.length = 0
   authorSaveStorage.receipts.clear()
-  // Keep registration/identity/locks real; publish puts only after request success, at completion.
-  vi.stubGlobal('indexedDB', {
-    open(name: string, version: number) {
-      expect([name, version]).toEqual(['type-pal-editor', 2])
-      const opened = {
-        onsuccess: null as (() => void) | null,
-        result: {
-          transaction(store: string, mode: IDBTransactionMode) {
-            expect(store).toBe('project-handles')
-            const transaction = {
-              oncomplete: null as (() => void) | null,
-              objectStore() {
-                function request<T>(read: () => T, commit = () => {}) {
-                  const result = {
-                    result: undefined as T | undefined,
-                    onsuccess: null as (() => void) | null,
-                  }
-                  queueMicrotask(() => {
-                    result.result = read()
-                    result.onsuccess?.()
-                    queueMicrotask(() => {
-                      commit()
-                      transaction.oncomplete?.()
-                    })
-                  })
-                  return result
-                }
-                return {
-                  get: (id: string) => request(() => copyRecord(records.get(id))),
-                  getAll: () => request(() => [...records.values()].map(copyRecord)),
-                  put(value: WorkspaceHandleRecord) {
-                    expect(mode).toBe('readwrite')
-                    const saved = copyRecord(value)!
-                    return request(
-                      () => saved.workspaceId,
-                      () => {
-                        records.set(saved.workspaceId, saved)
-                        commits.push(saved.workspaceId)
-                      },
-                    )
-                  },
-                }
-              },
-            }
-            return transaction
-          },
-        },
-      }
-      queueMicrotask(() => opened.onsuccess?.())
-      return opened
-    },
-  })
+  install()
 })
-
 afterEach(() => {
   vi.restoreAllMocks()
   vi.unstubAllGlobals()

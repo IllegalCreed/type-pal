@@ -28,16 +28,13 @@
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { AddEnemyTeamCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
-import {
-  buttonByLabel,
-  loadLegalUiProject,
-  useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { buttonByLabel, useActEnvironment } from './__tests__/dom-gestures.js'
 import { EnemyTeamTab } from './EnemyTeamTab.js'
 
 interface Controller {

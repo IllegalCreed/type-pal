@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { assertLoadedPlayProjectIdentity, resolvePlayWorkspaceRecord } from './play-workspace.js'
 
 const record = {
@@ -7,19 +8,19 @@ const record = {
   name: 'PAL sandbox',
   mode: 'sandbox',
   source: 'review-copy',
-  handle: {} as FileSystemDirectoryHandle,
+  handle: memoryAuthorDirectory().dir,
   updatedAt: 1,
 } as const
 
 describe('local play workspace identity', () => {
-  test('missing workspace handle cannot fall back to a same-id HTTP project', async () => {
+  test('a missing local workspace record is a failed resolution', async () => {
     await expect(
       resolvePlayWorkspaceRecord(
         record.workspaceId,
         'pal',
         vi.fn(async () => null),
       ),
-    ).rejects.toThrow()
+    ).rejects.toThrow('本地工作区句柄已失效，请回到编辑器重新打开项目。')
   })
   test('workspace query must agree with the stored project identity', async () => {
     await expect(

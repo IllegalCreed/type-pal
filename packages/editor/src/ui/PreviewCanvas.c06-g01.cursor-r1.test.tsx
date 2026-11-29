@@ -4,6 +4,7 @@
  * 排重：PreviewCanvas.test / glm-ui-wave / glm-next-wave 均 mock useSceneAssets，不断言真实 rAF 像素。
  */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
 import {
   isBlank,
   opaqueBounds,
@@ -21,7 +22,6 @@ import {
   pumpPreviewRaf,
   unmountPreviewCanvas,
 } from '../__tests__/cursor-asset-r1/preview-canvas-harness.js'
-import { installJsdomStageSemantics } from '../__tests__/cursor-asset-r1/stage-ports.js'
 import { pollUntil, realDelay } from '../__tests__/cursor-asset-r1/timing.js'
 
 let mounted: MountedPreviewCanvas | undefined

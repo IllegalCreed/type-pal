@@ -4,6 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { encodeWavPcm16, SINGLE_NOTE_MIDI } from '../__tests__/audio-fixtures.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
@@ -13,8 +14,7 @@ import {
   seedMusic,
   seedSound,
 } from './__tests__/audio-workbench-harness.js'
-import { chooseComboboxOption } from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+import { chooseComboboxOption } from './__tests__/dom-gestures.js'
 import { MusicPicker, musicAssets, musicLabel } from './MusicPicker.js'
 
 let host: HTMLDivElement

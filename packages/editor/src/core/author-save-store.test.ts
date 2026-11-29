@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import {
-  AUTHOR_SAVE_RECEIPT_DB,
   type AuthorSaveReceipt,
   deleteStagingAuthorSaveReceipt,
   findAuthorSaveReceipt,
@@ -11,10 +11,7 @@ import {
 
 afterEach(() => vi.unstubAllGlobals())
 function receipt(): AuthorSaveReceipt {
-  const handle = {
-    kind: 'directory',
-    isSameEntry: async (other: unknown) => other === handle,
-  } as FileSystemDirectoryHandle
+  const handle = memoryAuthorDirectory().dir
   const workspaceId = 'cf448da8-601d-4c9c-bbdc-235b7d61d483'
   return {
     version: 1,
@@ -185,7 +182,7 @@ function database() {
   }
   vi.stubGlobal('indexedDB', {
     open: vi.fn((name: string, version: number) => {
-      expect(name).toBe(AUTHOR_SAVE_RECEIPT_DB)
+      expect(name).toBe('type-pal-editor-save-recovery')
       expect(version).toBe(1)
       const req = {
         result: db,
@@ -237,16 +234,17 @@ test('request success followed by abort does not publish a receipt', async () =>
   expect(d.records.size).toBe(0)
 })
 test.each([
-  'requestError',
-  'syncError',
-  'openError',
-  'blocked',
-  'transactionError',
-] as const)('rejects %s without reporting success', async (error) => {
+  ['requestError', 'request failed', 1],
+  ['syncError', 'synchronous put failure', 1],
+  ['openError', 'open failed', 0],
+  ['blocked', '数据库被其他页面阻塞', 1],
+  ['transactionError', 'transaction creation failed', 1],
+] as const)('rejects %s and releases any database it received', async (fault, error, closes) => {
   const d = database()
-  d.fault[error] = true
-  await expect(storeAuthorSaveReceipt(receipt())).rejects.toThrow()
+  d.fault[fault] = true
+  await expect(storeAuthorSaveReceipt(receipt())).rejects.toThrow(error)
   expect(d.records.size).toBe(0)
+  expect(d.db.close).toHaveBeenCalledTimes(closes)
 })
 test('rejects conflicting receipt identities for the same native directory', async () => {
   const d = database(),

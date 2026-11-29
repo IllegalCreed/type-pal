@@ -11,13 +11,13 @@ import { toEditorState } from '../core/project-io.js'
 import { ScriptEditSession, UpdateEntityBehaviorCommand } from '../core/script-editor.js'
 import { buildBlankProject } from '../core/seed.js'
 import { createLocalWorkspaceContext } from '../core/workspace-context.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import {
   buttonByLabel,
   chooseComboboxOption,
   comboboxByAriaLabel,
   setInputValue,
-} from './__tests__/glm-ui-wave-kit.js'
+} from './__tests__/dom-gestures.js'
+import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { App } from './App.js'
 import type { SceneCanvas } from './SceneCanvas.js'
 

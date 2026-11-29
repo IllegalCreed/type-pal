@@ -50,9 +50,7 @@ import {
   createMapWorkspaceState,
   gridPointKey,
   hitTestMapContent,
-  type MapCellSelectionInput,
-  type MapHitCandidate,
-  type MapSelection,
+  type MapPointerHit,
   mapSelectionBounds,
   mapWorkspaceDocument,
   mapWorkspaceReducer,
@@ -128,7 +126,6 @@ import {
   type MapStrokeEdit as StrokeEdit,
   useMapPointerGestureSession,
 } from './map-pointer-gesture-session.js'
-import { drawMapSelectionOverlay } from './map-selection-overlay.js'
 import { useMapStampStructureSession } from './map-stamp-structure-session.js'
 import {
   isStampGroupTransform,
@@ -136,29 +133,28 @@ import {
   useMapTransformSession,
 } from './map-transform-session.js'
 import {
+  type MapCandidate,
+  mapCandidateRows,
+  pickStampPlacement,
+  stampMemberPoint,
+} from './map-workspace-picking.js'
+import {
+  drawMapWorkspaceSelection,
+  type MapWorkspaceSelectionCache,
+} from './map-workspace-selection-render.js'
+import {
   type MapInspectorTab,
   type MapTool,
   useMapWorkspaceViewSession,
 } from './map-workspace-view-session.js'
 import { StampPlacementSelectionInspector } from './StampPlacementSelectionInspector.js'
 import { StampTemplateDialog } from './StampTemplateDialog.js'
-import {
-  mapBoxOf,
-  type StageAssets,
-  useSceneAssets,
-  useStageSize,
-  useViewZoomPan,
-} from './scene-stage.js'
+import { mapBoxOf, useSceneAssets, useStageSize, useViewZoomPan } from './scene-stage.js'
 import { drawStampPlacementOverlay } from './stamp-placement-overlay.js'
-import { drawStampPlacementSelectionOverlay } from './stamp-placement-selection-overlay.js'
 import { TilePalettePicker } from './TilePickerGrid.js'
 
 const DEFAULT_COLS = 24
 const DEFAULT_ROWS = 24
-
-export function mapLayerVisualToStorageIndex(layerCount: number, visualIndex: number): number {
-  return layerCount - 1 - visualIndex
-}
 
 /** 当前地图层承接组合底层，其余局部层按组合顺序向上落到相邻地图层。 */
 function stampMappingsFromActiveLayer(
@@ -175,18 +171,6 @@ function stampMappingsFromActiveLayer(
   })
 }
 
-type MapCandidate =
-  | { kind: 'cell'; candidate: MapHitCandidate }
-  | {
-      kind: 'stamp-placement'
-      placementId: string
-      ref: { row: number; col: number }
-      layerId?: string
-      layerName: string
-      sourceName: string
-      locked: boolean
-    }
-
 interface MapCandidateMenu {
   candidates: MapCandidate[]
 }
@@ -196,7 +180,7 @@ interface MapCanvasContextMenu {
   y: number
 }
 
-function tileEditsPatch(_map: ProjectMap, edits: readonly ProjectMapTileEdit[]): ProjectMapPatch {
+function tileEditsPatch(edits: readonly ProjectMapTileEdit[]): ProjectMapPatch {
   return {
     visual: edits.flatMap((edit) => [
       { channel: 'tileId' as const, ref: edit, value: edit.tileId },
@@ -427,29 +411,7 @@ export function MapMode(props: {
     session,
   ])
   const baseCanvasCacheRef = useRef<IsometricMapBaseCache | undefined>(undefined)
-  const selectionCanvasCacheRef = useRef<
-    | {
-        canvas: HTMLCanvasElement
-        map: ProjectMap
-        tilesets: StageAssets['tilesets']
-        selection: MapSelection
-        selectionPreview: MapSelection | undefined
-        transformPlan: MapTransformPlan | undefined
-        width: number
-        height: number
-        zoom: number
-        panX: number
-        panY: number
-        basePaintTick: number
-        hiddenKey: string
-        lockedKey: string
-        showCollision: boolean
-        stampGroupEditPlacementId: string | undefined
-        stampGroupEditSelection: MapSelection | undefined
-        activeLayerId: string
-      }
-    | undefined
-  >(undefined)
+  const selectionCanvasCacheRef = useRef<MapWorkspaceSelectionCache | undefined>(undefined)
   const { status, err, loadedRef } = useSceneAssets({
     canvasRef,
     assetBase,
@@ -776,8 +738,6 @@ export function MapMode(props: {
       map = paintProjectMapCollision(map, collisionEdits)
     }
     const { zoom, panX, panY } = view
-    const hiddenKey = JSON.stringify([...hiddenLayerIds].sort())
-    const lockedKey = JSON.stringify([...lockedLayerIds].sort())
     baseCanvasCacheRef.current = drawIsometricMapBase(
       ctx,
       {
@@ -795,101 +755,24 @@ export function MapMode(props: {
       baseCanvasCacheRef.current,
     )
 
-    const selectionCached = selectionCanvasCacheRef.current
-    const selectionOverlayChanged =
-      !selectionCached ||
-      selectionCached.map !== map ||
-      selectionCached.tilesets !== loaded.tilesets ||
-      selectionCached.selection !== selection ||
-      selectionCached.selectionPreview !== selectionPreview ||
-      selectionCached.transformPlan !== transformPlan ||
-      selectionCached.width !== ctx.canvas.width ||
-      selectionCached.height !== ctx.canvas.height ||
-      selectionCached.zoom !== zoom ||
-      selectionCached.panX !== panX ||
-      selectionCached.panY !== panY ||
-      selectionCached.basePaintTick !== basePaintTick ||
-      selectionCached.hiddenKey !== hiddenKey ||
-      selectionCached.lockedKey !== lockedKey ||
-      selectionCached.showCollision !== showCollision ||
-      selectionCached.stampGroupEditPlacementId !== stampGroupEditPlacementId ||
-      selectionCached.stampGroupEditSelection !== stampGroupEditSelection ||
-      selectionCached.activeLayerId !== activeLayerId
-    let selectionCanvas = selectionCached?.canvas
-    if (selectionOverlayChanged) {
-      selectionCanvas ??= document.createElement('canvas')
-      selectionCanvas.width = ctx.canvas.width
-      selectionCanvas.height = ctx.canvas.height
-      const overlayContext = selectionCanvas.getContext('2d')
-      if (overlayContext) {
-        if (selection.kind === 'stamp-placements')
-          drawStampPlacementSelectionOverlay(overlayContext, {
-            map,
-            placementIds: selection.placementIds,
-            view,
-            hiddenLayerIds,
-            lockedLayerIds,
-            showCollision,
-            editingPlacementId: stampGroupEditPlacementId,
-            editingSelection:
-              selectionPreview?.kind === 'cells' || selectionPreview?.kind === 'none'
-                ? selectionPreview
-                : stampGroupEditSelection,
-            activeLayerId,
-          })
-        else if (selectionPreview)
-          drawMapSelectionOverlay(overlayContext, selectionPreview, view, {
-            tone: 'preview',
-          })
-        else drawMapSelectionOverlay(overlayContext, selection, view)
-        if (transformPlan) {
-          drawMapSelectionOverlay(overlayContext, transformPlan.nextSelection, view, {
-            tone: 'preview',
-          })
-          if (transformPlan.conflicts.length > 0) {
-            const visualSlots = transformPlan.conflicts.flatMap((conflict) =>
-              conflict.channel === 'visual' && 'layerId' in conflict.ref ? [conflict.ref] : [],
-            )
-            const gridPoints = transformPlan.conflicts.map(({ ref }) => ({
-              row: ref.row,
-              col: ref.col,
-            }))
-            drawMapSelectionOverlay(
-              overlayContext,
-              {
-                kind: 'cells',
-                visualSlots,
-                gridPoints,
-                hitScope: workspaceMap.hitScope,
-              },
-              view,
-              { tone: 'conflict' },
-            )
-          }
-        }
-      }
-      selectionCanvasCacheRef.current = {
-        canvas: selectionCanvas,
+    selectionCanvasCacheRef.current = drawMapWorkspaceSelection(
+      ctx,
+      {
         map,
-        tilesets: loaded.tilesets,
+        view,
         selection,
-        selectionPreview,
-        transformPlan,
-        width: ctx.canvas.width,
-        height: ctx.canvas.height,
-        zoom,
-        panX,
-        panY,
-        basePaintTick,
-        hiddenKey,
-        lockedKey,
+        preview: selectionPreview,
+        transform: transformPlan,
+        hiddenLayerIds,
+        lockedLayerIds,
         showCollision,
-        stampGroupEditPlacementId,
-        stampGroupEditSelection,
+        editingPlacementId: stampGroupEditPlacementId,
+        editingSelection: stampGroupEditSelection,
         activeLayerId,
-      }
-    }
-    if (selectionCanvas) ctx.drawImage(selectionCanvas, 0, 0)
+        hitScope: workspaceMap.hitScope,
+      },
+      selectionCanvasCacheRef.current,
+    )
 
     if (stampPlan)
       drawStampPlacementOverlay(ctx, {
@@ -1051,191 +934,67 @@ export function MapMode(props: {
     setPaintTick((tick) => tick + 1)
   }
 
-  const selectionInputAt = (wx: number, wy: number): MapCellSelectionInput => {
-    if (!liveMap) return { visualSlots: [], gridPoints: [], hitScope: workspaceMap.hitScope }
+  const hitAt = (wx: number, wy: number): MapPointerHit | undefined => {
     const loaded = loadedRef.current
-    const point = loaded
-      ? (() => {
-          const hit = hitTestMapContent(liveMap, loaded.tilesets, wx, wy, {
-            activeLayerId,
-            hiddenLayerIds,
-            lockedLayerIds,
-          })
-          return hit.primary
-            ? { row: hit.primary.ref.row, col: hit.primary.ref.col }
-            : hit.logicalPoint
-        })()
-      : pixelToLattice(wx, wy)
-    return selectionForGridPoints(liveMap, [point], {
-      activeLayerId,
-      hitScope: workspaceMap.hitScope,
-      hiddenLayerIds,
-      lockedLayerIds,
-      excludedVisualSlotKeys: ownedVisualSlotKeys,
-      excludedGridPointKeys: ownedGridPointKeys,
-    })
-  }
-
-  const stampGroupSelectionInputAt = (
-    wx: number,
-    wy: number,
-    placementId: string,
-  ): MapCellSelectionInput => {
-    if (!liveMap) return { visualSlots: [], gridPoints: [], hitScope: 'active-layer' as const }
-    const loaded = loadedRef.current
-    let point = pixelToLattice(wx, wy)
-    if (loaded) {
-      const hit = hitTestMapContent(liveMap, loaded.tilesets, wx, wy, {
-        activeLayerId,
-        hiddenLayerIds,
-        lockedLayerIds,
-      })
-      const candidates = [hit.primary, ...hit.candidates].filter(
-        (candidate): candidate is MapHitCandidate => candidate !== undefined,
-      )
-      const member = candidates.find((candidate) => {
-        if (candidate.ref.layerId !== activeLayerId || !candidate.selectable) return false
-        if (candidate !== hit.primary && !candidate.pixelHit) return false
-        return (
-          stampPlacementIndex?.visualOwnerByKey.get(visualSlotKey(candidate.ref)) === placementId
-        )
-      })
-      point = member ? { row: member.ref.row, col: member.ref.col } : { ...hit.logicalPoint }
-    }
-    return selectionForStampPlacementGridPoints(
-      liveMap,
-      stampPlacementIndex?.byId.get(placementId),
-      [point],
-      activeLayerId,
-    )
-  }
-
-  const directStampHitAt = (
-    wx: number,
-    wy: number,
-  ): { placementId: string; layerId?: string } | undefined => {
-    if (!liveMap || !stampPlacementIndex) return undefined
-    const loaded = loadedRef.current
-    if (!loaded) return undefined
-    const hit = hitTestMapContent(liveMap, loaded.tilesets, wx, wy, {
+    if (!liveMap || !loaded) return undefined
+    return hitTestMapContent(liveMap, loaded.tilesets, wx, wy, {
       activeLayerId,
       hiddenLayerIds,
       lockedLayerIds,
     })
-    const seen = new Set<string>()
-    if (hit.primary?.selectable) {
-      const key = visualSlotKey(hit.primary.ref)
-      seen.add(key)
-      const placementId = stampPlacementIndex.visualOwnerByKey.get(key)
-      if (placementId) return { placementId, layerId: hit.primary.ref.layerId }
-      if (hit.primary.tileId !== null) return undefined
-    }
-    // 非活动层只有真实像素命中才可抢占普通逻辑槽；逻辑重叠的歧义留给 Alt 候选。
-    for (const candidate of hit.candidates) {
-      const key = visualSlotKey(candidate.ref)
-      if (seen.has(key) || !candidate.selectable || !candidate.pixelHit) continue
-      seen.add(key)
-      const placementId = stampPlacementIndex.visualOwnerByKey.get(key)
-      if (placementId) return { placementId, layerId: candidate.ref.layerId }
-    }
-    if (
-      showCollision &&
-      !activeLayerReadOnly &&
-      (!hit.primary?.selectable || hit.primary.tileId === null)
-    ) {
-      const placementId = stampPlacementIndex.collisionOwnerByKey.get(
-        gridPointKey(hit.logicalPoint),
-      )
-      if (placementId) return { placementId, layerId: activeLayerId }
-    }
-    return undefined
   }
 
-  const candidateRowsAt = (wx: number, wy: number): MapCandidate[] => {
-    if (!liveMap) return []
-    const loaded = loadedRef.current
-    if (!loaded) return []
-    const hit = hitTestMapContent(liveMap, loaded.tilesets, wx, wy, {
-      activeLayerId,
-      hiddenLayerIds,
-      lockedLayerIds,
-    })
-    const rows: MapCandidate[] = []
-    const seenPlacements = new Set<string>()
-    for (const candidate of hit.candidates) {
-      const placementId = stampPlacementIndex?.visualOwnerByKey.get(visualSlotKey(candidate.ref))
-      if (!placementId) {
-        rows.push({ kind: 'cell', candidate })
-        continue
-      }
-      if (seenPlacements.has(placementId)) continue
-      seenPlacements.add(placementId)
-      const placement = stampPlacementIndex?.byId.get(placementId)
-      rows.push({
-        kind: 'stamp-placement',
-        placementId,
-        ref: { row: candidate.ref.row, col: candidate.ref.col },
-        layerId: candidate.ref.layerId,
-        layerName: candidate.layerName,
-        sourceName: placement?.sourceStampName ?? placementId,
-        locked: candidate.locked,
-      })
-    }
-    if (showCollision) {
-      const placementId = stampPlacementIndex?.collisionOwnerByKey.get(
-        gridPointKey(hit.logicalPoint),
-      )
-      if (placementId && !seenPlacements.has(placementId)) {
-        const placement = stampPlacementIndex?.byId.get(placementId)
-        rows.push({
-          kind: 'stamp-placement',
-          placementId,
-          ref: { ...hit.logicalPoint },
-          layerId: activeLayerId,
-          layerName: '碰撞通道',
-          sourceName: placement?.sourceStampName ?? placementId,
-          locked: activeLayerReadOnly,
-        })
-      }
-    }
-    return rows
-  }
-
-  const updateSelectionDrag = (event: React.PointerEvent<HTMLCanvasElement>): void => {
-    const currentClient = { x: event.clientX, y: event.clientY }
-    const drag = pointerGesture.updateSelectionDrag(event.pointerId, currentClient)
-    if (!drag || !liveMap) return
-    const points = drag.dragging
-      ? latticeInMapRect(
-          liveMap,
-          drag.startWorld.wx,
-          drag.startWorld.wy,
-          toWorld(event).wx,
-          toWorld(event).wy,
+  const stampPlacementAt = (hit: MapPointerHit | undefined) =>
+    hit && stampPlacementIndex
+      ? pickStampPlacement(
+          hit,
+          stampPlacementIndex,
+          showCollision && !activeLayerReadOnly ? activeLayerId : undefined,
         )
       : undefined
-    const input =
-      drag.scope === 'stamp-group' && drag.placementId
-        ? points
-          ? selectionForStampPlacementGridPoints(
-              liveMap,
-              stampPlacementIndex?.byId.get(drag.placementId),
-              points,
-              activeLayerId,
-            )
-          : stampGroupSelectionInputAt(drag.startWorld.wx, drag.startWorld.wy, drag.placementId)
-        : points
-          ? selectionForGridPoints(liveMap, points, {
-              activeLayerId,
-              hitScope: workspaceMap.hitScope,
-              hiddenLayerIds,
-              lockedLayerIds,
-              excludedVisualSlotKeys: ownedVisualSlotKeys,
-              excludedGridPointKeys: ownedGridPointKeys,
-            })
-          : selectionInputAt(drag.startWorld.wx, drag.startWorld.wy)
-    const next = changeMapSelection(drag.base, input, drag.mode)
-    setSelectionPreview(next)
+
+  const visibleSelectionScope = {
+    activeLayerId,
+    hitScope: workspaceMap.hitScope,
+    hiddenLayerIds,
+    lockedLayerIds,
+    excludedVisualSlotKeys: ownedVisualSlotKeys,
+    excludedGridPointKeys: ownedGridPointKeys,
+  }
+
+  const updateSelectionDrag = (
+    event: React.PointerEvent<HTMLCanvasElement>,
+    initialHit?: MapPointerHit,
+  ): void => {
+    const drag = pointerGesture.updateSelectionDrag(event.pointerId, {
+      x: event.clientX,
+      y: event.clientY,
+    })
+    if (!drag || !liveMap) return
+    const { wx, wy } = drag.startWorld
+    const placementId = drag.scope === 'stamp-group' ? drag.placementId : undefined
+    let points: readonly LatticePos[]
+    if (drag.dragging) {
+      const end = toWorld(event)
+      points = latticeInMapRect(liveMap, wx, wy, end.wx, end.wy)
+    } else {
+      const hit = initialHit ?? hitAt(wx, wy)
+      const point = hit
+        ? placementId && stampPlacementIndex
+          ? stampMemberPoint(hit, stampPlacementIndex, placementId, activeLayerId)
+          : (hit.primary?.ref ?? hit.logicalPoint)
+        : pixelToLattice(wx, wy)
+      points = [{ row: point.row, col: point.col }]
+    }
+    const input = placementId
+      ? selectionForStampPlacementGridPoints(
+          liveMap,
+          stampPlacementIndex?.byId.get(placementId),
+          points,
+          activeLayerId,
+        )
+      : selectionForGridPoints(liveMap, points, visibleSelectionScope)
+    setSelectionPreview(changeMapSelection(drag.base, input, drag.mode))
     setPaintTick((tick) => tick + 1)
   }
 
@@ -1394,7 +1153,8 @@ export function MapMode(props: {
 
   const enterStampGroupEdit = (placementId: string): void => {
     const current = session.getState().maps[mapId]
-    if (!current || !buildStampPlacementIndex(current).byId.has(placementId)) {
+    const placement = current ? buildStampPlacementIndex(current).byId.get(placementId) : undefined
+    if (!placement) {
       notifyWorkspace('error', '放置组已被删除，请重新选择。')
       return
     }
@@ -1407,9 +1167,7 @@ export function MapMode(props: {
       type: 'enter-stamp-group-edit',
       mapId,
       placementId,
-      selection: stampPlacementAllMemberSelection(
-        buildStampPlacementIndex(current).byId.get(placementId),
-      ),
+      selection: stampPlacementAllMemberSelection(placement),
     })
     setCandidateMenu(undefined)
     notifyWorkspace('info', '已进入组内编辑；视觉修改仅作用于当前活动层，Esc 退出组内。')
@@ -1934,7 +1692,8 @@ export function MapMode(props: {
     }
     if (activeTool === 'select' && event.button === 0 && liveMap) {
       const { wx, wy } = toWorld(event)
-      const stampHit = directStampHitAt(wx, wy)
+      const hit = hitAt(wx, wy)
+      const stampHit = stampPlacementAt(hit)
       if (stampGroupEditPlacementId) {
         setCandidateMenu(undefined)
         if (event.altKey) {
@@ -1956,11 +1715,18 @@ export function MapMode(props: {
           base: stampGroupEditSelection ?? { kind: 'none' },
           dragging: false,
         })
-        updateSelectionDrag(event)
+        updateSelectionDrag(event, hit)
         return
       }
       if (event.altKey) {
-        const candidates = candidateRowsAt(wx, wy)
+        const candidates =
+          hit && stampPlacementIndex
+            ? mapCandidateRows(
+                hit,
+                stampPlacementIndex,
+                showCollision ? { layerId: activeLayerId, locked: activeLayerReadOnly } : undefined,
+              )
+            : []
         setCandidateMenu({ candidates })
         setInspectorTab('properties')
         onRequestInspectorOpen?.()
@@ -2001,7 +1767,7 @@ export function MapMode(props: {
         base: selection,
         dragging: false,
       })
-      updateSelectionDrag(event)
+      updateSelectionDrag(event, hit)
       return
     }
     if (activeTool !== 'pan' && event.button === 0 && liveMap) {
@@ -2078,7 +1844,7 @@ export function MapMode(props: {
                   ],
             )
         if (edits.length > 0) {
-          const patch = tileEditsPatch(liveMap, edits)
+          const patch = tileEditsPatch(edits)
           if (stampGroupEditPlacementId)
             dispatchStampGroupEdit({
               placementId: stampGroupEditPlacementId,
@@ -2199,7 +1965,7 @@ export function MapMode(props: {
         if (tileEdits.length > 0)
           dispatchStampGroupEdit({
             placementId: stampGroupEditPlacementId,
-            patch: tileEditsPatch(liveMap!, tileEdits),
+            patch: tileEditsPatch(tileEdits),
             ...(activeTool === 'erase' ? { removeVisualSlots: tileEdits } : {}),
             label: activeTool === 'erase' ? '擦除组内视觉成员' : '绘制组内视觉成员',
           })
@@ -2214,7 +1980,7 @@ export function MapMode(props: {
           })
       } else {
         if (tileEdits.length > 0 && liveMap)
-          dispatchMapPatch(tileEditsPatch(liveMap, tileEdits), [activeLayerId], '绘制地图瓦片')
+          dispatchMapPatch(tileEditsPatch(tileEdits), [activeLayerId], '绘制地图瓦片')
         if (collisionEdits.length > 0)
           dispatchMapPatch(
             {
@@ -2442,7 +2208,8 @@ export function MapMode(props: {
       return
     }
     const index = liveMap.layers.findIndex((layer) => layer.id === layerId)
-    const toIndex = mapLayerVisualToStorageIndex(liveMap.layers.length, visualToIndex)
+    // The layer panel lists top first; the map stores bottom first.
+    const toIndex = liveMap.layers.length - 1 - visualToIndex
     if (index < 0 || index === toIndex || toIndex < 0 || toIndex >= liveMap.layers.length) return
     session.dispatch(new MoveProjectMapLayerCommand(mapId, layerId, toIndex))
   }
@@ -2731,14 +2498,7 @@ export function MapMode(props: {
       event.preventDefault()
       event.stopPropagation()
       if (!liveMap) return
-      const next = selectAllMapContent(liveMap, {
-        activeLayerId,
-        hitScope: workspaceMap.hitScope,
-        hiddenLayerIds,
-        lockedLayerIds,
-        excludedVisualSlotKeys: ownedVisualSlotKeys,
-        excludedGridPointKeys: ownedGridPointKeys,
-      })
+      const next = selectAllMapContent(liveMap, visibleSelectionScope)
       dispatchWorkspace({ type: 'set-selection', mapId, selection: next })
       notifyWorkspace(
         'info',
@@ -3009,7 +2769,7 @@ export function MapMode(props: {
           onDoubleClick={(event) => {
             if (activeTool !== 'select' || !liveMap) return
             const { wx, wy } = toWorld(event)
-            const hit = directStampHitAt(wx, wy)
+            const hit = stampPlacementAt(hitAt(wx, wy))
             if (stampGroupEditPlacementId) {
               if (hit && hit.placementId !== stampGroupEditPlacementId)
                 notifyWorkspace('error', '组内编辑已隔离；请先按 Esc 退出，再选择其他地图内容。')

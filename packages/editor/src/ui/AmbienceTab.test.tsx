@@ -1,67 +1,59 @@
 // @vitest-environment jsdom
 
 import type { AmbienceDef } from '@type-pal/content'
-import { act } from 'react'
+import { act, type ComponentProps, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import {
-  AddAmbienceCommand,
-  DeleteAmbienceCommand,
-  UpdateAmbienceCommand,
-} from '../core/commands.js'
 import { type EditorState, EditSession } from '../core/edit-session.js'
-import {
-  buildProjectReferenceSnapshot,
-  createProjectReferenceIndex,
-  createProjectReferenceSource,
-  type ProjectReferenceEdgeInput,
-} from '../core/project-reference.js'
+import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { AmbienceTab } from './AmbienceTab.js'
 import { verifyCatalogWorkspace } from './catalog-workspace-test-utils.js'
 
 const day: AmbienceDef = { id: 'day', name: '白天', tint: [255, 255, 255] }
 const review: AmbienceDef = { id: '123', name: '123', tint: [255, 255, 255] }
 
-function referenceIndex(edges: readonly ProjectReferenceEdgeInput[] = []) {
-  return createProjectReferenceIndex(buildProjectReferenceSnapshot(edges))
+type TabProps = ComponentProps<typeof AmbienceTab>
+let legal: EditorState
+
+function ambienceSession(
+  ambiences: AmbienceDef[] = [day, review],
+  sharedScripts: EditorState['sharedScripts'] = {},
+): EditSession {
+  const state = { ...legal, ambiences, sharedScripts }
+  assertProjectSaveValid(state)
+  return new EditSession(state)
 }
 
-const emptyReferenceIndex = referenceIndex()
-const defaultReferenceProps = {
-  referenceIndex: emptyReferenceIndex,
-  referenceStatus: 'current' as const,
-  getCurrentReferenceIndex: () => emptyReferenceIndex,
+function SessionTab(
+  props: Omit<TabProps, 'ambiences' | 'getCurrentReferenceIndex'> & {
+    getCurrentReferenceIndex?: TabProps['getCurrentReferenceIndex']
+  },
+) {
+  const { session } = props
+  const state = useSyncExternalStore(
+    (notify) => session.subscribe(notify),
+    () => session.getState(),
+  )
+  return (
+    <AmbienceTab
+      {...props}
+      ambiences={state.ambiences ?? []}
+      getCurrentReferenceIndex={
+        props.getCurrentReferenceIndex ?? collectCurrentProjectReferenceIndex
+      }
+    />
+  )
 }
 
-function editorState(overrides: Partial<EditorState> = {}): EditorState {
-  return {
-    manifest: {
-      id: 'test',
-      name: 'Test',
-      contentVersion: 23,
-      defaultEntryId: 'main',
-      content: {},
-      assets: { catalog: 'assets/index.json', roles: {} },
-      entryPoints: [],
-    },
-    scenes: [],
-    items: [],
-    sharedScripts: {},
-    scriptChunks: {},
-    ambiences: [day, review],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    stamps: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    ...overrides,
-  } as unknown as EditorState
-}
-
-function sessionFor(state: EditorState, dispatch = vi.fn()): EditSession {
-  return { dispatch, getState: () => state } as unknown as EditSession
+const reviewScript: EditorState['sharedScripts'] = {
+  'shared/review': {
+    name: '评审脚本',
+    self: 'none',
+    body: [{ kind: 'setAmbience', ambience: '123' }],
+  },
 }
 
 function setInputValue(input: HTMLInputElement, value: string) {
@@ -79,8 +71,10 @@ describe('AmbienceTab creation dialog', () => {
   let host: HTMLDivElement
   let root: Root
 
-  beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  beforeEach(async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    await stubNodeTestHost()
+    legal = (await loadLegalUiProject('ambience-tab')).state
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
@@ -90,19 +84,20 @@ describe('AmbienceTab creation dialog', () => {
     await act(async () => root.unmount())
     host.remove()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
   test('uses the shared dialog and validates before dispatching one trimmed ambience command', async () => {
-    const dispatch = vi.fn()
+    const session = ambienceSession([day])
     const prompt = vi.spyOn(window, 'prompt')
     const alert = vi.spyOn(window, 'alert')
 
     await act(async () => {
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          ambiences={[day]}
-          session={sessionFor(editorState({ ambiences: [day] }), dispatch)}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
+          session={session}
         />,
       )
     })
@@ -125,7 +120,7 @@ describe('AmbienceTab creation dialog', () => {
       form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }))
     })
     expect(dialog.querySelector('[role="alert"]')?.textContent).toBe('请输入稳定 ID。')
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getHistoryVersion()).toBe(0)
 
     const id = dialog.querySelector<HTMLInputElement>('input[name="ambience-id"]')!
     await act(async () => setInputValue(id, 'day'))
@@ -133,7 +128,7 @@ describe('AmbienceTab creation dialog', () => {
       form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }))
     })
     expect(dialog.querySelector('[role="alert"]')?.textContent).toContain('已存在')
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getHistoryVersion()).toBe(0)
 
     const name = dialog.querySelector<HTMLInputElement>('input[name="ambience-name"]')!
     await act(async () => {
@@ -144,11 +139,11 @@ describe('AmbienceTab creation dialog', () => {
       form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }))
     })
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    const command = dispatch.mock.calls[0]?.[0]
-    expect(command).toBeInstanceOf(AddAmbienceCommand)
-    const next = (command as AddAmbienceCommand).apply({ ambiences: [] } as unknown as EditorState)
-    expect(next.ambiences).toEqual([{ id: 'dusk', name: '黄昏', tint: [255, 255, 255] }])
+    expect(session.getHistoryVersion()).toBe(1)
+    expect(session.getState().ambiences).toEqual([
+      day,
+      { id: 'dusk', name: '黄昏', tint: [255, 255, 255] },
+    ])
     expect(dialog.hasAttribute('open')).toBe(false)
     expect(prompt).not.toHaveBeenCalled()
     expect(alert).not.toHaveBeenCalled()
@@ -161,16 +156,19 @@ describe('AmbienceTab creation dialog', () => {
     await act(async () => {
       host.querySelector<HTMLButtonElement>('dialog[open] button:not([aria-label])')?.click()
     })
-    expect(dispatch).toHaveBeenCalledTimes(1)
+    expect(session.getHistoryVersion()).toBe(1)
   })
 
   test('deletes an unreferenced ambience only after the shared confirmation dialog', async () => {
-    const dispatch = vi.fn()
     const confirm = vi.spyOn(window, 'confirm')
-    const session = sessionFor(editorState(), dispatch)
+    const session = ambienceSession()
     await act(async () => {
       root.render(
-        <AmbienceTab {...defaultReferenceProps} ambiences={[day, review]} session={session} />,
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
+          session={session}
+        />,
       )
     })
 
@@ -184,7 +182,7 @@ describe('AmbienceTab creation dialog', () => {
     expect(dialog).not.toBeNull()
     expect(dialog.classList.contains('ds-dialog')).toBe(true)
     expect(dialog.textContent).toContain('当前作者快照未发现脚本、昼夜切换或运行态引用')
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getHistoryVersion()).toBe(0)
 
     const deleteButton = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
       (button) => button.textContent === '确认删除',
@@ -197,8 +195,8 @@ describe('AmbienceTab creation dialog', () => {
         }),
     )
 
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(dispatch.mock.calls[0]?.[0]).toBeInstanceOf(DeleteAmbienceCommand)
+    expect(session.getHistoryVersion()).toBe(1)
+    expect(session.getState().ambiences).toEqual([day])
     expect(dialog.hasAttribute('open')).toBe(false)
     expect(document.activeElement).toBe(host.querySelector<HTMLButtonElement>('.ds-catalog-row'))
     expect(document.activeElement?.textContent).toContain('白天')
@@ -206,27 +204,13 @@ describe('AmbienceTab creation dialog', () => {
   })
 
   test('lists blocking references and keeps deletion disabled', async () => {
-    const dispatch = vi.fn()
+    const session = ambienceSession([day, review], reviewScript)
     const openReference = vi.fn()
-    const state = editorState()
-    const usedReferenceIndex = referenceIndex([
-      {
-        target: { kind: 'ambience', id: '123' },
-        source: createProjectReferenceSource(
-          { kind: 'shared-script', id: 'shared/review' },
-          '共享脚本 评审脚本',
-        ),
-        relation: { kind: 'ambience-use', use: 'set-ambience' },
-        where: 'sharedScripts["shared/review"].body[0].ambience',
-        locator: { kind: 'object', object: { kind: 'shared-script', id: 'shared/review' } },
-        deletePolicy: 'replace-suggest',
-      },
-    ])
+    const usedReferenceIndex = collectCurrentProjectReferenceIndex(session.getState())
     await act(async () => {
       root.render(
-        <AmbienceTab
-          ambiences={[day, review]}
-          session={sessionFor(state, dispatch)}
+        <SessionTab
+          session={session}
           referenceIndex={usedReferenceIndex}
           referenceStatus="current"
           getCurrentReferenceIndex={() => usedReferenceIndex}
@@ -244,28 +228,33 @@ describe('AmbienceTab creation dialog', () => {
       'dialog[open][aria-label="删除氛围“123”？"]',
     )!
     expect(dialog.textContent).toContain('仍有 1 处引用')
-    expect(dialog.textContent).toContain('评审脚本')
+    expect(dialog.textContent).toContain('共享脚本 shared/review')
     expect(dialog.querySelector('.ds-reference-panel')).not.toBeNull()
     const deleteButton = [...dialog.querySelectorAll<HTMLButtonElement>('button')].find(
       (button) => button.textContent === '确认删除',
     )!
     expect(deleteButton.disabled).toBe(true)
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getHistoryVersion()).toBe(0)
 
     await act(async () => {
       dialog.querySelector<HTMLButtonElement>('button[aria-label^="打开引用："]')?.click()
     })
-    expect(openReference).toHaveBeenCalledTimes(1)
+    expect(openReference).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        target: { kind: 'ambience', id: '123' },
+        locator: expect.objectContaining({ kind: 'canonical-script' }),
+      }),
+    )
     expect(dialog.hasAttribute('open')).toBe(false)
   })
 
   test('opens an exact deep link and reports a missing target without falling back', async () => {
-    const session = sessionFor(editorState())
+    const session = ambienceSession()
     await act(async () => {
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          ambiences={[day, review]}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
           session={session}
           focusObjectId="123"
         />,
@@ -279,9 +268,9 @@ describe('AmbienceTab creation dialog', () => {
 
     await act(async () => {
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          ambiences={[day, review]}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
           session={session}
           focusObjectId="missing"
         />,
@@ -294,13 +283,13 @@ describe('AmbienceTab creation dialog', () => {
   })
 
   test('name equality is a no-op and one committed change creates one command', async () => {
-    const dispatch = vi.fn()
+    const session = ambienceSession([day])
     await act(async () => {
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          ambiences={[day]}
-          session={sessionFor(editorState({ ambiences: [day] }), dispatch)}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
+          session={session}
         />,
       )
     })
@@ -310,25 +299,29 @@ describe('AmbienceTab creation dialog', () => {
       name.focus()
       name.blur()
     })
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getHistoryVersion()).toBe(0)
 
     await act(async () => {
       name.focus()
       setInputValue(name, '晴昼')
     })
     await act(async () => name.blur())
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(dispatch.mock.calls[0]?.[0]).toBeInstanceOf(UpdateAmbienceCommand)
+    expect(session.getHistoryVersion()).toBe(1)
+    expect(session.getState().ambiences).toEqual([{ ...day, name: '晴昼' }])
+    await act(async () => {
+      expect(session.undo()).toBe(true)
+    })
+    expect(name.value).toBe('白天')
   })
 
   test('native color input previews continuously but commits only once when the field loses focus', async () => {
-    const dispatch = vi.fn()
+    const session = ambienceSession([day])
     await act(async () => {
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          ambiences={[day]}
-          session={sessionFor(editorState({ ambiences: [day] }), dispatch)}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
+          session={session}
         />,
       )
     })
@@ -339,21 +332,26 @@ describe('AmbienceTab creation dialog', () => {
       setInputValue(color, '#102030')
       setInputValue(color, '#203040')
     })
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getHistoryVersion()).toBe(0)
 
     await act(async () => color.blur())
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    expect(dispatch.mock.calls[0]?.[0]).toBeInstanceOf(UpdateAmbienceCommand)
+    expect(session.getHistoryVersion()).toBe(1)
+    expect(session.getState().ambiences).toEqual([{ ...day, tint: [32, 48, 64] }])
+    await act(async () => {
+      expect(session.undo()).toBe(true)
+    })
+    expect(color.value).toBe('#ffffff')
   })
 
   test('颜色行的恢复动作与默认输入控件等高', async () => {
-    const tinted = { ...day, tint: [255, 230, 102] as [number, number, number] }
+    const tinted: AmbienceDef = { ...day, tint: [255, 230, 102] }
+    const session = ambienceSession([tinted])
     await act(async () => {
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          ambiences={[tinted]}
-          session={sessionFor(editorState({ ambiences: [tinted] }))}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
+          session={session}
         />,
       )
     })
@@ -365,13 +363,13 @@ describe('AmbienceTab creation dialog', () => {
   })
 
   test('Escape restores every editable field without dispatching the stale draft on blur', async () => {
-    const dispatch = vi.fn()
+    const session = ambienceSession([day])
     await act(async () => {
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          ambiences={[day]}
-          session={sessionFor(editorState({ ambiences: [day] }), dispatch)}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
+          session={session}
         />,
       )
     })
@@ -401,8 +399,11 @@ describe('AmbienceTab creation dialog', () => {
       setInputValue(hex, '#102030')
     })
     await act(async () => hex.blur())
-    expect(dispatch).toHaveBeenCalledTimes(1)
-    dispatch.mockClear()
+    expect(session.getHistoryVersion()).toBe(1)
+    await act(async () => {
+      expect(session.undo()).toBe(true)
+    })
+    const afterUndo = session.getHistoryVersion()
 
     const red = host.querySelector<HTMLInputElement>('input[aria-label="R 通道"]')!
     await cancel(red, '96')
@@ -411,7 +412,7 @@ describe('AmbienceTab creation dialog', () => {
     const color = host.querySelector<HTMLInputElement>('input[type="color"]')!
     await cancel(color, '#405060')
     expect(color.value).toBe('#ffffff')
-    expect(dispatch).not.toHaveBeenCalled()
+    expect(session.getHistoryVersion()).toBe(afterUndo)
   })
 
   test.each([
@@ -419,13 +420,13 @@ describe('AmbienceTab creation dialog', () => {
     ['stale', 'partial'],
     ['failed', 'error'],
   ] as const)('%s 引用快照不冒充零引用并禁用删除', async (status, panelState) => {
+    const session = ambienceSession([day])
     await act(async () =>
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
           referenceStatus={status}
-          ambiences={[day]}
-          session={sessionFor(editorState({ ambiences: [day] }))}
+          session={session}
         />,
       ),
     )
@@ -437,14 +438,10 @@ describe('AmbienceTab creation dialog', () => {
   })
 
   test('current 但索引缺失时仍按失败态关闭删除', async () => {
+    const session = ambienceSession([day])
     await act(async () =>
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
-          referenceIndex={undefined}
-          ambiences={[day]}
-          session={sessionFor(editorState({ ambiences: [day] }))}
-        />,
+        <SessionTab referenceStatus="current" referenceIndex={undefined} session={session} />,
       ),
     )
     expect(host.querySelector('.ds-reference-panel')?.getAttribute('data-state')).toBe('error')
@@ -455,28 +452,13 @@ describe('AmbienceTab creation dialog', () => {
   })
 
   test('展示为零后确认删除仍按 live oracle 更新阻断引用', async () => {
-    const liveReferenceIndex = referenceIndex([
-      {
-        target: { kind: 'ambience', id: '123' },
-        source: createProjectReferenceSource(
-          { kind: 'shared-script', id: 'shared/live' },
-          '共享脚本 实时引用',
-        ),
-        relation: { kind: 'ambience-use', use: 'set-ambience' },
-        where: 'sharedScripts["shared/live"].body[0].ambience',
-        locator: { kind: 'object', object: { kind: 'shared-script', id: 'shared/live' } },
-        deletePolicy: 'replace-suggest',
-      },
-    ])
-    const session = new EditSession(editorState())
+    const session = ambienceSession([day, review], reviewScript)
     await act(async () =>
       root.render(
-        <AmbienceTab
-          ambiences={session.getState().ambiences ?? []}
+        <SessionTab
           session={session}
-          referenceIndex={emptyReferenceIndex}
+          referenceIndex={collectCurrentProjectReferenceIndex(legal)}
           referenceStatus="current"
-          getCurrentReferenceIndex={() => liveReferenceIndex}
         />,
       ),
     )
@@ -493,18 +475,17 @@ describe('AmbienceTab creation dialog', () => {
     await act(async () => confirm.click())
     expect(session.getState().ambiences?.some((ambience) => ambience.id === '123')).toBe(true)
     expect(dialog.textContent).toContain('仍有 1 处引用')
-    expect(dialog.textContent).toContain('共享脚本 实时引用')
+    expect(dialog.textContent).toContain('共享脚本 shared/review')
     expect(confirm.disabled).toBe(true)
   })
 
   test('live oracle 失败时保留氛围并在确认框内 fail-closed', async () => {
-    const session = new EditSession(editorState())
+    const session = ambienceSession()
     await act(async () =>
       root.render(
-        <AmbienceTab
-          ambiences={session.getState().ambiences ?? []}
+        <SessionTab
           session={session}
-          referenceIndex={emptyReferenceIndex}
+          referenceIndex={collectCurrentProjectReferenceIndex(legal)}
           referenceStatus="current"
           getCurrentReferenceIndex={() => {
             throw new Error('oracle down')
@@ -529,10 +510,14 @@ describe('AmbienceTab creation dialog', () => {
   })
 
   test('引用状态或索引变化会关闭旧删除确认', async () => {
-    const session = sessionFor(editorState())
+    const session = ambienceSession()
     await act(async () =>
       root.render(
-        <AmbienceTab {...defaultReferenceProps} ambiences={[day, review]} session={session} />,
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
+          referenceStatus="current"
+          session={session}
+        />,
       ),
     )
     await act(async () => catalogRow(host, '123').click())
@@ -543,10 +528,9 @@ describe('AmbienceTab creation dialog', () => {
 
     await act(async () =>
       root.render(
-        <AmbienceTab
-          {...defaultReferenceProps}
+        <SessionTab
+          referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
           referenceStatus="stale"
-          ambiences={[day, review]}
           session={session}
         />,
       ),

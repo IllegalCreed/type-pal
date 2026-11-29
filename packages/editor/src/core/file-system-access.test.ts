@@ -45,4 +45,17 @@ describe('File System Access 来源能力', () => {
       message: '当前浏览器不支持文件夹读写，请使用桌面版 Chrome 或 Edge。',
     })
   })
+
+  it('给没有常规 URL 的 opaque origin 提供本机重试提示', () => {
+    const availability = classifyDirectoryPicker({
+      isSecureContext: false,
+      hasDirectoryPicker: false,
+      origin: 'null',
+    })
+    expect(availability).toMatchObject({
+      available: false,
+      reason: 'insecure-context',
+      message: expect.stringContaining('http://localhost。'),
+    })
+  })
 })

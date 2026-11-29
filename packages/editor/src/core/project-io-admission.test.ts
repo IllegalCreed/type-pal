@@ -1,4 +1,4 @@
-/** Current project serialization/write boundaries; independent of GLM's open-identity slice. */
+/** Serialization and authorized write admission for the current project format. */
 import type { AssetCatalogV1, CurrentManifest, StampTemplate } from '@type-pal/content'
 import { fsaSource, loadProjectMapById } from '@type-pal/reforge/author-io'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'

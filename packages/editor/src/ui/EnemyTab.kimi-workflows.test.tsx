@@ -53,6 +53,7 @@ import type { AssetRecordV1, EnemyDef, EnemyTeamDef, ItemData } from '@type-pal/
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { withSharedEnemyBattleSprite } from '../core/__tests__/cursor-command-boundary-fixtures.js'
 import { sha256Hex } from '../core/binary-signature.js'
 import {
@@ -69,17 +70,15 @@ import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import type { ProjectReferenceEdge } from '../core/project-reference.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   buttonByLabel,
   clickCheckboxByLabel,
   comboboxByAriaLabel,
-  deepSnapshot,
   fieldControlByLabel,
-  loadLegalUiProject,
   setInputValue,
   useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+} from './__tests__/dom-gestures.js'
 import { EnemyTab } from './EnemyTab.js'
 
 const ENEMY_SPRITE_ID = 'enemy-k11-shape'
@@ -450,7 +449,7 @@ describe('K11 EnemyTab 敌定义真实业务工作流', () => {
       locale: { [`name.${ENEMY_A}`]: '赤鬼', [`name.${ENEMY_B}`]: '青鬼' },
       initialFocus: ENEMY_A,
     })
-    const enemyBefore = deepSnapshot(
+    const enemyBefore = structuredClone(
       mounted.session.getState().enemies?.find((enemy) => enemy.id === ENEMY_A),
     )
     expect(host.querySelector('h1')?.textContent).toBe('赤鬼')

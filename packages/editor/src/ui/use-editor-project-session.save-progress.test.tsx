@@ -8,6 +8,7 @@ import {
   authorSaveStorage,
   memoryAuthorSaveStore,
 } from '../core/__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from '../core/__tests__/workspace-record-test-port.js'
 import { RenameProjectCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { openLocalProject } from '../core/open-local.js'
@@ -21,34 +22,10 @@ import { ProjectSaveDialog } from './ProjectSaveDialog.js'
 import { type EditorProjectSession, useEditorProjectSession } from './use-editor-project-session.js'
 
 // Only the IndexedDB and File System Access ports are replaced; save/authorization stay real.
-const bindings = vi.hoisted(
-  () => new Map<string, import('../core/handle-store.js').WorkspaceHandleRecord>(),
-)
+const { install } = memoryWorkspaceRecords()
 vi.mock('../core/author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('../core/author-save-store.js')>()),
 )
-vi.mock('../core/handle-store.js', async (original) => {
-  const actual = await original<typeof import('../core/handle-store.js')>()
-  const save = async (
-    context: import('../core/workspace-context.js').WorkspaceContext,
-    name: string,
-    handle: FileSystemDirectoryHandle,
-  ) => {
-    bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-  }
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const record of bindings.values())
-        if (await record.handle.isSameEntry(handle)) return record
-      return null
-    },
-    saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (_lock: unknown, ...args: Parameters<typeof save>) =>
-      save(...args),
-  }
-})
 
 let host: HTMLDivElement
 let root: Root
@@ -57,30 +34,17 @@ beforeEach(async () => {
   await stubNodeTestHost()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('isSecureContext', true)
-  bindings.clear()
+  install()
   authorSaveStorage.receipts.clear()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  Object.defineProperty(HTMLDialogElement.prototype, 'showModal', {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.setAttribute('open', '')
-    },
-  })
-  Object.defineProperty(HTMLDialogElement.prototype, 'close', {
-    configurable: true,
-    value: function (this: HTMLDialogElement) {
-      this.removeAttribute('open')
-    },
-  })
 })
 afterEach(async () => {
   await act(async () => root.unmount())
   disconnect?.()
+  disconnect = undefined
   host.remove()
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
   vi.unstubAllGlobals()
 })
 

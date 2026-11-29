@@ -46,6 +46,7 @@ import { ASSET_ROLES, type AssetRecordV1 } from '@type-pal/content'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { sha256Hex } from '../core/binary-signature.js'
 import {
   AddItemCommand,
@@ -69,14 +70,8 @@ import {
 } from '../core/project-diagnostics.js'
 import { buildProjectReferenceSnapshot } from '../core/project-reference.js'
 import { ScriptEditSession } from '../core/script-editor.js'
-import {
-  buttonByLabel,
-  deepSnapshot,
-  loadLegalUiProject,
-  setInputValue,
-  useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { buttonByLabel, setInputValue, useActEnvironment } from './__tests__/dom-gestures.js'
 import { ConnectedProjectWorkbench } from './ConnectedEditorPages.js'
 import { type ProjectWorkbenchPage, ProjectWorkbenchTab } from './ProjectWorkbenchTab.js'
 
@@ -483,7 +478,7 @@ describe('K08 ProjectWorkbenchTab 项目页真实业务工作流', () => {
 
     // 解绑：选「未绑定」→ undefined 语义为删除键；undo 完整还原绑定。
     await flush()
-    const boundRoles = deepSnapshot(session.getState().manifest.assets.roles)
+    const boundRoles = structuredClone(session.getState().manifest.assets.roles)
     const unbindHistory = session.getHistoryVersion()
     await chooseSelectOption(trigger(), '未绑定')
     expect(session.getHistoryVersion()).toBe(unbindHistory + 1)
@@ -506,7 +501,7 @@ describe('K08 ProjectWorkbenchTab 项目页真实业务工作流', () => {
     await flush()
 
     const entry = () => entryAt(session, 0)
-    const initialEntry = deepSnapshot(entry())
+    const initialEntry = structuredClone(entry())
     expect(initialEntry).toEqual({
       id: 'new-game',
       label: '新的故事',
@@ -753,7 +748,7 @@ describe('K08 ProjectWorkbenchTab 项目页真实业务工作流', () => {
 
     // 移出队员：一条命令同时清掉种子 HP/状态覆盖；撤销完整还原。
     await flush()
-    const beforeRemove = deepSnapshot(startWorld())
+    const beforeRemove = structuredClone(startWorld())
     const removeHistory = session.getHistoryVersion()
     await act(async () => {
       buttonByLabel(host, '移出主角').click()

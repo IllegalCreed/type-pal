@@ -47,6 +47,7 @@ import { checkEnemyOnDefeatedCommands } from '@type-pal/content'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import { withSharedEnemyBattleSprite } from '../core/__tests__/cursor-command-boundary-fixtures.js'
 import {
   AddEnemyCommand,
@@ -60,16 +61,14 @@ import {
 import { type EditorState, EditSession } from '../core/edit-session.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   buttonByLabel,
   clickButton,
   comboboxByAriaLabel,
-  deepSnapshot,
-  loadLegalUiProject,
   setInputValue,
   useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import { installBrowserHardwarePorts } from './__tests__/kimi-editor-workflows/kit.js'
+} from './__tests__/dom-gestures.js'
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 import { EnemyTeamTab } from './EnemyTeamTab.js'
 
@@ -504,7 +503,7 @@ describe('K11 EnemyTeamTab 敌队预制真实业务工作流', () => {
       hostileTeamId: 'team-c1',
       initialFocus: 'team-c1',
     })
-    const teamsBefore = deepSnapshot(teamsOf(mounted))
+    const teamsBefore = structuredClone(teamsOf(mounted))
     // 前提：start 场景敌对实体引用 team-c1，删除禁用。
     expect(host.querySelector('.ds-reference-panel')?.getAttribute('data-state')).toBe('ready')
     expect(host.textContent).toContain('敌对实体')
@@ -594,7 +593,7 @@ describe('K11 EnemyTeamTab 敌队预制真实业务工作流', () => {
       locale: { [`name.${ENEMY_A}`]: '赤鬼', 'dlg.k11.reward': '获得奖励' },
       initialFocus: 'team-c1',
     })
-    const enemyBefore = deepSnapshot(
+    const enemyBefore = structuredClone(
       mounted.session.getState().enemies?.find((enemy) => enemy.id === ENEMY_A),
     )
     expect(totals()).toEqual(['5', '10', '15'])
