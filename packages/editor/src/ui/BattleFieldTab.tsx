@@ -41,7 +41,7 @@ import {
   DsReferencePanel,
   DsReferenceRow,
   DsWorkbenchSection,
-} from './design-system/recipes.js'
+} from './design-system/index.js'
 import { ImageAssetPicker } from './ImageAssetPicker.js'
 
 const ELEM_LABEL: Record<keyof ElementVec, string> = {

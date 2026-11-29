@@ -19,15 +19,13 @@ const source = [
 ].join('\n')
 
 test('a self-contained TSX scan returns only matching navigation tags with their lines', () => {
-  const input = source
   assert.equal(isEmbeddedNavigationGlyphAction('button', '<button>跳转 →</button>'), false)
   assert.equal(
     isEmbeddedNavigationGlyphAction('DsButton', '<DsButton aria-label="向右上">↗</DsButton>'),
     false,
   )
-  assert.deepEqual(findEmbeddedNavigationGlyphActions(input), [
+  assert.deepEqual(findEmbeddedNavigationGlyphActions(source), [
     { line: 4, tag: 'DsButton' },
     { line: 7, tag: 'DsReferenceRow' },
   ])
-  assert.equal(input, source)
 })

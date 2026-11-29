@@ -146,7 +146,12 @@ describe('text-overflow adoption gate', () => {
     )
     expect(productionOverflowOwners).toBe(8)
     for (const source of [
-      'recipes.tsx',
+      'catalog.tsx',
+      'diagnostic-panel.tsx',
+      'field-layout.tsx',
+      'locator-row.tsx',
+      'reference-panel.tsx',
+      'workbench.tsx',
       'add-picker.tsx',
       'multi-select.tsx',
       'virtual-list.tsx',

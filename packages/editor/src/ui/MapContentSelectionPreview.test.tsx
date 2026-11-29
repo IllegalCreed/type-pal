@@ -1,92 +1,84 @@
 // @vitest-environment jsdom
-import type { Palette, RleFrame } from '@type-pal/reforge'
-import { buildBlankProjectMap, paintProjectMapTiles } from '@type-pal/reforge'
-import { act } from 'react'
-import { createRoot } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { MapContentSelectionPreview } from './MapContentSelectionPreview.js'
 
-const bakeFrameMock = vi.hoisted(() => vi.fn(() => document.createElement('canvas')))
+import type { Palette, RleFrame } from '@type-pal/reforge'
+import { bakeFrame, buildBlankProjectMap, paintProjectMapTiles } from '@type-pal/reforge'
+import { act } from 'react'
+import { createRoot, type Root } from 'react-dom/client'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
+import { MapContentSelectionPreview } from './MapContentSelectionPreview.js'
 
 vi.mock('@type-pal/reforge', async (importOriginal) => {
   const original = await importOriginal<typeof import('@type-pal/reforge')>()
-  return { ...original, bakeFrame: bakeFrameMock }
+  return { ...original, bakeFrame: vi.fn(original.bakeFrame) }
 })
 
-const roots: { root: ReturnType<typeof createRoot>; host: HTMLDivElement }[] = []
-const drawImage = vi.fn()
+const palette: Palette = {
+  colors: Array.from({ length: 256 }, (): [number, number, number] => [0, 0, 0]),
+  cycles: [],
+}
+palette.colors[1] = [255, 0, 0]
+palette.colors[2] = [0, 0, 255]
 
-function frame(width: number, height: number): RleFrame {
+function frame(width: number, height: number, index: number): RleFrame {
   return {
     width,
     height,
-    pixels: new Uint8Array(width * height),
+    pixels: new Uint8Array(width * height).fill(index),
     opaque: new Uint8Array(width * height).fill(1),
   }
 }
 
-const palette: Palette = {
-  colors: Array.from({ length: 256 }, () => [0, 0, 0] as [number, number, number]),
-  cycles: [],
-}
+let host: HTMLDivElement
+let root: Root
+let restoreAct: () => void
 
 beforeEach(() => {
-  ;(
-    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true
-  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
-    configurable: true,
-    value(this: HTMLCanvasElement) {
-      return {
-        canvas: this,
-        clearRect: vi.fn(),
-        drawImage,
-        setTransform: vi.fn(),
-      }
-    },
-  })
+  installBrowserHardwarePorts()
+  restoreAct = installReactActEnvironment()
+  vi.mocked(bakeFrame).mockClear()
+  host = document.createElement('div')
+  document.body.append(host)
+  root = createRoot(host)
 })
 
 afterEach(async () => {
-  while (roots.length) {
-    const mounted = roots.pop()!
-    await act(async () => mounted.root.unmount())
-    mounted.host.remove()
+  try {
+    await unmountHost({ root, host })
+  } finally {
+    restoreAct()
+    vi.unstubAllGlobals()
   }
-  vi.clearAllMocks()
 })
 
-describe('MapContentSelectionPreview', () => {
-  test('从当前地图矩阵读取选中 tile，同 tileId 只烘焙一次但绘制所有实例', async () => {
-    let map = buildBlankProjectMap(2, 2, 'tiles')
-    map = paintProjectMapTiles(map, [
+describe('所选地图内容的 Inspector 预览', () => {
+  test('重复源帧只烘焙一次，屏幕上各实例仍按地图顺序和位置绘制', async () => {
+    const map = paintProjectMapTiles(buildBlankProjectMap(2, 2, 'tiles'), [
       { layerId: 'floor', row: 0, col: 0, tileId: 7, tilesetId: 'tiles', height: 0 },
       { layerId: 'floor', row: 0, col: 1, tileId: 7, tilesetId: 'tiles', height: 0 },
       { layerId: 'floor', row: 1, col: 0, tileId: 8, tilesetId: 'tiles', height: 0 },
     ])
-    const tile7 = frame(32, 16)
-    const tile8 = frame(48, 32)
-    const host = document.createElement('div')
-    document.body.append(host)
-    const root = createRoot(host)
-    roots.push({ root, host })
+    const redTile = frame(32, 16, 1)
+    const blueTile = frame(48, 32, 2)
 
     await act(async () =>
       root.render(
         <MapContentSelectionPreview
           map={map}
           visualSlots={[
-            { layerId: 'floor', row: 0, col: 0 },
-            { layerId: 'floor', row: 0, col: 1 },
             { layerId: 'floor', row: 1, col: 0 },
+            { layerId: 'floor', row: 0, col: 1 },
+            { layerId: 'floor', row: 0, col: 0 },
           ]}
           tilesets={
             new Map([
               [
                 'tiles',
                 new Map([
-                  [7, tile7],
-                  [8, tile8],
+                  [7, redTile],
+                  [8, blueTile],
                 ]),
               ],
             ])
@@ -98,30 +90,33 @@ describe('MapContentSelectionPreview', () => {
       ),
     )
 
-    expect(host.querySelector('canvas[role="img"]')).not.toBeNull()
-    expect(host.textContent).toContain('3 个视觉实例')
-    expect(bakeFrameMock).toHaveBeenCalledTimes(2)
-    expect(bakeFrameMock).toHaveBeenCalledWith(tile7, palette)
-    expect(bakeFrameMock).toHaveBeenCalledWith(tile8, palette)
-    expect(drawImage).toHaveBeenCalledTimes(3)
+    const canvas = host.querySelector<HTMLCanvasElement>('canvas[role="img"]')
+    const context = canvas?.getContext('2d')
+    if (!canvas || !context) throw new Error('Expected selectable map tile preview')
+    expect(canvas.getAttribute('aria-label')).toBe('当前选区：3 个实际地图瓦片实例')
+    expect([canvas.width, canvas.height]).toEqual([176, 128])
+    const pixel = (x: number, y: number) => [...context.getImageData(x, y, 1, 1).data]
+    expect(pixel(40, 32)).toEqual([255, 0, 0, 255])
+    expect(pixel(104, 32)).toEqual([255, 0, 0, 255])
+    expect(pixel(72, 48)).toEqual([0, 0, 255, 255])
+    expect(pixel(0, 0)[3]).toBe(0)
+    expect(vi.mocked(bakeFrame).mock.calls).toEqual([
+      [redTile, palette],
+      [blueTile, palette],
+    ])
   })
 
-  test('所选矩阵值没有对应帧时显示精确 tileId', async () => {
-    let map = buildBlankProjectMap(1, 1, 'tiles')
-    map = paintProjectMapTiles(map, [
+  test('瓦片表缺所选实例时报告精确来源和 tileId', async () => {
+    const map = paintProjectMapTiles(buildBlankProjectMap(1, 1, 'tiles'), [
       { layerId: 'floor', row: 0, col: 0, tileId: 99, tilesetId: 'tiles', height: 0 },
     ])
-    const host = document.createElement('div')
-    document.body.append(host)
-    const root = createRoot(host)
-    roots.push({ root, host })
 
     await act(async () =>
       root.render(
         <MapContentSelectionPreview
           map={map}
           visualSlots={[{ layerId: 'floor', row: 0, col: 0 }]}
-          tilesets={new Map()}
+          tilesets={new Map([['tiles', new Map()]])}
           palette={palette}
           title="当前选区"
           subtitle="实际地图值"
@@ -129,6 +124,7 @@ describe('MapContentSelectionPreview', () => {
       ),
     )
 
+    expect(host.querySelector('canvas')).toBeNull()
     expect(host.textContent).toContain('所选瓦片帧不可用')
     expect(host.textContent).toContain('瓦片资源缺失：tiles #99')
   })

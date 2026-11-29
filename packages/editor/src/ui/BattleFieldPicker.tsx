@@ -15,11 +15,12 @@ export function BattleFieldPicker(props: {
   onChange: (value: number | undefined) => void
   onOpen?: (fieldId: number) => void
 }) {
-  const known = props.value === undefined || props.fields.some((field) => field.id === props.value)
+  const { value: selectedId, onOpen } = props
+  const known = selectedId === undefined || props.fields.some((field) => field.id === selectedId)
   const options = [
     { value: '', label: props.unsetLabel },
-    ...(!known && props.value !== undefined
-      ? [{ value: String(props.value), label: `战场 #${props.value}（缺失）` }]
+    ...(!known && selectedId !== undefined
+      ? [{ value: String(selectedId), label: `战场 #${selectedId}（缺失）` }]
       : []),
     ...[...props.fields]
       .sort((left, right) => left.id - right.id)
@@ -36,18 +37,18 @@ export function BattleFieldPicker(props: {
           id={props.id}
           aria-label={props.ariaLabel}
           invalid={!known}
-          value={props.value == null ? '' : String(props.value)}
+          value={selectedId == null ? '' : String(selectedId)}
           options={options}
           onValueChange={(value) => props.onChange(value === '' ? undefined : Number(value))}
         />
       }
       actions={
-        props.value !== undefined && props.onOpen ? (
+        selectedId !== undefined && onOpen ? (
           <DsIconButton
             variant="secondary"
             icon="open"
-            label={`打开战场 ${props.value}`}
-            onClick={() => props.onOpen?.(props.value!)}
+            label={`打开战场 ${selectedId}`}
+            onClick={() => onOpen(selectedId)}
           />
         ) : undefined
       }

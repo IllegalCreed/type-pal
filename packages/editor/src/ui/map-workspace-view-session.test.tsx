@@ -3,11 +3,13 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, test } from 'vitest'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import mapModeSource from './MapMode.tsx?raw'
 import { type MapTool, useMapWorkspaceViewSession } from './map-workspace-view-session.js'
 
 let current: ReturnType<typeof useMapWorkspaceViewSession> | undefined
 let root: ReturnType<typeof createRoot> | undefined
+let restoreAct: (() => void) | undefined
 
 function Harness() {
   current = useMapWorkspaceViewSession('tiles-a')
@@ -15,16 +17,20 @@ function Harness() {
 }
 
 async function mount() {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  restoreAct = installReactActEnvironment()
   root = createRoot(document.createElement('div'))
   await act(async () => root!.render(<Harness />))
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount())
-  root = undefined
-  current = undefined
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+  try {
+    await act(async () => root?.unmount())
+  } finally {
+    root = undefined
+    current = undefined
+    restoreAct?.()
+    restoreAct = undefined
+  }
 })
 
 describe('map workspace view session ownership', () => {
@@ -58,10 +64,12 @@ describe('map workspace view session ownership', () => {
       current!.setActiveStampId('stamp-a')
       current!.setStampHoverAnchor({ row: 2, col: 3 })
       current!.setRecentStampIds(['stamp-a'])
+      current!.setStampDialogOpen(true)
       current!.setShowGrid(false)
       current!.setViewHeight(4)
-      current!.resetSession()
     })
+    expect(current!.stampDialogOpen).toBe(true)
+    act(() => current!.resetSession())
     expect(current).toMatchObject({
       tool: 'pan',
       inspectorTab: 'properties',
@@ -69,6 +77,7 @@ describe('map workspace view session ownership', () => {
       activeStampId: undefined,
       stampHoverAnchor: undefined,
       recentStampIds: [],
+      stampDialogOpen: false,
       showGrid: false,
       viewHeight: 4,
     })

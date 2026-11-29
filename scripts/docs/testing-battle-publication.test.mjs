@@ -27,6 +27,7 @@ import {
   restoreTestingBattleLifecycleSourceBindings,
   restoreTestingBattleReviewSourceBindings,
   restoreTestingBattleVictorySourceBindings,
+  restoreTestingEditorMapWorkspaceBindings,
   restoreTestingProjectVictoryVersionBindings,
   restoreTestingReforgeSceneOwnershipBindings,
   restoreTestingRuntimeOwnershipSourceBindings,
@@ -47,6 +48,7 @@ import {
   testingBattleSessionSourcePath,
   testingBattleVictoryPublicationBase,
   testingBattleVictorySourceRevision,
+  testingEditorMapWorkspaceBase,
   testingProjectVictoryPublicationBase,
   testingProjectVictoryVersionPath,
   testingReforgeSceneOwnershipBase,
@@ -1165,5 +1167,32 @@ test('scene ownership restores the prior source metadata while guarding the move
             : readSource(source),
       }),
     /sourceRef hash mismatch .*world-motion-runtime/,
+  )
+})
+
+test('editor map oracle relocation preserves the published claim and rejects a shifted anchor', () => {
+  const path = 'docs/testing/domains/editor/map/map-workspace-sessions/report.md'
+  const readSource = (source) => readFileSync(join(repository, source))
+  const readBase = (source) => readFixed(testingEditorMapWorkspaceBase, source)
+  const inputs = {
+    readSource,
+    readBase,
+    readFixed: (source) =>
+      readFixed(documentLocationAdmission.testingEditorMapWorkspaceSourceRevision, source),
+  }
+  const report = readSource(path)
+  assert.deepEqual(restoreTestingEditorMapWorkspaceBindings(path, report, inputs), readBase(path))
+  const battleReport = 'docs/testing/domains/cross-phase/battle-foundation/report.md'
+  const untouched = readSource(battleReport)
+  assert.equal(restoreTestingEditorMapWorkspaceBindings(battleReport, untouched, inputs), untouched)
+
+  const wrongAnchor = Buffer.from(
+    report
+      .toString()
+      .replace('map-transform-session.test.ts:61-78', 'map-transform-session.test.ts:62-79'),
+  )
+  assert.throws(
+    () => restoreTestingEditorMapWorkspaceBindings(path, wrongAnchor, inputs),
+    /editor map oracle binding changed report prose/,
   )
 })

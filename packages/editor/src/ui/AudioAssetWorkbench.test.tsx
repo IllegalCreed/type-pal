@@ -3,6 +3,11 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import {
+  catalogTestAssetCatalog,
+  createCatalogTestReader,
+  createCatalogTestState,
+} from '../__tests__/catalog-project-fixture.js'
 import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import { claimEditorAudioPreview, stopEditorAudioPreview } from '../core/audio-preview-session.js'
 import { UpdateManifestAssetRolesCommand } from '../core/commands.js'
@@ -10,11 +15,6 @@ import { EditSession } from '../core/edit-session.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import type { AudioTimeline, AudioWorkbenchTransport } from './AudioAssetPlayer.js'
 import { AudioAssetWorkbench, type AudioAssetWorkbenchStrategy } from './AudioAssetWorkbench.js'
-import {
-  catalogControlsAssetCatalog,
-  catalogControlsEditorState,
-  catalogControlsReader,
-} from './catalog-controls-test-utils.js'
 
 function deferred<T>() {
   let resolve!: (value: T) => void
@@ -90,7 +90,7 @@ describe('AudioAssetWorkbench async selection lifecycle', () => {
       allocateId: () => 'music.authored.test',
       createTransport: () => transport,
     }
-    const session = new EditSession(catalogControlsEditorState())
+    const session = new EditSession(createCatalogTestState())
 
     await act(async () => {
       root.render(
@@ -99,8 +99,8 @@ describe('AudioAssetWorkbench async selection lifecycle', () => {
           referenceIndex={collectCurrentProjectReferenceIndex(session.getState())}
           referenceStatus="current"
           getCurrentReferenceIndex={collectCurrentProjectReferenceIndex}
-          catalog={catalogControlsAssetCatalog}
-          reader={catalogControlsReader}
+          catalog={catalogTestAssetCatalog}
+          reader={createCatalogTestReader(session)}
           session={session}
           strategy={strategy}
           focusObjectId="music.opening"
@@ -183,9 +183,9 @@ describe('AudioAssetWorkbench timeline completion', () => {
       allocateId: () => 'sound.authored.test',
       createTransport: () => transport,
     }
-    const catalog = structuredClone(catalogControlsAssetCatalog)
+    const catalog = structuredClone(catalogTestAssetCatalog)
     delete catalog.assets['sound.heal']!.label
-    const session = new EditSession(catalogControlsEditorState(catalog))
+    const session = new EditSession(createCatalogTestState(catalog))
 
     await act(async () => {
       root.render(
@@ -195,7 +195,7 @@ describe('AudioAssetWorkbench timeline completion', () => {
           referenceStatus="current"
           getCurrentReferenceIndex={collectCurrentProjectReferenceIndex}
           catalog={catalog}
-          reader={catalogControlsReader}
+          reader={createCatalogTestReader(session)}
           session={session}
           strategy={strategy}
           focusObjectId="sound.hit"
@@ -240,8 +240,9 @@ describe('AudioAssetWorkbench timeline completion', () => {
 
   test('rechecks live references after the asynchronous delete byte read', async () => {
     const pendingBytes = deferred<ArrayBuffer>()
+    const session = new EditSession(createCatalogTestState())
     const reader = {
-      ...catalogControlsReader,
+      ...createCatalogTestReader(session),
       readBytes: vi.fn(() => pendingBytes.promise),
     }
     const transport: AudioWorkbenchTransport = {
@@ -265,7 +266,6 @@ describe('AudioAssetWorkbench timeline completion', () => {
       allocateId: () => 'sound.authored.test',
       createTransport: () => transport,
     }
-    const session = new EditSession(catalogControlsEditorState())
     const staleIndex = collectCurrentProjectReferenceIndex(session.getState())
 
     await act(async () =>
@@ -275,7 +275,7 @@ describe('AudioAssetWorkbench timeline completion', () => {
           referenceIndex={staleIndex}
           referenceStatus="current"
           getCurrentReferenceIndex={collectCurrentProjectReferenceIndex}
-          catalog={catalogControlsAssetCatalog}
+          catalog={catalogTestAssetCatalog}
           reader={reader}
           session={session}
           strategy={strategy}

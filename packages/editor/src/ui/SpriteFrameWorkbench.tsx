@@ -8,7 +8,7 @@ import {
   useState,
 } from 'react'
 import { DsButton, DsIconButton, DsPressable, DsTag } from './design-system/controls.js'
-import { DsObjectHero } from './design-system/recipes.js'
+import { DsObjectHero } from './design-system/index.js'
 import { drawFootAlignedFrame } from './sprite-frame-canvas.js'
 
 // 使用独立的 MIME 识别动作步骤收到的源帧拖拽。

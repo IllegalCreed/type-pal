@@ -6414,24 +6414,24 @@
         },
         {
           "path": "packages/editor/src/ui/map-pointer-gesture-session.test.tsx",
-          "lines": "31-48",
+          "lines": "33-50",
           "anchor": "describe('map pointer gesture session ownership'",
           "role": "oracle",
-          "sha256": "0c6fc2f314bc9095f43fcd72aeed698b1db1627d3ef722430e4fbb8a3550f227"
+          "sha256": "3eae838658f42fc09dda7d2221e54ecd7b2773bee62c47221fe77228ccb3f7bb"
         },
         {
           "path": "packages/editor/src/ui/map-transform-session.test.ts",
-          "lines": "37-54",
+          "lines": "61-78",
           "anchor": "describe('map transform session ownership'",
           "role": "oracle",
-          "sha256": "c340d78c5656124ccd73fd5220e5d09c6e3048451ddb264fb80929892ced4df3"
+          "sha256": "98c6081e835fea43d0f4ad65627e40013a67b92f28522ce2aefc004dba2a9f4c"
         },
         {
           "path": "packages/editor/src/ui/map-workspace-view-session.test.tsx",
-          "lines": "30-47",
+          "lines": "36-53",
           "anchor": "describe('map workspace view session ownership'",
           "role": "oracle",
-          "sha256": "8ec0b5e77923d806c5647f0971ead8810c22e0b42a1f92e79ee75000b0cf708f"
+          "sha256": "e3971a0649df27a6999c8f90a5b2bfc3efc32a0d2ae9845377b8cc95aa417901"
         },
         {
           "path": "packages/content/src/character.ts",
@@ -6499,6 +6499,36 @@
               }
             ],
             "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+          },
+          {
+            "action": "editor-map-workspace-oracle-rebinding",
+            "base": "95cb39abefbc8a5caef6d9d0ba986f37b75157b5",
+            "date": "2026-11-29",
+            "evidence": "docs/tasks/evidence/QUALITY-EDITOR-CATALOG-RECIPES-1-map-sources.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/editor/src/ui/map-pointer-gesture-session.test.tsx",
+                "lines": "31-48",
+                "anchor": "describe('map pointer gesture session ownership'",
+                "role": "oracle",
+                "sha256": "0c6fc2f314bc9095f43fcd72aeed698b1db1627d3ef722430e4fbb8a3550f227"
+              },
+              {
+                "path": "packages/editor/src/ui/map-transform-session.test.ts",
+                "lines": "37-54",
+                "anchor": "describe('map transform session ownership'",
+                "role": "oracle",
+                "sha256": "c340d78c5656124ccd73fd5220e5d09c6e3048451ddb264fb80929892ced4df3"
+              },
+              {
+                "path": "packages/editor/src/ui/map-workspace-view-session.test.tsx",
+                "lines": "30-47",
+                "anchor": "describe('map workspace view session ownership'",
+                "role": "oracle",
+                "sha256": "8ec0b5e77923d806c5647f0971ead8810c22e0b42a1f92e79ee75000b0cf708f"
+              }
+            ],
+            "scope": "三处专测的现行源码坐标只随原片段移动。保全已刊历史执行、候选、断言和证据状态。"
           }
         ]
       },

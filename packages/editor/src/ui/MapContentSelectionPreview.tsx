@@ -23,15 +23,15 @@ export function MapContentSelectionPreview(props: MapContentSelectionPreviewProp
   const { map, visualSlots, tilesets, palette, title, subtitle } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const values = useMemo(() => {
-    const layerOrder = new Map(map.layers.map((layer, index) => [layer.id, index] as const))
+    const layers = new Map(map.layers.map((layer, index) => [layer.id, { layer, index }]))
     return visualSlots
       .flatMap((ref) => {
-        const layer = map.layers.find((candidate) => candidate.id === ref.layerId)
-        const tileId = layer?.tiles[ref.row]?.[ref.col]
-        const tilesetId = layer ? mapInstanceTilesetId(map, layer, ref.row, ref.col) : undefined
-        return layer && tileId !== null && tileId !== undefined && tilesetId
-          ? [{ ref, tileId, tilesetId, layerIndex: layerOrder.get(layer.id) ?? 0 }]
-          : []
+        const entry = layers.get(ref.layerId)
+        if (!entry) return []
+        const tileId = entry.layer.tiles[ref.row]?.[ref.col]
+        if (tileId == null) return []
+        const tilesetId = mapInstanceTilesetId(map, entry.layer, ref.row, ref.col)
+        return tilesetId ? [{ ref, tileId, tilesetId, layerIndex: entry.index }] : []
       })
       .sort(
         (left, right) =>
@@ -83,8 +83,6 @@ export function MapContentSelectionPreview(props: MapContentSelectionPreviewProp
       members,
       minX,
       minY,
-      naturalWidth,
-      naturalHeight,
       scale,
       width: Math.max(1, Math.ceil(naturalWidth * scale)),
       height: Math.max(1, Math.ceil(naturalHeight * scale)),
@@ -95,6 +93,7 @@ export function MapContentSelectionPreview(props: MapContentSelectionPreviewProp
     const canvas = canvasRef.current
     const context = canvas?.getContext('2d')
     if (!canvas || !context || !layout || !palette) return
+    // Resizing the backing canvas clears pixels and resets transform and smoothing.
     canvas.width = layout.width
     canvas.height = layout.height
     context.imageSmoothingEnabled = false
@@ -106,7 +105,6 @@ export function MapContentSelectionPreview(props: MapContentSelectionPreviewProp
       -layout.minX * layout.scale,
       -layout.minY * layout.scale,
     )
-    context.clearRect(layout.minX, layout.minY, layout.naturalWidth, layout.naturalHeight)
     const bakedFrames = new Map<string, ReturnType<typeof bakeFrame>>()
     for (const { tileId, tilesetId, frame, rect } of layout.members) {
       const key = `${tilesetId}:${tileId}`

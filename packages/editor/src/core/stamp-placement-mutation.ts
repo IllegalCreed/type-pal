@@ -69,7 +69,7 @@ export function applyStampPlacementMutation(
     if (upsertById.has(placement.id)) throw new Error(`组合 placement id "${placement.id}" 重复。`)
     upsertById.set(placement.id, placement)
   }
-  const mutableOwnerIds = new Set([...removedIds, ...upsertById.keys()])
+  const replacedIds = new Set([...removedIds, ...upsertById.keys()])
   const nextVisualOwners = new Map<string, string>()
   const nextCollisionOwners = new Map<string, string>()
   const layerById = new Map(matrixMap.layers.map((layer) => [layer.id, layer]))
@@ -102,7 +102,7 @@ export function applyStampPlacementMutation(
           throw new Error(`组合 placement "${placement.id}" 内存在重复视觉槽 ${key}。`)
         localVisual.add(key)
         const previousOwner = beforeIndex.visualOwnerByKey.get(key)
-        if (previousOwner && !mutableOwnerIds.has(previousOwner))
+        if (previousOwner && !replacedIds.has(previousOwner))
           throw new Error(`视觉槽 ${key} 已属于组合 placement "${previousOwner}"。`)
         const nextOwner = nextVisualOwners.get(key)
         if (nextOwner)
@@ -124,7 +124,7 @@ export function applyStampPlacementMutation(
           throw new Error(`组合 placement "${placement.id}" 内存在重复碰撞格点 ${key}。`)
         localCollision.add(key)
         const previousOwner = beforeIndex.collisionOwnerByKey.get(key)
-        if (previousOwner && !mutableOwnerIds.has(previousOwner))
+        if (previousOwner && !replacedIds.has(previousOwner))
           throw new Error(`碰撞格点 ${key} 已属于组合 placement "${previousOwner}"。`)
         const nextOwner = nextCollisionOwners.get(key)
         if (nextOwner)
@@ -146,7 +146,6 @@ export function applyStampPlacementMutation(
     } satisfies StampPlacementGroupV1
   })
 
-  const replacedIds = new Set([...removedIds, ...upsertById.keys()])
   const placements = [
     ...projectMapStampPlacements(beforeMap).filter((placement) => !replacedIds.has(placement.id)),
     ...canonicalUpserts,

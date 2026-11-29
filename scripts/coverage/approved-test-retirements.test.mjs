@@ -128,11 +128,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Sprite previews: combine real thumbnail placement checks and retire invalid loop fixtures.
   // Sprite authoring: move one catalog case and five net listbox cases.
   // Retire one barrel identity assertion, retaining six cases on the actual export.
-  assert.equal(historical.length, 145)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 145)
+  // Catalog governance: three cases move to the AST suite and two obsolete menu cases retire.
+  assert.equal(historical.length, 147)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 147)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    757,
+    762,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {

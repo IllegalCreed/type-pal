@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { DsMenuBar, type DsMenuDefinition, DsToolbar, handleMenuCharacterSearch } from './index.js'
+import { DsMenuBar, type DsMenuDefinition, DsToolbar } from './index.js'
 
 let host: HTMLDivElement
 let root: Root
@@ -294,57 +294,4 @@ test('toggle commands expose pressed toolbar and checked menu semantics', async 
   expect(toolbar.getAttribute('aria-pressed')).toBe('true')
   await click(toolbar)
   expect(execute).toHaveBeenCalledOnce()
-})
-
-describe('legacy exported menu character search', () => {
-  const labels = ['新建', '打开', '保存']
-
-  function search(
-    key: string,
-    labels: readonly string[],
-    modifiers: { meta?: boolean; ctrl?: boolean; alt?: boolean } = {},
-  ): number | undefined {
-    let result: number | undefined
-    act(() =>
-      root.render(
-        <button
-          type="button"
-          onKeyDown={(event) => {
-            result = handleMenuCharacterSearch(event, labels)
-          }}
-        >
-          Keyboard host
-        </button>,
-      ),
-    )
-    const target = host.querySelector('button')
-    if (!target) throw new Error('keyboard host missing')
-    act(() => {
-      target.dispatchEvent(
-        new KeyboardEvent('keydown', {
-          key,
-          metaKey: modifiers.meta ?? false,
-          ctrlKey: modifiers.ctrl ?? false,
-          altKey: modifiers.alt ?? false,
-          bubbles: true,
-          cancelable: true,
-        }),
-      )
-    })
-    return result
-  }
-
-  test('matches single unmodified characters case-insensitively by label prefix', () => {
-    expect(search('保', labels)).toBe(2)
-    expect(search('d', ['Open', 'Duplicate'])).toBe(1)
-    expect(search('z', labels)).toBeUndefined()
-  })
-
-  test('ignores multi-character keys and modifier chords', () => {
-    expect(search('ArrowDown', labels)).toBeUndefined()
-    expect(search('Enter', labels)).toBeUndefined()
-    expect(search('s', labels, { meta: true })).toBeUndefined()
-    expect(search('s', labels, { ctrl: true })).toBeUndefined()
-    expect(search('s', labels, { alt: true })).toBeUndefined()
-  })
 })

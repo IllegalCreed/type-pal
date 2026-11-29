@@ -1,4 +1,4 @@
-import { ASSET_ROLES, AUDIO_ASSET_ROLES } from '@type-pal/content'
+import { ASSET_ROLES, type AssetRecordV1, AUDIO_ASSET_ROLES } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   PROJECT_ASSET_ROLE_GROUPS,
@@ -76,5 +76,34 @@ describe('项目资源角色注册表', () => {
     expect(
       statuses.find((status) => status.definition.role === 'audio.normalVictoryMusic'),
     ).toMatchObject({ state: 'error', required: true })
+  })
+
+  test('只将目录实际定义的同名音乐识别为角色资源', () => {
+    const manifest = {
+      catalog: 'assets/index.json',
+      roles: { 'audio.defaultBattleMusic': 'constructor' },
+    }
+    const battleMusic = (assets: Record<string, AssetRecordV1>) =>
+      projectAssetRoleStatuses(manifest, { version: 1, assets }).find(
+        (status) => status.definition.role === 'audio.defaultBattleMusic',
+      )
+
+    expect(battleMusic({})).toMatchObject({
+      state: 'error',
+      message: '默认战斗音乐引用的资源不存在',
+    })
+    const record: AssetRecordV1 = {
+      kind: 'music',
+      path: 'assets/authored/constructor.mid',
+      mediaType: 'audio/midi',
+      bytes: 1,
+      sha256: '3'.repeat(64),
+      origin: { kind: 'authored' },
+    }
+    expect(battleMusic({ constructor: record })).toMatchObject({
+      state: 'configured',
+      assetId: 'constructor',
+      record,
+    })
   })
 })

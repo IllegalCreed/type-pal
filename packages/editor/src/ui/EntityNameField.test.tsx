@@ -2,6 +2,7 @@
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
 import { loadBoundaryProject } from '../core/__tests__/cursor-command-boundary-fixtures.js'
 import { EditSession } from '../core/edit-session.js'
 import { AddEntityCommand } from '../core/entity-commands.js'
@@ -15,15 +16,17 @@ let root: Root
 beforeEach(async () => {
   // jsdom Blob不提供Web Streams；真实seed资产压缩使用Node的标准Blob实现。
   vi.stubGlobal('Blob', (await new Response().blob()).constructor)
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  try {
+    await unmountHost({ host, root })
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 
 function Harness(props: { session: EditSession; sceneId: string; entityId: string }) {
@@ -75,6 +78,7 @@ test('Enter commits once; Escape cancels; undo/redo restores name and whitespace
   await act(async () => root.render(<Harness session={session} sceneId="start" entityId="e59" />))
   const initialVersion = session.getHistoryVersion()
   const input = await type('  苗人头领（门口）  ')
+  expect(input.labels?.[0]?.textContent).toBe('实体名称')
   expect(session.getHistoryVersion()).toBe(initialVersion)
   await act(async () =>
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })),

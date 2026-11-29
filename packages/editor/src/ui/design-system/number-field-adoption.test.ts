@@ -18,7 +18,7 @@ const fieldControls = new Set(['DsNumberField', 'DsDraftNumberField'])
 const canonicalModules = new Set([
   './design-system/index.js',
   './design-system/controls.js',
-  './design-system/recipes.js',
+  './design-system/field-layout.js',
 ])
 
 function recursiveFiles(root: string): string[] {

@@ -1,10 +1,10 @@
-// @ts-nocheck -- Vitest-only source census; editor production bundle intentionally has no Node types.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, join, relative, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
+import manifest from './add-picker-adoption.json' with { type: 'json' }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
@@ -54,8 +54,9 @@ function literalAttribute(
   source: string,
 ): string {
   const initializer = attribute.initializer
-  if (ts.isStringLiteral(initializer)) return initializer.text
+  if (initializer && ts.isStringLiteral(initializer)) return initializer.text
   if (
+    initializer &&
     ts.isJsxExpression(initializer) &&
     initializer.expression &&
     (ts.isStringLiteral(initializer.expression) ||
@@ -68,11 +69,10 @@ function literalAttribute(
 }
 
 function actionNode(opening: ts.JsxOpeningLikeElement): ts.JsxElement | ts.JsxSelfClosingElement {
-  return ts.isJsxOpeningElement(opening) && ts.isJsxElement(opening.parent)
-    ? opening.parent
-    : (opening as ts.JsxSelfClosingElement)
+  return ts.isJsxOpeningElement(opening) ? opening.parent : opening
 }
 
+// Match the editor's direct append convention. Other forms of data flow use their integration tests.
 function isDirectLiveCandidateAppend(text: string): boolean {
   return (
     /\bonClick=/.test(text) &&
@@ -146,9 +146,11 @@ function pickerCallsites(source: string, content: string) {
     if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement(node)) {
       const opening = ts.isJsxElement(node) ? node.openingElement : node
       const tag = opening.tagName.getText(sourceFile)
-      const text = normalized(node.getText(sourceFile))
-      if (actionTags.has(tag) && isDirectLiveCandidateAppend(text))
-        candidateActions.push({ source, actionFingerprint: fingerprint(text) })
+      if (actionTags.has(tag)) {
+        const text = normalized(node.getText(sourceFile))
+        if (isDirectLiveCandidateAppend(text))
+          candidateActions.push({ source, actionFingerprint: fingerprint(text) })
+      }
     }
     ts.forEachChild(node, visit)
   }
@@ -212,14 +214,10 @@ function pickerCallsites(source: string, content: string) {
   return { included, deferred, candidateActions }
 }
 
-function productionRegistry(root = uiRoot) {
-  return recursiveFiles(root)
+function scanProductionCallsites() {
+  return recursiveFiles(uiRoot)
     .filter(isProductionTsx)
-    .flatMap((file) => {
-      const source = relativePath(root, file)
-      const result = pickerCallsites(source, readFileSync(file, 'utf8'))
-      return [{ source, result }]
-    })
+    .map((file) => pickerCallsites(relativePath(uiRoot, file), readFileSync(file, 'utf8')))
 }
 
 function staticTestTitles(file: string): string[] {
@@ -249,11 +247,10 @@ function staticTestTitles(file: string): string[] {
 
 describe('add picker adoption gate', () => {
   test('binds all public owners and every deferred live-candidate append to reviewed evidence', () => {
-    const manifest = JSON.parse(readFileSync(join(here, 'add-picker-adoption.json'), 'utf8'))
-    const production = productionRegistry()
-    const included = production.flatMap((entry) => entry.result.included)
-    const deferred = production.flatMap((entry) => entry.result.deferred)
-    const candidates = production.flatMap((entry) => entry.result.candidateActions)
+    const production = scanProductionCallsites()
+    const included = production.flatMap((entry) => entry.included)
+    const deferred = production.flatMap((entry) => entry.deferred)
+    const candidates = production.flatMap((entry) => entry.candidateActions)
     const includedPaths = manifest.included.reduce(
       (count, entry) => count + entry.dataPaths.length,
       0,
@@ -355,7 +352,7 @@ describe('add picker adoption gate', () => {
     }
   })
 
-  test('fails closed for hidden public owners and unregistered candidate appends', () => {
+  test('rejects hidden picker owners and reports unregistered candidate appends', () => {
     expect(() =>
       pickerCallsites(
         'Alias.tsx',
@@ -377,6 +374,12 @@ describe('add picker adoption gate', () => {
         `const view = <DsAddPickerDialog adoptionId={id} options={items} scopeKey={scope} revision={revision} onConfirm={confirm} />`,
       ),
     ).toThrow(/static string literal/)
+    expect(() =>
+      pickerCallsites(
+        'Bare.tsx',
+        `const view = <DsAddPickerDialog adoptionId options={items} scopeKey={scope} revision={revision} onConfirm={confirm} />`,
+      ),
+    ).toThrow(/Bare\.tsx: adoption identity must be a static string literal/)
 
     const unregistered = pickerCallsites(
       'Unknown.tsx',

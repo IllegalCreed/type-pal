@@ -1,13 +1,14 @@
-// @ts-nocheck -- static production/CSS gate; editor bundle intentionally has no Node types.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { describe, expect, test } from 'vitest'
+import reorderAdoption from './reorder-adoption.json' with { type: 'json' }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const uiRoot = join(here, '..')
 const source = (file: string): string => readFileSync(join(uiRoot, file), 'utf8')
+const adoptions = reorderAdoption.families.flatMap((family) => family.adoptions)
 
 function cssRule(css: string, selector: string): string {
   const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
@@ -94,13 +95,7 @@ function jsxOwners(file: string, fingerprint: string): JsxOwner[] {
 
 describe('reorder visible surface adoption gate', () => {
   test('freezes all 28 adoptions on independently evidenced content and rail axes', () => {
-    const manifest = JSON.parse(source('design-system/reorder-adoption.json'))
-    const adoptions = manifest.families.flatMap(
-      (family: { adoptions: unknown[] }) => family.adoptions,
-    )
-    const byId = new Map(
-      adoptions.map((entry: { adoptionId: string }) => [entry.adoptionId, entry]),
-    )
+    const byId = new Map(adoptions.map((entry) => [entry.adoptionId, entry]))
     const surfaces = new Set([
       'repeat-row',
       'object-card',
@@ -108,7 +103,7 @@ describe('reorder visible surface adoption gate', () => {
       'continuous-structure',
     ])
 
-    expect(manifest.version).toBe(2)
+    expect(reorderAdoption.version).toBe(2)
     expect(adoptions).toHaveLength(28)
     expect(
       Object.fromEntries(
@@ -174,11 +169,6 @@ describe('reorder visible surface adoption gate', () => {
   })
 
   test('binds every row/card surface classification to its real JSX owner', () => {
-    const manifest = JSON.parse(source('design-system/reorder-adoption.json'))
-    const adoptions = manifest.families.flatMap(
-      (family: { adoptions: unknown[] }) => family.adoptions,
-    )
-
     for (const adoption of adoptions) {
       if (!['repeat-row', 'object-card', 'edge-to-edge-list'].includes(adoption.contentSurface))
         continue
@@ -200,17 +190,6 @@ describe('reorder visible surface adoption gate', () => {
         ).not.toContain('DsRepeatRow')
       }
     }
-  })
-
-  test('moves the remaining five debt owners to DsRepeatRow instead of layering private skins', () => {
-    const expectations: Array<[string, RegExp]> = [
-      ['EnemyTab.tsx', /<DsRepeatRow[^>]*className="rule-row"/s],
-      ['EnemyTeamTab.tsx', /<DsRepeatRow[^>]*className="enemy-team-slot"/s],
-      ['ActorMode.tsx', /<DsRepeatRow[^>]*className="actor-initial-magic-row"/s],
-      ['command-form-dialogue.tsx', /<DsRepeatRow[^>]*className="cf-dialog-row"/s],
-      ['command-form-actor.tsx', /<DsRepeatRow[^>]*className="cf-party-row"/s],
-    ]
-    for (const [file, pattern] of expectations) expect(source(file), file).toMatch(pattern)
   })
 
   test('keeps the public wrapper neutral and rejects the old half-framed row skins', () => {
@@ -236,7 +215,7 @@ describe('reorder visible surface adoption gate', () => {
 
   test('keeps Shop and spirit-gourd edge-to-edge with one density owner per action group', () => {
     const shop = source('ShopTab.tsx')
-    const recipes = source('design-system/recipes.tsx')
+    const fieldLayout = source('design-system/field-layout.tsx')
     const recipeCss = source('design-system/recipes.css')
     expect(shop).toMatch(/<DsActionGroup[^>]*density="compact"[^>]*className="shop-stock-actions"/s)
     expect(shop).toContain('<div className="shop-stock-row">')
@@ -246,7 +225,7 @@ describe('reorder visible surface adoption gate', () => {
     )
     expect(alchemy).toContain('<div className="item-alchemy-reward-row">')
     expect(alchemy).not.toMatch(/<DsRepeatRow[^>]*className="item-alchemy-reward-row"/s)
-    expect(recipes).toContain('export function DsActionGroup')
+    expect(fieldLayout).toContain('export function DsActionGroup')
     expect(
       cssRule(recipeCss, '.ds-action-group[data-density="compact"] .ds-icon-button'),
     ).toContain('var(--ds-hit-target-compact)')

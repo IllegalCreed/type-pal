@@ -54,6 +54,7 @@ import {
   isTestingBattleThrowStatusSource,
   isTestingBattleWindBlowSource,
   isTestingCliffEntrySource,
+  isTestingEditorMapWorkspaceSource,
   isTestingMenuIsolationSource,
   isTestingPartyPoseSource,
   isTestingQ2CoverageSource,
@@ -116,6 +117,7 @@ import {
   restoreTestingBattleVictorySourceBindings,
   restoreTestingBattleWindBlowSourceBindings,
   restoreTestingCliffEntrySourceBindings,
+  restoreTestingEditorMapWorkspaceBindings,
   restoreTestingMenuIsolationSourceBindings,
   restoreTestingPartyPoseSourceBindings,
   restoreTestingProjectVictoryVersionBindings,
@@ -195,6 +197,7 @@ import {
   testingBattleVictorySourceRevision,
   testingBattleWindBlowPublicationBase,
   testingCliffEntryPublicationBase,
+  testingEditorMapWorkspaceBase,
   testingMenuIsolationPublicationBase,
   testingPartyPosePublicationBase,
   testingProjectVictoryPublicationBase,
@@ -712,8 +715,18 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const sceneOwnershipRevision = admission.testingReforgeSceneOwnershipRevision
   if (sceneOwnershipRevision)
     assert(worldControlsRevision && /^[a-f0-9]{40}$/u.test(sceneOwnershipRevision))
-  const sceneOwnership = sourceApplicability({
+  const editorMapWorkspaceRevision = admission.testingEditorMapWorkspaceSourceRevision
+  if (editorMapWorkspaceRevision)
+    assert(sceneOwnershipRevision && /^[a-f0-9]{40}$/u.test(editorMapWorkspaceRevision))
+  const editorMapWorkspace = sourceApplicability({
     readCurrent: readCurrentSource,
+    revision: editorMapWorkspaceRevision,
+    baseRevision: testingEditorMapWorkspaceBase,
+    restoreBindings: restoreTestingEditorMapWorkspaceBindings,
+    isSource: isTestingEditorMapWorkspaceSource,
+  })
+  const sceneOwnership = sourceApplicability({
+    readCurrent: editorMapWorkspace.read,
     revision: sceneOwnershipRevision,
     baseRevision: testingReforgeSceneOwnershipBase,
     restoreBindings: restoreTestingReforgeSceneOwnershipBindings,
@@ -2269,7 +2282,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       path,
       battleCloseout.restore(
         path,
-        worldControls.restore(path, sceneOwnership.restore(path, current)),
+        worldControls.restore(
+          path,
+          sceneOwnership.restore(path, editorMapWorkspace.restore(path, current)),
+        ),
       ),
     )
     const priorMenuBody = menuIsolation.restore(

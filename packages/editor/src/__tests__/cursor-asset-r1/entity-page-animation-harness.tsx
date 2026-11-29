@@ -4,7 +4,7 @@
 import type { EntityPage, SpriteActionBinding, SpriteDef } from '@type-pal/content'
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { DsInspectorHost, DsPropertyGrid } from '../../ui/design-system/recipes.js'
+import { DsInspectorHost, DsPropertyGrid } from '../../ui/design-system/index.js'
 import { EntityPageAnimationFields } from '../../ui/EntityPageAnimationEditor.js'
 
 export interface MountedEntityPageAnimation {

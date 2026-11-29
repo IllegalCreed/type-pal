@@ -13,8 +13,9 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../..
 const packageRoot = resolve(root, 'packages/editor')
 const output = mkdtempSync(resolve(tmpdir(), 'type-pal-design-audit-layering-mutants-'))
 const tests = {
+  ast: 'scripts/design-system-audit-ast.test.mjs',
   layering: 'scripts/design-system-audit-layering.test.mjs',
-  rules: 'scripts/cursor-allowlist.test.mjs',
+  rules: 'scripts/design-system-audit-rules.test.mjs',
 }
 const titles = {
   ast: 'the AST fact layer caches one node while preserving conditional class variants',
@@ -29,7 +30,7 @@ const mutations = [
   {
     id: 'ast-conditional-class-variant',
     source: 'scripts/design-system-audit-ast.mjs',
-    test: tests.layering,
+    test: tests.ast,
     title: titles.ast,
     from: '      const whenFalse = resolve(current.whenFalse)',
     to: '      const whenFalse = resolve(current.whenTrue)',
@@ -37,7 +38,7 @@ const mutations = [
   {
     id: 'switch-path-coalescing',
     source: 'scripts/design-system-audit-ast.mjs',
-    test: tests.layering,
+    test: tests.ast,
     title: titles.switch,
     from: '        pathStarts.add(firstExecutable)',
     to: '        pathStarts.add(start)',
@@ -45,7 +46,7 @@ const mutations = [
   {
     id: 'terminal-empty-case',
     source: 'scripts/design-system-audit-ast.mjs',
-    test: tests.layering,
+    test: tests.ast,
     title: titles.terminal,
     from: `        if (start === clauses.length) {
           canContinue = true

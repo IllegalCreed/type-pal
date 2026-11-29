@@ -4,7 +4,12 @@ import type {
   AssetRole,
   ManifestAssetConfig,
 } from '@type-pal/content'
-import { ASSET_ROLE_KINDS, ASSET_ROLES, AUDIO_ASSET_ROLES } from '@type-pal/content'
+import {
+  ASSET_ROLE_KINDS,
+  ASSET_ROLES,
+  AUDIO_ASSET_ROLES,
+  findAssetRecord,
+} from '@type-pal/content'
 
 export type ProjectAssetRoleGroupId =
   | 'startup'
@@ -109,9 +114,9 @@ export type ProjectAssetRolePrefix = (typeof PROJECT_ASSET_ROLE_PREFIXES)[number
 
 export function projectAssetRolePrefix(role: AssetRole): ProjectAssetRolePrefix {
   const prefix = role.slice(0, role.indexOf('.'))
-  if (!(PROJECT_ASSET_ROLE_PREFIXES as readonly string[]).includes(prefix))
-    throw new Error(`资源角色 ${role} 使用了未登记的分组前缀 ${prefix}`)
-  return prefix as ProjectAssetRolePrefix
+  const known = PROJECT_ASSET_ROLE_PREFIXES.find((candidate) => candidate === prefix)
+  if (!known) throw new Error(`资源角色 ${role} 使用了未登记的分组前缀 ${prefix}`)
+  return known
 }
 
 export interface ProjectAssetRoleDefinition extends ProjectAssetRolePresentation {
@@ -166,6 +171,15 @@ export function projectAssetRoleStatus(
 ): ProjectAssetRoleStatus {
   const assetId = assets.roles[definition.role]
   const required = definition.requirement === 'audio-catalog' && projectHasAudioCatalog(catalog)
+  return classifyAssetRole(definition, assetId, catalog, required)
+}
+
+function classifyAssetRole(
+  definition: ProjectAssetRoleDefinition,
+  assetId: string | undefined,
+  catalog: AssetCatalogV1,
+  required: boolean,
+): ProjectAssetRoleStatus {
   if (!assetId) {
     return {
       definition,
@@ -174,7 +188,7 @@ export function projectAssetRoleStatus(
       message: required ? `${definition.label}需要配置` : `${definition.label}尚未配置（可选）`,
     }
   }
-  const record = catalog.assets[assetId]
+  const record = findAssetRecord(catalog, assetId)
   if (!record) {
     return {
       definition,
@@ -208,7 +222,13 @@ export function projectAssetRoleStatuses(
   assets: ManifestAssetConfig,
   catalog: AssetCatalogV1,
 ): readonly ProjectAssetRoleStatus[] {
+  const hasAudioCatalog = projectHasAudioCatalog(catalog)
   return PROJECT_ASSET_ROLE_REGISTRY.map((definition) =>
-    projectAssetRoleStatus(definition, assets, catalog),
+    classifyAssetRole(
+      definition,
+      assets.roles[definition.role],
+      catalog,
+      definition.requirement === 'audio-catalog' && hasAudioCatalog,
+    ),
   )
 }

@@ -26,21 +26,35 @@ export type IsometricEditorTool =
   | 'erase'
   | 'collision'
 
-const TOOL_DEFINITIONS: readonly {
+interface ToolDefinition {
   id: IsometricEditorTool
   label: string
   title: string
-  group: 'navigate' | 'paint' | 'collision'
-}[] = [
-  { id: 'pan', label: '✋ 平移', title: '平移画布', group: 'navigate' },
-  { id: 'select', label: '⛶ 选择', title: '选择已有内容', group: 'navigate' },
-  { id: 'eyedropper', label: '◉ 取样', title: '取样瓦片与实例高度', group: 'paint' },
-  { id: 'brush', label: '🖌 笔刷', title: '绘制选中瓦片', group: 'paint' },
-  { id: 'rect', label: '▭ 矩形', title: '矩形铺瓦', group: 'paint' },
-  { id: 'fill', label: '🪣 填充', title: '填充连通区域', group: 'paint' },
-  { id: 'erase', label: '⌫ 擦除', title: '擦除瓦片', group: 'paint' },
-  { id: 'collision', label: '⛔ 碰撞', title: '绘制独立碰撞层', group: 'collision' },
+}
+
+const NAVIGATION_TOOLS: readonly ToolDefinition[] = [
+  { id: 'pan', label: '✋ 平移', title: '平移画布' },
+  { id: 'select', label: '⛶ 选择', title: '选择已有内容' },
 ]
+
+const EYEDROPPER_TOOL: ToolDefinition = {
+  id: 'eyedropper',
+  label: '◉ 取样',
+  title: '取样瓦片与实例高度',
+}
+
+const PAINT_TOOLS: readonly ToolDefinition[] = [
+  { id: 'brush', label: '🖌 笔刷', title: '绘制选中瓦片' },
+  { id: 'rect', label: '▭ 矩形', title: '矩形铺瓦' },
+  { id: 'fill', label: '🪣 填充', title: '填充连通区域' },
+  { id: 'erase', label: '⌫ 擦除', title: '擦除瓦片' },
+]
+
+const COLLISION_TOOL: ToolDefinition = {
+  id: 'collision',
+  label: '⛔ 碰撞',
+  title: '绘制独立碰撞层',
+}
 
 function BrushSizeGlyph(props: { size: IsometricBrushSize }) {
   return (
@@ -221,26 +235,25 @@ export function IsometricEditorToolbar(props: {
     { length: Math.max(0, Math.min(255, props.maxPaintHeight)) + 1 },
     (_, height) => height,
   )
-  const renderTools = (group: 'navigate' | 'paint' | 'collision'): ReactNode[] =>
-    TOOL_DEFINITIONS.filter((tool) => tool.group === group).map((tool) => (
-      <DsButton
-        key={tool.id}
-        size="compact"
-        variant="quiet"
-        aria-pressed={props.activeTool === tool.id}
-        aria-label={tool.id === 'select' ? (props.selectionAriaLabel ?? '选择地图内容') : undefined}
-        onClick={() => props.onToolChange(tool.id)}
-        disabled={props.disabledTools?.[tool.id]}
-        title={tool.title}
-      >
-        {tool.label}
-      </DsButton>
-    ))
+  const renderTool = (tool: ToolDefinition) => (
+    <DsButton
+      key={tool.id}
+      size="compact"
+      variant="quiet"
+      aria-pressed={props.activeTool === tool.id}
+      aria-label={tool.id === 'select' ? (props.selectionAriaLabel ?? '选择地图内容') : undefined}
+      onClick={() => props.onToolChange(tool.id)}
+      disabled={props.disabledTools?.[tool.id]}
+      title={tool.title}
+    >
+      {tool.label}
+    </DsButton>
+  )
 
   return (
     <>
       <div className="tool-group">
-        {renderTools('navigate')}
+        {NAVIGATION_TOOLS.map(renderTool)}
         {props.activeTool === 'select' && props.selectionOptions ? (
           <fieldset className="map-inline-option">
             <legend className="visually-hidden">选择工具选项</legend>
@@ -249,37 +262,26 @@ export function IsometricEditorToolbar(props: {
         ) : null}
       </div>
       <div className="tool-group">
-        {renderTools('paint').slice(0, 1)}
+        {renderTool(EYEDROPPER_TOOL)}
         {props.paintTileControl}
       </div>
       <div className="tool-group">
-        {TOOL_DEFINITIONS.filter((tool) => tool.group === 'paint' && tool.id !== 'eyedropper').map(
-          (tool) => (
-            <Fragment key={tool.id}>
-              <DsButton
-                size="compact"
-                variant="quiet"
-                aria-pressed={props.activeTool === tool.id}
-                onClick={() => props.onToolChange(tool.id)}
-                disabled={props.disabledTools?.[tool.id]}
-                title={tool.title}
-              >
-                {tool.label}
-              </DsButton>
-              {tool.id === 'brush' && props.activeTool === 'brush' ? (
-                <ToolOptionTray
-                  label="笔刷面积"
-                  title="选择笔刷一次绘制的格阵范围"
-                  value={props.brushSize}
-                  options={ISOMETRIC_BRUSH_SIZES}
-                  renderIcon={(size) => <BrushSizeGlyph size={size} />}
-                  optionLabel={(size) => `${size} × ${size}`}
-                  onChange={props.onBrushSizeChange}
-                />
-              ) : null}
-            </Fragment>
-          ),
-        )}
+        {PAINT_TOOLS.map((tool) => (
+          <Fragment key={tool.id}>
+            {renderTool(tool)}
+            {tool.id === 'brush' && props.activeTool === 'brush' ? (
+              <ToolOptionTray
+                label="笔刷面积"
+                title="选择笔刷一次绘制的格阵范围"
+                value={props.brushSize}
+                options={ISOMETRIC_BRUSH_SIZES}
+                renderIcon={(size) => <BrushSizeGlyph size={size} />}
+                optionLabel={(size) => `${size} × ${size}`}
+                onChange={props.onBrushSizeChange}
+              />
+            ) : null}
+          </Fragment>
+        ))}
         {showPaintHeight ? (
           <ToolOptionTray
             label="绘制高度"
@@ -295,7 +297,7 @@ export function IsometricEditorToolbar(props: {
         ) : null}
       </div>
       <div className="tool-group">
-        {renderTools('collision')}
+        {renderTool(COLLISION_TOOL)}
         {props.activeTool === 'collision' ? (
           <fieldset className="map-inline-option map-collision-options">
             <legend className="visually-hidden">碰撞工具选项</legend>

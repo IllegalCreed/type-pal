@@ -1,7 +1,7 @@
 import type { EntityPage, SpriteActionBinding, SpriteDef } from '@type-pal/content'
 import { sortedSpriteActions } from '../core/sprite-actions.js'
 import { DsButton, DsCheckbox, DsDraftNumberInput, DsSelect } from './design-system/controls.js'
-import { DsPropertyRow } from './design-system/recipes.js'
+import { DsPropertyRow } from './design-system/index.js'
 
 interface EntityPageAnimationFieldsProps {
   page: EntityPage | undefined

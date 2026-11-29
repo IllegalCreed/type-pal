@@ -28,9 +28,8 @@ export function fitSidePanelWidths(options: {
 
   const flexible = available - minTotal
   const leftExtra = left - leftMin
-  const rightExtra = right - rightMin
-  const extraTotal = leftExtra + rightExtra
-  if (extraTotal === 0) return { left: leftMin, right: rightMin }
+  // The requested widths overflow, and both minimums fit, so there is excess width to share.
+  const extraTotal = leftExtra + (right - rightMin)
 
   const fittedLeft = leftMin + Math.round((flexible * leftExtra) / extraTotal)
   return { left: fittedLeft, right: available - fittedLeft }

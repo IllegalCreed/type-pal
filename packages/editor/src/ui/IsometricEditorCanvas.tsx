@@ -50,7 +50,7 @@ export interface IsometricEditorCanvasProps extends IsometricEditorCanvasAttribu
   drawOverlay?: (context: CanvasRenderingContext2D) => void
 }
 
-/** 地图与组合编辑器共用的完整等距画布；缓存、裁剪、瓦片渲染与网格只有这一套。 */
+/** 地图与组合编辑器的画布宿主。收到 scene 时在此调用共用底图绘制。 */
 export const IsometricEditorCanvas = forwardRef(function IsometricEditorCanvas(
   props: IsometricEditorCanvasProps,
   ref: ForwardedRef<HTMLCanvasElement>,
@@ -76,7 +76,7 @@ export const IsometricEditorCanvas = forwardRef(function IsometricEditorCanvas(
     const context = canvasRef.current?.getContext('2d')
     if (!context || !scene) return
     // Lightweight jsdom contexts may omit the native back-reference; interaction tests do not paint.
-    if (!(context as CanvasRenderingContext2D & { canvas?: HTMLCanvasElement }).canvas) return
+    if (!context.canvas) return
     if (
       rendererRef.current?.context !== context ||
       rendererRef.current.tilesets !== scene.tilesets ||

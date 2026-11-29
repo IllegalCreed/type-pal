@@ -25,6 +25,7 @@ current只指导航；当前状态以原卡顶部及明确后继裁决为准。[
 | 已知任务ID的原件 | [任务索引](../cards/index.md) → 原卡的证据/交接链接 → 对应任务目录 |
 | 当前责任与后续动作 | [活动看板](../board.md) → 原任务卡 |
 | 审计发现与代码治理范围 | [审计入口](../audits/README.md) → 原卡及配对证据 |
+| 编辑器目录与地图工作区 | [逐文件归档](QUALITY-EDITOR-CATALOG-RECIPES-1.tar.gz)、[三个测试来源回绑](QUALITY-EDITOR-CATALOG-RECIPES-1-map-sources.md) |
 | 全量文档治理与历史纠错 | [母卡](../cards/DOCS-FULL-TEMPLATE-1.md)、[治理证据](DOCS-FULL-TEMPLATE-1/README.md) |
 | 测试合同、E2E报告及其配对原件 | [测试入口](../../testing/README.md) |
 | 007–009 复验期间的测试来源核验 | [运行时测试来源回执](E2E-R4-1-runtime-source-bindings-20261106.md) |

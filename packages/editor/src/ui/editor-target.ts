@@ -85,7 +85,10 @@ export function editorObjectTargetMissing(
     return !(state.tilesets ?? []).some((candidate) => candidate.id === objectId)
   }
   if (subpage.dataPage === 'scripts') {
-    return !canonicalSharedScripts?.[objectId] && !state.scriptIndex?.library?.[objectId]
+    return (
+      !Object.hasOwn(canonicalSharedScripts ?? {}, objectId) &&
+      !Object.hasOwn(state.scriptIndex?.library ?? {}, objectId)
+    )
   }
   if (subpage.kind === 'project' && subpage.projectPage === 'entrypoint') {
     return !state.manifest.entryPoints.some((entry) => entry.id === objectId)

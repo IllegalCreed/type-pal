@@ -3,6 +3,8 @@
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { describe, expect, test, vi } from 'vitest'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import type { MapSelection } from '../core/map-selection.js'
 import mapModeSource from './MapMode.tsx?raw'
 import {
@@ -117,35 +119,52 @@ describe('map pointer gesture session ownership', () => {
     const onInteractionInvalidated = vi.fn()
     let current: ReturnType<typeof useMapPointerGestureSession> | undefined
     const host = document.createElement('div')
+    document.body.append(host)
     const root = createRoot(host)
     function Harness() {
-      current = useMapPointerGestureSession({
+      const session = useMapPointerGestureSession({
         onPaintPreviewInvalidated,
         onInteractionInvalidated,
       })
-      return null
+      current = session
+      return <output>{session.selectionPreview?.kind ?? 'idle'}</output>
     }
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-    await act(async () => root.render(<Harness />))
+    const restoreAct = installReactActEnvironment()
+    try {
+      await act(async () => root.render(<Harness />))
+      if (!current) throw new Error('Expected the pointer session to mount')
+      const { runtime, setSelectionPreview } = current
 
-    act(() => {
-      current!.runtime.beginPainting()
-      current!.runtime.rememberStroke('collision:0:0', {
-        kind: 'collision',
-        edit: { row: 0, col: 0, value: 1 },
+      act(() => {
+        runtime.beginSelectionDrag(drag())
+        setSelectionPreview(selection(2))
       })
-      current!.runtime.beginSelectionDrag(drag())
-      current!.setSelectionPreview(selection(2))
-      window.dispatchEvent(new Event('blur'))
-    })
+      expect(host.textContent).toBe('cells')
+      act(() => window.dispatchEvent(new Event('blur')))
+      expect(host.textContent).toBe('idle')
+      expect(runtime.finishSelectionDrag(4)).toBeUndefined()
+      expect(onPaintPreviewInvalidated).not.toHaveBeenCalled()
 
-    expect(current!.selectionPreview).toBeUndefined()
-    expect(current!.runtime.isActive()).toBe(false)
-    expect(onPaintPreviewInvalidated).toHaveBeenCalledTimes(1)
-    expect(onInteractionInvalidated).toHaveBeenCalledTimes(1)
-    await act(async () => root.unmount())
+      act(() => {
+        runtime.beginPainting()
+        runtime.rememberStroke('collision:0:0', {
+          kind: 'collision',
+          edit: { row: 0, col: 0, value: 1 },
+        })
+        window.dispatchEvent(new Event('blur'))
+      })
+      expect(runtime.finishPainting()).toBeUndefined()
+      expect(runtime.strokeItems()).toEqual([])
+      expect(onPaintPreviewInvalidated).toHaveBeenCalledTimes(1)
+      expect(onInteractionInvalidated).toHaveBeenCalledTimes(2)
+    } finally {
+      try {
+        await unmountHost({ root, host })
+      } finally {
+        restoreAct()
+      }
+    }
     window.dispatchEvent(new Event('blur'))
-    expect(onInteractionInvalidated).toHaveBeenCalledTimes(1)
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+    expect(onInteractionInvalidated).toHaveBeenCalledTimes(2)
   })
 })

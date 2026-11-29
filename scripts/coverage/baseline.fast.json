@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-11-28T17:29:04.266Z",
+  "generatedAt": "2026-11-29T04:29:54.019Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 877,
-  "testCount": 19921,
+  "sourceFileCount": 881,
+  "testCount": 19917,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -6738,7 +6738,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 329,
+      "sourceFileCount": 333,
       "sourceFiles": [
         "packages/editor/src/core/actor-commands.ts",
         "packages/editor/src/core/actor-dialogue-commands.ts",
@@ -7003,11 +7003,13 @@
         "packages/editor/src/ui/design-system/add-picker.tsx",
         "packages/editor/src/ui/design-system/buttons.tsx",
         "packages/editor/src/ui/design-system/card.tsx",
+        "packages/editor/src/ui/design-system/catalog.tsx",
         "packages/editor/src/ui/design-system/choice-controls.tsx",
         "packages/editor/src/ui/design-system/collection-search.ts",
         "packages/editor/src/ui/design-system/control-types.ts",
         "packages/editor/src/ui/design-system/control-utils.ts",
         "packages/editor/src/ui/design-system/controls.tsx",
+        "packages/editor/src/ui/design-system/diagnostic-panel.tsx",
         "packages/editor/src/ui/design-system/draft-input-state.ts",
         "packages/editor/src/ui/design-system/draft-text-inputs.tsx",
         "packages/editor/src/ui/design-system/feedback.tsx",
@@ -7019,6 +7021,7 @@
         "packages/editor/src/ui/design-system/icons.tsx",
         "packages/editor/src/ui/design-system/index.ts",
         "packages/editor/src/ui/design-system/list-header.tsx",
+        "packages/editor/src/ui/design-system/locator-row.tsx",
         "packages/editor/src/ui/design-system/media.tsx",
         "packages/editor/src/ui/design-system/multi-select.tsx",
         "packages/editor/src/ui/design-system/native-inputs.tsx",
@@ -7026,7 +7029,7 @@
         "packages/editor/src/ui/design-system/number-inputs.tsx",
         "packages/editor/src/ui/design-system/overflow-text.tsx",
         "packages/editor/src/ui/design-system/overlays.tsx",
-        "packages/editor/src/ui/design-system/recipes.tsx",
+        "packages/editor/src/ui/design-system/reference-panel.tsx",
         "packages/editor/src/ui/design-system/reorder.tsx",
         "packages/editor/src/ui/design-system/select.tsx",
         "packages/editor/src/ui/design-system/status-values.tsx",
@@ -7037,6 +7040,7 @@
         "packages/editor/src/ui/design-system/virtual-list.tsx",
         "packages/editor/src/ui/design-system/virtual-listbox.tsx",
         "packages/editor/src/ui/design-system/virtual-window.ts",
+        "packages/editor/src/ui/design-system/workbench.tsx",
         "packages/editor/src/ui/editor-navigation.ts",
         "packages/editor/src/ui/editor-target.ts",
         "packages/editor/src/ui/enemy-defeated-events.ts",
@@ -7070,19 +7074,20 @@
         "packages/editor/src/ui/use-scene-workspace-session.ts",
         "packages/editor/src/ui/world-sprite-action-preview.ts"
       ],
-      "scopeDigest": "4ad234249321949fd1ac5d2c15f87efc84d9f464c3d549c72e631ccb3341949d",
+      "scopeDigest": "58173cc3e48a6dba076de4a5758b58edb2e1893533004dec29d6b17e9785c892",
       "fastTests": {
-        "testCount": 4437,
-        "testFileCount": 580,
+        "testCount": 4433,
+        "testFileCount": 574,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
-          "packages/editor/scripts/battle-simulator-http.test.mjs",
           "packages/editor/scripts/battle-simulator-ui.test.tsx",
           "packages/editor/scripts/battle-trial-entry.test.ts",
           "packages/editor/scripts/battle-trial-launch.test.ts",
-          "packages/editor/scripts/cursor-allowlist.test.mjs",
-          "packages/editor/scripts/cursor-navigation-glyph.test.mjs",
+          "packages/editor/scripts/design-system-audit-ast.test.mjs",
           "packages/editor/scripts/design-system-audit-layering.test.mjs",
+          "packages/editor/scripts/design-system-audit-rules.test.mjs",
+          "packages/editor/scripts/design-system-navigation-glyph.test.mjs",
+          "packages/editor/scripts/editor-sidecar-http.test.mjs",
           "packages/editor/scripts/pal-simulator-presets.test.ts",
           "packages/editor/src/__tests__/architecture-lab/app-lifecycle.test.tsx",
           "packages/editor/src/__tests__/architecture-lab/map-gesture.test.tsx",
@@ -7289,8 +7294,6 @@
           "packages/editor/src/core/stamp-group-transform.glm-l.test.ts",
           "packages/editor/src/core/stamp-group-transform.test.ts",
           "packages/editor/src/core/stamp-lifecycle.test.ts",
-          "packages/editor/src/core/stamp-ownership.background.test.ts",
-          "packages/editor/src/core/stamp-ownership.glm-l.test.ts",
           "packages/editor/src/core/stamp-ownership.test.ts",
           "packages/editor/src/core/stamp-placement-command.test.ts",
           "packages/editor/src/core/stamp-placement-mutation.test.ts",
@@ -7342,9 +7345,7 @@
           "packages/editor/src/ui/AssetInspectorTabs.glm-asset-lifecycle.test.tsx",
           "packages/editor/src/ui/AssetInspectorTabs.test.tsx",
           "packages/editor/src/ui/AudioAssetWorkbench.test.tsx",
-          "packages/editor/src/ui/BattleFieldTab.glm-data-authoring.test.tsx",
-          "packages/editor/src/ui/BattleFieldTab.glm-leaf-wave.test.tsx",
-          "packages/editor/src/ui/BattleFieldTab.glm-m.test.tsx",
+          "packages/editor/src/ui/BattleFieldTab.authoring.test.tsx",
           "packages/editor/src/ui/BattleFieldTab.test.tsx",
           "packages/editor/src/ui/BattleSpriteInlinePreview.playback.test.tsx",
           "packages/editor/src/ui/BattleSpriteInlinePreview.resources.test.tsx",
@@ -7426,8 +7427,6 @@
           "packages/editor/src/ui/ImageTab.references.test.tsx",
           "packages/editor/src/ui/ImageTab.replacement-ownership.test.tsx",
           "packages/editor/src/ui/InitialStateWorkspace.test.tsx",
-          "packages/editor/src/ui/IsometricEditorToolbar.glm-leaf-wave.test.tsx",
-          "packages/editor/src/ui/IsometricEditorToolbar.glm-p.test.tsx",
           "packages/editor/src/ui/IsometricEditorToolbar.test.tsx",
           "packages/editor/src/ui/ItemAcquisitionEditor.test.tsx",
           "packages/editor/src/ui/ItemAlchemyTab.boundary-contracts.test.tsx",
@@ -7444,7 +7443,6 @@
           "packages/editor/src/ui/ItemUseEffectEditor.glm-ui-wave.test.tsx",
           "packages/editor/src/ui/ItemUseEffectEditor.kimi-workflows.test.tsx",
           "packages/editor/src/ui/ItemUseEffectEditor.test.tsx",
-          "packages/editor/src/ui/LayerStackControls.glm-p.test.tsx",
           "packages/editor/src/ui/LayerStackControls.test.tsx",
           "packages/editor/src/ui/LevelCurveEditor.field-commit.test.tsx",
           "packages/editor/src/ui/LevelCurveEditor.interaction.test.tsx",
@@ -7481,7 +7479,6 @@
           "packages/editor/src/ui/ProjectAudioPreviewButton.playback.test.tsx",
           "packages/editor/src/ui/ProjectAudioPreviewButton.test.tsx",
           "packages/editor/src/ui/ProjectPicker-recovery.test.tsx",
-          "packages/editor/src/ui/ProjectSaveDialog.progress.test.tsx",
           "packages/editor/src/ui/ProjectSaveDialog.test.tsx",
           "packages/editor/src/ui/ProjectWorkbenchTab.glm-authoring.test.tsx",
           "packages/editor/src/ui/ProjectWorkbenchTab.glm-m.test.tsx",
@@ -7589,16 +7586,18 @@
           "packages/editor/src/ui/command-form-family-ownership.test.ts",
           "packages/editor/src/ui/command-form-world.glm-large-wave.test.tsx",
           "packages/editor/src/ui/design-system/add-picker.test.tsx",
-          "packages/editor/src/ui/design-system/audit-ast.test.mjs",
           "packages/editor/src/ui/design-system/buttons.test.tsx",
           "packages/editor/src/ui/design-system/card.test.tsx",
+          "packages/editor/src/ui/design-system/catalog.test.tsx",
           "packages/editor/src/ui/design-system/choice-controls.test.tsx",
           "packages/editor/src/ui/design-system/collection-search.test.ts",
           "packages/editor/src/ui/design-system/control-utils.test.ts",
+          "packages/editor/src/ui/design-system/diagnostic-panel.test.tsx",
           "packages/editor/src/ui/design-system/draft-number-inputs.test.tsx",
           "packages/editor/src/ui/design-system/draft-text-inputs.test.tsx",
           "packages/editor/src/ui/design-system/feedback.test.tsx",
           "packages/editor/src/ui/design-system/field-controls.test.tsx",
+          "packages/editor/src/ui/design-system/field-layout.test.tsx",
           "packages/editor/src/ui/design-system/floating-layer.test.tsx",
           "packages/editor/src/ui/design-system/help-tips.test.tsx",
           "packages/editor/src/ui/design-system/icon-button.test.tsx",
@@ -7611,7 +7610,7 @@
           "packages/editor/src/ui/design-system/number-inputs.test.tsx",
           "packages/editor/src/ui/design-system/overflow-text.test.tsx",
           "packages/editor/src/ui/design-system/overlays.test.tsx",
-          "packages/editor/src/ui/design-system/recipes.test.tsx",
+          "packages/editor/src/ui/design-system/reference-panel.test.tsx",
           "packages/editor/src/ui/design-system/reorder.c10-g01.cursor-r1.test.tsx",
           "packages/editor/src/ui/design-system/reorder.glm-leaf-wave.test.tsx",
           "packages/editor/src/ui/design-system/reorder.test.tsx",
@@ -7622,8 +7621,8 @@
           "packages/editor/src/ui/design-system/toolbar.test.tsx",
           "packages/editor/src/ui/design-system/virtual-list.test.tsx",
           "packages/editor/src/ui/design-system/virtual-listbox.test.tsx",
+          "packages/editor/src/ui/design-system/workbench.test.tsx",
           "packages/editor/src/ui/editor-navigation.test.ts",
-          "packages/editor/src/ui/editor-target.glm-leaf-wave.test.ts",
           "packages/editor/src/ui/editor-target.test.ts",
           "packages/editor/src/ui/enemy-defeated-events-boundary.test.mjs",
           "packages/editor/src/ui/enemy-defeated-events.boundaries.test.ts",
@@ -7632,7 +7631,6 @@
           "packages/editor/src/ui/enemy-defeated-events.test.ts",
           "packages/editor/src/ui/image-asset-catalog.test.ts",
           "packages/editor/src/ui/map-pointer-gesture-session.test.tsx",
-          "packages/editor/src/ui/map-selection-overlay.glm-leaf-wave.test.ts",
           "packages/editor/src/ui/map-selection-overlay.test.ts",
           "packages/editor/src/ui/map-stamp-structure-session.test.tsx",
           "packages/editor/src/ui/map-transform-session.test.ts",
@@ -7663,11 +7661,6 @@
             "identityDigest": "363c7afe5f4a630b54292a3a9a33e624d1215ffd630d5c2544b4ffc804d51027"
           },
           {
-            "file": "packages/editor/scripts/battle-simulator-http.test.mjs",
-            "testCount": 1,
-            "identityDigest": "ec3161ebb52af97304a683696f0149a569f36b0c71f3344c39ec65186b78f616"
-          },
-          {
             "file": "packages/editor/scripts/battle-simulator-ui.test.tsx",
             "testCount": 10,
             "identityDigest": "e6e5da0b4b32227048c2cf40661bbe9e6ac0284cc00dfb3701b9a928b029f5cc"
@@ -7683,19 +7676,29 @@
             "identityDigest": "958bc49e81c805151c9529a625fec96370ea92097e26af40484f2bf392ae5b6a"
           },
           {
-            "file": "packages/editor/scripts/cursor-allowlist.test.mjs",
-            "testCount": 4,
-            "identityDigest": "a225461f0476e2f3572d30061d653afaa256a6e2a8ac99bb1d8004f044f003ad"
-          },
-          {
-            "file": "packages/editor/scripts/cursor-navigation-glyph.test.mjs",
-            "testCount": 1,
-            "identityDigest": "1f1665ba77e6b672ea08d842d731b1ceb5f3b4804d1d96e99a6ccc430e2caf1e"
+            "file": "packages/editor/scripts/design-system-audit-ast.test.mjs",
+            "testCount": 5,
+            "identityDigest": "3021742d90235cd2822b929b6a47c4e89c6b55450180447632d2e3c955853770"
           },
           {
             "file": "packages/editor/scripts/design-system-audit-layering.test.mjs",
-            "testCount": 10,
-            "identityDigest": "5558beae8369c904814bf41ee33bf3a1df03ce4d0d7266716cbaf64982ad349f"
+            "testCount": 7,
+            "identityDigest": "4789610d5ad6655b5ee45070bbaf37161c9d83a7975994eb114e4969b698f359"
+          },
+          {
+            "file": "packages/editor/scripts/design-system-audit-rules.test.mjs",
+            "testCount": 4,
+            "identityDigest": "30c0b671e3d78ade7aafad02bef208056d6b15a2bd38d2cd9ebb4c2a2a9fdcce"
+          },
+          {
+            "file": "packages/editor/scripts/design-system-navigation-glyph.test.mjs",
+            "testCount": 1,
+            "identityDigest": "5ed7b302585fcee5b14b7c292c9a597311f922a94e0b42d09380e2e033093d19"
+          },
+          {
+            "file": "packages/editor/scripts/editor-sidecar-http.test.mjs",
+            "testCount": 1,
+            "identityDigest": "631958490053952557d08c2ef0dc95d8114498c8b2126ae45df86569255daf40"
           },
           {
             "file": "packages/editor/scripts/pal-simulator-presets.test.ts",
@@ -8728,24 +8731,14 @@
             "identityDigest": "86a4718e2b43af472c76a72b3a0bc99bf09c0b814d606f08272dc180e9054ee7"
           },
           {
-            "file": "packages/editor/src/core/stamp-ownership.background.test.ts",
-            "testCount": 4,
-            "identityDigest": "7b9a13bcdbc891a15a4ca76d986052b2581c7f48df9a92c1e666df9e292e77b1"
-          },
-          {
-            "file": "packages/editor/src/core/stamp-ownership.glm-l.test.ts",
-            "testCount": 3,
-            "identityDigest": "380d5ebe3a394bb7e9616fe77b2f285f06f22baae9254394c363b050c0086dc6"
-          },
-          {
             "file": "packages/editor/src/core/stamp-ownership.test.ts",
-            "testCount": 3,
-            "identityDigest": "99898c56accb25b5d2565d05c5cc6d77b64b68fffe2497d0f0d26285e7f8680a"
+            "testCount": 10,
+            "identityDigest": "4459c56fc8e8a53af108d9b65827a81395d20099bf21f948e6c5723d13e8b118"
           },
           {
             "file": "packages/editor/src/core/stamp-placement-command.test.ts",
             "testCount": 7,
-            "identityDigest": "22b1b4eb2d8f8aa44d1365783a8b1f332cd5b4059dcebfccb92b1beb62fb8114"
+            "identityDigest": "1df0c46bff452cea3685ccf33c795938ea9c4298ad4e4510d0d3ea7c2dbee3a6"
           },
           {
             "file": "packages/editor/src/core/stamp-placement-mutation.test.ts",
@@ -8993,24 +8986,14 @@
             "identityDigest": "cd16a7d2b9c79f4b4af4b627ad5fec5c42dc78bd98cf93bc572ea1a0b9d2a077"
           },
           {
-            "file": "packages/editor/src/ui/BattleFieldTab.glm-data-authoring.test.tsx",
-            "testCount": 2,
-            "identityDigest": "7661d602f0c9de098cf630f7abbf2c9bde7060d0b626a9ff52e11e504d8b98fc"
-          },
-          {
-            "file": "packages/editor/src/ui/BattleFieldTab.glm-leaf-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "ddf4fe8ebff97e0cf96c8cdeae743324ef17a1a7c98efe3221d8bf49733034ef"
-          },
-          {
-            "file": "packages/editor/src/ui/BattleFieldTab.glm-m.test.tsx",
-            "testCount": 4,
-            "identityDigest": "674370022282a675dad3e16d1615991ecf69f1b743eb54a5d32d5932e24c13c4"
+            "file": "packages/editor/src/ui/BattleFieldTab.authoring.test.tsx",
+            "testCount": 9,
+            "identityDigest": "d5ce06af3026c1b57497a56f4a6b8f7db45d52e91d76821feb74ec6080612cf8"
           },
           {
             "file": "packages/editor/src/ui/BattleFieldTab.test.tsx",
             "testCount": 12,
-            "identityDigest": "81b5df06f4093cdda64831f89bc1cad63d6526bbcbac157ef360e5f8cee7014f"
+            "identityDigest": "d8d98aeb228d59e27cdac44e6d78c9aae27d5162786f0936b6d54985174a9b77"
           },
           {
             "file": "packages/editor/src/ui/BattleSpriteInlinePreview.playback.test.tsx",
@@ -9413,19 +9396,9 @@
             "identityDigest": "eb5ae1e8a1018d5b0fa27dae767d622fff318bef373d189d8e237c537342f3e7"
           },
           {
-            "file": "packages/editor/src/ui/IsometricEditorToolbar.glm-leaf-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "5b95cfb24eda1cdd2e07e50b5e009b95b47f6053d9e4545a4891fa20eb8a33b2"
-          },
-          {
-            "file": "packages/editor/src/ui/IsometricEditorToolbar.glm-p.test.tsx",
-            "testCount": 5,
-            "identityDigest": "c49f06ccbe1da4833f0a4569eefc8d72f04b12e74a8f801e83a45bc429399ba2"
-          },
-          {
             "file": "packages/editor/src/ui/IsometricEditorToolbar.test.tsx",
-            "testCount": 3,
-            "identityDigest": "87b47e439500738be5f7a96667ad51773dc74b64f60817d5667f49e6ee3541f5"
+            "testCount": 5,
+            "identityDigest": "21100f4492d6ad57eb6132e6a7b6d8d9393d42bd3bac094e5a41e8bab789848d"
           },
           {
             "file": "packages/editor/src/ui/ItemAcquisitionEditor.test.tsx",
@@ -9503,14 +9476,9 @@
             "identityDigest": "0ad2d4215e914349b3621033c8dad55a7fb6af903f2bfdbd99ae23e5994ddbeb"
           },
           {
-            "file": "packages/editor/src/ui/LayerStackControls.glm-p.test.tsx",
-            "testCount": 5,
-            "identityDigest": "a4eda50bb15893bd5948a7f2f0d190beabef991b62856dd3ff110b3b643ead4a"
-          },
-          {
             "file": "packages/editor/src/ui/LayerStackControls.test.tsx",
-            "testCount": 6,
-            "identityDigest": "84eed6991c8f61e0844b4eb0896c46452bffa15ff40002624edabc3b0909c226"
+            "testCount": 9,
+            "identityDigest": "69c2b89849f5b2406f1e65699ba918c03b09fa43b6eabb27ba6a2d8d73d49766"
           },
           {
             "file": "packages/editor/src/ui/LevelCurveEditor.field-commit.test.tsx",
@@ -9530,7 +9498,7 @@
           {
             "file": "packages/editor/src/ui/MapContentSelectionPreview.test.tsx",
             "testCount": 2,
-            "identityDigest": "d44ba2b4469296a1240f7c5facbfd70ebcc2f4cbbc520c8e509391627751d5f5"
+            "identityDigest": "305de72f25eb9e24a76bf3a07e0f5b7e9d90256d78786c82a6f80a6db879578d"
           },
           {
             "file": "packages/editor/src/ui/MapMode.catalog-coverage.test.tsx",
@@ -9575,7 +9543,7 @@
           {
             "file": "packages/editor/src/ui/MapStampPalette.test.tsx",
             "testCount": 4,
-            "identityDigest": "372eab6f65bf7c7afed34f49c612a536caca6e44dd088cc84f98a4b79bfefc81"
+            "identityDigest": "d3eaf26caecef2b900c807270ec9f637d313f9a161601b76806cdb907729e44d"
           },
           {
             "file": "packages/editor/src/ui/MediaAssetLifecycle.test.tsx",
@@ -9688,14 +9656,9 @@
             "identityDigest": "b25dee0651d6f0ff7f1d15dc1b4501d0192198387e51c97a5ea60e15384b9e98"
           },
           {
-            "file": "packages/editor/src/ui/ProjectSaveDialog.progress.test.tsx",
-            "testCount": 1,
-            "identityDigest": "db80c5a8a041ba8dcfad4650f79e409fcf848fc030150aff471a1bf1e1d14975"
-          },
-          {
             "file": "packages/editor/src/ui/ProjectSaveDialog.test.tsx",
-            "testCount": 2,
-            "identityDigest": "56b9711e06879a1e76fe687fe18b82c5957e724f79b0d77f54e80ff55bb8d364"
+            "testCount": 3,
+            "identityDigest": "86e255661ac8e6a6f168b81569f0acb82f50e92240f6cd37c6477c4b1e3d8648"
           },
           {
             "file": "packages/editor/src/ui/ProjectWorkbenchTab.glm-authoring.test.tsx",
@@ -10228,11 +10191,6 @@
             "identityDigest": "9abe00c9a6e5c589d86f4bce4a6d4b6f50404c11ef22aac2218762d998754777"
           },
           {
-            "file": "packages/editor/src/ui/design-system/audit-ast.test.mjs",
-            "testCount": 2,
-            "identityDigest": "030168e1f6ba405fd68e8cab195a9b2a400f523ab437e341501d8dec8e870e36"
-          },
-          {
             "file": "packages/editor/src/ui/design-system/buttons.test.tsx",
             "testCount": 3,
             "identityDigest": "56566ee87c23721358dd596e4b68e385a4c68bf17b8ac9a6290b57434fafe5cb"
@@ -10241,6 +10199,11 @@
             "file": "packages/editor/src/ui/design-system/card.test.tsx",
             "testCount": 1,
             "identityDigest": "fcc8ddd457d2dd672955837142b103bb755d1c8c45649ef28b067f1f85829edf"
+          },
+          {
+            "file": "packages/editor/src/ui/design-system/catalog.test.tsx",
+            "testCount": 11,
+            "identityDigest": "cdbfc1489e048a7266aed24a9c72468d94f4c315b63898d1f29e3becd839eca1"
           },
           {
             "file": "packages/editor/src/ui/design-system/choice-controls.test.tsx",
@@ -10256,6 +10219,11 @@
             "file": "packages/editor/src/ui/design-system/control-utils.test.ts",
             "testCount": 2,
             "identityDigest": "49e064fa1d5022cba8e3e9bb84fc5baf2c8aef0001298361dd0569f17bd5de68"
+          },
+          {
+            "file": "packages/editor/src/ui/design-system/diagnostic-panel.test.tsx",
+            "testCount": 4,
+            "identityDigest": "88f1d3f8532c79f6bc4ac55aad8ae6ee6a2471913bcf3715da4ae3ca73220b4a"
           },
           {
             "file": "packages/editor/src/ui/design-system/draft-number-inputs.test.tsx",
@@ -10276,6 +10244,11 @@
             "file": "packages/editor/src/ui/design-system/field-controls.test.tsx",
             "testCount": 4,
             "identityDigest": "2fa55e89bf7490b41bf6d1f7a5eda807c8e91f7004f9b352ef09f74b6b289d5c"
+          },
+          {
+            "file": "packages/editor/src/ui/design-system/field-layout.test.tsx",
+            "testCount": 5,
+            "identityDigest": "7c818924953727df65c7e392e4cd59e01092fbb3003684900675b1ff770d68e9"
           },
           {
             "file": "packages/editor/src/ui/design-system/floating-layer.test.tsx",
@@ -10309,8 +10282,8 @@
           },
           {
             "file": "packages/editor/src/ui/design-system/menu-bar.test.tsx",
-            "testCount": 8,
-            "identityDigest": "896b9f73b00fd37a8016deff089f3b74173ba459c90586687257659a697042a8"
+            "testCount": 6,
+            "identityDigest": "a575f3e777f65d81f56a63a610760c484473b440f6bdc8003452a585012fbdb1"
           },
           {
             "file": "packages/editor/src/ui/design-system/multi-select.test.tsx",
@@ -10338,9 +10311,9 @@
             "identityDigest": "b6ca41a8c0b90cd4af46e5f709f9b937fbd2c7f7d44b5068fec60b6ed9f26960"
           },
           {
-            "file": "packages/editor/src/ui/design-system/recipes.test.tsx",
-            "testCount": 34,
-            "identityDigest": "7b7038f9eb388ac5621c7d265ff34cc1c4a480c454b620a685f760fae58db41e"
+            "file": "packages/editor/src/ui/design-system/reference-panel.test.tsx",
+            "testCount": 5,
+            "identityDigest": "827d4c192874c0e2df757983036b4ff2c9fa4aee345afdcaaa50e0cfbdd9e025"
           },
           {
             "file": "packages/editor/src/ui/design-system/reorder.c10-g01.cursor-r1.test.tsx",
@@ -10393,19 +10366,19 @@
             "identityDigest": "e47401913b86b9dfcdaf6a91983ebbd788acc930acea91a5a6530c5617779607"
           },
           {
-            "file": "packages/editor/src/ui/editor-navigation.test.ts",
-            "testCount": 17,
-            "identityDigest": "b7f9196c6cd97adfe5ec59c0c8b8bea85ae3cddd283fe0472dc2645bf6b48c57"
+            "file": "packages/editor/src/ui/design-system/workbench.test.tsx",
+            "testCount": 10,
+            "identityDigest": "b496db59224e57811c0f9ffc34329f99fd45efcc10bc2342eaf9045dafa4bf4e"
           },
           {
-            "file": "packages/editor/src/ui/editor-target.glm-leaf-wave.test.ts",
-            "testCount": 7,
-            "identityDigest": "28380ee605db4ca933839ec60db5e990ad5b39f81c0a52082c6cfc720ef1a410"
+            "file": "packages/editor/src/ui/editor-navigation.test.ts",
+            "testCount": 20,
+            "identityDigest": "9cd283e65e51c937cf6440e6c4562a1b2b307cd101629ff9f4c5997fcdfcba76"
           },
           {
             "file": "packages/editor/src/ui/editor-target.test.ts",
-            "testCount": 10,
-            "identityDigest": "514ad00017ad34a1933e0185114efb668686c2e16de361d560dfe62f6245096c"
+            "testCount": 15,
+            "identityDigest": "8ab529255c0866ff83ca0d056629806e391a29a1cbe687bda903c37908481202"
           },
           {
             "file": "packages/editor/src/ui/enemy-defeated-events-boundary.test.mjs",
@@ -10443,14 +10416,9 @@
             "identityDigest": "26ec0050adfe63841c082709b381ad277d30c96f3665aad65812918f2497a7c1"
           },
           {
-            "file": "packages/editor/src/ui/map-selection-overlay.glm-leaf-wave.test.ts",
-            "testCount": 7,
-            "identityDigest": "da90f29514d7a2b8dd77f356a719455b934b71a8bacae25db0b219d7e4af90c7"
-          },
-          {
             "file": "packages/editor/src/ui/map-selection-overlay.test.ts",
-            "testCount": 3,
-            "identityDigest": "f2758d54ab9a1d1cf156afc1aed017c8e59ef6362593085ae9f3b4b8efbaf13d"
+            "testCount": 12,
+            "identityDigest": "9271e23161a6df0bb5a5add6fc4c6f4c8cea3b05a90abe10994f6a2fc8929c9f"
           },
           {
             "file": "packages/editor/src/ui/map-stamp-structure-session.test.tsx",
@@ -10484,13 +10452,13 @@
           },
           {
             "file": "packages/editor/src/ui/project-asset-roles.test.ts",
-            "testCount": 2,
-            "identityDigest": "340a87077b8a59098c40bd4693221d2c358cc7ae5a324e13781ebc7b23b9039b"
+            "testCount": 3,
+            "identityDigest": "4ce3db39038eeabfffffe0920d72ad3bbe4a8262eca23d38254de07a47b5fc60"
           },
           {
             "file": "packages/editor/src/ui/project-role-groups.test.ts",
             "testCount": 1,
-            "identityDigest": "e9d94e5bd1c1839511eb03ba745bda72b10f3e1410a39a6805f86f8d7fe8efca"
+            "identityDigest": "b673dcf2e880e4586fba3f4f4aee040cbb116c9de62f3c2519fd2c9d312446b7"
           },
           {
             "file": "packages/editor/src/ui/scene-stage.glm-l.test.tsx",
@@ -10514,8 +10482,8 @@
           },
           {
             "file": "packages/editor/src/ui/stamp-placement-overlay.test.ts",
-            "testCount": 2,
-            "identityDigest": "7434c1ae5d7c187c075ed73f956ddcc42e44c75186fb5fadb36b01c729e15382"
+            "testCount": 3,
+            "identityDigest": "9ce0c253df77cc6e14410da7a80b0aae2752a73466fcdc3332f5116446145198"
           },
           {
             "file": "packages/editor/src/ui/stamp-placement-selection-overlay.test.ts",
@@ -10558,46 +10526,46 @@
             "identityDigest": "0e153892d54ad4c2d78a775dcfb4dc94b7d08461b61e6531d00ad29d4b72a127"
           }
         ],
-        "identityDigest": "399a573032b659f091cca4e0c467a3eef7d7cf280e294ce2abb9c76346f30aff",
+        "identityDigest": "f4d8bdf2cd7fd0e4f0dfafeec6069029c0e98f15bfce73df712b8cb2989c1705",
         "duplicateIdentityCount": 8,
-        "executionDigest": "8ff0a5eeb9ad01ab53f3c37d66af6610bbafe8572a86e48b4c59668c6feb57d6"
+        "executionDigest": "c13a09055851714f9aa2fd3188ccaea61b0c00a577569be286edd4d23e15a781"
       },
       "metrics": {
         "statements": {
-          "covered": 31527,
-          "total": 34880
+          "covered": 31565,
+          "total": 34896
         },
         "branches": {
-          "covered": 25508,
-          "total": 30508
+          "covered": 25491,
+          "total": 30470
         },
         "functions": {
-          "covered": 8061,
-          "total": 8956
+          "covered": 8065,
+          "total": 8953
         },
         "lines": {
-          "covered": 28262,
-          "total": 30500
+          "covered": 28297,
+          "total": 30516
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76767,
-      "total": 84167
+      "covered": 76805,
+      "total": 84183
     },
     "branches": {
-      "covered": 56212,
-      "total": 66347
+      "covered": 56195,
+      "total": 66309
     },
     "functions": {
-      "covered": 14497,
-      "total": 16010
+      "covered": 14501,
+      "total": 16007
     },
     "lines": {
-      "covered": 68636,
-      "total": 73678
+      "covered": 68671,
+      "total": 73694
     }
   }
 }

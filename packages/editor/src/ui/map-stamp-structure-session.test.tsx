@@ -4,11 +4,13 @@ import { buildBlankProjectMap } from '@type-pal/reforge'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, describe, expect, test } from 'vitest'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import mapModeSource from './MapMode.tsx?raw'
 import { useMapStampStructureSession } from './map-stamp-structure-session.js'
 
 let current: ReturnType<typeof useMapStampStructureSession> | undefined
 let root: ReturnType<typeof createRoot> | undefined
+let restoreAct: (() => void) | undefined
 
 function Harness() {
   current = useMapStampStructureSession()
@@ -16,16 +18,20 @@ function Harness() {
 }
 
 async function mount() {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  restoreAct = installReactActEnvironment()
   root = createRoot(document.createElement('div'))
   await act(async () => root!.render(<Harness />))
 }
 
 afterEach(async () => {
-  if (root) await act(async () => root!.unmount())
-  root = undefined
-  current = undefined
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = false
+  try {
+    await act(async () => root?.unmount())
+  } finally {
+    root = undefined
+    current = undefined
+    restoreAct?.()
+    restoreAct = undefined
+  }
 })
 
 describe('map stamp structure session ownership', () => {
@@ -96,6 +102,14 @@ describe('map stamp structure session ownership', () => {
     act(() => current!.close())
     expect(current!.intent).toBeUndefined()
     expect(current!.returnFocusRef.current).toBe(button)
+    act(() =>
+      current!.refresh({
+        mapRevision: 2,
+        map: buildBlankProjectMap(2, 3, 'tiles'),
+        placementIds: ['p1'],
+      }),
+    )
+    expect(current!.intent).toBeUndefined()
     act(() => current!.reset())
     expect(current!.returnFocusRef.current).toBeNull()
   })

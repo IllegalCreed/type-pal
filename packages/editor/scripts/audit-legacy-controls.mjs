@@ -31,24 +31,24 @@ else {
 
   const sourceText = sources.map((path) => readFileSync(path, 'utf8'))
   const countMatches = (source, pattern) => source.match(pattern)?.length ?? 0
-  const tagCounts = Object.fromEntries(
-    ['button', 'input', 'select', 'textarea', 'label', 'img'].map((tag) => [
-      tag,
-      sourceText.reduce(
-        (total, source) => total + countMatches(source, new RegExp(`<${tag}\\b`, 'g')),
-        0,
-      ),
-    ]),
-  )
-  const componentCounts = Object.fromEntries(
-    ['DsButton', 'DsIconButton', 'DsActionLink', 'DsToolbar', 'DsMenuItem'].map((component) => [
-      component,
-      sourceText.reduce(
-        (total, source) => total + countMatches(source, new RegExp(`<${component}\\b`, 'g')),
-        0,
-      ),
-    ]),
-  )
+  const countOpenings = (names) =>
+    Object.fromEntries(
+      names.map((name) => {
+        const opening = new RegExp(`<${name}\\b`, 'g')
+        return [
+          name,
+          sourceText.reduce((total, source) => total + countMatches(source, opening), 0),
+        ]
+      }),
+    )
+  const tagCounts = countOpenings(['button', 'input', 'select', 'textarea', 'label', 'img'])
+  const componentCounts = countOpenings([
+    'DsButton',
+    'DsIconButton',
+    'DsActionLink',
+    'DsToolbar',
+    'DsMenuItem',
+  ])
 
   // Keep this matcher and token boundary identical to design-system/boundary.test.ts.
   const classNamePattern = /className\s*=\s*(?:"[^"]*"|'[^']*'|\{`[\s\S]*?`\}|\{"[^"]*"\})/g

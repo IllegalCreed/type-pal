@@ -1,4 +1,3 @@
-// @ts-nocheck -- Node-only audit checks; no Node types are added to the product bundle.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,6 +6,7 @@ import {
   validateAdoption,
   validateWorkspaceConnectors,
 } from '../../../scripts/design-system-audit.mjs'
+import matrix from './design-system-adoption.json' with { type: 'json' }
 
 const here = dirname(fileURLToPath(import.meta.url))
 
@@ -24,7 +24,6 @@ test('same source override object stays live through valid → invalid → resto
 })
 
 test('CSS-only edits invalidate scroll evidence without changing source or registry', () => {
-  const matrix = JSON.parse(readFileSync(join(here, 'design-system-adoption.json'), 'utf8'))
   const original = readFileSync(join(here, '../editor.css'), 'utf8')
   const overrides = { 'editor.css': original }
   expect(validateAdoption(matrix, overrides)).toEqual([])

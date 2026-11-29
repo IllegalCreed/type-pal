@@ -71,21 +71,24 @@ export function drawStampPlacementOverlay(
   )
 
   ctx.save()
-  ctx.globalAlpha = options.alpha ?? 0.68
-  ctx.imageSmoothingEnabled = false
-  for (const member of visual) {
-    const frame = tilesets.get(member.tilesetId)?.get(member.tileId)
-    if (!frame) continue
-    const rect = projectMapTileBlitRect(member.ref, frame)
-    ctx.drawImage(
-      bakedFrame(frame, palette),
-      Math.round((rect.x - view.panX) * view.zoom),
-      Math.round((rect.y - view.panY) * view.zoom),
-      Math.max(1, Math.round(rect.width * view.zoom)),
-      Math.max(1, Math.round(rect.height * view.zoom)),
-    )
+  try {
+    ctx.globalAlpha = options.alpha ?? 0.68
+    ctx.imageSmoothingEnabled = false
+    for (const member of visual) {
+      const frame = tilesets.get(member.tilesetId)?.get(member.tileId)
+      if (!frame) continue
+      const rect = projectMapTileBlitRect(member.ref, frame)
+      ctx.drawImage(
+        bakedFrame(frame, palette),
+        Math.round((rect.x - view.panX) * view.zoom),
+        Math.round((rect.y - view.panY) * view.zoom),
+        Math.max(1, Math.round(rect.width * view.zoom)),
+        Math.max(1, Math.round(rect.height * view.zoom)),
+      )
+    }
+  } finally {
+    ctx.restore()
   }
-  ctx.restore()
 
   for (const member of plan.resolvedCollision)
     drawDiamond(

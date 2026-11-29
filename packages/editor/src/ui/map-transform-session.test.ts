@@ -14,7 +14,16 @@ const cells: MapCellClipboard = {
   sourceMapId: 'map-a',
   sourceAnchor: { row: 1, col: 2 },
   hitScope: 'active-layer',
-  visual: [],
+  visual: [
+    {
+      sourceLayerId: 'floor',
+      sourceRef: { layerId: 'floor', row: 1, col: 2 },
+      offset: { dRow: 0, du: 0 },
+      tileId: 1,
+      tilesetId: 'tiles',
+      height: 0,
+    },
+  ],
   collision: { kind: 'excluded' },
 }
 
@@ -23,8 +32,23 @@ const stamps: StampGroupClipboard = {
   identity: 'copy',
   sourceMapId: 'map-a',
   sourceAnchor: { row: 1, col: 2 },
-  sourceTilesetIds: [],
-  placements: [],
+  sourceTilesetIds: ['tiles'],
+  placements: [
+    {
+      sourceId: 'p1',
+      anchorOffset: { dRow: 0, du: 0 },
+      visual: [
+        {
+          sourceRef: { layerId: 'floor', row: 1, col: 2 },
+          offset: { dRow: 0, du: 0 },
+          tileId: 1,
+          tilesetId: 'tiles',
+          height: 0,
+        },
+      ],
+      collision: [],
+    },
+  ],
 }
 
 const paste = (clipboard: MapCellClipboard | StampGroupClipboard = cells): MapTransformIntent => ({
@@ -117,7 +141,8 @@ describe('map transform session ownership', () => {
     expect(hovered.intent?.anchor).toEqual({ row: 3, col: 4 })
     expect(hovered.targetLocked).toBe(false)
     const nudged = mapTransformSessionReducer(hovered, { type: 'nudge', direction: 'right' })
-    expect(nudged.intent?.anchor).not.toEqual(hovered.intent?.anchor)
+    // The right neighbour of an odd row is one column over on the next row.
+    expect(nudged.intent?.anchor).toEqual({ row: 4, col: 5 })
     expect(nudged.targetLocked).toBe(true)
   })
 

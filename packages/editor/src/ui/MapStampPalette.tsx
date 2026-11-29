@@ -5,7 +5,7 @@ import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { DsButton, DsPressable, DsSelect, DsTextInput } from './design-system/index.js'
 import { StampMiniPreview } from './StampPreviewCanvas.js'
 
-const INITIAL_LIMIT = 60
+const STAMPS_PER_PAGE = 60
 
 export const MapStampPalette = memo(function MapStampPalette(props: {
   stamps: readonly StampTemplate[]
@@ -31,7 +31,7 @@ export const MapStampPalette = memo(function MapStampPalette(props: {
   } = props
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
-  const [limit, setLimit] = useState(INITIAL_LIMIT)
+  const [limit, setLimit] = useState(STAMPS_PER_PAGE)
   const categories = useMemo(
     () => [...new Set(stamps.flatMap((stamp) => (stamp.category ? [stamp.category] : [])))].sort(),
     [stamps],
@@ -68,7 +68,7 @@ export const MapStampPalette = memo(function MapStampPalette(props: {
           value={query}
           onChange={(event) => {
             setQuery(event.target.value)
-            setLimit(INITIAL_LIMIT)
+            setLimit(STAMPS_PER_PAGE)
           }}
           placeholder="搜索组合…"
           aria-label="搜索地图组合"
@@ -84,7 +84,7 @@ export const MapStampPalette = memo(function MapStampPalette(props: {
           ]}
           onValueChange={(value) => {
             setCategory(value)
-            setLimit(INITIAL_LIMIT)
+            setLimit(STAMPS_PER_PAGE)
           }}
         />
       </div>
@@ -137,8 +137,12 @@ export const MapStampPalette = memo(function MapStampPalette(props: {
       )}
       <div className="map-stamp-palette-actions">
         {shown.length > limit ? (
-          <DsButton size="compact" variant="quiet" onClick={() => setLimit((value) => value + 60)}>
-            再显示 60 个
+          <DsButton
+            size="compact"
+            variant="quiet"
+            onClick={() => setLimit((value) => value + STAMPS_PER_PAGE)}
+          >
+            再显示 {STAMPS_PER_PAGE} 个
           </DsButton>
         ) : null}
         <span className="spacer" />

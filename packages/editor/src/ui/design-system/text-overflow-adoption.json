@@ -314,8 +314,8 @@
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
       "specificity": [0, 1, 0],
       "producer": {
-        "source": "design-system/recipes.tsx",
-        "component": "DsInspectorHost",
+        "source": "design-system/catalog.tsx",
+        "component": "DsCatalogGroupHeader",
         "callsite": "class:ds-catalog-group-header__title"
       },
       "policy": "selection-summary",
@@ -331,8 +331,8 @@
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
       "specificity": [0, 1, 0],
       "producer": {
-        "source": "design-system/recipes.tsx",
-        "component": "DsInspectorHost",
+        "source": "design-system/catalog.tsx",
+        "component": "DsCatalogRow",
         "callsite": "class:ds-catalog-row__meta"
       },
       "policy": "selection-summary",
@@ -348,8 +348,8 @@
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
       "specificity": [0, 1, 0],
       "producer": {
-        "source": "design-system/recipes.tsx",
-        "component": "DsInspectorHost",
+        "source": "design-system/catalog.tsx",
+        "component": "DsCatalogRow",
         "callsite": "class:ds-catalog-row__title"
       },
       "policy": "selection-summary",
@@ -365,8 +365,8 @@
       "declarations": ["white-space:nowrap"],
       "specificity": [0, 1, 0],
       "producer": {
-        "source": "design-system/recipes.tsx",
-        "component": "DsInspectorHost",
+        "source": "design-system/field-layout.tsx",
+        "component": "DsInlineComposer",
         "callsite": "class:ds-inline-composer__action"
       },
       "policy": "command-label",
@@ -382,8 +382,8 @@
       "declarations": ["text-overflow:ellipsis", "white-space:nowrap"],
       "specificity": [0, 1, 0],
       "producer": {
-        "source": "design-system/recipes.tsx",
-        "component": "DsInspectorHost",
+        "source": "design-system/reference-panel.tsx",
+        "component": "DsReferenceRow",
         "callsite": "class:ds-reference-row__title"
       },
       "policy": "selection-summary",

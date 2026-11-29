@@ -16,7 +16,17 @@ describe('editor app command registry', () => {
     const toolbar = toolbarCommandView(menu)
     menu.execute()
     toolbar.execute()
-    requireEditorAppCommand(registry, 'file.save').execute()
+    const event = {
+      key: 's',
+      metaKey: true,
+      ctrlKey: false,
+      altKey: false,
+      shiftKey: false,
+      defaultPrevented: false,
+      preventDefault: vi.fn(),
+    }
+    expect(executeEditorSaveShortcut(event, menu)).toBe(true)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
     expect(execute).toHaveBeenCalledTimes(3)
     expect(toolbar.execute).toBe(execute)
   })
@@ -63,6 +73,7 @@ describe('editor app command registry', () => {
       ),
     ).toBe(true)
     expect(execute).toHaveBeenCalledOnce()
+    expect(preventDefault).toHaveBeenCalledTimes(2)
     expect(
       executeEditorSaveShortcut(
         {
@@ -77,6 +88,7 @@ describe('editor app command registry', () => {
         command,
       ),
     ).toBe(false)
+    expect(preventDefault).toHaveBeenCalledTimes(2)
     expect(
       executeEditorSaveShortcut(
         {
@@ -97,7 +109,7 @@ describe('editor app command registry', () => {
     const execute = vi.fn()
     const registry = createEditorAppCommandRegistry([
       {
-        id: 'view.toggle-left',
+        id: 'view.toggle-outliner',
         label: '对象列表',
         icon: 'panel-left',
         enabled: true,
@@ -106,7 +118,7 @@ describe('editor app command registry', () => {
         execute,
       },
     ])
-    const command = requireEditorAppCommand(registry, 'view.toggle-left')
+    const command = requireEditorAppCommand(registry, 'view.toggle-outliner')
     const toolbar = toolbarCommandView(command)
     expect(toolbar.pressed).toBe(true)
     expect(toolbar.execute).toBe(execute)
@@ -121,6 +133,9 @@ describe('editor app command registry', () => {
       scope: 'global' as const,
       execute: () => {},
     }
+    expect(() => createEditorAppCommandRegistry([{ ...command, id: ' ' }])).toThrow(
+      '命令 id 不能为空',
+    )
     expect(() => createEditorAppCommandRegistry([command, command])).toThrow('命令 id 重复')
     const registry = createEditorAppCommandRegistry([command])
     expect(() => requireEditorAppCommand(registry, 'edit.redo')).toThrow('命令不存在')
