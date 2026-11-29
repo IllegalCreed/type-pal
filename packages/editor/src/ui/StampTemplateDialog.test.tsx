@@ -12,7 +12,7 @@ import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
-import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import { referenceTilesetState } from '../core/__tests__/tileset-reference-project.js'
 import { EditSession } from '../core/edit-session.js'
 import type { MapSelection } from '../core/map-selection.js'
@@ -247,6 +247,9 @@ describe('StampTemplateDialog', () => {
   test('校验失败会标记并聚焦首个错误字段', async () => {
     const { map, selection } = fixture()
     const session = await authoringSession(map)
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'],
+    })
     await act(async () =>
       root.render(
         <StampTemplateDialog
@@ -259,10 +262,13 @@ describe('StampTemplateDialog', () => {
         />,
       ),
     )
+    await act(async () => vi.advanceTimersToNextFrame())
     const idInput = document.querySelector<HTMLInputElement>('[name="stamp-id"]')!
     await input(idInput, 'bad/id')
-    await act(async () => button('创建组合').click())
-    await act(async () => new Promise((resolve) => window.setTimeout(resolve, 0)))
+    const submit = button('创建组合')
+    submit.focus()
+    await act(async () => submit.click())
+    await act(async () => vi.runOnlyPendingTimers())
     expect(idInput.getAttribute('aria-invalid')).toBe('true')
     expect(document.activeElement).toBe(idInput)
   })
@@ -274,6 +280,9 @@ describe('StampTemplateDialog', () => {
   ])('锚点 %s 空白或非整值时保留地图和历史（%s, %j）', async (axis, label, value) => {
     const { map, selection } = fixture()
     const session = await authoringSession(map)
+    vi.useFakeTimers({
+      toFake: ['requestAnimationFrame', 'cancelAnimationFrame', 'setTimeout', 'clearTimeout'],
+    })
     const before = session.getState()
     const onClose = vi.fn()
     const onSaved = vi.fn()
@@ -289,6 +298,7 @@ describe('StampTemplateDialog', () => {
         />,
       ),
     )
+    await act(async () => vi.advanceTimersToNextFrame())
     const anchor = host.querySelector<HTMLInputElement>(`[name="stamp-anchor-${axis}"]`)!
     await input(anchor, value)
     // Native constraint handling for a fractional number is also useful; call the real form
@@ -299,7 +309,8 @@ describe('StampTemplateDialog', () => {
     expect(session.getState().stamps).toEqual(before.stamps)
     expect(host.querySelector('[role="alert"]')?.textContent).toBe(`锚点${label}必须是整数。`)
     expect(anchor.getAttribute('aria-invalid')).toBe('true')
-    await waitForReact(() => expect(document.activeElement).toBe(anchor))
+    await act(async () => vi.runOnlyPendingTimers())
+    expect(document.activeElement).toBe(anchor)
     expect(session.getState()).toBe(before)
     expect(onSaved).not.toHaveBeenCalled()
     expect(onClose).not.toHaveBeenCalled()
