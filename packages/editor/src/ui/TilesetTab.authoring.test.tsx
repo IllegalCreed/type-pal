@@ -1,37 +1,4 @@
 // @vitest-environment jsdom
-/**
- * TEST-KIMI-EDITOR-WORKFLOWS-1 K04：TilesetTab 真实图集工作流补测（锚 TilesetTab.tsx:182/265/514）。
- *
- * 旧断言去重（只登记缺口，不复制）：
- * - TilesetTab.test.tsx（vi.mock 掉 loadStandardPalette/loadTilesetAsset，canvas getContext 全替身，
- *   assetReader 为字面量假读者，loadMap 为 mock）：
- *   - '搜索与分类覆盖各值、组合、空结果和清空恢复，且不偷换选择' → 已证筛选组合与不偷换选中；不重复。
- *   - '选中态使用共享资源/引用 Tab，上传工作流不虚构 Tab' → 已证检查器 Tab 结构；不重复。
- *   - '名称与分类失焦提交到会话并只使用全局保存' → 已证 commitMetadataField 失焦提交；不重复。
- *   - '进入替换流程但尚未选择文件时不伪报 0 帧越界' → 已证空 draft 不伪报；
- *     缺口：选文件后的真实越界面板内容与提交阻断（本文件 test 4）。
- *   - '同 AssetId/path 但 record sha 改变时重新载入工作台预览' → 已证 mock loader 调用次数；
- *     缺口：真实替换后预览按新 sha 真实解码出新帧（本文件 test 4/5 的 32×16 vs 32×15 帧形见证）。
- *   - '页面已挂载时地图 undo/redo 失效事实，只异步补当前变化地图并恢复精确计数' → 已证引用重扫计数；不重复。
- *   - '扫描未加载地图和组合模板，列出可跳转引用并保持删除禁用' → 已证合成地图上的列表与禁用；
- *     缺口：真实 blank 项目 start 地图事实（真实 scanner 产出的真实 edge）下 fail-closed 零提交（test 3）。
- *   - '完整零引用扫描后才出现确认移除，删除仍可一步撤销' → 已证按钮状态机与 tilesets 列表增删/undo
- *     （假字节假读者）；缺口：catalog record/pending blob 真实移除与 undo 字节级恢复、真实解码、
- *     选中回退与 focus 见证（test 3）。
- *   - '删除读取 bytes 期间资源变化时不提交旧许可或错配恢复字节' → 已证移除竞态；
- *     缺口：替换路径竞态守卫 TilesetTab.tsx:436-441（test 6）。
- * - TilesetTab.glm-ui-wave.test.tsx（同一 vi.mock 边界 + 合法项目）：
- *   - '重命名与分类只动元数据：id 与 asset 绑定稳定，undo 精确还原' → 已证（任务指定不重复）。
- *   - 'focusObjectId 深链直接选中目标瓦片集' → 已证（任务指定不重复）。
- * - 命令层 tileset-commands.residual/glm-boundaries/tileset-lifecycle/tileset-references 直测命令与
- *   proof，未经过组件 DOM → 真实 EditSession/EditorAssetReader 的工作流链；上传向导（pickFile 真实
- *   PNG 解码 → sliceAtlasGrid/quantizeToRleFrame 预览 → encodeSpriteChunk+compressGzip+sha256 →
- *   AddTilesetCommand）与 PagedFrameGrid 分页（FRAME_PAGE_SIZE=128 缩减夹回）在任何旧测试中均未触达。
- *
- * 本文件全部走真实组件 DOM → EditSession/commands/EditorAssetReader + 合法 blank 项目
- * （loadLegalUiProject）；PNG 经 kit 真实编码、node-canvas 真实解码（createImageBitmap 硬件端口），
- * jsdom 2d canvas 为真实像素。唯一替身：kit 浏览器硬件端口与 gatedFileSource 磁盘闸门（仅 test 6）。
- */
 import type { AssetRecordV1 } from '@type-pal/content'
 import {
   type AssetBase,
@@ -47,6 +14,9 @@ import {
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { gatedFileSource } from '../__tests__/gated-file-source.js'
+import { atlasColors, pngFileOf, solidAtlasPng, solidRgba } from '../__tests__/png-fixtures.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { deferred } from '../__tests__/test-promises.js'
 import { sha256Hex } from '../core/binary-signature.js'
@@ -55,24 +25,16 @@ import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import type { ProjectReferenceEdge } from '../core/project-reference.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   buttonByLabel,
   clickButton,
   fieldControlByLabel,
   inputByAccept,
   loadFilesIntoInput,
-  loadLegalUiProject,
   setInputValue,
   useActEnvironment,
-} from './__tests__/glm-ui-wave-kit.js'
-import {
-  atlasColors,
-  gatedFileSource,
-  installBrowserHardwarePorts,
-  pngFileOf,
-  solidAtlasPng,
-  solidRgba,
-} from './__tests__/kimi-editor-workflows/kit.js'
+} from './__tests__/dom-gestures.js'
 import { TilesetTab } from './TilesetTab.js'
 
 const STARTER_ASSET = 'tileset.generated.starter'
@@ -139,7 +101,7 @@ afterEach(async () => {
 async function mountTab(options?: {
   wrapSource?: (source: FileSource) => FileSource
 }): Promise<Mounted> {
-  const legal = await loadLegalUiProject('kimi-k04-tileset')
+  const legal = await loadLegalUiProject('tileset-authoring-workflow')
   const source = options?.wrapSource?.(legal.source) ?? legal.source
   const session = new EditSession(legal.state)
   const reader = createEditorAssetReader(source, () => session.getState())
@@ -164,7 +126,7 @@ async function mountTab(options?: {
   return { session, source, assetBase: legal.assetBase, reader, focusLog, openedReferences }
 }
 
-/** 量化期望的独立计算：与组件共用同一真实标准色盘，逐帧逐字节对拍。 */
+/** 独立提供每片像素，验证切片与排列；量化算法由 Reforge 专测负责。 */
 async function expectedTilesetFrames(
   mounted: Mounted,
   tileW: number,
@@ -294,7 +256,7 @@ async function seedTileset(
   return { record, bytes, frames }
 }
 
-describe('K04 TilesetTab 真实图集工作流', () => {
+describe('瓦片集真实图集导入与替换', () => {
   test('显示作者自定义的 constructor 分类', async () => {
     const mounted = await mountTab()
     await seedTileset(mounted, {
@@ -501,20 +463,20 @@ describe('K04 TilesetTab 真实图集工作流', () => {
 
     // 正控：真实命令播种的未引用新集走「确认移除」真实移除。
     const seeded = await seedTileset(mounted, {
-      id: 'k04-extra',
+      id: 'extra-ground',
       name: '外挂地形',
       category: 'dungeon',
     })
-    await selectTilesetRow('k04-extra')
+    await selectTilesetRow('extra-ground')
     await waitRemovalButton('确认移除')
     const historyBeforeRemove = mounted.session.getHistoryVersion()
     await clickButton(host, '确认移除')
     await waitForReact(() => {
       expect(mounted.session.getState().tilesets?.map((entry) => entry.id)).toEqual(['starter'])
     })
-    expect(mounted.session.getState().assetCatalog.assets['tileset.k04-extra']).toBeUndefined()
+    expect(mounted.session.getState().assetCatalog.assets['tileset.extra-ground']).toBeUndefined()
     expect(mounted.session.getState().assetBlobs[seeded.record.path]).toBeUndefined()
-    await expect(loadTilesetAsset(mounted.reader, 'tileset.k04-extra')).rejects.toThrow(
+    await expect(loadTilesetAsset(mounted.reader, 'tileset.extra-ground')).rejects.toThrow(
       '不在 catalog',
     )
     expect(mounted.session.getHistoryVersion()).toBeGreaterThan(historyBeforeRemove)
@@ -531,9 +493,9 @@ describe('K04 TilesetTab 真实图集工作流', () => {
     })
     expect(mounted.session.getState().tilesets?.map((entry) => entry.id)).toEqual([
       'starter',
-      'k04-extra',
+      'extra-ground',
     ])
-    expect(mounted.session.getState().assetCatalog.assets['tileset.k04-extra']).toEqual(
+    expect(mounted.session.getState().assetCatalog.assets['tileset.extra-ground']).toEqual(
       seeded.record,
     )
     const restoredBlob = mounted.session.getState().assetBlobs[seeded.record.path]
@@ -541,13 +503,13 @@ describe('K04 TilesetTab 真实图集工作流', () => {
     await act(async () => {
       expect(await sha256Hex(restoredBlob!.slice(0))).toBe(seeded.record.sha256)
     })
-    expect(await decodeCurrent(mounted, 'tileset.k04-extra')).toEqual(seeded.frames)
+    expect(await decodeCurrent(mounted, 'tileset.extra-ground')).toEqual(seeded.frames)
     assertProjectSaveValid(mounted.session.getState())
     await act(async () => {
       expect(mounted.session.redo()).toBe(true)
     })
     expect(mounted.session.getState().tilesets?.map((entry) => entry.id)).toEqual(['starter'])
-    expect(mounted.session.getState().assetCatalog.assets['tileset.k04-extra']).toBeUndefined()
+    expect(mounted.session.getState().assetCatalog.assets['tileset.extra-ground']).toBeUndefined()
   })
 
   test('替换：越界缩帧面板与提交双重 fail-closed；增帧正控真实换字节可撤销', async () => {
@@ -742,7 +704,7 @@ describe('K04 TilesetTab 真实图集工作流', () => {
     const race = await expectedAssetBytes(raceFrames)
     const raceRecord: AssetRecordV1 = {
       ...originalRecord,
-      path: 'assets/authored/tilesets/k04-race.rle',
+      path: 'assets/authored/tilesets/concurrent-replacement.rle',
       bytes: race.bytes.byteLength,
       sha256: race.sha256,
     }
@@ -768,7 +730,7 @@ describe('K04 TilesetTab 真实图集工作流', () => {
       )
       expect(mounted.session.getHistoryVersion()).toBe(historyAfterUpsert)
       expect(mounted.session.getState().assetCatalog.assets[STARTER_ASSET]?.path).toBe(
-        'assets/authored/tilesets/k04-race.rle',
+        'assets/authored/tilesets/concurrent-replacement.rle',
       )
       expect(mounted.session.getState().tilesets?.map((entry) => entry.id)).toEqual(['starter'])
       // 草稿保留：用户可直接重试。

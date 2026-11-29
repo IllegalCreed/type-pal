@@ -22,7 +22,7 @@ export async function referenceTilesetState(
   return legalTilesetState({
     definitions: [
       { id: 'tiles-a', name: '瓦片 A', category: 'outdoor', asset: 'tileset.a' },
-      { id: 'tiles-b', name: '瓦片 B', category: 'outdoor', asset: 'tileset.b' },
+      { id: 'tiles-b', name: '瓦片 B', category: 'indoor', asset: 'tileset.b' },
     ],
     records: { 'tileset.a': a, 'tileset.b': b },
     blobs: { [a.path]: bytes.slice(0), [b.path]: bytes.slice(0) },
