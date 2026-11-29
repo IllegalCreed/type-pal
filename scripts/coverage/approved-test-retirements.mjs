@@ -9,6 +9,14 @@ export const approvedTestRetirements = Object.freeze(
   [
     // Map and scene workspaces: exact transfers and supported merges in QUALITY-EDITOR-MAP-WORKSPACES-1.
     {
+      file: 'packages/editor/src/core/author-save-conflict.test.ts',
+      previous: 39,
+      current: 28,
+      previousIdentityDigest: '2719e86384ae19867a7d758374806eb682676154ac95057ccc6812524270a7ba',
+      currentIdentityDigest: '5daca5dff2cd4afd21f661180c0d32a053bfb0f17d578610fffaa37b1d595871',
+      fileSha256: 'b459183cf3d7dcf80a35fb00c545b1fed888e11fc24c945a3032d465e2053d2d',
+    },
+    {
       file: 'packages/editor/src/core/editor-history-foundations.test.ts',
       previous: 14,
       current: 6,

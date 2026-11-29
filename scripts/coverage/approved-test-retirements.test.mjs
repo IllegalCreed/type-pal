@@ -130,12 +130,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Retire one barrel identity assertion, retaining six cases on the actual export.
   // Catalog governance: three cases move to the AST suite and two obsolete menu cases retire.
   // Map authoring uses seven exact file snapshots with 22 per-file moves or retirements.
-  // Map and scene workspaces use four exact snapshots with 16 same-path count changes.
-  assert.equal(historical.length, 158)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 158)
+  // Map and scene workspaces use five exact snapshots with 27 same-path count changes.
+  assert.equal(historical.length, 159)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 159)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    800,
+    811,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {
