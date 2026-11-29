@@ -111,7 +111,7 @@ describe('TEST-GLM-WAVE-L-1 L03 map patch narrow entries & value guards', () => 
         },
         floorWritable,
       ),
-    ).toThrow('实例高度必须是非负整数')
+    ).toThrow('实例高度必须是非负安全整数')
     expect(() =>
       prepareProjectMapPatch(
         map,

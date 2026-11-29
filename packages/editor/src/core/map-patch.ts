@@ -91,8 +91,8 @@ function inside(map: ProjectMap, ref: GridPointRef): boolean {
   return ref.row >= 0 && ref.row < map.height * 2 && ref.col >= 0 && ref.col < map.width
 }
 
-function validNonNegative(value: number): boolean {
-  return Number.isInteger(value) && value >= 0
+function isNonNegativeSafeInteger(value: number): boolean {
+  return Number.isSafeInteger(value) && value >= 0
 }
 
 function pushRefIssue(
@@ -282,14 +282,14 @@ function prepareProjectMapPatchWithOwnership(
     const layer = layerById.get(ref.layerId)
     if (!layer) pushRefIssue(issues, 'layer-missing', `图层 "${ref.layerId}" 不存在`, ref)
     if (write.channel === 'tileId') {
-      if (write.value !== null && !validNonNegative(write.value))
-        pushRefIssue(issues, 'invalid-value', `tileId 必须是非负整数或 null`, ref)
+      if (write.value !== null && !isNonNegativeSafeInteger(write.value))
+        pushRefIssue(issues, 'invalid-value', 'tileId 必须是非负安全整数或 null', ref)
     } else if (write.channel === 'tilesetId') {
       if (write.value !== null && (typeof write.value !== 'string' || !write.value))
         pushRefIssue(issues, 'invalid-value', `tilesetId 必须是非空字符串或 null`, ref)
     } else {
-      if (!validNonNegative(write.value))
-        pushRefIssue(issues, 'invalid-value', `实例高度必须是非负整数`, ref)
+      if (!isNonNegativeSafeInteger(write.value))
+        pushRefIssue(issues, 'invalid-value', '实例高度必须是非负安全整数', ref)
     }
     const aggregate = visualByRef.get(refKey) ?? {
       ref: { ...ref },
@@ -327,8 +327,8 @@ function prepareProjectMapPatchWithOwnership(
       pushRefIssue(issues, 'invalid-coordinate', `格点 ${refKey} 坐标必须是整数`, write.ref)
     else if (!inside(map, write.ref))
       pushRefIssue(issues, 'out-of-bounds', `格点 ${refKey} 越出地图边界`, write.ref)
-    if (!validNonNegative(write.value))
-      pushRefIssue(issues, 'invalid-value', `collision 必须是非负整数`, write.ref)
+    if (!isNonNegativeSafeInteger(write.value))
+      pushRefIssue(issues, 'invalid-value', 'collision 必须是非负安全整数', write.ref)
   }
   if (patch.collision.length > 0 && requiredLayers.size === 0)
     issues.push({
@@ -388,7 +388,11 @@ function prepareProjectMapPatchWithOwnership(
   const nextCollision: FullCollisionWrite[] = []
   const prevCollision: FullCollisionWrite[] = []
   for (const write of collisionByRef.values()) {
-    if (!validCoordinate(write.ref) || !inside(map, write.ref) || !validNonNegative(write.value))
+    if (
+      !validCoordinate(write.ref) ||
+      !inside(map, write.ref) ||
+      !isNonNegativeSafeInteger(write.value)
+    )
       continue
     const oldValue = map.collision[write.ref.row]?.[write.ref.col]
     if (oldValue === undefined || oldValue === write.value) continue

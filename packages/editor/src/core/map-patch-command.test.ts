@@ -111,3 +111,26 @@ test('captured patch data applies across layers in one undoable edit', async () 
   expect(session.getState().maps.start).toEqual(map)
   expect(session.getState().maps.annex).toBe(other)
 })
+
+test('an out-of-range collision edit preserves the map and an existing redo entry', async () => {
+  const { state, map } = await editableMap()
+  const session = new EditSession({ ...state, maps: { start: map } })
+  const collisionEdit = (value: number) =>
+    new ApplyProjectMapPatchCommand(
+      'start',
+      { visual: [], collision: [{ ref: { row: 0, col: 0 }, value }] },
+      writable,
+    )
+  expect(session.dispatch(collisionEdit(1))).toBe(true)
+  expect(session.undo()).toBe(true)
+  session.markSaved()
+  const before = session.getState()
+
+  expect(() => session.dispatch(collisionEdit(Number.MAX_SAFE_INTEGER + 1))).toThrow(
+    expect.objectContaining({ issues: [expect.objectContaining({ code: 'invalid-value' })] }),
+  )
+  expect(session.getState()).toBe(before)
+  expect(session.isDirty()).toBe(false)
+  expect(session.redo()).toBe(true)
+  expect(session.getState().maps.start?.collision[0]?.[0]).toBe(1)
+})

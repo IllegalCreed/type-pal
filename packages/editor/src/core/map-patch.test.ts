@@ -50,6 +50,49 @@ const writable = (
 })
 
 describe('W8 atomic map patch', () => {
+  test.each<[string, ProjectMapPatch]>([
+    [
+      'tile',
+      {
+        visual: [
+          {
+            channel: 'tileId',
+            ref: { layerId: 'objects', row: 1, col: 1 },
+            value: Number.MAX_SAFE_INTEGER + 1,
+          },
+        ],
+        collision: [],
+      },
+    ],
+    [
+      'height',
+      {
+        visual: [
+          {
+            channel: 'height',
+            ref: { layerId: 'objects', row: 1, col: 1 },
+            value: Number.MAX_SAFE_INTEGER + 1,
+          },
+        ],
+        collision: [],
+      },
+    ],
+    [
+      'collision',
+      {
+        visual: [],
+        collision: [{ ref: { row: 1, col: 1 }, value: Number.MAX_SAFE_INTEGER + 1 }],
+      },
+    ],
+  ])('preflight rejects an unsafe %s integer before applying a patch', (_channel, patch) => {
+    const map = fixtureMap()
+    expect(() => prepareProjectMapPatch(map, patch, writable())).toThrow(
+      expect.objectContaining({
+        issues: [expect.objectContaining({ code: 'invalid-value' })],
+      }),
+    )
+  })
+
   test('ordinary ownership 在 no-op 前 fail-loud，且 visual/collision 通道正交', () => {
     const map = ownedMap()
     for (const patch of [
