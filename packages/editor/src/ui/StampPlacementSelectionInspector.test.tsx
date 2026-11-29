@@ -4,6 +4,7 @@ import {
   buildProjectMapLayer,
   insertProjectMapLayer,
   paintProjectMapTiles,
+  projectMapStampPlacements,
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { act } from 'react'
@@ -102,22 +103,6 @@ function buttonByText(text: string): HTMLButtonElement {
   return button!
 }
 
-async function commit(input: HTMLInputElement, value: string): Promise<void> {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-  await act(async () => {
-    setter.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-  await act(async () => {
-    input.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
-    )
-  })
-  await act(async () => {
-    input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
-  })
-}
-
 describe('StampPlacementSelectionInspector 组级只读视图', () => {
   test('summarizes a single placement and forwards enter-edit with the real id', async () => {
     const onEnterEdit = vi.fn()
@@ -146,7 +131,7 @@ describe('StampPlacementSelectionInspector 组级只读视图', () => {
     expect(onUngroup).toHaveBeenCalledWith(['place.lab.001', 'place.lab.002'])
   })
 
-  test('locked member layers mark the group read-only and disable both actions', () => {
+  test('锁定允许检查组内内容，并阻止解组', () => {
     render({ lockedLayerIds: new Set(['objects']) })
     expect(host.textContent).toContain('整组操作涉及 1 个隐藏或锁定图层，当前只读')
     // 锁定只阻止解组等整组写操作；进入组内查看仍被允许。
@@ -157,51 +142,69 @@ describe('StampPlacementSelectionInspector 组级只读视图', () => {
 
 describe('StampPlacementSelectionInspector 组内编辑', () => {
   test('tile and height commits stay on the active-layer subset with labelled patches', async () => {
-    const onEdit = vi.fn()
+    const onEdit = vi.fn<Props['onEdit']>()
+    const floorMember = { layerId: 'floor', row: 4, col: 4 }
+    const base = fixtureMap()
+    const map = withProjectMapStampPlacements(
+      base,
+      projectMapStampPlacements(base).map((placement) =>
+        placement.id === 'place.lab.001'
+          ? { ...placement, visualSlots: [...placement.visualSlots, floorMember] }
+          : placement,
+      ),
+    )
     render({
+      map,
       editingPlacementId: 'place.lab.001',
       editingSelection: {
         kind: 'cells',
         visualSlots: [
           { layerId: 'objects', row: 0, col: 0 },
           { layerId: 'objects', row: 1, col: 0 },
+          { layerId: 'objects', row: 4, col: 4 },
+          floorMember,
         ],
         gridPoints: [{ row: 0, col: 0 }],
         hitScope: 'active-layer',
       },
       onEdit,
     })
-    expect(host.textContent).toContain('当前层选中 2 个（整组 3 个）')
+    expect(host.textContent).toContain('当前层选中 2 个（整组 4 个）')
 
     const tile = host.querySelector<HTMLInputElement>('input[aria-label="组内当前层 tileId"]')!
     // 选中槽位 tileId 为 2 与 7 → 混合，输入框显示占位而非默认值。
     expect(tile.value).toBe('')
     expect(tile.placeholder).toBe('混合')
-    await commit(tile, '9')
+    await setInputValue(tile, '9')
     expect(onEdit).toHaveBeenCalledTimes(1)
-    const first = onEdit.mock.calls[0]![0] as {
-      placementId: string
-      patch: { visual: { ref: { row: number; col: number }; value: number }[] }
-      label: string
-    }
-    expect(first.placementId).toBe('place.lab.001')
-    expect(first.label).toBe('组内当前层瓦片设为 #9')
-    expect(first.patch.visual.map((entry) => [entry.ref.row, entry.value])).toEqual([
-      [0, 9],
-      [1, 9],
-    ])
+    expect(onEdit).toHaveBeenNthCalledWith(1, {
+      placementId: 'place.lab.001',
+      label: '组内当前层瓦片设为 #9',
+      patch: {
+        visual: [
+          { channel: 'tileId', ref: { layerId: 'objects', row: 0, col: 0 }, value: 9 },
+          { channel: 'tileId', ref: { layerId: 'objects', row: 1, col: 0 }, value: 9 },
+        ],
+        collision: [],
+      },
+    })
 
     const height = host.querySelector<HTMLInputElement>('input[aria-label="组内当前层实例高度"]')!
     // 高度 3 与 1 → 混合占位。
     expect(height.value).toBe('')
     expect(height.placeholder).toBe('混合')
-    await commit(height, '6')
-    const second = onEdit.mock.calls[1]![0] as {
-      patch: { visual: { channel: string; value: number }[] }
-      label: string
-    }
-    expect(second.label).toBe('组内当前层高度设为 6')
-    expect(second.patch.visual.every((entry) => entry.channel === 'height')).toBe(true)
+    await setInputValue(height, '6')
+    expect(onEdit).toHaveBeenNthCalledWith(2, {
+      placementId: 'place.lab.001',
+      label: '组内当前层高度设为 6',
+      patch: {
+        visual: [
+          { channel: 'height', ref: { layerId: 'objects', row: 0, col: 0 }, value: 6 },
+          { channel: 'height', ref: { layerId: 'objects', row: 1, col: 0 }, value: 6 },
+        ],
+        collision: [],
+      },
+    })
   })
 
   test('collision commit writes selected grid points and removal keeps the value', async () => {
@@ -222,7 +225,7 @@ describe('StampPlacementSelectionInspector 组内编辑', () => {
     expect(host.textContent).toContain('选中 2/2')
 
     const collision = host.querySelector<HTMLInputElement>('input[aria-label="组内碰撞值"]')!
-    await commit(collision, '3')
+    await setInputValue(collision, '3')
     const commit1 = onEdit.mock.calls[0]![0] as {
       patch: { collision: { ref: { row: number; col: number }; value: number }[] }
       label: string
@@ -244,7 +247,7 @@ describe('StampPlacementSelectionInspector 组内编辑', () => {
     expect(commit2.removeGridPoints.map((point) => point.row)).toEqual([0, 1])
   })
 
-  test('erasing the whole active layer is blocked while a subset is allowed', async () => {
+  test('保留最后的视觉成员，部分成员可以移出', async () => {
     const onEdit = vi.fn()
     render({
       editingPlacementId: 'place.lab.001',
@@ -301,7 +304,7 @@ describe('StampPlacementSelectionInspector 组内编辑', () => {
       onValidationError,
     })
     const tile = host.querySelector<HTMLInputElement>('input[aria-label="组内当前层 tileId"]')!
-    await commit(tile, '-4')
+    await setInputValue(tile, '-4')
     expect(onValidationError).toHaveBeenCalledWith('tileId 必须是非负整数。')
     expect(onEdit).not.toHaveBeenCalled()
   })
@@ -330,10 +333,12 @@ describe('StampPlacementSelectionInspector 组内编辑', () => {
     expect(onEdit).not.toHaveBeenCalled()
   })
 
-  test('exit edit is forwarded without any patch', async () => {
+  test('退出组内编辑不提交地图修改', async () => {
     const onExitEdit = vi.fn()
-    render({ editingPlacementId: 'place.lab.001', onExitEdit })
+    const onEdit = vi.fn<Props['onEdit']>()
+    render({ editingPlacementId: 'place.lab.001', onExitEdit, onEdit })
     await act(async () => buttonByText('退出组内').click())
     expect(onExitEdit).toHaveBeenCalledTimes(1)
+    expect(onEdit).not.toHaveBeenCalled()
   })
 })
