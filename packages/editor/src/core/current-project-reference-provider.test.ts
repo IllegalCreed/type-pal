@@ -130,7 +130,12 @@ test('the current index blocks deleting a referenced variable and author history
 
   expect(session.dispatch(new DeleteWorldVariableCommand('unused', provider))).toBe(true)
   expect(session.getState().worldVariables).not.toHaveProperty('unused')
-  expect(session.getState().worldVariables.used).toEqual(before.worldVariables.used)
+  expect(session.getState().worldVariables).toHaveProperty('used', {
+    kind: 'flag',
+    name: 'Used flag',
+    description: '',
+    initial: false,
+  })
   expect(session.undo()).toBe(true)
   expect(session.getState().worldVariables).toEqual(before.worldVariables)
 })
