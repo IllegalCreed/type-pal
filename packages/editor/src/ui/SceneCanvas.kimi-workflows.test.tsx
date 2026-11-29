@@ -25,7 +25,7 @@
  *   缺口：真实磁盘 I/O（gatedFileSource 只闸 readBytes）下切图后迟到的 tileset 解码结果不得
  *   覆盖当前场景（test 4；zoom 读数 21% vs 30% 是归属见证）。
  *
- * jsdom 补齐（k12-fixtures.ts，观测范围以 fixture 头注释为准）：Path2D 记录型、pointer capture、
+ * jsdom 补齐（canvas-stage-test-ports，实际画布和文件读取保持）：Path2D 记录型、pointer capture、
  * canvas 矩形、scrollIntoView。无产品 mock。
  */
 import type { SceneDef } from '@type-pal/content'
@@ -36,6 +36,11 @@ import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import {
+  installJsdomStageSemantics,
+  pointerOn,
+  wheelOn,
+} from '../__tests__/canvas-stage-test-ports.js'
 import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
 import { EditSession } from '../core/edit-session.js'
@@ -47,15 +52,11 @@ import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { useActEnvironment } from './__tests__/dom-gestures.js'
 import {
   diskMapIndex,
-  installJsdomStageSemantics,
   loadLegalProjectWithDiskMaps,
-  pointerOn,
-  type StageViewLike,
-  sceneGridClient,
-  wheelOn,
-} from './__tests__/kimi-editor-workflows/k12-fixtures.js'
+} from './__tests__/scene-stage-project-fixture.js'
+import { sceneGridClient } from './__tests__/stage-test-coordinates.js'
 import { type SceneAnchorSelection, SceneCanvas } from './SceneCanvas.js'
-import { fitStageView, mapBoxOf } from './scene-stage.js'
+import { fitStageView, mapBoxOf, type StageView } from './scene-stage.js'
 
 const SCENE_ID = 'start'
 const TILESET_ASSET = 'tileset.generated.starter'
@@ -115,7 +116,7 @@ function noteText(): string {
   return text!
 }
 
-function sceneView(map: { width: number; height: number }): StageViewLike {
+function sceneView(map: { width: number; height: number }): StageView {
   return fitStageView(mapBoxOf(map, undefined), { w: 100, h: 100 }, 0.96)
 }
 

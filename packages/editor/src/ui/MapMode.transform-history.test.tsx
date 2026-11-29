@@ -7,6 +7,11 @@ import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import {
+  installJsdomStageSemantics,
+  keyOnCanvas,
+  pointerOn,
+} from '../__tests__/canvas-stage-test-ports.js'
 import { ApplyProjectMapPatchCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
@@ -14,15 +19,9 @@ import type { ProjectReferenceIndex } from '../core/project-reference.js'
 import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { buttonByLabel, useActEnvironment } from './__tests__/dom-gestures.js'
-import {
-  installJsdomStageSemantics,
-  keyOnCanvas,
-  mapCellClient,
-  mapModeFitView,
-  pointerOn,
-  type StageViewLike,
-} from './__tests__/kimi-editor-workflows/k12-fixtures.js'
+import { fittedMapTestView, mapCellClient } from './__tests__/stage-test-coordinates.js'
 import { MapMode } from './MapMode.js'
+import type { StageView } from './scene-stage.js'
 
 const MAP_ID = 'start'
 
@@ -99,8 +98,8 @@ function canvas(): HTMLCanvasElement {
 }
 
 /** 当前 fit 视图（画布 120×120 由 jsdom 零矩形 + useStageSize min=120 决定）。 */
-function currentView(): StageViewLike {
-  return mapModeFitView({ width: liveMap().width, height: liveMap().height }, { w: 120, h: 120 })
+function currentView(): StageView {
+  return fittedMapTestView({ width: liveMap().width, height: liveMap().height }, { w: 120, h: 120 })
 }
 
 function zoomStatusText(): string {

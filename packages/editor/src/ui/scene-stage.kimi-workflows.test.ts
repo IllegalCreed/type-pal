@@ -21,7 +21,7 @@
  * - useViewZoomPan 在全部旧测试中被 mock（SceneCanvas/PreviewCanvas/MapMode 旧测试）→ 缺口：
  *   真实滚轮监听的光标锚缩放精数、往返对称、上下限夹回与 centerAnchor（test 1/2）。
  *
- * jsdom 补齐（k12-fixtures.ts，观测范围以 fixture 头注释为准）：Path2D 记录型、pointer capture、
+ * jsdom 补齐（canvas-stage-test-ports，实际画布和文件读取保持）：Path2D 记录型、pointer capture、
  * canvas 矩形、scrollIntoView。无产品 mock。
  */
 import type { AssetRecordV1 } from '@type-pal/content'
@@ -36,6 +36,7 @@ import { act, createElement, useEffect, useRef, useSyncExternalStore } from 'rea
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { installJsdomStageSemantics, wheelOn } from '../__tests__/canvas-stage-test-ports.js'
 import { gatedFileSource } from '../__tests__/gated-file-source.js'
 import { atlasColors, solidRgba } from '../__tests__/png-fixtures.js'
 import { waitForReact } from '../__tests__/react-io-wait.js'
@@ -45,13 +46,8 @@ import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { useActEnvironment } from './__tests__/dom-gestures.js'
-import {
-  diskMapIndex,
-  installJsdomStageSemantics,
-  type StageViewLike,
-  wheelOn,
-} from './__tests__/kimi-editor-workflows/k12-fixtures.js'
-import { type StageAssets, useSceneAssets, useViewZoomPan } from './scene-stage.js'
+import { diskMapIndex } from './__tests__/scene-stage-project-fixture.js'
+import { type StageAssets, type StageView, useSceneAssets, useViewZoomPan } from './scene-stage.js'
 
 const MAP_ID = 'start'
 const TILESET_ASSET = 'tileset.generated.starter'
@@ -76,9 +72,9 @@ afterEach(async () => {
 })
 
 function ZoomHarness(props: {
-  initial: StageViewLike
+  initial: StageView
   centerAnchor?: boolean
-  onView: (view: StageViewLike) => void
+  onView: (view: StageView) => void
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { view } = useViewZoomPan({
@@ -95,10 +91,10 @@ function ZoomHarness(props: {
 }
 
 async function mountZoom(
-  initial: StageViewLike,
+  initial: StageView,
   centerAnchor?: boolean,
-): Promise<{ views: StageViewLike[]; canvas: HTMLCanvasElement }> {
-  const views: StageViewLike[] = []
+): Promise<{ views: StageView[]; canvas: HTMLCanvasElement }> {
+  const views: StageView[] = []
   await act(async () => {
     root.render(
       createElement(ZoomHarness, {
