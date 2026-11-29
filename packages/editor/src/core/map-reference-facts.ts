@@ -4,6 +4,7 @@ import {
   createProjectReferenceSource,
   type ProjectReferenceEdgeInput,
   type ProjectReferenceSnapshotV1,
+  type ProjectReferenceSourceOwner,
 } from './project-reference.js'
 
 export interface MapReferenceCoverageEntry {
@@ -45,20 +46,23 @@ export interface MapReferenceEdgeBatch {
   projectReferences: ProjectReferenceSnapshotV1
 }
 
-export function maxTileIdsByTileset(
+function maxTileIdsByTileset(
   content: Pick<IsometricMapContent<number | null>, 'tilesetRefs' | 'layers'>,
 ): Record<string, number> {
+  // A declared tileset remains a reference, even when no tile currently uses it.
   const result = Object.fromEntries(content.tilesetRefs.map((tilesetId) => [tilesetId, -1]))
-  for (const layer of content.layers)
-    for (let row = 0; row < layer.tiles.length; row++)
-      for (let col = 0; col < (layer.tiles[row]?.length ?? 0); col++) {
-        const tileId = layer.tiles[row]?.[col]
-        const source = layer.sources[row]?.[col]
+  for (const layer of content.layers) {
+    for (const [row, tiles] of layer.tiles.entries()) {
+      const sources = layer.sources[row]
+      for (const [col, tileId] of tiles.entries()) {
+        const source = sources?.[col]
         if (tileId === null || tileId === undefined || source === null || source === undefined)
           continue
         const tilesetId = content.tilesetRefs[source]
         if (tilesetId) result[tilesetId] = Math.max(result[tilesetId] ?? -1, tileId)
       }
+    }
+  }
   return result
 }
 
@@ -89,6 +93,26 @@ export function extractProjectStampReferenceFacts(
   }))
 }
 
+function tilesetUseEdges(
+  owner: Extract<ProjectReferenceSourceOwner, { kind: 'map' | 'stamp' }>,
+  label: string,
+  facts: Pick<ProjectMapReferenceFacts, 'tilesetIds' | 'maxTileIdByTileset'>,
+): ProjectReferenceEdgeInput[] {
+  const collection = owner.kind === 'map' ? 'maps' : 'stamps'
+  return facts.tilesetIds.map((tilesetId) => ({
+    target: { kind: 'tileset', id: tilesetId },
+    source: createProjectReferenceSource(owner, label, {
+      deletedWith: [owner],
+      section: `tileset:${tilesetId}`,
+    }),
+    relation: { kind: 'tileset-use', use: owner.kind },
+    where: `${collection}.${owner.id}.tilesetRefs.${tilesetId}`,
+    detail: `最高使用 #${facts.maxTileIdByTileset[tilesetId] ?? -1}`,
+    locator: { kind: 'object', object: owner },
+    deletePolicy: 'replace-suggest',
+  }))
+}
+
 function mapReferenceEdges(
   mapIndex: MapIndexV1,
   facts: readonly ProjectMapReferenceFacts[],
@@ -99,18 +123,7 @@ function mapReferenceEdges(
     const label = `地图 ${names.get(fact.mapId) ?? fact.mapId}`
     const mapTarget = { kind: 'map' as const, id: fact.mapId }
     return [
-      ...fact.tilesetIds.map((tilesetId) => ({
-        target: { kind: 'tileset' as const, id: tilesetId },
-        source: createProjectReferenceSource(sourceOwner, label, {
-          deletedWith: [mapTarget],
-          section: `tileset:${tilesetId}`,
-        }),
-        relation: { kind: 'tileset-use' as const, use: 'map' as const },
-        where: `maps.${fact.mapId}.tilesetRefs.${tilesetId}`,
-        detail: `最高使用 #${fact.maxTileIdByTileset[tilesetId] ?? -1}`,
-        locator: { kind: 'object' as const, object: mapTarget },
-        deletePolicy: 'replace-suggest' as const,
-      })),
+      ...tilesetUseEdges(sourceOwner, label, fact),
       ...fact.stampSources.map((placement) => ({
         target: { kind: 'stamp' as const, id: placement.sourceStampId },
         source: createProjectReferenceSource(sourceOwner, label, {
@@ -130,22 +143,9 @@ function mapReferenceEdges(
 function stampReferenceEdges(
   stampFacts: readonly ProjectStampReferenceFacts[],
 ): ProjectReferenceEdgeInput[] {
-  return stampFacts.flatMap((stamp) => {
-    const stampTarget = { kind: 'stamp' as const, id: stamp.stampId }
-    return stamp.tilesetIds.map((tilesetId) => ({
-      target: { kind: 'tileset' as const, id: tilesetId },
-      source: createProjectReferenceSource(
-        { kind: 'stamp' as const, id: stamp.stampId },
-        `组合 ${stamp.stampName}`,
-        { deletedWith: [stampTarget], section: `tileset:${tilesetId}` },
-      ),
-      relation: { kind: 'tileset-use' as const, use: 'stamp' as const },
-      where: `stamps.${stamp.stampId}.tilesetRefs.${tilesetId}`,
-      detail: `最高使用 #${stamp.maxTileIdByTileset[tilesetId] ?? -1}`,
-      locator: { kind: 'object' as const, object: stampTarget },
-      deletePolicy: 'replace-suggest' as const,
-    }))
-  })
+  return stampFacts.flatMap((stamp) =>
+    tilesetUseEdges({ kind: 'stamp', id: stamp.stampId }, `组合 ${stamp.stampName}`, stamp),
+  )
 }
 
 export function buildMapReferenceEdgeBatch(input: {
