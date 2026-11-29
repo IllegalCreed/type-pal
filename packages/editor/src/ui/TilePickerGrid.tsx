@@ -3,7 +3,7 @@ import { bakeFrame } from '@type-pal/reforge'
 import { memo, useLayoutEffect, useRef } from 'react'
 import { DsButton, DsPressable, DsSelect } from './design-system/index.js'
 
-export interface TilePickerGridProps {
+interface TilePickerGridProps {
   ariaLabel: string
   entries: readonly (readonly [number, RleFrame])[]
   palette: Palette
@@ -11,14 +11,14 @@ export interface TilePickerGridProps {
   onPick: (tileId: number) => void
 }
 
-export interface TilePalettePickerProps extends TilePickerGridProps {
+interface TilePalettePickerProps extends TilePickerGridProps {
   tilesetAriaLabel: string
   tilesetOptions: readonly { value: string; label: string }[]
   selectedTilesetId: string
   onSelectTileset: (tilesetId: string) => void
 }
 
-export const TileFramePreview = memo(function TileFramePreview(props: {
+const TileFramePreview = memo(function TileFramePreview(props: {
   frame?: RleFrame
   palette?: Palette
   className?: 'map-current-paint-tile__preview'
@@ -116,7 +116,7 @@ const TilePickerItem = memo(function TilePickerItem(props: {
   )
 })
 
-export const TilePickerGrid = memo(function TilePickerGrid(props: TilePickerGridProps) {
+const TilePickerGrid = memo(function TilePickerGrid(props: TilePickerGridProps) {
   return (
     <fieldset className="tile-picker-grid">
       <legend className="map-a11y-legend">{props.ariaLabel}</legend>

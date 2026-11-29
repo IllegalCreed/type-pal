@@ -1,12 +1,10 @@
-import type { ProjectMap } from '@type-pal/content'
-import { validateCurrentManifestStartup, validateProjectMap } from '@type-pal/content'
+import { type ProjectMap, validateProjectMap } from '@type-pal/content'
 import {
   buildBlankProjectMap,
   buildProjectMapLayer,
-  fsaSource,
+  compressGzip,
+  encodeSpriteChunk,
   insertProjectMapLayer,
-  loadAllAuthorScenes,
-  loadCurrentProjectFrom,
   paintProjectMapCollision,
   paintProjectMapTiles,
   withProjectMapStampPlacements,
@@ -15,15 +13,9 @@ import { expect } from 'vitest'
 import type { EditorState } from '../edit-session.js'
 import type { ProjectMapPatch } from '../map-patch.js'
 import { applyPreparedProjectMapPatch, prepareProjectMapPatch } from '../map-patch.js'
-import { toEditorState } from '../project-io.js'
-import { buildBlankProject } from '../seed.js'
-import { memoryAuthorDirectory } from './author-save-fixture.js'
+import { authoredTilesetRecord, legalTilesetState } from './tileset-authoring-project.js'
 
-export const TILES = 'tiles'
-
-export function inputSnap<T>(value: T): T {
-  return structuredClone(value)
-}
+const TILES = 'tiles'
 
 export function legalBlankMap(width = 5, height = 4): ProjectMap {
   return validateProjectMap(buildBlankProjectMap(width, height, TILES))
@@ -102,31 +94,40 @@ export function legalGroupMapWithOrdinarySentinel(): ProjectMap {
   return validateProjectMap(map)
 }
 
-let blankEditorState: EditorState | undefined
-
-/**
- * 正式 blank-project loader → toEditorState，再挂入合法地图。
- * 只核启动 manifest，不宣称作者保存闭包。
- */
+/** A real author project with the test map and every referenced fixture tileset registered. */
 export async function editorStateWithMap(mapId: string, map: ProjectMap): Promise<EditorState> {
-  if (!blankEditorState) {
-    const disk = memoryAuthorDirectory(await buildBlankProject('map-logic'))
-    const project = await loadCurrentProjectFrom(fsaSource(disk.dir))
-    const scenes = await loadAllAuthorScenes(project)
-    const loaded = toEditorState(project, scenes, {}, {}, [])
-    validateCurrentManifestStartup(loaded.manifest)
-    blankEditorState = loaded
-  }
-  const state = structuredClone(blankEditorState)
-  state.maps[mapId] = map
-  state.mapIndex = {
-    version: 1,
-    maps: [
-      ...state.mapIndex.maps.filter((entry) => entry.id !== mapId),
-      { id: mapId, name: mapId, path: `content/maps/${mapId}.json` },
-    ],
-  }
-  return state
+  validateProjectMap(map)
+  const frames = Array.from({ length: 10 }, (_, index) => ({
+    width: 1,
+    height: 1,
+    pixels: Uint8Array.of(index),
+    opaque: Uint8Array.of(1),
+  }))
+  const bytes = Uint8Array.from(await compressGzip(encodeSpriteChunk(frames))).buffer
+  const path = 'assets/authored/tilesets/map-fixture.rle'
+  const record = await authoredTilesetRecord(path, bytes)
+  const definitions = map.tilesetRefs
+    .filter((id) => id !== 'starter')
+    .map((id) => ({
+      id,
+      name: id,
+      category: 'outdoor',
+      asset: `tileset.fixture.${id}`,
+    }))
+  return legalTilesetState({
+    definitions,
+    records: Object.fromEntries(definitions.map(({ asset }) => [asset, record])),
+    blobs: definitions.length > 0 ? { [path]: bytes } : undefined,
+    maps: { [mapId]: map },
+    ...(mapId === 'start'
+      ? {}
+      : {
+          mapIndex: {
+            version: 1,
+            maps: [{ id: mapId, name: mapId, path: `content/maps/${mapId}.json` }],
+          },
+        }),
+  })
 }
 
 export function applyPlanPatch(
@@ -134,8 +135,8 @@ export function applyPlanPatch(
   patch: ProjectMapPatch,
   requiredWritableLayerIds: readonly string[],
 ): ProjectMap {
-  const patchSnap = inputSnap(patch)
-  const writableSnap = inputSnap(requiredWritableLayerIds)
+  const patchSnap = structuredClone(patch)
+  const writableSnap = structuredClone(requiredWritableLayerIds)
   const prepared = prepareProjectMapPatch(map, patch, {
     hiddenLayerIds: [],
     lockedLayerIds: [],

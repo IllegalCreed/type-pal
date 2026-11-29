@@ -5,7 +5,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { applyPlanPatch, legalPaintedMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { applyPlanPatch, legalPaintedMap } from './__tests__/map-authoring-fixtures.js'
 import { applyPreparedProjectMapPatch, prepareProjectMapPatch } from './map-patch.js'
 import type { MapSelection } from './map-selection.js'
 import { captureMapClipboard, planMapDelete, planMapMove, planMapPaste } from './map-transform.js'

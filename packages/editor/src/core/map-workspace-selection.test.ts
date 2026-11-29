@@ -7,7 +7,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { legalGroupMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { legalGroupMap } from './__tests__/map-authoring-fixtures.js'
 import {
   createMapWorkspaceState,
   type MapWorkspaceAction,

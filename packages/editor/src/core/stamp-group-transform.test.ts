@@ -11,7 +11,7 @@ import {
   editorStateWithMap,
   legalGroupMap,
   legalGroupMapWithOrdinarySentinel,
-} from './__tests__/cursor-map-logic-fixtures.js'
+} from './__tests__/map-authoring-fixtures.js'
 import { EditSession } from './edit-session.js'
 import { ApplyProjectMapPatchCommand } from './map-patch-command.js'
 import { TransformStampPlacementsCommand } from './stamp-group-command.js'

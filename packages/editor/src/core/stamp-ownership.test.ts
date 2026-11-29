@@ -7,7 +7,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { editorStateWithMap, legalGroupMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { editorStateWithMap, legalGroupMap } from './__tests__/map-authoring-fixtures.js'
 import { EditSession } from './edit-session.js'
 import { visualSlotKey } from './map-selection.js'
 import { TransformStampPlacementsCommand } from './stamp-group-command.js'

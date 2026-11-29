@@ -1,6 +1,6 @@
 import { projectMapStampPlacements } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { legalGroupMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { legalGroupMap } from './__tests__/map-authoring-fixtures.js'
 import { captureStampGroupClipboard } from './stamp-group-clipboard.js'
 
 describe('capturing stamp placement groups', () => {

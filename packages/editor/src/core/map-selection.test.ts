@@ -10,7 +10,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { legalBlankMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { legalBlankMap } from './__tests__/map-authoring-fixtures.js'
 import {
   changeMapSelection,
   changeStampPlacementSelection,

@@ -9,7 +9,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { editorStateWithMap } from './__tests__/cursor-map-logic-fixtures.js'
+import { editorStateWithMap } from './__tests__/map-authoring-fixtures.js'
 import { EditSession } from './edit-session.js'
 import {
   EditStampPlacementCommand,
