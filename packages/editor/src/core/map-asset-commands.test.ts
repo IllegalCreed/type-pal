@@ -1,5 +1,18 @@
-import { type MapAssetDefV1, validateProjectMap } from '@type-pal/content'
+import {
+  MAP_INDEX_PATH,
+  type MapAssetDefV1,
+  validateMapIndex,
+  validateProjectMap,
+} from '@type-pal/content'
+import {
+  fsaSource,
+  loadAllAuthorScenes,
+  loadCurrentProjectFrom,
+  loadProjectMapById,
+  loadStampTemplates,
+} from '@type-pal/reforge'
 import { expect, test } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
 import { EditSession } from './edit-session.js'
 import {
@@ -8,6 +21,8 @@ import {
   DuplicateMapAssetCommand,
   RenameMapAssetCommand,
 } from './map-asset-commands.js'
+import { toEditorState } from './project-io.js'
+import { buildBlankProject } from './seed.js'
 
 const startPath = 'content/maps/start.json'
 
@@ -90,6 +105,43 @@ test('copy waits for a loaded source and leaves history clean while it is absent
   ).toBe(false)
   expect(session.getState()).toBe(state)
   expect(session.canUndo()).toBe(false)
+})
+
+test('redo restores the copied map after a clean source map leaves the cache', async () => {
+  const disk = memoryAuthorDirectory(await buildBlankProject('map-copy-history'))
+  const source = fsaSource(disk.dir)
+  const index = validateMapIndex(await source.readJson(MAP_INDEX_PATH))
+  const annexPath = 'content/maps/annex.json'
+  disk.set(annexPath, await source.readText(startPath))
+  disk.set(MAP_INDEX_PATH, {
+    version: 1,
+    maps: [...index.maps, { id: 'annex', name: '别院', path: annexPath }],
+  })
+  const project = await loadCurrentProjectFrom(source)
+  const [scenes, stamps] = await Promise.all([
+    loadAllAuthorScenes(project),
+    loadStampTemplates(project),
+  ])
+  const state = toEditorState(project, scenes, {}, {}, stamps)
+  const session = new EditSession(state, {
+    maxLoadedMaps: 1,
+    loadMap: (mapId) => loadProjectMapById(project, mapId),
+  })
+  const originalMap = await session.ensureMapLoaded('start')
+  const copy: MapAssetDefV1 = { id: 'copy', name: '副本', path: 'content/maps/copy.json' }
+
+  expect(session.dispatch(new DuplicateMapAssetCommand('start', copy))).toBe(true)
+  expect(session.getState().maps.copy).toEqual(originalMap)
+  expect(session.getState().maps.copy).not.toBe(originalMap)
+  expect(session.undo()).toBe(true)
+  await session.ensureMapLoaded('annex')
+  expect(session.getMapDocumentStatus('start').state).toBe('unloaded')
+  expect(session.getState().maps.copy).toBeUndefined()
+
+  expect(session.redo()).toBe(true)
+  expect(session.getState().mapIndex.maps.at(-1)).toEqual(copy)
+  expect(session.getState().maps.copy).toEqual(originalMap)
+  expect(session.getMapDocumentStatus('start').state).toBe('unloaded')
 })
 
 test('deleting an unloaded document cannot lose the bytes needed for undo', async () => {

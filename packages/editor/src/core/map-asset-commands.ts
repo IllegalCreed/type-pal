@@ -89,9 +89,13 @@ export class DuplicateMapAssetCommand implements Command {
   }
 
   apply(state: EditorState): EditorState {
-    const source = mapDocumentById(state.maps, this.sourceId)
-    if (!source) return state
-    const snapshot = this.copiedMap ?? structuredClone(source)
+    // The clean source may leave the document cache while this copy is on the redo stack.
+    let snapshot = this.copiedMap
+    if (!snapshot) {
+      const source = mapDocumentById(state.maps, this.sourceId)
+      if (!source) return state
+      snapshot = structuredClone(source)
+    }
     const next = addMapAsset(state, this.def, snapshot)
     this.copiedMap = snapshot
     return next
