@@ -92,21 +92,29 @@ export function buildStampTemplateFromSelection(input: BuildStampTemplateInput):
     }
 
   const points = [input.anchor, ...selectedVisual.values(), ...selectedCollision.values()]
-  const offsets = points.map((point) => relativeLatticeOffset(point, input.anchor))
-  const minDRow = Math.min(...offsets.map(({ dRow }) => dRow))
-  const localAnchorRow = Math.ceil(Math.max(0, -minDRow) / 2) * 2
+  let topRow = input.anchor.row
+  for (const point of points) topRow = Math.min(topRow, point.row)
+  const localAnchorRow = Math.ceil((input.anchor.row - topRow) / 2) * 2
   const provisionalAnchor = { row: localAnchorRow, col: 0 }
-  const provisional = offsets.map((offset) =>
-    resolveRelativeLatticeOffset(provisionalAnchor, offset),
-  )
-  const localAnchorCol = Math.max(0, -Math.min(...provisional.map(({ col }) => col)))
-  const anchor = { row: localAnchorRow, col: localAnchorCol }
+  let minCol = 0
+  let maxCol = 0
+  let maxRow = localAnchorRow
+  // A dense 256 × 256 map has 131,072 lattice cells before layering or collision.
+  // Scan bounds without passing the selection as a function's argument list.
+  for (const point of points) {
+    const local = resolveRelativeLatticeOffset(
+      provisionalAnchor,
+      relativeLatticeOffset(point, input.anchor),
+    )
+    minCol = Math.min(minCol, local.col)
+    maxCol = Math.max(maxCol, local.col)
+    maxRow = Math.max(maxRow, local.row)
+  }
+  const anchor = { row: localAnchorRow, col: Math.max(0, -minCol) }
   const toLocal = (point: GridPointRef): GridPointRef =>
     resolveRelativeLatticeOffset(anchor, relativeLatticeOffset(point, input.anchor))
-  const localPoints = points.map(toLocal)
-  const width = Math.max(...localPoints.map(({ col }) => col)) + 1
-  const latticeRows = Math.max(...localPoints.map(({ row }) => row)) + 1
-  const height = Math.max(1, Math.ceil(latticeRows / 2))
+  const width = maxCol - minCol + 1
+  const height = Math.ceil((maxRow + 1) / 2)
   const rows = height * 2
 
   const usedLayerIds = new Set([...selectedVisual.values()].map(({ layerId }) => layerId))
