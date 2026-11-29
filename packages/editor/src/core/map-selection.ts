@@ -1,19 +1,14 @@
 /**
- * W8 地图内容选择的纯状态与命中逻辑。
+ * 地图内容选择、工作区状态和 Inspector 查询。
  *
  * 这里的 selection 是编辑器工作区临时态：不进入 EditorState、项目 JSON、URL 或 undo 栈。
  * 持久内容修改仍必须通过 Command。
  */
 import type { StampPlacementGroupV1 } from '@type-pal/content'
-import type { ProjectMap, RleFrame, TilesetFrameRegistry } from '@type-pal/reforge'
-import {
-  isLatticeInside,
-  mapInstanceHeight,
-  mapInstanceTilesetId,
-  pixelToLattice,
-  projectMapStampPlacements,
-  projectMapTileBlitRect,
-} from '@type-pal/reforge'
+import type { ProjectMap } from '@type-pal/reforge'
+import { isLatticeInside, mapInstanceHeight, projectMapStampPlacements } from '@type-pal/reforge'
+
+export { hitTestMapContent, type MapHitCandidate, type MapPointerHit } from './map-content-hit.js'
 
 export interface VisualSlotRef {
   layerId: string
@@ -123,28 +118,6 @@ export interface MapSelectionSummary {
 
 export type MixedValue<T> = { kind: 'empty' } | { kind: 'single'; value: T } | { kind: 'mixed' }
 
-export interface MapHitCandidate {
-  ref: VisualSlotRef
-  layerName: string
-  layerIndex: number
-  tileId: number | null
-  height: number
-  pixelHit: boolean
-  logicalHit: boolean
-  locked: boolean
-  selectable: boolean
-  /** 非空实例的真实绘制边界；用于“图像边界 + 源格”双反馈。 */
-  imageBounds?: { x: number; y: number; width: number; height: number }
-}
-
-export interface MapPointerHit {
-  logicalPoint: GridPointRef
-  /** R1：活动层透明像素命中优先；否则是活动层逻辑槽。 */
-  primary: MapHitCandidate | undefined
-  /** R5：图层面板从上到下，再按源格 row/col。 */
-  candidates: MapHitCandidate[]
-}
-
 const EMPTY_DOCUMENT: MapWorkspaceDocumentState = {
   selection: { kind: 'none' },
   hitScope: 'active-layer',
@@ -231,40 +204,32 @@ export function selectionForStampPlacementGridPoints(
   }
 }
 
-function cellsOrEmpty(selection: MapSelection): MapCellSelectionInput {
-  switch (selection.kind) {
-    case 'cells':
-      return selection
-    case 'none':
-      return { visualSlots: [], gridPoints: [], hitScope: 'active-layer' }
-    case 'stamp-placements':
-      return { visualSlots: [], gridPoints: [], hitScope: 'active-layer' }
-    default: {
-      const unreachable: never = selection
-      return unreachable
-    }
-  }
+const EMPTY_CELL_INPUT: MapCellSelectionInput = {
+  visualSlots: [],
+  gridPoints: [],
+  hitScope: 'active-layer',
 }
 
-/** replace/add/subtract/toggle 表驱动 reducer；stamp 分支只作 W7G 扩展点，不猜成员。 */
+/** 切换按整个输入集合决定增减。跨选区域时以新选择替换。 */
 export function changeMapSelection(
   current: MapSelection,
   input: MapCellSelectionInput,
   mode: SelectionChangeMode,
 ): MapSelection {
-  if (mode === 'replace') return normalizeCellSelection(input)
-  // cells / placement 是互斥 domain；跨 domain 的修饰键点击仍按 replace 处理。
-  if (current.kind === 'stamp-placements') return normalizeCellSelection(input)
-  const before = cellsOrEmpty(current)
-  const beforeVisualKeys = new Set(before.visualSlots.map(visualSlotKey))
-  const beforePointKeys = new Set(before.gridPoints.map(gridPointKey))
-  const resolvedMode =
-    mode === 'toggle'
-      ? input.visualSlots.every((ref) => beforeVisualKeys.has(visualSlotKey(ref))) &&
-        input.gridPoints.every((ref) => beforePointKeys.has(gridPointKey(ref)))
-        ? 'subtract'
-        : 'add'
-      : mode
+  if (mode === 'replace' || current.kind === 'stamp-placements')
+    return normalizeCellSelection(input)
+  const before = current.kind === 'cells' ? current : EMPTY_CELL_INPUT
+  let resolvedMode: 'add' | 'subtract'
+  if (mode === 'toggle') {
+    const beforeVisualKeys = new Set(before.visualSlots.map(visualSlotKey))
+    const beforePointKeys = new Set(before.gridPoints.map(gridPointKey))
+    const fullySelected =
+      input.visualSlots.every((ref) => beforeVisualKeys.has(visualSlotKey(ref))) &&
+      input.gridPoints.every((ref) => beforePointKeys.has(gridPointKey(ref)))
+    resolvedMode = fullySelected ? 'subtract' : 'add'
+  } else {
+    resolvedMode = mode
+  }
   if (resolvedMode === 'add') {
     return normalizeCellSelection({
       visualSlots: [...before.visualSlots, ...input.visualSlots],
@@ -272,17 +237,13 @@ export function changeMapSelection(
       hitScope: input.hitScope,
     })
   }
-  if (resolvedMode === 'subtract') {
-    const visualKeys = new Set(input.visualSlots.map(visualSlotKey))
-    const pointKeys = new Set(input.gridPoints.map(gridPointKey))
-    return normalizeCellSelection({
-      visualSlots: before.visualSlots.filter((ref) => !visualKeys.has(visualSlotKey(ref))),
-      gridPoints: before.gridPoints.filter((ref) => !pointKeys.has(gridPointKey(ref))),
-      hitScope: before.hitScope,
-    })
-  }
-  const unreachable: never = resolvedMode
-  return unreachable
+  const visualKeys = new Set(input.visualSlots.map(visualSlotKey))
+  const pointKeys = new Set(input.gridPoints.map(gridPointKey))
+  return normalizeCellSelection({
+    visualSlots: before.visualSlots.filter((ref) => !visualKeys.has(visualSlotKey(ref))),
+    gridPoints: before.gridPoints.filter((ref) => !pointKeys.has(gridPointKey(ref))),
+    hitScope: before.hitScope,
+  })
 }
 
 export function changeStampPlacementSelection(
@@ -612,9 +573,9 @@ export function selectAllMapContent(
   return normalizeCellSelection({ visualSlots, gridPoints, hitScope: options.hitScope })
 }
 
-function mixed<T>(values: readonly T[]): MixedValue<T> {
-  if (values.length === 0) return { kind: 'empty' }
-  const first = values[0] as T
+function mixed<T extends number | null>(values: readonly T[]): MixedValue<T> {
+  const first = values[0]
+  if (first === undefined) return { kind: 'empty' }
   return values.every((value) => Object.is(value, first))
     ? { kind: 'single', value: first }
     : { kind: 'mixed' }
@@ -634,7 +595,7 @@ export function mapSelectionBounds(selection: MapSelection): MapSelectionBounds 
     maxCol = Math.max(maxCol, point.col)
   }
   for (const point of selection.gridPoints) include(point)
-  for (const { row, col } of selection.visualSlots) include({ row, col })
+  for (const slot of selection.visualSlots) include(slot)
   return {
     minRow,
     minCol,
@@ -692,87 +653,4 @@ export function summarizeMapSelection(
     height: mixed(heights),
     collision: mixed(collision),
   }
-}
-
-function frameHit(
-  frame: RleFrame,
-  drawX: number,
-  drawY: number,
-  worldX: number,
-  worldY: number,
-): boolean {
-  const x = Math.floor(worldX - drawX)
-  const y = Math.floor(worldY - drawY)
-  if (x < 0 || y < 0 || x >= frame.width || y >= frame.height) return false
-  return frame.opaque[y * frame.width + x] === 1
-}
-
-/**
- * R1/R5 的唯一真值：活动层像素命中优先于逻辑格；跨层像素只进候选。
- * hidden 不出现；locked 可在候选中灰显，但不可成为 primary。
- */
-export function hitTestMapContent(
-  map: ProjectMap,
-  tilesets: TilesetFrameRegistry,
-  worldX: number,
-  worldY: number,
-  options: {
-    activeLayerId: string
-    hiddenLayerIds?: ReadonlySet<string>
-    lockedLayerIds?: ReadonlySet<string>
-  },
-): MapPointerHit {
-  const hidden = options.hiddenLayerIds ?? new Set<string>()
-  const locked = options.lockedLayerIds ?? new Set<string>()
-  const logicalPoint = pixelToLattice(worldX, worldY)
-  const candidatesByKey = new Map<string, MapHitCandidate>()
-
-  map.layers.forEach((layer, layerIndex) => {
-    if (hidden.has(layer.id)) return
-    for (let row = 0; row < map.height * 2; row++) {
-      for (let col = 0; col < map.width; col++) {
-        const tileId = layer.tiles[row]?.[col]
-        if (tileId === undefined) continue
-        const logicalHit = row === logicalPoint.row && col === logicalPoint.col
-        const sourceId = mapInstanceTilesetId(map, layer, row, col)
-        const frame = tileId === null || !sourceId ? undefined : tilesets.get(sourceId)?.get(tileId)
-        const imageBounds = frame ? projectMapTileBlitRect({ row, col }, frame) : undefined
-        const pixelHit =
-          frame !== undefined &&
-          imageBounds !== undefined &&
-          frameHit(frame, imageBounds.x, imageBounds.y, worldX, worldY)
-        if (!logicalHit && !pixelHit) continue
-        const ref = { layerId: layer.id, row, col }
-        candidatesByKey.set(visualSlotKey(ref), {
-          ref,
-          layerName: layer.name,
-          layerIndex,
-          tileId,
-          height: mapInstanceHeight(layer, row, col),
-          pixelHit,
-          logicalHit,
-          locked: locked.has(layer.id),
-          selectable: !locked.has(layer.id),
-          imageBounds,
-        })
-      }
-    }
-  })
-
-  const candidates = [...candidatesByKey.values()].sort(
-    (a, b) => b.layerIndex - a.layerIndex || a.ref.row - b.ref.row || a.ref.col - b.ref.col,
-  )
-  const activePixelHits = candidates.filter(
-    (candidate) =>
-      candidate.ref.layerId === options.activeLayerId && candidate.pixelHit && candidate.selectable,
-  )
-  const primary =
-    activePixelHits.at(-1) ??
-    candidates.find(
-      (candidate) =>
-        candidate.ref.layerId === options.activeLayerId &&
-        candidate.logicalHit &&
-        candidate.selectable,
-    )
-  return { logicalPoint, primary, candidates }
 }

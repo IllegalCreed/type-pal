@@ -1,38 +1,14 @@
 import {
   buildBlankProjectMap,
-  buildProjectMapLayer,
-  insertProjectMapLayer,
-  latticeCenter,
   paintProjectMapCollision,
   paintProjectMapTiles,
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
+import { applyPlanPatch, legalPaintedMap } from './__tests__/cursor-map-logic-fixtures.js'
 import { applyPreparedProjectMapPatch, prepareProjectMapPatch } from './map-patch.js'
 import type { MapSelection } from './map-selection.js'
-import {
-  captureMapClipboard,
-  nudgeIsometricLattice,
-  planMapDelete,
-  planMapMove,
-  planMapPaste,
-  relativeLatticeOffset,
-  resolveRelativeLatticeOffset,
-} from './map-transform.js'
-
-function mapFixture() {
-  let map = buildBlankProjectMap(5, 4, 'tiles')
-  map = insertProjectMapLayer(map, buildProjectMapLayer(map, 'objects', '物件'))
-  map = paintProjectMapTiles(map, [
-    { layerId: 'objects', row: 0, col: 0, tileId: 2, tilesetId: 'tiles', height: 1 },
-    { layerId: 'objects', row: 1, col: 0, tileId: 3, tilesetId: 'tiles', height: 2 },
-    { layerId: 'objects', row: 4, col: 3, tileId: 9, tilesetId: 'tiles', height: 4 },
-  ])
-  return paintProjectMapCollision(map, [
-    { row: 0, col: 0, value: 5 },
-    { row: 1, col: 0, value: 0 },
-  ])
-}
+import { captureMapClipboard, planMapDelete, planMapMove, planMapPaste } from './map-transform.js'
 
 const selection: MapSelection = {
   kind: 'cells',
@@ -48,7 +24,7 @@ const selection: MapSelection = {
 }
 
 function ownedMap() {
-  return withProjectMapStampPlacements(mapFixture(), [
+  return withProjectMapStampPlacements(legalPaintedMap(), [
     {
       id: 'tree-1',
       anchor: { row: 0, col: 0 },
@@ -58,26 +34,23 @@ function ownedMap() {
   ])
 }
 
-describe('W8 structured clipboard / lattice geometry', () => {
-  test.each([
-    ['left', { row: 2, col: 3 }, { row: 1, col: 2 }, { x: -16, y: -8 }],
-    ['up', { row: 2, col: 3 }, { row: 1, col: 3 }, { x: 16, y: -8 }],
-    ['down', { row: 2, col: 3 }, { row: 3, col: 2 }, { x: -16, y: 8 }],
-    ['right', { row: 2, col: 3 }, { row: 3, col: 3 }, { x: 16, y: 8 }],
-    ['left', { row: 3, col: 3 }, { row: 2, col: 3 }, { x: -16, y: -8 }],
-    ['up', { row: 3, col: 3 }, { row: 2, col: 4 }, { x: 16, y: -8 }],
-    ['down', { row: 3, col: 3 }, { row: 4, col: 3 }, { x: -16, y: 8 }],
-    ['right', { row: 3, col: 3 }, { row: 4, col: 4 }, { x: 16, y: 8 }],
-  ] as const)('沿 %s 从奇偶行只移动一个相邻菱形格', (direction, anchor, expected, pixelDelta) => {
-    const actual = nudgeIsometricLattice(anchor, direction)
-    expect(actual).toEqual(expected)
-    const from = latticeCenter(anchor)
-    const to = latticeCenter(actual)
-    expect({ x: to.x - from.x, y: to.y - from.y }).toEqual(pixelDelta)
-  })
+function smallPaintedMap() {
+  let map = buildBlankProjectMap(4, 2, 'tiles')
+  map = paintProjectMapTiles(map, [
+    { layerId: 'floor', row: 0, col: 0, tileId: 1, tilesetId: 'tiles', height: 0 },
+    { layerId: 'floor', row: 1, col: 0, tileId: 2, tilesetId: 'tiles', height: 0 },
+  ])
+  return map
+}
 
+const collisionOptions = {
+  includeCollision: true,
+  collisionAuthorityLayerId: 'objects',
+}
+
+describe('capturing the map cell clipboard', () => {
   test('visual-only 与 include-collision payload 分形，collision=0 仍保留', () => {
-    const map = mapFixture()
+    const map = legalPaintedMap()
     const visual = captureMapClipboard('map-a', map, selection, false)!
     expect(visual.visual.map((cell) => cell.tileId)).toEqual([2, 3])
     expect(visual.collision).toEqual({ kind: 'excluded' })
@@ -89,7 +62,7 @@ describe('W8 structured clipboard / lattice geometry', () => {
   })
 
   test('纯空视觉槽且未包含 collision 时不覆盖为无效剪贴板', () => {
-    const map = mapFixture()
+    const map = legalPaintedMap()
     expect(
       captureMapClipboard(
         'map-a',
@@ -105,32 +78,58 @@ describe('W8 structured clipboard / lattice geometry', () => {
     ).toBeUndefined()
   })
 
-  test.each([
-    [
-      { row: 0, col: 0 },
-      { row: 1, col: 0 },
-      { row: 3, col: 2 },
-    ],
-    [
-      { row: 1, col: 1 },
-      { row: 2, col: 1 },
-      { row: 4, col: 3 },
-    ],
-  ])('even/odd 跨行相对坐标保持世界横向形状', (anchor, point, target) => {
-    const offset = relativeLatticeOffset(point, anchor)
-    const resolved = resolveRelativeLatticeOffset(target, offset)
-    const sourceDx =
-      point.col * 32 + (point.row & 1) * 16 - (anchor.col * 32 + (anchor.row & 1) * 16)
-    const targetDx =
-      resolved.col * 32 + (resolved.row & 1) * 16 - (target.col * 32 + (target.row & 1) * 16)
-    expect(targetDx).toBe(sourceDx)
+  test('capture 丢弃悬空层与空槽，重复格点只保留一份', () => {
+    const map = smallPaintedMap()
+    const clip = captureMapClipboard(
+      'map-a',
+      map,
+      {
+        kind: 'cells',
+        visualSlots: [
+          { layerId: 'ghost-layer', row: 0, col: 0 },
+          { layerId: 'floor', row: 2, col: 1 },
+          { layerId: 'floor', row: 0, col: 0 },
+          { layerId: 'floor', row: 0, col: 0 },
+        ],
+        gridPoints: [
+          { row: 0, col: 0 },
+          { row: 0, col: 0 },
+        ],
+        hitScope: 'active-layer',
+      },
+      true,
+    )!
+    expect(clip.visual).toHaveLength(1)
+    expect(clip.visual[0]).toMatchObject({
+      sourceRef: { layerId: 'floor', row: 0, col: 0 },
+      tileId: 1,
+    })
+    expect(clip.collision).toEqual({
+      kind: 'included',
+      cells: [{ sourceRef: { row: 0, col: 0 }, offset: { dRow: 0, du: 0 }, value: 0 }],
+    })
+  })
+
+  test('captureMapClipboard 对 none 与 stamp-placements 都返回 undefined', () => {
+    const map = legalPaintedMap()
+    const none = { kind: 'none' as const }
+    const stamps = { kind: 'stamp-placements' as const, placementIds: ['tree-1'] }
+    const mapSnap = structuredClone(map)
+    const noneSnap = structuredClone(none)
+    const stampsSnap = structuredClone(stamps)
+    expect(captureMapClipboard('start', map, none, true)).toBeUndefined()
+    expect(map).toEqual(mapSnap)
+    expect(none).toEqual(noneSnap)
+    expect(captureMapClipboard('start', map, stamps, true)).toBeUndefined()
+    expect(map).toEqual(mapSnap)
+    expect(stamps).toEqual(stampsSnap)
   })
 })
 
-describe('W8 paste/move/delete planning', () => {
+describe('planning atomic map cell patches', () => {
   test('ownership 是 plan 级硬错误，overwrite 也不能绕过 paste/move/delete', () => {
     const map = ownedMap()
-    const clipboard = captureMapClipboard('map-a', mapFixture(), selection, true)!
+    const clipboard = captureMapClipboard('map-a', legalPaintedMap(), selection, true)!
     const paste = planMapPaste(
       map,
       clipboard,
@@ -185,45 +184,8 @@ describe('W8 paste/move/delete planning', () => {
     expect(moveDestination.issues.some((issue) => issue.code === 'visual-owned')).toBe(true)
   })
 
-  test('paste 跨层 mapping；reject/overwrite 冲突语义；选区跟随', () => {
-    const map = mapFixture()
-    const clipboard = captureMapClipboard('map-a', map, selection, false)!
-    const rejected = planMapPaste(map, clipboard, { row: 4, col: 3 })
-    expect(rejected.conflicts).toHaveLength(1)
-    expect(rejected.canApply).toBe(false)
-    expect(rejected.patch).toEqual({ visual: [], collision: [] })
-    const overwritten = planMapPaste(
-      map,
-      clipboard,
-      { row: 4, col: 3 },
-      { conflictPolicy: 'overwrite' },
-    )
-    expect(overwritten.canApply).toBe(true)
-    expect(overwritten.nextSelection).toMatchObject({ kind: 'cells' })
-    const overwritePrepared = prepareProjectMapPatch(map, overwritten.patch, {
-      hiddenLayerIds: [],
-      lockedLayerIds: [],
-      requiredWritableLayerIds: overwritten.requiredWritableLayerIds,
-    })
-    const pasted = applyPreparedProjectMapPatch(map, overwritePrepared)
-    expect(pasted.layers[1]?.tiles[4]?.[3]).toBe(2)
-    expect(applyPreparedProjectMapPatch(pasted, overwritePrepared, 'prev')).toEqual(map)
-
-    const remapped = planMapPaste(
-      map,
-      clipboard,
-      { row: 2, col: 1 },
-      {
-        layerMappings: [{ sourceLayerId: 'objects', targetLayerId: 'floor' }],
-        conflictPolicy: 'overwrite',
-      },
-    )
-    expect(remapped.issues).toEqual([])
-    expect(remapped.canApply).toBe(true)
-  })
-
   test('visual-only paste 不改 collision；include-collision 同一原子 patch 写入 0/非零', () => {
-    const map = mapFixture()
+    const map = paintProjectMapCollision(legalPaintedMap(), [{ row: 3, col: 1, value: 7 }])
     const visualClipboard = captureMapClipboard('map-a', map, selection, false)!
     const visualPlan = planMapPaste(
       map,
@@ -239,7 +201,7 @@ describe('W8 paste/move/delete planning', () => {
       requiredWritableLayerIds: visualPlan.requiredWritableLayerIds,
     })
     const visualResult = applyPreparedProjectMapPatch(map, visualPrepared)
-    expect(visualResult.collision).toBe(map.collision)
+    expect(visualResult.collision[3]?.[1]).toBe(7)
 
     const fullClipboard = captureMapClipboard('map-a', map, selection, true)!
     const fullPlan = planMapPaste(
@@ -258,12 +220,13 @@ describe('W8 paste/move/delete planning', () => {
       requiredWritableLayerIds: fullPlan.requiredWritableLayerIds,
     })
     const fullResult = applyPreparedProjectMapPatch(map, fullPrepared)
+    expect(fullResult.layers.find(({ id }) => id === 'objects')?.tiles[3]?.[1]).toBe(3)
     expect(fullResult.collision[2]?.[1]).toBe(5)
     expect(fullResult.collision[3]?.[1]).toBe(0)
   })
 
   test('collision-only paste 要求明确活动层权限归属，并能单独提交', () => {
-    const map = mapFixture()
+    const map = legalPaintedMap()
     const clipboard = captureMapClipboard(
       'map-a',
       map,
@@ -309,7 +272,7 @@ describe('W8 paste/move/delete planning', () => {
   })
 
   test('所有视觉层 copy/paste/move/delete 都保持 tile/source/height 通道锁步', () => {
-    const map = paintProjectMapTiles(mapFixture(), [
+    const map = paintProjectMapTiles(legalPaintedMap(), [
       { layerId: 'floor', row: 0, col: 1, tileId: 11, tilesetId: 'tiles', height: 0 },
     ])
     const flatSelection: MapSelection = {
@@ -349,7 +312,7 @@ describe('W8 paste/move/delete planning', () => {
   })
 
   test('move 重叠时目标写优先、无重复通道；一次 patch 可完整往返', () => {
-    const map = mapFixture()
+    const map = legalPaintedMap()
     const plan = planMapMove(
       map,
       selection,
@@ -374,7 +337,7 @@ describe('W8 paste/move/delete planning', () => {
   })
 
   test('delete visual-only / include collision；空选区不可提交', () => {
-    const map = mapFixture()
+    const map = legalPaintedMap()
     const visual = planMapDelete(map, selection, false, 'objects')
     expect(visual.patch.collision).toEqual([])
     expect(visual.canApply).toBe(true)
@@ -412,26 +375,162 @@ describe('W8 paste/move/delete planning', () => {
     ).not.toThrow()
   })
 
-  test('越界与多源映射同一目标整笔失败', () => {
-    const map = mapFixture()
-    const clipboard = captureMapClipboard('map-a', map, selection, false)!
-    const outside = planMapPaste(map, clipboard, { row: 7, col: 4 })
-    expect(outside.canApply).toBe(false)
-    expect(outside.patch).toEqual({ visual: [], collision: [] })
+  test('planMapMove 越界：空 patch、issues 含 out-of-bounds，map/selection 输入不变', () => {
+    const map = legalPaintedMap()
+    const options = { ...collisionOptions }
+    const mapSnap = structuredClone(map)
+    const selectionSnap = structuredClone(selection)
+    const optionsSnap = structuredClone(options)
+    const plan = planMapMove(map, selection, { row: 20, col: 20 }, options)
+    expect(map).toEqual(mapSnap)
+    expect(selection).toEqual(selectionSnap)
+    expect(options).toEqual(optionsSnap)
+    expect(plan.canApply).toBe(false)
+    expect(plan.patch).toEqual({ visual: [], collision: [] })
+    expect(plan.issues.some((issue) => issue.code === 'out-of-bounds')).toBe(true)
+  })
 
-    const duplicate = {
-      ...clipboard,
-      visual: [clipboard.visual[0]!, { ...clipboard.visual[0]!, sourceLayerId: 'other' }],
+  test('planMapMove reject 占用普通格：空 patch；overwrite 后真实应用搬走源并写目标', () => {
+    const map = paintProjectMapTiles(legalPaintedMap(), [
+      { layerId: 'objects', row: 2, col: 1, tileId: 7, tilesetId: 'tiles', height: 0 },
+    ])
+    const rejectOpts = {
+      includeCollision: false,
+      collisionAuthorityLayerId: 'objects',
+      conflictPolicy: 'reject' as const,
     }
-    const ambiguous = planMapPaste(
-      map,
-      duplicate,
-      { row: 2, col: 1 },
+    const mapSnap = structuredClone(map)
+    const selectionSnap = structuredClone(selection)
+    const rejectOptsSnap = structuredClone(rejectOpts)
+    const rejected = planMapMove(map, selection, { row: 2, col: 1 }, rejectOpts)
+    expect(map).toEqual(mapSnap)
+    expect(selection).toEqual(selectionSnap)
+    expect(rejectOpts).toEqual(rejectOptsSnap)
+    expect(rejected.canApply).toBe(false)
+    expect(rejected.patch).toEqual({ visual: [], collision: [] })
+    expect(rejected.conflicts.length).toBeGreaterThan(0)
+    const overwriteOpts = {
+      includeCollision: false,
+      collisionAuthorityLayerId: 'objects',
+      conflictPolicy: 'overwrite' as const,
+    }
+    const overwriteOptsSnap = structuredClone(overwriteOpts)
+    const accepted = planMapMove(map, selection, { row: 2, col: 1 }, overwriteOpts)
+    expect(map).toEqual(mapSnap)
+    expect(selection).toEqual(selectionSnap)
+    expect(overwriteOpts).toEqual(overwriteOptsSnap)
+    expect(accepted.canApply).toBe(true)
+    const after = applyPlanPatch(map, accepted.patch, accepted.requiredWritableLayerIds)
+    expect(map).toEqual(mapSnap)
+    expect(after.layers.find((layer) => layer.id === 'objects')!.tiles[0]![0]).toBeNull()
+    expect(after.layers.find((layer) => layer.id === 'objects')!.tiles[2]![1]).toBe(2)
+    expect(after.layers.find((layer) => layer.id === 'objects')!.tiles[4]![3]).toBe(9)
+  })
+
+  test('planMapDelete 对 stamp-placements：stamp-selection-unsupported，空 patch，组员瓦片不变', () => {
+    const map = withProjectMapStampPlacements(legalPaintedMap(), [
       {
-        layerMappings: [{ sourceLayerId: 'other', targetLayerId: 'objects' }],
-        conflictPolicy: 'overwrite',
+        id: 'tree-1',
+        anchor: { row: 0, col: 0 },
+        visualSlots: [{ layerId: 'objects', row: 0, col: 0 }],
+        gridPoints: [{ row: 0, col: 0 }],
       },
+    ])
+    const selection = { kind: 'stamp-placements' as const, placementIds: ['tree-1'] }
+    const mapSnap = structuredClone(map)
+    const selectionSnap = structuredClone(selection)
+    const plan = planMapDelete(map, selection, true, 'objects')
+    expect(map).toEqual(mapSnap)
+    expect(selection).toEqual(selectionSnap)
+    expect(plan.canApply).toBe(false)
+    expect(plan.patch).toEqual({ visual: [], collision: [] })
+    expect(plan.issues).toEqual([
+      {
+        code: 'stamp-selection-unsupported',
+        message: '整组删除必须使用图章放置组操作，不能拆成普通 W8 单元格删除',
+      },
+    ])
+    expect(map.layers.find((layer) => layer.id === 'objects')!.tiles[0]![0]).toBe(2)
+  })
+
+  test('planMapMove include-collision 成功应用：目标碰撞写入，旁对象 (4,3) 瓦片 9 不动', () => {
+    const map = legalPaintedMap()
+    const options = { ...collisionOptions, conflictPolicy: 'overwrite' as const }
+    const mapSnap = structuredClone(map)
+    const selectionSnap = structuredClone(selection)
+    const optionsSnap = structuredClone(options)
+    const plan = planMapMove(map, selection, { row: 2, col: 1 }, options)
+    expect(map).toEqual(mapSnap)
+    expect(selection).toEqual(selectionSnap)
+    expect(options).toEqual(optionsSnap)
+    expect(plan.canApply).toBe(true)
+    expect(plan.patch.collision.length).toBeGreaterThan(0)
+    const after = applyPlanPatch(map, plan.patch, plan.requiredWritableLayerIds)
+    expect(map).toEqual(mapSnap)
+    expect(after.collision[2]![1]).toBe(5)
+    expect(after.layers.find((layer) => layer.id === 'objects')!.tiles[4]![3]).toBe(9)
+    expect(after.layers.find((layer) => layer.id === 'objects')!.tiles[0]![0]).toBeNull()
+  })
+
+  test('无可搬内容（空槽不含碰撞）的 move 返回 empty-selection，且没有可提交写入', () => {
+    const map = smallPaintedMap()
+    const plan = planMapMove(
+      map,
+      {
+        kind: 'cells',
+        visualSlots: [{ layerId: 'floor', row: 2, col: 1 }],
+        gridPoints: [],
+        hitScope: 'active-layer',
+      },
+      { row: 0, col: 2 },
+      { includeCollision: false, collisionAuthorityLayerId: 'floor' },
     )
-    expect(ambiguous.issues.some((issue) => issue.code === 'ambiguous-destination')).toBe(true)
+    expect(plan.issues).toEqual([{ code: 'empty-selection', message: '选区没有可变换的地图内容' }])
+    expect(plan.canApply).toBe(false)
+    expect(plan.patch).toEqual({ visual: [], collision: [] })
+  })
+
+  test('includeCollision 的 move 撞不同非零碰撞时按通道报冲突，overwrite 可提交', () => {
+    let map = paintProjectMapCollision(smallPaintedMap(), [{ row: 2, col: 1, value: 3 }])
+    map = paintProjectMapTiles(map, [
+      { layerId: 'floor', row: 0, col: 1, tileId: 6, tilesetId: 'tiles', height: 0 },
+    ])
+    const reject = planMapMove(
+      map,
+      {
+        kind: 'cells',
+        visualSlots: [{ layerId: 'floor', row: 0, col: 1 }],
+        gridPoints: [{ row: 0, col: 1 }],
+        hitScope: 'active-layer',
+      },
+      { row: 2, col: 1 },
+      { includeCollision: true, collisionAuthorityLayerId: 'floor' },
+    )
+    expect(reject.conflicts).toEqual([
+      {
+        channel: 'collision',
+        ref: { row: 2, col: 1 },
+        currentValue: 3,
+        incomingValue: 0,
+      },
+    ])
+    expect(reject.canApply).toBe(false)
+    expect(reject.patch).toEqual({ visual: [], collision: [] })
+
+    const overwrite = planMapMove(
+      map,
+      {
+        kind: 'cells',
+        visualSlots: [{ layerId: 'floor', row: 0, col: 1 }],
+        gridPoints: [{ row: 0, col: 1 }],
+        hitScope: 'active-layer',
+      },
+      { row: 2, col: 1 },
+      { includeCollision: true, collisionAuthorityLayerId: 'floor', conflictPolicy: 'overwrite' },
+    )
+    expect(overwrite.canApply).toBe(true)
+    const collisionWrites = overwrite.patch.collision
+    expect(collisionWrites).toContainEqual({ ref: { row: 2, col: 1 }, value: 0 })
+    expect(collisionWrites).toContainEqual({ ref: { row: 0, col: 1 }, value: 0 })
   })
 })
