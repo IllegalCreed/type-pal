@@ -299,10 +299,10 @@ export class SceneInUseError extends Error {
   }
 }
 
-/** 删除场景 shell + SceneIndex；每次 apply/redo 都用 current ED-3 index 再验真。 */
+/** Recheck current references on delete and redo. Undo owns the scene and its directory only. */
 export class DeleteSceneCommand implements Command {
   readonly label = '删除场景'
-  private before?: EditorState
+  private before?: Pick<EditorState, 'scenes' | 'sceneIndex'>
 
   constructor(
     private readonly sceneId: string,
@@ -317,7 +317,7 @@ export class DeleteSceneCommand implements Command {
     const target = { kind: 'scene' as const, id: this.sceneId }
     const impact = collectCurrentProjectDeletionImpact(this.currentReferences, state, target)
     if (impact.blockers.length) throw new SceneInUseError(this.sceneId, impact.blockers)
-    this.before = state
+    this.before = { scenes: state.scenes, sceneIndex: state.sceneIndex }
     return {
       ...state,
       sceneIndex: {
@@ -328,8 +328,8 @@ export class DeleteSceneCommand implements Command {
     }
   }
 
-  invert(_state: EditorState): EditorState {
+  invert(state: EditorState): EditorState {
     if (!this.before) throw new Error(`${this.label}: 尚未 apply`)
-    return this.before
+    return { ...state, ...this.before }
   }
 }

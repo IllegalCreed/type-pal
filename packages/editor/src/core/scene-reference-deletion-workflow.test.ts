@@ -74,6 +74,29 @@ test('removing a dependency refreshes warm/cold graphs; delete, serialized reope
   expect(f.disk.changes).toEqual({ creates: [], closes: [], removes: [] })
 })
 
+test('undoing a scene deletion keeps a map opened after the deletion', async () => {
+  const f = await sceneGuardFixture()
+  expect(f.main.getMapDocumentStatus('start')).toEqual({ state: 'unloaded' })
+  f.deleteTarget()
+  expect(f.main.getState().scenes.map(({ id }) => id)).toEqual(['start'])
+
+  const opened = await f.main.ensureMapLoaded('start')
+  const mapRevision = f.main.getMapRevision('start')
+  expect(f.main.getMapDocumentStatus('start')).toEqual({ state: 'ready', dirty: false })
+
+  expect(f.history.undo()).toBe(true)
+  expect(f.main.getState().scenes.map(({ id }) => id)).toEqual(['start', 'target'])
+  expect(f.script.getStateSnapshot().scenes.map(({ id }) => id)).toEqual(['start', 'target'])
+  expect(f.main.getState().maps.start).toBe(opened)
+  expect(f.main.getMapRevision('start')).toBe(mapRevision)
+  expect(f.main.getMapDocumentStatus('start')).toEqual({ state: 'ready', dirty: false })
+
+  expect(f.history.redo()).toBe(true)
+  expect(f.main.getState().scenes.map(({ id }) => id)).toEqual(['start'])
+  expect(f.main.getState().maps.start).toBe(opened)
+  expect(f.main.getMapRevision('start')).toBe(mapRevision)
+})
+
 test.each([
   'disabled',
   'inherit',
