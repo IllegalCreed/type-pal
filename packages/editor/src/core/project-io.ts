@@ -63,6 +63,7 @@ import {
 } from './battle-simulator-library.js'
 import { binarySnapshotSignature, sha256Hex } from './binary-signature.js'
 import type { EditorState } from './edit-session.js'
+import { mapDocumentById, mapDocumentLookup } from './map-documents.js'
 import { assertProjectSaveValid } from './project-diagnostics.js'
 import {
   assertScriptPreviewPathAvailable,
@@ -105,7 +106,7 @@ export function toEditorState(
     sceneIndex: structuredClone(project.sceneIndex),
     assetCatalog: structuredClone(project.assetCatalog),
     assetBlobs: {},
-    maps: projectMaps,
+    maps: mapDocumentLookup(projectMaps),
     mapIndex: project.mapIndex,
     // W7B:tileset 注册表(loader 已 guard;缺省空)+ 上传字节暂存(载入时空,只存新上传)
     tilesets: project.tilesets,
@@ -338,7 +339,7 @@ export function serializeProject(
       if (asset.path === mapIndexRel)
         throw new Error(`serializeProject: 地图资产 "${asset.id}" 覆盖 map index 文件`)
       indexedIds.add(asset.id)
-      const map = state.maps[asset.id]
+      const map = mapDocumentById(state.maps, asset.id)
       if (map) addFile(asset.path, formatProjectMap(map), `地图 ${asset.id}`)
       else {
         const copy = opts?.mapCopies?.[asset.path]
@@ -425,7 +426,7 @@ export async function serializeProjectWithMapCopies(
   const mapCopies: Record<string, string> = {}
   await Promise.all(
     state.mapIndex.maps.map(async (asset) => {
-      if (!state.maps[asset.id])
+      if (!mapDocumentById(state.maps, asset.id))
         mapCopies[asset.path] = previous?.get(asset.path) ?? (await source.readText(asset.path))
     }),
   )

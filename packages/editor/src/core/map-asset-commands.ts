@@ -8,6 +8,7 @@ import type { ProjectMap } from '@type-pal/reforge'
 import type { Command } from './command-contract.js'
 import { findScene, withScene } from './command-scene-state.js'
 import type { EditorState } from './edit-session.js'
+import { mapDocumentById } from './map-documents.js'
 import { type ProjectReferenceEdge, projectReferenceSourceSceneId } from './project-reference.js'
 import {
   type CurrentProjectReferenceIndexProvider,
@@ -24,7 +25,7 @@ function withMapCatalogManifest(state: EditorState): EditorState['manifest'] {
 
 function addMapAsset(state: EditorState, def: MapAssetDefV1, map: ProjectMap): EditorState {
   const mapIndex = state.mapIndex ?? { version: 1 as const, maps: [] }
-  if (mapIndex.maps.some((asset) => asset.id === def.id) || state.maps[def.id])
+  if (mapIndex.maps.some((asset) => asset.id === def.id) || Object.hasOwn(state.maps, def.id))
     throw new Error(`地图 id "${def.id}" 已存在`)
   const nextIndex = validateMapIndex({ version: 1, maps: [...mapIndex.maps, def] })
   return {
@@ -102,7 +103,7 @@ export class DuplicateMapAssetCommand implements Command {
   }
 
   apply(state: EditorState): EditorState {
-    const source = state.maps[this.sourceId]
+    const source = mapDocumentById(state.maps, this.sourceId)
     if (!source) return state
     if (!this.copiedMap) this.copiedMap = structuredClone(source)
     if (!this.previousManifest) this.previousManifest = state.manifest
@@ -183,7 +184,7 @@ export class DeleteMapAssetCommand implements Command {
 
   apply(state: EditorState): EditorState {
     const index = state.mapIndex.maps.findIndex((asset) => asset.id === this.mapId)
-    const map = state.maps[this.mapId]
+    const map = mapDocumentById(state.maps, this.mapId)
     if (index < 0 || !map) return state
     const references = collectCurrentProjectDeletionImpact(this.currentReferences, state, {
       kind: 'map',

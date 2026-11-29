@@ -160,7 +160,7 @@ export function mapWorkspaceDocument(
   state: MapWorkspaceState,
   mapId: string,
 ): MapWorkspaceDocumentState {
-  return state.maps[mapId] ?? EMPTY_DOCUMENT
+  return Object.hasOwn(state.maps, mapId) ? (state.maps[mapId] ?? EMPTY_DOCUMENT) : EMPTY_DOCUMENT
 }
 
 export function visualSlotKey(ref: VisualSlotRef): string {
@@ -377,7 +377,7 @@ export function mapWorkspaceReducer(
   if (action.type === 'reset')
     return Object.keys(state.maps).length === 0 ? state : createMapWorkspaceState()
   if (action.type === 'remove-map') {
-    if (!state.maps[action.mapId]) return state
+    if (!Object.hasOwn(state.maps, action.mapId)) return state
     const maps = { ...state.maps }
     delete maps[action.mapId]
     return { maps }
