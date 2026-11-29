@@ -1,11 +1,18 @@
 // @vitest-environment jsdom
 
-import type { CurrentManifest, SceneDef } from '@type-pal/content'
 import type { ProjectMap } from '@type-pal/reforge'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { EditorState, EditSession } from '../core/edit-session.js'
+import {
+  installJsdomStageSemantics,
+  pointerOn,
+  wheelOn,
+} from '../__tests__/canvas-stage-test-ports.js'
+import { EditSession } from '../core/edit-session.js'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { AmbienceScenePreview, type AmbienceScenePreviewProps } from './AmbienceScenePreview.js'
 
 const mocks = vi.hoisted(() => ({
@@ -44,13 +51,9 @@ vi.mock('./scene-stage.js', async (importOriginal) => {
       sourceKey?: string
     }) => {
       mocks.sceneAssetOptions.push(options)
-      const loadedRef = React.useRef({
-        renderer: {},
-        map:
-          options.projectMaps[options.mapId] ??
-          ({ width: 1, height: 1, layers: [], collision: [] } as unknown as ProjectMap),
-        spritesByAsset: new Map(),
-      })
+      const map = options.projectMaps[options.mapId]
+      if (!map) throw new Error('The preview fixture must have a loaded map')
+      const loadedRef = React.useRef({ renderer: {}, map, spritesByAsset: new Map() })
       return {
         status: mocks.sceneAssetStatus,
         err: mocks.sceneAssetError,
@@ -61,77 +64,27 @@ vi.mock('./scene-stage.js', async (importOriginal) => {
   }
 })
 
-const projectMap = {
-  version: 4,
-  width: 1,
-  height: 1,
-  tilesetRefs: [],
-  layers: [],
-  collision: [[0]],
-} as unknown as ProjectMap
-
-const scene: SceneDef = {
-  id: 'scene-a',
-  mapId: 'map-a',
-  entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-  entities: [],
-}
-
-function manifest(overrides: Partial<CurrentManifest> = {}): CurrentManifest {
-  return {
-    id: 'demo',
-    name: 'Demo',
-    contentVersion: 23,
-    minimumSaveVersion: 12,
-    defaultEntryId: 'new-game',
-    entryPoints: [
-      {
-        id: 'new-game',
-        label: '开始',
-        scene: scene.id,
-        startWorld: { party: [], money: 0, inventory: [] },
-      },
-    ],
-    content: {},
-    assets: {},
-    ...overrides,
-  } as CurrentManifest
-}
-
-function sessionFor(maps: Record<string, ProjectMap> = { 'map-a': projectMap }) {
-  const dispatch = vi.fn()
-  const ensureMapLoaded = vi.fn()
-  const state = { maps } as unknown as EditorState
-  const session = {
-    dispatch,
-    ensureMapLoaded,
-    getMapRevision: vi.fn(() => 0),
-    getState: () => state,
-    getVersion: () => 0,
-    subscribe: () => () => {},
-  } as unknown as EditSession
-  return { dispatch, ensureMapLoaded, session }
-}
-
-function previewProps(
-  session: EditSession,
-  overrides: Partial<AmbienceScenePreviewProps> = {},
-): AmbienceScenePreviewProps {
-  return {
+// Freeze only layout, frame scheduling and raster output. The data and undo boundary are real.
+function previewFixture(legal: LegalProject) {
+  const { state, source, assetBase } = legal
+  const session = new EditSession(state)
+  const ensureMapLoaded = vi.spyOn(session, 'ensureMapLoaded')
+  const props: AmbienceScenePreviewProps = {
     session,
-    manifest: manifest(),
-    scenes: [scene],
-    actors: [],
-    sprites: [],
-    assetBase: {} as never,
-    assetCatalog: { version: 1, assets: {} },
-    assetReader: {} as never,
-    mapIndex: { version: 1, maps: [] },
-    tilesets: [],
-    projectKey: 'demo:workspace-a',
+    manifest: state.manifest,
+    scenes: state.scenes,
+    actors: state.actors,
+    sprites: state.sprites,
+    assetBase,
+    assetCatalog: state.assetCatalog,
+    assetReader: createEditorAssetReader(source, state),
+    mapIndex: state.mapIndex,
+    sceneIndex: state.sceneIndex,
+    tilesets: state.tilesets ?? [],
+    projectKey: 'ambience-scene-preview:workspace-a',
     tint: [117, 229, 255],
-    ...overrides,
   }
+  return { props, session, ensureMapLoaded }
 }
 
 describe('AmbienceScenePreview', () => {
@@ -139,6 +92,8 @@ describe('AmbienceScenePreview', () => {
   let root: Root
   let nextFrameId: number
   let frames: Map<number, FrameRequestCallback>
+  let legal: LegalProject
+  let restorePorts: () => void
 
   const flushFrames = (): void => {
     const pending = [...frames.values()]
@@ -146,8 +101,11 @@ describe('AmbienceScenePreview', () => {
     for (const callback of pending) callback(0)
   }
 
-  beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  beforeEach(async () => {
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+    await stubNodeTestHost()
+    legal = await loadLegalUiProject('ambience-scene-preview')
+    restorePorts = installJsdomStageSemantics()
     vi.clearAllMocks()
     mocks.sceneAssetError = ''
     mocks.sceneAssetStatus = 'ready'
@@ -176,11 +134,6 @@ describe('AmbienceScenePreview', () => {
       }
       return context
     })
-    Object.defineProperties(HTMLCanvasElement.prototype, {
-      hasPointerCapture: { configurable: true, value: vi.fn(() => false) },
-      releasePointerCapture: { configurable: true, value: vi.fn() },
-      setPointerCapture: { configurable: true, value: vi.fn() },
-    })
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
@@ -189,12 +142,14 @@ describe('AmbienceScenePreview', () => {
   afterEach(async () => {
     await act(async () => root.unmount())
     host.remove()
+    restorePorts()
     vi.restoreAllMocks()
+    vi.unstubAllGlobals()
   })
 
-  test('缓存真实底帧，连续调色只合成最后一帧且不写入项目', async () => {
-    const current = sessionFor()
-    const initial = previewProps(current.session)
+  test('复用已绘制底帧，连续调色只合成最后一帧且不写入项目', async () => {
+    const current = previewFixture(legal)
+    const initial = current.props
     await act(async () => root.render(<AmbienceScenePreview {...initial} />))
     await act(async () => flushFrames())
 
@@ -205,10 +160,13 @@ describe('AmbienceScenePreview', () => {
       320,
       180,
     )
-    expect(mocks.sceneAssetOptions[0]?.projectMaps['map-a']).toBe(projectMap)
-    expect(mocks.sceneAssetOptions[0]?.sourceKey).toBe('demo:workspace-a\0scene-a\0map-a')
+    expect(mocks.sceneAssetOptions[0]?.projectMaps.start).toBe(legal.state.maps.start)
+    expect(mocks.sceneAssetOptions[0]?.sourceKey).toBe(
+      'ambience-scene-preview:workspace-a\0start\0start',
+    )
     expect(current.ensureMapLoaded).not.toHaveBeenCalled()
-    expect(current.dispatch).not.toHaveBeenCalled()
+    expect(current.session.getState()).toBe(legal.state)
+    expect(current.session.getHistoryVersion()).toBe(0)
 
     mocks.compositeAmbienceTint.mockClear()
     await act(async () => root.render(<AmbienceScenePreview {...initial} tint={[80, 90, 100]} />))
@@ -223,12 +181,13 @@ describe('AmbienceScenePreview', () => {
       320,
       180,
     )
-    expect(current.dispatch).not.toHaveBeenCalled()
+    expect(current.session.getState()).toBe(legal.state)
+    expect(current.session.getHistoryVersion()).toBe(0)
   })
 
   test('原图与滤镜切换不重建底帧，跨项目则换掉画布和缓存', async () => {
-    const current = sessionFor()
-    const initial = previewProps(current.session)
+    const current = previewFixture(legal)
+    const initial = current.props
     await act(async () => root.render(<AmbienceScenePreview {...initial} />))
     await act(async () => flushFrames())
     const firstCanvas = host.querySelector('canvas')
@@ -243,21 +202,25 @@ describe('AmbienceScenePreview', () => {
     expect(mocks.compositeAmbienceTint).not.toHaveBeenCalled()
 
     await act(async () =>
-      root.render(<AmbienceScenePreview {...initial} projectKey="demo:workspace-b" />),
+      root.render(
+        <AmbienceScenePreview {...initial} projectKey="ambience-scene-preview:workspace-b" />,
+      ),
     )
     await act(async () => flushFrames())
     expect(host.querySelector('canvas')).not.toBe(firstCanvas)
     expect(mocks.renderSceneFrame).toHaveBeenCalledTimes(2)
-    expect(current.dispatch).not.toHaveBeenCalled()
+    expect(current.session.getState()).toBe(legal.state)
+    expect(current.session.getHistoryVersion()).toBe(0)
   })
 
   test('入口或默认入口场景失效时明确报错，不静默选择首个场景', async () => {
-    const current = sessionFor()
+    const current = previewFixture(legal)
+    const [defaultEntry, ...otherEntries] = legal.state.manifest.entryPoints
     await act(async () =>
       root.render(
         <AmbienceScenePreview
-          {...previewProps(current.session)}
-          manifest={manifest({ defaultEntryId: 'missing' })}
+          {...current.props}
+          manifest={{ ...legal.state.manifest, defaultEntryId: 'missing' }}
         />,
       ),
     )
@@ -267,17 +230,11 @@ describe('AmbienceScenePreview', () => {
     await act(async () =>
       root.render(
         <AmbienceScenePreview
-          {...previewProps(current.session)}
-          manifest={manifest({
-            entryPoints: [
-              {
-                id: 'new-game',
-                label: '开始',
-                scene: 'missing-scene',
-                startWorld: { party: [], money: 0, inventory: [] },
-              },
-            ],
-          })}
+          {...current.props}
+          manifest={{
+            ...legal.state.manifest,
+            entryPoints: [{ ...defaultEntry, scene: 'missing-scene' }, ...otherEntries],
+          }}
         />,
       ),
     )
@@ -286,64 +243,56 @@ describe('AmbienceScenePreview', () => {
   })
 
   test('区分无场景、资产加载中与加载失败，且不写入工程', async () => {
-    const current = sessionFor()
-    await act(async () =>
-      root.render(<AmbienceScenePreview {...previewProps(current.session)} scenes={[]} />),
-    )
+    const current = previewFixture(legal)
+    await act(async () => root.render(<AmbienceScenePreview {...current.props} scenes={[]} />))
     expect(host.textContent).toContain('当前项目没有可预览场景')
     expect(host.querySelector('canvas')).toBeNull()
 
     mocks.sceneAssetStatus = 'loading'
-    await act(async () => root.render(<AmbienceScenePreview {...previewProps(current.session)} />))
+    await act(async () => root.render(<AmbienceScenePreview {...current.props} />))
     expect(host.querySelector('[role="status"]')?.textContent).toContain('正在读取场景')
     expect(mocks.renderSceneFrame).not.toHaveBeenCalled()
 
     mocks.sceneAssetStatus = 'error'
     mocks.sceneAssetError = '地图文件损坏'
-    await act(async () => root.render(<AmbienceScenePreview {...previewProps(current.session)} />))
+    await act(async () => root.render(<AmbienceScenePreview {...current.props} />))
     expect(host.textContent).toContain('场景预览失败：地图文件损坏')
     expect(mocks.renderSceneFrame).not.toHaveBeenCalled()
-    expect(current.dispatch).not.toHaveBeenCalled()
+    expect(current.session.getState()).toBe(legal.state)
+    expect(current.session.getHistoryVersion()).toBe(0)
   })
 
   test('适应、平移与缩放只改视图，不产生编辑命令', async () => {
-    const current = sessionFor()
-    await act(async () => root.render(<AmbienceScenePreview {...previewProps(current.session)} />))
+    const current = previewFixture(legal)
+    await act(async () => root.render(<AmbienceScenePreview {...current.props} />))
     await act(async () => flushFrames())
 
     const canvas = host.querySelector('canvas')!
-    vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue({
-      x: 0,
-      y: 0,
-      top: 0,
-      left: 0,
-      right: 320,
-      bottom: 180,
-      width: 320,
-      height: 180,
-      toJSON: () => ({}),
-    })
-    const pointer = (type: string, x: number, y: number): void => {
-      const event = new MouseEvent(type, { bubbles: true, button: 0, clientX: x, clientY: y })
-      Object.defineProperty(event, 'pointerId', { value: 7 })
-      canvas.dispatchEvent(event)
-    }
-
     const fit = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
       (button) => button.textContent === '适应画布',
     )!
     await act(async () => fit.click())
     await act(async () => {
-      pointer('pointerdown', 20, 20)
-      pointer('pointermove', 44, 36)
-      pointer('pointerup', 44, 36)
-      canvas.dispatchEvent(
-        new WheelEvent('wheel', { bubbles: true, cancelable: true, deltaY: -100, clientX: 80 }),
-      )
+      pointerOn(canvas, 'pointerdown', { button: 0, clientX: 20, clientY: 20 })
+      pointerOn(canvas, 'pointermove', { clientX: 44, clientY: 36 })
+      pointerOn(canvas, 'pointerup', { clientX: 44, clientY: 36 })
     })
     await act(async () => flushFrames())
-
-    expect(current.dispatch).not.toHaveBeenCalled()
-    expect(mocks.renderSceneFrame.mock.calls.length).toBeGreaterThan(1)
+    expect(mocks.renderSceneFrame.mock.lastCall?.[2]).toMatchObject({
+      worldScale: 1,
+      camera: { x: -24, y: -16 },
+    })
+    await act(async () => wheelOn(canvas, { deltaY: -100, clientX: 80, clientY: 0 }))
+    await act(async () => flushFrames())
+    expect(host.querySelector('output')?.textContent).toBe('112%')
+    expect(mocks.renderSceneFrame.mock.lastCall?.[2]).toMatchObject({ worldScale: 1.12 })
+    await act(async () => fit.click())
+    await act(async () => flushFrames())
+    expect(mocks.renderSceneFrame.mock.lastCall?.[2]).toMatchObject({
+      worldScale: 1,
+      camera: { x: 0, y: 0 },
+    })
+    expect(current.session.getState()).toBe(legal.state)
+    expect(current.session.getHistoryVersion()).toBe(0)
   })
 })

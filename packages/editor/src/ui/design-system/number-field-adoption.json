@@ -54,7 +54,7 @@
       "removalCondition": "基础能力不再是可编辑数字集合时删除。"
     },
     {
-      "source": "AmbienceTab.tsx",
+      "source": "AmbienceTintFields.tsx",
       "component": "AmbienceTintFields",
       "match": {
         "context": "field",
@@ -67,7 +67,7 @@
       "grid": "specialist-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "RGB 数字值与颜色预览组成即时调色器，保留紧凑直接输入。",
-      "verification": "AmbienceTab.tsx#AmbienceTintFields RGB",
+      "verification": "AmbienceTintFields.tsx#AmbienceTintFields RGB",
       "removalCondition": "调色器改为普通主表单时迁入 NumberField。"
     },
     {

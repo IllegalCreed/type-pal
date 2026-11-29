@@ -44,12 +44,12 @@ function lifecycleFixture() {
 describe('scene lifecycle across main/script sessions', async () => {
   test('create immediately accepts entity editing and is one paired undo/redo unit', async () => {
     const { main, script, history: coordinator } = await lifecycleFixture()
-    const blank: AuthorSceneDef = {
+    const blank = {
       id: 'created',
       mapId: 'start',
       entry: structuredClone(main.getState().scenes[0]!.entry),
       entities: [],
-    }
+    } satisfies AuthorSceneDef
     coordinator.dispatch(
       new AddSceneDefinitionCommand(blank),
       new AddSceneCommand(

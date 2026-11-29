@@ -4,7 +4,7 @@
  * （diagnostics/lab-startup-red.test.tsx，单独运行）。
  * 真实 EditSession + 真实生产命令（UpdateProjectMapLayerCommand），
  * 断言业务对象实变与 undo/redo 保真；不 mock 命令/会话。
- * State 构造对齐 MapMode.test.tsx 的 editorState 口径（含 assetCatalog 等真实必填键）。
+ * 本例构造最小内存状态，验证命令历史；真实项目装载另见 MapMode.layer-editing.test.tsx。
  */
 // @vitest-environment jsdom
 

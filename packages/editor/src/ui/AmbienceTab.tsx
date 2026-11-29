@@ -2,7 +2,7 @@
  * 氛围滤镜工作台：左侧管理定义，中间编辑名称/乘色并在真实场景上 A/B 预览，
  * 右侧只承载引用与说明。预览上下文属于会话状态，不进入撤销或保存。
  */
-import { AMBIENCE_IDENTITY, type AmbienceDef, isIdentityTint } from '@type-pal/content'
+import { AMBIENCE_IDENTITY, type AmbienceDef } from '@type-pal/content'
 import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import {
   AddAmbienceCommand,
@@ -15,18 +15,16 @@ import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import type { CurrentProjectReferenceIndexProvider } from '../core/project-reference-adapters.js'
 import { AmbienceScenePreview, type AmbienceScenePreviewProps } from './AmbienceScenePreview.js'
+import { AmbienceTintFields, formatAmbienceTint } from './AmbienceTintFields.js'
 import {
   DsButton,
   DsCatalogControls,
   DsCatalogRow,
   DsCatalogWorkspace,
-  DsColorInput,
   DsDialog,
-  DsField,
   DsInspectorHost,
   DsInspectorSection,
   DsInspectorTabs,
-  DsNumberInput,
   DsObjectHero,
   DsObjectWorkspace,
   DsReadoutList,
@@ -37,37 +35,12 @@ import {
   DsStatus,
   DsTag,
   DsTextField,
-  DsTextInput,
   DsWorkbenchSection,
 } from './design-system/index.js'
 
 type Tint = AmbienceDef['tint']
 type InspectorTab = 'references' | 'description'
 type PreviewProps = Omit<AmbienceScenePreviewProps, 'session' | 'tint'>
-
-const WHITE_TINT: Tint = AMBIENCE_IDENTITY
-
-function clampChannel(value: number): number {
-  return Math.max(0, Math.min(255, Math.round(value)))
-}
-
-function sameTint(left: Tint, right: Tint): boolean {
-  return left[0] === right[0] && left[1] === right[1] && left[2] === right[2]
-}
-
-function toHex(tint: Tint): string {
-  return `#${tint.map((channel) => clampChannel(channel).toString(16).padStart(2, '0')).join('')}`
-}
-
-function parseHex(value: string): [number, number, number] | undefined {
-  const match = /^#?([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(value.trim())
-  if (!match) return undefined
-  return [
-    Number.parseInt(match[1]!, 16),
-    Number.parseInt(match[2]!, 16),
-    Number.parseInt(match[3]!, 16),
-  ]
-}
 
 function AmbienceNameField(props: { ambience: AmbienceDef; session: EditSession }) {
   const { ambience, session } = props
@@ -106,164 +79,6 @@ function AmbienceNameField(props: { ambience: AmbienceDef; session: EditSession 
   )
 }
 
-function AmbienceTintFields(props: {
-  ambience: AmbienceDef
-  session: EditSession
-  onPreviewChange: (tint: Tint) => void
-}) {
-  const { ambience, session, onPreviewChange } = props
-  const [draft, setDraft] = useState<Tint>(ambience.tint)
-  const [hexDraft, setHexDraft] = useState(toHex(ambience.tint))
-  const [hexError, setHexError] = useState('')
-  const cancelBlurRef = useRef(false)
-
-  useEffect(() => {
-    setDraft(ambience.tint)
-    setHexDraft(toHex(ambience.tint))
-    setHexError('')
-    onPreviewChange(ambience.tint)
-  }, [ambience.tint, onPreviewChange])
-
-  const preview = (next: Tint): void => {
-    setDraft(next)
-    setHexDraft(toHex(next))
-    setHexError('')
-    onPreviewChange(next)
-  }
-
-  const commit = (next: Tint = draft): void => {
-    if (cancelBlurRef.current) {
-      cancelBlurRef.current = false
-      preview(ambience.tint)
-      return
-    }
-    const canonical: Tint = [clampChannel(next[0]), clampChannel(next[1]), clampChannel(next[2])]
-    preview(canonical)
-    if (!sameTint(canonical, ambience.tint))
-      session.dispatch(new UpdateAmbienceCommand(ambience.id, { tint: canonical }))
-  }
-
-  const updateChannel = (index: 0 | 1 | 2, value: string): void => {
-    const parsed = Number(value)
-    if (!Number.isFinite(parsed)) return
-    const next: [number, number, number] = [...draft]
-    next[index] = clampChannel(parsed)
-    preview(next)
-  }
-
-  return (
-    <div className="ambience-tint-fields">
-      <div className="ambience-tint-fields__primary">
-        <DsField label="颜色" className="ambience-color-field">
-          {(control) => (
-            <span className="ambience-color-control">
-              <span
-                className="ambience-color-control__swatch"
-                style={{ backgroundColor: toHex(draft) }}
-                aria-hidden="true"
-              />
-              <DsColorInput
-                {...control}
-                className="ambience-color-control__input"
-                aria-label="氛围乘色"
-                value={toHex(draft)}
-                title="选择全帧乘法色"
-                onInput={(event) => {
-                  const next = parseHex(event.currentTarget.value)
-                  if (next) preview(next)
-                }}
-                onBlur={() => commit()}
-                onKeyDown={(event) => {
-                  if (event.key !== 'Escape') return
-                  cancelBlurRef.current = true
-                  preview(ambience.tint)
-                  event.currentTarget.blur()
-                }}
-              />
-            </span>
-          )}
-        </DsField>
-        <DsField label="HEX" error={hexError || undefined} className="ambience-hex-field">
-          {(control) => (
-            <DsTextInput
-              {...control}
-              value={hexDraft}
-              monospace
-              invalid={Boolean(hexError)}
-              aria-label="氛围颜色 HEX"
-              onChange={(event) => {
-                const value = event.target.value
-                setHexDraft(value)
-                const next = parseHex(value)
-                if (next) {
-                  setDraft(next)
-                  setHexError('')
-                  onPreviewChange(next)
-                }
-              }}
-              onBlur={() => {
-                if (cancelBlurRef.current) {
-                  commit()
-                  return
-                }
-                const next = parseHex(hexDraft)
-                if (!next) {
-                  setHexError('请输入 6 位十六进制颜色。')
-                  return
-                }
-                commit(next)
-              }}
-              onKeyDown={(event) => {
-                if (event.key === 'Enter') event.currentTarget.blur()
-                if (event.key === 'Escape') {
-                  cancelBlurRef.current = true
-                  preview(ambience.tint)
-                  event.currentTarget.blur()
-                }
-              }}
-            />
-          )}
-        </DsField>
-        <div className="ambience-tint-fields__status">
-          {isIdentityTint(draft) ? (
-            <DsTag tone="neutral">不染色</DsTag>
-          ) : (
-            <DsButton variant="secondary" onClick={() => commit(WHITE_TINT)}>
-              恢复不染色
-            </DsButton>
-          )}
-        </div>
-      </div>
-      <fieldset className="ambience-rgb-fields">
-        <legend className="ds-visually-hidden">RGB 通道</legend>
-        {(['R', 'G', 'B'] as const).map((label, index) => (
-          <DsField key={label} label={label}>
-            {(control) => (
-              <DsNumberInput
-                {...control}
-                min={0}
-                max={255}
-                value={draft[index]}
-                aria-label={`${label} 通道`}
-                onChange={(event) => updateChannel(index as 0 | 1 | 2, event.target.value)}
-                onBlur={() => commit()}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') event.currentTarget.blur()
-                  if (event.key === 'Escape') {
-                    cancelBlurRef.current = true
-                    preview(ambience.tint)
-                    event.currentTarget.blur()
-                  }
-                }}
-              />
-            )}
-          </DsField>
-        ))}
-      </fieldset>
-    </div>
-  )
-}
-
 export function AmbienceTab(props: {
   ambiences: AmbienceDef[]
   session: EditSession
@@ -291,7 +106,7 @@ export function AmbienceTab(props: {
   const createFormId = useId()
   const createIdFieldId = useId()
   const [selectedId, setSelectedId] = useState(focusObjectId ?? ambiences[0]?.id ?? '')
-  const [previewTint, setPreviewTint] = useState<Tint>(ambiences[0]?.tint ?? WHITE_TINT)
+  const [previewTint, setPreviewTint] = useState<Tint>(ambiences[0]?.tint ?? AMBIENCE_IDENTITY)
   const [inspectorTab, setInspectorTab] = useState<InspectorTab>('references')
   const [createOpen, setCreateOpen] = useState(false)
   const [createId, setCreateId] = useState('')
@@ -479,7 +294,7 @@ export function AmbienceTab(props: {
                 <span
                   className="ambience-swatch"
                   style={{
-                    backgroundColor: toHex(
+                    backgroundColor: formatAmbienceTint(
                       selected?.id === ambience.id ? previewTint : ambience.tint,
                     ),
                   }}
@@ -515,8 +330,8 @@ export function AmbienceTab(props: {
                 <span
                   className="ambience-hero-swatch"
                   role="img"
-                  style={{ backgroundColor: toHex(previewTint) }}
-                  aria-label={`当前乘色 ${toHex(previewTint)}`}
+                  style={{ backgroundColor: formatAmbienceTint(previewTint) }}
+                  aria-label={`当前乘色 ${formatAmbienceTint(previewTint)}`}
                 />
               }
               meta={
@@ -565,9 +380,11 @@ export function AmbienceTab(props: {
             >
               <AmbienceTintFields
                 key={selected.id}
-                ambience={selected}
-                session={session}
+                tint={selected.tint}
                 onPreviewChange={setPreviewTint}
+                onCommit={(tint) => {
+                  session.dispatch(new UpdateAmbienceCommand(selected.id, { tint }))
+                }}
               />
             </DsWorkbenchSection>
             <DsWorkbenchSection

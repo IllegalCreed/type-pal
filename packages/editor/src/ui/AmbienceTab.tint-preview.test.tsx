@@ -1,11 +1,4 @@
 // @vitest-environment jsdom
-/**
- * TEST-GLM-LARGE-WAVE-4 A04（AmbienceTab 对）：乘色预览回显与场景预览接线。
- * 去重：AmbienceTab.test 已证创建/删除/引用门、字段提交、Escape 恢复、live oracle。
- * 本文件只补：当前乘色色板随草稿即时回显并在 Escape 后回到 canonical 值；切换目录行
- * 后色板切到该氛围的 canonical 乘色；传入 preview 包时 AmbienceScenePreview 收到
- * projectKey/manifest 与实时 tint（预览组件仅做探针替身，其自身合同另有专测）。
- */
 import type { AmbienceDef } from '@type-pal/content'
 import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -31,7 +24,7 @@ let root: Root
 let host: HTMLDivElement
 
 beforeEach(async () => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   await stubNodeTestHost()
   host = document.createElement('div')
   document.body.append(host)
@@ -51,14 +44,12 @@ async function sessionWithAmbiences(): Promise<{
   ambiences: AmbienceDef[]
   legal: Awaited<ReturnType<typeof loadLegalUiProject>>
 }> {
-  const legal = await loadLegalUiProject('glm-large-wave-ambience')
+  const legal = await loadLegalUiProject('ambience-preview')
   const { state } = legal
   const session = new EditSession(state)
   session.dispatch(new AddAmbienceCommand('day', '白天'))
   session.dispatch(new AddAmbienceCommand('dusk', '黄昏'))
-  session.dispatch(
-    new UpdateAmbienceCommand('dusk', { tint: [255, 150, 80] as AmbienceDef['tint'] }),
-  )
+  session.dispatch(new UpdateAmbienceCommand('dusk', { tint: [255, 150, 80] }))
   return { session, ambiences: session.getState().ambiences ?? [], legal }
 }
 
@@ -70,7 +61,7 @@ function referenceDefaults(): Pick<
 > {
   return {
     referenceIndex: undefined,
-    referenceStatus: 'current',
+    referenceStatus: 'checking',
     getCurrentReferenceIndex: collectCurrentProjectReferenceIndex,
   }
 }
@@ -79,7 +70,7 @@ function swatch(host: HTMLElement): HTMLElement | null {
   return host.querySelector('[aria-label^="当前乘色"]')
 }
 
-describe('A04 AmbienceTab 乘色回显与预览接线', () => {
+describe('AmbienceTab tint draft and scene-preview handoff', () => {
   test('当前乘色随草稿即时回显，Escape 恢复 canonical，提交后保持', async () => {
     const { session, ambiences } = await sessionWithAmbiences()
     await act(async () =>
@@ -119,7 +110,7 @@ describe('A04 AmbienceTab 乘色回显与预览接线', () => {
     expect(swatch(host)?.getAttribute('aria-label')).toBe('当前乘色 #ff9650')
   })
 
-  test('传入 preview 包时把实时 tint 与 projectKey 传给场景预览', async () => {
+  test('场景预览收到当前项目、已解析的资源入口和实时乘色', async () => {
     const { session, ambiences, legal } = await sessionWithAmbiences()
     const state = session.getState()
     const preview: ComponentProps<typeof AmbienceTab>['preview'] = {
@@ -147,7 +138,9 @@ describe('A04 AmbienceTab 乘色回显与预览接线', () => {
     )
     expect(host.querySelector('[data-testid="ambience-preview"]')).not.toBeNull()
     const first = previewProbe.calls.at(-1)!
-    expect(first.projectKey).toBe('glm-large-wave-ambience:ws-1')
+    expect(first.projectKey).toBe('ambience-preview:ws-1')
+    expect(first.manifest).toBe(legal.state.manifest)
+    expect(first.assetBase).toBe(legal.assetBase)
     expect(first.tint).toEqual([255, 255, 255])
     const hex = host.querySelector<HTMLInputElement>('input[aria-label="氛围颜色 HEX"]')!
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
