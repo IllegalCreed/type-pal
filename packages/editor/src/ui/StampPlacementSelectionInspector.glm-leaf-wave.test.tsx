@@ -9,6 +9,7 @@ import {
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { setInputValue } from './__tests__/dom-gestures.js'
 import { DsInspectorHost } from './design-system/index.js'
 import { StampPlacementSelectionInspector } from './StampPlacementSelectionInspector.js'
 
@@ -16,7 +17,7 @@ let host: HTMLDivElement
 let root: Root
 
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -25,6 +26,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 
@@ -36,6 +38,7 @@ function fixtureMap() {
     { layerId: 'objects', row: 0, col: 1, tileId: 2, tilesetId: 'tiles', height: 3 },
     { layerId: 'objects', row: 1, col: 0, tileId: 7, tilesetId: 'tiles', height: 1 },
     { layerId: 'objects', row: 4, col: 4, tileId: 2, tilesetId: 'tiles', height: 2 },
+    { layerId: 'floor', row: 4, col: 4, tileId: 2, tilesetId: 'tiles', height: 6 },
   ])
   map = withProjectMapStampPlacements(map, [
     {
@@ -300,6 +303,30 @@ describe('StampPlacementSelectionInspector 组内编辑', () => {
     const tile = host.querySelector<HTMLInputElement>('input[aria-label="组内当前层 tileId"]')!
     await commit(tile, '-4')
     expect(onValidationError).toHaveBeenCalledWith('tileId 必须是非负整数。')
+    expect(onEdit).not.toHaveBeenCalled()
+  })
+
+  test.each([
+    ['组内当前层 tileId', 'tileId'],
+    ['组内当前层实例高度', '高度'],
+    ['组内碰撞值', 'collision'],
+  ])('%s 拒绝不可精确表示的整数', async (label, fieldName) => {
+    const onEdit = vi.fn<Props['onEdit']>()
+    const onValidationError = vi.fn<Props['onValidationError']>()
+    render({
+      editingPlacementId: 'place.lab.001',
+      editingSelection: {
+        kind: 'cells',
+        visualSlots: [{ layerId: 'objects', row: 0, col: 0 }],
+        gridPoints: [{ row: 0, col: 0 }],
+        hitScope: 'active-layer',
+      },
+      onEdit,
+      onValidationError,
+    })
+    const input = host.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+    await setInputValue(input, '9007199254740993')
+    expect(onValidationError).toHaveBeenCalledExactlyOnceWith(`${fieldName} 必须是非负整数。`)
     expect(onEdit).not.toHaveBeenCalled()
   })
 

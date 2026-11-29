@@ -130,7 +130,7 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
       return
     }
     const value = Number(raw)
-    if (!Number.isInteger(value) || value < 0) {
+    if (!Number.isSafeInteger(value) || value < 0) {
       const message = 'tileId 必须是非负整数。'
       setFieldError({ field: 'tileId', message })
       onValidationError(message)
@@ -187,7 +187,7 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
       return
     }
     const value = Number(raw)
-    if (!Number.isInteger(value) || value < 0) {
+    if (!Number.isSafeInteger(value) || value < 0) {
       const message = 'collision 必须是非负整数。'
       setFieldError({ field: 'collision', message })
       onValidationError(message)
@@ -336,7 +336,7 @@ export function MapSelectionInspector(props: MapSelectionInspectorProps) {
                       return
                     }
                     const value = Number(event.currentTarget.value)
-                    if (!Number.isInteger(value) || value < 0) {
+                    if (!Number.isSafeInteger(value) || value < 0) {
                       const message = '高度必须是非负整数。'
                       setFieldError({ field: 'height', message })
                       onValidationError(message)

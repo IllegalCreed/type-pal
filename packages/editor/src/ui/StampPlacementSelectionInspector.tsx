@@ -132,7 +132,7 @@ export function StampPlacementSelectionInspector(props: StampPlacementSelectionI
   const parseNonNegative = (raw: string, field: string): number | undefined => {
     if (!raw.trim()) return undefined
     const value = Number(raw)
-    if (!Number.isInteger(value) || value < 0) {
+    if (!Number.isSafeInteger(value) || value < 0) {
       onValidationError(`${field} 必须是非负整数。`)
       return undefined
     }
