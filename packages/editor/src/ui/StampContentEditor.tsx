@@ -121,9 +121,23 @@ export function StampContentEditor(props: {
   const [hoverPoint, setHoverPoint] = useState<GridPointRef>()
   const draftRef = useRef(draft)
   const dirtyRef = useRef(false)
+  const gestureRef = useRef<
+    | {
+        pointerId: number
+        draft: StampTemplate
+        dirty: boolean
+      }
+    | undefined
+  >(undefined)
   const panRef = useRef<{ x: number; y: number; panX: number; panY: number } | undefined>(undefined)
   const rectStartRef = useRef<GridPointRef | undefined>(undefined)
   const paintedRef = useRef<Set<string>>(new Set())
+  const resetPointerGesture = useCallback(() => {
+    gestureRef.current = undefined
+    rectStartRef.current = undefined
+    panRef.current = undefined
+    paintedRef.current.clear()
+  }, [])
   const editingAllowed = props.template.origin !== 'migrated' || takeOwnership
   const activeLayer = draft.layers.find(({ id }) => id === activeLayerId)
   const activeLayerReadOnly =
@@ -162,10 +176,11 @@ export function StampContentEditor(props: {
   useEffect(() => {
     const next = openStampDraft(props.template)
     if (JSON.stringify(next) === JSON.stringify(draftRef.current)) return
+    resetPointerGesture()
     draftRef.current = next
     dirtyRef.current = false
     setDraft(next)
-  }, [props.template])
+  }, [props.template, resetPointerGesture])
 
   useEffect(() => {
     let alive = true
@@ -342,12 +357,16 @@ export function StampContentEditor(props: {
   }
 
   const onPointerDown = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
-    if (event.button !== 0) return
+    if (event.button !== 0 || gestureRef.current) return
     event.currentTarget.setPointerCapture(event.pointerId)
+    gestureRef.current = {
+      pointerId: event.pointerId,
+      draft: draftRef.current,
+      dirty: dirtyRef.current,
+    }
     const point = toWorld(event)
     hoverRef.current = point
     setHoverPoint(isLatticeInside(draft, point) ? point : undefined)
-    paintedRef.current.clear()
     if (tool === 'pan') {
       panRef.current = {
         x: event.clientX,
@@ -400,6 +419,7 @@ export function StampContentEditor(props: {
       hoverRef.current = nextHover
       setHoverPoint(nextHover)
     }
+    if (!gestureRef.current || gestureRef.current.pointerId !== event.pointerId) return
     if (panRef.current) {
       const start = panRef.current
       setView({
@@ -413,6 +433,7 @@ export function StampContentEditor(props: {
   }
 
   const onPointerUp = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
+    if (!gestureRef.current || gestureRef.current.pointerId !== event.pointerId) return
     const start = rectStartRef.current
     if (start && tool === 'rect') {
       const end = toWorld(event)
@@ -425,10 +446,18 @@ export function StampContentEditor(props: {
       ))
         paintPoint(point)
     }
-    rectStartRef.current = undefined
-    panRef.current = undefined
-    paintedRef.current.clear()
+    resetPointerGesture()
     if (dirtyRef.current) commitDraft()
+  }
+
+  const onPointerCancel = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
+    const gesture = gestureRef.current
+    if (!gesture || gesture.pointerId !== event.pointerId) return
+    resetPointerGesture()
+    // A canceled gesture owns only the working draft. It never reaches project history.
+    draftRef.current = gesture.draft
+    dirtyRef.current = gesture.dirty
+    setDraft(gesture.draft)
   }
 
   const drawOverlay = useCallback(
@@ -736,7 +765,8 @@ export function StampContentEditor(props: {
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onPointerCancel={onPointerUp}
+            onPointerCancel={onPointerCancel}
+            onLostPointerCapture={onPointerCancel}
             onPointerLeave={() => {
               hoverRef.current = undefined
               setHoverPoint(undefined)

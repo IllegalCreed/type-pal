@@ -1,168 +1,196 @@
 // @vitest-environment jsdom
-
 import type { StampTemplate } from '@type-pal/content'
-import { act } from 'react'
+import { act, type ComponentProps } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { waitForReact } from '../__tests__/react-io-wait.js'
+import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
-import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
-import { loadLegalUiProject } from './__tests__/glm-ui-wave-kit.js'
+import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { ReplaceStampTemplateCommand } from '../core/stamp-commands.js'
+import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { setInputValue } from './__tests__/dom-gestures.js'
 import { StampContentEditor } from './StampContentEditor.js'
-
-await stubNodeTestHost()
-vi.stubGlobal(
-  'requestAnimationFrame',
-  vi.fn((callback: FrameRequestCallback) => {
-    queueMicrotask(() => callback(0))
-    return 1
-  }),
-)
-Object.defineProperty(URL, 'createObjectURL', {
-  configurable: true,
-  value: vi.fn(() => 'blob:glm-leaf-stamp'),
-})
-Object.defineProperty(URL, 'revokeObjectURL', { configurable: true, value: vi.fn() })
 
 let root: Root
 let host: HTMLDivElement
+let properties: HTMLDivElement
+let layers: HTMLDivElement
 
-beforeEach(async () => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installBrowserHardwarePorts()
+  // These tests drive editor IO and gestures. Pixel rendering uses its own native canvas suite.
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null)
   host = document.createElement('div')
-  document.body.append(host)
+  properties = document.createElement('div')
+  properties.setAttribute('data-ds-inspector-host', '')
+  layers = document.createElement('div')
+  document.body.append(host, properties, layers)
   root = createRoot(host)
 })
 
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
-  vi.clearAllMocks()
+  properties.remove()
+  layers.remove()
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
-function template(origin: StampTemplate['origin'] = 'authored'): StampTemplate {
-  return {
-    id: 'stamp.lab.001',
-    name: '实验图章',
-    origin,
-    anchor: { row: 0, col: 0 },
-    width: 2,
-    height: 2,
-    tilesetRefs: ['tiles-a'],
-    layers: [
-      {
-        id: 'floor',
-        name: '地板',
-        tiles: [
-          [1, 1],
-          [null, null],
-        ],
-        sources: [
-          [0, 1],
-          [null, null],
-        ],
-      },
-    ],
-    collision: [
-      [null, null],
-      [null, null],
-    ],
+const stamp: StampTemplate = {
+  id: 'stamp-ground',
+  name: '地形组',
+  origin: 'authored',
+  anchor: { row: 0, col: 0 },
+  width: 2,
+  height: 1,
+  tilesetRefs: ['starter'],
+  layers: [
+    {
+      id: 'floor',
+      name: '地板',
+      tiles: [
+        [1, null],
+        [null, null],
+      ],
+      sources: [
+        [0, null],
+        [null, null],
+      ],
+    },
+  ],
+  collision: [
+    [null, null],
+    [null, null],
+  ],
+}
+
+async function mount(template = stamp) {
+  const legal = await loadLegalUiProject('stamp-editing')
+  const state = { ...legal.state, stamps: [template] }
+  assertProjectSaveValid(state)
+  const session = new EditSession(state)
+  const reader = createEditorAssetReader(legal.source, () => session.getState())
+  const onChange: ComponentProps<typeof StampContentEditor>['onChange'] = (next, takeOwnership) => {
+    session.dispatch(new ReplaceStampTemplateCommand(next, { takeOwnership }))
   }
+  await act(async () =>
+    root.render(
+      <StampContentEditor
+        template={template}
+        tilesets={state.tilesets ?? []}
+        assetCatalog={state.assetCatalog}
+        assetReader={reader}
+        assetBase={legal.assetBase}
+        onOpenTilePalette={() => undefined}
+        onChange={onChange}
+        propertiesHost={properties}
+        layersHost={layers}
+      />,
+    ),
+  )
+  const label = 'canvas[aria-label="组合地图编辑画布"]'
+  await waitForReact(() => expect(host.querySelector(label)).not.toBeNull())
+  const canvas = host.querySelector<HTMLCanvasElement>(label)!
+  return { canvas, session }
 }
 
-let propertiesHost: HTMLDivElement
-let layersHost: HTMLDivElement
-
-async function renderEditor(
-  overrides: Partial<Parameters<typeof StampContentEditor>[0]> = {},
-  stamp = template(),
-): Promise<void> {
-  const legal = await loadLegalUiProject('glm-leaf-stamp-editor')
-  const reader = createEditorAssetReader(legal.source, () => legal.state)
-  propertiesHost = document.createElement('div')
-  propertiesHost.setAttribute('data-ds-inspector-host', '')
-  layersHost = document.createElement('div')
-  document.body.append(propertiesHost, layersHost)
-  const props: Parameters<typeof StampContentEditor>[0] = {
-    template: stamp,
-    tilesets: [],
-    assetCatalog: { version: 1, assets: {} },
-    assetReader: reader,
-    assetBase: legal.assetBase,
-    onOpenTilePalette: () => undefined,
-    onChange: () => undefined,
-    propertiesHost,
-    layersHost,
-    ...overrides,
-  }
-  await act(async () => root.render(<StampContentEditor {...props} />))
+function field(label: string): HTMLInputElement {
+  const input = properties.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)
+  if (!input) throw new Error(`Missing stamp field ${label}`)
+  return input
 }
 
-async function commitText(input: HTMLInputElement, value: string): Promise<void> {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-  await act(async () => {
-    setter.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-  await act(async () => {
-    input.dispatchEvent(new FocusEvent('focusout', { bubbles: true }))
+async function dispatchPointer(
+  canvas: HTMLCanvasElement,
+  type: string,
+  pointerId: number,
+  buttons: number,
+) {
+  // With the 120px viewport and 2×1 fixture, this hits the empty (row 0, col 1) slot.
+  const event = new MouseEvent(type, { bubbles: true, clientX: 60, clientY: 64, buttons })
+  Object.defineProperty(event, 'pointerId', { value: pointerId })
+  await act(async () => canvas.dispatchEvent(event))
+}
+
+function installCapture(canvas: HTMLCanvasElement): void {
+  vi.spyOn(canvas, 'getBoundingClientRect').mockReturnValue(
+    new DOMRect(0, 0, canvas.width, canvas.height),
+  )
+  const ids = new Set<number>()
+  Object.defineProperties(canvas, {
+    setPointerCapture: { value: (id: number) => ids.add(id) },
+    hasPointerCapture: { value: (id: number) => ids.has(id) },
+    releasePointerCapture: { value: (id: number) => ids.delete(id) },
   })
 }
 
-describe('StampContentEditor 剩余合同', () => {
-  test('name and tag edits commit the full template on blur with unchanged identity', async () => {
-    const onChange = vi.fn()
-    await renderEditor({ onChange })
-    const name = propertiesHost.querySelector<HTMLInputElement>('input[aria-label="组合名称"]')!
-    expect(name.value).toBe('实验图章')
-    await commitText(name, '改名图章')
-    expect(onChange).toHaveBeenCalledTimes(1)
-    const [first, takeOver] = onChange.mock.calls[0] as [StampTemplate, boolean]
-    expect(first.name).toBe('改名图章')
-    expect(first.id).toBe('stamp.lab.001')
-    expect(first.layers[0]!.tiles).toEqual([
-      [1, 1],
-      [null, null],
-    ])
-    expect(takeOver).toBe(true)
-
-    const tag = propertiesHost.querySelector<HTMLInputElement>('input[aria-label="组合标签"]')!
-    await commitText(tag, '道路')
-    const [second] = onChange.mock.calls[1] as [StampTemplate]
-    expect(second.category).toBe('道路')
-    expect(onChange).toHaveBeenCalledTimes(2)
+describe('组合内容编辑与会话历史', () => {
+  test('名称和标签提交独立历史，稳定 ID、画布与来源不变', async () => {
+    const { session } = await mount()
+    await setInputValue(field('组合名称'), '地形新名称')
+    await setInputValue(field('组合标签'), '道路')
+    expect(host.querySelector('.stamp-error')?.textContent).toBeUndefined()
+    expect(session.getState().stamps).toEqual([{ ...stamp, name: '地形新名称', category: '道路' }])
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().stamps).toEqual([{ ...stamp, name: '地形新名称' }])
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().stamps).toEqual([stamp])
   })
 
-  test('migrated templates stay read-only until ownership is taken, then flip to authored', async () => {
-    const onChange = vi.fn()
-    await renderEditor({ onChange }, template('migrated'))
-    const name = propertiesHost.querySelector<HTMLInputElement>('input[aria-label="组合名称"]')!
-    expect(name.disabled).toBe(true)
-    expect(layersHost.textContent).toContain('先接管迁移组合')
-
-    const takeover = propertiesHost.querySelector<HTMLInputElement>('input[type="checkbox"]')!
-    expect(takeover.checked).toBe(false)
+  test('预置只读，经实际接管命令可编辑并可撤销', async () => {
+    const original = { ...stamp, origin: 'migrated' as const }
+    const { session } = await mount(original)
+    expect(field('组合名称').disabled).toBe(true)
+    const takeover = properties.querySelector<HTMLInputElement>('input[type="checkbox"]')!
     await act(async () => takeover.click())
-    expect(takeover.checked).toBe(true)
-    expect(onChange).toHaveBeenCalledTimes(1)
-    const [next, takeOver] = onChange.mock.calls[0] as [StampTemplate, boolean]
-    expect(takeOver).toBe(true)
-    expect(next.origin).toBe('authored')
-    expect(name.disabled).toBe(false)
+    expect(host.querySelector('.stamp-error')?.textContent).toBeUndefined()
+    expect(field('组合名称').disabled).toBe(false)
+    expect(session.getState().stamps).toEqual([stamp])
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().stamps).toEqual([original])
   })
 
-  test('layer visibility and lock toggles never commit and keep the draft intact', async () => {
-    const onChange = vi.fn()
-    await renderEditor({ onChange })
-    const toggles = [
-      ...layersHost.querySelectorAll<HTMLButtonElement>(
-        '[aria-label^="图层可见"], [aria-label^="图层锁定"]',
-      ),
-    ]
-    expect(toggles.length).toBeGreaterThan(0)
-    await act(async () => toggles[0]!.click())
-    expect(onChange).not.toHaveBeenCalled()
-    expect(
-      propertiesHost.querySelector<HTMLInputElement>('input[aria-label="组合名称"]')?.value,
-    ).toBe('实验图章')
+  test('图层可见性和锁定只影响工具，保持项目历史', async () => {
+    const { session } = await mount()
+    const history = session.getHistoryVersion()
+    const toggle = (prefix: string) =>
+      layers.querySelector<HTMLButtonElement>(`button[aria-label^="${prefix}"]`)!
+    await act(async () => toggle('图层可见').click())
+    expect(host.textContent).toContain('已隐藏')
+    await act(async () => toggle('图层可见').click())
+    await act(async () => toggle('图层锁定').click())
+    expect(host.textContent).toContain('已锁定')
+    expect(session.getState().stamps).toEqual([stamp])
+    expect(session.getHistoryVersion()).toBe(history)
+  })
+
+  test('pointercancel 回滚画布草稿，下一次笔画独立提交', async () => {
+    const { canvas, session } = await mount()
+    installCapture(canvas)
+    const history = session.getHistoryVersion()
+    await dispatchPointer(canvas, 'pointerdown', 11, 1)
+    await dispatchPointer(canvas, 'pointercancel', 11, 0)
+    expect(session.getHistoryVersion()).toBe(history)
+    expect(session.getState().stamps).toEqual([stamp])
+    await dispatchPointer(canvas, 'pointerdown', 12, 1)
+    await dispatchPointer(canvas, 'pointerup', 12, 0)
+    expect(host.querySelector('.stamp-error')?.textContent).toBeUndefined()
+    expect(session.getState().stamps[0]?.layers[0]?.tiles[0]).toEqual([1, 0])
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().stamps).toEqual([stamp])
+  })
+
+  test('拖入画布的外部指针无权留下笔画', async () => {
+    const { canvas, session } = await mount()
+    installCapture(canvas)
+    const history = session.getHistoryVersion()
+    await dispatchPointer(canvas, 'pointermove', 42, 1)
+    await dispatchPointer(canvas, 'pointerup', 42, 0)
+    expect(session.getHistoryVersion()).toBe(history)
+    expect(session.getState().stamps).toEqual([stamp])
   })
 })
