@@ -42,6 +42,7 @@ function ItemWorkbench(props: {
       assetReader={reader}
       assetBase={assetBase}
       battleSprites={current.battleSprites}
+      battleFields={current.battleFields}
       script={{ state: canonical, session: scriptSession }}
       historyCoordinator={history}
       referenceIndex={collectCurrentProjectReferenceIndex(current, canonical)}
