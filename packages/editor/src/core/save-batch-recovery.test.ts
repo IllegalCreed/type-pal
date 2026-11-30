@@ -153,8 +153,19 @@ function installControllableIndexedDb(faults: Faults = {}) {
   ;(globalThis as { indexedDB?: unknown }).indexedDB = {
     open: () => {
       db.openRequests += 1
+      let closed = false
+      const connection = {
+        ...database,
+        close() {
+          closed = true
+        },
+        transaction() {
+          if (closed) throw new DOMException('Connection closed', 'InvalidStateError')
+          return database.transaction()
+        },
+      }
       const openRequest = {
-        result: database,
+        result: connection,
         error: db.faults.openError ? new DOMException('idb open failed', 'UnknownError') : null,
         onupgradeneeded: null,
         onsuccess: null as ((event: Event) => void) | null,

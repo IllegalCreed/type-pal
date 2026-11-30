@@ -119,8 +119,19 @@ function memoryIndexedDb(options: IdbStubOptions): IDBFactory {
     open(name: string, version: number) {
       expect(name).toBe('type-pal-editor')
       expect(version).toBe(2)
+      let closed = false
+      const connection = {
+        ...db,
+        close() {
+          closed = true
+        },
+        transaction(store: string, mode: IDBTransactionMode) {
+          if (closed) throw new DOMException('Connection closed', 'InvalidStateError')
+          return db.transaction(store, mode)
+        },
+      }
       const req = {
-        result: db,
+        result: connection,
         onsuccess: null as (() => void) | null,
         onerror: null as (() => void) | null,
         onupgradeneeded: null as (() => void) | null,

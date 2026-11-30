@@ -36,22 +36,28 @@ function idb(): Promise<IDBDatabase> {
   })
 }
 
-function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return idb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const transaction = db.transaction(STORE, mode)
-        let result!: T
-        const req = fn(transaction.objectStore(STORE))
-        req.onsuccess = () => {
-          result = req.result
-        }
-        req.onerror = () => reject(req.error)
-        transaction.oncomplete = () => resolve(result)
-        transaction.onerror = () => reject(transaction.error)
-        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB 事务已中止'))
-      }),
-  )
+async function tx<T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const db = await idb()
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const transaction = db.transaction(STORE, mode)
+      let result: T
+      const request = fn(transaction.objectStore(STORE))
+      request.onsuccess = () => {
+        result = request.result
+      }
+      request.onerror = () => reject(request.error)
+      transaction.oncomplete = () => resolve(result)
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB 事务已中止'))
+    })
+  } finally {
+    // Closing also covers setup failures. IndexedDB lets any pending transaction finish.
+    db.close()
+  }
 }
 
 let fallbackRegistrationTail: Promise<void> = Promise.resolve()

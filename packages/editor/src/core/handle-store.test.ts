@@ -104,8 +104,19 @@ function installMemoryIndexedDb(): void {
   }
   const indexedDb = {
     open: () => {
+      let closed = false
+      const connection = {
+        ...database,
+        close() {
+          closed = true
+        },
+        transaction() {
+          if (closed) throw new DOMException('Connection closed', 'InvalidStateError')
+          return database.transaction()
+        },
+      }
       const openRequest = {
-        result: database,
+        result: connection,
         error: null,
         onupgradeneeded: null as ((event: Event) => void) | null,
         onsuccess: null as ((event: Event) => void) | null,
