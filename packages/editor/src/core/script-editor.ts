@@ -8,6 +8,7 @@ import type {
   AuthorStagesFlow,
   EntityAddress,
   Selection,
+  SpriteActionBinding,
   TriggerActivation,
 } from '@type-pal/content'
 import {
@@ -2153,6 +2154,39 @@ export class SetEntityPageBehaviorCommand extends SnapshotCommand {
       )
     if (this.behaviorId === undefined) delete page[this.channel]
     else page[this.channel] = this.behaviorId
+  }
+}
+
+/** Page actions share the author page's identity and history. */
+export class SetEntityPageAnimationCommand extends SnapshotCommand {
+  readonly label = '编辑实体页预制动作'
+  get affectedRecords() {
+    return { scenes: [this.target.scene] }
+  }
+
+  constructor(
+    private readonly target: EntityAddress,
+    private readonly pageId: string | undefined,
+    private readonly animation: SpriteActionBinding | undefined,
+  ) {
+    super()
+  }
+
+  protected transform(state: ScriptEditorState): void {
+    const { entity } = sceneAndEntity(state, this.target)
+    if (this.pageId === undefined && !entity.pages?.length && this.animation) {
+      const id = 'default'
+      entity.pages = [{ id, label: '默认模式', animation: clone(this.animation) }]
+      entity.initialPage = id
+      return
+    }
+    const page = entity.pages?.find((candidate) => candidate.id === this.pageId)
+    if (!page)
+      throw new Error(
+        `实体页不存在 ${this.target.scene}/${this.target.entity}/${this.pageId ?? 'default'}`,
+      )
+    if (this.animation) page.animation = clone(this.animation)
+    else delete page.animation
   }
 }
 

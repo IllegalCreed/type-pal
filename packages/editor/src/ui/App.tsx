@@ -118,6 +118,7 @@ import {
   type ScriptEditorState,
   type ScriptEditSession,
   SetEntityHostileOnLoseCommand,
+  SetEntityPageAnimationCommand,
   SetEntityPageBehaviorCommand,
   SetEntityPageTriggerActivationCommand,
 } from '../core/script-editor.js'
@@ -1681,10 +1682,6 @@ export function App(props: {
     canonicalEntity?.pages?.find((page) => page.id === selectedPage) ??
     canonicalEntity?.pages?.find((page) => page.id === canonicalEntity.initialPage) ??
     canonicalEntity?.pages?.[0]
-  const canonicalPageIndex = Math.max(
-    0,
-    canonicalEntity?.pages?.findIndex((page) => page.id === canonicalPage?.id) ?? 0,
-  )
   const selectedScriptOwnerKey = `${scene?.id ?? ''}\u0000${selEntity?.id ?? ''}`
   useEffect(() => {
     void selectedScriptOwnerKey
@@ -3007,7 +3004,6 @@ export function App(props: {
                   properties={
                     <EntityInspector
                       panel="properties"
-                      pageIndex={canonicalPageIndex}
                       entity={selEntity}
                       session={session}
                       sceneId={scene.id}
@@ -3042,7 +3038,6 @@ export function App(props: {
                     <>
                       <EntityInspector
                         panel="behavior"
-                        pageIndex={canonicalPageIndex}
                         entity={selEntity}
                         session={session}
                         sceneId={scene.id}
@@ -3054,6 +3049,15 @@ export function App(props: {
                         assetBase={project.assetBase}
                         assetReader={assetReader}
                         canonicalPage={canonicalPage}
+                        onPageAnimationChange={(animation) =>
+                          scriptSession.dispatch(
+                            new SetEntityPageAnimationCommand(
+                              { scene: scene.id, entity: selEntity.id },
+                              canonicalPage?.id,
+                              animation,
+                            ),
+                          )
+                        }
                         triggerSyncToken={scriptSession?.getHistoryVersion() ?? 0}
                         onTriggerActivationChange={(pageId, activation) =>
                           scriptSession?.dispatch(
@@ -3789,7 +3793,6 @@ function SceneEntityInspectorTabs(props: {
 
 function EntityInspector(props: {
   panel: 'properties' | 'behavior'
-  pageIndex: number
   entity: EntityDef
   session: EditSession
   sceneId: string
@@ -3802,8 +3805,9 @@ function EntityInspector(props: {
   sprites: SpriteDef[]
   assetBase: AssetBase
   assetReader: EditorAssetReader
-  /** 当前脚本作者真值中的实体页；触发方式/范围只能写这里，不能写 renderer 投影。 */
+  /** 实体页的触发和动画由脚本会话持有。 */
   canonicalPage?: AuthorEntityPage
+  onPageAnimationChange?: (animation: AuthorEntityPage['animation']) => void
   /** Script history owns canonical trigger activation fields. */
   triggerSyncToken: number
   onTriggerActivationChange?: (pageId: string, activation: TriggerActivation | undefined) => void
@@ -3813,7 +3817,6 @@ function EntityInspector(props: {
 }) {
   const {
     panel,
-    pageIndex,
     entity,
     session,
     sceneId,
@@ -3825,6 +3828,7 @@ function EntityInspector(props: {
     assetBase,
     assetReader,
     canonicalPage,
+    onPageAnimationChange,
     triggerSyncToken,
     onTriggerActivationChange,
     onOpenSpriteAction,
@@ -3848,20 +3852,6 @@ function EntityInspector(props: {
   const hostile = entity.hostile as RuntimeHostileBehavior | undefined
   const inheritedVictoryTransition =
     session.getState().manifest.hostileVictoryTransition ?? 'direct'
-  const setPageAnimation = (
-    animation: NonNullable<EntityDef['pages']>[number]['animation'],
-  ): void => {
-    const pages = structuredClone(entity.pages ?? [])
-    while (pages.length <= pageIndex) pages.push({})
-    const page = { ...pages[pageIndex] }
-    if (animation) page.animation = animation
-    else delete page.animation
-    pages[pageIndex] = page
-    const nextPages = pages.every((candidate) => Object.keys(candidate).length === 0)
-      ? undefined
-      : pages
-    session.dispatch(new UpdateEntityCommand(sceneId, entity.id, { pages: nextPages }))
-  }
   const facing = 'zone' in entity ? 'down' : (entity.facing ?? 'down')
   const dispatchHostile = (h: unknown): void => {
     session.dispatch(new UpdateEntityCommand(sceneId, entity.id, { hostile: h as HostileBehavior }))
@@ -3949,14 +3939,16 @@ function EntityInspector(props: {
                 ) : null}
               </>
             ) : null}
-            <EntityPageAnimationFields
-              page={entity.pages?.[pageIndex]}
-              sprite={spriteDef}
-              onChange={setPageAnimation}
-              onOpenAction={onOpenSpriteAction}
-              draftScope={`scene:${sceneId}:entity:${entity.id}:page:${canonicalPage?.id ?? pageIndex}:animation`}
-              syncToken={session.getHistoryVersion()}
-            />
+            {onPageAnimationChange ? (
+              <EntityPageAnimationFields
+                page={canonicalPage}
+                sprite={spriteDef}
+                onChange={onPageAnimationChange}
+                onOpenAction={onOpenSpriteAction}
+                draftScope={`scene:${sceneId}:entity:${entity.id}:page:${canonicalPage?.id ?? 'default'}:animation`}
+                syncToken={triggerSyncToken}
+              />
+            ) : null}
           </DsPropertyGrid>
         </div>
       ) : null}

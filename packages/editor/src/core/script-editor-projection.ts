@@ -9,6 +9,8 @@ import type { EditorState } from './edit-session.js'
 import type { ScriptEditorState } from './script-editor.js'
 
 type AuthorSceneEntityDef = AuthorSceneDef['entities'][number]
+type SceneEntityShell = EditorState['scenes'][number]['entities'][number] &
+  Pick<AuthorSceneEntityDef, 'behaviors' | 'initialPage'>
 
 /**
  * 仅供交互主会话：正文由ScriptEditSession唯一持有，效果编辑器消费当前内部引用。
@@ -29,17 +31,16 @@ export function projectEditorItemShells(
  */
 function mergeEntityShell(
   sceneId: string,
-  shell: EditorState['scenes'][number]['entities'][number],
+  shell: SceneEntityShell,
   canonical: AuthorSceneEntityDef | undefined,
 ): AuthorSceneEntityDef {
-  const { pages: shellPages, hostile: shellHostile, ...shellBase } = structuredClone(shell)
-  const pages = canonical?.pages ? structuredClone(canonical.pages) : undefined
-  const initialPage = pages?.find((page) => page.id === canonical?.initialPage)
-  if (initialPage) {
-    const animation = shellPages?.[0]?.animation
-    if (animation) initialPage.animation = structuredClone(animation)
-    else delete initialPage.animation
-  }
+  const {
+    pages: _shellPages,
+    initialPage: _shellInitialPage,
+    behaviors: _shellBehaviors,
+    hostile: shellHostile,
+    ...shellBase
+  } = structuredClone(shell)
   const hostile = shellHostile
     ? {
         ...shellHostile,
@@ -66,7 +67,7 @@ function mergeEntityShell(
   return {
     ...shellBase,
     ...(canonical?.behaviors ? { behaviors: structuredClone(canonical.behaviors) } : {}),
-    ...(pages ? { pages } : {}),
+    ...(canonical?.pages ? { pages: structuredClone(canonical.pages) } : {}),
     ...(canonical?.initialPage ? { initialPage: canonical.initialPage } : {}),
     ...(hostile ? { hostile } : {}),
   } as AuthorSceneEntityDef
