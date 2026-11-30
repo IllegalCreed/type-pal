@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-11-29T17:34:48.749Z",
+  "generatedAt": "2026-11-30T02:53:08.981Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 891,
-  "testCount": 19809,
+  "testCount": 19804,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -6841,6 +6841,7 @@
         "packages/editor/src/core/project-reference-adapters.ts",
         "packages/editor/src/core/project-reference.ts",
         "packages/editor/src/core/project-save-snapshot.ts",
+        "packages/editor/src/core/project-sidecar-path.ts",
         "packages/editor/src/core/save-performance.ts",
         "packages/editor/src/core/save-read-pool.ts",
         "packages/editor/src/core/scene-commands.ts",
@@ -6850,7 +6851,6 @@
         "packages/editor/src/core/script-movement-preview.ts",
         "packages/editor/src/core/script-preview-library.ts",
         "packages/editor/src/core/script-reference-catalog.ts",
-        "packages/editor/src/core/script-references.ts",
         "packages/editor/src/core/seed-assets.ts",
         "packages/editor/src/core/seed.ts",
         "packages/editor/src/core/shop-commands.ts",
@@ -7084,10 +7084,10 @@
         "packages/editor/src/ui/use-scene-workspace-session.ts",
         "packages/editor/src/ui/world-sprite-action-preview.ts"
       ],
-      "scopeDigest": "91c5416ce025e3e71f9eb6582a58adf2bc7919c74c5a2291f1d6567f4d1da2cf",
+      "scopeDigest": "9d15b3f3c9fb23f764d9ab298ad320169e5a5c4761573562a33229d3366b615e",
       "fastTests": {
-        "testCount": 4325,
-        "testFileCount": 551,
+        "testCount": 4320,
+        "testFileCount": 548,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
           "packages/editor/scripts/battle-simulator-ui.test.tsx",
@@ -7105,7 +7105,7 @@
           "packages/editor/src/__tests__/architecture-lab/startup.test.tsx",
           "packages/editor/src/core/actor-commands.test.ts",
           "packages/editor/src/core/actor-dialogue-commands.test.ts",
-          "packages/editor/src/core/actor-references.glm-p.test.ts",
+          "packages/editor/src/core/actor-portrait-reference-projection.test.ts",
           "packages/editor/src/core/actor-references.test.ts",
           "packages/editor/src/core/ambience-commands.test.ts",
           "packages/editor/src/core/asset-catalog-commands.test.ts",
@@ -7125,23 +7125,18 @@
           "packages/editor/src/core/author-save-prefix.test.ts",
           "packages/editor/src/core/author-save-store.test.ts",
           "packages/editor/src/core/battle-data-delete-commands.test.ts",
-          "packages/editor/src/core/battle-data-references.cursor-boundaries.test.ts",
           "packages/editor/src/core/battle-data-references.test.ts",
-          "packages/editor/src/core/battle-data-references.wave2.test.ts",
           "packages/editor/src/core/battle-field-commands.test.ts",
-          "packages/editor/src/core/battle-simulator-commands.wave2.test.ts",
+          "packages/editor/src/core/battle-simulator-commands.test.ts",
           "packages/editor/src/core/battle-simulator-library.test.ts",
-          "packages/editor/src/core/battle-simulator-library.wave2.test.ts",
-          "packages/editor/src/core/battle-simulator-persistence.test.ts",
-          "packages/editor/src/core/battle-simulator-state.wave2.test.ts",
-          "packages/editor/src/core/battle-simulator.glm-p.test.ts",
+          "packages/editor/src/core/battle-simulator-state.test.ts",
           "packages/editor/src/core/battle-sprite-asset-commands.test.ts",
           "packages/editor/src/core/battle-sprite-definition-commands.test.ts",
           "packages/editor/src/core/battle-sprite-frame-deletion.test.ts",
           "packages/editor/src/core/battle-sprite-import.boundaries.test.ts",
-          "packages/editor/src/core/battle-trial-launch.glm-next-wave.test.ts",
           "packages/editor/src/core/binary-signature.test.ts",
           "packages/editor/src/core/blank-project-seed.test.ts",
+          "packages/editor/src/core/canonical-command-references.test.ts",
           "packages/editor/src/core/clone-seed-files.test.ts",
           "packages/editor/src/core/clone.test.ts",
           "packages/editor/src/core/command-asset-record.test.ts",
@@ -7152,11 +7147,13 @@
           "packages/editor/src/core/edit-session.test.ts",
           "packages/editor/src/core/editor-asset-reader.test.ts",
           "packages/editor/src/core/editor-asset-references.test.ts",
+          "packages/editor/src/core/editor-derived-diagnostics.test.ts",
           "packages/editor/src/core/editor-derived-store.test.ts",
           "packages/editor/src/core/editor-history-coordinator.test.ts",
           "packages/editor/src/core/editor-history-foundations.test.ts",
           "packages/editor/src/core/editor-history-paired-workflows.test.ts",
           "packages/editor/src/core/editor-history-timeline.test.ts",
+          "packages/editor/src/core/editor-sidecar-persistence.test.ts",
           "packages/editor/src/core/enemy-commands.test.ts",
           "packages/editor/src/core/enemy-team-history.test.ts",
           "packages/editor/src/core/enemy-team-references.test.ts",
@@ -7173,8 +7170,10 @@
           "packages/editor/src/core/frame-animation-worker-client.test.ts",
           "packages/editor/src/core/frame-quantization.test.ts",
           "packages/editor/src/core/fsa-copy.test.ts",
-          "packages/editor/src/core/handle-store-capability.test.ts",
-          "packages/editor/src/core/handle-store.test.ts",
+          "packages/editor/src/core/handle-store.connection.test.ts",
+          "packages/editor/src/core/handle-store.locks.test.ts",
+          "packages/editor/src/core/handle-store.permissions.test.ts",
+          "packages/editor/src/core/handle-store.persistence.test.ts",
           "packages/editor/src/core/image-import-catalog.test.ts",
           "packages/editor/src/core/image-import.cleanup.test.ts",
           "packages/editor/src/core/image-import.stages.test.ts",
@@ -7225,11 +7224,14 @@
           "packages/editor/src/core/playback.test.ts",
           "packages/editor/src/core/playback.unified-steps.test.ts",
           "packages/editor/src/core/poison-commands.test.ts",
+          "packages/editor/src/core/project-author-roundtrip.test.ts",
+          "packages/editor/src/core/project-author-tables.test.ts",
           "packages/editor/src/core/project-copy.test.ts",
           "packages/editor/src/core/project-diagnostics.glm-p.test.ts",
           "packages/editor/src/core/project-diagnostics.test.ts",
+          "packages/editor/src/core/project-file-diff.test.ts",
           "packages/editor/src/core/project-io-admission.test.ts",
-          "packages/editor/src/core/project-io.glm-p.test.ts",
+          "packages/editor/src/core/project-io.author-data.test.ts",
           "packages/editor/src/core/project-io.test.ts",
           "packages/editor/src/core/project-leave-guard.test.ts",
           "packages/editor/src/core/project-open-workflows.test.ts",
@@ -7239,18 +7241,14 @@
           "packages/editor/src/core/project-reference.boundaries.test.ts",
           "packages/editor/src/core/project-reference.test.ts",
           "packages/editor/src/core/project-reference.wave2.test.ts",
+          "packages/editor/src/core/project-save-commit.test.ts",
           "packages/editor/src/core/project-save-progress.test.ts",
-          "packages/editor/src/core/project-serialization-boundaries.test.ts",
           "packages/editor/src/core/project-transfer-validation.test.ts",
+          "packages/editor/src/core/project-write-set.test.ts",
           "packages/editor/src/core/project-zip-export.test.ts",
           "packages/editor/src/core/save-as-boundaries.test.ts",
           "packages/editor/src/core/save-batch-open.test.ts",
-          "packages/editor/src/core/save-batch-policy.test.ts",
-          "packages/editor/src/core/save-batch-recovery.test.ts",
-          "packages/editor/src/core/save-batch-storage.test.ts",
-          "packages/editor/src/core/save-batch-writer.test.ts",
           "packages/editor/src/core/save-performance.test.ts",
-          "packages/editor/src/core/save-preflight-boundaries.test.ts",
           "packages/editor/src/core/save-read-pool.test.ts",
           "packages/editor/src/core/save-readback-boundaries.test.ts",
           "packages/editor/src/core/scene-command-admission.test.ts",
@@ -7268,11 +7266,7 @@
           "packages/editor/src/core/script-movement-preview.selection.test.ts",
           "packages/editor/src/core/script-movement-preview.test.ts",
           "packages/editor/src/core/script-preview-library.test.ts",
-          "packages/editor/src/core/script-reference-catalog.boundaries.test.ts",
           "packages/editor/src/core/script-reference-catalog.test.ts",
-          "packages/editor/src/core/script-references.glm-leaf-wave.test.ts",
-          "packages/editor/src/core/script-references.test.ts",
-          "packages/editor/src/core/script-references.wave2.test.ts",
           "packages/editor/src/core/shop-lifecycle.test.ts",
           "packages/editor/src/core/skill-commands.test.ts",
           "packages/editor/src/core/sprite-actions.test.ts",
@@ -7306,17 +7300,20 @@
           "packages/editor/src/core/workspace-capability-lifecycle.test.ts",
           "packages/editor/src/core/workspace-context-boundaries.test.ts",
           "packages/editor/src/core/workspace-final-boundaries.test.ts",
+          "packages/editor/src/core/workspace-identity-authorization.test.ts",
           "packages/editor/src/core/workspace-local-record.test.ts",
           "packages/editor/src/core/workspace-open-identity.test.ts",
+          "packages/editor/src/core/workspace-open-locks.test.ts",
           "packages/editor/src/core/workspace-persistence.test.ts",
           "packages/editor/src/core/workspace-save-admission.test.ts",
           "packages/editor/src/core/world-sprite-frame-deletion.test.ts",
           "packages/editor/src/core/world-sprite-reference-behavior.test.ts",
           "packages/editor/src/core/world-variable-commands.test.ts",
           "packages/editor/src/core/world-variable-references.test.ts",
-          "packages/editor/src/core/world-variable-references.wave2.test.ts",
+          "packages/editor/src/core/world-variable-save-diagnostics.test.ts",
           "packages/editor/src/core/zip.test.ts",
           "packages/editor/src/design-lab/DesignLab.glm-next-wave.test.tsx",
+          "packages/editor/src/play.permission-error.test.ts",
           "packages/editor/src/play.test.ts",
           "packages/editor/src/ui/ActorMode.glm-authoring.test.tsx",
           "packages/editor/src/ui/ActorMode.glm-next-wave.test.tsx",
@@ -7330,6 +7327,7 @@
           "packages/editor/src/ui/App.leave-guard.test.tsx",
           "packages/editor/src/ui/App.preview-initial-state.test.tsx",
           "packages/editor/src/ui/App.reference-navigation.test.tsx",
+          "packages/editor/src/ui/App.scene-page-actions.test.tsx",
           "packages/editor/src/ui/AssetInspectorTabs.glm-asset-lifecycle.test.tsx",
           "packages/editor/src/ui/AssetInspectorTabs.test.tsx",
           "packages/editor/src/ui/AudioAssetWorkbench.test.tsx",
@@ -7391,9 +7389,7 @@
           "packages/editor/src/ui/EnemyTeamTab.kimi-workflows.test.tsx",
           "packages/editor/src/ui/EnemyTeamTab.test.tsx",
           "packages/editor/src/ui/EntityNameField.test.tsx",
-          "packages/editor/src/ui/EntityPageAnimationEditor.c06-g06.cursor-r1.test.tsx",
           "packages/editor/src/ui/EntityPageAnimationEditor.test.tsx",
-          "packages/editor/src/ui/EntityTargets.test.tsx",
           "packages/editor/src/ui/EventLibTab.test.tsx",
           "packages/editor/src/ui/FireEffectPreview.audio.test.tsx",
           "packages/editor/src/ui/FireEffectPreview.frames.test.tsx",
@@ -7486,6 +7482,7 @@
           "packages/editor/src/ui/ScriptEditor.coverage-batch.test.tsx",
           "packages/editor/src/ui/ScriptEditor.coverage-workflows-2.test.tsx",
           "packages/editor/src/ui/ScriptEditor.entities-near.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.entity-target-labels.test.tsx",
           "packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx",
           "packages/editor/src/ui/ScriptEditor.inparty-condition.test.tsx",
           "packages/editor/src/ui/ScriptEditor.interaction-boundaries.test.tsx",
@@ -7631,7 +7628,7 @@
           "packages/editor/src/ui/session-selector.test.tsx",
           "packages/editor/src/ui/stamp-placement-overlay.test.ts",
           "packages/editor/src/ui/stamp-placement-selection-overlay.test.ts",
-          "packages/editor/src/ui/use-battle-trial-session.test.tsx",
+          "packages/editor/src/ui/use-battle-trial-session.transport.test.tsx",
           "packages/editor/src/ui/use-editor-navigation-session.test.tsx",
           "packages/editor/src/ui/use-editor-project-session.binding.test.tsx",
           "packages/editor/src/ui/use-editor-project-session.incremental-save.test.tsx",
@@ -7669,8 +7666,8 @@
           },
           {
             "file": "packages/editor/scripts/design-system-audit-layering.test.mjs",
-            "testCount": 7,
-            "identityDigest": "4789610d5ad6655b5ee45070bbaf37161c9d83a7975994eb114e4969b698f359"
+            "testCount": 8,
+            "identityDigest": "19f6bb61f8f9916d100aa3f66f74b25dc872bf959d056e5c8a5854b0c98ce6e6"
           },
           {
             "file": "packages/editor/scripts/design-system-audit-rules.test.mjs",
@@ -7723,14 +7720,14 @@
             "identityDigest": "0691fa6c133b142c05aad9782ea779ade377b2f441d5a5f1d7347a5aedc22483"
           },
           {
-            "file": "packages/editor/src/core/actor-references.glm-p.test.ts",
-            "testCount": 5,
-            "identityDigest": "20b0374cada3e486f0ad41cdbaa92fe2ec9940cd184e8b39d25f6b73a9353799"
+            "file": "packages/editor/src/core/actor-portrait-reference-projection.test.ts",
+            "testCount": 1,
+            "identityDigest": "96d49342cd353e260731bc1eccefc25503164d5a551b8bf2b70c46a64d2c6246"
           },
           {
             "file": "packages/editor/src/core/actor-references.test.ts",
-            "testCount": 5,
-            "identityDigest": "045fe5d27c3b87dce535b59c7bd5a9dcbc36a9472764bc1d45e4719a5b39ccfc"
+            "testCount": 6,
+            "identityDigest": "49e14de146164aa0693085cb53e342f53af9b9e1cc8bcea26a649d6f3520d6dc"
           },
           {
             "file": "packages/editor/src/core/ambience-commands.test.ts",
@@ -7774,8 +7771,8 @@
           },
           {
             "file": "packages/editor/src/core/author-disk-baseline.consistency.test.ts",
-            "testCount": 2,
-            "identityDigest": "b6819e8445ec571750285ad95c7938d6208693efd3494cb95921a470db1fbfce"
+            "testCount": 3,
+            "identityDigest": "e52fb9046739a8e1a6ef6378c665c59ea293362b1cc93bc8dd09604eb89e6561"
           },
           {
             "file": "packages/editor/src/core/author-project-check.test.ts",
@@ -7823,19 +7820,9 @@
             "identityDigest": "17d681e47a9fc9f8ea7bdeda04124f823a995d750a286cf36f6b87afdbbbd452"
           },
           {
-            "file": "packages/editor/src/core/battle-data-references.cursor-boundaries.test.ts",
-            "testCount": 1,
-            "identityDigest": "365f8304af2b08d4833b48d280add69239c748609fa7f08376814d5bea25eff8"
-          },
-          {
             "file": "packages/editor/src/core/battle-data-references.test.ts",
-            "testCount": 5,
-            "identityDigest": "18979dddb9bccf0a4e74f98d14241b6425cb2bc592c9a7648d233c0f5d4c2682"
-          },
-          {
-            "file": "packages/editor/src/core/battle-data-references.wave2.test.ts",
-            "testCount": 2,
-            "identityDigest": "95576ad85687eb0eb3c942bb4556e6d61d8df440ae7d763657e96b4073926a61"
+            "testCount": 8,
+            "identityDigest": "ba845555e7216a54b35b9165aaef4be8e6c5110424ba81c85fcbb91906245704"
           },
           {
             "file": "packages/editor/src/core/battle-field-commands.test.ts",
@@ -7843,34 +7830,19 @@
             "identityDigest": "a8e59cc4bb9a1c41c7574c8bf9e405a2561d55e3faf544c34d5a678f0938a5d5"
           },
           {
-            "file": "packages/editor/src/core/battle-simulator-commands.wave2.test.ts",
-            "testCount": 8,
-            "identityDigest": "ce73221de42ba20f7ff19cb7912f61ec3e90bf5dc1869c7732b9782a13a0b21d"
+            "file": "packages/editor/src/core/battle-simulator-commands.test.ts",
+            "testCount": 9,
+            "identityDigest": "2319c45f2a7f567945e601cdb6e01f8fc43f9fde6b2d75f17586230caefe9d4a"
           },
           {
             "file": "packages/editor/src/core/battle-simulator-library.test.ts",
-            "testCount": 11,
-            "identityDigest": "72e14ef19ad3b5b2dd3c9504c2688d87bc216ccb0874826d3a3bb5b88c64ac14"
-          },
-          {
-            "file": "packages/editor/src/core/battle-simulator-library.wave2.test.ts",
-            "testCount": 4,
-            "identityDigest": "33219eedfd9728a2f290a2dedc365181abae3f3f91e0801df861fce915b813e5"
-          },
-          {
-            "file": "packages/editor/src/core/battle-simulator-persistence.test.ts",
             "testCount": 16,
-            "identityDigest": "9beae991faea710b744b2a2105034e47d089b9f6c85a63ec582ff4ba5955bd04"
+            "identityDigest": "cbb07d1fca5607bd9fcd52d7a41aabc13e422dd5eb07d1b27ab92b5885add3a0"
           },
           {
-            "file": "packages/editor/src/core/battle-simulator-state.wave2.test.ts",
-            "testCount": 4,
-            "identityDigest": "cfe94cd634568407b38e777e6dea1650725020f7ca7a40b01dd007c63cb2eee9"
-          },
-          {
-            "file": "packages/editor/src/core/battle-simulator.glm-p.test.ts",
-            "testCount": 4,
-            "identityDigest": "7978ec7aa8362d90555359c62420acdd9b39d78dff0634aa401d75a75b20053f"
+            "file": "packages/editor/src/core/battle-simulator-state.test.ts",
+            "testCount": 7,
+            "identityDigest": "1db222fdec9619656ff905832efc165a56a22ff4c0d620dacc314c82415b7f7f"
           },
           {
             "file": "packages/editor/src/core/battle-sprite-asset-commands.test.ts",
@@ -7893,11 +7865,6 @@
             "identityDigest": "1b82ca80fca1efbe0fe2dd55a9fdf18c8da093f8ed81897293931fb1566a29bb"
           },
           {
-            "file": "packages/editor/src/core/battle-trial-launch.glm-next-wave.test.ts",
-            "testCount": 3,
-            "identityDigest": "4d66b4d824acba50293d9d803d77dca222c542c33862135eb2d350449ca1a19c"
-          },
-          {
             "file": "packages/editor/src/core/binary-signature.test.ts",
             "testCount": 2,
             "identityDigest": "d58b4c76c669c24ce08da967cf86eac984438eaebb30f5f19c896b0e2961adc8"
@@ -7906,6 +7873,11 @@
             "file": "packages/editor/src/core/blank-project-seed.test.ts",
             "testCount": 3,
             "identityDigest": "06a5c09d54366e9ebf9a206e5b1fced1f1879256b01a765afd4240219a4c2862"
+          },
+          {
+            "file": "packages/editor/src/core/canonical-command-references.test.ts",
+            "testCount": 2,
+            "identityDigest": "22510eb3a85e73f92b352eeedad444c9462d795626ee35b147f8deec8a8a0010"
           },
           {
             "file": "packages/editor/src/core/clone-seed-files.test.ts",
@@ -7930,7 +7902,7 @@
           {
             "file": "packages/editor/src/core/commands.test.ts",
             "testCount": 106,
-            "identityDigest": "e0a3c535d9a4344f0e347e5bfb42c7da336c8890841260756c069b8d239a67b8"
+            "identityDigest": "db9ac801a05b3d9566ac510876feab69f7ebf342253fc50bd574b6c2aaa53bfb"
           },
           {
             "file": "packages/editor/src/core/composite-command.test.ts",
@@ -7955,12 +7927,17 @@
           {
             "file": "packages/editor/src/core/editor-asset-references.test.ts",
             "testCount": 3,
-            "identityDigest": "f155e444e5eb8ba4966e693d58b4e91342f9be64865971c54aa6e29eb2463db4"
+            "identityDigest": "423417c4585dea6690d713117ed49505e784e81ea12e6f9e176a891e1d120b94"
+          },
+          {
+            "file": "packages/editor/src/core/editor-derived-diagnostics.test.ts",
+            "testCount": 12,
+            "identityDigest": "c915be24294e09b36686eb7100e639a9a4d5d3f3521e95bb61a0d42b1320820d"
           },
           {
             "file": "packages/editor/src/core/editor-derived-store.test.ts",
-            "testCount": 22,
-            "identityDigest": "1251c4058d01a6646359f14c4a6dd0aade2a7268ef0c29add569175563178ee6"
+            "testCount": 10,
+            "identityDigest": "c69ff969325132b5e383d7f270a023dd8290a5fde59f4d61862c6350de8e728d"
           },
           {
             "file": "packages/editor/src/core/editor-history-coordinator.test.ts",
@@ -7983,6 +7960,11 @@
             "identityDigest": "b2c0fd57a422c1911a761d1158f49e885f29f6c3141e4c3e4387f15ca00bfb71"
           },
           {
+            "file": "packages/editor/src/core/editor-sidecar-persistence.test.ts",
+            "testCount": 20,
+            "identityDigest": "165252c193a07ba597e99dad67dcac6ad0d1e4ba8ffea7e01822d58d5f9d65b7"
+          },
+          {
             "file": "packages/editor/src/core/enemy-commands.test.ts",
             "testCount": 5,
             "identityDigest": "b6f7432a137c0d263cc437d22be58bed6907d51ddd56bd9ecff693c3dde2e3e4"
@@ -7999,8 +7981,8 @@
           },
           {
             "file": "packages/editor/src/core/entity-address-references.test.ts",
-            "testCount": 5,
-            "identityDigest": "e5ca3f5b8866f5abddaedc92ce584a48ec50e0c6238830c425dadf190e08c198"
+            "testCount": 3,
+            "identityDigest": "5174f1d143a0a2aa4a3e8bd5663930c4221d09e3761a340b1db85efa5dca2398"
           },
           {
             "file": "packages/editor/src/core/entity-commands.residual.test.ts",
@@ -8063,14 +8045,24 @@
             "identityDigest": "2253ccc38a1a50def69e324bf0303a91dfd1ea5692c0a4b557700275b689d02b"
           },
           {
-            "file": "packages/editor/src/core/handle-store-capability.test.ts",
-            "testCount": 16,
-            "identityDigest": "3e1e9a56a1598bbbaaefba471aae00b72e329a872eda1fa56083f974f6346b88"
+            "file": "packages/editor/src/core/handle-store.connection.test.ts",
+            "testCount": 5,
+            "identityDigest": "2e599c8d65abac19d32377a7551662df6b07e44e0c0529845abdba1b696e1f61"
           },
           {
-            "file": "packages/editor/src/core/handle-store.test.ts",
-            "testCount": 7,
-            "identityDigest": "caec1ed5b8ddd277e5890e37f016d468e30ab5399a0e845bde56488f1cb4dba6"
+            "file": "packages/editor/src/core/handle-store.locks.test.ts",
+            "testCount": 10,
+            "identityDigest": "d2b0db531e10d0bcf4df78d7d93b60f603fddea11595719cf4ae693f44636afb"
+          },
+          {
+            "file": "packages/editor/src/core/handle-store.permissions.test.ts",
+            "testCount": 5,
+            "identityDigest": "be5637da7de37a6fcd762f46e41c0a0c5dcd4efa697c93a9c15f8e9922b2d292"
+          },
+          {
+            "file": "packages/editor/src/core/handle-store.persistence.test.ts",
+            "testCount": 12,
+            "identityDigest": "1c077f16dd36be221c06b3ad62ee656b015d062a525358f0330576c72d0b7d95"
           },
           {
             "file": "packages/editor/src/core/image-import-catalog.test.ts",
@@ -8323,6 +8315,16 @@
             "identityDigest": "3be8891c0131f47bb2a769a56823e9a90abd3cddf1832b10ddd2ddd67551cc02"
           },
           {
+            "file": "packages/editor/src/core/project-author-roundtrip.test.ts",
+            "testCount": 9,
+            "identityDigest": "37501ded0a51499da1954734075bb7685e70ab110fa40b0fbc8b82f7742b8e5b"
+          },
+          {
+            "file": "packages/editor/src/core/project-author-tables.test.ts",
+            "testCount": 8,
+            "identityDigest": "32b9650329b1417a1990e9273843de6b3a67993b2ad8aa38c2c418536e33ff42"
+          },
+          {
             "file": "packages/editor/src/core/project-copy.test.ts",
             "testCount": 18,
             "identityDigest": "1725e1fd1a69dc89f5fe98999c466334eee6a48b0ed1f00288e2e80c7496f84b"
@@ -8338,14 +8340,19 @@
             "identityDigest": "b97d386b4a774d436bb4666a5efcc36be90a76b174c08ce092a2e991116fbc1d"
           },
           {
+            "file": "packages/editor/src/core/project-file-diff.test.ts",
+            "testCount": 3,
+            "identityDigest": "457cc5bff830491a8332f5824e5be21394502b7900ac5ce9775d4a85f513030f"
+          },
+          {
             "file": "packages/editor/src/core/project-io-admission.test.ts",
             "testCount": 15,
             "identityDigest": "d10ea9be38d04dae2bdf2ff671a345db6ee5de24fe237998688bdd2a234652bc"
           },
           {
-            "file": "packages/editor/src/core/project-io.glm-p.test.ts",
-            "testCount": 24,
-            "identityDigest": "16cf29f920736380798de24855946a9d3f01257f31ef72324c14c9a5b5d3280f"
+            "file": "packages/editor/src/core/project-io.author-data.test.ts",
+            "testCount": 5,
+            "identityDigest": "9786c292151e6f46a57db29164b0bc78e7960e5de92893b913eac9f9cb04b7fa"
           },
           {
             "file": "packages/editor/src/core/project-io.test.ts",
@@ -8393,19 +8400,24 @@
             "identityDigest": "ca49e4aa8c20f93ce4aa27917e7e656e2a66c0d9196b4e6e8f2523f26cb62757"
           },
           {
+            "file": "packages/editor/src/core/project-save-commit.test.ts",
+            "testCount": 9,
+            "identityDigest": "f1120607a4a948973099db03d89d0ec2db8332475f36a5c5fd993e16c698ddf1"
+          },
+          {
             "file": "packages/editor/src/core/project-save-progress.test.ts",
             "testCount": 1,
             "identityDigest": "c8241bfe69fccb2c54fbdca62332bd4b9f142d80932e9e6c170079fcc8b88753"
           },
           {
-            "file": "packages/editor/src/core/project-serialization-boundaries.test.ts",
-            "testCount": 9,
-            "identityDigest": "d9828f81f03e2446841737b028313a7eadf9749824e0985cd173f60d4b79f673"
-          },
-          {
             "file": "packages/editor/src/core/project-transfer-validation.test.ts",
             "testCount": 9,
             "identityDigest": "44c85a19ff74512195ab516e69b68d04147d00cc025292796cc05d9a58e5fc30"
+          },
+          {
+            "file": "packages/editor/src/core/project-write-set.test.ts",
+            "testCount": 16,
+            "identityDigest": "d3b4f859d4ecbb7478da360dc9a28024c124e7ea232d68b2b417d7575b3cd782"
           },
           {
             "file": "packages/editor/src/core/project-zip-export.test.ts",
@@ -8423,34 +8435,9 @@
             "identityDigest": "a994da431b191f1bdbe74c086d4a369305e0714bb26935c2080cf123a4a6b83b"
           },
           {
-            "file": "packages/editor/src/core/save-batch-policy.test.ts",
-            "testCount": 9,
-            "identityDigest": "207ef4084fe99e08416a1862c77c7933f18633c38c21ce90653cd1361abe3018"
-          },
-          {
-            "file": "packages/editor/src/core/save-batch-recovery.test.ts",
-            "testCount": 7,
-            "identityDigest": "b81006d20cbc77a45c653cf93a5b9b423f154724932ad4126acaa55d099da4d7"
-          },
-          {
-            "file": "packages/editor/src/core/save-batch-storage.test.ts",
-            "testCount": 4,
-            "identityDigest": "db7e26e75edee2bfb60232936304dc8d474b645a13bf5098f4e2abeb478aeb75"
-          },
-          {
-            "file": "packages/editor/src/core/save-batch-writer.test.ts",
-            "testCount": 11,
-            "identityDigest": "761a9091e5861b4003e94172f206bd5ae4b5d81a5264d4df9cd5862411dd8675"
-          },
-          {
             "file": "packages/editor/src/core/save-performance.test.ts",
             "testCount": 4,
             "identityDigest": "89dea55b6bba8c9ae982d7948f31176f243206a8ba0353056b107aa0aaee1103"
-          },
-          {
-            "file": "packages/editor/src/core/save-preflight-boundaries.test.ts",
-            "testCount": 7,
-            "identityDigest": "d1bdd04b20aac2e80a4195bcc1a4aa894cb88d76a51b32f3b2583972bde711bf"
           },
           {
             "file": "packages/editor/src/core/save-read-pool.test.ts",
@@ -8480,12 +8467,12 @@
           {
             "file": "packages/editor/src/core/script-editor-projection.boundaries.test.ts",
             "testCount": 3,
-            "identityDigest": "0356d97337068d5d91686b6d4ac4c74cdf3048b4d170e61ec1712ae45768429e"
+            "identityDigest": "54a329251ec252c0b6977cf1b0a562c3ac59b44fef7ca67336abc6ef3eeb46fa"
           },
           {
             "file": "packages/editor/src/core/script-editor-projection.save.test.ts",
-            "testCount": 8,
-            "identityDigest": "0c1c46f14d13bfe5d11df3f120ecf043196876fb68c2525cf7323f8547798cf6"
+            "testCount": 11,
+            "identityDigest": "b2afdea26d3c5d556062176370674a5cb2387578df225d432ccde63f5106fd11"
           },
           {
             "file": "packages/editor/src/core/script-editor-projection.test.ts",
@@ -8535,32 +8522,12 @@
           {
             "file": "packages/editor/src/core/script-preview-library.test.ts",
             "testCount": 9,
-            "identityDigest": "b7056c53b6b8df6efa6306eca04b03bc5c448188c258f926eeeb6b54e3fa39bc"
-          },
-          {
-            "file": "packages/editor/src/core/script-reference-catalog.boundaries.test.ts",
-            "testCount": 2,
-            "identityDigest": "bd9cfc4243e4cbd25e0496a49c199519edae4d0955f61d8ffb13f6458c51c859"
+            "identityDigest": "3064a4b257db0de78b37d53169d7f430631e2cb0f3721e8607f75ca1c095936b"
           },
           {
             "file": "packages/editor/src/core/script-reference-catalog.test.ts",
-            "testCount": 3,
-            "identityDigest": "0a25f6fa475b92b48ccb1e65d7a6e4cc374b8d4553d24754d5b532a1a459a044"
-          },
-          {
-            "file": "packages/editor/src/core/script-references.glm-leaf-wave.test.ts",
-            "testCount": 2,
-            "identityDigest": "1bd3930a13c56cf2f984ae260fbfa3e4935369b91d7d042760cae3009b676894"
-          },
-          {
-            "file": "packages/editor/src/core/script-references.test.ts",
-            "testCount": 6,
-            "identityDigest": "d3e42683206e15f6230391c7adafcf6b2fc01d5fa9d3fe38b67722f5f607d8e1"
-          },
-          {
-            "file": "packages/editor/src/core/script-references.wave2.test.ts",
-            "testCount": 2,
-            "identityDigest": "b1067c4c2f4d9834fa2ab1593e6ef545f559af8f94207c15ef697be33fea4dd0"
+            "testCount": 5,
+            "identityDigest": "92c54c4230f9281717a9611a3ccda1fdd3a44fddb8267915f01e1744c9762269"
           },
           {
             "file": "packages/editor/src/core/shop-lifecycle.test.ts",
@@ -8728,6 +8695,11 @@
             "identityDigest": "b099cf9effb392941c5e54316af40849086ba27fdcdebacf5c6d036e84ee8d3d"
           },
           {
+            "file": "packages/editor/src/core/workspace-identity-authorization.test.ts",
+            "testCount": 9,
+            "identityDigest": "1a8c0629188c9b4ea29d1943c89b96e7d6bd7c537e67b1bd38ced4baa176ccf8"
+          },
+          {
             "file": "packages/editor/src/core/workspace-local-record.test.ts",
             "testCount": 11,
             "identityDigest": "d70368d211f60ca766fb5d592911c605acbdf6de69b30f68b024bc3ba15a556a"
@@ -8736,6 +8708,11 @@
             "file": "packages/editor/src/core/workspace-open-identity.test.ts",
             "testCount": 20,
             "identityDigest": "def1bf8b88a273c83138f8a0e3c018f641e4a1f1bea3870a05f6f2bd840f0ac6"
+          },
+          {
+            "file": "packages/editor/src/core/workspace-open-locks.test.ts",
+            "testCount": 1,
+            "identityDigest": "e2aa13393843cc064e85f2ecabfdb128f957fa8d73de53b598e7fb8431e95e30"
           },
           {
             "file": "packages/editor/src/core/workspace-persistence.test.ts",
@@ -8764,13 +8741,13 @@
           },
           {
             "file": "packages/editor/src/core/world-variable-references.test.ts",
-            "testCount": 3,
-            "identityDigest": "1dd5f1772899ad97f7741ea0e6e91b7b507edf348c3f50f493c1e71578fc4c31"
+            "testCount": 4,
+            "identityDigest": "5b2e613bc542d1b3abb269406121696fbb289926b82b624bfde8380f1cfdd108"
           },
           {
-            "file": "packages/editor/src/core/world-variable-references.wave2.test.ts",
+            "file": "packages/editor/src/core/world-variable-save-diagnostics.test.ts",
             "testCount": 2,
-            "identityDigest": "658618a5566cd01fe5500ad13f05bc61cfc0465f101eb595bc6af80509cc92a5"
+            "identityDigest": "d79df945219fe587fa95b240e74ff105ac73826a9ca98879b2872163d356c172"
           },
           {
             "file": "packages/editor/src/core/zip.test.ts",
@@ -8781,6 +8758,11 @@
             "file": "packages/editor/src/design-lab/DesignLab.glm-next-wave.test.tsx",
             "testCount": 3,
             "identityDigest": "702724629613a50a7064e8e9a55c9b56fbc5641a079603ef3ad85f06eb88a4fe"
+          },
+          {
+            "file": "packages/editor/src/play.permission-error.test.ts",
+            "testCount": 1,
+            "identityDigest": "5ee9a95c5e837404de20db4d8d887f8dbe6a6cd69c0f61c71c18baa1ae4e4f01"
           },
           {
             "file": "packages/editor/src/play.test.ts",
@@ -8809,8 +8791,8 @@
           },
           {
             "file": "packages/editor/src/ui/AmbienceScenePreview.test.tsx",
-            "testCount": 5,
-            "identityDigest": "472cb4e8137114d956df0fce665745a18d355e8c67aba295679e50e855a07971"
+            "testCount": 6,
+            "identityDigest": "2b65f73b5668d90ee2b4c933f1adf9302242ab43e245a632fa8c875fc3d32d5b"
           },
           {
             "file": "packages/editor/src/ui/AmbienceTab.test.tsx",
@@ -8846,6 +8828,11 @@
             "file": "packages/editor/src/ui/App.reference-navigation.test.tsx",
             "testCount": 41,
             "identityDigest": "6fdec1ae40be116c835bb79cf271477268f960f3a5e1e38bda7423c9d077eb8f"
+          },
+          {
+            "file": "packages/editor/src/ui/App.scene-page-actions.test.tsx",
+            "testCount": 2,
+            "identityDigest": "da57c762d3649fcb3c7aae063e77fb11844ded6a325e4f5e4f73d52197975a7c"
           },
           {
             "file": "packages/editor/src/ui/AssetInspectorTabs.glm-asset-lifecycle.test.tsx",
@@ -9153,19 +9140,9 @@
             "identityDigest": "6f3cf227dde1844bf313a4c0b68757f6f801e25680d21d33f2318fdb621d404f"
           },
           {
-            "file": "packages/editor/src/ui/EntityPageAnimationEditor.c06-g06.cursor-r1.test.tsx",
-            "testCount": 11,
-            "identityDigest": "e5d957c9b020ebadf7598633d8adfcd68ab649d2b889c65c784359471b92dc80"
-          },
-          {
             "file": "packages/editor/src/ui/EntityPageAnimationEditor.test.tsx",
-            "testCount": 3,
-            "identityDigest": "cd963e24db4227da93569282f2fc63aca26ba05306fcfb101ee872d17983b11f"
-          },
-          {
-            "file": "packages/editor/src/ui/EntityTargets.test.tsx",
-            "testCount": 1,
-            "identityDigest": "d5553e83dd43d1dc0ddd2fedf3837784eac31d4c6b4b6ff302b225e99dc2636c"
+            "testCount": 5,
+            "identityDigest": "708db4039788994b05ab5d545bae6329d027a9c63ee60315dfb5aa6bbc49147a"
           },
           {
             "file": "packages/editor/src/ui/EventLibTab.test.tsx",
@@ -9574,8 +9551,8 @@
           },
           {
             "file": "packages/editor/src/ui/SceneCanvas.authoring.test.tsx",
-            "testCount": 4,
-            "identityDigest": "16be0d91a1f9f87a143137061f4ec1a7f6d0c798b96afd355272ec0fdb5baabd"
+            "testCount": 7,
+            "identityDigest": "f26ec692ab2be54a96b8fd77a12e25622a6192efec10b299b0c5ec88591a85f5"
           },
           {
             "file": "packages/editor/src/ui/SceneCanvas.presentation.test.tsx",
@@ -9626,6 +9603,11 @@
             "file": "packages/editor/src/ui/ScriptEditor.entities-near.test.tsx",
             "testCount": 1,
             "identityDigest": "befec2d3def0b2b366107e01dc7dc5f60eef57bfd7bbec8e9be4f0023ce65333"
+          },
+          {
+            "file": "packages/editor/src/ui/ScriptEditor.entity-target-labels.test.tsx",
+            "testCount": 1,
+            "identityDigest": "aa22b5b10ddebb662e7ded190eac7c3b7d437bd4128736c9d865f1afc8a6c047"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx",
@@ -10319,8 +10301,8 @@
           },
           {
             "file": "packages/editor/src/ui/scene-stage.assets.test.tsx",
-            "testCount": 4,
-            "identityDigest": "0156de5cc60f9663665085011626d6c7360f5f2f6ffee0e48d8733582a5e4f18"
+            "testCount": 5,
+            "identityDigest": "1bd2ccea6ac670333f6c75e8a9bd2f2885fccca35065cb6ee506e0f3031b418d"
           },
           {
             "file": "packages/editor/src/ui/scene-stage.overlays.test.tsx",
@@ -10353,9 +10335,9 @@
             "identityDigest": "c7532fb2943dc7d01373a1c24e630b82a2e825a360ae16e2e3ddaa392efbef1d"
           },
           {
-            "file": "packages/editor/src/ui/use-battle-trial-session.test.tsx",
-            "testCount": 3,
-            "identityDigest": "94462133017790e2dba4baeb1f6216b09d1515e5f7adaf37a45db8a1e1695059"
+            "file": "packages/editor/src/ui/use-battle-trial-session.transport.test.tsx",
+            "testCount": 6,
+            "identityDigest": "baf7003e728a33c19c4a34260c4716f2d245438487b88ed4da2b576ddf6e8fc4"
           },
           {
             "file": "packages/editor/src/ui/use-editor-navigation-session.test.tsx",
@@ -10398,46 +10380,46 @@
             "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
           }
         ],
-        "identityDigest": "414e82ab233b5f66e4ffd58e4ef599353958b552ea5201ee2ee3f40e6c7ff2be",
+        "identityDigest": "513b1b0240247cc43a698b5eb2d5a32c45b956726dc40c949e8c1d28f8a2c916",
         "duplicateIdentityCount": 8,
-        "executionDigest": "3230c3ac1cd24f914448026966b35e93d85ee1b731a29fb0f74bd84cb3b9d87d"
+        "executionDigest": "873216b251788d8fa36d921f1adfe7b15f0597590881b21027d063a6e9a0a77a"
       },
       "metrics": {
         "statements": {
-          "covered": 31353,
-          "total": 34629
+          "covered": 31217,
+          "total": 34452
         },
         "branches": {
-          "covered": 25337,
-          "total": 30273
+          "covered": 25227,
+          "total": 30125
         },
         "functions": {
-          "covered": 7981,
-          "total": 8844
+          "covered": 7958,
+          "total": 8815
         },
         "lines": {
-          "covered": 28139,
-          "total": 30309
+          "covered": 28003,
+          "total": 30139
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76593,
-      "total": 83916
+      "covered": 76457,
+      "total": 83739
     },
     "branches": {
-      "covered": 56041,
-      "total": 66112
+      "covered": 55931,
+      "total": 65964
     },
     "functions": {
-      "covered": 14417,
-      "total": 15898
+      "covered": 14394,
+      "total": 15869
     },
     "lines": {
-      "covered": 68513,
-      "total": 73487
+      "covered": 68377,
+      "total": 73317
     }
   }
 }
