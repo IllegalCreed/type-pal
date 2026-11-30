@@ -5,8 +5,8 @@ import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import {
   assertSingleInputOutputCraftRecipes,
   type CraftRecipeEffect,
-  defaultCraftRecipe,
   findItemAlchemyEffect,
+  firstCraftRecipe,
   type ItemAlchemySurface,
   itemAlchemyOwners,
   MAX_EDITABLE_RESOURCE_TIERS,
@@ -142,10 +142,10 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
         (itemId) => !items.some((item) => item.id === itemId),
       )
     : []
-  const recipeToAppend =
-    selectedItem && effect?.kind === 'craftRecipe'
-      ? defaultCraftRecipe(items, selectedItem.id, selectedItem.use?.consuming ?? false)
-      : undefined
+  const canAppendRecipe =
+    selectedItem !== undefined &&
+    effect?.kind === 'craftRecipe' &&
+    firstCraftRecipe(items, selectedItem.id, selectedItem.use?.consuming ?? false) !== undefined
 
   const reportError = (cause: unknown): void => {
     const message = cause instanceof Error ? cause.message : String(cause)
@@ -257,8 +257,13 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
                       data-ds-add-picker-deferred="item/craft-recipe-append-default"
                       variant="secondary"
                       icon="add"
-                      disabled={!recipeToAppend}
+                      disabled={!canAppendRecipe}
                       onClick={() => {
+                        const recipeToAppend = firstCraftRecipe(
+                          items,
+                          selectedItem.id,
+                          selectedItem.use?.consuming ?? false,
+                        )
                         if (!recipeToAppend) return
                         commitCraft({
                           ...effect,

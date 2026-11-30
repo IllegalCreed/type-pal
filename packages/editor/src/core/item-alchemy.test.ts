@@ -4,8 +4,8 @@ import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import {
   assertSingleInputOutputCraftRecipes,
-  defaultCraftRecipe,
   findItemAlchemyEffect,
+  firstCraftRecipe,
   itemAlchemyOwners,
   mutateItemAlchemyEffect,
   resizeResourcePoolEffect,
@@ -54,15 +54,15 @@ async function alchemySession(...owners: ItemData[]): Promise<EditSession> {
 describe('item alchemy canonical owner', () => {
   it('defaults to the first eligible ingredient while the output remains the first catalog item', () => {
     const items = [item('vessel', [craft]), item('egg', []), item('bug', [])]
-    expect(defaultCraftRecipe(items, 'vessel', true)).toEqual({
+    expect(firstCraftRecipe(items, 'vessel', true)).toEqual({
       ingredients: [{ itemId: 'egg', count: 1 }],
       products: [{ itemId: 'vessel', count: 1 }],
     })
-    expect(defaultCraftRecipe(items, 'vessel', false)).toEqual({
+    expect(firstCraftRecipe(items, 'vessel', false)).toEqual({
       ingredients: [{ itemId: 'vessel', count: 1 }],
       products: [{ itemId: 'vessel', count: 1 }],
     })
-    expect(defaultCraftRecipe([], 'vessel', true)).toBeUndefined()
+    expect(firstCraftRecipe([], 'vessel', true)).toBeUndefined()
   })
 
   it('derives independent crafting and spirit-gourd owners and fails on duplicate effects', () => {

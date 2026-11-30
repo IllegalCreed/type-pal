@@ -23,7 +23,8 @@ export function canUseCraftIngredient(itemId: string, ownerItemId: string, consu
   return !consuming || itemId !== ownerItemId
 }
 
-export function defaultCraftRecipe(
+/** Builds a recipe from the first eligible ingredient and the first product in author order. */
+export function firstCraftRecipe(
   items: readonly ItemData[],
   ownerItemId: string,
   consuming: boolean,

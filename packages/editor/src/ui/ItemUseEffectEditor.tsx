@@ -292,15 +292,27 @@ type EffectDraftTextFieldProps = Pick<
   | 'placeholder'
 > & { wide?: boolean }
 
-function EffectDraftTextField({
-  wide,
-  fieldClassName = 'item-effect-field',
-  ...field
-}: EffectDraftTextFieldProps) {
-  return (
-    <DsFieldGroup layout="stacked" className={wide ? 'item-effect-field-wide' : undefined}>
-      <DsDraftTextField {...field} fieldClassName={fieldClassName} />
+function EffectDraftTextField(props: EffectDraftTextFieldProps) {
+  const field = (
+    <DsDraftTextField
+      label={props.label}
+      fieldClassName={props.fieldClassName ?? 'item-effect-field'}
+      draftKey={props.draftKey}
+      syncToken={props.syncToken}
+      monospace={props.monospace}
+      value={props.value}
+      invalid={props.invalid}
+      aria-label={props['aria-label']}
+      placeholder={props.placeholder}
+      onCommit={props.onCommit}
+    />
+  )
+  return props.wide ? (
+    <DsFieldGroup layout="stacked" className="item-effect-field-wide">
+      {field}
     </DsFieldGroup>
+  ) : (
+    <DsFieldGroup layout="stacked">{field}</DsFieldGroup>
   )
 }
 

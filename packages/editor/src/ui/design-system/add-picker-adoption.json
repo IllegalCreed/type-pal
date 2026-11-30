@@ -208,10 +208,10 @@
       "dataPaths": ["items[*].use.effects[kind=craftRecipe].recipes"],
       "candidateOwner": "live ingredient and product items",
       "mutationOwner": "ItemAlchemyTab.commitCraft -> UpdateItemCommand",
-      "actionFingerprint": "e7e4a90be549598a",
+      "actionFingerprint": "2cc50ebe200642af",
       "reason": "配方新增同时消费材料与产物两个候选库，不能与单候选追加草率合并。",
       "removalCondition": "复合候选确认交互冻结并迁移到共享 picker 合同且配方测试通过后删除。",
-      "verification": ["ui/ItemAlchemyTab.test.tsx"]
+      "verification": ["ui/ItemAlchemyTab.recipe-editing.test.tsx"]
     },
     {
       "adoptionId": "item/resource-reward-tier-append-default",
@@ -220,10 +220,10 @@
       "dataPaths": ["items[*].use.effects[kind=drawFromResourcePool].rewards"],
       "candidateOwner": "live items",
       "mutationOwner": "ItemAlchemyTab.commitPool -> UpdateItemCommand",
-      "actionFingerprint": "3d418bef6a401792",
+      "actionFingerprint": "97d73c1f19695a88",
       "reason": "新增连续档位当前沿用末档奖励，待奖励 picker 方案冻结后改为显式候选确认。",
       "removalCondition": "新增档位改用 DsAddPickerDialog 且原子 maxRoll/rewards 测试继续通过后删除。",
-      "verification": ["ui/ItemAlchemyTab.test.tsx"]
+      "verification": ["ui/ItemAlchemyTab.reward-tiers.test.tsx"]
     }
   ]
 }
