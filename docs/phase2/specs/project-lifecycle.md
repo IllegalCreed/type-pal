@@ -70,6 +70,8 @@ projects/pal是仍随E2E修订的开发快照，PAL克隆只创建local工程，
 
 本地play URL用workspaceId定位句柄，projectId只描述内容/明确HTTP fallback；带workspace而句柄丢失须fail-loud，record.projectId/URL project/manifest.id一致，不静默打开同名仓库PAL。未绑定会话不得伪造workspace play参数。ui_samples打开PAL/local只暴露新未绑定sandbox；已有有效sandbox marker才恢复绑定。启动屏新建空白/PAL快照创建按矩阵直接选空目录生成local，不先local再二次降级。
 
+普通本地试玩在授权请求抛出异常时显示启动错误、原因和重新打开的提示，关闭本页授权入口。浏览器正常返回未授权时仍可再次授权。独立试打使用自己的取消和连接生命周期。
+
 ## 边界与风险
 
 这不是文件夹级事务，不锁其他浏览器/OS写入，检查后非合作写不保证原子CAS；PAL关键proof也不等全工程字节相等。规则与实现缺口分开，原[冲突保护卡](../../tasks/archive/done/EDITOR-SAVE-CONFLICT-1-stale-author-snapshot.md)、[恢复卡](../../tasks/archive/done/EDITOR-SAVE-RECOVERY-1-interrupted-author-save.md)和[A-07回执](../../testing/archive/legacy/editor/editor-workflows/editor-leave-guard.md)只承载当时范围。
