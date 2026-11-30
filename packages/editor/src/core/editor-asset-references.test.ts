@@ -198,7 +198,7 @@ describe('editor asset reference source', () => {
       scenes: [scene],
       items: [],
       sharedScripts: {
-        get unreadable() {
+        get unreadable(): never {
           throw new Error('author source unavailable')
         },
       },
