@@ -299,13 +299,13 @@ export function useStagePanGesture(
   } | null>(null)
   const finish = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     if (dragRef.current?.pointerId !== event.pointerId) return
+    dragRef.current = null
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId)
-    dragRef.current = null
   }
   return {
     onPointerDown: (event) => {
-      if (event.button !== 0) return
+      if (event.button !== 0 || dragRef.current) return
       dragRef.current = {
         pointerId: event.pointerId,
         clientX: event.clientX,
@@ -317,8 +317,10 @@ export function useStagePanGesture(
     onPointerMove: (event) => {
       const drag = dragRef.current
       if (!drag || drag.pointerId !== event.pointerId) return
-      const scaleX = event.currentTarget.width / event.currentTarget.getBoundingClientRect().width
-      const scaleY = event.currentTarget.height / event.currentTarget.getBoundingClientRect().height
+      const canvas = event.currentTarget
+      const rect = canvas.getBoundingClientRect()
+      const scaleX = canvas.width / rect.width
+      const scaleY = canvas.height / rect.height
       setView({
         ...drag.view,
         panX: drag.view.panX - ((event.clientX - drag.clientX) * scaleX) / drag.view.zoom,
