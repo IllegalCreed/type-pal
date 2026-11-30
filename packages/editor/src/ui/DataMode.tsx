@@ -1,4 +1,4 @@
-/** 八模块导航下的数据型业务页挂载器。页面归属由 editor-navigation 单一注册表决定。 */
+/** 已登记业务页的内部挂载器。页面归属由 editor-navigation 决定。 */
 
 import {
   type AssetCatalogV1,
@@ -119,7 +119,7 @@ export function DataMode(props: {
   focusScriptId?: string
   focusScriptRevision?: number
   focusScriptCommandPath?: string
-  /** 当前模块的子页导航，由八模块注册表派生。 */
+  /** 当前模块的子页导航，由同一注册表派生。 */
   tabBar: ReactNode
   tab: DataTab
   focusObjectId?: string
