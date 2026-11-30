@@ -191,15 +191,6 @@ export function projectCurrentAuthorReferenceSlices(
   }
 }
 
-/** Current canonical command view constrained to the shell's current record set and ordering. */
-export function projectCurrentAuthorScriptEditorState(
-  canonical: ScriptEditorState,
-  shell: EditorState,
-): ScriptEditorState {
-  const author = projectCurrentAuthorReferenceSlices(canonical, shell)
-  return scriptEditorStateFromCurrentAuthorSlices(canonical, author)
-}
-
 export function scriptEditorStateFromCurrentAuthorSlices(
   canonical: ScriptEditorState,
   author: Pick<EditorState, 'scenes' | 'items' | 'sharedScripts'>,

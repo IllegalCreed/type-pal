@@ -13,7 +13,6 @@ import type { EditorState } from './edit-session.js'
 export interface EditorAssetReader extends AudioAssetReader {
   readonly projectId: string
   record(asset: AssetId, expectedKind?: AssetKind): AssetRecordV1
-  urlFor(asset: AssetId, expectedKind?: AssetKind): Promise<string>
 }
 
 export function createEditorAssetReader(
@@ -46,12 +45,6 @@ export function createEditorAssetReader(
       const asset = current().manifest.assets.roles[role]
       if (!asset) throw new Error(`项目缺资源角色 "${role}"`)
       return readBytes(asset, ASSET_ROLE_KINDS[role])
-    },
-    async urlFor(asset: AssetId, expectedKind?: AssetKind) {
-      const value = record(asset, expectedKind)
-      const pending = current().assetBlobs[value.path]
-      if (!pending) return source.urlFor(value.path)
-      return URL.createObjectURL(new Blob([pending], { type: value.mediaType }))
     },
   }
 }

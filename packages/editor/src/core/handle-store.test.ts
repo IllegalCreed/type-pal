@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest'
 import {
   ensurePermission,
   listRecentWorkspaces,
-  loadWorkspaceHandle,
+  loadWorkspaceRecord,
   saveWorkspaceHandle,
   saveWorkspaceHandleUnderLock,
   withWorkspaceRegistrationLock,
@@ -156,8 +156,8 @@ describe('workspace handle identity', () => {
     await saveWorkspaceHandle(first, 'PAL copy one', firstHandle)
     await saveWorkspaceHandle(second, 'PAL copy two', secondHandle)
 
-    expect(await loadWorkspaceHandle(first.workspaceId)).toBe(firstHandle)
-    expect(await loadWorkspaceHandle(second.workspaceId)).toBe(secondHandle)
+    expect((await loadWorkspaceRecord(first.workspaceId))?.handle).toBe(firstHandle)
+    expect((await loadWorkspaceRecord(second.workspaceId))?.handle).toBe(secondHandle)
     expect(await listRecentWorkspaces()).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ workspaceId: first.workspaceId, projectId: 'pal' }),

@@ -165,7 +165,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 import {
   assertWorkspaceRegistrationLock,
-  loadWorkspaceHandle,
+  loadWorkspaceRecord,
   saveWorkspaceHandle,
   saveWorkspaceHandleUnderLock,
   withWorkspaceDiscoveryLock,
@@ -293,11 +293,11 @@ test('F6: 旧 store 升级先删后建,删除真清旧行,新登记可用', asyn
   expect(records.get(UUID_A)?.handle).toBe(fresh.dir)
 })
 
-test('F6: loadWorkspaceHandle 有记录返回原句柄;无记录返回 null', async () => {
+test('reading the saved record returns its directory and an unregistered ID returns null', async () => {
   const disk = memoryAuthorDirectory()
-  expect(await loadWorkspaceHandle(UUID_A)).toBeNull()
+  expect(await loadWorkspaceRecord(UUID_A)).toBeNull()
   await saveWorkspaceHandle(context('load', UUID_A), 'load', disk.dir)
-  expect(await loadWorkspaceHandle(UUID_A)).toBe(disk.dir)
+  expect((await loadWorkspaceRecord(UUID_A))?.handle).toBe(disk.dir)
 })
 
 test('F6: 宿主在非空写集暂存后 abort → 拒绝、写集丢弃不发布、事务单次终结', async () => {

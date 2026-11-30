@@ -1,11 +1,6 @@
 /**
- * 场景舞台共享层 —— 「一个地图控件,多种模式」的地基(作者定调,2026-07-08)。
- *
- * 消费者:SceneCanvas(布置模式:选/拖/放)、PreviewCanvas(预览模式:playback 演出)、
- * 将来 W7 地图编辑器(tile 绘制)。三者共享的是**偶然重复**的部分:资产加载、
- * 缩放/平移视图态、网格/禁入叠加、触发高亮;各自保留**真实分歧**(交互语义/渲染驱动)。
- * 没有这层,每个模式就是重写一遍地图渲染 —— 缩放/叠加分叉(预览曾不能缩放、网格无效)
- * 即恶果。
+ * Shared scene assets, viewport coordinates and overlay drawing. Callers own
+ * which world to display and when their authoring or playback actions commit.
  */
 
 import type {
@@ -68,8 +63,6 @@ export interface StageAssets {
   spritesByAsset: Map<AssetId, LoadedSprite>
   /** 地图所引用的全部瓦片集；渲染按实例来源解析。 */
   tilesets: SceneMapAssets['tilesets']
-  /** 当前瓦片面板来源；MapMode 会按用户选择切换。 */
-  tiles: Map<number, import('@type-pal/reforge').RleFrame>
   palette: Palette
 }
 
@@ -163,7 +156,6 @@ export async function prepareSceneAssets(
     map,
     spritesByAsset: new Map(entries),
     tilesets: registry,
-    tiles: registry.get(map.tilesetRefs[0]!) ?? new Map(),
     palette,
   }
 }
