@@ -28,3 +28,17 @@ test('reconnecting by user gesture requests read-write permission and returns th
   expect(await ensurePermission(directory, { withRequest: true })).toBe('granted')
   expect(directory.requestPermission).toHaveBeenCalledExactlyOnceWith({ mode: 'readwrite' })
 })
+
+test('a denied permission query is returned without reopening the permission prompt', async () => {
+  const directory = directoryPermission('denied', 'granted')
+  expect(await ensurePermission(directory, { withRequest: false })).toBe('denied')
+  expect(directory.requestPermission).not.toHaveBeenCalled()
+})
+
+test('a permission query failure reaches the caller without requesting permission', async () => {
+  const directory = directoryPermission('prompt', 'granted')
+  const failure = new DOMException('permission query failed', 'NotReadableError')
+  directory.queryPermission.mockRejectedValueOnce(failure)
+  await expect(ensurePermission(directory, { withRequest: false })).rejects.toBe(failure)
+  expect(directory.requestPermission).not.toHaveBeenCalled()
+})

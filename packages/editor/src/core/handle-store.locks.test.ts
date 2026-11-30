@@ -276,3 +276,37 @@ test('public registration waits for a compound registration on the same workspac
   })
   expect(storage.commits).toEqual([UUID_A, UUID_A])
 })
+
+test.each([
+  'registration',
+  'discovery',
+] as const)('the fallback %s lock lets a queued caller proceed after failure', async (kind) => {
+  vi.stubGlobal('navigator', {})
+  const request =
+    kind === 'registration'
+      ? (operation: () => Promise<string>) => withWorkspaceRegistrationLock(UUID_A, operation)
+      : withWorkspaceDiscoveryLock<string>
+  const holderEntered = Promise.withResolvers<void>()
+  const continueHolder = Promise.withResolvers<void>()
+  const failure = new Error('holder failed')
+  const holder = request(async () => {
+    holderEntered.resolve()
+    await continueHolder.promise
+    throw failure
+  })
+  const rejection = expect(holder).rejects.toBe(failure)
+  await holderEntered.promise
+  let entered = false
+  const waiter = request(async () => {
+    entered = true
+    return 'queued caller followed'
+  })
+  try {
+    await Promise.resolve()
+    expect(entered).toBe(false)
+  } finally {
+    continueHolder.resolve()
+    await Promise.all([rejection, waiter])
+  }
+  await expect(waiter).resolves.toBe('queued caller followed')
+})
