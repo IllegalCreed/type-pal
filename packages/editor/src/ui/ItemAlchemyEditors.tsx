@@ -1,6 +1,10 @@
 import type { ItemData, ItemRecipe } from '@type-pal/content'
 import { useId } from 'react'
-import type { CraftRecipeEffect, ResourcePoolEffect } from '../core/item-alchemy.js'
+import {
+  type CraftRecipeEffect,
+  canUseCraftIngredient,
+  type ResourcePoolEffect,
+} from '../core/item-alchemy.js'
 import {
   DsActionGroup,
   DsDraftNumberField,
@@ -103,7 +107,9 @@ export function CraftRecipeList(props: {
   const deleteReasonPrefix = useId()
   const reorderKeys = useDsReorderKeys(recipes)
   const ingredientItems = props.consuming
-    ? props.items.filter((item) => item.id !== props.ownerItemId)
+    ? props.items.filter((item) =>
+        canUseCraftIngredient(item.id, props.ownerItemId, props.consuming),
+      )
     : props.items
   const patchRecipe = (index: number, recipe: ItemRecipe): void => {
     const next = [...recipes]
@@ -211,27 +217,6 @@ export function CraftRecipeList(props: {
       </div>
     </DsReorderCollection>
   )
-}
-
-export function appendCraftRecipe(
-  effect: CraftRecipeEffect,
-  items: readonly ItemData[],
-  ownerItemId: string,
-  consuming: boolean,
-): CraftRecipeEffect | undefined {
-  const ingredientId = items.find((item) => !consuming || item.id !== ownerItemId)?.id
-  const productId = items[0]?.id
-  if (!ingredientId || !productId) return undefined
-  return {
-    ...effect,
-    recipes: [
-      ...effect.recipes,
-      {
-        ingredients: [{ itemId: ingredientId, count: 1 }],
-        products: [{ itemId: productId, count: 1 }],
-      },
-    ],
-  }
 }
 
 export function ResourceRewardTierList(props: {

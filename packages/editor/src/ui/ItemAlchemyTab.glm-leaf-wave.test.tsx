@@ -1,8 +1,12 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import type { CraftRecipeEffect, ResourcePoolEffect } from '../core/item-alchemy.js'
-import { appendCraftRecipe, CraftRecipeList, ResourceRewardTierList } from './ItemAlchemyEditors.js'
+import {
+  type CraftRecipeEffect,
+  defaultCraftRecipe,
+  type ResourcePoolEffect,
+} from '../core/item-alchemy.js'
+import { CraftRecipeList, ResourceRewardTierList } from './ItemAlchemyEditors.js'
 
 // @vitest-environment jsdom
 // G20 去重说明：双入口 surface 渲染（炼蛊皿/紫金葫芦工作台、灵葫值行、消耗值增删命令）
@@ -33,18 +37,15 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-describe('appendCraftRecipe 纯函数剩余合同', () => {
+describe('defaultCraftRecipe', () => {
   test('picks a non-owner ingredient and the first listed product', () => {
     const items = [item('117', '毒蛇卵'), item('148', '蛊')]
-    const base: CraftRecipeEffect = { kind: 'craftRecipe', recipes: [] }
-    const next = appendCraftRecipe(base, items, '268', true)
-    expect(next?.recipes).toHaveLength(1)
-    expect(next?.recipes[0]).toEqual({
+    expect(defaultCraftRecipe(items, '268', true)).toEqual({
       ingredients: [{ itemId: '117', count: 1 }],
       products: [{ itemId: '117', count: 1 }],
     })
     // 空物品列表拿不到产物 → 明确返回 undefined。
-    expect(appendCraftRecipe(base, [], '268', true)).toBeUndefined()
+    expect(defaultCraftRecipe([], '268', true)).toBeUndefined()
   })
 })
 

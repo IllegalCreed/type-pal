@@ -5,9 +5,11 @@ import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import {
   assertSingleInputOutputCraftRecipes,
   type CraftRecipeEffect,
+  defaultCraftRecipe,
   findItemAlchemyEffect,
   type ItemAlchemySurface,
   itemAlchemyOwners,
+  MAX_EDITABLE_RESOURCE_TIERS,
   mutateItemAlchemyEffect,
   type ResourcePoolEffect,
   resizeResourcePoolEffect,
@@ -29,7 +31,7 @@ import {
   DsTag,
   DsWorkbenchSection,
 } from './design-system/index.js'
-import { appendCraftRecipe, CraftRecipeList, ResourceRewardTierList } from './ItemAlchemyEditors.js'
+import { CraftRecipeList, ResourceRewardTierList } from './ItemAlchemyEditors.js'
 
 type InspectorTab = 'summary' | 'help'
 
@@ -50,10 +52,10 @@ const COPY = {
   },
 } as const
 
-function effectCount(surface: ItemAlchemySurface, effect: CraftRecipeEffect | ResourcePoolEffect) {
-  return surface === 'crafting'
-    ? `${(effect as CraftRecipeEffect).recipes.length} 条配方`
-    : `最高实际消耗 ${(effect as ResourcePoolEffect).maxRoll} 灵葫值`
+function effectCount(effect: CraftRecipeEffect | ResourcePoolEffect) {
+  return effect.kind === 'craftRecipe'
+    ? `${effect.recipes.length} 条配方`
+    : `最高实际消耗 ${effect.maxRoll} 灵葫值`
 }
 
 function referencedItemIds(effect: CraftRecipeEffect | ResourcePoolEffect): string[] {
@@ -140,6 +142,10 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
         (itemId) => !items.some((item) => item.id === itemId),
       )
     : []
+  const recipeToAppend =
+    selectedItem && effect?.kind === 'craftRecipe'
+      ? defaultCraftRecipe(items, selectedItem.id, selectedItem.use?.consuming ?? false)
+      : undefined
 
   const reportError = (cause: unknown): void => {
     const message = cause instanceof Error ? cause.message : String(cause)
@@ -182,7 +188,7 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
                     ? '游戏中只需使用炼蛊皿，不选择原材料；系统按固定顺序自动消耗第一种足量材料。'
                     : '随机值封顶后的 N 就是本次实际扣除的 N 点灵葫值，并决定第 N 行奖励。'
                 }
-                meta={<DsTag tone="neutral">{effectCount(surface, effect)}</DsTag>}
+                meta={<DsTag tone="neutral">{effectCount(effect)}</DsTag>}
                 actions={
                   props.onOpenItem ? (
                     <DsButton
@@ -251,29 +257,12 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
                       data-ds-add-picker-deferred="item/craft-recipe-append-default"
                       variant="secondary"
                       icon="add"
-                      disabled={
-                        !appendCraftRecipe(
-                          effect,
-                          items,
-                          selectedItem.id,
-                          selectedItem.use?.consuming ?? false,
-                        )
-                      }
+                      disabled={!recipeToAppend}
                       onClick={() => {
-                        const ingredientId = items.find(
-                          (item) => !selectedItem.use?.consuming || item.id !== selectedItem.id,
-                        )?.id
-                        const productId = items[0]?.id
-                        if (!ingredientId || !productId) return
+                        if (!recipeToAppend) return
                         commitCraft({
                           ...effect,
-                          recipes: [
-                            ...effect.recipes,
-                            {
-                              ingredients: [{ itemId: ingredientId, count: 1 }],
-                              products: [{ itemId: productId, count: 1 }],
-                            },
-                          ],
+                          recipes: [...effect.recipes, recipeToAppend],
                         })
                       }}
                     >
@@ -308,7 +297,7 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
                       syncToken={session.getHistoryVersion()}
                       value={effect.maxRoll}
                       min={1}
-                      max={999}
+                      max={MAX_EDITABLE_RESOURCE_TIERS}
                       integer
                       enforceRange
                       onCommit={(maxRoll) => {
@@ -344,7 +333,7 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
                       data-ds-add-picker-deferred="item/resource-reward-tier-append-default"
                       variant="secondary"
                       icon="add"
-                      disabled={!items.length || effect.maxRoll >= 999}
+                      disabled={!items.length || effect.maxRoll >= MAX_EDITABLE_RESOURCE_TIERS}
                       onClick={() => {
                         const fallbackItemId = items[0]?.id
                         if (!fallbackItemId) return
@@ -418,7 +407,7 @@ export function ItemAlchemyTab(props: ItemAlchemyTabProps) {
                           : '未找到'}
                       </DsPropertyRow>
                       <DsPropertyRow label="结构">
-                        {effect ? effectCount(surface, effect) : '未配置'}
+                        {effect ? effectCount(effect) : '未配置'}
                       </DsPropertyRow>
                       {effect?.kind === 'drawFromResourcePool' ? (
                         <DsPropertyRow label="资源来源">
