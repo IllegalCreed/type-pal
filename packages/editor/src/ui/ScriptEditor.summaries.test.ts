@@ -37,9 +37,6 @@ const assetReader: EditorAssetReader = {
   readRoleBytes: async () => {
     throw new Error('summary must not read assets')
   },
-  urlFor: async () => {
-    throw new Error('summary must not read assets')
-  },
 }
 const context: CanonicalScriptEditorContext = {
   state: {

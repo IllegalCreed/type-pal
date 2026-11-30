@@ -17,9 +17,6 @@ const reader: EditorAssetReader = {
   readRoleBytes: async () => {
     throw new Error('target picker must not read assets')
   },
-  urlFor: async () => {
-    throw new Error('target picker must not read assets')
-  },
 }
 const scene: AuthorSceneDef = {
   id: 's003',

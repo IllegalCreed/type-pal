@@ -72,9 +72,6 @@ const reader: EditorAssetReader = {
   async readRoleBytes() {
     throw new Error('this form does not load asset bytes')
   },
-  async urlFor() {
-    throw new Error('this form does not load asset bytes')
-  },
 }
 const soundCatalog: CanonicalScriptEditorContext['assetCatalog'] = {
   version: 1,
