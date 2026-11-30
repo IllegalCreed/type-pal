@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-11-30T15:06:28.297Z",
+  "generatedAt": "2026-11-30T15:25:37.047884+00:00",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
@@ -10386,40 +10386,40 @@
       },
       "metrics": {
         "statements": {
-          "covered": 31119,
-          "total": 34334
+          "covered": 31121,
+          "total": 34336
         },
         "branches": {
-          "covered": 25102,
-          "total": 29954
+          "covered": 25103,
+          "total": 29956
         },
         "functions": {
           "covered": 7942,
           "total": 8794
         },
         "lines": {
-          "covered": 27902,
-          "total": 30019
+          "covered": 27904,
+          "total": 30021
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76359,
-      "total": 83621
+      "covered": 76361,
+      "total": 83623
     },
     "branches": {
-      "covered": 55806,
-      "total": 65793
+      "covered": 55807,
+      "total": 65795
     },
     "functions": {
       "covered": 14378,
       "total": 15848
     },
     "lines": {
-      "covered": 68276,
-      "total": 73197
+      "covered": 68278,
+      "total": 73199
     }
   }
 }
