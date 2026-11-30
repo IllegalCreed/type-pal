@@ -1,6 +1,6 @@
 # EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1 — 场景画布拖动提交归属
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -26,4 +26,6 @@ Visual Verification Timing: functional
 
 ## 状态与交接
 
-2026-11-30 Codex 留正式失败反例。场景产品实现待裁决，地图工作台和无冲突的测试组织继续推进。
+2026-11-30 Codex 首次留审时保留正式失败反例。场景产品实现待裁决，地图工作台和无冲突的测试组织继续推进。
+
+2026-11-30 拖动、放置和平移均校验发起触点。相邻 17 项通过，三个业务失败保留于后继窗口。 [后继定向回执](QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收)。

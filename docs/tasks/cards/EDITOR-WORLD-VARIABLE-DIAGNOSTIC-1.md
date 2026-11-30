@@ -1,6 +1,6 @@
 # EDITOR-WORLD-VARIABLE-DIAGNOSTIC-1 — 世界变量缺登记的保存提示
 
-Status: review
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -17,7 +17,7 @@ Editor 的当前世界变量登记诊断。Content 变量定义、运行态变�
 
 ## 前提与证据
 
-正式保存入口允许实际登记了 constructor 的旗标。缺登记同名旗标时，当前校验仍然拒绝保存，误报“定义为 undefined”。原因是从普通对象的原型取得了自带属性。正式保存资格的两个分支都已在合法载入工程中复验。失败原件与绿色的同名声明对照见[父卡归档](../evidence/QUALITY-EDITOR-PROJECT-AUTHORING-1.tar.gz)的 world-variable-own-key-save-observation 执行。
+正式保存入口允许实际登记了 constructor 的旗标。缺登记同名旗标时，修复前校验拒绝保存，误报“定义为 undefined”。原因是从普通对象的原型取得了自带属性。正式保存资格的两个分支都已在合法载入工程中复验。失败原件与绿色的同名声明对照见[父卡归档](../evidence/QUALITY-EDITOR-PROJECT-AUTHORING-1.tar.gz)的 world-variable-own-key-save-observation 执行。
 
 ## 验收
 

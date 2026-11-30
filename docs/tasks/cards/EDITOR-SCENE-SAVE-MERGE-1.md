@@ -1,6 +1,6 @@
 # EDITOR-SCENE-SAVE-MERGE-1 — 场景保存保持作者操作
 
-Status: build
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -28,3 +28,5 @@ SDLPal 和第一阶段没有第二阶段编辑器的两个作者会话及保存�
 ## 状态与交接
 
 2026-11-30 Codex 已复现三项并保留红例，用户裁决保留三类编辑结果。Codex build allowed，主会话持有胜利和逃跑策略，脚本会话持有场景脚本和既有敌对实体的战败脚本。
+
+2026-11-30 三条原业务失败均恢复。正式保存重开、相邻引用与界面共 64 项零诊断。 [后继定向回执](QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收)。

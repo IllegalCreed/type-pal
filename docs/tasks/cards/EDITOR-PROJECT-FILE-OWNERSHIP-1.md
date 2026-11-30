@@ -1,6 +1,6 @@
 # EDITOR-PROJECT-FILE-OWNERSHIP-1 — 项目文件集与作者表顺序
 
-Status: review
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -33,4 +33,4 @@ Template: task-card-v1 / 1.0.0
 
 2026-11-30 用户批准修正实际文件名和保持作者列表顺序。Codex build allowed，持有 `project-io.ts` 与 `project-loader.ts`，五份活跃 E2E 候选没有路径交集。正式原件并入本窗归档。
 
-作者工作副本采用已验证的五类有序数组，运行时仍从原有索引查询。保存文件集在单一容器记录路径归属，以自有条目判断替换、复制和删除。5 项正式回归和 59 项 Editor 定向相邻用例通过，Reforge 加载与试打配置 79 项通过，两包 TypeScript 零诊断。整窗集中门待执行。
+作者工作副本采用已验证的五类有序数组，运行时仍从原有索引查询。保存文件集在单一容器记录路径归属，以自有条目判断替换、复制和删除。5 项正式回归和 59 项 Editor 定向相邻用例通过，Reforge 加载与试打配置 79 项通过，两包 TypeScript 零诊断。已随本窗通过集中本地质量门。[父卡回执](QUALITY-EDITOR-PROJECT-AUTHORING-1.md#质量门与交接)

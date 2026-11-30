@@ -1,6 +1,6 @@
 # EDITOR-PLAY-PERMISSION-ERROR-1 — 本地试玩授权异常归属
 
-Status: review
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex

@@ -1,6 +1,6 @@
 # EDITOR-ENTITY-PAGE-ACTION-1 — 实体页预制动作的作者归属
 
-Status: build
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -27,3 +27,5 @@ Visual Verification Timing: functional
 ## 状态与交接
 
 2026-11-30 用户裁决首次设置动作时自动建立默认页。Codex build allowed，采用脚本会话已有的页数据和历史；当前受影响的编辑器源码、定向测试及[架构说明](../../phase2/specs/editor-architecture.md#地图资源与可撤销编辑)在同一治理窗口验收。
+
+2026-11-30 现有页、无页默认和撤销均由 App 实际入口验证，已随本窗通过集中本地质量门。[父卡回执](QUALITY-EDITOR-PROJECT-AUTHORING-1.md#质量门与交接)
