@@ -12,7 +12,7 @@ import type {
   UseSpec,
 } from '@type-pal/content'
 import { itemUseEffectSupportsContext } from '@type-pal/content'
-import { isRuntimeItemPrivateScriptRef, runtimeItemPrivateScriptRef } from '@type-pal/reforge'
+import { runtimeItemPrivateScriptRef } from '@type-pal/reforge'
 import {
   type ComponentProps,
   createContext,
@@ -21,6 +21,7 @@ import {
   useEffect,
   useRef,
 } from 'react'
+import { isItemPrivateUseEffect } from '../core/item-authoring.js'
 import {
   DsButton,
   DsCheckbox,
@@ -811,18 +812,10 @@ interface ItemUseEffectChainEditorProps {
   syncToken?: string | number
 }
 
-function isPrivateItemScript(effect: ItemUseEffect, itemId: string | undefined): boolean {
-  return (
-    effect.kind === 'runScript' &&
-    isRuntimeItemPrivateScriptRef(effect.script) &&
-    effect.script.id === itemId
-  )
-}
-
 function readUseEffectChain(effects: readonly ItemUseEffect[], itemId: string | undefined) {
-  const hasPrivateScript = effects.some((effect) => isPrivateItemScript(effect, itemId))
+  const hasPrivateScript = effects.some((effect) => isItemPrivateUseEffect(effect, itemId))
   const hasSceneEffect = effects.some(
-    (effect) => SCENE_EFFECTS.has(effect.kind) && !isPrivateItemScript(effect, itemId),
+    (effect) => SCENE_EFFECTS.has(effect.kind) && !isItemPrivateUseEffect(effect, itemId),
   )
   const hasCharacterEffect = effects.some(
     (effect) => !SCENE_EFFECTS.has(effect.kind) && effect.kind !== 'gate',
@@ -831,7 +824,7 @@ function readUseEffectChain(effects: readonly ItemUseEffect[], itemId: string | 
     effects.length > 0 && effects.every((effect) => itemUseEffectSupportsContext(effect, 'battle'))
   const world = effects.every((effect) => itemUseEffectSupportsContext(effect, 'world'))
   const exclusive = effects.some(
-    (effect) => EXCLUSIVE_EFFECTS.has(effect.kind) && !isPrivateItemScript(effect, itemId),
+    (effect) => EXCLUSIVE_EFFECTS.has(effect.kind) && !isItemPrivateUseEffect(effect, itemId),
   )
   const needsSceneTarget = hasSceneEffect || (hasPrivateScript && !hasCharacterEffect)
   const hidesParty = effects.some((effect) => effect.kind === 'hideParty')
@@ -854,7 +847,7 @@ export function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
   const reorderRevision = props.syncToken ?? 0
   const current = readUseEffectChain(use.effects, props.itemId)
   const isExclusiveEffect = (effect: ItemUseEffect): boolean =>
-    EXCLUSIVE_EFFECTS.has(effect.kind) && !isPrivateItemScript(effect, props.itemId)
+    EXCLUSIVE_EFFECTS.has(effect.kind) && !isItemPrivateUseEffect(effect, props.itemId)
   const createDefaultEffect = (kind: EditableUseEffectKind): ItemUseEffect =>
     defaultItemUseEffect(kind, poisons, scripts, props.scenes)
   const compatibleChain = (effects: readonly ItemUseEffect[]): boolean =>
@@ -1119,7 +1112,7 @@ export function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
               className="item-add-effect item-add-private-script"
               disabled={
                 !props.itemId ||
-                use.effects.some((effect) => isPrivateItemScript(effect, props.itemId)) ||
+                use.effects.some((effect) => isItemPrivateUseEffect(effect, props.itemId)) ||
                 !compatibleChain([
                   ...use.effects,
                   {

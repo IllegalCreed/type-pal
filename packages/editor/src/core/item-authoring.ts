@@ -1,4 +1,17 @@
-import type { AuthorItemData, ItemData } from '@type-pal/content'
+import {
+  type AuthorItemData,
+  type ItemData,
+  type ItemUseEffect,
+  isRuntimeItemPrivateScriptRef,
+} from '@type-pal/content'
+
+export function isItemPrivateUseEffect(effect: ItemUseEffect, itemId: string | undefined): boolean {
+  return (
+    effect.kind === 'runScript' &&
+    isRuntimeItemPrivateScriptRef(effect.script) &&
+    effect.script.id === itemId
+  )
+}
 
 function nextSerialId(prefix: string, existing: ReadonlySet<string>): string {
   for (let serial = 1; ; serial++) {
