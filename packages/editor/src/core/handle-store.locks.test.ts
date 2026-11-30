@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { deferred } from '../__tests__/test-promises.js'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 import {
@@ -286,11 +287,11 @@ test.each([
     kind === 'registration'
       ? (operation: () => Promise<string>) => withWorkspaceRegistrationLock(UUID_A, operation)
       : withWorkspaceDiscoveryLock<string>
-  const holderEntered = Promise.withResolvers<void>()
-  const continueHolder = Promise.withResolvers<void>()
+  const holderEntered = deferred<void>()
+  const continueHolder = deferred<void>()
   const failure = new Error('holder failed')
   const holder = request(async () => {
-    holderEntered.resolve()
+    holderEntered.resolve(undefined)
     await continueHolder.promise
     throw failure
   })
@@ -305,7 +306,7 @@ test.each([
     await Promise.resolve()
     expect(entered).toBe(false)
   } finally {
-    continueHolder.resolve()
+    continueHolder.resolve(undefined)
     await Promise.all([rejection, waiter])
   }
   await expect(waiter).resolves.toBe('queued caller followed')
