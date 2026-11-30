@@ -48,7 +48,7 @@ import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
-import { withSharedEnemyBattleSprite } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { withSharedEnemyBattleSprite } from '../core/__tests__/shared-sprite-fixtures.js'
 import {
   AddEnemyCommand,
   AddEnemyTeamCommand,

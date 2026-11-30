@@ -1,27 +1,8 @@
 import type { BattleSpriteDef, SpriteDef } from '@type-pal/content'
-import {
-  type FileSource,
-  fsaSource,
-  loadAllAuthorScenes,
-  loadCurrentProjectFrom,
-} from '@type-pal/reforge'
+import type { FileSource } from '@type-pal/reforge'
 import { AddBattleSpriteCommand } from '../battle-sprite-asset-commands.js'
 import type { EditorState } from '../edit-session.js'
-import { toEditorState } from '../project-io.js'
-import { buildBlankProject } from '../seed.js'
 import { AddSpriteCommand } from '../sprite-asset-commands.js'
-import { memoryAuthorDirectory } from './author-save-fixture.js'
-
-export async function loadBoundaryProject(name = 'command-boundary'): Promise<{
-  source: FileSource
-  state: EditorState
-}> {
-  const disk = memoryAuthorDirectory(await buildBlankProject(name))
-  const source = fsaSource(disk.dir)
-  const project = await loadCurrentProjectFrom(source)
-  const scenes = await loadAllAuthorScenes(project)
-  return { source, state: toEditorState(project, scenes, {}, {}, []) }
-}
 
 /** 共享空白项目 hero 资源，登记一个可通过保存门的 prop 精灵定义。 */
 export async function withSharedWorldSprite(
@@ -56,7 +37,7 @@ export async function withSharedEnemyBattleSprite(
   const bytes = await source.readBytes(record.path)
   const definition: BattleSpriteDef = {
     id,
-    label: '残项敌人形象',
+    label: id,
     asset: starter.asset,
     profile: {
       kind: 'enemy',

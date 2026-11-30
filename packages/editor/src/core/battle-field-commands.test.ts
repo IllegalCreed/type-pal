@@ -4,7 +4,7 @@ import {
   validateBattleFields,
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import {
   AddBattleFieldCommand,
   BATTLE_FIELDS_PATH,
@@ -31,7 +31,7 @@ test('allocates after the greatest ID and rejects an exhausted safe-integer rang
 })
 
 test('first creation captures nested definitions and undoes the table declaration', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   const draft = field(25)
   const command = new AddBattleFieldCommand(draft)
@@ -48,7 +48,7 @@ test('first creation captures nested definitions and undoes the table declaratio
 })
 
 test('undo restores the removed label and nested element values after a valid patch', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   const original = { ...field(25), name: '山洞' }
   session.dispatch(new AddBattleFieldCommand(original))
@@ -67,7 +67,7 @@ test('undo restores the removed label and nested element values after a valid pa
 })
 
 test('an absent target blocks copying and leaves update and deletion outside history', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   session.dispatch(new AddBattleFieldCommand(field(25)))
   const historyVersion = session.getHistoryVersion()

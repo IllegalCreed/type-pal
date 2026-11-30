@@ -1,7 +1,7 @@
 import { validateProjectMap } from '@type-pal/content'
 import { buildProjectMapLayer } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import {
   AddProjectMapLayerCommand,
@@ -12,7 +12,7 @@ import {
 } from './map-structure-commands.js'
 
 async function openMap() {
-  const { source, state } = await loadBoundaryProject('map-structure')
+  const { source, state } = await loadBlankCommandProject('map-structure')
   const map = validateProjectMap(await source.readJson('content/maps/start.json'))
   return { map, session: new EditSession({ ...state, maps: { start: map } }) }
 }

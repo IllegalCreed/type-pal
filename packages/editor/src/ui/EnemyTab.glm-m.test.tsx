@@ -18,7 +18,7 @@ import {
   pickCombobox,
   stubNodeTestHost,
 } from '../__tests__/glm-m/kit.js'
-import { withSharedEnemyBattleSprite } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { withSharedEnemyBattleSprite } from '../core/__tests__/shared-sprite-fixtures.js'
 import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'

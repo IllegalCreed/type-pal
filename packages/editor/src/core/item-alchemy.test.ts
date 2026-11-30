@@ -1,6 +1,6 @@
 import { type ItemData, validateItems } from '@type-pal/content'
 import { describe, expect, it } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import {
   assertSingleInputOutputCraftRecipes,
@@ -44,7 +44,7 @@ const pool = {
 }
 
 async function alchemySession(...owners: ItemData[]): Promise<EditSession> {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const items = [...owners, ...['egg', 'egg-2', 'bug', 'a', 'b'].map((id) => item(id, []))]
   validateItems(items)
   return new EditSession({ ...state, items })

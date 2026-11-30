@@ -1,12 +1,12 @@
 import { type BattleSpriteDef, validateBattleSprites, validateSprites } from '@type-pal/content'
 import { decodeBattleSpriteAssetBytes, decodeWorldSpriteAssetBytes } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { UpdateBattleSpriteDefinitionCommand } from './battle-sprite-commands.js'
 import { UpdateSpriteCommand } from './sprite-commands.js'
 
 test('battle definition edits reject a wide declaration with the existing capacity diagnostic', async () => {
-  const { state, source } = await loadBoundaryProject('battle-sprite-frame-demand-proof')
+  const { state, source } = await loadBlankCommandProject('battle-sprite-frame-demand-proof')
   const starter = state.battleSprites.find((entry) => entry.id === 'starter-fighter')
   if (!starter) throw new Error('starter battle sprite fixture missing')
   const record = state.assetCatalog.assets[starter.asset]
@@ -52,7 +52,7 @@ test('battle definition edits reject a wide declaration with the existing capaci
 })
 
 test('world layout edits report the first new missing frame for a range beyond the RLE table', async () => {
-  const { state, source } = await loadBoundaryProject('wide-world-sprite-layout')
+  const { state, source } = await loadBlankCommandProject('wide-world-sprite-layout')
   const hero = state.sprites.find((entry) => entry.id === 'hero')
   if (!hero) throw new Error('world sprite fixture missing')
   const record = state.assetCatalog.assets[hero.asset]

@@ -3,17 +3,15 @@
  */
 import type { EntityDef } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import {
-  loadBoundaryProject,
-  withSharedWorldSprite,
-} from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
+import { withSharedWorldSprite } from './__tests__/shared-sprite-fixtures.js'
 import { EditSession } from './edit-session.js'
 import { AddEntityCommand, SetEntitySpriteCommand, UpdateEntityCommand } from './entity-commands.js'
 import { assertProjectSaveValid } from './project-diagnostics.js'
 
 describe('实体命令残项', () => {
   test('entity label editing and clearing undo by stable ID without changing other fields', async () => {
-    const { state } = await loadBoundaryProject('entity-label-history')
+    const { state } = await loadBlankCommandProject('entity-label-history')
     const session = new EditSession(
       new AddEntityCommand('start', {
         id: 'head',
@@ -36,7 +34,7 @@ describe('实体命令残项', () => {
   })
 
   test('AddEntity 构造后改入参不泄漏；SetEntitySprite 可 undo/redo 换 sprite', async () => {
-    const { source, state: loaded } = await loadBoundaryProject('entity-residual-sprite')
+    const { source, state: loaded } = await loadBlankCommandProject('entity-residual-sprite')
     const state = await withSharedWorldSprite(source, loaded, 'crate')
     const session = new EditSession(state)
     const neighborActor = state.actors[0]
@@ -71,7 +69,7 @@ describe('实体命令残项', () => {
   })
 
   test('SetEntitySprite 对 actor 实例是现行 no-op（同引用）', async () => {
-    const { state } = await loadBoundaryProject('entity-residual-actor-noop')
+    const { state } = await loadBlankCommandProject('entity-residual-actor-noop')
     const withActor = new AddEntityCommand('start', {
       id: 'hero-instance',
       pos: { col: 1, row: 1, height: 0 },
@@ -83,7 +81,7 @@ describe('实体命令残项', () => {
   })
 
   test('UpdateEntity facing 对触发区抛无朝向，输入态不变', async () => {
-    const { state } = await loadBoundaryProject('entity-residual-zone')
+    const { state } = await loadBlankCommandProject('entity-residual-zone')
     const withZone = new AddEntityCommand('start', {
       id: 'gate',
       pos: { col: 4, row: 4, height: 0 },
@@ -97,7 +95,7 @@ describe('实体命令残项', () => {
   })
 
   test('AddEntity：构造后改 entity，apply 仍用 clone', async () => {
-    const { source, state: loaded } = await loadBoundaryProject('entity-residual-clone')
+    const { source, state: loaded } = await loadBlankCommandProject('entity-residual-clone')
     const state = await withSharedWorldSprite(source, loaded, 'vase')
     const session = new EditSession(state)
     const neighborScene = state.scenes[0]

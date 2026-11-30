@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { loadBoundaryProject } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from '../core/__tests__/blank-command-project.js'
 import { originalPortrait, pngBytes } from '../core/__tests__/portrait-bytes.js'
 import { UpsertAssetCommand } from '../core/asset-commands.js'
 import { sha256Hex } from '../core/binary-signature.js'
@@ -31,7 +31,7 @@ afterEach(async () => {
 })
 
 async function mediaSession(): Promise<EditSession> {
-  const { state } = await loadBoundaryProject('media-name-field')
+  const { state } = await loadBlankCommandProject('media-name-field')
   const session = new EditSession(state)
   const bytes = pngBytes(originalPortrait)
   session.dispatch(

@@ -1,6 +1,6 @@
 import { validateLocale } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { UpdateLocaleCommand } from './commands.js'
 import { EditSession } from './edit-session.js'
 
@@ -8,7 +8,7 @@ test.each([
   { caseName: 'a fresh key', textBefore: undefined },
   { caseName: 'an existing empty translation', textBefore: '' },
 ])('undo restores the locale table after editing $caseName', async ({ textBefore }) => {
-  const { state } = await loadBoundaryProject('locale-undo')
+  const { state } = await loadBlankCommandProject('locale-undo')
   const key = 'constructor'
   const original = {
     ...state.locale,

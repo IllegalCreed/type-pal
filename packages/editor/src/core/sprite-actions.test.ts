@@ -5,7 +5,7 @@ import {
   validateSprites,
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import {
   defaultActionTargetForEntity,
   nextSpriteActionId,
@@ -17,7 +17,7 @@ function pose(label: string, order?: number): SpriteActionDef {
 }
 
 async function spriteWithActions(poses: Record<string, SpriteActionDef>) {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const hero = state.sprites.find(({ id }) => id === 'hero')
   if (!hero) throw new Error('registered hero sprite missing')
   const sprite: SpriteDef = { ...hero, poses }

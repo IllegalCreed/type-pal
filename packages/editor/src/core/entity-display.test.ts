@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { entityDisplayLabel, entityDisplayName } from './entity-display.js'
 
 test('instance name overrides actor name without altering actor identity and clear restores inheritance', async () => {
-  const { state } = await loadBoundaryProject('entity-display-precedence')
+  const { state } = await loadBlankCommandProject('entity-display-precedence')
   const actor = state.actors[0]!
   const actors = { [actor.id]: actor }
   const entity = { id: 'e56', actor: actor.id, label: '大厅李大娘' }
@@ -23,7 +23,7 @@ test('same display name retains distinct stable instance IDs', () => {
 })
 
 test('only an actual actor definition supplies a fallback entity name', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const initialActor = state.actors.find(({ id }) => id === 'hero')
   if (!initialActor) throw new Error('blank project actor missing')
   const entity = { id: 'counter', actor: 'constructor' }

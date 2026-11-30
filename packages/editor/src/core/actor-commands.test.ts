@@ -1,10 +1,10 @@
 import { type ActorDef, type EntityDef, resolveEntitySpriteId } from '@type-pal/content'
 import { expect, test } from 'vitest'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import {
-  loadBoundaryProject,
   withSharedEnemyBattleSprite,
   withSharedWorldSprite,
-} from './__tests__/cursor-command-boundary-fixtures.js'
+} from './__tests__/shared-sprite-fixtures.js'
 import {
   ActorInUseError,
   AddActorCommand,
@@ -27,7 +27,7 @@ const resident: ActorDef = { id: 'resident', name: 'name.hero', spriteId: 'hero'
 const learning = { level: 3, skillId: 'step' }
 
 async function projectSession(): Promise<EditSession> {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   return new EditSession(state)
 }
 
@@ -215,7 +215,7 @@ test('detaching an actor replaces only the instance appearance binding', async (
 })
 
 test('instances follow changes to the shared actor sprite and retain their positions', async () => {
-  const { source, state } = await loadBoundaryProject()
+  const { source, state } = await loadBlankCommandProject()
   const session = new EditSession(await withSharedWorldSprite(source, state, 'costume'))
   session.dispatch(new AddActorCommand(resident))
   session.dispatch(
@@ -253,7 +253,7 @@ test('instances follow changes to the shared actor sprite and retain their posit
 })
 
 test('bad actor resources and relationships are rejected before entering history', async () => {
-  const { source, state } = await loadBoundaryProject()
+  const { source, state } = await loadBlankCommandProject()
   const session = new EditSession(await withSharedEnemyBattleSprite(source, state, 'enemy-shape'))
   const before = session.getState()
   const battler = before.actors[0]?.battler

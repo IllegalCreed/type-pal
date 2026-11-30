@@ -9,7 +9,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import {
   CreateMapAssetCommand,
   DeleteMapAssetCommand,
@@ -59,7 +59,7 @@ function fixtureMap(): ProjectMap {
 }
 
 async function openPlacedMap() {
-  const { state } = await loadBoundaryProject('placed-map-structure')
+  const { state } = await loadBlankCommandProject('placed-map-structure')
   const session = new EditSession(state)
   session.dispatch(
     new CreateMapAssetCommand(
