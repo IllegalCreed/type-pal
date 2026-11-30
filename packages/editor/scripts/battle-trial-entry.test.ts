@@ -4,6 +4,7 @@ import { webcrypto } from 'node:crypto'
 import { MessageChannel as NativeChannel } from 'node:worker_threads'
 import { loadCurrentProjectFrom } from '@type-pal/reforge'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { mountPlayPage, observePlayError } from '../src/__tests__/play-page-fixture.js'
 import {
   battleTrialProjectFiles,
   fixtureSource,
@@ -38,18 +39,17 @@ const closers: Array<() => void> = []
 const originalOpener = Object.getOwnPropertyDescriptor(window, 'opener')
 beforeEach(() => {
   vi.resetModules()
-  vi.clearAllMocks()
+  vi.resetAllMocks()
+  opener.closed = false
   vi.stubGlobal('crypto', webcrypto)
   vi.stubGlobal('Blob', StreamBlob)
   vi.stubGlobal('MessageChannel', NativeChannel)
   Object.defineProperty(window, 'opener', { configurable: true, value: opener })
-  document.body.innerHTML =
-    '<canvas id="screen"></canvas><div id="gate" hidden><button id="gate-btn">授权</button><p id="gate-hint"></p></div>'
+  mountPlayPage()
   probes.run.mockResolvedValue(undefined)
   probes.record.mockResolvedValue({ workspaceId: W, projectId: 'simulator-smoke', handle })
   probes.permission.mockResolvedValue('granted')
   vi.spyOn(window, 'close').mockImplementation(() => {})
-  vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 afterEach(() => {
   window.dispatchEvent(new Event('pagehide'))
@@ -58,7 +58,8 @@ afterEach(() => {
   else Reflect.deleteProperty(window, 'opener')
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
-  document.body.innerHTML = ''
+  document.body.replaceChildren()
+  history.replaceState(null, '', '/')
 })
 async function fixture() {
   const files = await battleTrialProjectFiles(),
@@ -117,11 +118,12 @@ test('real play entry consumes the real handshake before routing exclusively to 
   expect(probes.load).toHaveBeenCalledWith('simulator-smoke', undefined)
 })
 test.each([
-  'no-opener',
-  'mixed-mode',
-  'load-failure',
-] as const)('%s stays an actionable error and never falls back to normal boot', async (failure) => {
+  ['no-opener', '请从编辑器'],
+  ['mixed-mode', '参数'],
+  ['load-failure', '读取项目失败'],
+] as const)('%s stays an actionable error and never falls back to normal boot', async (failure, message) => {
   const { config } = await fixture()
+  const log = observePlayError(message)
   if (failure === 'no-opener')
     Object.defineProperty(window, 'opener', { value: null, configurable: true })
   if (failure === 'load-failure') probes.load.mockRejectedValue(new Error('读取项目失败'))
@@ -129,7 +131,10 @@ test.each([
     `project=simulator-smoke&save-workspace=${W}&battle-trial=${L}${failure === 'mixed-mode' ? '&battle=0' : ''}`,
   )
   if (failure === 'load-failure') deliver(config)
-  await vi.waitFor(() => expect(document.querySelector('#gate-hint.err')).not.toBeNull())
+  await vi.waitFor(() =>
+    expect(document.querySelector('#gate-hint.err')?.textContent).toContain(message),
+  )
+  expect(log).toHaveBeenCalledExactlyOnceWith('[play]', expect.stringContaining(message))
   expect(document.getElementById('gate')?.hidden).toBe(false)
   expect(probes.boot).not.toHaveBeenCalled()
   expect(probes.run).not.toHaveBeenCalled()
@@ -147,6 +152,7 @@ test('cancel during entered project loading prevents a late successful load from
   await open()
   deliver(config)
   await vi.waitFor(() => expect(probes.load).toHaveBeenCalledTimes(1))
+  const log = observePlayError('试打已取消')
   cancel()
   release(project)
   await vi.waitFor(() =>
@@ -154,6 +160,7 @@ test('cancel during entered project loading prevents a late successful load from
   )
   expect(probes.run).not.toHaveBeenCalled()
   expect(probes.boot).not.toHaveBeenCalled()
+  expect(log).toHaveBeenCalledExactlyOnceWith('[play]', expect.stringContaining('试打已取消'))
   expect(window.close).toHaveBeenCalledTimes(1)
 })
 test('late permission after cancellation cannot read the local project or start either runtime', async () => {
@@ -170,12 +177,14 @@ test('late permission after cancellation cannot read the local project or start 
   await vi.waitFor(() => expect(document.getElementById('gate-btn')?.hidden).toBe(false))
   document.getElementById('gate-btn')!.click()
   expect(probes.permission).toHaveBeenCalledTimes(2)
+  const log = observePlayError('试打已取消')
   cancel()
   grant('granted')
   await vi.waitFor(() =>
     expect(document.querySelector('#gate-hint.err')?.textContent).toContain('取消'),
   )
-  expect((document.getElementById('gate-btn') as HTMLButtonElement).onclick).toBeNull()
+  expect(log).toHaveBeenCalledExactlyOnceWith('[play]', expect.stringContaining('试打已取消'))
+  expect(document.getElementById('gate-btn')?.onclick).toBeNull()
   expect(probes.load).not.toHaveBeenCalled()
   expect(probes.run).not.toHaveBeenCalled()
   expect(probes.boot).not.toHaveBeenCalled()

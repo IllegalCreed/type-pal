@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 
 import { afterEach, expect, test, vi } from 'vitest'
+import { mountPlayPage, observePlayError } from './__tests__/play-page-fixture.js'
 import { memoryAuthorDirectory } from './core/__tests__/author-save-fixture.js'
 import { memoryWorkspaceRecords } from './core/__tests__/workspace-record-test-port.js'
 import { saveWorkspaceHandle } from './core/handle-store.js'
@@ -28,15 +29,14 @@ test('local play reports a permission request error without reading the project'
   })
   const workspace = createLocalWorkspaceContext('pal', 'local-directory')
   await saveWorkspaceHandle(workspace, disk.dir.name, handle)
-  const log = vi.spyOn(console, 'error').mockImplementation(() => {})
-  document.body.innerHTML =
-    '<div id="gate" hidden><button id="gate-btn">授权</button><p id="gate-hint"></p></div>'
+  const message = `${rejection.message}。请从编辑器重新打开试玩页。`
+  const log = observePlayError(message)
+  mountPlayPage()
   history.replaceState(null, '', `/play.html?project=pal&workspace=${workspace.workspaceId}`)
   await import('./play.js')
   await vi.waitFor(() => expect(document.getElementById('gate')?.hidden).toBe(false))
 
   document.getElementById('gate-btn')!.click()
-  const message = `${rejection.message}。请从编辑器重新打开试玩页。`
   await vi.waitFor(() =>
     expect(document.querySelector('#gate-hint.err')?.textContent).toBe(message),
   )

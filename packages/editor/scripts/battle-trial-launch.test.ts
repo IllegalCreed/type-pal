@@ -2,7 +2,7 @@
 
 import { Blob as StreamBlob } from 'node:buffer'
 import { webcrypto } from 'node:crypto'
-import { MessageChannel as NativeChannel } from 'node:worker_threads'
+import { MessageChannel as NativeChannel, MessagePort as NativePort } from 'node:worker_threads'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   battleTrialProjectFiles,
@@ -13,6 +13,7 @@ import {
   resolveBattleSimulatorPlan,
 } from '../src/core/battle-simulator-library.js'
 import {
+  type BattleTrialPacket,
   launchBattleTrial,
   parseBattleTrialLocation,
   receiveBattleTrial,
@@ -53,10 +54,15 @@ async function setup() {
   )
   return { source, config, files }
 }
+interface TransferredTrial {
+  data: { kind: 'config'; packet: BattleTrialPacket }
+  port: NativePort
+}
+
 function popup() {
-  const messages: Array<{ data: any; port: MessagePort }> = []
-  let deliver!: (v: { data: any; port: MessagePort }) => void
-  const delivered = new Promise<{ data: any; port: MessagePort }>((r) => {
+  const messages: TransferredTrial[] = []
+  let deliver!: (config: TransferredTrial) => void
+  const delivered = new Promise<TransferredTrial>((r) => {
     deliver = r
   })
   const child = {
@@ -65,15 +71,23 @@ function popup() {
     close: vi.fn(() => {
       child.closed = true
     }),
-    postMessage: vi.fn((data, expectedOrigin, ports = []) => {
-      expect(expectedOrigin).toBe(origin)
-      if (data.kind === 'config') {
-        const clone = structuredClone({ data, port: ports[0] }, { transfer: ports })
-        closers.push(() => clone.port.close())
-        messages.push(clone)
-        deliver(clone)
-      }
-    }),
+    postMessage: vi.fn(
+      (
+        data: TransferredTrial['data'] | { kind: 'error'; message: string },
+        expectedOrigin: string,
+        ports: Transferable[] = [],
+      ) => {
+        expect(expectedOrigin).toBe(origin)
+        if (data.kind === 'config') {
+          const port = ports[0]
+          if (!(port instanceof NativePort)) throw new Error('missing trial message port')
+          const clone = structuredClone({ data, port }, { transfer: ports })
+          closers.push(() => clone.port.close())
+          messages.push(clone)
+          deliver(clone)
+        }
+      },
+    ),
   }
   const open = vi.spyOn(window, 'open').mockReturnValue(child as unknown as Window)
   return { child, open, delivered, messages }
