@@ -50,7 +50,7 @@ describe('EntityPageAnimationFields', () => {
   let root: Root
 
   beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
@@ -60,6 +60,7 @@ describe('EntityPageAnimationFields', () => {
     await act(async () => root.unmount())
     host.remove()
     vi.useRealTimers()
+    vi.unstubAllGlobals()
   })
 
   test('从实体页启用复合动作并编辑循环、相位与反跳', async () => {
@@ -124,26 +125,94 @@ describe('EntityPageAnimationFields', () => {
         .find((button) => button.textContent?.includes('打开动作'))
         ?.click(),
     )
-    expect(open).toHaveBeenCalledWith('sprite-77', 'late')
+    expect(open).toHaveBeenCalledExactlyOnceWith('sprite-77', 'late')
+
+    await act(async () => {
+      phase.focus()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(phase, '0')
+      phase.dispatchEvent(new Event('input', { bubbles: true }))
+      phase.blur()
+    })
+    expect(changes).toHaveLength(changeCountBeforeDraft + 2)
+    expect(changes.at(-1)).toEqual({ sprite: 'sprite-77', action: 'late', loop: true })
+
+    await act(async () => enabled.click())
+    expect(changes.at(-1)).toBeUndefined()
+    expect(select.isConnected).toBe(false)
   })
 
-  test('悬空复合引用不猜测替换并明确提示', async () => {
+  test('switching sprites requires a new action and keeps the old binding until selection', async () => {
+    const previous = {
+      sprite: 'former-sprite',
+      action: 'loop',
+      loop: true,
+    } satisfies SpriteActionBinding
+    const changed = vi.fn()
+    const openAction = vi.fn()
+    vi.useFakeTimers({ toFake: ['requestAnimationFrame', 'cancelAnimationFrame'] })
     await act(async () =>
       root.render(
         <TestEditor
-          page={{ animation: { sprite: 'wrong', action: 'missing', loop: true } }}
+          page={{ animation: previous }}
           pageIndex={0}
           sprite={sprite}
-          onChange={() => {}}
+          onChange={changed}
+          onOpenAction={openAction}
         />,
       ),
     )
-    expect(host.textContent).toContain('wrong/missing（引用失效）')
+    expect(host.textContent).toContain('former-sprite/loop（引用失效）')
     expect(host.textContent).toContain('不匹配')
-    const openAction = [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
+    const open = [...host.querySelectorAll<HTMLButtonElement>('button')].find((button) =>
       button.textContent?.includes('打开动作'),
     )!
-    expect(openAction.disabled).toBe(true)
+    expect(open.disabled).toBe(true)
+    expect(changed).not.toHaveBeenCalled()
+    expect(openAction).not.toHaveBeenCalled()
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="页面默认动作"]')!.click(),
+    )
+    const choice = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((option) =>
+      option.textContent?.includes('甩鞭循环'),
+    )!
+    await act(async () => choice.click())
+    expect(changed).toHaveBeenCalledExactlyOnceWith({
+      sprite: 'sprite-77',
+      action: 'loop',
+      loop: true,
+    })
+  })
+
+  test('a new page shows its committed phase without taking ownership of the previous draft', async () => {
+    const changed = vi.fn()
+    const phaseInput = () =>
+      host.querySelector<HTMLInputElement>('[aria-label="动作起始相位（毫秒）"]')!
+    const show = async (pageIndex: number, startAtMs: number) => {
+      await act(async () =>
+        root.render(
+          <TestEditor
+            page={{ animation: { sprite: sprite.id, action: 'loop', loop: true, startAtMs } }}
+            pageIndex={pageIndex}
+            sprite={sprite}
+            onChange={changed}
+          />,
+        ),
+      )
+    }
+    await show(0, 120)
+    expect(phaseInput().value).toBe('120')
+    await act(async () => {
+      const phase = phaseInput()
+      phase.focus()
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(phase, '840')
+      phase.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    expect(phaseInput().value).toBe('840')
+    expect(changed).not.toHaveBeenCalled()
+
+    await show(1, 300)
+    expect(phaseInput().value).toBe('300')
+    expect(changed).not.toHaveBeenCalled()
   })
 
   test('无可解析精灵时开关与说明仍归入统一属性值列', async () => {
@@ -157,5 +226,19 @@ describe('EntityPageAnimationFields', () => {
       '当前实体没有可解析精灵。',
     )
     expect(presetRow.querySelector<HTMLInputElement>('.ds-check-control')?.disabled).toBe(true)
+  })
+
+  test('a sprite without actions retains its explanation and never emits a binding', async () => {
+    const changed = vi.fn()
+    await act(async () =>
+      root.render(
+        <TestEditor page={{}} pageIndex={0} sprite={{ ...sprite, poses: {} }} onChange={changed} />,
+      ),
+    )
+    const check = host.querySelector<HTMLInputElement>('input[type="checkbox"]')!
+    expect(check.disabled).toBe(true)
+    expect(host.textContent).toContain('尚未定义动作')
+    await act(async () => check.click())
+    expect(changed).not.toHaveBeenCalled()
   })
 })

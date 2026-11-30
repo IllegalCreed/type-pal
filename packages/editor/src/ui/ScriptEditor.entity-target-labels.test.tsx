@@ -51,7 +51,7 @@ const context: CanonicalScriptEditorContext = {
 let host: HTMLDivElement
 let root: Root
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
@@ -59,6 +59,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount())
   host.remove()
+  vi.unstubAllGlobals()
 })
 
 test('unsaved equal names remain separately selectable and commit the stable target ID', async () => {

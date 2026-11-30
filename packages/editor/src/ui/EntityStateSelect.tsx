@@ -22,7 +22,7 @@ function isCanonicalEntityState(value: number): value is 0 | 1 | 2 {
   return value === 0 || value === 1 || value === 2
 }
 
-export function entityStateSemanticLabel(value: number): string {
+function entityStateSemanticLabel(value: number): string {
   if (value <= 0) return '隐藏'
   if (value === 1) return '显示，可通行'
   return '显示，阻挡通行'

@@ -4,7 +4,7 @@ import { validateScenes } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { loadBoundaryProject } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { createScriptReferenceCatalog } from '../core/script-reference-catalog.js'
 import { CommandForm, type CommandFormProps } from './CommandForm.js'
@@ -26,7 +26,7 @@ afterEach(async () => {
 })
 
 async function fixture(cmd: CommandFormCommand): Promise<CommandFormProps> {
-  const { source, state } = await loadBoundaryProject('command-form-entity-labels')
+  const { source, state } = await referenceProject()
   const hero = state.actors[0]!
   const locale = { ...state.locale, [hero.name]: '李大娘' }
   const scene: SceneDef = {
