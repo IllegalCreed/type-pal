@@ -1276,18 +1276,6 @@ function structuralSpriteReferenceEdges(state: EditorState): ProjectReferenceEdg
       locator: { kind: 'object', object: target },
       deletePolicy: 'replace-suggest',
     })
-    const commandReferences = [
-      ...collectCommandSpriteTaggedReferences(
-        enemy.choreography,
-        `enemies[${enemyIndex}](${enemy.id}).choreography`,
-      ),
-      ...collectCommandSpriteTaggedReferences(
-        enemy.onDefeated,
-        `enemies[${enemyIndex}](${enemy.id}).onDefeated`,
-      ),
-    ]
-    for (const reference of commandReferences)
-      edges.push(spriteTaggedReferenceEdge(reference, source, { kind: 'object', object: target }))
   }
   for (const [itemIndex, item] of (state.items ?? []).entries()) {
     const target = { kind: 'item', id: item.id } as const
