@@ -8,16 +8,16 @@ import {
   UpdateEnemyTeamCommand,
 } from './enemy-team-commands.js'
 
-test('updating slots preserves the stable team ID and keeps holes through undo and redo', async () => {
+test('updating slots preserves the stable ID, copies the first five slots and keeps holes through redo', async () => {
   const enemies = [mkEnemy('first'), mkEnemy('second')]
   const start = { id: 'guard', slots: ['first'] }
   const session = new EditSession(await legalCommandState({ enemies, enemyTeams: [start] }))
-  const slots = ['second', null, 'first']
+  const slots = ['second', null, 'first', null, 'second', 'first']
   const command = new UpdateEnemyTeamCommand(start.id, { id: 'changed', slots })
   slots[0] = 'first'
 
   expect(session.dispatch(command)).toBe(true)
-  const expected = [{ id: 'guard', slots: ['second', null, 'first'] }]
+  const expected = [{ id: 'guard', slots: ['second', null, 'first', null, 'second'] }]
   expect(validateEnemyTeams(session.getState().enemyTeams, new Set(['first', 'second']))).toEqual(
     expected,
   )
