@@ -21,6 +21,7 @@ interface IdbStubOptions {
   oldStore?: boolean
   /** 下一个 readwrite 事务在暂存写集后宿主中止(验证 abort 丢弃与单次终结)。 */
   abortNextWrite?: boolean
+  writeError?: DOMException
 }
 
 const upgradeLog = { upgrades: 0, deleted: 0, created: 0, keyPath: '' }
@@ -76,11 +77,18 @@ function memoryIndexedDb(options: IdbStubOptions) {
           const request = (read: () => unknown, isPut = false) => {
             const req = {
               result: undefined as unknown,
+              error: null as DOMException | null,
               onsuccess: null as (() => void) | null,
               onerror: null as (() => void) | null,
             }
             queueMicrotask(() => {
               if (finished) return
+              if (isPut && options.writeError) {
+                req.error = options.writeError
+                req.onerror?.()
+                tx.abort()
+                return
+              }
               req.result = read()
               req.onsuccess?.()
               if (isPut) txLog.putSuccesses++
@@ -158,9 +166,13 @@ beforeEach(() => {
   Object.assign(txLog, { completed: 0, aborted: 0, stagedAtAbort: 0, putCalls: 0, putSuccesses: 0 })
   delete idbOptions.oldStore
   delete idbOptions.abortNextWrite
+  delete idbOptions.writeError
   vi.stubGlobal('indexedDB', memoryIndexedDb(idbOptions))
 })
-afterEach(() => vi.unstubAllGlobals())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 const UUID_A = '0f0e0d0c-1b2a-4c3d-8e9f-a0b1c2d3e4f5'
 const UUID_B = '1a1b1c1d-2b3c-4d5e-9f0a-b1c2d3e4f5a6'
@@ -248,6 +260,22 @@ test('repeat registration can rename one directory and cannot rebind its workspa
   )
 })
 
+test('registration preserves the original record when its project ID or directory proof disagrees', async () => {
+  const disk = memoryAuthorDirectory()
+  const workspace = context('original')
+  await saveWorkspaceHandle(workspace, 'first', disk.dir)
+  const saved = await loadWorkspaceRecord(workspace.workspaceId)
+  expect(saved).toMatchObject({ projectId: 'original', name: 'first', handle: disk.dir })
+
+  await expect(saveWorkspaceHandle(context('different'), 'second', disk.dir)).rejects.toThrow(
+    '最近项目记录与当前 workspace identity 不一致',
+  )
+  const compare = vi.spyOn(disk.dir, 'isSameEntry').mockRejectedValue(new Error('invalid handle'))
+  await expect(saveWorkspaceHandle(workspace, 'third', disk.dir)).rejects.toThrow('句柄无法验证')
+  compare.mockRestore()
+  await expect(loadWorkspaceRecord(workspace.workspaceId)).resolves.toEqual(saved)
+})
+
 test('fresh storage creates the workspaceId key and accepts registration', async () => {
   const disk = memoryAuthorDirectory()
   await saveWorkspaceHandle(context('fresh', UUID_A), 'fresh', disk.dir)
@@ -327,6 +355,24 @@ test('aborting an update preserves the original stored record', async () => {
   expect([...records.keys()]).toEqual([UUID_A])
   expect(records.get(UUID_A)).toMatchObject({ name: 'changed', handle: disk.dir })
   expect(txLog.completed).toBe(completedBefore + 1)
+})
+
+test('a failed put reports the original error and leaves the previous bindings intact', async () => {
+  const directory = memoryAuthorDirectory()
+  const newDirectory = memoryAuthorDirectory()
+  const existing = context('existing')
+  const newWorkspace = context('new', UUID_B)
+  await saveWorkspaceHandle(existing, 'original', directory.dir)
+  const error = new DOMException('recent write failed', 'UnknownError')
+  idbOptions.writeError = error
+
+  await expect(saveWorkspaceHandle(existing, 'replacement', directory.dir)).rejects.toBe(error)
+  await expect(saveWorkspaceHandle(newWorkspace, 'new', newDirectory.dir)).rejects.toBe(error)
+  await expect(loadWorkspaceRecord(existing.workspaceId)).resolves.toMatchObject({
+    name: 'original',
+    handle: directory.dir,
+  })
+  await expect(loadWorkspaceRecord(newWorkspace.workspaceId)).resolves.toBeNull()
 })
 
 test('separate directories for the same project retain two recent identities', async () => {

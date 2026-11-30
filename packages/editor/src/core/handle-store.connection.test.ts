@@ -1,18 +1,23 @@
 import { afterEach, expect, test, vi } from 'vitest'
-import { listRecentWorkspaces } from './handle-store.js'
+import { listRecentWorkspaces, loadWorkspaceRecord } from './handle-store.js'
 
 afterEach(() => vi.unstubAllGlobals())
 
 function installRecentRead(transactionError?: DOMException) {
-  const request: { result: []; onsuccess?: () => void } = { result: [] }
+  const request: {
+    result: []
+    error: DOMException
+    onsuccess?: () => void
+    onerror?: () => void
+  } = { result: [], error: new DOMException('recent request failed', 'UnknownError') }
   const transaction: {
     error: DOMException
-    objectStore: () => { getAll: () => typeof request }
+    objectStore: () => { getAll: () => typeof request; get: () => typeof request }
     oncomplete?: () => void
     onabort?: () => void
   } = {
     error: new DOMException('recent read aborted', 'AbortError'),
-    objectStore: () => ({ getAll: () => request }),
+    objectStore: () => ({ getAll: () => request, get: () => request }),
   }
   const close = vi.fn()
   const database = {
@@ -60,5 +65,26 @@ test('a connection is released when opening its transaction throws', async () =>
   const error = new DOMException('cannot open recent transaction', 'InvalidStateError')
   const { close } = installRecentRead(error)
   await expect(listRecentWorkspaces()).rejects.toBe(error)
+  expect(close).toHaveBeenCalledExactlyOnceWith()
+})
+
+test('an IndexedDB open failure reaches the recent-workspace caller', async () => {
+  const error = new DOMException('recent database could not open', 'UnknownError')
+  vi.stubGlobal('indexedDB', {
+    open() {
+      const opening: { error: DOMException; onerror?: () => void } = { error }
+      queueMicrotask(() => opening.onerror?.())
+      return opening
+    },
+  })
+  await expect(listRecentWorkspaces()).rejects.toBe(error)
+})
+
+test('an individual read failure keeps its original error and releases its connection', async () => {
+  const { request, close } = installRecentRead()
+  const result = expect(loadWorkspaceRecord('workspace')).rejects.toBe(request.error)
+  await vi.waitFor(() => expect(request.onerror).toBeTypeOf('function'))
+  request.onerror?.()
+  await result
   expect(close).toHaveBeenCalledExactlyOnceWith()
 })
