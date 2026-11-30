@@ -7,6 +7,16 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // QUALITY-EDITOR-REFERENCE-INDEX-1 applies the standing test-quality contract.
+    // The dedicated recipe workbench verifies material eligibility and undo.
+    {
+      file: 'packages/editor/src/ui/ItemUseEffectEditor.test.tsx',
+      previous: 12,
+      current: 11,
+      previousIdentityDigest: '0ad2d4215e914349b3621033c8dad55a7fb6af903f2bfdbd99ae23e5994ddbeb',
+      currentIdentityDigest: '825f1e9daa17e36edf9bc2f219dd92565d696e05057ddb94abac10b38bb9e122',
+      fileSha256: '2b50e5bb9168d92963dbafbc2fcc007d2d3b54db9423f8c45c4f90706e9c9352',
+    },
     // Author workspace governance separates derived diagnostics and uses the current entity index.
     {
       file: 'packages/editor/src/core/editor-derived-store.test.ts',
