@@ -56,18 +56,16 @@ import { WorldSpriteLibrary } from './WorldSpriteLibrary.js'
 export type DataTab = DataPageId
 type SpriteDomain = 'world' | 'battle'
 
-function spriteDomainForFocus(
+function isBattleSpriteFocus(
   id: string | undefined,
   catalog: AssetCatalogV1,
-  world: readonly SpriteDef[],
   battle: readonly BattleSpriteDef[],
-): SpriteDomain | undefined {
-  if (id === undefined) return undefined
-  const assetKind = findAssetRecord(catalog, id)?.kind
-  // A battle definition takes precedence if a world definition shares its ID.
-  if (battle.some((definition) => definition.id === id) || assetKind === 'battle-sprite')
-    return 'battle'
-  if (world.some((definition) => definition.id === id) || assetKind === 'sprite') return 'world'
+): boolean {
+  return (
+    id !== undefined &&
+    (battle.some((definition) => definition.id === id) ||
+      findAssetRecord(catalog, id)?.kind === 'battle-sprite')
+  )
 }
 
 export function DataMode(props: {
@@ -187,7 +185,6 @@ export function DataMode(props: {
     playIdentity,
     actors,
     skillList,
-    assetDiagnostics = [],
     projectReferenceIndex,
     projectReferenceStatus,
     getCurrentProjectReferenceIndex,
@@ -219,19 +216,29 @@ export function DataMode(props: {
     onRequestSave,
     script,
   } = props
-  const [spriteDomain, setSpriteDomain] = useState<SpriteDomain>(
+  const assetDiagnostics = props.assetDiagnostics ?? []
+  const [spriteDomain, setSpriteDomain] = useState<'world' | 'battle'>(
     () =>
       controlledSpriteDomain ??
-      spriteDomainForFocus(focusObjectId, assetCatalog, sprites, battleSprites) ??
-      'world',
+      (isBattleSpriteFocus(focusObjectId, assetCatalog, battleSprites) ? 'battle' : 'world'),
   )
 
   useEffect(() => {
     if (tab !== 'sprite') return
-    const domain =
-      controlledSpriteDomain ??
-      spriteDomainForFocus(focusObjectId, assetCatalog, sprites, battleSprites)
-    if (domain) setSpriteDomain(domain)
+    if (controlledSpriteDomain !== undefined) {
+      setSpriteDomain(controlledSpriteDomain)
+      return
+    }
+    if (focusObjectId === undefined) return
+    // A battle definition takes precedence if a world definition shares its ID.
+    if (isBattleSpriteFocus(focusObjectId, assetCatalog, battleSprites)) {
+      setSpriteDomain('battle')
+    } else if (
+      sprites.some((definition) => definition.id === focusObjectId) ||
+      findAssetRecord(assetCatalog, focusObjectId)?.kind === 'sprite'
+    ) {
+      setSpriteDomain('world')
+    }
   }, [assetCatalog, battleSprites, controlledSpriteDomain, focusObjectId, sprites, tab])
 
   function switchSpriteDomain(domain: SpriteDomain) {
@@ -243,6 +250,18 @@ export function DataMode(props: {
       : Object.entries(assetCatalog.assets).find(([, record]) => record.kind === kind)?.[0]
     if (onSpriteLocation) onSpriteLocation(domain, definition ? 'definition' : 'asset', id)
     else onObjectFocus?.(id)
+  }
+
+  const alchemyProps = {
+    items: itemList,
+    session,
+    focusObjectId,
+    onObjectFocus,
+    onOpenItem,
+    tabBar,
+    referenceIndex: projectReferenceIndex,
+    referenceStatus: projectReferenceStatus,
+    onStatusNotice,
   }
 
   if (tab === 'enemy') {
@@ -303,22 +322,8 @@ export function DataMode(props: {
     )
   }
 
-  if (tab === 'crafting' || tab === 'spirit-gourd') {
-    const AlchemyTab = tab === 'crafting' ? CraftingAlchemyTab : SpiritGourdAlchemyTab
-    return (
-      <AlchemyTab
-        items={itemList}
-        session={session}
-        focusObjectId={focusObjectId}
-        onObjectFocus={onObjectFocus}
-        onOpenItem={onOpenItem}
-        tabBar={tabBar}
-        referenceIndex={projectReferenceIndex}
-        referenceStatus={projectReferenceStatus}
-        onStatusNotice={onStatusNotice}
-      />
-    )
-  }
+  if (tab === 'crafting') return <CraftingAlchemyTab {...alchemyProps} />
+  if (tab === 'spirit-gourd') return <SpiritGourdAlchemyTab {...alchemyProps} />
 
   if (tab === 'item') {
     return (
