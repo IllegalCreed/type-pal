@@ -182,7 +182,7 @@ export function collectWorldVariableRegistryIssuesV1(
       })
       continue
     }
-    const definition = registry[id]
+    const definition = Object.hasOwn(registry, id) ? registry[id] : undefined
     if (!definition) {
       issues.push({
         code: 'undeclared',
