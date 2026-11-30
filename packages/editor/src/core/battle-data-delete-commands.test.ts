@@ -1,4 +1,6 @@
+import { validateCurrentManifestStartup, validateSkills } from '@type-pal/content'
 import { describe, expect, test, vi } from 'vitest'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
 import {
   BattleDataInUseError,
   DeleteEnemyCommand,
@@ -15,101 +17,24 @@ import {
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
 import type { ScriptEditorState } from './script-editor.js'
 
-function state(): EditorState {
-  return {
-    actors: [],
-    levelUp: {},
-    skills: [
-      {
-        id: 'skill-a',
-        name: '技能甲',
-        desc: '',
-        cost: {},
-        usableOutsideBattle: false,
-        target: 'oneEnemy',
-        effects: [{ kind: 'applyPoison', poisonId: '9' }],
-        animation: {
-          effectSprite: 0,
-          placement: 'normal',
-          xOffset: 0,
-          yOffset: 0,
-          speed: 0,
-          fireDelay: 0,
-          effectTimes: 0,
-          shake: 0,
-        },
-      },
-      {
-        id: 'skill-b',
-        name: '技能乙',
-        desc: '',
-        cost: {},
-        usableOutsideBattle: false,
-        target: 'oneEnemy',
-        effects: [],
-        animation: {
-          effectSprite: 0,
-          placement: 'normal',
-          xOffset: 0,
-          yOffset: 0,
-          speed: 0,
-          fireDelay: 0,
-          effectTimes: 0,
-          shake: 0,
-        },
-      },
-    ],
-    items: [],
-    enemies: [
-      {
-        id: 'enemy-a',
-        name: 'name.enemy-a',
-        battleSprite: 'battle.enemy',
-        yPosOffset: 0,
-        stats: {
-          health: 1,
-          level: 1,
-          exp: 0,
-          cash: 0,
-          attackStrength: 1,
-          magicStrength: 1,
-          defense: 1,
-          dexterity: 1,
-          fleeRate: 1,
-          physicalResistance: 0,
-          poisonResistance: 0,
-          elemResistance: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-          dualMove: false,
-          collectValue: 0,
-        },
-        ai: { resistanceToSorcery: 0 },
-        sounds: {},
-      },
-    ],
-    enemyTeams: [{ id: 'team-a', slots: ['enemy-a'] }],
-    poisons: [{ id: 9, name: '九号毒', curability: 'common', color: 0 }],
-    manifest: {
-      id: 'test',
-      name: 'Test',
-      contentVersion: 23,
-      defaultEntryId: 'main',
-      content: {},
-      assets: { catalog: 'assets/index.json', roles: {} },
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's',
-          startWorld: {
-            party: [],
-            money: 0,
-            inventory: [],
-            seedConditions: { hero: { poisonIds: [9] } },
-          },
-        },
+async function state(): Promise<EditorState> {
+  const { state } = await referenceProject((files) => {
+    const { skills } = validateSkills(files['content/skills.json'])
+    const [skill] = skills
+    if (!skill) throw new Error('trial fixture has no skill')
+    files['content/skills.json'] = {
+      skills: [
+        { ...skill, effects: [{ kind: 'applyPoison', poisonId: '9' }] },
+        { ...skill, id: 'trial-blaze', name: '技能乙' },
       ],
-    },
-    sharedScripts: {
+      levelUp: {},
+    }
+    const { manifest } = validateCurrentManifestStartup(files['manifest.json'])
+    manifest.content.poisons = 'content/poisons.json'
+    manifest.entryPoints[0].startWorld.seedConditions = { hero: { poisonIds: [9] } }
+    files['manifest.json'] = manifest
+    files['content/poisons.json'] = [{ id: 9, name: '九号毒', curability: 'common', color: 0 }]
+    files['content/shared-scripts.json'] = {
       poison: {
         name: '施毒',
         self: 'none',
@@ -121,20 +46,9 @@ function state(): EditorState {
           },
         ],
       },
-    },
-    scenes: [],
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    stamps: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-  } as unknown as EditorState
+    }
+  })
+  return state
 }
 
 const currentReferences = (state: EditorState) => collectCurrentProjectReferenceIndex(state)
@@ -160,8 +74,8 @@ function externalBlockingIndex(target: Extract<ProjectReferenceTarget, { id: str
   )
 }
 
-function unreferencedState(): EditorState {
-  const current = structuredClone(state())
+async function unreferencedState(): Promise<EditorState> {
+  const current = await state()
   current.enemyTeams = []
   current.skills = current.skills.map((skill) => ({ ...skill, effects: [] }))
   for (const entry of current.manifest.entryPoints) delete entry.startWorld.seedConditions
@@ -170,35 +84,31 @@ function unreferencedState(): EditorState {
 }
 
 describe('battle data delete commands', () => {
-  test('fail closed while references exist', () => {
-    const current = state()
+  test('fail closed while references exist', async () => {
+    const current = await state()
     expect(() => new DeletePoisonCommand(9, currentReferences).apply(current)).toThrow(
       BattleDataInUseError,
     )
-    expect(() => new DeleteEnemyCommand('enemy-a', currentReferences).apply(current)).toThrow(
+    expect(() => new DeleteEnemyCommand('dummy', currentReferences).apply(current)).toThrow(
       BattleDataInUseError,
     )
   })
 
-  test('delete and invert preserve exact index for unreferenced objects', () => {
-    const current = state()
-    const skill = new DeleteSkillCommand('skill-b', currentReferences)
+  test('delete and invert preserve exact index for unreferenced objects', async () => {
+    const current = await state()
+    const skill = new DeleteSkillCommand('trial-blaze', currentReferences)
     const withoutSkill = skill.apply(current)
-    expect(withoutSkill.skills.map((entry) => entry.id)).toEqual(['skill-a'])
+    expect(withoutSkill.skills.map((entry) => entry.id)).toEqual(['trial-spark'])
     expect(skill.invert(withoutSkill).skills.map((entry) => entry.id)).toEqual([
-      'skill-a',
-      'skill-b',
+      'trial-spark',
+      'trial-blaze',
     ])
 
-    const unreferenced = structuredClone(current)
-    unreferenced.enemyTeams = []
-    unreferenced.skills = [{ ...current.skills[0]!, effects: [] }]
-    for (const entry of unreferenced.manifest.entryPoints) delete entry.startWorld.seedConditions
-    unreferenced.sharedScripts = {}
-    const enemy = new DeleteEnemyCommand('enemy-a', currentReferences)
+    const unreferenced = await unreferencedState()
+    const enemy = new DeleteEnemyCommand('dummy', currentReferences)
     const withoutEnemy = enemy.apply(unreferenced)
     expect(withoutEnemy.enemies).toEqual([])
-    expect(enemy.invert(withoutEnemy).enemies?.[0]?.id).toBe('enemy-a')
+    expect(enemy.invert(withoutEnemy).enemies?.[0]?.id).toBe('dummy')
 
     const poison = new DeletePoisonCommand(9, currentReferences)
     const withoutPoison = poison.apply(unreferenced)
@@ -206,8 +116,8 @@ describe('battle data delete commands', () => {
     expect(poison.invert(withoutPoison).poisons?.[0]?.id).toBe(9)
   })
 
-  test('live canonical learn-skill and actor-condition poison block a stale shell', () => {
-    const current = unreferencedState()
+  test('live canonical learn-skill and actor-condition poison block a stale shell', async () => {
+    const current = await unreferencedState()
     const canonical: ScriptEditorState = {
       scenes: [],
       items: [],
@@ -216,7 +126,7 @@ describe('battle data delete commands', () => {
           name: '实时战斗数据',
           self: 'none',
           body: [
-            { kind: 'learnSkill', role: 0, skill: 'skill-b' },
+            { kind: 'learnSkill', role: 0, skill: 'trial-blaze' },
             {
               kind: 'applyActorCondition',
               actor: 'hero',
@@ -229,29 +139,36 @@ describe('battle data delete commands', () => {
     const provider = vi.fn((editorState: EditorState) =>
       collectCurrentProjectReferenceIndex(editorState, canonical),
     )
-    expect(() => new DeleteSkillCommand('skill-b', provider).apply(current)).toThrow(
+    expect(() => new DeleteSkillCommand('trial-blaze', provider).apply(current)).toThrow(
       BattleDataInUseError,
     )
     expect(() => new DeletePoisonCommand(9, provider).apply(current)).toThrow(BattleDataInUseError)
     expect(provider).toHaveBeenCalledTimes(2)
   })
 
-  test('self enemy and poison edges remain visible without self-locking deletion', () => {
-    const current = unreferencedState()
+  test('self enemy and poison edges remain visible without self-locking deletion', async () => {
+    const current = await unreferencedState()
     current.enemies![0] = {
       ...current.enemies![0]!,
       ai: {
         ...current.enemies![0]!.ai,
-        rules: [{ at: 'act', do: { kind: 'transform', enemyId: 'enemy-a' } }],
+        rules: [{ at: 'act', do: { kind: 'transform', enemyId: 'dummy' } }],
       },
     }
     current.poisons![0] = { ...current.poisons![0]!, counters: 9 }
-    expect(new DeleteEnemyCommand('enemy-a', currentReferences).apply(current).enemies).toEqual([])
+    const index = currentReferences(current)
+    const enemy = { kind: 'enemy', id: 'dummy' } as const
+    const poison = { kind: 'poison', id: '9' } as const
+    expect(index.referencesTo(enemy).map(({ where }) => where)).toEqual([
+      'enemies[0](dummy).ai.rules[0].do.enemyId',
+    ])
+    expect(index.referencesTo(poison).map(({ where }) => where)).toEqual(['poisons[0](9).counters'])
+    expect(new DeleteEnemyCommand('dummy', currentReferences).apply(current).enemies).toEqual([])
     expect(new DeletePoisonCommand(9, currentReferences).apply(current).poisons).toEqual([])
   })
 
-  test('missing targets skip the oracle and provider failures leave history untouched', () => {
-    const current = unreferencedState()
+  test('missing targets skip the oracle and provider failures leave history untouched', async () => {
+    const current = await unreferencedState()
     const unused = vi.fn(() => {
       throw new Error('不应调用')
     })
@@ -261,10 +178,10 @@ describe('battle data delete commands', () => {
     expect(unused).not.toHaveBeenCalled()
 
     for (const command of [
-      new DeleteSkillCommand('skill-b', () => {
+      new DeleteSkillCommand('trial-blaze', () => {
         throw new Error('oracle down')
       }),
-      new DeleteEnemyCommand('enemy-a', () => {
+      new DeleteEnemyCommand('dummy', () => {
         throw new Error('oracle down')
       }),
       new DeletePoisonCommand(9, () => {
@@ -278,21 +195,20 @@ describe('battle data delete commands', () => {
     }
   })
 
-  test('redo revalidates skill, enemy and poison targets against the current oracle', () => {
+  test('redo revalidates skill, enemy and poison targets against the current oracle', async () => {
     const cases = [
       {
-        target: { kind: 'skill', id: 'skill-b' } as const,
+        target: { kind: 'skill', id: 'trial-blaze' } as const,
         command: (provider: typeof currentReferences) =>
-          new DeleteSkillCommand('skill-b', provider),
+          new DeleteSkillCommand('trial-blaze', provider),
         exists: (editorState: EditorState) =>
-          editorState.skills.some((skill) => skill.id === 'skill-b'),
+          editorState.skills.some((skill) => skill.id === 'trial-blaze'),
       },
       {
-        target: { kind: 'enemy', id: 'enemy-a' } as const,
-        command: (provider: typeof currentReferences) =>
-          new DeleteEnemyCommand('enemy-a', provider),
+        target: { kind: 'enemy', id: 'dummy' } as const,
+        command: (provider: typeof currentReferences) => new DeleteEnemyCommand('dummy', provider),
         exists: (editorState: EditorState) =>
-          editorState.enemies?.some((enemy) => enemy.id === 'enemy-a') ?? false,
+          editorState.enemies?.some((enemy) => enemy.id === 'dummy') ?? false,
       },
       {
         target: { kind: 'poison', id: '9' } as const,
@@ -303,11 +219,9 @@ describe('battle data delete commands', () => {
     ]
     for (const entry of cases) {
       let blocked = false
-      const provider = ((editorState: EditorState) =>
-        blocked
-          ? externalBlockingIndex(entry.target)
-          : currentReferences(editorState)) as typeof currentReferences
-      const session = new EditSession(unreferencedState())
+      const provider: typeof currentReferences = (editorState) =>
+        blocked ? externalBlockingIndex(entry.target) : currentReferences(editorState)
+      const session = new EditSession(await unreferencedState())
       session.dispatch(entry.command(provider))
       expect(session.undo()).toBe(true)
       blocked = true

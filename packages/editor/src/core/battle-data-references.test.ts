@@ -1,5 +1,17 @@
+import {
+  checkAuthorScriptLibrary,
+  validateActors,
+  validateAuthorEnemies,
+  validateAuthorScenes,
+  validateCurrentManifestStartup,
+  validatePoisons,
+  validateSkills,
+} from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
+import { saveGatedGrantSkillProject } from './__tests__/cursor-pure-fixtures.js'
+import { stageFlow } from './__tests__/scene-reference-fixture.js'
 import { collectBattleDataReferences } from './battle-data-references.js'
 import { UpdateActorCommand } from './commands.js'
 import type { EditorState } from './edit-session.js'
@@ -9,150 +21,72 @@ import { toEditorState } from './project-io.js'
 import { buildBlankProject } from './seed.js'
 import { AddSkillCommand } from './skill-commands.js'
 
-function fixture(): EditorState {
-  return {
-    actors: [
-      {
-        id: 'hero',
-        name: 'name.hero',
-        spriteId: 'sprite.hero',
-        battler: {
-          battleSprite: 'battle.hero',
-          baseStats: {
-            level: 1,
-            maxHP: 10,
-            maxMP: 10,
-            attackStrength: 1,
-            magicStrength: 1,
-            defense: 1,
-            dexterity: 1,
-            fleeRate: 1,
-          },
-          initialEquipment: {},
-          initialMagic: ['skill-a'],
-          cooperativeMagicSkillId: 'skill-a',
-        },
-      },
-    ],
-    levelUp: { hero: [{ level: 2, skillId: 'skill-a' }] },
-    skills: [
-      {
-        id: 'skill-a',
-        name: '技能甲',
-        desc: '',
-        cost: {},
-        usableOutsideBattle: false,
-        target: 'oneEnemy',
-        effects: [{ kind: 'applyPoison', poisonId: '9' }],
-        animation: {
-          effectSprite: 0,
-          placement: 'normal',
-          xOffset: 0,
-          yOffset: 0,
-          speed: 0,
-          fireDelay: 0,
-          effectTimes: 0,
-          shake: 0,
-        },
-      },
-    ],
-    items: [],
-    enemies: [
-      {
-        id: 'enemy-a',
-        name: 'name.enemy-a',
-        battleSprite: 'battle.enemy',
-        yPosOffset: 0,
-        stats: {
-          health: 1,
-          level: 1,
-          exp: 0,
-          cash: 0,
-          attackStrength: 1,
-          magicStrength: 1,
-          defense: 1,
-          dexterity: 1,
-          fleeRate: 1,
-          physicalResistance: 0,
-          poisonResistance: 0,
-          elemResistance: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-          dualMove: false,
-          collectValue: 0,
-        },
-        ai: {
-          resistanceToSorcery: 0,
-          rules: [
-            { at: 'act', do: { kind: 'cast', skillId: 'skill-a' } },
-            { at: 'act', do: { kind: 'transform', enemyId: 'enemy-b' } },
-          ],
-        },
-        sounds: {},
-      },
-      {
-        id: 'enemy-b',
-        name: 'name.enemy-b',
-        battleSprite: 'battle.enemy',
-        yPosOffset: 0,
-        stats: {
-          health: 1,
-          level: 1,
-          exp: 0,
-          cash: 0,
-          attackStrength: 1,
-          magicStrength: 1,
-          defense: 1,
-          dexterity: 1,
-          fleeRate: 1,
-          physicalResistance: 0,
-          poisonResistance: 0,
-          elemResistance: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-          dualMove: false,
-          collectValue: 0,
-        },
-        ai: { resistanceToSorcery: 0 },
-        sounds: {},
-      },
-    ],
-    enemyTeams: [{ id: 'team-1', slots: ['enemy-b'] }],
-    poisons: [
+async function fixture(): Promise<EditorState> {
+  const { state } = await referenceProject((files) => {
+    const actors = validateActors(files['content/actors.json'])
+    const hero = actors.find(({ id }) => id === 'hero')
+    if (!hero?.battler) throw new Error('trial fixture has no hero battler')
+    hero.battler.initialMagic = ['trial-spark']
+    hero.battler.cooperativeMagicSkillId = 'trial-spark'
+    files['content/actors.json'] = actors
+
+    const { skills } = validateSkills(files['content/skills.json'])
+    skills[0]!.effects = [{ kind: 'applyPoison', poisonId: '9' }]
+    files['content/skills.json'] = {
+      skills,
+      levelUp: { hero: [{ level: 2, skillId: 'trial-spark' }] },
+    }
+    files['content/poisons.json'] = [
       { id: 9, name: '九号毒', curability: 'common', color: 0, counters: 10 },
       { id: 10, name: '十号毒', curability: 'common', color: 0, lethalWith: 9 },
-    ],
-    manifest: {
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's',
-          startWorld: {
-            party: ['hero'],
-            money: 0,
-            seedConditions: { hero: { poisonIds: [9] } },
-            inventory: [],
+    ]
+    const { manifest } = validateCurrentManifestStartup(files['manifest.json'])
+    manifest.content.poisons = 'content/poisons.json'
+    manifest.entryPoints[0]!.startWorld.seedConditions = { hero: { poisonIds: [9] } }
+    files['manifest.json'] = manifest
+
+    const [enemy] = validateAuthorEnemies(files['content/enemies.json'])
+    if (!enemy) throw new Error('trial fixture has no enemy')
+    files['content/enemies.json'] = [
+      {
+        ...enemy,
+        ai: {
+          ...enemy.ai,
+          rules: [
+            { at: 'act', do: { kind: 'cast', skillId: 'trial-spark' } },
+            { at: 'act', do: { kind: 'transform', enemyId: 'second' } },
+          ],
+        },
+      },
+      { ...enemy, id: 'second', name: 'trial-spark' },
+    ]
+    files['content/enemy-teams.json'] = [
+      { id: 'practice', slots: ['second', null, null, null, null] },
+    ]
+    const [scene] = validateAuthorScenes([files['content/scenes/start.json']])
+    if (!scene) throw new Error('trial fixture has no entry scene')
+    files['content/scenes/start.json'] = {
+      ...scene,
+      hooks: {
+        onEnter: {
+          initial: 'poison',
+          variants: {
+            poison: {
+              label: '施毒',
+              order: 0,
+              flow: stageFlow([
+                {
+                  kind: 'applyActorCondition',
+                  actor: 'hero',
+                  condition: { kind: 'poison', poisonId: 9 },
+                },
+              ]),
+            },
           },
         },
-      ],
-    },
-    scenes: [
-      {
-        id: 's',
-        mapId: 'map-s',
-        entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-        entities: [],
-        onEnter: [
-          {
-            body: [
-              {
-                kind: 'applyActorCondition',
-                actor: 'hero',
-                condition: { kind: 'poison', poisonId: 9 },
-              },
-            ],
-          },
-        ],
       },
-    ],
-    sharedScripts: {
+    }
+    files['content/shared-scripts.json'] = {
       cleanse: {
         name: '清毒',
         self: 'none',
@@ -164,16 +98,17 @@ function fixture(): EditorState {
           },
         ],
       },
-    },
-  } as unknown as EditorState
+    }
+  })
+  return state
 }
 
 describe('battle data deletion references', () => {
   const referencesTo = (state: EditorState, target: 'skill' | 'enemy' | 'poison', id: string) =>
     collectBattleDataReferences(state, target).filter((reference) => reference.targetId === id)
 
-  test('collects every typed skill owner without guessing ordinary string fields', () => {
-    const references = referencesTo(fixture(), 'skill', 'skill-a')
+  test('collects every typed skill owner without guessing ordinary string fields', async () => {
+    const references = referencesTo(await fixture(), 'skill', 'trial-spark')
     expect(references.map((entry) => entry.kind)).toEqual([
       'actor-cooperative-magic',
       'actor-initial-magic',
@@ -182,20 +117,20 @@ describe('battle data deletion references', () => {
     ])
   })
 
-  test('collects enemy team, cross-enemy and owner-internal self references', () => {
-    const state = fixture()
+  test('collects enemy team, cross-enemy and owner-internal self references', async () => {
+    const state = await fixture()
     state.enemies![1]!.ai.rules = [
-      { at: 'act', do: { kind: 'summon', enemyId: 'enemy-b', count: 1 } },
+      { at: 'act', do: { kind: 'summon', enemyId: 'second', count: 1 } },
     ]
-    expect(referencesTo(state, 'enemy', 'enemy-b').map((entry) => entry.kind)).toEqual([
+    expect(referencesTo(state, 'enemy', 'second').map((entry) => entry.kind)).toEqual([
       'enemy-transform',
       'enemy-summon',
       'enemy-team-slot',
     ])
   })
 
-  test('collects entry seed, story commands, skill effects and poison relations as blocking poison references', () => {
-    expect(referencesTo(fixture(), 'poison', '9').map((entry) => entry.kind)).toEqual([
+  test('collects entry seed, story commands, skill effects and poison relations as blocking poison references', async () => {
+    expect(referencesTo(await fixture(), 'poison', '9').map((entry) => entry.kind)).toEqual([
       'entry-point-seed-poison',
       'poison-lethal-pair',
       'command-actor-condition-poison',
@@ -204,8 +139,8 @@ describe('battle data deletion references', () => {
     ])
   })
 
-  test('retains owner self-edges for the unified deletion scope to classify', () => {
-    const state = fixture()
+  test('retains owner self-edges for the unified deletion scope to classify', async () => {
+    const state = await fixture()
     state.poisons![0]!.counters = 9
     const references = referencesTo(state, 'poison', '9')
     expect(references.map((entry) => entry.kind)).toEqual([
@@ -268,4 +203,95 @@ test('author skills used by the cooperative slot and initial list have distinct 
   } finally {
     project.source.dispose?.()
   }
+})
+
+test('exclude-script poison scan keeps the exact static references but omits canonical command references', async () => {
+  const { state } = await referenceProject()
+  state.poisons = [{ id: 9, name: 'Nine', curability: 'common', color: 0 }]
+  state.skills[0]!.effects = [{ kind: 'applyPoison', poisonId: '9' }]
+  state.sharedScripts = {
+    dose: {
+      name: 'Dose',
+      self: 'none',
+      body: [
+        { kind: 'applyActorCondition', actor: 'hero', condition: { kind: 'poison', poisonId: 9 } },
+      ],
+    },
+  }
+  validatePoisons(state.poisons)
+  validateSkills({ skills: state.skills, levelUp: state.levelUp })
+  checkAuthorScriptLibrary(state.sharedScripts)
+  const before = structuredClone(state)
+  const included = collectBattleDataReferences(state, 'poison')
+  const excluded = collectBattleDataReferences(state, 'poison', { includeScriptCommands: false })
+  expect(excluded).toEqual([
+    {
+      target: 'poison',
+      targetId: '9',
+      kind: 'skill-poison',
+      label: `技能 ${state.skills[0]!.name}`,
+      where: `skills[0](${state.skills[0]!.id}).effects[0].poisonId`,
+      detail: '施加毒',
+      locator: { kind: 'skill', skillId: state.skills[0]!.id },
+    },
+  ])
+  expect(included.filter((entry) => entry.kind === 'command-actor-condition-poison')).toEqual([
+    {
+      target: 'poison',
+      targetId: '9',
+      kind: 'command-actor-condition-poison',
+      label: '共享脚本 Dose',
+      where: 'sharedScripts.dose.body[0].condition.poisonId',
+      detail: '剧情施毒或指定解毒',
+      locator: { kind: 'shared-script', scriptId: 'dose' },
+    },
+  ])
+  expect(included.filter((entry) => entry.kind !== 'command-actor-condition-poison')).toEqual(
+    excluded,
+  )
+  expect(state).toEqual(before)
+})
+test('enemy team references preserve repeated enemy slots separately rather than deduplicating by target', async () => {
+  const { state } = await referenceProject()
+  state.enemyTeams = [{ id: 'practice', slots: ['dummy', null, 'dummy', null, null] }]
+  const before = structuredClone(state)
+  expect(collectBattleDataReferences(state, 'enemy')).toEqual([
+    {
+      target: 'enemy',
+      targetId: 'dummy',
+      kind: 'enemy-team-slot',
+      label: '敌队 practice',
+      where: 'enemyTeams[0](practice).slots[0]',
+      detail: '敌队槽位 1',
+      locator: { kind: 'enemy-team', enemyTeamId: 'practice' },
+    },
+    {
+      target: 'enemy',
+      targetId: 'dummy',
+      kind: 'enemy-team-slot',
+      label: '敌队 practice',
+      where: 'enemyTeams[0](practice).slots[2]',
+      detail: '敌队槽位 3',
+      locator: { kind: 'enemy-team', enemyTeamId: 'practice' },
+    },
+  ])
+  expect(state).toEqual(before)
+})
+
+test('保存门后 trial-sword grantSkill 指向 trial-spark，trial-herb 无授予边', async () => {
+  const { state } = await saveGatedGrantSkillProject()
+  const itemsSnap = structuredClone(state.items)
+  const refs = collectBattleDataReferences(state, 'skill')
+  expect(state.items).toEqual(itemsSnap)
+  expect(refs).toEqual([
+    {
+      target: 'skill',
+      targetId: 'trial-spark',
+      kind: 'item-grant-skill',
+      label: '物品 trial.sword',
+      where: 'items[1](trial-sword).equip.effects[1].skillId',
+      detail: '装备后授予技能',
+      locator: { kind: 'item', itemId: 'trial-sword' },
+    },
+  ])
 })
