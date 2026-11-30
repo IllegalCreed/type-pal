@@ -10,6 +10,29 @@ import { beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
 
+import { AddItemCommand, DeleteItemCommand, UpdateItemCommand } from './commands.js'
+import { EditSession } from './edit-session.js'
+import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
+import { cloneItemForAuthoring, createBlankItem } from './item-authoring.js'
+import { collectEditorStatusIssues } from './project-diagnostics.js'
+import { serializeProjectWithMapCopies, toEditorState, writeProject } from './project-io.js'
+import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
+import {
+  AddItemDefinitionCommand,
+  AddItemPrivateScriptCommand,
+  DeleteItemDefinitionCommand,
+  ScriptEditSession,
+  SetItemPrivateScriptBodyCommand,
+} from './script-editor.js'
+import {
+  mergeCurrentItemShell,
+  mergeEditorProjectionWithCurrentAuthorState,
+  projectEditorItemShells,
+} from './script-editor-projection.js'
+import { buildBlankProject } from './seed.js'
+import { createLocalWorkspaceContext } from './workspace-context.js'
+import { authorizeFirstSaveTarget } from './workspace-persistence.js'
+
 // Origin persistence only. The save authorization, journal, writer and loader are real.
 const records = vi.hoisted(
   () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
@@ -39,30 +62,7 @@ beforeEach(() => {
   authorSaveStorage.receipts.clear()
 })
 
-import { AddItemCommand, DeleteItemCommand, UpdateItemCommand } from './commands.js'
-import { EditSession } from './edit-session.js'
-import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
-import { cloneItemForAuthoring, createBlankItem } from './item-authoring.js'
-import { collectEditorStatusIssues } from './project-diagnostics.js'
-import { serializeProjectWithMapCopies, toEditorState, writeProject } from './project-io.js'
-import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
-import {
-  AddItemDefinitionCommand,
-  AddItemPrivateScriptCommand,
-  DeleteItemDefinitionCommand,
-  ScriptEditSession,
-  SetItemPrivateScriptBodyCommand,
-} from './script-editor.js'
-import {
-  mergeCurrentItemShell,
-  mergeEditorProjectionWithCurrentAuthorState,
-  projectEditorItemShells,
-} from './script-editor-projection.js'
-import { buildBlankProject } from './seed.js'
-import { createLocalWorkspaceContext } from './workspace-context.js'
-import { authorizeFirstSaveTarget } from './workspace-persistence.js'
-
-async function fixture(items: AuthorItemData[] = []) {
+async function itemAuthoringProject(items: AuthorItemData[] = []) {
   validateAuthorItems(items)
   const files = await buildBlankProject('item-authoring-tests')
   files['content/items.json'] = structuredClone(items)
@@ -99,46 +99,50 @@ async function fixture(items: AuthorItemData[] = []) {
 }
 
 test('new record immediately accepts a private body, atomically notifies, and real writer/loader preserves it', async () => {
-  const f = await fixture()
+  const project = await itemAuthoringProject()
   const notifications: { shell: string[]; canonical: string[] }[] = []
   const observe = () => {
-    const shellIds = f.main.getState().items.map((item) => item.id)
+    const shellIds = project.main.getState().items.map((item) => item.id)
     notifications.push({
       shell: shellIds,
-      canonical: f.script.getStateSnapshot().items.map((item) => item.id),
+      canonical: project.script.getStateSnapshot().items.map((item) => item.id),
     })
   }
-  f.main.subscribe(observe)
-  f.script.subscribe(observe)
+  const unsubscribeMain = project.main.subscribe(observe)
+  const unsubscribeScript = project.script.subscribe(observe)
   const created = createBlankItem([])
-  f.history.dispatch(new AddItemDefinitionCommand(created), new AddItemCommand(created))
-  f.main.dispatch(
-    new UpdateItemCommand(created.id, { use: { target: 'scene', consuming: true, effects: [] } }),
-  )
-  f.history.dispatch(
-    new AddItemPrivateScriptCommand(created.id, '新正文'),
-    new UpdateItemCommand(created.id, {
-      use: {
-        target: 'scene',
-        consuming: true,
-        effects: [{ kind: 'runScript', script: runtimeItemPrivateScriptRef(created.id) }],
-      },
-    }),
-  )
-  f.script.dispatch(
-    new SetItemPrivateScriptBodyCommand(created.id, 'use', 0, [{ kind: 'wait', ms: 23 }]),
-  )
+  try {
+    project.history.dispatch(new AddItemDefinitionCommand(created), new AddItemCommand(created))
+    project.main.dispatch(
+      new UpdateItemCommand(created.id, { use: { target: 'scene', consuming: true, effects: [] } }),
+    )
+    project.history.dispatch(
+      new AddItemPrivateScriptCommand(created.id, '新正文'),
+      new UpdateItemCommand(created.id, {
+        use: {
+          target: 'scene',
+          consuming: true,
+          effects: [{ kind: 'runScript', script: runtimeItemPrivateScriptRef(created.id) }],
+        },
+      }),
+    )
+    project.script.dispatch(
+      new SetItemPrivateScriptBodyCommand(created.id, 'use', 0, [{ kind: 'wait', ms: 23 }]),
+    )
+  } finally {
+    unsubscribeMain()
+    unsubscribeScript()
+  }
   expect(notifications.length).toBeGreaterThanOrEqual(4)
+  expect(notifications[0]).toEqual({ shell: [created.id], canonical: [created.id] })
   // Observers are deliberately exception-isolated by the product: assert outside their callbacks.
   for (const notification of notifications)
     expect(notification.canonical).toEqual(notification.shell)
-  const before = f.snapshot()
-  const serialization = serializeProjectWithMapCopies(f.author(), f.source)
-  await expect(serialization).resolves.toBeDefined()
-  const files = await serialization
+  const before = project.snapshot()
+  const files = await serializeProjectWithMapCopies(project.author(), project.source)
   // First-save inputs include the seed's actual binaries, not catalog-only placeholders.
-  for (const record of Object.values(f.main.getState().assetCatalog.assets))
-    files[record.path] = await f.source.readBytes(record.path)
+  for (const record of Object.values(project.main.getState().assetCatalog.assets))
+    files[record.path] = await project.source.readBytes(record.path)
   const output = memoryAuthorDirectory()
   await writeProject(
     await authorizeFirstSaveTarget(
@@ -149,14 +153,14 @@ test('new record immediately accepts a private body, atomically notifies, and re
   )
   expect(output.json('.type-pal/save-state.json').phase).toBe('committed')
   const reopened = await loadCurrentProjectFrom(fsaSource(output.dir))
-  expect(reopened.authorContent.items).toEqual(f.script.getStateSnapshot().items)
+  expect(reopened.authorContent.items).toEqual(project.script.getStateSnapshot().items)
   expect(reopened.authorContent.items[0]!.use!.effects).toEqual([
     {
       kind: 'itemPrivateScript',
       script: { id: 'use', label: '新正文', body: [{ kind: 'wait', ms: 23 }] },
     },
   ])
-  expect(f.snapshot()).toEqual(before)
+  expect(project.snapshot()).toEqual(before)
 })
 
 test.each([
@@ -169,33 +173,33 @@ test.each([
     id: 'source',
     use: { target: 'scene', consuming: true, effects: [{ kind: 'runScript', script: sharedId }] },
   }
-  const f = await fixture([item])
-  const before = f.snapshot()
+  const project = await itemAuthoringProject([item])
+  const before = project.snapshot()
   expect(
-    collectEditorStatusIssues(f.main.getState(), f.script.getStateSnapshot()).filter((issue) =>
-      issue.message.includes('共享脚本'),
+    collectEditorStatusIssues(project.main.getState(), project.script.getStateSnapshot()).filter(
+      (issue) => issue.message.includes('共享脚本'),
     ),
   ).toEqual([])
-  const serialization = serializeProjectWithMapCopies(f.author(), f.source)
-  await expect(serialization).resolves.toBeDefined()
-  const files = await serialization
+  const files = await serializeProjectWithMapCopies(project.author(), project.source)
   const reopened = await loadCurrentProjectFrom(fsaSource(memoryAuthorDirectory(files).dir))
   expect(reopened.authorContent.items).toEqual([item])
-  expect(f.snapshot()).toEqual(before)
-  f.main.dispatch(
+  expect(project.snapshot()).toEqual(before)
+  project.main.dispatch(
     new UpdateItemCommand('source', {
       use: {
-        ...f.main.getState().items[0]!.use!,
+        ...project.main.getState().items[0]!.use!,
         effects: [
           { kind: 'runScript', script: { chunk: '__author-script-runtime', id: 'missing:脚本' } },
         ],
       },
     }),
   )
-  await expect(serializeProjectWithMapCopies(f.author(), f.source)).rejects.toThrow('missing:脚本')
+  await expect(serializeProjectWithMapCopies(project.author(), project.source)).rejects.toThrow(
+    'missing:脚本',
+  )
   expect(
-    collectEditorStatusIssues(f.main.getState(), f.script.getStateSnapshot()).some((issue) =>
-      issue.message.includes('missing:脚本'),
+    collectEditorStatusIssues(project.main.getState(), project.script.getStateSnapshot()).some(
+      (issue) => issue.message.includes('missing:脚本'),
     ),
   ).toBe(true)
 })
@@ -213,18 +217,18 @@ test('copy takes current unsaved fields/body; delete, undo/redo and same-ID recr
       ],
     },
   }
-  const f = await fixture([source])
-  f.main.dispatch(new UpdateItemCommand('source', { name: '未保存名称', buyPrice: 99 }))
-  f.script.dispatch(
+  const project = await itemAuthoringProject([source])
+  project.main.dispatch(new UpdateItemCommand('source', { name: '未保存名称', buyPrice: 99 }))
+  project.script.dispatch(
     new SetItemPrivateScriptBodyCommand('source', 'use', 1, [{ kind: 'wait', ms: 29 }]),
   )
-  const current = f.main.getState().items[0]!
+  const current = project.main.getState().items[0]!
   const copy = cloneItemForAuthoring(
-    mergeCurrentItemShell(current, f.script.getStateSnapshot().items[0], true),
+    mergeCurrentItemShell(current, project.script.getStateSnapshot().items[0], true),
     [current],
   )
-  const beforeCopy = f.snapshot()
-  f.history.dispatch(
+  const beforeCopy = project.snapshot()
+  project.history.dispatch(
     new AddItemDefinitionCommand(copy, 1),
     new AddItemCommand(projectItemsView({ [copy.id]: copy })[copy.id]!, 1),
   )
@@ -234,42 +238,48 @@ test('copy takes current unsaved fields/body; delete, undo/redo and same-ID recr
     kind: 'itemPrivateScript',
     script: { id: 'use', body: [{ kind: 'wait', ms: 29 }] },
   })
-  expect(f.main.getState().items[1]!.use!.effects[1]).toEqual({
+  expect(project.main.getState().items[1]!.use!.effects[1]).toEqual({
     kind: 'runScript',
     script: runtimeItemPrivateScriptRef(copy.id),
   })
-  f.history.undo()
-  expect(f.main.getState()).toEqual(beforeCopy.main)
-  expect(f.script.getStateSnapshot()).toEqual(beforeCopy.script)
-  f.history.redo()
-  f.script.dispatch(
+  project.history.undo()
+  expect(project.main.getState()).toEqual(beforeCopy.main)
+  expect(project.script.getStateSnapshot()).toEqual(beforeCopy.script)
+  project.history.redo()
+  project.script.dispatch(
     new SetItemPrivateScriptBodyCommand(copy.id, 'use', 1, [{ kind: 'wait', ms: 61 }]),
   )
-  expect(f.script.getStateSnapshot().items[0]!.use!.effects[1]).toEqual(copy.use!.effects[1])
-  const beforeDelete = f.snapshot()
+  expect(project.script.getStateSnapshot().items[0]!.use!.effects[1]).toEqual(copy.use!.effects[1])
+  const beforeDelete = project.snapshot()
   const refs = (state: typeof beforeDelete.main) =>
-    collectCurrentProjectReferenceIndex(state, f.script.getStateSnapshot())
-  f.history.dispatch(new DeleteItemDefinitionCommand(copy.id), new DeleteItemCommand(copy.id, refs))
-  expect(f.main.getState().items.map((item) => item.id)).toEqual(['source'])
-  expect(f.script.getStateSnapshot().items.map((item) => item.id)).toEqual(['source'])
-  f.history.undo()
-  expect(f.main.getState()).toEqual(beforeDelete.main)
-  expect(f.script.getStateSnapshot()).toEqual(beforeDelete.script)
-  f.history.redo()
+    collectCurrentProjectReferenceIndex(state, project.script.getStateSnapshot())
+  project.history.dispatch(
+    new DeleteItemDefinitionCommand(copy.id),
+    new DeleteItemCommand(copy.id, refs),
+  )
+  expect(project.main.getState().items.map((item) => item.id)).toEqual(['source'])
+  expect(project.script.getStateSnapshot().items.map((item) => item.id)).toEqual(['source'])
+  project.history.undo()
+  expect(project.main.getState()).toEqual(beforeDelete.main)
+  expect(project.script.getStateSnapshot()).toEqual(beforeDelete.script)
+  project.history.redo()
   const replacement = { ...createBlankItem([]), id: copy.id }
-  f.history.dispatch(new AddItemDefinitionCommand(replacement), new AddItemCommand(replacement))
-  expect(f.script.getStateSnapshot().items[1]).toEqual(replacement)
-  expect(f.author().items[1]).toEqual(replacement)
+  project.history.dispatch(
+    new AddItemDefinitionCommand(replacement),
+    new AddItemCommand(replacement),
+  )
+  expect(project.script.getStateSnapshot().items[1]).toEqual(replacement)
+  expect(project.author().items[1]).toEqual(replacement)
 })
 
 test('second-side failure preserves both records and redo; missing private body and foreign owner fail closed', async () => {
-  const f = await fixture()
+  const project = await itemAuthoringProject()
   const item = createBlankItem([])
-  f.history.dispatch(new AddItemDefinitionCommand(item), new AddItemCommand(item))
-  f.history.undo()
-  const before = f.snapshot()
+  project.history.dispatch(new AddItemDefinitionCommand(item), new AddItemCommand(item))
+  project.history.undo()
+  const before = project.snapshot()
   expect(() =>
-    f.history.dispatch(new AddItemDefinitionCommand(item), {
+    project.history.dispatch(new AddItemDefinitionCommand(item), {
       label: '拒绝主会话',
       apply() {
         throw new Error('second-side failure')
@@ -277,8 +287,8 @@ test('second-side failure preserves both records and redo; missing private body 
       invert: (state) => state,
     }),
   ).toThrow('second-side failure')
-  expect(f.snapshot()).toEqual(before)
-  f.history.redo()
+  expect(project.snapshot()).toEqual(before)
+  project.history.redo()
   const shell = {
     ...item,
     use: {
@@ -288,8 +298,8 @@ test('second-side failure preserves both records and redo; missing private body 
     },
   }
   expect(() => mergeCurrentItemShell(shell, item, true)).toThrow('正文缺失')
-  f.main.dispatch(new UpdateItemCommand(item.id, { use: shell.use }))
-  expect(f.author).toThrow('正文缺失')
+  project.main.dispatch(new UpdateItemCommand(item.id, { use: shell.use }))
+  expect(project.author).toThrow('正文缺失')
   shell.use.effects[0]!.script = runtimeItemPrivateScriptRef('wrong:owner')
   expect(() => mergeCurrentItemShell(shell, item)).toThrow('owner 不符')
   shell.use.effects[0]!.script = { chunk: 'unknown', id: 'use' }
