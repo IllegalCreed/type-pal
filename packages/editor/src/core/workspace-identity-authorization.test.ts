@@ -1,48 +1,32 @@
-/**
- * EDITOR-SAVE-RECOVERY-1 · GLM batch-r1 返工（R1）：P2/P6 用可成功的真实写入证明门禁；
- * 另补 P1（坏旁车标记不降级 + 读取 IO 传播）。仅替身 FSA/IDB 边界，产品代码全真实。
- */
+/** Public workspace admission, with real identity checks and controllable directory IO. */
 import type { CurrentManifest } from '@type-pal/content'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
-vi.mock('./handle-store.js', async (original) => ({
-  ...(await original<typeof import('./handle-store.js')>()),
-  loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-  findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-    for (const record of bindings.values())
-      if (await record.handle.isSameEntry(handle)) return record
-    return null
-  },
-  saveWorkspaceHandle: async () => undefined,
-  saveWorkspaceHandleUnderLock: async (
-    _lock: unknown,
-    context: import('./workspace-context.js').WorkspaceContext,
-    name: string,
-    handle: FileSystemDirectoryHandle,
-  ) => {
-    bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-  },
-}))
+const workspaceRecords = memoryWorkspaceRecords()
+const bindings = workspaceRecords.records
 beforeEach(() => {
-  bindings.clear()
+  workspaceRecords.install()
   authorSaveStorage.receipts.clear()
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 import { finishOpen } from './open-actions.js'
 import { writeProject } from './project-io.js'
 import { buildBlankProject } from './seed.js'
-import { createLocalWorkspaceContext } from './workspace-context.js'
+import { createLocalWorkspaceContext, createSandboxWorkspaceContext } from './workspace-context.js'
 import {
   authorizeBoundWorkspaceTarget,
   authorizeFirstSaveTarget,
+  registerAuthorizedWorkspaceMutation,
   withAuthorizedWorkspaceMutation,
 } from './workspace-persistence.js'
 
@@ -54,7 +38,7 @@ const authorChanges = (disk: ReturnType<typeof memoryAuthorDirectory>) =>
     ]),
   )
 
-test('P2 正控：无外部文件时同一首存授权完整写入成功', async () => {
+test('first save with an empty authorized directory writes a fresh project', async () => {
   const disk = memoryAuthorDirectory()
   const files = await buildBlankProject('batch-policy')
   const context = createLocalWorkspaceContext(
@@ -66,7 +50,7 @@ test('P2 正控：无外部文件时同一首存授权完整写入成功', async
   expect(disk.json('manifest.json').id).toBe('batch-policy')
 })
 
-test('P2: 授权后到实际首写之间出现外部文件时，复验拒绝、真实 writer 不执行、原文件原样', async () => {
+test('a file appearing after first-save authorization prevents any project writes', async () => {
   const disk = memoryAuthorDirectory()
   const files = await buildBlankProject('batch-policy')
   const context = createLocalWorkspaceContext(
@@ -77,13 +61,13 @@ test('P2: 授权后到实际首写之间出现外部文件时，复验拒绝、�
   disk.set('foreign-file.txt', 'external content')
   disk.resetChanges()
   // 回调是可成功写入的真实 writer（不是自造 throw）：拒绝只能来自产品门禁。
-  await expect(writeProject(target, files)).rejects.toThrow()
+  await expect(writeProject(target, files)).rejects.toThrow('目标文件夹必须为空')
   expect(authorChanges(disk)).toEqual({ creates: [], closes: [], removes: [] })
   expect(new TextDecoder().decode(disk.files.get('foreign-file.txt'))).toBe('external content')
   expect(disk.files.has('manifest.json')).toBe(false)
 })
 
-test('P6a: 一次性授权消费后复用被拒（回调可成功）', async () => {
+test('a completed first-save authorization cannot be reused', async () => {
   const disk = memoryAuthorDirectory()
   const files = await buildBlankProject('batch-policy-once')
   const context = createLocalWorkspaceContext(
@@ -97,7 +81,7 @@ test('P6a: 一次性授权消费后复用被拒（回调可成功）', async () 
   ).rejects.toThrow('授权已消费')
 })
 
-test('P6b: 已绑定保存的目标目录不属于本工作区时拒绝、零作者 IO', async () => {
+test('bound save rejects another directory even with equivalent project content', async () => {
   const files = await buildBlankProject('batch-policy-cross')
   const diskA = memoryAuthorDirectory(files)
   const opened = await finishOpen(diskA.dir)
@@ -121,7 +105,7 @@ test('P6b: 已绑定保存的目标目录不属于本工作区时拒绝、零作
   expect(authorChanges(diskB)).toEqual({ creates: [], closes: [], removes: [] })
 })
 
-test('P6c: 首存预检不授予续写资格——首存完成后目录非空，再走首存门拒绝', async () => {
+test('a completed first save cannot authorize another first save in the same nonempty directory', async () => {
   const files = await buildBlankProject('batch-policy-continue')
   const manifest = files['manifest.json'] as CurrentManifest
   const disk = memoryAuthorDirectory()
@@ -129,11 +113,11 @@ test('P6c: 首存预检不授予续写资格——首存完成后目录非空，
   const first = await authorizeFirstSaveTarget(context, disk.dir)
   await writeProject(first, files)
   // 首存已完成：同一目录再申请“首存”授权必须被空目录门拒绝（首存资格不延续）。
-  await expect(authorizeFirstSaveTarget(context, disk.dir)).rejects.toThrow()
+  await expect(authorizeFirstSaveTarget(context, disk.dir)).rejects.toThrow('目标文件夹必须为空')
   expect(disk.json('manifest.json').id).toBe(manifest.id)
 })
 
-test('P1: 损坏的沙盒旁车标记不降级为普通 local，打开拒绝且零写删', async () => {
+test('a corrupted sandbox marker blocks local open without changing directory bytes', async () => {
   const files = await buildBlankProject('batch-policy-marker')
   const disk = memoryAuthorDirectory(files)
   disk.set('.type-pal/workspace.json', '{not valid marker')
@@ -144,24 +128,22 @@ test('P1: 损坏的沙盒旁车标记不降级为普通 local，打开拒绝且�
   expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
 })
 
-test('P1: 旁车标记读取 IO 错误传播（afterRead 注入），不被当作缺失/降级', async () => {
+test('a sandbox marker read error propagates instead of assuming a local workspace', async () => {
   const files = await buildBlankProject('batch-policy-marker-io')
   const disk = memoryAuthorDirectory(files)
   disk.set('.type-pal/workspace.json', 'marker io target')
-  const originalText = Blob.prototype.text
-  Blob.prototype.text = async function (this: Blob) {
-    const text = await originalText.call(this)
-    if (text === 'marker io target') throw new Error('marker read failure')
-    return text
-  }
-  try {
-    await expect(finishOpen(disk.dir)).rejects.toThrow('marker read failure')
-  } finally {
-    Blob.prototype.text = originalText
-  }
+  const metadata = await disk.dir.getDirectoryHandle('.type-pal')
+  const getFileHandle = metadata.getFileHandle.bind(metadata)
+  const failure = new DOMException('marker read failure', 'NotReadableError')
+  vi.spyOn(metadata, 'getFileHandle').mockImplementation((name, options) => {
+    if (name === 'workspace.json') return Promise.reject(failure)
+    return getFileHandle(name, options)
+  })
+  await expect(finishOpen(disk.dir)).rejects.toBe(failure)
+  expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
 })
 
-test('P6d: 绑定授权消费后复用被拒（消费检查为独立可观测门）', async () => {
+test('a completed bound authorization also cannot be reused', async () => {
   const files = await buildBlankProject('batch-policy-d')
   const disk = memoryAuthorDirectory(files)
   const opened = await finishOpen(disk.dir)
@@ -171,7 +153,7 @@ test('P6d: 绑定授权消费后复用被拒（消费检查为独立可观测门
     handle: disk.dir,
     updatedAt: 1,
   })
-  const target = await (await import('./workspace-persistence.js')).authorizeBoundWorkspaceTarget(
+  const target = await authorizeBoundWorkspaceTarget(
     opened.workspace,
     disk.dir,
     opened.authorBaseline,
@@ -180,31 +162,26 @@ test('P6d: 绑定授权消费后复用被拒（消费检查为独立可观测门
   await expect(writeProject(target, files)).rejects.toThrow('授权已消费')
 })
 
-test('P5: 沙盒受限 marker 写入失败后现场不可被任何一方利用（空占位、无凭据、local 首存拒绝）', async () => {
-  const wp = await import('./workspace-persistence.js')
+test('a failed sandbox marker close leaves no recovery receipt or reusable local target', async () => {
   const files = await buildBlankProject('batch-p5')
   const disk = memoryAuthorDirectory()
-  const workspace = (await import('./workspace-context.js')).createSandboxWorkspaceContext(
-    'batch-p5',
-    'sandbox-copy',
-  )
-  const target = await wp.authorizeFirstSaveTarget(workspace, disk.dir)
+  const workspace = createSandboxWorkspaceContext('batch-p5', 'sandbox-copy')
+  const target = await authorizeFirstSaveTarget(workspace, disk.dir)
   disk.hooks.beforeClose = (path) => {
     if (path.includes('workspace.json')) throw new Error('marker write denied')
   }
   await expect(
-    wp.withAuthorizedWorkspaceMutation(target, async (mutation) => {
-      await wp.registerAuthorizedWorkspaceMutation(mutation, workspace, disk.dir.name)
+    withAuthorizedWorkspaceMutation(target, async (mutation) => {
+      await registerAuthorizedWorkspaceMutation(mutation, workspace, disk.dir.name)
       await writeProject(mutation, files)
     }),
   ).rejects.toThrow('marker write denied')
   disk.hooks.beforeClose = undefined
-  // 失败副本不可被普通 local 首存利用（.type-pal 残留使空目录门拒绝）。
-  const localCtx = (await import('./workspace-context.js')).createLocalWorkspaceContext(
-    'batch-p5',
-    'blank-project',
+  // Even an incomplete marker blocks a new local identity.
+  const localCtx = createLocalWorkspaceContext('batch-p5', 'blank-project')
+  await expect(authorizeFirstSaveTarget(localCtx, disk.dir)).rejects.toThrow(
+    '普通本地项目不能覆盖带工作区身份的目录',
   )
-  await expect(wp.authorizeFirstSaveTarget(localCtx, disk.dir)).rejects.toThrow()
   // 失败现场：marker 只有空占位（未完成受限登记），无待恢复凭据——失败副本不可被任何一方利用。
   const { recoverInterruptedAuthorSave } = await import('./author-save-journal.js')
   await expect(recoverInterruptedAuthorSave(disk.dir)).resolves.toBeNull()
