@@ -39,13 +39,8 @@ test('a frame revision during a draft rejects the stale edit and accepts one fre
     try {
       const idle = () => fieldControlByLabel<HTMLInputElement>(preview.host, '待机速度')
       await waitForReact(() => expect(idle().disabled).toBe(false))
-      const replacement = await buildExternalReplace(
-        preview.session,
-        preview.reader,
-        project.palette,
-        asset,
-        5,
-        5,
+      const replacement = await act(() =>
+        buildExternalReplace(preview.session, preview.reader, project.palette, asset, 5, 5),
       )
       const input = idle()
       const historyBeforeDraft = preview.session.getHistoryVersion()

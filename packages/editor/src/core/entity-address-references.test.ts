@@ -1,302 +1,222 @@
-import { describe, expect, test } from 'vitest'
-import { DeleteEntityCommand, UpdateEntityCommand } from './commands.js'
-import type { EditorState } from './edit-session.js'
+import {
+  type AuthorCommand,
+  type AuthorSceneDef,
+  type AuthorStagesFlow,
+  type EnemyDef,
+  type ItemData,
+  validateAuthorEnemies,
+  validateAuthorScenes,
+} from '@type-pal/content'
+import { expect, test } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
+import { battleTrialProjectFiles } from './__tests__/battle-trial-project.js'
 import { EditSession } from './edit-session.js'
 import {
-  blockingEntityAddressReferences,
   collectEntityAddressReferences,
   collectMissingEntityAddressReferences,
 } from './entity-address-references.js'
+import { DeleteEntityCommand, UpdateEntityCommand } from './entity-commands.js'
+import { openLocalProject } from './open-local.js'
+import { toEditorState } from './project-io.js'
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
 
-function currentState(): EditorState {
-  return {
-    manifest: {
-      id: 'current-editor-test',
-      name: 'Current editor test',
-      contentVersion: 23,
-      defaultEntryId: 'main',
-      content: {
-        scenes: 'content/scenes/',
-        maps: 'content/maps/index.json',
-        sharedScripts: 'content/shared-scripts.json',
-      },
-      assets: { catalog: 'assets/index.json', roles: {} },
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      minimumSaveVersion: 12,
-    },
-    scenes: [
-      {
-        id: 's',
-        mapId: 'map-s',
-        entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-        entities: [
-          {
-            id: 'a',
-            pos: { col: 1, row: 1, height: 0 },
-            sprite: 'ghost',
-            behaviors: {
-              trigger: {
-                main: {
-                  label: 'main',
-                  order: 0,
-                  flow: {
-                    kind: 'stages',
-                    initial: 'main',
-                    stages: [
-                      {
-                        id: 'main',
-                        body: [
-                          {
-                            kind: 'hideEntity',
-                            target: { scene: 's', entity: 'b' },
-                            ticks: 10,
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-          },
-          {
-            id: 'b',
-            pos: { col: 2, row: 2, height: 0 },
-            sprite: 'ghost',
-            hostile: {
-              enemyTeamId: 'team-1',
-              onVictory: { kind: 'remove' },
-              onPlayerFlee: { kind: 'remain' },
-            },
-          },
-        ],
-      },
-    ],
-    sharedScripts: {
-      cleanup: {
-        name: 'cleanup',
-        self: 'none',
-        body: [{ kind: 'restoreEntity', target: { scene: 's', entity: 'b' } }],
-      },
-    },
-    actors: [],
-    skills: [],
-    levelUp: {},
-    items: [],
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    stamps: [],
-    scriptChunks: {},
-    tilesetBlobs: {},
-  } as unknown as EditorState
+const address = { scene: 'start', entity: 'guard' }
+const target = { kind: 'entity', sceneId: address.scene, entityId: address.entity } as const
+
+function flow(body: AuthorCommand[]): AuthorStagesFlow {
+  return { kind: 'stages', initial: 'step', stages: [{ id: 'step', body }] }
 }
 
-describe('current entity address editor closure', () => {
-  test('collects lifecycle leaves recursively and reports dangling targets', () => {
-    const state = currentState()
-    expect(collectEntityAddressReferences(state).map((reference) => reference.path)).toEqual([
-      'scenes[0].entities[0].behaviors.trigger.main.flow.stages[0].body[0].target',
-      'sharedScripts.cleanup.body[0].target',
-    ])
-    expect(collectMissingEntityAddressReferences(state)).toEqual([])
-
-    state.scenes[0]!.entities = state.scenes[0]!.entities.filter((entity) => entity.id !== 'b')
-    expect(collectMissingEntityAddressReferences(state)).toHaveLength(2)
-  })
-
-  test('classifies every supported reference source and excludes only target-self references', () => {
-    const state = currentState()
-    const target = { scene: 's', entity: 'b' }
-    const authorScene = state.scenes[0] as unknown as {
-      hooks?: unknown
-      entities: Array<{ behaviors?: unknown }>
-    }
-    authorScene.hooks = {
+async function fixture() {
+  const files = await battleTrialProjectFiles()
+  const [base] = validateAuthorScenes([files['content/scenes/start.json']])
+  if (!base) throw new Error('missing starting scene')
+  const scene: AuthorSceneDef = {
+    ...base,
+    hooks: {
       onEnter: {
-        initial: 'main',
+        initial: 'greet',
         variants: {
-          main: {
-            label: 'main',
+          greet: {
+            label: '招呼',
             order: 0,
-            flow: {
-              kind: 'stages',
-              initial: 'main',
-              stages: [
-                {
-                  id: 'main',
-                  body: [{ kind: 'hideEntity', target, ticks: 1 }],
-                },
-              ],
+            flow: flow([{ kind: 'hideEntity', target: address, ticks: 1 }]),
+          },
+        },
+      },
+    },
+    entities: [
+      {
+        id: 'speaker',
+        pos: { col: 1, row: 1, height: 0 },
+        sprite: 'hero',
+        behaviors: {
+          trigger: {
+            speak: {
+              label: '说话',
+              order: 0,
+              flow: flow([{ kind: 'hideEntity', target: address, ticks: 10 }]),
             },
           },
         },
       },
-    }
-    authorScene.entities[1]!.behaviors = {
-      trigger: {
-        self: {
-          label: 'self',
-          order: 0,
-          flow: {
-            kind: 'stages',
-            initial: 'main',
-            stages: [
-              {
-                id: 'main',
-                body: [{ kind: 'restoreEntity', target }],
-              },
-            ],
+      {
+        id: address.entity,
+        pos: { col: 2, row: 2, height: 0 },
+        sprite: 'hero',
+        hostile: {
+          enemyTeamId: 'practice',
+          onVictory: { kind: 'remove' },
+          onPlayerFlee: { kind: 'remain' },
+        },
+        behaviors: {
+          trigger: {
+            restore: {
+              label: '自用',
+              order: 0,
+              flow: flow([{ kind: 'restoreEntity', target: address }]),
+            },
           },
         },
       },
-    }
-    state.items = [
-      {
-        id: 'item-1',
-        name: 'item-1',
-        desc: [],
-        buyPrice: 0,
-        sellPrice: 0,
-        sellable: false,
-        use: {
-          target: 'scene',
-          consuming: false,
-          effects: [{ kind: 'placeEntityInFront', target, state: 1 }],
-        },
-      },
-    ] as never
-    state.enemies = [
-      {
-        id: 'enemy-1',
-        onDefeated: [
-          {
-            kind: 'branch',
-            cond: { kind: 'entityInScene', target },
-            then: [],
-          },
-        ],
-      },
-    ] as never
-    // World currently has no author-facing EntityAddress field. Keep its opaque/future
-    // locator projection covered, but present it as read-only in the UI.
-    state.worlds = [{ id: 'world-1', review: { target } }] as never
+    ],
+  }
+  files['content/scenes/start.json'] = scene
+  const item: ItemData = {
+    id: 'place-guard',
+    name: '安置守卫',
+    desc: [],
+    buyPrice: 0,
+    sellPrice: 0,
+    sellable: false,
+    use: {
+      target: 'scene',
+      consuming: false,
+      effects: [{ kind: 'placeEntityInFront', target: address, state: 1 }],
+    },
+  }
+  files['content/items.json'] = [item]
+  const [enemy] = validateAuthorEnemies(files['content/enemies.json'])
+  if (!enemy) throw new Error('missing enemy')
+  files['content/enemies.json'] = [
+    {
+      ...enemy,
+      onDefeated: [{ kind: 'branch', cond: { kind: 'entityInScene', target: address }, then: [] }],
+    } satisfies EnemyDef,
+  ]
+  files['content/shared-scripts.json'] = {
+    restore: {
+      name: '恢复',
+      self: 'none',
+      body: [{ kind: 'restoreEntity', target: address }],
+    },
+  }
 
-    const references = collectEntityAddressReferences(state)
-    expect(references.map((reference) => reference.locator.kind)).toEqual([
-      'scene',
-      'scene-entity',
-      'scene-entity',
-      'shared-script',
-      'item',
-      'enemy',
-      'world',
-    ])
-    expect(references).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          path: 'scenes[0].hooks.onEnter.variants.main.flow.stages[0].body[0].target',
-          locator: { kind: 'scene', sceneId: 's' },
-        }),
-        expect.objectContaining({
-          path: 'items[0].use.effects[0].target',
-          locator: { kind: 'item', itemId: 'item-1' },
-        }),
-        expect.objectContaining({
-          path: 'enemies[0].onDefeated[0].cond.target',
-          locator: { kind: 'enemy', enemyId: 'enemy-1' },
-        }),
-        expect.objectContaining({
-          path: 'worlds[0].review.target',
-          locator: { kind: 'world', worldId: 'world-1' },
-        }),
-      ]),
-    )
+  const opened = await openLocalProject(memoryAuthorDirectory(files).dir)
+  return {
+    opened,
+    scene,
+    state: toEditorState(opened.project, opened.scenes, {}, {}, opened.stamps),
+  }
+}
 
-    expect(
-      blockingEntityAddressReferences(state, target).map((reference) => reference.locator),
-    ).not.toContainEqual({ kind: 'scene-entity', sceneId: 's', entityId: 'b' })
-    expect(blockingEntityAddressReferences(state, target)).toHaveLength(6)
+test('author references are located by source and detect an actually missing target', async () => {
+  const { state } = await fixture()
+  expect(
+    collectEntityAddressReferences(state).map(({ locator, path }) => ({ locator, path })),
+  ).toEqual([
+    {
+      locator: { kind: 'scene', sceneId: 'start' },
+      path: 'scenes[0].hooks.onEnter.variants.greet.flow.stages[0].body[0].target',
+    },
+    {
+      locator: { kind: 'scene-entity', sceneId: 'start', entityId: 'speaker' },
+      path: 'scenes[0].entities[0].behaviors.trigger.speak.flow.stages[0].body[0].target',
+    },
+    {
+      locator: { kind: 'scene-entity', sceneId: 'start', entityId: 'guard' },
+      path: 'scenes[0].entities[1].behaviors.trigger.restore.flow.stages[0].body[0].target',
+    },
+    {
+      locator: { kind: 'shared-script', scriptId: 'restore' },
+      path: 'sharedScripts.restore.body[0].target',
+    },
+    {
+      locator: { kind: 'item', itemId: 'place-guard' },
+      path: 'items[0].use.effects[0].target',
+    },
+    {
+      locator: { kind: 'enemy', enemyId: 'dummy' },
+      path: 'enemies[0].onDefeated[0].cond.target',
+    },
+  ])
+  expect(collectMissingEntityAddressReferences(state)).toEqual([])
+  state.scenes[0]!.entities = state.scenes[0]!.entities.filter(({ id }) => id !== address.entity)
+  expect(collectMissingEntityAddressReferences(state)).toHaveLength(5)
+})
+
+test('the current index and delete command keep external references and allow removing the entity with its own script', async () => {
+  const { opened, scene, state } = await fixture()
+  const index = collectCurrentProjectReferenceIndex(state)
+  const references = index.referencesTo(target)
+  const impact = index.deletionImpact(target, index.deletionScopeFor([target]))
+  const paths = references.map((edge) => edge.where)
+  expect(paths).toHaveLength(5)
+  expect(paths.some((path) => path.includes('.trigger.restore'))).toBe(false)
+  expect(impact.blockers).toEqual(references)
+
+  const session = new EditSession(state)
+  expect(() =>
+    session.dispatch(
+      new DeleteEntityCommand(address.scene, address.entity, collectCurrentProjectReferenceIndex),
+    ),
+  ).toThrow('仍被引用')
+  expect(session.getState().scenes[0]?.entities.map(({ id }) => id)).toEqual(['speaker', 'guard'])
+  expect(session.canUndo()).toBe(false)
+
+  const cleanScene = {
+    ...scene,
+    hooks: undefined,
+    entities: [{ ...scene.entities[0]!, behaviors: undefined }, scene.entities[1]!],
+  }
+  const clean = toEditorState(opened.project, [cleanScene], {}, {}, opened.stamps)
+  clean.items = []
+  clean.enemies = clean.enemies?.map(({ onDefeated: _onDefeated, ...enemy }) => enemy)
+  clean.sharedScripts = {}
+  const cleanSession = new EditSession(clean)
+  const command = new DeleteEntityCommand(
+    address.scene,
+    address.entity,
+    collectCurrentProjectReferenceIndex,
+  )
+  expect(cleanSession.dispatch(command)).toBe(true)
+  expect(cleanSession.getState().scenes[0]?.entities.map(({ id }) => id)).toEqual(['speaker'])
+  expect(cleanSession.undo()).toBe(true)
+  expect(cleanSession.getState().scenes[0]?.entities.map(({ id }) => id)).toEqual([
+    'speaker',
+    'guard',
+  ])
+  expect(cleanSession.redo()).toBe(true)
+  expect(cleanSession.getState().scenes[0]?.entities.map(({ id }) => id)).toEqual(['speaker'])
+})
+
+test('current hostile policy replacement is reversible in author edit history', async () => {
+  const { state } = await fixture()
+  const session = new EditSession(state)
+  const hostile = {
+    enemyTeamId: 'practice',
+    onVictory: { kind: 'hide', ticks: 800 },
+    onPlayerFlee: { kind: 'suspend', ticks: 15 },
+  } as const
+  const command = new UpdateEntityCommand(address.scene, address.entity, { hostile })
+  const current = () => session.getState().scenes[0]?.entities[1]?.hostile
+  expect(session.dispatch(command)).toBe(true)
+  expect(current()).toEqual(hostile)
+  expect(session.undo()).toBe(true)
+  expect(current()).toMatchObject({
+    onVictory: { kind: 'remove' },
+    onPlayerFlee: { kind: 'remain' },
   })
-
-  test('delete is fail-loud while lifecycle references exist and remains undoable after cleanup', () => {
-    const state = currentState()
-    const session = new EditSession(state)
-    expect(() =>
-      session.dispatch(new DeleteEntityCommand('s', 'b', collectCurrentProjectReferenceIndex)),
-    ).toThrow(/hideEntity.*target|仍被引用/)
-    expect(session.getState().scenes[0]!.entities.map((entity) => entity.id)).toEqual(['a', 'b'])
-    expect(session.canUndo()).toBe(false)
-
-    const cleaned = structuredClone(state)
-    const scene = cleaned.scenes[0] as unknown as {
-      entities: Array<{
-        id: string
-        behaviors?: {
-          trigger?: Record<string, { flow: { stages: Array<{ body: unknown[] }> } }>
-        }
-      }>
-    }
-    scene.entities[0]!.behaviors!.trigger!.main!.flow.stages[0]!.body = []
-    cleaned.sharedScripts = {}
-    const cleanSession = new EditSession(cleaned)
-    expect(
-      cleanSession.dispatch(new DeleteEntityCommand('s', 'b', collectCurrentProjectReferenceIndex)),
-    ).toBe(true)
-    expect(cleanSession.getState().scenes[0]!.entities.map((entity) => entity.id)).toEqual(['a'])
-    expect(cleanSession.undo()).toBe(true)
-    expect(cleanSession.getState().scenes[0]!.entities.map((entity) => entity.id)).toEqual([
-      'a',
-      'b',
-    ])
-    expect(cleanSession.redo()).toBe(true)
-    expect(cleanSession.getState().scenes[0]!.entities.map((entity) => entity.id)).toEqual(['a'])
-  })
-
-  test('the reference tab and delete guard share the same blocking set', () => {
-    const state = currentState()
-    expect(blockingEntityAddressReferences(state, { scene: 's', entity: 'b' })).toEqual(
-      collectEntityAddressReferences(state),
-    )
-    expect(blockingEntityAddressReferences(state, { scene: 's', entity: 'a' })).toEqual([])
-  })
-
-  test('current hostile policy replacement participates in undo and redo', () => {
-    const session = new EditSession(currentState())
-    const command = new UpdateEntityCommand('s', 'b', {
-      hostile: {
-        enemyTeamId: 'team-1',
-        onVictory: { kind: 'hide', ticks: 800 },
-        onPlayerFlee: { kind: 'suspend', ticks: 15 },
-      } as never,
-    })
-    expect(session.dispatch(command)).toBe(true)
-    expect(session.getState().scenes[0]!.entities[1]!.hostile).toMatchObject({
-      onVictory: { kind: 'hide', ticks: 800 },
-      onPlayerFlee: { kind: 'suspend', ticks: 15 },
-    })
-    expect(session.undo()).toBe(true)
-    expect(session.getState().scenes[0]!.entities[1]!.hostile).toMatchObject({
-      onVictory: { kind: 'remove' },
-      onPlayerFlee: { kind: 'remain' },
-    })
-    expect(session.redo()).toBe(true)
-    expect(session.getState().scenes[0]!.entities[1]!.hostile).toMatchObject({
-      onVictory: { kind: 'hide', ticks: 800 },
-      onPlayerFlee: { kind: 'suspend', ticks: 15 },
-    })
-  })
+  expect(session.redo()).toBe(true)
+  expect(current()).toEqual(hostile)
 })

@@ -262,6 +262,60 @@ describe('AmbienceScenePreview', () => {
     expect(current.session.getHistoryVersion()).toBe(0)
   })
 
+  test('a second touch cannot take over a preview pan; lost capture ends the pan', async () => {
+    const current = previewFixture(legal)
+    await act(async () => root.render(<AmbienceScenePreview {...current.props} />))
+    await act(async () => flushFrames())
+    const canvas = host.querySelector('canvas')!
+    await act(async () => {
+      pointerOn(canvas, 'pointerdown', {
+        pointerId: 7,
+        pointerType: 'touch',
+        clientX: 20,
+        clientY: 20,
+      })
+      pointerOn(canvas, 'pointerdown', {
+        pointerId: 8,
+        pointerType: 'touch',
+        clientX: 100,
+        clientY: 100,
+      })
+      pointerOn(canvas, 'pointermove', {
+        pointerId: 8,
+        pointerType: 'touch',
+        clientX: 145,
+        clientY: 145,
+      })
+      pointerOn(canvas, 'pointerup', {
+        pointerId: 8,
+        pointerType: 'touch',
+        clientX: 145,
+        clientY: 145,
+      })
+      pointerOn(canvas, 'pointermove', {
+        pointerId: 7,
+        pointerType: 'touch',
+        clientX: 44,
+        clientY: 36,
+      })
+    })
+    await act(async () => flushFrames())
+    expect(mocks.renderSceneFrame.mock.lastCall?.[2]).toMatchObject({ camera: { x: -24, y: -16 } })
+
+    await act(async () => {
+      canvas.releasePointerCapture(7)
+      pointerOn(canvas, 'pointermove', {
+        pointerId: 7,
+        pointerType: 'touch',
+        clientX: 80,
+        clientY: 90,
+      })
+    })
+    await act(async () => flushFrames())
+    expect(mocks.renderSceneFrame.mock.lastCall?.[2]).toMatchObject({ camera: { x: -24, y: -16 } })
+    expect(current.session.getHistoryVersion()).toBe(0)
+  })
+
   test('适应、平移与缩放只改视图，不产生编辑命令', async () => {
     const current = previewFixture(legal)
     await act(async () => root.render(<AmbienceScenePreview {...current.props} />))

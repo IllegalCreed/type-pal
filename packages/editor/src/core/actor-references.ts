@@ -87,7 +87,7 @@ function scanStartWorld(
     add(out, actorId, 'entry-point-seed-condition', `${prefix}.seedConditions.${actorId}`, context)
 }
 
-/** 作者外部位置 + levelUp 伴随表 + 可选运行态位置的唯一编辑器 collector。 */
+/** 统一索引读取静态位置，作者正文由它自己的命令遍历提供精确定位。 */
 export function collectActorReferences(
   state: EditorState,
   options: { includeScriptCommands?: boolean } = {},
@@ -220,17 +220,12 @@ export function collectActorReferences(
   return out
 }
 
-export function actorReferenceBlocksDeletion(reference: ActorReference): boolean {
-  const ownership = ACTOR_REFERENCE_POLICIES[reference.kind].ownership
-  return ownership !== 'companion' && reference.ownerActorId !== reference.actorId
-}
-
 export interface EditorDialoguePortraitReference extends DialoguePortraitReference {
   label: string
   locator?: ActorReferenceLocator
 }
 
-/** scene/item/shared/enemy 四个当前 command surface 的人物立绘引用。 */
+/** 为立绘编辑收集作者正文及已加载脚本分片中的准确引用位置。 */
 export function collectEditorDialoguePortraitReferences(
   state: EditorState,
 ): EditorDialoguePortraitReference[] {

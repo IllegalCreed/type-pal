@@ -38,3 +38,14 @@ test('opening baseline distinguishes a missing saved file from a refused read', 
   )
   expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
 })
+
+test('an opening baseline remains bound to the original directory even if another has the same bytes', async () => {
+  const files = await buildBlankProject('baseline-directory')
+  const original = memoryAuthorDirectory(files)
+  const copy = memoryAuthorDirectory(files)
+  const { authorBaseline } = await openLocalProject(original.dir)
+
+  await expect(verifyOpenedAuthorBaseline(authorBaseline, original.dir)).resolves.toBeUndefined()
+  await expect(verifyOpenedAuthorBaseline(authorBaseline, copy.dir)).rejects.toThrow('目录不一致')
+  expect(copy.changes).toEqual({ creates: [], closes: [], removes: [] })
+})

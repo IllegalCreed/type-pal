@@ -2,6 +2,7 @@
 import type { AuthorSceneDef, Facing, GridPos, SceneDef } from '@type-pal/content'
 import type { FileSource } from '@type-pal/reforge/author-io'
 import type { Command, EditorState } from './edit-session.js'
+import { assertProjectSidecarPathAvailable } from './project-sidecar-path.js'
 import { authorFlowPreviewStages } from './script-flow-preview.js'
 
 export const SCRIPT_PREVIEW_PATH = 'editor/script-preview.json'
@@ -325,26 +326,14 @@ export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary 
 export function assertScriptPreviewPathAvailable(
   project: Pick<EditorState, 'manifest' | 'sceneIndex' | 'mapIndex' | 'assetCatalog'>,
 ): void {
-  const paths = [
-    project.manifest.assets.catalog,
-    ...Object.entries(project.manifest.content).flatMap(([key, path]) =>
-      typeof path === 'string'
-        ? [key === 'scenes' ? `${path.replace(/\/?$/, '/')}index.json` : path]
-        : [],
-    ),
-    ...project.sceneIndex.scenes.map((s) => s.path),
-    ...project.mapIndex.maps.map((m) => m.path),
-    ...Object.values(project.assetCatalog.assets).map((a) => a.path),
-  ]
-  for (const path of paths) {
-    const key = path.toLowerCase()
-    if (
-      key === SCRIPT_PREVIEW_PATH ||
-      key.startsWith(`${SCRIPT_PREVIEW_PATH}/`) ||
-      SCRIPT_PREVIEW_PATH.startsWith(`${key}/`)
-    )
-      throw new Error(`初始状态保留路径冲突：${SCRIPT_PREVIEW_PATH} 与 ${path}`)
-  }
+  assertProjectSidecarPathAvailable(
+    project,
+    [...project.sceneIndex.scenes, ...project.mapIndex.maps],
+    {
+      path: SCRIPT_PREVIEW_PATH,
+      label: '初始状态',
+    },
+  )
 }
 
 export async function loadScriptPreviewDocument(

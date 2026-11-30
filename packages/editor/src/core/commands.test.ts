@@ -10,6 +10,7 @@ import type {
 } from '@type-pal/content'
 import { buildBlankProjectMap, paintProjectMapTiles } from '@type-pal/reforge'
 import { describe, expect, test, vi } from 'vitest'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
 import {
   AddAmbienceCommand,
   AddBattleFieldCommand,
@@ -97,7 +98,6 @@ import {
   UpdateSceneHookCommand,
   UpdateSharedScriptCommand,
 } from './script-editor.js'
-import { findSceneEntryReferences } from './script-references.js'
 import { buildBlankProject } from './seed.js'
 
 const ent = (id: string): EntityDef => ({
@@ -2176,41 +2176,42 @@ test('W4-1 命名落点增改、稳定 id 与 undo/redo 闭环', () => {
   expect(session.getState().scenes[0]?.entries?.[id]?.label).toBe('侧门')
 })
 
-test('W4-1 改名/移动不改变两处引用的稳定 id；引用落点禁止删除', () => {
-  const s0 = st()
-  s0.scenes[0] = {
-    ...s0.scenes[0]!,
-    entries: {
-      used: { label: '有引用', pos: { col: 1, row: 2, height: 0 } },
-      free: { label: '无引用', pos: { col: 3, row: 4, height: 0 } },
-    },
-    onEnter: [
-      {
-        body: [
-          { kind: 'loadScene', scene: 's', entryId: 'used' },
-          { kind: 'loadScene', scene: 's', entryId: 'used' },
-        ],
-      },
+test('renaming an entry preserves canonical call sites and blocks deletion while in use', async () => {
+  const { state, canonical } = await referenceProject()
+  const scene = canonical.scenes[0]!
+  const entries = {
+    used: { label: '有引用', pos: { col: 1, row: 2, height: 0 } },
+    free: { label: '无引用', pos: { col: 3, row: 4, height: 0 } },
+  }
+  scene.entries = entries
+  state.scenes[0]!.entries = entries
+  canonical.sharedScripts.arrival = {
+    name: '进场',
+    self: 'none',
+    body: [
+      { kind: 'loadScene', scene: scene.id, entryId: 'used' },
+      { kind: 'loadScene', scene: scene.id, entryId: 'used' },
     ],
   }
-  const updated = new UpsertSceneEntryCommand('s', 'used', {
+  const references = (current: EditorState) =>
+    collectCurrentProjectReferenceIndex(current, canonical)
+  const updated = new UpsertSceneEntryCommand(scene.id, 'used', {
     label: '改名后',
     pos: { col: 8, row: 9, height: 1 },
-  }).apply(s0)
-  expect(findSceneEntryReferences(updated, 's', 'used')).toHaveLength(2)
-  expect(updated.scenes[0]?.onEnter?.[0]?.body).toEqual([
-    { kind: 'loadScene', scene: 's', entryId: 'used' },
-    { kind: 'loadScene', scene: 's', entryId: 'used' },
-  ])
-  expect(() =>
-    new DeleteSceneEntryCommand('s', 'used', () => sceneEntryReferenceIndex('s', 'used', 2)).apply(
-      updated,
-    ),
-  ).toThrow(/正被 2 处脚本引用/)
-  const command = new DeleteSceneEntryCommand('s', 'free', currentReferences)
-  const s1 = command.apply(updated)
-  expect(s1.scenes[0]?.entries?.free).toBeUndefined()
-  expect(command.invert(s1).scenes[0]?.entries?.free?.label).toBe('无引用')
+  }).apply(state)
+  expect(updated.scenes[0]?.entries?.used?.label).toBe('改名后')
+  expect(
+    references(updated)
+      .referencesTo({ kind: 'scene-entry', sceneId: scene.id, entryId: 'used' })
+      .map(({ where }) => where),
+  ).toEqual(['sharedScripts.arrival.body[0].entryId', 'sharedScripts.arrival.body[1].entryId'])
+  expect(() => new DeleteSceneEntryCommand(scene.id, 'used', references).apply(updated)).toThrow(
+    /正被 2 处脚本引用/,
+  )
+  const command = new DeleteSceneEntryCommand(scene.id, 'free', references)
+  const deleted = command.apply(updated)
+  expect(deleted.scenes[0]?.entries?.free).toBeUndefined()
+  expect(command.invert(deleted).scenes[0]?.entries?.free).toEqual(entries.free)
 })
 
 test('W4-1 删除落点 redo 会重新核对当前 canonical 引用', () => {

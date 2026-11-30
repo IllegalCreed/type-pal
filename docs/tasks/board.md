@@ -81,7 +81,9 @@ Reforge 战斗治理已完成本窗口。账本为 1,492 closed、0 review。#77
 
 ### 代码治理：最近完成的文件批次
 
-地图和场景工作台（`QUALITY-EDITOR-MAP-WORKSPACES-1`）完成 98 个原 pending 的逐文件处置。[场景触点归属](cards/EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md)、[舞台地图就绪版本](cards/EDITOR-STAGE-LIVE-MAP-REVISION-1.md)和[最近项目连接](cards/EDITOR-WORKSPACE-RECENT-CONNECTION-1.md)各自保留实测反例。集中验收见[执行归档](evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz)。
+`QUALITY-EDITOR-PROJECT-AUTHORING-1` 闭合 9 个原 review，完成 74 个原 pending。逐文件结论与集中门原件见[执行归档](evidence/QUALITY-EDITOR-PROJECT-AUTHORING-1.tar.gz)。
+
+地图和场景工作台（`QUALITY-EDITOR-MAP-WORKSPACES-1`）完成 98 个原 pending 的逐文件处置。集中验收见[执行归档](evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz)。
 
 `QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1` 完成 99 个原 pending 的逐文件处置。41 个保留、58 个按职责退役，33 个接替路径单列。按实际作者入口验证地图选择、图章及瓦片集，原件见[集中归档](evidence/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1-window.tar.gz)。
 

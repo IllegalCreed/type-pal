@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { mountPlayPage, observePlayError } from './__tests__/play-page-fixture.js'
 
 const probes = vi.hoisted(() => ({
   boot: vi.fn(),
@@ -19,18 +20,17 @@ const handle = { name: 'isolated-test-directory' }
 const loaded = { manifest: { id: 'pal' } }
 beforeEach(() => {
   vi.resetModules()
-  vi.clearAllMocks()
-  document.body.innerHTML =
-    '<div id="gate" hidden><button id="gate-btn">授权</button><p id="gate-hint"></p></div>'
+  vi.resetAllMocks()
+  mountPlayPage()
   probes.boot.mockResolvedValue(undefined)
   probes.load.mockResolvedValue(loaded)
   probes.record.mockResolvedValue({ workspaceId: W, projectId: 'pal', handle })
   probes.permission.mockResolvedValue('granted')
-  vi.spyOn(console, 'error').mockImplementation(() => undefined)
 })
 afterEach(() => {
   vi.restoreAllMocks()
-  document.body.innerHTML = ''
+  document.body.replaceChildren()
+  history.replaceState(null, '', '/')
 })
 async function open(query: string) {
   history.replaceState(null, '', `/play.html?${query}`)
@@ -101,21 +101,15 @@ describe('real editor play entry identity wiring', () => {
     expect(probes.load).not.toHaveBeenCalled()
   })
   test.each([
-    '',
-    'project=pal&workspace=',
-    `project=pal&workspace=${W}&save-workspace=${W}`,
-    'project=pal&project=other',
-  ])('invalid identity %s fails before any resource access', async (query) => {
+    ['', '项目标识'],
+    ['project=pal&workspace=', '工作区标识'],
+    [`project=pal&workspace=${W}&save-workspace=${W}`, '同时'],
+    ['project=pal&project=other', '重复'],
+  ])('invalid identity %s fails before any resource access', async (query, message) => {
+    const log = observePlayError(message)
     await open(query)
-    await expectFailure(
-      query === ''
-        ? '项目标识'
-        : query.includes('workspace=&') || query.endsWith('workspace=')
-          ? '工作区标识'
-          : query.includes('save-workspace')
-            ? '同时'
-            : '重复',
-    )
+    await expectFailure(message)
+    expect(log).toHaveBeenCalledExactlyOnceWith('[play]', expect.stringContaining(message))
     expect(probes.load).not.toHaveBeenCalled()
     expect(probes.record).not.toHaveBeenCalled()
   })
@@ -123,24 +117,33 @@ describe('real editor play entry identity wiring', () => {
     [null, '句柄已失效'],
     [{ workspaceId: W, projectId: 'other', handle }, '项目 id'],
     [{ workspaceId: '22222222-2222-4222-8222-222222222222', projectId: 'pal', handle }, '请求身份'],
-  ])('bad record cannot fall back to HTTP (%j)', async (record, message) => {
+  ] as const)('bad record cannot fall back to HTTP (%j)', async (record, message) => {
+    const log = observePlayError(message)
     probes.record.mockResolvedValue(record)
     await open(`project=pal&workspace=${W}`)
-    await expectFailure(String(message))
+    await expectFailure(message)
+    expect(log).toHaveBeenCalledExactlyOnceWith('[play]', expect.stringContaining(message))
     expect(probes.load).not.toHaveBeenCalled()
   })
   test('local manifest mismatch refuses boot even after a successful handle lookup', async () => {
+    const log = observePlayError('manifest 项目 id')
     probes.load.mockResolvedValue({ manifest: { id: 'other' } })
     await open(`project=pal&workspace=${W}`)
     await expectFailure('manifest 项目 id')
+    expect(log).toHaveBeenCalledExactlyOnceWith(
+      '[play]',
+      expect.stringContaining('manifest 项目 id'),
+    )
     expect(probes.load).toHaveBeenCalledWith('', handle)
   })
   test('a post-grant loader failure remains visible instead of reporting a successful boot', async () => {
     probes.permission.mockResolvedValueOnce('prompt').mockResolvedValueOnce('granted')
+    const log = observePlayError('read failed')
     probes.load.mockRejectedValue(new Error('read failed'))
     await open(`project=pal&workspace=${W}`)
     await vi.waitFor(() => expect(document.getElementById('gate')?.hidden).toBe(false))
     document.getElementById('gate-btn')?.click()
     await expectFailure('read failed')
+    expect(log).toHaveBeenCalledExactlyOnceWith('[play]', 'read failed')
   })
 })

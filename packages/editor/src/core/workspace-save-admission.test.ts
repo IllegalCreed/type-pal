@@ -3,34 +3,13 @@ import { fsaSource } from '@type-pal/reforge'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const record of bindings.values())
-        if (await record.handle.isSameEntry(handle)) return record
-      return null
-    },
-    saveWorkspaceHandleUnderLock: async (
-      lock: import('./handle-store.js').WorkspaceRegistrationLock,
-      context: import('./workspace-context.js').WorkspaceContext,
-      name: string,
-      handle: FileSystemDirectoryHandle,
-    ) => {
-      actual.assertWorkspaceRegistrationLock(lock, context.workspaceId)
-      bind(context, handle, name)
-    },
-  }
-})
+const workspaceRecords = memoryWorkspaceRecords()
+const bindings = workspaceRecords.records
 
 import { openLocalProject } from './open-local.js'
 import { writeProject } from './project-io.js'
@@ -55,10 +34,13 @@ import {
 } from './workspace-persistence.js'
 
 beforeEach(() => {
-  bindings.clear()
+  workspaceRecords.install()
   authorSaveStorage.receipts.clear()
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 function bind(context: WorkspaceContext, handle: FileSystemDirectoryHandle, name = handle.name) {
   bindings.set(context.workspaceId, {

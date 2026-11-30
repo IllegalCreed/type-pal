@@ -101,7 +101,7 @@ test('multi-entity seed controls the idle and first movement frame, with reset a
   expect(scene).toEqual(before)
 })
 
-test('missing entities and malformed sparse states fail instead of pretending to restore scene defaults', () => {
+test('missing targets and invalid entity overrides fail instead of restoring scene defaults', () => {
   expect(applySceneInitialState(scene, undefined)).toBe(scene)
   expect(() =>
     applySceneInitialState(scene, {
@@ -110,18 +110,18 @@ test('missing entities and malformed sparse states fail instead of pretending to
     }),
   ).toThrow('missing')
   expect(applySceneInitialState(scene, { ...state, scenes: [] })).toBe(scene)
-  for (const entities of [
-    [{ entityId: 'a', hidden: 0 }],
-    [{ entityId: 'a', pos: { col: Infinity, row: 0, height: 0 } }],
-    [{ entityId: 'a' }, { entityId: 'a' }],
-    [{ entityId: 'a', motion: {} }],
-  ])
+  for (const [entities, error] of [
+    [[{ entityId: 'a', hidden: 0 }], 'hidden: 需要布尔值'],
+    [[{ entityId: 'a', pos: { col: Infinity, row: 0, height: 0 } }], 'col: 需要有限数值'],
+    [[{ entityId: 'a' }, { entityId: 'a' }], 'entities: ID重复'],
+    [[{ entityId: 'a', motion: {} }], '实体状态: 不支持属性 motion'],
+  ] as const)
     expect(() =>
       parseScriptPreviewLibrary({
         ...emptyScriptPreviewLibrary(),
         states: [{ ...state, scenes: [{ sceneId: 'inn', entities }] }],
       }),
-    ).toThrow()
+    ).toThrow(error)
 })
 
 test('stable entry identity separates same-named stages between owners, channels, scenes and schemes', () => {

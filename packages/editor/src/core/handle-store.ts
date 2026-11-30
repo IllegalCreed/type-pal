@@ -1,11 +1,6 @@
 /**
- * handle-store —— FSA 目录句柄持久化(IndexedDB)+ 权限手势约束(design §4.5)。
- * 句柄可结构化克隆存 IndexedDB;刷新取回后 queryPermission='prompt' 时**不能自动** requestPermission
- * (须用户手势内,同 audio warmup)→ 载入只 query,用户点「重新连接」再 request。
- * IndexedDB 存取走浏览器(节点无 indexedDB);ensurePermission 是纯状态机(可单测)。
- *
- * current-only v2:主键是 workspaceId，不再拿 manifest.id 充当本地目录身份。同一个 pal 的
- * 开发基线、评审沙盒和普通克隆可以并存；开发期 v1 recent 直接清理，不保留双读债。
+ * Recent workspaces bind a stable workspace ID to a directory handle. The caller
+ * may query permission on open and may request it only from a user gesture.
  */
 import type { WorkspaceContext, WorkspaceMode, WorkspaceSource } from './workspace-context.js'
 
@@ -36,22 +31,28 @@ function idb(): Promise<IDBDatabase> {
   })
 }
 
-function tx<T>(mode: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
-  return idb().then(
-    (db) =>
-      new Promise<T>((resolve, reject) => {
-        const transaction = db.transaction(STORE, mode)
-        let result!: T
-        const req = fn(transaction.objectStore(STORE))
-        req.onsuccess = () => {
-          result = req.result
-        }
-        req.onerror = () => reject(req.error)
-        transaction.oncomplete = () => resolve(result)
-        transaction.onerror = () => reject(transaction.error)
-        transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB 事务已中止'))
-      }),
-  )
+async function tx<T>(
+  mode: IDBTransactionMode,
+  fn: (store: IDBObjectStore) => IDBRequest<T>,
+): Promise<T> {
+  const db = await idb()
+  try {
+    return await new Promise<T>((resolve, reject) => {
+      const transaction = db.transaction(STORE, mode)
+      let result: T
+      const request = fn(transaction.objectStore(STORE))
+      request.onsuccess = () => {
+        result = request.result
+      }
+      request.onerror = () => reject(request.error)
+      transaction.oncomplete = () => resolve(result)
+      transaction.onerror = () => reject(transaction.error)
+      transaction.onabort = () => reject(transaction.error ?? new Error('IndexedDB 事务已中止'))
+    })
+  } finally {
+    // Closing also covers setup failures. IndexedDB lets any pending transaction finish.
+    db.close()
+  }
 }
 
 let fallbackRegistrationTail: Promise<void> = Promise.resolve()
@@ -177,25 +178,17 @@ export async function saveWorkspaceHandle(
 export async function loadWorkspaceRecord(
   workspaceId: string,
 ): Promise<WorkspaceHandleRecord | null> {
-  const record = (await tx<WorkspaceHandleRecord | undefined>('readonly', (store) =>
+  const record = await tx<WorkspaceHandleRecord | undefined>('readonly', (store) =>
     store.get(workspaceId),
-  )) as WorkspaceHandleRecord | undefined
+  )
   return record ?? null
-}
-
-export async function loadWorkspaceHandle(
-  workspaceId: string,
-): Promise<FileSystemDirectoryHandle | null> {
-  return (await loadWorkspaceRecord(workspaceId))?.handle ?? null
 }
 
 /** 目录句柄是浏览器唯一可靠的同目录证据；用于无 marker 的普通本地项目恢复 identity。 */
 export async function findWorkspaceRecordByHandle(
   handle: FileSystemDirectoryHandle,
 ): Promise<WorkspaceHandleRecord | null> {
-  const all = (await tx<WorkspaceHandleRecord[]>('readonly', (store) =>
-    store.getAll(),
-  )) as WorkspaceHandleRecord[]
+  const all = await tx<WorkspaceHandleRecord[]>('readonly', (store) => store.getAll())
   for (const record of all) {
     try {
       if (await record.handle.isSameEntry(handle)) return record
@@ -210,9 +203,7 @@ export async function findWorkspaceRecordByHandle(
 export async function listRecentWorkspaces(): Promise<
   Array<Pick<WorkspaceHandleRecord, 'workspaceId' | 'projectId' | 'name' | 'mode' | 'source'>>
 > {
-  const all = (await tx<WorkspaceHandleRecord[]>('readonly', (store) =>
-    store.getAll(),
-  )) as WorkspaceHandleRecord[]
+  const all = await tx<WorkspaceHandleRecord[]>('readonly', (store) => store.getAll())
   return all
     .sort((left, right) => right.updatedAt - left.updatedAt)
     .map(({ workspaceId, projectId, name, mode, source }) => ({

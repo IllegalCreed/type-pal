@@ -408,9 +408,6 @@ describe('CanonicalScriptEditor author presentation', () => {
       readRoleBytes: async () => {
         throw new Error('form must not read assets')
       },
-      urlFor: async () => {
-        throw new Error('form must not read assets')
-      },
     }
     const context: CanonicalScriptEditorContext = {
       state: { scenes: [scene], items: [], sharedScripts: {} },
@@ -1214,9 +1211,6 @@ describe('CanonicalScriptEditor author presentation', () => {
         throw new Error('unexpected asset read')
       },
       readRoleBytes: async () => {
-        throw new Error('unexpected asset read')
-      },
-      urlFor: async () => {
         throw new Error('unexpected asset read')
       },
     }

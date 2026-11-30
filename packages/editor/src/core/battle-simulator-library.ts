@@ -14,6 +14,7 @@ import {
   trialId,
   trialObject,
 } from '@type-pal/reforge/author-io'
+import { assertProjectSidecarPathAvailable } from './project-sidecar-path.js'
 
 export const BATTLE_SIMULATOR_PATH = 'editor/battle-simulator.json'
 /** The sidecar must not alias any declared author file or catalog resource, even before first use. */
@@ -23,26 +24,14 @@ export function assertBattleSimulatorPathAvailable(project: {
   sceneIndex: SceneIndexV1
   assetCatalog: AssetCatalogV1
 }): void {
-  const paths = [
-    project.manifest.assets.catalog,
-    ...Object.entries(project.manifest.content).flatMap(([key, path]) =>
-      typeof path === 'string'
-        ? [key === 'scenes' ? `${path.replace(/\/?$/, '/')}index.json` : path]
-        : [],
-    ),
-    ...project.mapIndex.maps.map((entry) => entry.path),
-    ...project.sceneIndex.scenes.map((entry) => entry.path),
-    ...Object.values(project.assetCatalog.assets).map((entry) => entry.path),
-  ]
-  for (const path of paths) {
-    const key = path.toLowerCase()
-    if (
-      key === BATTLE_SIMULATOR_PATH ||
-      key.startsWith(`${BATTLE_SIMULATOR_PATH}/`) ||
-      BATTLE_SIMULATOR_PATH.startsWith(`${key}/`)
-    )
-      throw new Error(`战斗模拟器保留路径冲突：${BATTLE_SIMULATOR_PATH} 与 ${path}`)
-  }
+  assertProjectSidecarPathAvailable(
+    project,
+    [...project.mapIndex.maps, ...project.sceneIndex.scenes],
+    {
+      path: BATTLE_SIMULATOR_PATH,
+      label: '战斗模拟器',
+    },
+  )
 }
 export interface TrialPreset<T> {
   id: string

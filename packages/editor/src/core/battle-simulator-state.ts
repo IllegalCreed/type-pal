@@ -104,38 +104,38 @@ export function collectSimulatorLibraryIssues(
   library: BattleSimulatorLibrary,
   state: EditorState,
 ): SimulatorRecordIssue[] {
-  const issues: SimulatorRecordIssue[] = [],
-    catalog = trialCatalog(state)
-  for (const directory of ['allies', 'enemies', 'bags', 'plans'] as const)
-    for (const record of library[directory]) {
-      const base = emptyTrialPlan(state)
-      if (directory === 'allies')
-        base.party = { kind: 'inline', config: (record as (typeof library.allies)[number]).config }
-      if (directory === 'enemies')
-        base.enemies = {
-          kind: 'inline',
-          config: (record as (typeof library.enemies)[number]).config,
-        }
-      if (directory === 'bags')
-        base.bag = { kind: 'inline', config: (record as (typeof library.bags)[number]).config }
-      try {
-        const config = resolveTrialDraft(
-          library,
-          directory === 'plans' ? (record as (typeof library.plans)[number]).config : base,
-        )
-        const prefix = directory === 'allies' ? 'party' : directory === 'bags' ? 'bag' : 'enemies'
-        for (const issue of collectBattleTrialIssues(config, catalog))
-          if (directory === 'plans' || issue.path.startsWith(prefix))
-            issues.push({ ...issue, directory, recordId: record.id })
-      } catch (error) {
-        issues.push({
-          directory,
-          recordId: record.id,
-          path: 'sources',
-          severity: 'error',
-          message: error instanceof Error ? error.message : String(error),
-        })
+  const issues: SimulatorRecordIssue[] = []
+  const catalog = trialCatalog(state)
+  const blank = emptyTrialPlan(state)
+  const check = (
+    directory: SimulatorDirectory,
+    recordId: string,
+    plan: TrialPlan,
+    section?: 'party' | 'enemies' | 'bag',
+  ): void => {
+    try {
+      const config = resolveTrialDraft(library, plan)
+      for (const issue of collectBattleTrialIssues(config, catalog)) {
+        // A preset supplies one section. The temporary plan's other blank sections are intentional.
+        if (!section || issue.path.startsWith(section))
+          issues.push({ ...issue, directory, recordId })
       }
+    } catch (error) {
+      issues.push({
+        directory,
+        recordId,
+        path: 'sources',
+        severity: 'error',
+        message: error instanceof Error ? error.message : String(error),
+      })
     }
+  }
+  for (const { id, config } of library.allies)
+    check('allies', id, { ...blank, party: { kind: 'inline', config } }, 'party')
+  for (const { id, config } of library.enemies)
+    check('enemies', id, { ...blank, enemies: { kind: 'inline', config } }, 'enemies')
+  for (const { id, config } of library.bags)
+    check('bags', id, { ...blank, bag: { kind: 'inline', config } }, 'bag')
+  for (const { id, config } of library.plans) check('plans', id, config)
   return issues
 }

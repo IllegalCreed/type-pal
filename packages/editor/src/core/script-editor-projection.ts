@@ -9,6 +9,8 @@ import type { EditorState } from './edit-session.js'
 import type { ScriptEditorState } from './script-editor.js'
 
 type AuthorSceneEntityDef = AuthorSceneDef['entities'][number]
+type SceneEntityShell = EditorState['scenes'][number]['entities'][number] &
+  Pick<AuthorSceneEntityDef, 'behaviors' | 'initialPage'>
 
 /**
  * 仅供交互主会话：正文由ScriptEditSession唯一持有，效果编辑器消费当前内部引用。
@@ -29,36 +31,23 @@ export function projectEditorItemShells(
  */
 function mergeEntityShell(
   sceneId: string,
-  shell: EditorState['scenes'][number]['entities'][number],
+  shell: SceneEntityShell,
   canonical: AuthorSceneEntityDef | undefined,
 ): AuthorSceneEntityDef {
-  const { pages: shellPages, hostile: shellHostile, ...shellBase } = structuredClone(shell)
-  const pages = canonical?.pages ? structuredClone(canonical.pages) : undefined
-  const initialPage = pages?.find((page) => page.id === canonical?.initialPage)
-  if (initialPage) {
-    const animation = shellPages?.[0]?.animation
-    if (animation) initialPage.animation = structuredClone(animation)
-    else delete initialPage.animation
-  }
-  const hostile = shellHostile
-    ? {
-        ...shellHostile,
-        ...(canonical?.hostile?.onLose !== undefined
-          ? { onLose: structuredClone(canonical.hostile.onLose) }
-          : {}),
-        ...(canonical?.hostile?.onVictory !== undefined
-          ? { onVictory: structuredClone(canonical.hostile.onVictory) }
-          : {}),
-        ...(canonical?.hostile?.onPlayerFlee !== undefined
-          ? { onPlayerFlee: structuredClone(canonical.hostile.onPlayerFlee) }
-          : {}),
-      }
-    : undefined
+  const {
+    pages: _shellPages,
+    initialPage: _shellInitialPage,
+    behaviors: _shellBehaviors,
+    hostile: shellHostile,
+    ...shellBase
+  } = structuredClone(shell)
+  const { onLose: shellDefeat, ...hostileSettings } = shellHostile ?? { onLose: undefined }
+  const defeat = canonical?.hostile ? canonical.hostile.onLose : shellDefeat
   if (
     !canonical &&
-    shellHostile?.onLose !== undefined &&
-    shellHostile.onLose !== 'gameOver' &&
-    shellHostile.onLose.length > 0
+    shellDefeat !== undefined &&
+    shellDefeat !== 'gameOver' &&
+    shellDefeat.length > 0
   )
     throw new Error(
       `mergeEditorProjectionWithCurrentAuthorState: 新实体 ${sceneId}/${shell.id} 含未登记 hostile.onLose`,
@@ -66,18 +55,26 @@ function mergeEntityShell(
   return {
     ...shellBase,
     ...(canonical?.behaviors ? { behaviors: structuredClone(canonical.behaviors) } : {}),
-    ...(pages ? { pages } : {}),
+    ...(canonical?.pages ? { pages: structuredClone(canonical.pages) } : {}),
     ...(canonical?.initialPage ? { initialPage: canonical.initialPage } : {}),
-    ...(hostile ? { hostile } : {}),
+    ...(shellHostile
+      ? {
+          hostile: {
+            ...hostileSettings,
+            ...(defeat === undefined ? {} : { onLose: structuredClone(defeat) }),
+          },
+        }
+      : {}),
   } as AuthorSceneEntityDef
 }
 
 function mergeSceneShell(
-  shell: EditorState['scenes'][number],
+  shell: EditorState['scenes'][number] & Pick<AuthorSceneDef, 'hooks'>,
   canonical: AuthorSceneDef | undefined,
 ): AuthorSceneDef {
   const {
     entities: shellEntities,
+    hooks: _projectedHooks,
     onEnter: _projectedOnEnter,
     onTeleport: _projectedOnTeleport,
     ...shellBase
@@ -189,15 +186,6 @@ export function projectCurrentAuthorReferenceSlices(
       canonical.sharedScripts,
     ) as unknown as EditorState['sharedScripts'],
   }
-}
-
-/** Current canonical command view constrained to the shell's current record set and ordering. */
-export function projectCurrentAuthorScriptEditorState(
-  canonical: ScriptEditorState,
-  shell: EditorState,
-): ScriptEditorState {
-  const author = projectCurrentAuthorReferenceSlices(canonical, shell)
-  return scriptEditorStateFromCurrentAuthorSlices(canonical, author)
 }
 
 export function scriptEditorStateFromCurrentAuthorSlices(

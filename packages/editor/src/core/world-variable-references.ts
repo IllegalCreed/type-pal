@@ -11,9 +11,8 @@ import type {
   ScriptCommandOwner,
   ScriptEditorState,
 } from './script-editor.js'
-import { collectCanonicalScriptCommandVisits } from './script-editor.js'
 
-export type WorldVariableAccessV1 = 'read' | 'write'
+type WorldVariableAccessV1 = 'read' | 'write'
 
 export interface WorldVariableReferenceV1 {
   id: string
@@ -24,7 +23,7 @@ export interface WorldVariableReferenceV1 {
   owner: ScriptCommandOwner
   ownerLabel: string
   sourceLabel: string
-  /** command-backed occurrences can open exactly; state transition conditions stay static. */
+  /** The originating command, if the reference came from a command body or condition. */
   reference?: CanonicalScriptReference
 }
 
@@ -33,7 +32,7 @@ export interface WorldVariableReferenceIndexV1 {
   byId: ReadonlyMap<string, readonly WorldVariableReferenceV1[]>
 }
 
-export interface WorldVariableRegistryIssueV1 {
+interface WorldVariableRegistryIssueV1 {
   code: 'undeclared' | 'kind-mismatch' | 'kind-conflict'
   id: string
   message: string
@@ -114,7 +113,7 @@ function collectCondition(
     collectCondition(condition.cond, `${path}.not`, owner, state, output, locator)
 }
 
-/** canonical collector；迁移 seed、保存门、删除保护与 UI 必须全部消费本函数。 */
+/** 诊断、删除保护与保存校验复用本轮已收集的作者命令位置。 */
 export function collectWorldVariableReferencesV1FromVisits(
   state: ScriptEditorState,
   visits: readonly CanonicalScriptCommandVisit[],
@@ -167,33 +166,6 @@ export function collectWorldVariableReferencesV1FromVisits(
   return { all, byId: mutable }
 }
 
-export function collectWorldVariableReferencesV1(
-  state: ScriptEditorState,
-): WorldVariableReferenceIndexV1 {
-  return collectWorldVariableReferencesV1FromVisits(
-    state,
-    collectCanonicalScriptCommandVisits(state),
-  )
-}
-
-/** 从引用索引生成作者变量登记表；同一 id 跨类型使用时立即停线。 */
-export function buildWorldVariableRegistryFromReferencesV1(
-  index: WorldVariableReferenceIndexV1,
-): WorldVariableRegistryV1 {
-  const registry: WorldVariableRegistryV1 = {}
-  for (const [id, references] of index.byId) {
-    const kinds = new Set(references.map((reference) => reference.kind))
-    if (kinds.size !== 1)
-      throw new Error(`世界变量 "${id}" 同时按 flag 与 number 使用，无法自动迁移`)
-    const kind = references[0]!.kind
-    registry[id] =
-      kind === 'flag'
-        ? { kind, name: id, description: '', initial: false }
-        : { kind, name: id, description: '', initial: 0 }
-  }
-  return registry
-}
-
 export function collectWorldVariableRegistryIssuesV1(
   registry: WorldVariableRegistryV1,
   index: WorldVariableReferenceIndexV1,
@@ -210,7 +182,7 @@ export function collectWorldVariableRegistryIssuesV1(
       })
       continue
     }
-    const definition = registry[id]
+    const definition = Object.hasOwn(registry, id) ? registry[id] : undefined
     if (!definition) {
       issues.push({
         code: 'undeclared',

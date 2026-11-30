@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,859。
-当前已闭合核验：2,318；已读但待审：9；尚未逐文件核验：1,532；合计未闭合：1,541。
+起始基点机器清单：2,962。当前 tracked 清单：3,855。
+当前已闭合核验：2,397；已读但待审：0；尚未逐文件核验：1,458；合计未闭合：1,458。
+
+2026-11-30，前窗九项留审已通过后继真实入口。本轮另处置 74 个原 pending，45 个保留、29 个退役。26 个承接路径单列；世界变量诊断经用户批准和红绿闭合。见[本窗集中收口](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#集中收口)。
 
 2026-11-30，本窗完成 98 个原 pending 的逐文件处置：69 个保留，29 个按职责退役。45 个承接文件独立登记。8 个本次原待核文件和 1 个历史原已验证文件进入 review。见[本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收)。
 
@@ -566,7 +568,6 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/script-chunk-validation.test.ts` | test | 已验证 | [读取和测试迁移验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 内存分片专测，保留原结构、归属、闭包和稳定 id 观察。Unicode 路径的字节及 hash 由固定独立值验收。 |
 | `packages/content/src/script-command-validation.test.ts` | test | 已验证 | [读取和测试迁移验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 生产命令和页守卫入口。迁移原投影、场景入口与已退出字段的独有断言，测试结果按完整身份映射。 |
 | `packages/editor/src/__tests__/project-map-fixtures.ts` | fixture | 已验证 | [退役与测试迁移](../cards/QUALITY-REFORGE-PRESENTATION-1.md#地图和-midi-旧出口退役) | 测试态按稳定 ID 装配真实单图读取结果；默认图、多图及相邻编辑会话定向通过。 |
-| `packages/editor/src/core/__tests__/script-reference-fixture.ts` | fixture | 已验证 | [读取和测试迁移验收](../cards/CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | 已按当前 loader 建合法工程后，仅注入明确内存脚本引用。两组实际诊断消费者，独立 TextEncoder 字节。 |
 | `packages/reforge/src/runnable-project-loader.test.ts` | test | 已验证 | [启动与光标 A–H](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-启动准入与内置对白光标) | 旧执行身份迁移，裸 FileSource、HTTP 及真实启动场景。合并门待整批。 |
 | `packages/reforge/src/runnable-project-loader.ts` | product | 已验证 | [启动与光标 A–H](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-启动准入与内置对白光标) | 独立入口当前内容准入与现行装配，产品字节不变。合并门待整批。 |
 | `packages/reforge/src/dialog/dialog-assets.test.ts` | test | 已验证 | [启动与光标 A–H](../cards/QUALITY-CONTENT-ASSET-CONTRACTS-1.md#reforge-启动准入与内置对白光标) | 真实光标资产、HTTP 错因与透明／不透明零值的像素反控。合并门待整批。 |
@@ -1857,7 +1858,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/composite-command.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
 | `packages/editor/src/core/composite-command.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/definition-patch.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 后继路径单列，按当前合同完成八维复核。 |
-| `packages/editor/src/core/editor-asset-reader.ts` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | urlFor 仓内无生产 caller，历史关闭撤回待接口裁决。 |
+| `packages/editor/src/core/editor-asset-reader.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 实际 pending/disk byte 合同，退役未用 URL 路径。 |
 | `packages/editor/src/core/enemy-commands.test.ts` | test | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/enemy-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
 | `packages/editor/src/core/enemy-team-commands.ts` | product | 已验证 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1](../cards/QUALITY-EDITOR-AUTHOR-COMMANDS-1.md#逐文件验收) | 八维依据、真实 caller 和必要执行身份见本批归档。 |
@@ -2370,13 +2371,13 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/isometric-map-render.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
 | `packages/editor/src/ui/isometric-map-render.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
 | `packages/editor/src/ui/stamp-preview-assets.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md#集中窗口逐文件验收) | 逐文件八维、真实调用、原件和承接路径见归档。 |
-| `packages/editor/src/ui/MapMode.tsx` | product | review | [EDITOR-STAGE-LIVE-MAP-REVISION-1](../cards/EDITOR-STAGE-LIVE-MAP-REVISION-1.md) | 画布适应读取首轮素材版本，随舞台风险卡闭环 |
-| `packages/editor/src/ui/AmbienceScenePreview.tsx` | product | review | [EDITOR-STAGE-LIVE-MAP-REVISION-1](../cards/EDITOR-STAGE-LIVE-MAP-REVISION-1.md) | 直接读取舞台就绪地图，首载版本风险随舞台卡核对 |
-| `packages/editor/src/core/startup-entries.ts` | product | review | [QUALITY-EDITOR-MAP-WORKSPACES-1](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#分片执行记录) | requireDefaultEntry 无仓内调用，出口处置待裁定 |
-| `packages/editor/src/core/handle-store.ts` | product | review | [EDITOR-WORKSPACE-RECENT-CONNECTION-1](../cards/EDITOR-WORKSPACE-RECENT-CONNECTION-1.md) | 最近项目连接事务结束后未释放 |
-| `packages/editor/src/ui/SceneCanvas.tsx` | product | review | [EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1](../cards/EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md) | 真实手势第二触点提前提交 |
-| `packages/editor/src/ui/scene-stage.ts` | product | review | [EDITOR-STAGE-LIVE-MAP-REVISION-1](../cards/EDITOR-STAGE-LIVE-MAP-REVISION-1.md) | 资源在途合法地图修改未进入首次就绪帧 |
-| `packages/editor/src/ui/use-scene-workspace-session.ts` | product | review | [QUALITY-EDITOR-MAP-WORKSPACES-1](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#分片执行记录) | 无场景路径会返回空值，返回类型未表达 App 的恢复分支 |
+| `packages/editor/src/ui/MapMode.tsx` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 复核舞台适应与实际绘制的地图来源，原全文证据复用。 |
+| `packages/editor/src/ui/AmbienceScenePreview.tsx` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 核当前地图和隔离平移，连续换色不写作者状态。 |
+| `packages/editor/src/core/startup-entries.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 保留正式默认入口解析，退役未用内部出口。 |
+| `packages/editor/src/core/handle-store.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 最近项目连接释放，原生浏览器按实际工作流核对。 |
+| `packages/editor/src/ui/SceneCanvas.tsx` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 场景拖动与放置归起始触点，场景及捕获变更释放。 |
+| `packages/editor/src/ui/scene-stage.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 首个 ready 应用当前地图，过时素材读取受原发布边界保护。 |
+| `packages/editor/src/ui/use-scene-workspace-session.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 未选中场景的类型和实际 App 恢复分支一致。 |
 | `packages/editor/src/__tests__/canvas-stage-test-ports.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/__tests__/current-project-reference-fixture.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/__tests__/react-io-wait.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
@@ -2440,7 +2441,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/core/script-editor-projection.boundaries.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/script-editor-projection.save.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/src/core/script-editor-projection.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
-| `packages/editor/src/core/script-editor-projection.ts` | product | review | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 纯壳页面引用与正文组装的输入边界待核；未用投影导出待裁定。 |
+| `packages/editor/src/core/script-editor-projection.ts` | product | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 核实体页、场景钩子和战斗字段的实际作者归属，保存重开验证。 |
 | `packages/editor/src/core/script-editor.hooks-session.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/script-flow-preview.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/src/core/script-flow-preview.ts` | product | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
@@ -2492,3 +2493,74 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/use-scene-workspace-session.test.tsx` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
 | `packages/editor/tests/project-save-state-route.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 独立承接路径，具体八维和用例去向见归档。 |
 | `packages/editor/tests/scene-lifecycle.pal.test.ts` | test | 已验证 | [本窗逐文件证据](../cards/QUALITY-EDITOR-MAP-WORKSPACES-1.md#逐文件验收) | 逐文件八维、实际调用和验证原件见归档。 |
+| `packages/editor/src/core/handle-store.connection.test.ts` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 正常结束、中止和同步创建失败的连接释放。 |
+| `packages/editor/src/core/handle-store.persistence.test.ts` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 当前目录身份、v2 初装配及事务提交回滚。 |
+| `packages/editor/src/core/handle-store.locks.test.ts` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 浏览器锁协议与同 realm 回退的入口、队列及异常。 |
+| `packages/editor/src/core/handle-store.permissions.test.ts` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 按真实调用核 readwrite 手势和已授权的短路。 |
+| `packages/editor/src/core/workspace-identity-authorization.test.ts` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 真实句柄读取、失败 marker 与授权消费的写入合同。 |
+| `packages/editor/src/ui/App.scene-page-actions.test.tsx` | test | 已验证 | [本窗后继复验](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收) | 真实场景控件、可撤销页动作与保存重开。 |
+| `packages/editor/src/core/workspace-save-admission.test.ts` | test | 已验证 | [后继存储与保存](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#后继存储与保存) | 写入准入、最后一刻目录／字节变更及实际 PAL／沙盒恢复。 |
+| `packages/editor/src/core/save-readback-boundaries.test.ts` | test | 已验证 | [后继存储与保存](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#后继存储与保存) | 原生边界上的恢复接线和完整读回，不模拟身份业务。 |
+| `packages/editor/src/core/workspace-capability-lifecycle.test.ts` | test | 已验证 | [后继存储与保存](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#后继存储与保存) | 真实 capability 的登记、失效及中断，复用连接宿主端口。 |
+| `packages/editor/src/core/workspace-open-locks.test.ts` | test | 已验证 | [后继存储与保存](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#后继存储与保存) | 真实打开期间的锁顺序、持有和结束回归。 |
+| `packages/editor/src/core/project-write-set.test.ts` | test | 已验证 | [后继存储与保存](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#后继存储与保存) | 现行工程的写集、旁车输入和合法／坏资源实际预检及落盘守卫。 |
+| `packages/editor/src/core/project-io.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#最近项目恢复与作者文件集) | 文件路径归属、作者顺序、发布与原页恢复经真实入口验证。 |
+| `packages/editor/src/core/pal-save-identity.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#最近项目恢复与作者文件集) | 真实最近项目连接下验证 PAL 目标、两次保存及指纹内外漂移。 |
+| `packages/editor/src/core/project-io.author-data.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#最近项目恢复与作者文件集) | 五条绑定保存、重命名、另存为及有序表实际回归。 |
+| `packages/editor/src/core/project-author-tables.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#最近项目恢复与作者文件集) | 项目作者表、图章、试打设置和原序投影。 |
+| `packages/editor/src/core/project-file-diff.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#最近项目恢复与作者文件集) | 标识和值变更、原文文件和同长异字节的输出比较。 |
+| `packages/editor/src/core/project-save-commit.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#最近项目恢复与作者文件集) | 保存标记、阶段、回读、停止、原页和恢复。 |
+| `packages/editor/src/core/battle-simulator-commands.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 真实历史和当前预设依赖确认。 |
+| `packages/editor/src/core/battle-simulator-library.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 草案解析、真实入口导入及共用路径占用校验。 |
+| `packages/editor/src/core/battle-simulator-state.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 主工作台派生按记录归属收集问题，保留真实运行校验。 |
+| `packages/editor/src/core/battle-simulator-library.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 当前解析、预设找不到与真实源错误判别。 |
+| `packages/editor/src/core/__tests__/battle-simulator-fixture.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 保留合法作者草案工厂，实际战斗准入另证。 |
+| `packages/editor/src/core/script-preview-library.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 预览绑定、条件投影与现行旁车路径契约。 |
+| `packages/editor/src/core/battle-trial-launch.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 双端独立试打协议、重试、取消与 ACK 质量核验。 |
+| `packages/editor/src/ui/use-battle-trial-session.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 真实会话及卸载会结束独占试打。 |
+| `packages/editor/src/core/project-io.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 真实 shop 操作后的重开及场景清单输出。 |
+| `packages/editor/src/core/project-sidecar-path.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 共用两种当前作者旁车的路径归属。 |
+| `packages/editor/src/core/battle-simulator-commands.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 预设命令、编辑历史和依赖确认。 |
+| `packages/editor/src/core/battle-simulator-state.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 真实试打验证与工作台的派生草案、问题。 |
+| `packages/editor/src/core/project-author-roundtrip.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 真实作者脚本、地图与序列化回环。 |
+| `packages/editor/src/core/editor-sidecar-persistence.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 旁车保存、初始化、字节原样复制及任务恢复。 |
+| `packages/editor/src/ui/use-battle-trial-session.transport.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗试打预览旁车与项目回环) | 真实挂载和窗口端口，新增 ACK 判别力。 |
+| `packages/editor/src/play.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 本地请求异常进入同源启动错误页，未开始读取项目。 |
+| `packages/editor/src/play.permission-error.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 真实授权接口拒绝、终结 UI 和未打开项目。 |
+| `packages/editor/src/core/editor-asset-references.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 真实编辑与诊断共用作者引用输入。 |
+| `packages/editor/src/core/editor-asset-references.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 合法作者状态下按当前引用归属与报错。 |
+| `packages/editor/src/core/entity-address-references.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 原始实体地址和缺失校验，删除由正式索引持有。 |
+| `packages/editor/src/core/entity-address-references.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 真实引用索引、删除守卫和合法项目重开。 |
+| `packages/editor/src/core/script-reference-catalog.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 当前作者可选脚本，裁掉私有旧读路径。 |
+| `packages/editor/src/core/script-reference-catalog.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 合法标签、稳定排序、缺失和原位置。 |
+| `packages/editor/src/core/script-preview-library.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 真实投影、删除和精确边界诊断。 |
+| `packages/editor/src/core/entity-placement.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 主投影和脚本作者态成对提交，核单位和默认。 |
+| `packages/editor/src/core/editor-derived-contract.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | Worker 和 UI 共享版本与消息合同。 |
+| `packages/editor/src/core/editor-derived-core.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 正式派生数据与负例，基版与异常失败闭合。 |
+| `packages/editor/src/core/editor-derived.worker.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | Vite 唯一专用入口及运行核复验。 |
+| `packages/editor/src/core/editor-derived-store.ts` | product | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 按当前版本发布，复核失败与卸载。 |
+| `packages/editor/src/core/editor-derived-store.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 真实会话与采样队列，分离语义扫描和保存门。 |
+| `packages/editor/src/core/editor-derived-diagnostics.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 正反诊断、同步对照和保存门按当前状态。 |
+| `packages/editor/src/core/__tests__/editor-derived-worker-test-port.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者引用派生诊断和试玩) | 共享受控 Worker 与正式运行核冷对照。 |
+| `packages/editor/src/core/battle-data-references.ts` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗数据人物与作者命令引用) | 静态战斗数据与正式命令、统一引用索引分别持有各自合同。 |
+| `packages/editor/src/core/battle-data-references.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗数据人物与作者命令引用) | 正式工程和保存门承接扫描、重复敌槽和条件性范围。 |
+| `packages/editor/src/core/battle-data-delete-commands.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗数据人物与作者命令引用) | 正式索引核阻断、随删、自引、撤销和异常不落历史。 |
+| `packages/editor/src/core/actor-references.ts` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗数据人物与作者命令引用) | 静态人物和立绘定位的不同调用，删除策略归统一索引。 |
+| `packages/editor/src/core/actor-references.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗数据人物与作者命令引用) | 真实作者和运行态的精确位置、正式删除及恢复。 |
+| `packages/editor/src/core/actor-portrait-reference-projection.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗数据人物与作者命令引用) | 新承接现行共享和敌人立绘定位，经实际保存门。 |
+| `packages/editor/src/core/canonical-command-references.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#战斗数据人物与作者命令引用) | 新承接正式索引的落点和共享脚本定位。 |
+| `packages/editor/scripts/battle-trial-entry.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#试玩入口与会话) | 正式试玩页、取消和迟到结果，真实通信端口。 |
+| `packages/editor/scripts/battle-trial-launch.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#试玩入口与会话) | 隔离协议、来源、ACK 和版本复验。 |
+| `packages/editor/src/play.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#试玩入口与会话) | 实际普通试玩页权限、身份、路径和失败。 |
+| `packages/editor/src/__tests__/play-page-fixture.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#试玩入口与会话) | 新承接真实 HTML，只有相符且断言的预期日志附归因。 |
+| `packages/editor/src/core/world-variable-references.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者世界变量) | 当前作者命令引用、类型与读写诊断合同。 |
+| `packages/editor/src/core/ui-review-samples.ts` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者世界变量) | 现行 sandbox 样例选入，来源和作者内容归属。 |
+| `packages/editor/src/core/ui-review-samples.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者世界变量) | 合格样例、现行访客、幂等与无图块合同。 |
+| `packages/editor/src/ui/EntityPageAnimationEditor.tsx` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#实体动作朝向和目标) | 正式属性网格与绑定，按稳定页处理草稿和提交。 |
+| `packages/editor/src/ui/EntityPageAnimationEditor.test.tsx` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#实体动作朝向和目标) | 统一正式交互测试、异源绑定、切页相位及关闭。 |
+| `packages/editor/src/ui/EntityFacingHelp.tsx` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#实体动作朝向和目标) | 真实等距朝向，生产 App 及共用表单入口。 |
+| `packages/editor/src/ui/EntityStateSelect.tsx` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#实体动作朝向和目标) | 作者整数状态与正数阻挡合同，原值不抢写。 |
+| `packages/editor/src/ui/ScriptEditor.entity-target-labels.test.tsx` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#实体动作朝向和目标) | 重命名后继，当前壳同名显示及真实地址提交。 |
+| `packages/editor/src/ui/CommandForm.entity-names.test.tsx` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#实体动作朝向和目标) | 正式 loader 和当前令式表单的定位。 |
+| `packages/editor/src/core/world-variable-references.ts` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者世界变量) | 现行作者命令访客及实际登记校验，正式保存反例已恢复。 |
+| `packages/editor/src/core/world-variable-save-diagnostics.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者世界变量) | 新承接正式保存合同，缺登记与合法同名均真实可判别。 |

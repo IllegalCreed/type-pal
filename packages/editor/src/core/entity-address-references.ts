@@ -15,18 +15,6 @@ export type EntityAddressReferenceLocator =
   | { kind: 'enemy'; enemyId: string }
   | { kind: 'world'; worldId?: string }
 
-export function entityAddressReferenceBlocksDeletion(
-  reference: EntityAddressReference,
-  target: { scene: string; entity: string },
-): boolean {
-  if (reference.sceneId !== target.scene || reference.entityId !== target.entity) return false
-  return !(
-    reference.locator.kind === 'scene-entity' &&
-    reference.locator.sceneId === target.scene &&
-    reference.locator.entityId === target.entity
-  )
-}
-
 function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value) && typeof value === 'object' && !Array.isArray(value)
 }
@@ -117,19 +105,6 @@ export function collectEntityAddressReferences(
     )
   })
   return references
-}
-
-/**
- * 删除阻断与 Inspector 引用 Tab 的唯一数据源。过滤目标实体自身脚本中的地址，
- * 避免它们错误阻断一个本来可原子删除的对象。
- */
-export function blockingEntityAddressReferences(
-  state: Pick<EditorState, 'scenes' | 'items' | 'enemies' | 'sharedScripts' | 'worlds'>,
-  target: { scene: string; entity: string },
-): EntityAddressReference[] {
-  return collectEntityAddressReferences(state).filter((reference) =>
-    entityAddressReferenceBlocksDeletion(reference, target),
-  )
 }
 
 export function collectMissingEntityAddressReferences(

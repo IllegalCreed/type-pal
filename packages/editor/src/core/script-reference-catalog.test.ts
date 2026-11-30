@@ -1,16 +1,17 @@
-import type { AssetCatalogV1, MapIndexV1, ScriptIndexV1 } from '@type-pal/content'
+import { type MapIndexV1, validateAssetCatalog } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   createScriptReferenceCatalog,
   SCRIPT_REFERENCE_KIND_LABEL,
+  type ScriptReferenceChoice,
 } from './script-reference-catalog.js'
 
-const assets: AssetCatalogV1 = {
+const assets = validateAssetCatalog({
   version: 1,
   assets: {
     'sound.test': {
       kind: 'sound',
-      path: 'assets/sounds/test.rle',
+      path: 'assets/authored/sounds/test.wav',
       mediaType: 'application/octet-stream',
       bytes: 1,
       sha256: '0'.repeat(64),
@@ -19,30 +20,25 @@ const assets: AssetCatalogV1 = {
     },
     'sound.unlabelled': {
       kind: 'sound',
-      path: 'assets/sounds/unlabelled.rle',
+      path: 'assets/authored/sounds/unlabelled.wav',
       mediaType: 'application/octet-stream',
       bytes: 1,
       sha256: '1'.repeat(64),
       origin: { kind: 'authored' },
     },
   },
-}
+})
 
 const mapIndex: MapIndexV1 = {
   version: 1,
   maps: [{ id: 'heaven-palace', name: '天界', path: 'content/maps/heaven-palace.json' }],
 }
 
-const scriptIndex: ScriptIndexV1 = {
-  version: 1,
-  shards: { shared: 16, global: {} },
-  chunks: {},
-  library: {
-    'shared/user/item-use/book': { name: '天书使用', self: 'none' },
-  },
-}
-
-function catalog() {
+function catalog(
+  authorScripts: readonly ScriptReferenceChoice[] = [
+    { id: 'shared/user/item-use/book', name: '天书使用' },
+  ],
+) {
   return createScriptReferenceCatalog({
     locale: { 'actor.li': '李逍遥' },
     items: [{ id: '290', name: '天书', desc: [], buyPrice: 0, sellPrice: 0, sellable: false }],
@@ -90,7 +86,7 @@ function catalog() {
     ambiences: [{ id: 'night', name: '夜晚', tint: [200, 200, 255] }],
     mapIndex,
     assetCatalog: assets,
-    scriptIndex,
+    authorScripts,
   })
 }
 
@@ -114,7 +110,7 @@ describe('脚本稳定引用目录', () => {
   test('资源无 label 时以 path 定位；只收作者脚本目录', () => {
     const references = catalog()
     expect(references.label('asset', 'sound.unlabelled')).toBe(
-      'assets/sounds/unlabelled.rle（sound.unlabelled）',
+      'assets/authored/sounds/unlabelled.wav（sound.unlabelled）',
     )
     expect(references.choices('authorScript')).toEqual([
       { id: 'shared/user/item-use/book', name: '天书使用' },
@@ -131,5 +127,27 @@ describe('脚本稳定引用目录', () => {
       )
       expect(references.has(kind, 'missing')).toBe(false)
     }
+  })
+
+  test('author names are trimmed and equal names are ordered by stable ID', () => {
+    const scripts = [
+      { id: 'shared/d', name: '  白魔法  ' },
+      { id: 'shared/b', name: '白魔法' },
+      { id: 'shared/a', name: '暗器' },
+    ]
+    const references = catalog(scripts)
+    expect(references.choices('authorScript')).toEqual([
+      { id: 'shared/a', name: '暗器' },
+      { id: 'shared/b', name: '白魔法' },
+      { id: 'shared/d', name: '白魔法' },
+    ])
+    expect(references.label('authorScript', 'shared/d')).toBe('白魔法（shared/d）')
+    expect(scripts[0]?.name).toBe('  白魔法  ')
+  })
+
+  test('a project with no authored shared scripts has no selectable script references', () => {
+    const empty = catalog([])
+    expect(empty.choices('authorScript')).toEqual([])
+    expect(empty.has('authorScript', 'shared/user/item-use/book')).toBe(false)
   })
 })

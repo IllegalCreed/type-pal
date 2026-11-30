@@ -3,22 +3,13 @@ import { fsaSource, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
-vi.mock('./handle-store.js', async (original) => ({
-  ...(await original<typeof import('./handle-store.js')>()),
-  loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-  findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-    for (const record of bindings.values())
-      if (await record.handle.isSameEntry(handle)) return record
-    return null
-  },
-}))
+const workspaceRecords = memoryWorkspaceRecords()
+const bindings = workspaceRecords.records
 
 import { commitAuthorSave, prepareAuthorSave } from './author-save-journal.js'
 import { openLocalProject } from './open-local.js'
@@ -40,10 +31,13 @@ import {
 } from './workspace-persistence.js'
 
 beforeEach(() => {
-  bindings.clear()
+  workspaceRecords.install()
   authorSaveStorage.receipts.clear()
 })
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.unstubAllGlobals()
+})
 
 type Disk = ReturnType<typeof memoryAuthorDirectory>
 function evidence(disk: Disk) {

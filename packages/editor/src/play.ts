@@ -168,9 +168,17 @@ async function main(): Promise<void> {
   gate.hidden = false
   gateBtn.onclick = () => {
     void (async () => {
-      const s = await ensurePermission(record.handle, { withRequest: true })
-      if (s !== 'granted') {
-        gateHint.textContent = '未授权,无法读取项目文件夹'
+      try {
+        const permission = await ensurePermission(record.handle, { withRequest: true })
+        if (permission !== 'granted') {
+          gateHint.textContent = '未授权,无法读取项目文件夹'
+          return
+        }
+      } catch (error) {
+        gateBtn.onclick = null
+        const reason =
+          error instanceof Error || error instanceof DOMException ? error.message : String(error)
+        fail(`${reason}。请从编辑器重新打开试玩页。`)
         return
       }
       gate.hidden = true

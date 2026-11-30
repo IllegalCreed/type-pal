@@ -10,40 +10,13 @@ import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
 import { simulatorLibrary } from './__tests__/battle-simulator-fixture.js'
 import { previewAuthorScene, previewLibrary } from './__tests__/script-preview-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
+const workspaceRecords = memoryWorkspaceRecords()
+const { records } = workspaceRecords
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  const save = async (
-    context: import('./workspace-context.js').WorkspaceContext,
-    name: string,
-    handle: FileSystemDirectoryHandle,
-  ) => {
-    bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-  }
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const record of bindings.values())
-        if (await record.handle.isSameEntry(handle)) return record
-      return null
-    },
-    saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (
-      lock: import('./handle-store.js').WorkspaceRegistrationLock,
-      ...args: Parameters<typeof save>
-    ) => {
-      actual.assertWorkspaceRegistrationLock(lock, args[0].workspaceId)
-      await save(...args)
-    },
-  }
-})
 
 import {
   AuthorSaveConflictError,
@@ -72,7 +45,7 @@ import { createLocalWorkspaceContext } from './workspace-context.js'
 import { authorizeBoundWorkspaceTarget, authorizeFirstSaveTarget } from './workspace-persistence.js'
 
 beforeEach(() => {
-  bindings.clear()
+  workspaceRecords.install()
   authorSaveStorage.receipts.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -82,11 +55,11 @@ const writes = (disk: ReturnType<typeof memoryAuthorDirectory>) =>
   Object.values(disk.changes)
     .flat()
     .filter((path) => path !== '.type-pal' && !path.startsWith('.type-pal/'))
-async function fixture(withLibrary = false, withPreview = false) {
+async function fixture(options: { simulator?: boolean; preview?: boolean } = {}) {
   const disk = memoryAuthorDirectory(await buildBlankProject('trial-project'))
   disk.set('content/scenes/start.json', previewAuthorScene())
-  if (withLibrary) disk.set(BATTLE_SIMULATOR_PATH, simulatorLibrary())
-  if (withPreview) {
+  if (options.simulator) disk.set(BATTLE_SIMULATOR_PATH, simulatorLibrary())
+  if (options.preview) {
     disk.set(SCRIPT_PREVIEW_PATH, previewLibrary())
   }
   const opened = await finishOpen(disk.dir)
@@ -136,7 +109,7 @@ test('first use writes into the normal author transaction and formal reopen reta
   expect(f.state).toEqual(before)
 })
 test('deleting every preset immediately after reopen removes the file without requiring a prior save snapshot', async () => {
-  const f = await fixture(true)
+  const f = await fixture({ simulator: true })
   expect(f.state.battleSimulator).toEqual(simulatorLibrary())
   f.state.battleSimulator = emptyBattleSimulatorLibrary()
   await f.save()
@@ -151,7 +124,7 @@ test.each([
   false,
   true,
 ])('external %s -> file change is rejected before any author IO', async (existing) => {
-  const f = await fixture(existing)
+  const f = await fixture({ simulator: existing })
   f.state.battleSimulator = simulatorLibrary()
   const external = simulatorLibrary()
   external.plans[0]!.name = 'edited elsewhere'
@@ -167,7 +140,7 @@ test('malformed sidecar fails visibly before binding, while the ordinary game lo
   disk.set(BATTLE_SIMULATOR_PATH, '<html>fallback</html>')
   const before = authors(disk)
   await expect(finishOpen(disk.dir)).rejects.toThrow(`战斗模拟器配置 ${BATTLE_SIMULATOR_PATH}`)
-  expect(bindings.size).toBe(0)
+  expect(records.size).toBe(0)
   expect(authorSaveStorage.receipts.size).toBe(0)
   expect(authors(disk)).toEqual(before)
   expect(writes(disk)).toEqual([])
@@ -233,7 +206,7 @@ test.each([
   false,
   true,
 ])('Save As carries edits or intentional deletion (%s) and leaves the source untouched', async (remove) => {
-  const f = await fixture(true, true),
+  const f = await fixture({ simulator: true, preview: true }),
     target = memoryAuthorDirectory()
   const before = authors(f.disk)
   f.state.battleSimulator = remove ? emptyBattleSimulatorLibrary() : simulatorLibrary()
@@ -261,7 +234,7 @@ test.each([
   expect(writes(f.disk)).toEqual([])
 })
 test('clone and author ZIP carry exact configuration bytes, including noncanonical formatting', async () => {
-  const f = await fixture(true, true),
+  const f = await fixture({ simulator: true, preview: true }),
     target = memoryAuthorDirectory()
   const raw = `${JSON.stringify(simulatorLibrary())}\n\n`
   f.disk.set(BATTLE_SIMULATOR_PATH, raw)
@@ -315,18 +288,29 @@ test('HTTP editor reads record genuine absence and reject missing-to-present rac
   expect(finish).toMatchObject({ path: BATTLE_SIMULATOR_PATH })
   await expect(copied.verify()).rejects.toThrow('其他位置修改')
 })
-test('reserved sidecar path collisions are rejected even when no library is being saved', async () => {
+test.each([
+  ['EDITOR/battle-simulator.json', BATTLE_SIMULATOR_PATH],
+  ['editor/battle-simulator.json/notes.json', BATTLE_SIMULATOR_PATH],
+  ['editor', BATTLE_SIMULATOR_PATH],
+  ['EDITOR/script-preview.json', SCRIPT_PREVIEW_PATH],
+] as const)('serialization rejects file or directory alias %s for %s', async (path, reserved) => {
   const f = await fixture()
-  f.state.manifest.content.locale = 'EDITOR/battle-simulator.json'
-  await expect(f.files()).rejects.toThrow('保留路径冲突')
+  f.state.manifest.content.locale = path
+  await expect(f.files()).rejects.toThrow(`保留路径冲突：${reserved} 与 ${path}`)
   expect(writes(f.disk)).toEqual([])
+})
+
+test('files under the same folder can have independent ownership', async () => {
+  const f = await fixture()
+  f.state.manifest.content.locale = 'editor/notes/locale.json'
+  await expect(f.files()).resolves.toHaveProperty(['editor/notes/locale.json'], f.state.locale)
 })
 
 test.each([
   false,
   true,
 ])('external preview change (previously present: %s) cannot be overwritten by saving', async (existing) => {
-  const f = await fixture(false, existing)
+  const f = await fixture({ preview: existing })
   f.state.scriptPreview = previewLibrary()
   const external = previewLibrary()
   external.states[0]!.name = '外部修改'
@@ -352,7 +336,7 @@ test('a corrupt preview sidecar blocks editor open but does not enter the game l
   })
   const before = authors(disk)
   await expect(finishOpen(disk.dir)).rejects.toThrow('entry.entityId')
-  expect(bindings.size).toBe(0)
+  expect(records.size).toBe(0)
   expect(authors(disk)).toEqual(before)
   expect(writes(disk)).toEqual([])
   expect((await loadCurrentProjectFrom(fsaSource(disk.dir))).manifest.id).toBe('preview-invalid')

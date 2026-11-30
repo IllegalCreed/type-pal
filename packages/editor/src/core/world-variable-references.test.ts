@@ -1,10 +1,17 @@
+import { checkAuthorScriptLibrary, type WorldVariableRegistryV1 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import type { ScriptEditorState } from './script-editor.js'
+import { collectCanonicalScriptCommandVisits, type ScriptEditorState } from './script-editor.js'
 import {
-  buildWorldVariableRegistryFromReferencesV1,
-  collectWorldVariableReferencesV1,
+  collectWorldVariableReferencesV1FromVisits,
   collectWorldVariableRegistryIssuesV1,
 } from './world-variable-references.js'
+
+function collectReferences(state: ScriptEditorState) {
+  return collectWorldVariableReferencesV1FromVisits(
+    state,
+    collectCanonicalScriptCommandVisits(state),
+  )
+}
 
 function state(): ScriptEditorState {
   return {
@@ -88,9 +95,12 @@ function state(): ScriptEditorState {
       {
         id: 'item-a',
         name: 'item-a',
-        price: 0,
+        desc: [],
+        buyPrice: 0,
+        sellPrice: 0,
+        sellable: false,
         use: {
-          target: 'self',
+          target: 'scene',
           consuming: false,
           effects: [
             {
@@ -100,7 +110,7 @@ function state(): ScriptEditorState {
           ],
         },
       },
-    ] as never,
+    ],
     sharedScripts: {
       shared: {
         name: '共享',
@@ -116,7 +126,7 @@ function state(): ScriptEditorState {
 
 describe('world variable canonical references', () => {
   test('covers nested conditions, transitions and every canonical owner while filtering sys:', () => {
-    const index = collectWorldVariableReferencesV1(state())
+    const index = collectReferences(state())
     expect(index.all.map((reference) => reference.id).sort()).toEqual(
       [
         'quest.open',
@@ -143,29 +153,130 @@ describe('world variable canonical references', () => {
     expect(index.byId.get('quest.open')?.[0]?.reference).toBeDefined()
   })
 
-  test('generates false/0 definitions from the same collector and fails on cross-kind conflicts', () => {
-    const index = collectWorldVariableReferencesV1(state())
-    const registry = buildWorldVariableRegistryFromReferencesV1(index)
-    expect(registry['quest.open']).toMatchObject({ kind: 'flag', initial: false })
-    expect(registry.score).toMatchObject({ kind: 'number', initial: 0 })
-    const conflictState = state()
-    conflictState.sharedScripts.shared!.body.push({ kind: 'setFlag', flag: 'score', value: true })
-    expect(() =>
-      buildWorldVariableRegistryFromReferencesV1(collectWorldVariableReferencesV1(conflictState)),
-    ).toThrow(/同时按 flag 与 number/)
-  })
-
-  test('reports undeclared and kind-mismatched usage for the save gate', () => {
-    const index = collectWorldVariableReferencesV1(state())
-    const issues = collectWorldVariableRegistryIssuesV1(
-      {
-        'quest.open': { kind: 'number', name: '错型', description: '', initial: 0 },
-      },
-      index,
-    )
+  test('conflicting flag and number uses take precedence over declaration checks', () => {
+    const conflict = state()
+    conflict.sharedScripts.shared!.body.push({ kind: 'setFlag', flag: 'score', value: true })
+    const index = collectReferences(conflict)
     expect(
-      issues.some((issue) => issue.code === 'kind-mismatch' && issue.id === 'quest.open'),
-    ).toBe(true)
-    expect(issues.some((issue) => issue.code === 'undeclared' && issue.id === 'score')).toBe(true)
+      collectWorldVariableRegistryIssuesV1({}, index).filter(({ id }) => id === 'score'),
+    ).toEqual([
+      {
+        code: 'kind-conflict',
+        id: 'score',
+        message: '变量 "score" 同时按开关与数值使用',
+        path: 'scenes.scene-a.entities.enemy-a.behaviors.trigger.talk.flow.stages.start.body[0].var',
+      },
+    ])
   })
+})
+
+function sharedReadsAndWrites(): ScriptEditorState {
+  const state: ScriptEditorState = {
+    scenes: [],
+    items: [],
+    sharedScripts: {
+      entry: {
+        name: 'Entry',
+        self: 'none',
+        body: [
+          { kind: 'addVar', var: 'score', delta: -2 },
+          { kind: 'addVar', var: 'score', delta: 0 },
+          {
+            kind: 'branch',
+            cond: {
+              kind: 'any',
+              of: [
+                { kind: 'flag', flag: 'open', is: false },
+                { kind: 'not', cond: { kind: 'var', var: 'score', op: '<', value: 1 } },
+              ],
+            },
+            then: [{ kind: 'setFlag', flag: 'open', value: true }],
+          },
+        ],
+      },
+    },
+  }
+  checkAuthorScriptLibrary(state.sharedScripts)
+  return state
+}
+test('negative and zero writes retain exact details and nested reads keep command navigation locators', () => {
+  const input = sharedReadsAndWrites()
+  const before = structuredClone(input)
+  const index = collectReferences(input)
+  expect(
+    index.all.map(({ id, kind, access, detail, path }) => ({ id, kind, access, detail, path })),
+  ).toEqual([
+    {
+      id: 'score',
+      kind: 'number',
+      access: 'write',
+      detail: '= -2',
+      path: 'sharedScripts.entry.body[0].var',
+    },
+    {
+      id: 'score',
+      kind: 'number',
+      access: 'write',
+      detail: '+= 0',
+      path: 'sharedScripts.entry.body[1].var',
+    },
+    {
+      id: 'open',
+      kind: 'flag',
+      access: 'read',
+      detail: 'is false',
+      path: 'sharedScripts.entry.body[2].cond.any[0]',
+    },
+    {
+      id: 'score',
+      kind: 'number',
+      access: 'read',
+      detail: '< 1',
+      path: 'sharedScripts.entry.body[2].cond.any[1].not',
+    },
+    {
+      id: 'open',
+      kind: 'flag',
+      access: 'write',
+      detail: '= true',
+      path: 'sharedScripts.entry.body[2].then[0].flag',
+    },
+  ])
+  expect(index.all.map((entry) => entry.reference?.kind)).toEqual([
+    'command',
+    'command',
+    'command',
+    'command',
+    'command',
+  ])
+  expect(index.byId.get('score')).toEqual([index.all[0], index.all[1], index.all[3]])
+  expect(input).toEqual(before)
+})
+test('registry diagnostics return exact mismatch/undeclared records without changing caller data', () => {
+  const input = sharedReadsAndWrites()
+  const index = collectReferences(input)
+  const registry: WorldVariableRegistryV1 = {
+    score: { kind: 'flag', name: 'Wrong', description: '', initial: false },
+  }
+  const before = structuredClone({ input, registry })
+  expect(collectWorldVariableRegistryIssuesV1(registry, index)).toEqual([
+    {
+      code: 'kind-mismatch',
+      id: 'score',
+      message: '变量 "score" 定义为 flag，脚本按 number 使用',
+      path: 'sharedScripts.entry.body[0].var',
+    },
+    {
+      code: 'undeclared',
+      id: 'open',
+      message: '变量 "open" 未在 worldVariables 登记',
+      path: 'sharedScripts.entry.body[2].cond.any[0]',
+    },
+  ])
+  const declared: WorldVariableRegistryV1 = {
+    score: { kind: 'number', name: 'Score', description: '', initial: 0 },
+    open: { kind: 'flag', name: 'Open', description: '', initial: false },
+  }
+  expect(collectWorldVariableRegistryIssuesV1(declared, index)).toEqual([])
+  expect({ input, registry }).toEqual(before)
 })

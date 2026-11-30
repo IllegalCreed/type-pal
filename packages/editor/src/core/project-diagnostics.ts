@@ -58,10 +58,6 @@ import {
   scriptEditorStateFromCurrentAuthorSlices,
 } from './script-editor-projection.js'
 import {
-  buildCanonicalSceneEntryReferenceIndexFromVisits,
-  type SceneEntryReferenceEntry,
-} from './script-references.js'
-import {
   collectWorldVariableReferencesV1FromVisits,
   collectWorldVariableRegistryIssuesV1,
   type WorldVariableReferenceIndexV1,
@@ -609,7 +605,6 @@ export interface EditorDiagnosticsSnapshot {
   assetDiagnostics: EditorAssetDiagnostic[]
   entityAddressReferences: EntityAddressReference[]
   worldVariableReferences: WorldVariableReferenceIndexV1
-  sceneEntryReferenceIndex: Map<string, SceneEntryReferenceEntry[]>
   canonicalSchemeReferenceIndexes: CanonicalSchemeReferenceIndexes
   projectReferences: ProjectReferenceSnapshotV1
 }
@@ -625,7 +620,6 @@ export interface EditorDiagnosticsDependencies {
   collectScriptReferenceIssuesFromVisits: typeof collectScriptReferenceIssuesFromVisits
   collectWorldVariableReferencesV1FromVisits: typeof collectWorldVariableReferencesV1FromVisits
   collectEntityAddressReferences: typeof collectEntityAddressReferences
-  buildCanonicalSceneEntryReferenceIndexFromVisits: typeof buildCanonicalSceneEntryReferenceIndexFromVisits
   buildCanonicalSchemeReferenceIndexesFromVisits: typeof buildCanonicalSchemeReferenceIndexesFromVisits
   buildProjectReferenceSnapshotFromProjection: typeof buildProjectReferenceSnapshotFromProjection
 }
@@ -648,7 +642,6 @@ export function createEditorDiagnosticsSnapshotCollector(
     collectScriptReferenceIssuesFromVisits,
     collectWorldVariableReferencesV1FromVisits,
     collectEntityAddressReferences,
-    buildCanonicalSceneEntryReferenceIndexFromVisits,
     buildCanonicalSchemeReferenceIndexesFromVisits,
     buildProjectReferenceSnapshotFromProjection,
     ...overrides,
@@ -703,9 +696,6 @@ export function createEditorDiagnosticsSnapshotCollector(
       scriptState,
       commandVisits,
     )
-    const sceneEntryReferenceIndex = canonical
-      ? dependencies.buildCanonicalSceneEntryReferenceIndexFromVisits(scriptState, commandVisits)
-      : new Map<string, SceneEntryReferenceEntry[]>()
     const canonicalSchemeReferenceIndexes = canonical
       ? dependencies.buildCanonicalSchemeReferenceIndexesFromVisits(scriptState, commandVisits)
       : { behavior: new Map(), sceneHook: new Map(), behaviorEntries: [], sceneHookEntries: [] }
@@ -738,7 +728,6 @@ export function createEditorDiagnosticsSnapshotCollector(
       assetDiagnostics,
       entityAddressReferences,
       worldVariableReferences,
-      sceneEntryReferenceIndex,
       canonicalSchemeReferenceIndexes,
       projectReferences,
     }

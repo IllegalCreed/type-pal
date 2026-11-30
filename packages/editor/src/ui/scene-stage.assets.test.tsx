@@ -208,6 +208,52 @@ describe('scene stage asset publication', () => {
     expect(gate.calls).toEqual([tilesetPath])
   })
 
+  test('publishes an edit made during the first tileset read in the first ready scene', async () => {
+    const legal = await loadLegalUiProject('scene-stage-in-flight-edit')
+    const disk = gatedFileSource(legal.source)
+    const session = new EditSession(legal.state)
+    const reader = createEditorAssetReader(disk.source, () => session.getState())
+    const tilesetPath = reader.record(TILESET_ASSET, 'tileset').path
+    const hold = disk.gate(tilesetPath)
+    const statuses: SceneAssetsStatus[] = []
+    try {
+      await act(async () => {
+        root.render(
+          <AssetsHarness
+            session={session}
+            reader={reader}
+            assetBase={legal.assetBase}
+            onStatus={(status) => statuses.push(status)}
+          />,
+        )
+      })
+      await waitForReact(() => expect(disk.calls).toEqual([tilesetPath]))
+      expect(statuses.at(-1)?.status).toBe('loading')
+      await act(async () => {
+        session.dispatch(
+          new ApplyProjectMapPatchCommand(
+            MAP_ID,
+            {
+              visual: [{ channel: 'height', ref: { layerId: 'floor', row: 0, col: 0 }, value: 9 }],
+              collision: [],
+            },
+            { hiddenLayerIds: [], lockedLayerIds: [], requiredWritableLayerIds: ['floor'] },
+            '编辑刚打开的地图',
+          ),
+        )
+      })
+    } finally {
+      await act(async () => hold.resolve(undefined))
+    }
+
+    await waitForReact(() => expect(statuses.at(-1)?.status).toBe('ready'))
+    const firstReadyMap = statuses.find(({ status }) => status === 'ready')?.loaded?.map
+    expect(session.getState().maps[MAP_ID]?.layers[0]?.heights?.[0]?.[0]).toBe(9)
+    expect(firstReadyMap?.layers[0]?.heights?.[0]?.[0]).toBe(9)
+    expect(firstReadyMap).toBe(session.getState().maps[MAP_ID])
+    expect(disk.completed).toEqual([tilesetPath])
+  })
+
   test('磁盘回退读取失败：error 状态带真实路径消息，不冒充 loading', async () => {
     const legal = await loadLegalUiProject('unavailable-stage-map')
     const failure = new Error('目录读取失败')

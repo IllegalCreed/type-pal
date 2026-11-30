@@ -1,11 +1,6 @@
 /**
- * 场景舞台共享层 —— 「一个地图控件,多种模式」的地基(作者定调,2026-07-08)。
- *
- * 消费者:SceneCanvas(布置模式:选/拖/放)、PreviewCanvas(预览模式:playback 演出)、
- * 将来 W7 地图编辑器(tile 绘制)。三者共享的是**偶然重复**的部分:资产加载、
- * 缩放/平移视图态、网格/禁入叠加、触发高亮;各自保留**真实分歧**(交互语义/渲染驱动)。
- * 没有这层,每个模式就是重写一遍地图渲染 —— 缩放/叠加分叉(预览曾不能缩放、网格无效)
- * 即恶果。
+ * Shared scene assets, viewport coordinates and overlay drawing. Callers own
+ * which world to display and when their authoring or playback actions commit.
  */
 
 import type {
@@ -49,6 +44,7 @@ import {
   type RefObject,
   type SetStateAction,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -67,8 +63,6 @@ export interface StageAssets {
   spritesByAsset: Map<AssetId, LoadedSprite>
   /** 地图所引用的全部瓦片集；渲染按实例来源解析。 */
   tilesets: SceneMapAssets['tilesets']
-  /** 当前瓦片面板来源；MapMode 会按用户选择切换。 */
-  tiles: Map<number, import('@type-pal/reforge').RleFrame>
   palette: Palette
 }
 
@@ -162,7 +156,6 @@ export async function prepareSceneAssets(
     map,
     spritesByAsset: new Map(entries),
     tilesets: registry,
-    tiles: registry.get(map.tilesetRefs[0]!) ?? new Map(),
     palette,
   }
 }
@@ -209,14 +202,17 @@ export function useSceneAssets(
         })
         .join(',')
     : 'unloaded'
-  // 已加载地图的编辑态更新只换 map 引用，不重读 tileset/精灵资产。
-  useEffect(() => {
-    if (!liveMap || !loadedRef.current) return
-    loadedRef.current = { ...loadedRef.current, map: liveMap }
+  const latestLiveMap = useRef(liveMap)
+  useLayoutEffect(() => {
+    latestLiveMap.current = liveMap
+    const loaded = loadedRef.current
+    if (liveMap && loaded && loaded.map !== liveMap) {
+      loadedRef.current = { ...loaded, map: liveMap }
+    }
   }, [liveMap])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: spriteAssets 以 AssetId+SHA 稳定 key 比较。
-  useEffect(() => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 素材依赖按来源、地图路径和资源指纹失效；地图编辑另行提交。
+  useLayoutEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     let alive = true
@@ -227,7 +223,9 @@ export function useSceneAssets(
       try {
         const loaded = await prepareSceneAssets(opts, ctx)
         if (!alive) return
-        loadedRef.current = loaded
+        // The read owns the decoded assets. An edit made during that read owns the map.
+        const map = latestLiveMap.current ?? loaded.map
+        loadedRef.current = map === loaded.map ? loaded : { ...loaded, map }
         setStatus('ready')
       } catch (e) {
         if (alive) {
@@ -293,13 +291,13 @@ export function useStagePanGesture(
   } | null>(null)
   const finish = (event: ReactPointerEvent<HTMLCanvasElement>): void => {
     if (dragRef.current?.pointerId !== event.pointerId) return
+    dragRef.current = null
     if (event.currentTarget.hasPointerCapture(event.pointerId))
       event.currentTarget.releasePointerCapture(event.pointerId)
-    dragRef.current = null
   }
   return {
     onPointerDown: (event) => {
-      if (event.button !== 0) return
+      if (event.button !== 0 || dragRef.current) return
       dragRef.current = {
         pointerId: event.pointerId,
         clientX: event.clientX,
@@ -311,8 +309,10 @@ export function useStagePanGesture(
     onPointerMove: (event) => {
       const drag = dragRef.current
       if (!drag || drag.pointerId !== event.pointerId) return
-      const scaleX = event.currentTarget.width / event.currentTarget.getBoundingClientRect().width
-      const scaleY = event.currentTarget.height / event.currentTarget.getBoundingClientRect().height
+      const canvas = event.currentTarget
+      const rect = canvas.getBoundingClientRect()
+      const scaleX = canvas.width / rect.width
+      const scaleY = canvas.height / rect.height
       setView({
         ...drag.view,
         panX: drag.view.panX - ((event.clientX - drag.clientX) * scaleX) / drag.view.zoom,

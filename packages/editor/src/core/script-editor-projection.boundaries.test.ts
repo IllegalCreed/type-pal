@@ -88,25 +88,25 @@ async function fixture() {
 }
 
 describe('author scene projection boundaries', () => {
-  test('shell controls the active animation and encounter identity; author retains other pages and outcomes', async () => {
+  test('the author session owns pages and defeat scripts, while encounter policies come from the shell', async () => {
     const { shell, canonical, shellScene } = await fixture()
     const scenes = () =>
       validateAuthorScenes(projectCurrentAuthorReferenceSlices(canonical, shell).scenes)
     const entity = scenes()[0]!.entities[0]!
     expect(entity.pos).toEqual({ col: 13, row: 1, height: 0 })
     expect(entity.pages).toEqual([
-      { id: 'first', label: '首页', animation: animation('shell-first') },
+      { id: 'first', label: '首页', animation: animation('author-first') },
       { id: 'second', label: '次页', animation: animation('author-second') },
     ])
     expect(entity.hostile).toEqual({
       enemyTeamId: 'shell-team',
       onLose: [{ kind: 'wait', ms: 100 }],
-      onVictory: { kind: 'hide', ticks: 9 },
-      onPlayerFlee: { kind: 'remain' },
+      onVictory: { kind: 'remove' },
+      onPlayerFlee: { kind: 'suspend', ticks: 3 },
     })
     delete shellScene.entities[0]!.pages![0]!.animation
     expect(scenes()[0]!.entities[0]!.pages).toEqual([
-      { id: 'first', label: '首页' },
+      { id: 'first', label: '首页', animation: animation('author-first') },
       { id: 'second', label: '次页', animation: animation('author-second') },
     ])
   })

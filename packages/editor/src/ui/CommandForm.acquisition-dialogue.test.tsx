@@ -24,9 +24,6 @@ const reader: EditorAssetReader = {
   async readRoleBytes() {
     throw new Error('dialogue fields must not read asset bytes')
   },
-  async urlFor() {
-    throw new Error('dialogue fields must not read asset bytes')
-  },
 }
 function Harness({ session }: { session: ScriptEditSession }) {
   const state = useSyncExternalStore(

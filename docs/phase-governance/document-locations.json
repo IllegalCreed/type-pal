@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "043b84f06dc2fc0807649a594d3468aef3697ec828473629bddb8550cc7b3cbd",
+      "afterSha256": "71a67c21be2122a48617ff159eaf768cc3f3c8037acedb134a7033915cec01c8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -682,9 +682,9 @@
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立验收已收口的地图工作台窗口增量。",
-        "reviewedLines": 2495,
-        "acceptanceScope": "复核基点和 98 个原待核路径，补录第 45 个承接路径，核实 live 计数 3859/2318/9/1532。"
+        "conclusion": "独立核准现行正文及冻结原件。集中质量门取后续真实回执。",
+        "reviewedLines": 2567,
+        "acceptanceScope": "核原 9 个留审、新闭合及退役、历史行保全和账本计数。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "63a23c32452454b3f04fcb1ac813dcfd32a7fcc7f1b628fe4f24bf92696001fc",
+      "afterSha256": "cbc4729e9a2e98e0e8dd6887e8eaa1728244120c92c61a75ae159fc5e95387b1",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立验收已收口的地图工作台窗口增量。",
-        "reviewedLines": 174,
-        "acceptanceScope": "核终态只留任务编号，三张现行风险卡和既有 review 保留活动入口。"
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 176,
+        "acceptanceScope": "核本窗闭合数量、终态卡导航及执行归档的实际目标。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "4f0079f7631d3c3b6513ea7f22193a7f2912c591b3a1174e5b8b493550a46f7c",
+      "afterSha256": "6b3f84fde6619b5de48875476a3c641f4312380f5eb61ee92cd7df7b4921cb8f",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立验收已收口的地图工作台窗口增量。",
-        "reviewedLines": 653,
-        "acceptanceScope": "生成索引的两张任务终态同步。"
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 659,
+        "acceptanceScope": "核生成索引的原 review 或 draft 转 done 与现行卡片一致。"
       }
     },
     {
@@ -3410,14 +3410,14 @@
     {
       "path": "docs/phase2/specs/project-lifecycle.md",
       "mode": "reviewed",
-      "afterSha256": "35769dc1a0531f59de6024a89997272153e1c74f5bb802c76eb8db9955c98c51",
+      "afterSha256": "762bc014d298f7a8e107d20b67116248a97e61e43231edafab987c831fd2c1d6",
       "review": {
-        "author": "Codex /root（明确旧WIP退役及本地输入/事务边界）",
-        "reviewer": "Codex /root/item_flow_final_review",
-        "date": "2026-11-07",
-        "conclusion": "核本次实际增量、101项有界处置与必要保全；无独有作者成果漏合。原始输入与有效事务留在本地，未变运行/恢复/版本与用户视觉边界。",
-        "reviewedLines": 267,
-        "acceptanceScope": "只授当前文档/规则语义和已执行处置接受；不新增原盘许可、runtime、whole-file代码或用户视觉信用。行数仅用于载体边界。"
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准现行正文及冻结原件。集中质量门取后续真实回执。",
+        "reviewedLines": 273,
+        "acceptanceScope": "核最近项目事务释放、五种作者表原序、合法路径、试玩和变量提示。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4344,14 +4344,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "0ec0577752dd501689cb96ca79d1558ec58e5c12263dc0e2eac4b6f6d127ec98",
+      "afterSha256": "0be051f78885dc29eefcf7848522dca6e69afc124737768c3e33b8c51e9d56be",
       "review": {
         "author": "/root",
-        "reviewer": "/root/scene_window_docs_review",
-        "date": "2026-11-29",
-        "conclusion": "终稿正文与相应静态文档准入接受。集中质量门的验收依原件。",
-        "reviewedLines": 400,
-        "acceptanceScope": "复用同审查人的原接受。源帧版本和完整地址两项正文字节一致。"
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准现行正文及冻结原件。集中质量门取后续真实回执。",
+        "reviewedLines": 402,
+        "acceptanceScope": "核场景起始指针、素材指纹复用、实体页动作及作者脚本归属。"
       },
       "templateId": "design-spec-v1"
     },
@@ -6379,40 +6379,40 @@
     {
       "path": "docs/tasks/cards/EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "95e04a83c526d9a3c9a6c9114ce3e56fc5ae0a23e51e7c5954470fe815faf5e9",
+      "afterSha256": "a38cfae6194395dee3bbb41cf5ccb2b4f69eca68a4473a593113c9a4d99da750",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
-        "reviewedLines": 30,
-        "acceptanceScope": "核合法项目与单个正式失败、后继验收边界。"
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 32,
+        "acceptanceScope": "核初次留审时点、三条指针红例的后继结果及终态。"
       }
     },
     {
       "path": "docs/tasks/cards/EDITOR-STAGE-LIVE-MAP-REVISION-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "99cd53c03c3e2c4f54950d233ffdcea782a4ea1a0a41a262951a718a235db623",
+      "afterSha256": "70239c4514e1b1b787772037d4bda479bf46d67951136c970ae3532b90027515",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
-        "reviewedLines": 30,
-        "acceptanceScope": "核原异步读取红例、原件和直接消费者。"
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 32,
+        "acceptanceScope": "核实际地图快照、素材复用与 34 项定向结果及终态。"
       }
     },
     {
       "path": "docs/tasks/cards/EDITOR-WORKSPACE-RECENT-CONNECTION-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "8d7f2601437680840c9269bae18992ab7ffac637c052a81d81cc03c142e7873c",
+      "afterSha256": "947593b387f47a98ee4806ebe47e7fe7c45cba4e72c69443b0f306e85ec86346",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
-        "reviewedLines": 31,
-        "acceptanceScope": "核两个最近目录连接关闭红例和事件边界。"
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 33,
+        "acceptanceScope": "核旧连接状态、修后事务和 Chrome 配对原件及终态。"
       }
     },
     {
@@ -6426,6 +6426,84 @@
         "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
         "reviewedLines": 27,
         "acceptanceScope": "核 18 行逐字一致及紧随其后的选区清理。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-ENTITY-PAGE-ACTION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "0d5631288a8343435e67113d4cba8d86b46974e3384c8ee4f85c40e99642ed5c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 32,
+        "acceptanceScope": "核实体页动作的定向保存、重开和撤销回执及本地门已完成的终态衔接。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-PLAY-PERMISSION-ERROR-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "b26c51492426626c5193cf526b462df18e7d7cd5befc8580445c2c8d491e6b6d",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 31,
+        "acceptanceScope": "核授权异常限定范围、32 项定向回执及终态。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-PROJECT-FILE-OWNERSHIP-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "894adbd22822b3a43aec26d169de99a51faba79b6fe1ab44395cc5eeb21ba306",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 37,
+        "acceptanceScope": "核作者文件路径与表顺序的前后执行记录以及本地门终态。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-SCENE-SAVE-MERGE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "96f76b5261db809acb7705878f4f5cde479bffb27e516c10e9be9bbd8fc3a82f",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 33,
+        "acceptanceScope": "核场景保存归属的三条恢复、64 项定向通过及终态。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-WORLD-VARIABLE-DIAGNOSTIC-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6b5611d38fa0e06d4497952b946a24321ee0d466c02b915b79c7564b70b3aa70",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 29,
+        "acceptanceScope": "核缺登记红例、真实同名登记正控与 46 项恢复及终态。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "4c7d95a33b720ad0da21e926b2ccbfa0e4ed2e13582087df087c83e3cddac367",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-11-30",
+        "conclusion": "独立核准 11 份终态文档和最终执行归档。本地全仓、官方 ratchet 及快照预检原件吻合，正式 protected fast 取实际 PR 回执。",
+        "reviewedLines": 87,
+        "acceptanceScope": "核 83 条原路径、26 条承接与退役去向、各次集中门原件以及正式 protected fast 的待验边界。"
       }
     }
   ],
@@ -8227,6 +8305,12 @@
       "sha256": "e3c3f8eb7daf1b01ec629c66f2a0c88c7ca0d6e548664b3ab08df1c97972d88f",
       "bytes": 629591,
       "purpose": "地图、场景和保存工作台的逐文件、用例去向及实际执行原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-PROJECT-AUTHORING-1.tar.gz",
+      "sha256": "32f958d820d2083e6e3f4b45c164bcacdef61eb14acfeddc4c5cd83f4906ae5d",
+      "bytes": 631057,
+      "purpose": "编辑器作者工作区、保存和引用治理的路径证据、失败恢复及集中门原件。"
     }
   ],
   "artifactAliases": [],

@@ -7,6 +7,23 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // Author workspace governance separates derived diagnostics and uses the current entity index.
+    {
+      file: 'packages/editor/src/core/editor-derived-store.test.ts',
+      previous: 22,
+      current: 10,
+      previousIdentityDigest: '1251c4058d01a6646359f14c4a6dd0aade2a7268ef0c29add569175563178ee6',
+      currentIdentityDigest: 'c69ff969325132b5e383d7f270a023dd8290a5fde59f4d61862c6350de8e728d',
+      fileSha256: 'c4fdcab037fcb16317f201bf3d14044cdd05d9c17fd8522ea242079976c2202e',
+    },
+    {
+      file: 'packages/editor/src/core/entity-address-references.test.ts',
+      previous: 5,
+      current: 3,
+      previousIdentityDigest: 'e5ca3f5b8866f5abddaedc92ce584a48ec50e0c6238830c425dadf190e08c198',
+      currentIdentityDigest: '5174f1d143a0a2aa4a3e8bd5663930c4221d09e3761a340b1db85efa5dca2398',
+      fileSha256: '77a53e88e675f61cb842c84ff660f8408b9b25f35845c940fe0f0aacc566188c',
+    },
     // Map and scene workspaces: exact transfers and supported merges in QUALITY-EDITOR-MAP-WORKSPACES-1.
     {
       file: 'packages/editor/src/core/author-save-conflict.test.ts',

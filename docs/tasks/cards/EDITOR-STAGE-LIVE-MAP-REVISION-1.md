@@ -1,6 +1,6 @@
 # EDITOR-STAGE-LIVE-MAP-REVISION-1 — 场景舞台就绪时采用当前地图
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -26,4 +26,6 @@ Visual Verification Timing: functional
 
 ## 状态与交接
 
-2026-11-30 Codex 复现并固定红例，等待呈现行为的裁定。
+2026-11-30 首次留审时，Codex 固定正式失败反例并登记裁决边界。
+
+2026-11-30 首次就绪读取当前地图，同素材请求可复用。定向和视图回归 34 项通过。 [后继定向回执](QUALITY-EDITOR-PROJECT-AUTHORING-1.md#留审验收)。

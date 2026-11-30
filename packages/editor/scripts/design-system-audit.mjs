@@ -1912,6 +1912,8 @@ function workspaceKindLiteral(node, source) {
   const kind = leftKind ?? rightKind
   const guard = unwrapExpression(leftKind ? expression.right : expression.left)
   if (!kind || (leftKind && rightKind) || !guard) return undefined
+  // MapMode requires the current scene. Other predicates could hide a registered workspace.
+  if (kind === 'map') return ts.isIdentifier(guard) && guard.text === 'scene' ? kind : undefined
   const requiredGuard =
     kind === 'project'
       ? 'activeSubpage.projectPage'

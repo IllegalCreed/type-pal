@@ -37,7 +37,6 @@ import {
   type ScriptEditorState,
 } from './script-editor.js'
 import { projectCurrentAuthorReferenceSlices } from './script-editor-projection.js'
-import { buildCanonicalSceneEntryReferenceIndexFromVisits } from './script-references.js'
 import { collectWorldVariableReferencesV1FromVisits } from './world-variable-references.js'
 
 const hero = {
@@ -195,7 +194,6 @@ test('combined diagnostics runs each full scanner once per revision', () => {
   const collectScriptIssues = vi.fn(collectScriptReferenceIssuesFromVisits)
   const collectWorldVariables = vi.fn(collectWorldVariableReferencesV1FromVisits)
   const collectEntities = vi.fn(collectEntityAddressReferences)
-  const buildEntryIndex = vi.fn(buildCanonicalSceneEntryReferenceIndexFromVisits)
   const buildSchemeIndexes = vi.fn(buildCanonicalSchemeReferenceIndexesFromVisits)
   const buildProjectReferences = vi.fn(buildProjectReferenceSnapshotFromProjection)
   const collect = createEditorDiagnosticsSnapshotCollector({
@@ -208,11 +206,14 @@ test('combined diagnostics runs each full scanner once per revision', () => {
     collectScriptReferenceIssuesFromVisits: collectScriptIssues,
     collectWorldVariableReferencesV1FromVisits: collectWorldVariables,
     collectEntityAddressReferences: collectEntities,
-    buildCanonicalSceneEntryReferenceIndexFromVisits: buildEntryIndex,
     buildCanonicalSchemeReferenceIndexesFromVisits: buildSchemeIndexes,
     buildProjectReferenceSnapshotFromProjection: buildProjectReferences,
   })
   const shell = state()
+  const entryIds = Array.from({ length: 31 }, (_, index) => `entry-${index + 1}`)
+  shell.scenes[0]!.entries = Object.fromEntries(
+    entryIds.map((id) => [id, { label: id, pos: { col: 1, row: 1, height: 0 } }]),
+  )
   const canonical: ScriptEditorState = {
     scenes: structuredClone(shell.scenes) as ScriptEditorState['scenes'],
     items: structuredClone(shell.items) as ScriptEditorState['items'],
@@ -220,11 +221,7 @@ test('combined diagnostics runs each full scanner once per revision', () => {
       'entry-index-perf': {
         name: '31 落点索引',
         self: 'none',
-        body: Array.from({ length: 31 }, (_, index) => ({
-          kind: 'loadScene' as const,
-          scene: 's000',
-          entryId: `perf-entry-${index + 1}`,
-        })),
+        body: entryIds.map((entryId) => ({ kind: 'loadScene', scene: 's000', entryId })),
       },
     },
   }
@@ -241,12 +238,16 @@ test('combined diagnostics runs each full scanner once per revision', () => {
   expect(collectScriptIssues).toHaveBeenCalledOnce()
   expect(collectWorldVariables).toHaveBeenCalledOnce()
   expect(collectEntities).toHaveBeenCalledOnce()
-  expect(buildEntryIndex).toHaveBeenCalledOnce()
   expect(buildSchemeIndexes).toHaveBeenCalledOnce()
   expect(buildProjectReferences).toHaveBeenCalledOnce()
+  const references = createProjectReferenceIndex(snapshot.projectReferences)
   expect(
-    [...snapshot.sceneEntryReferenceIndex.keys()].filter((key) => key.includes('perf-entry-')),
-  ).toHaveLength(31)
+    entryIds.map((entryId) =>
+      references
+        .referencesTo({ kind: 'scene-entry', sceneId: 's000', entryId })
+        .map(({ where }) => where),
+    ),
+  ).toEqual(entryIds.map((_, index) => [`sharedScripts.entry-index-perf.body[${index}].entryId`]))
 
   validate.mockClear()
   project.mockClear()
@@ -257,7 +258,6 @@ test('combined diagnostics runs each full scanner once per revision', () => {
   collectScriptIssues.mockClear()
   collectWorldVariables.mockClear()
   collectEntities.mockClear()
-  buildEntryIndex.mockClear()
   buildSchemeIndexes.mockClear()
   buildProjectReferences.mockClear()
   collect(shell)
@@ -270,7 +270,6 @@ test('combined diagnostics runs each full scanner once per revision', () => {
   expect(collectScriptIssues).not.toHaveBeenCalled()
   expect(collectWorldVariables).toHaveBeenCalledOnce()
   expect(collectEntities).toHaveBeenCalledOnce()
-  expect(buildEntryIndex).not.toHaveBeenCalled()
   expect(buildSchemeIndexes).not.toHaveBeenCalled()
   expect(buildProjectReferences).toHaveBeenCalledOnce()
 })

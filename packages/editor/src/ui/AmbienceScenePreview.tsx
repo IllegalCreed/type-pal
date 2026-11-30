@@ -248,6 +248,7 @@ function LoadedAmbienceScenePreview(
           onPointerMove={panHandlers.onPointerMove}
           onPointerUp={panHandlers.onPointerUp}
           onPointerCancel={panHandlers.onPointerCancel}
+          onLostPointerCapture={panHandlers.onPointerCancel}
         />
         {status === 'loading' ? (
           <div className="ambience-scene-preview__overlay" role="status">

@@ -4,7 +4,7 @@ import { DsButton, DsCheckbox, DsDraftNumberInput, DsSelect } from './design-sys
 import { DsPropertyRow } from './design-system/index.js'
 
 interface EntityPageAnimationFieldsProps {
-  page: EntityPage | undefined
+  page: Pick<EntityPage, 'animation'> | undefined
   sprite: SpriteDef | undefined
   onChange: (binding: SpriteActionBinding | undefined) => void
   onOpenAction?: (spriteId: string, actionId: string) => void

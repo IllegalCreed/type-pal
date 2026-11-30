@@ -10,13 +10,12 @@ import {
   loadStampTemplates,
 } from '@type-pal/reforge'
 import { beforeAll, describe, expect, test } from 'vitest'
-import { actorReferenceBlocksDeletion, collectActorReferences } from './actor-references.js'
+import { collectActorReferences } from './actor-references.js'
 import { collectBattleDataReferences } from './battle-data-references.js'
 import { collectEditorAssetReferences } from './editor-asset-references.js'
 import { createEditorDerivedWorkerRuntime } from './editor-derived-core.js'
 import { editorDiagnosticState } from './editor-derived-store.js'
 import type { EntityAddressReferenceLocator } from './entity-address-references.js'
-import { entityAddressReferenceBlocksDeletion } from './entity-address-references.js'
 import { collectItemReferences } from './item-references.js'
 import { collectEditorDiagnosticsSnapshot } from './project-diagnostics.js'
 import { toEditorState } from './project-io.js'
@@ -175,11 +174,11 @@ describe('ED-3 PAL project reference index', () => {
       ),
     ).toHaveLength(10)
     const expectedEntityBlockers = diagnostics.entityAddressReferences
-      .filter((reference) =>
-        entityAddressReferenceBlocksDeletion(reference, {
-          scene: reference.sceneId,
-          entity: reference.entityId,
-        }),
+      .filter(
+        ({ locator, sceneId, entityId }) =>
+          locator.kind !== 'scene-entity' ||
+          locator.sceneId !== sceneId ||
+          locator.entityId !== entityId,
       )
       .map(
         (reference) =>
@@ -441,7 +440,6 @@ describe('ED-3 PAL project reference index', () => {
         .map((reference) => `${reference.actorId}\0${reference.kind}\0${reference.where}`)
         .sort(),
     )
-    expect(oldActorReferences.filter(actorReferenceBlocksDeletion)).toHaveLength(827)
     expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(540)
     expect(actorEdges.filter((edge) => edge.locator.kind === 'script-owner')).toHaveLength(0)
     expect(

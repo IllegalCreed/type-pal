@@ -4,34 +4,12 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
 import { originalPortrait, pngBytes } from './__tests__/portrait-bytes.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
+const workspaceRecords = memoryWorkspaceRecords()
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  const save = async (
-    context: import('./workspace-context.js').WorkspaceContext,
-    name: string,
-    handle: FileSystemDirectoryHandle,
-  ) => {
-    bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-  }
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const r of bindings.values()) if (await r.handle.isSameEntry(handle)) return r
-      return null
-    },
-    saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (_lock: unknown, ...args: Parameters<typeof save>) =>
-      save(...args),
-  }
-})
 
 import { AuthorSaveConflictError, observeAuthorSource } from './author-disk-baseline.js'
 import { sha256Hex } from './binary-signature.js'
@@ -53,7 +31,7 @@ import {
 } from './workspace-persistence.js'
 
 beforeEach(() => {
-  bindings.clear()
+  workspaceRecords.install()
   authorSaveStorage.receipts.clear()
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -96,12 +74,17 @@ async function fixture() {
 }
 
 test('另存为整笔保存：当前编辑胜出、素材/附属文件/空目录保留，删除与私有身份不复制', async () => {
-  const { source, opened, target, save } = await fixture()
+  const { source, opened, target, files, save } = await fixture()
+  const replaced = 'notes/replaced.txt'
+  source.set(replaced, 'original bytes')
+  files[replaced] = 'editor override'
   const before = new Map(source.files)
   const result = await save()
   expect(result?.project.manifest.name).toBe('saved edits')
   expect(result?.workspace.workspaceId).not.toBe(opened.workspace.workspaceId)
   expect(await fsaSource(target.dir).readText('notes/keep.txt')).toBe('keep exact bytes')
+  expect(await fsaSource(target.dir).readText(replaced)).toBe('editor override')
+  expect(target.changes.closes.filter((path) => path === replaced)).toHaveLength(1)
   expect(target.files.has('notes/delete.txt')).toBe(false)
   await expect(target.dir.getDirectoryHandle('empty')).resolves.toMatchObject({ kind: 'directory' })
   expect(target.files.has('.type-pal/save-recovery/old/plan.json')).toBe(false)
@@ -203,7 +186,7 @@ test('另存为后段源IO失败只留暂存，不产生作者文件或最近项
   }
   await expect(save()).rejects.toThrow('copy read failed')
   expect(authors(target)).toEqual([])
-  expect([...bindings.values()].some((r) => r.handle === target.dir)).toBe(false)
+  expect([...workspaceRecords.records.values()].some((r) => r.handle === target.dir)).toBe(false)
   expect([...authorSaveStorage.receipts.values()].find((r) => r.handle === target.dir)?.phase).toBe(
     'staging',
   )
@@ -254,10 +237,14 @@ test('无目录首存流式资产不进入编辑差异清单，第二次普通�
       await registerAuthorizedWorkspaceMutation(mutation, workspace, 'first save')
       return writeProject(mutation, files, {
         copies: assetCopyInputs(files, observed.source),
+        directories: ['notes/empty'],
         verifySource: observed.verify,
       })
     },
   )
+  const notes = await target.dir.getDirectoryHandle('notes')
+  await expect(notes.getDirectoryHandle('empty')).resolves.toMatchObject({ kind: 'directory' })
+  expect(saved.snapshot.has('notes/empty')).toBe(false)
   for (const record of Object.values(opened.project.assetCatalog.assets))
     expect(saved.snapshot.has(record.path)).toBe(false)
   const reopened = await finishOpen(target.dir)

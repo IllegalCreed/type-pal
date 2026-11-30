@@ -1,40 +1,20 @@
-/** PAL写侧身份/指纹边界；仅替换存储边界，授权、锁、loader和writer均为生产代码。 */
 import { fsaSource } from '@type-pal/reforge'
-import { beforeEach, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
+import { loadWorkspaceRecord, saveWorkspaceHandle } from './handle-store.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-const bindings = vi.hoisted(
-  () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
-)
-vi.mock('./handle-store.js', async (original) => {
-  const actual = await original<typeof import('./handle-store.js')>()
-  return {
-    ...actual,
-    loadWorkspaceRecord: async (id: string) => bindings.get(id) ?? null,
-    findWorkspaceRecordByHandle: async (handle: FileSystemDirectoryHandle) => {
-      for (const record of bindings.values())
-        if (await record.handle.isSameEntry(handle)) return record
-      return null
-    },
-    saveWorkspaceHandleUnderLock: async (
-      lock: import('./handle-store.js').WorkspaceRegistrationLock,
-      context: import('./workspace-context.js').WorkspaceContext,
-      name: string,
-      handle: FileSystemDirectoryHandle,
-    ) => {
-      actual.assertWorkspaceRegistrationLock(lock, context.workspaceId)
-      bindings.set(context.workspaceId, { ...context, name, handle, updatedAt: 1 })
-    },
-  }
-})
+const workspaceRecords = memoryWorkspaceRecords()
+const { records } = workspaceRecords
 beforeEach(() => {
-  bindings.clear()
+  workspaceRecords.install()
   authorSaveStorage.receipts.clear()
 })
+afterEach(() => vi.unstubAllGlobals())
 
 import { openLocalProject } from './open-local.js'
 import { serializeProjectWithMapCopies, toEditorState, writeProject } from './project-io.js'
@@ -65,14 +45,9 @@ async function palFixture() {
   const context = await createPalDevelopmentWorkspaceContext(fsaSource(trusted.dir))
   const disk = memoryAuthorDirectory(files)
   const opened = await openLocalProject(disk.dir)
-  bindings.set(context.workspaceId, {
-    ...context,
-    name: disk.dir.name,
-    handle: disk.dir,
-    updatedAt: 1,
-  })
+  await saveWorkspaceHandle(context, disk.dir.name, disk.dir)
   const authorize = () => authorizeBoundWorkspaceTarget(context, disk.dir, opened.authorBaseline)
-  return { files, trusted, context, disk, opened, authorize }
+  return { context, disk, opened, authorize }
 }
 
 const snapshot = (disk: ReturnType<typeof memoryAuthorDirectory>) =>
@@ -107,7 +82,7 @@ test('PAL合法保存推进本会话指纹；重开作者基线后可继续保�
   await expect(assertPalDevelopmentDirectory(context, disk.dir)).resolves.toBeUndefined()
   expect(disk.json(next.manifest.content.actors!).at(0).battler.baseStats.maxHP).toBe(238)
   expect(disk.json('manifest.json').name).toBe('PAL第二次编辑')
-  expect(bindings.get(context.workspaceId)?.mode).toBe('pal-development')
+  expect((await loadWorkspaceRecord(context.workspaceId))?.mode).toBe('pal-development')
   expect(context.persistencePolicy).toBe('pal-bound')
 })
 
@@ -215,10 +190,10 @@ test.each([
 ] as const)('当前绑定记录%s拒绝PAL保存；不以projectId相同收编错误identity', async (kind) => {
   const { context, disk, authorize } = await palFixture()
   await expect(authorize()).resolves.toBeTruthy()
-  const record = bindings.get(context.workspaceId)!
-  if (kind === 'missing') bindings.delete(context.workspaceId)
+  const record = records.get(context.workspaceId)!
+  if (kind === 'missing') records.delete(context.workspaceId)
   else
-    bindings.set(context.workspaceId, {
+    records.set(context.workspaceId, {
       ...record,
       ...(kind === 'different-project'
         ? { projectId: 'another-project' }
