@@ -16,7 +16,6 @@ import { collectEditorAssetReferences } from './editor-asset-references.js'
 import { createEditorDerivedWorkerRuntime } from './editor-derived-core.js'
 import { editorDiagnosticState } from './editor-derived-store.js'
 import type { EntityAddressReferenceLocator } from './entity-address-references.js'
-import { entityAddressReferenceBlocksDeletion } from './entity-address-references.js'
 import { collectItemReferences } from './item-references.js'
 import { collectEditorDiagnosticsSnapshot } from './project-diagnostics.js'
 import { toEditorState } from './project-io.js'
@@ -175,11 +174,11 @@ describe('ED-3 PAL project reference index', () => {
       ),
     ).toHaveLength(10)
     const expectedEntityBlockers = diagnostics.entityAddressReferences
-      .filter((reference) =>
-        entityAddressReferenceBlocksDeletion(reference, {
-          scene: reference.sceneId,
-          entity: reference.entityId,
-        }),
+      .filter(
+        ({ locator, sceneId, entityId }) =>
+          locator.kind !== 'scene-entity' ||
+          locator.sceneId !== sceneId ||
+          locator.entityId !== entityId,
       )
       .map(
         (reference) =>

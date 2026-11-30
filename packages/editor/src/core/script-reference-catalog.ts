@@ -8,7 +8,6 @@ import {
   lookupText,
   type MapIndexV1,
   type PoisonDef,
-  type ScriptIndexV1,
   type SkillData,
   type SpriteDef,
 } from '@type-pal/content'
@@ -55,8 +54,7 @@ export interface ScriptReferenceCatalogInput {
   ambiences: readonly AmbienceDef[]
   mapIndex: MapIndexV1
   assetCatalog: AssetCatalogV1
-  scriptIndex?: ScriptIndexV1
-  /** 当前作者共享脚本；提供时作为引用目录的唯一共享脚本来源。 */
+  /** Only editable scripts from the current author session are selectable. */
   authorScripts?: readonly ScriptReferenceChoice[]
 }
 
@@ -76,10 +74,6 @@ export interface ScriptReferenceCatalog {
 }
 
 type NamedDefinition = { id: string; name: string }
-
-function textName(textId: string, locale: Locale): string {
-  return lookupText(textId, locale)
-}
 
 function orderedChoices(definitions: readonly NamedDefinition[]): ScriptReferenceChoice[] {
   const names = new Map<string, string>()
@@ -106,7 +100,7 @@ export function createScriptReferenceCatalog(
     item: orderedChoices(input.items),
     skill: orderedChoices(input.skills),
     actor: orderedChoices(
-      input.actors.map((actor) => ({ id: actor.id, name: textName(actor.name, input.locale) })),
+      input.actors.map((actor) => ({ id: actor.id, name: lookupText(actor.name, input.locale) })),
     ),
     poison: orderedChoices(
       input.poisons.map((poison) => ({ id: String(poison.id), name: poison.name })),
@@ -124,14 +118,7 @@ export function createScriptReferenceCatalog(
         name: asset.label?.trim() || asset.path,
       })),
     ),
-    // library 才是一等、作者可编辑的共享脚本目录；迁移/内部块不在这里泄漏为可选目标。
-    authorScript: orderedChoices(
-      input.authorScripts ??
-        Object.entries(input.scriptIndex?.library ?? {}).map(([id, script]) => ({
-          id,
-          name: script.name,
-        })),
-    ),
+    authorScript: orderedChoices(input.authorScripts ?? []),
   }
   const byKind = {} as Record<ScriptReferenceKind, ReadonlyMap<string, string>>
   for (const kind of Object.keys(source) as ScriptReferenceKind[])

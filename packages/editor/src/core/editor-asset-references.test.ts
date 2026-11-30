@@ -1,246 +1,154 @@
+import {
+  type AssetKind,
+  type AssetRecordV1,
+  type AuthorCommand,
+  type AuthorSceneDef,
+  type AuthorStagesFlow,
+  type ItemData,
+  runtimeItemPrivateScriptRef,
+} from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import type { EditorState } from './edit-session.js'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import {
   collectEditorAssetReferences,
   tryCollectEditorAssetReferenceSnapshot,
 } from './editor-asset-references.js'
+import { openLocalProject } from './open-local.js'
 import { collectProjectIssues } from './project-diagnostics.js'
+import { toEditorState } from './project-io.js'
 import type { ScriptEditorState } from './script-editor.js'
+import { buildBlankProject } from './seed.js'
+
+async function fixture() {
+  const disk = memoryAuthorDirectory(await buildBlankProject('asset-references'))
+  const opened = await openLocalProject(disk.dir)
+  return {
+    shell: toEditorState(opened.project, opened.scenes, {}, {}, opened.stamps),
+    scene: opened.scenes[0]!,
+  }
+}
+
+function asset(id: string, kind: AssetKind): AssetRecordV1 {
+  // The reference walker consumes catalog metadata. It doesn't fetch or decode the pointed-to asset.
+  return {
+    kind,
+    path: `assets/authored/${id}`,
+    mediaType: 'application/octet-stream',
+    bytes: 1,
+    sha256: 'a'.repeat(64),
+    origin: { kind: 'authored' },
+  }
+}
+
+function staged(body: AuthorCommand[]): AuthorStagesFlow {
+  return { kind: 'stages', initial: 'start', stages: [{ id: 'start', body }] }
+}
 
 describe('editor asset reference source', () => {
-  test('共享脚本中的资源引用进入项目闭包，不会被误报为未引用', () => {
-    const soundId = 'sound.shared-script'
-    const startWorld = {
-      party: [],
-      money: 0,
-      inventory: [],
-    }
-    const state = {
-      manifest: {
-        id: 'shared-script-reference',
-        name: '共享脚本资源引用',
-        contentVersion: 23,
-        minimumSaveVersion: 12,
-        defaultEntryId: 'main',
-        content: {
-          sharedScripts: 'content/shared-scripts.json',
-          worldVariables: 'content/world-variables.json',
-        },
-        assets: { catalog: 'assets/index.json', roles: {} },
-        entryPoints: [{ id: 'main', label: '主要入口', scene: 'scene.test', startWorld }],
-      },
-      scenes: [
-        {
-          id: 'scene.test',
-          mapId: 'map.test',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [],
-        },
-      ],
-      actors: [],
-      skills: [],
-      levelUp: {},
+  test('each named shared script is a distinct reference to the same sound', async () => {
+    const { shell, scene } = await fixture()
+    const sound = 'sound.shared-script'
+    shell.assetCatalog.assets[sound] = asset(sound, 'sound')
+    const author: ScriptEditorState = {
+      scenes: [scene],
       items: [],
-      locale: {},
-      sprites: [],
-      battleSprites: [],
-      maps: {},
-      sceneIndex: { version: 1, scenes: [] },
-      mapIndex: {
-        version: 1,
-        maps: [{ id: 'map.test', name: '测试地图', path: 'content/maps/map.test.json' }],
-      },
-      tilesetBlobs: {},
-      stamps: [],
-      scriptChunks: {},
       sharedScripts: {
-        'shared/test': {
-          name: '共享音效脚本',
-          self: 'none',
-          body: [{ kind: 'playSound', asset: soundId }],
-        },
-        'shared/other': {
-          name: '另一共享音效脚本',
-          self: 'none',
-          body: [{ kind: 'playSound', asset: soundId }],
-        },
+        morning: { name: '清晨', self: 'none', body: [{ kind: 'playSound', asset: sound }] },
+        evening: { name: '傍晚', self: 'none', body: [{ kind: 'playSound', asset: sound }] },
       },
-      worldVariables: {},
-      assetCatalog: {
-        version: 1,
-        assets: {
-          [soundId]: {
-            kind: 'sound',
-            path: 'assets/authored/sounds/shared.wav',
-            mediaType: 'audio/wav',
-            bytes: 1,
-            sha256: 'a'.repeat(64),
-            origin: { kind: 'authored' },
-          },
-        },
+    }
+    const references = collectEditorAssetReferences(shell, author).filter(
+      (reference) => reference.asset === sound,
+    )
+    expect(references).toEqual([
+      {
+        asset: sound,
+        expectedKind: 'sound',
+        where: 'sharedScripts["morning"].body[0].asset',
+        site: 'sharedScript:morning',
+        origin: { kind: 'shared-script', id: 'morning' },
       },
-      assetBlobs: {},
-    } as unknown as EditorState
-
-    expect(collectEditorAssetReferences(state)).toContainEqual({
-      asset: soundId,
-      expectedKind: 'sound',
-      where: 'sharedScripts["shared/test"].body[0].asset',
-      site: 'sharedScript:shared/test',
-      origin: { kind: 'shared-script', id: 'shared/test' },
-    })
+      {
+        asset: sound,
+        expectedKind: 'sound',
+        where: 'sharedScripts["evening"].body[0].asset',
+        site: 'sharedScript:evening',
+        origin: { kind: 'shared-script', id: 'evening' },
+      },
+    ])
     expect(
-      collectEditorAssetReferences(state)
-        .filter((reference) => reference.asset === soundId)
-        .map((reference) => reference.site),
-    ).toEqual(['sharedScript:shared/test', 'sharedScript:shared/other'])
-    expect(
-      collectProjectIssues(state).some(
-        (issue) => issue.code === 'unused-asset' && issue.message.includes(soundId),
-      ),
-    ).toBe(false)
+      collectProjectIssues(shell, author).filter((issue) => issue.code === 'unused-asset'),
+    ).toEqual([])
   })
 
-  test('资源页与项目诊断共用当前场景、实体、物品和共享脚本作者态', () => {
-    const startWorld = {
-      party: [],
-      money: 0,
-      inventory: [],
+  test('diagnostics and asset references see live scene, entity, item and shared scripts', async () => {
+    const { shell, scene } = await fixture()
+    const video = 'video.hook-live'
+    const entitySound = 'sound.entity-live'
+    const animation = 'frame-animation.item-live'
+    const sharedSound = 'sound.shared-live'
+    const records = [
+      [video, 'video'],
+      [entitySound, 'sound'],
+      [animation, 'frame-animation'],
+      [sharedSound, 'sound'],
+    ] as const
+    for (const [id, kind] of records) shell.assetCatalog.assets[id] = asset(id, kind)
+
+    const actor = {
+      id: 'guide',
+      sprite: 'hero',
+      pos: { col: 1, row: 1, height: 0 },
     }
-    const records = Object.fromEntries(
-      [
-        ['video.hook-live', 'video'],
-        ['sound.entity-live', 'sound'],
-        ['frame-animation.item-live', 'frame-animation'],
-        ['sound.shared-live', 'sound'],
-      ].map(([id, kind]) => [
-        id,
-        {
-          kind,
-          path: `assets/authored/${id}`,
-          mediaType: 'application/octet-stream',
-          bytes: 1,
-          sha256: 'a'.repeat(64),
-          origin: { kind: 'authored' },
+    shell.scenes = [{ ...shell.scenes[0]!, entities: [actor] }]
+    const item: ItemData = {
+      id: 'story-item',
+      name: '当前物品',
+      desc: [],
+      buyPrice: 0,
+      sellPrice: 0,
+      sellable: false,
+    }
+    shell.items = [
+      {
+        ...item,
+        use: {
+          target: 'scene',
+          consuming: false,
+          effects: [{ kind: 'runScript', script: runtimeItemPrivateScriptRef(item.id) }],
         },
-      ]),
-    )
-    const shell = {
-      manifest: {
-        id: 'live-reference-state',
-        name: '实时引用作者态',
-        contentVersion: 23,
-        minimumSaveVersion: 12,
-        defaultEntryId: 'main',
-        content: {
-          sharedScripts: 'content/shared-scripts.json',
-          worldVariables: 'content/world-variables.json',
-        },
-        assets: { catalog: 'assets/index.json', roles: {} },
-        entryPoints: [{ id: 'main', label: '主要入口', scene: 'scene.live', startWorld }],
       },
-      scenes: [
+    ]
+    const scriptedScene: AuthorSceneDef = {
+      ...scene,
+      entities: [
         {
-          id: 'scene.live',
-          mapId: 'map.live',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [
-            {
-              id: 'entity.live',
-              sprite: 'sprite.live',
-              pos: { col: 1, row: 1, height: 0 },
-              pages: [{ id: 'default', label: '默认', trigger: 'talk' }],
-              initialPage: 'default',
-            },
-          ],
-        },
-      ],
-      actors: [],
-      skills: [],
-      levelUp: {},
-      items: [
-        {
-          id: 'item.live',
-          name: '当前物品',
-          desc: [],
-          buyPrice: 0,
-          sellPrice: 0,
-          sellable: false,
-          use: {
-            target: 'scene',
-            consuming: false,
-            effects: [
-              {
-                kind: 'runScript',
-                script: {
-                  id: 'item.live',
-                  chunk: '__author-item-private-runtime',
-                },
-              },
-            ],
-          },
-        },
-      ],
-      locale: {},
-      sprites: [],
-      battleSprites: [],
-      maps: {},
-      mapIndex: {
-        version: 1,
-        maps: [{ id: 'map.live', name: '测试地图', path: 'content/maps/map.live.json' }],
-      },
-      tilesetBlobs: {},
-      stamps: [],
-      scriptChunks: {},
-      sharedScripts: {},
-      worldVariables: {},
-      assetCatalog: { version: 1, assets: records },
-      assetBlobs: {},
-    } as unknown as EditorState
-    const flow = (body: unknown[]) => ({
-      kind: 'stages' as const,
-      initial: 'start',
-      stages: [{ id: 'start', body }],
-    })
-    const canonical = {
-      scenes: [
-        {
-          id: 'scene.live',
-          mapId: 'map.live',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [
-            {
-              id: 'entity.live',
-              sprite: 'sprite.live',
-              pos: { col: 1, row: 1, height: 0 },
-              behaviors: {
-                trigger: {
-                  talk: {
-                    label: '交谈',
-                    order: 0,
-                    flow: flow([{ kind: 'playSound', asset: 'sound.entity-live' }]),
-                  },
-                },
-              },
-            },
-          ],
-          hooks: {
-            onEnter: {
-              initial: 'intro',
-              variants: {
-                intro: {
-                  label: '入场',
-                  order: 0,
-                  flow: flow([{ kind: 'playVideo', asset: 'video.hook-live' }]),
-                },
+          ...actor,
+          behaviors: {
+            trigger: {
+              talk: {
+                label: '交谈',
+                order: 0,
+                flow: staged([{ kind: 'playSound', asset: entitySound }]),
               },
             },
           },
         },
       ],
+      hooks: {
+        onEnter: {
+          initial: 'intro',
+          variants: {
+            intro: { label: '入场', order: 0, flow: staged([{ kind: 'playVideo', asset: video }]) },
+          },
+        },
+      },
+    }
+    const author: ScriptEditorState = {
+      scenes: [scriptedScene],
       items: [
         {
-          ...shell.items[0]!,
+          ...item,
           use: {
             target: 'scene',
             consuming: false,
@@ -250,12 +158,7 @@ describe('editor asset reference source', () => {
                 script: {
                   id: 'use',
                   label: '使用',
-                  body: [
-                    {
-                      kind: 'playFrameAnimation',
-                      asset: 'frame-animation.item-live',
-                    },
-                  ],
+                  body: [{ kind: 'playFrameAnimation', asset: animation }],
                 },
               },
             ],
@@ -263,60 +166,43 @@ describe('editor asset reference source', () => {
         },
       ],
       sharedScripts: {
-        'shared/live': {
+        visit: {
           name: '当前共享脚本',
           self: 'none',
-          body: [{ kind: 'playSound', asset: 'sound.shared-live' }],
+          body: [{ kind: 'playSound', asset: sharedSound }],
         },
       },
-    } as unknown as ScriptEditorState
-
-    const references = collectEditorAssetReferences(shell, canonical)
+    }
+    const references = collectEditorAssetReferences(shell, author)
     expect(references).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({
-          asset: 'video.hook-live',
-          site: 'scene:scene.live:hook:onEnter:intro',
-        }),
-        expect.objectContaining({ asset: 'sound.entity-live', site: 'scene:scene.live:entities' }),
-        expect.objectContaining({ asset: 'frame-animation.item-live', site: 'item:item.live' }),
-        expect.objectContaining({
-          asset: 'sound.shared-live',
-          site: 'sharedScript:shared/live',
-        }),
+        expect.objectContaining({ asset: video, site: `scene:${scene.id}:hook:onEnter:intro` }),
+        expect.objectContaining({ asset: entitySound, site: `scene:${scene.id}:entities` }),
+        expect.objectContaining({ asset: animation, site: `item:${item.id}` }),
+        expect.objectContaining({ asset: sharedSound, site: 'sharedScript:visit' }),
       ]),
     )
-    expect(
-      collectProjectIssues(shell).filter((issue) => issue.code === 'unused-asset'),
-    ).toHaveLength(4)
-    expect(
-      collectProjectIssues(shell, canonical).filter((issue) => issue.code === 'unused-asset'),
-    ).toHaveLength(0)
+    const unused = (state?: ScriptEditorState) =>
+      collectProjectIssues(shell, state).filter((issue) => issue.code === 'unused-asset')
+    const staleIssues = unused()
+    const liveIssues = unused(author)
+    for (const [id] of records) {
+      expect(staleIssues.some((issue) => issue.message.includes(id))).toBe(true)
+      expect(liveIssues.some((issue) => issue.message.includes(id))).toBe(false)
+    }
   })
 
-  test('作者态扫描异常时 fail closed，不伪装成零引用', () => {
-    const shell = {
-      scenes: [],
+  test('a failed author snapshot reports the cause without publishing an empty reference list', async () => {
+    const { shell, scene } = await fixture()
+    const report = tryCollectEditorAssetReferenceSnapshot(shell, {
+      scenes: [scene],
       items: [],
-      sharedScripts: {},
-      manifest: { assets: { roles: {} }, entryPoints: [] },
-    } as unknown as EditorState
-    const canonical = {
-      scenes: [],
-      items: [],
-      sharedScripts: new Proxy(
-        {},
-        {
-          ownKeys: () => {
-            throw new Error('scan exploded')
-          },
+      sharedScripts: {
+        get unreadable() {
+          throw new Error('author source unavailable')
         },
-      ),
-    } as unknown as ScriptEditorState
-
-    expect(tryCollectEditorAssetReferenceSnapshot(shell, canonical)).toEqual({
-      status: 'error',
-      message: expect.any(String),
+      },
     })
+    expect(report).toEqual({ status: 'error', message: 'author source unavailable' })
   })
 })
