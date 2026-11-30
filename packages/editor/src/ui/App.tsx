@@ -1883,7 +1883,7 @@ export function App(props: {
   )
   const entityReferences = useCallback(
     (entityId: string): ProjectReferenceEdge[] => {
-      if (!sceneReferencesActive || !projectReferenceIndex) return []
+      if (!scene || !sceneReferencesActive || !projectReferenceIndex) return []
       const target = { kind: 'entity', sceneId: scene.id, entityId } as const
       return projectReferenceIndex.deletionImpact(
         target,
@@ -1930,7 +1930,7 @@ export function App(props: {
   )
   const deleteNamedEntry = useCallback(
     (entryId: string): void => {
-      if (placingEntity || !scene.entries?.[entryId]) return
+      if (placingEntity || !scene?.entries?.[entryId]) return
       if (!derivedReferenceSnapshotCurrent) {
         setWorkspaceNotice({ kind: 'info', message: '正在刷新脚本引用，请稍后再删除。' })
         return
@@ -2066,6 +2066,7 @@ export function App(props: {
   }
 
   const moveEntity = (id: string, cell: { col: number; row: number }): void => {
+    if (!scene) return
     const ent = scene.entities.find((e) => e.id === id)
     if (ent)
       session.dispatch(
@@ -2077,6 +2078,7 @@ export function App(props: {
       )
   }
   const addAt = (cell: { col: number; row: number }): void => {
+    if (!scene) return
     const id = newEntityId([...scene.entities, ...(canonicalScene?.entities ?? [])])
     let placement: EntityPlacement | undefined
     if (placeMode === 'actor') {
@@ -2367,7 +2369,7 @@ export function App(props: {
             projectDirty={session.isDirty() || scriptSession.isDirty()}
             onSave={() => void save()}
           />
-        ) : activeSubpage.kind === 'map' ? (
+        ) : activeSubpage.kind === 'map' && scene ? (
           <MapMode
             scene={scene}
             session={session}
@@ -2500,7 +2502,7 @@ export function App(props: {
             }
             onJumpWorldSpriteAutomaticScriptInstance={jumpToWorldSpriteAutomaticScriptInstance}
           />
-        ) : (
+        ) : scene ? (
           <>
             <div className="outliner outliner--split">
               <DsListHeader
@@ -3234,7 +3236,7 @@ export function App(props: {
               )}
             </DsInspectorHost>
           </>
-        )}
+        ) : null}
 
         {outlinerAvailable ? (
           <PanelResizeHandle

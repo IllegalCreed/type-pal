@@ -40,7 +40,7 @@ function Harness(props: { location: EditorLocation; applyLocation: ApplyLocation
     actors: [{ id: 'hero' }],
     sprites: [{ id: 'npc' }],
   })
-  return <output>{`${current.scene.id}:${current.selected.kind}:${current.placingEntity}`}</output>
+  return <output>{`${current.scene?.id}:${current.selected.kind}:${current.placingEntity}`}</output>
 }
 
 async function render(location: EditorLocation, applyLocation: ApplyLocation = vi.fn()) {
@@ -86,7 +86,7 @@ describe('scene workspace session ownership', () => {
 
   test('a later valid scene-workspace location synchronizes the active scene without resetting tools', async () => {
     const apply = await render({ module: 'actor', subpage: 'workspace', objectId: 'hero' })
-    expect(current!.scene.id).toBe('s1')
+    expect(current!.scene?.id).toBe('s1')
     await act(async () => {
       current!.setPlaceMode('actor')
       current!.setPlacingEntity(true)
@@ -123,7 +123,7 @@ describe('scene workspace session ownership', () => {
   test('switching the retained scene outside the scene workspace does not rewrite another module URL', async () => {
     const apply = await render({ module: 'battle', subpage: 'enemy', objectId: 'enemy-a' })
     await act(async () => current!.switchPlaceScene('s2'))
-    expect(current!.scene.id).toBe('s2')
+    expect(current!.scene?.id).toBe('s2')
     expect(apply).not.toHaveBeenCalled()
   })
 

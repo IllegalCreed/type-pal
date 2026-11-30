@@ -81,8 +81,9 @@ export function useSceneWorkspaceSession(input: {
       setPlaceSceneId(location.objectId)
   }, [location, scenes])
 
-  const scene = (scenes.find((candidate) => candidate.id === placeSceneId) ??
-    scenes.find((candidate) => candidate.id === defaultSceneId))!
+  const scene =
+    scenes.find((candidate) => candidate.id === placeSceneId) ??
+    scenes.find((candidate) => candidate.id === defaultSceneId)
   const switchPlaceScene = useCallback(
     (id: string): void => {
       setPlaceSceneId(id)
