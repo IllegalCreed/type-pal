@@ -146,7 +146,10 @@ test('recipe and resource-pool links keep their distinct author sections', async
             kind: 'craftRecipe',
             recipes: [
               {
-                ingredients: [{ itemId: 'trial-herb', count: 2 }],
+                ingredients: [
+                  { itemId: 'trial-herb', count: 2 },
+                  { itemId: 'gourd', count: 1 },
+                ],
                 products: [{ itemId: 'trial-sword', count: 1 }],
               },
             ],
@@ -162,13 +165,15 @@ test('recipe and resource-pool links keep their distinct author sections', async
     })
   })
   assertProjectSaveValid(state)
-  const object = { kind: 'item', id: 'gourd' }
-  const references = collectCurrentProjectReferenceIndex(state)
+  const object = { kind: 'item', id: 'gourd' } as const
+  const index = collectCurrentProjectReferenceIndex(state)
+  const references = index
     .allReferences()
     .filter((reference) => reference.where.startsWith('items[2](gourd).use.effects'))
-  expect(references).toHaveLength(3)
+  expect(references).toHaveLength(4)
   for (const [id, suffix, access, section] of [
     ['trial-herb', '[0].recipes[0].ingredients[0].itemId', 'consume', 'crafting'],
+    ['gourd', '[0].recipes[0].ingredients[1].itemId', 'consume', 'crafting'],
     ['trial-sword', '[0].recipes[0].products[0].itemId', 'reward', 'crafting'],
     ['trial-herb', '[1].rewards[0].itemId', 'reward', 'spirit-gourd'],
   ]) {
@@ -183,4 +188,5 @@ test('recipe and resource-pool links keep their distinct author sections', async
       },
     ])
   }
+  expect(index.deletionImpact(object, index.deletionScopeFor([object])).blockers).toEqual([])
 })
