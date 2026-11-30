@@ -1,12 +1,12 @@
-/** W2-B: subject edits on a loader-validated project, preserving actual input and presets. */
-
 import { validateSkills } from '@type-pal/content'
-import { loadCurrentProjectFrom } from '@type-pal/reforge'
+import { collectBattleTrialIssues, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
+import { simulatorLibrary } from './__tests__/battle-simulator-fixture.js'
 import { battleTrialProjectFiles, fixtureSource } from './__tests__/battle-trial-project.js'
 import { emptyBattleSimulatorLibrary } from './battle-simulator-library.js'
 import {
   applyTrialSubject,
+  collectSimulatorLibraryIssues,
   emptyTrialMember,
   emptyTrialPlan,
   resolveTrialDraft,
@@ -65,18 +65,63 @@ test('skill subject resolves inherited skills once, preserves original plan/stat
   ).toThrow('当前技能已不存在')
   expect({ state, library, plan }).toEqual(before)
 })
-test('trial catalog projects stable identities from actual editor records', async () => {
-  const state = await fixture(),
-    before = structuredClone(state),
-    catalog = trialCatalog(state)
-  expect(catalog).toEqual({
-    actorsById: Object.fromEntries(state.actors.map((entry) => [entry.id, entry])),
-    skills: Object.fromEntries(state.skills.map((entry) => [entry.id, entry])),
-    items: Object.fromEntries(state.items.map((entry) => [entry.id, entry])),
-    enemiesById: Object.fromEntries(state.enemies!.map((entry) => [entry.id, entry])),
-    enemyTeamsById: Object.fromEntries(state.enemyTeams!.map((entry) => [entry.id, entry])),
-    battleFields: state.battleFields,
-    assetCatalog: state.assetCatalog,
+test('the trial validator sees the real actor, skill, enemy and bag item from the editor', async () => {
+  const state = await fixture()
+  const library = emptyBattleSimulatorLibrary()
+  const actor = emptyTrialMember('hero')
+  actor.skills = { kind: 'replace', ids: ['ice'] }
+  const config = resolveTrialDraft(library, {
+    ...emptyTrialPlan(state),
+    party: { kind: 'inline', config: { members: [actor] } },
+    enemies: { kind: 'inline', config: { kind: 'team', teamId: 'practice' } },
+    bag: { kind: 'inline', config: { items: [{ itemId: 'trial-herb', quantity: 1 }] } },
   })
-  expect(state).toEqual(before)
+  expect(collectBattleTrialIssues(config, trialCatalog(state))).toEqual([])
+  config.party.members[0]!.skills = { kind: 'replace', ids: ['bad-skill'] }
+  const errors = collectBattleTrialIssues(config, trialCatalog(state))
+  expect(errors).toContainEqual(expect.objectContaining({ path: 'party.members[0].skills' }))
+})
+
+test('a new trial starts in the first declared field, or the default field if none is declared', async () => {
+  const state = await fixture()
+  const original = state.battleFields?.[0]
+  if (!original) throw new Error('test project has no battlefields')
+  state.battleFields = [
+    { ...original, id: 3 },
+    { ...original, id: 9 },
+  ]
+  expect(emptyTrialPlan(state).fieldId).toBe(3)
+  expect(emptyTrialPlan({ ...state, battleFields: undefined }).fieldId).toBe(0)
+})
+
+test('a newly added member inherits skills and uses full resources without preset overrides', () => {
+  expect(emptyTrialMember('hero')).toEqual({
+    actorId: 'hero',
+    stats: {},
+    equipment: {},
+    skills: { kind: 'inherit' },
+    hp: { kind: 'full' },
+    mp: { kind: 'full' },
+  })
+})
+
+test('workbench issues are owned by the affected preset and do not include unrelated blank fields', async () => {
+  const state = await fixture()
+  const library = simulatorLibrary()
+  const party = library.allies[0]!
+  party.config.members = [emptyTrialMember('hero'), emptyTrialMember('missing-actor')]
+  const plan = library.plans[0]!
+  plan.config.party = { kind: 'preset', presetId: 'missing-preset' }
+
+  const issues = collectSimulatorLibraryIssues(library, state)
+  expect(issues.filter((issue) => issue.directory === 'allies')).toEqual([
+    expect.objectContaining({ recordId: party.id, path: 'party.members[1].actorId' }),
+  ])
+  expect(issues.filter((issue) => issue.directory === 'plans')).toEqual([
+    expect.objectContaining({
+      recordId: plan.id,
+      path: 'sources',
+      message: '我方预设不存在：missing-preset',
+    }),
+  ])
 })

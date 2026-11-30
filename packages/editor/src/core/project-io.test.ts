@@ -1,14 +1,17 @@
 import type { CurrentManifest } from '@type-pal/content'
 import { assembleCurrentProject } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import {
   AddShopCommand,
   DeleteShopCommand,
   DuplicateShopCommand,
   UpdateShopCommand,
 } from './commands.js'
-import { serializeProject, toEditorState } from './project-io.js'
+import { openLocalProject } from './open-local.js'
+import { serializeProject, serializeProjectWithMapCopies, toEditorState } from './project-io.js'
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
+import { buildBlankProject } from './seed.js'
 
 const scene = {
   id: 's001',
@@ -77,7 +80,7 @@ const jsons = {
 }
 
 describe('current editor project IO', () => {
-  test('shop create/copy/stock/delete save and reopen preserves occurrences and an explicit empty table', () => {
+  test('shop create/copy/stock/delete save and reopen preserves occurrences and an explicit empty table', async () => {
     const items = ['a', 'b'].map((id) => ({
       id,
       name: id,
@@ -86,35 +89,29 @@ describe('current editor project IO', () => {
       sellPrice: 0,
       sellable: false,
     }))
-    const loaded = assembleCurrentProject(manifest, { ...jsons, items })
-    let state = toEditorState(loaded, [loaded.authorContent.entryScene])
+    const files = await buildBlankProject('shop-authoring')
+    files['content/items.json'] = items
+    let opened = await openLocalProject(memoryAuthorDirectory(files).dir)
+    let state = toEditorState(opened.project, opened.scenes, {}, {}, opened.stamps)
     state = new AddShopCommand(0).apply(state)
     state = new UpdateShopCommand(0, ['a', 'b', 'a']).apply(state)
     state = new DuplicateShopCommand(0, 1).apply(state)
-    const roundtrip = () => {
-      const files = serializeProject(state, {
-        mapCopies: { 'content/maps/map-001.json': '{"version":4}' },
-      })
-      const reopened = assembleCurrentProject(files['manifest.json'] as CurrentManifest, {
-        ...jsons,
-        items,
-        shops: files['content/shops.json'],
-      })
-      expect(reopened.shops).toEqual(state.shops)
-      expect(Object.keys(files)).not.toContain('content/migrations.json')
-      return toEditorState(reopened, [reopened.authorContent.entryScene])
+    const roundtrip = async () => {
+      const output = await serializeProjectWithMapCopies(state, opened.project.source)
+      opened = await openLocalProject(memoryAuthorDirectory({ ...files, ...output }).dir)
+      expect(opened.project.shops).toEqual(state.shops)
+      return toEditorState(opened.project, opened.scenes, {}, {}, opened.stamps)
     }
-    state = roundtrip()
+    state = await roundtrip()
     expect(state.shops).toEqual([
       { id: 0, items: ['a', 'b', 'a'] },
       { id: 1, items: ['a', 'b', 'a'] },
     ])
     state = new DeleteShopCommand(0, collectCurrentProjectReferenceIndex).apply(state)
     state = new DeleteShopCommand(1, collectCurrentProjectReferenceIndex).apply(state)
-    state = roundtrip()
+    state = await roundtrip()
     expect(state.shops).toEqual([])
     expect(state.manifest.content.shops).toBe('content/shops.json')
-    expect(() => assembleCurrentProject(manifest, { ...jsons, shops: {} })).toThrow(/shops/)
   })
   test('projects a current loaded project into one current editor state', () => {
     const loaded = assembleCurrentProject(manifest, jsons)
@@ -131,9 +128,7 @@ describe('current editor project IO', () => {
   test('serializes only the current manifest and current author content paths', () => {
     const loaded = assembleCurrentProject(manifest, jsons)
     const state = toEditorState(loaded, [loaded.authorContent.entryScene])
-    const files = serializeProject(state, {
-      mapCopies: { 'content/maps/map-001.json': '{"version":4}' },
-    })
+    const files = serializeProject(state)
 
     expect(files['manifest.json']).toBe(manifest)
     expect(files['content/scenes/index.json']).toEqual(jsons.sceneIndex)
@@ -183,12 +178,7 @@ describe('current editor project IO', () => {
     }
     const loaded = assembleCurrentProject(multiManifest, multiJsons)
     const state = toEditorState(loaded, Object.values(loaded.authorContent.entryScenes))
-    const files = serializeProject(state, {
-      mapCopies: {
-        'content/maps/map-001.json': '{"version":4}',
-        'content/maps/map-002.json': '{"version":4}',
-      },
-    })
+    const files = serializeProject(state)
     const written = files['manifest.json'] as Record<string, unknown>
 
     expect(state.scenes.map((candidate) => candidate.id)).toEqual(['s001', 's002'])

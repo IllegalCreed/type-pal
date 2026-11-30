@@ -3,21 +3,12 @@ import { describe, expect, test } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { simulatorLibrary } from './__tests__/battle-simulator-fixture.js'
 import {
-  BattleSimulatorPresetInUseError,
-  deleteBattleSimulatorRecord,
-  putBattleSimulatorRecord,
-  SetBattleSimulatorLibraryCommand,
-} from './battle-simulator-commands.js'
-import {
   BATTLE_SIMULATOR_PATH,
+  emptyBattleSimulatorLibrary,
   loadBattleSimulatorLibrary,
   parseBattleSimulatorLibrary,
   resolveBattleSimulatorPlan,
 } from './battle-simulator-library.js'
-import { EditSession } from './edit-session.js'
-import { openLocalProject } from './open-local.js'
-import { toEditorState } from './project-io.js'
-import { buildBlankProject } from './seed.js'
 
 describe('simulator author library', () => {
   test('parser/resolver detach nested data and section overrides never change presets', () => {
@@ -38,13 +29,22 @@ describe('simulator author library', () => {
     parsed.allies[0]!.config.members[0]!.stats.level = 100
     expect(original).toEqual(before)
   })
-  test('missing preset references remain repairable but cannot be resolved, even when overridden', () => {
+  test.each([
+    ['allies', '我方预设不存在：party-a'],
+    ['enemies', '敌方预设不存在：enemy-a'],
+    ['bags', '背包预设不存在：bag-a'],
+  ] as const)('a missing %s preset remains repairable but cannot be resolved', (directory, message) => {
     const value = simulatorLibrary()
     value.plans[0]!.config.overrides.party = { members: [] }
-    value.allies = []
+    value[directory] = []
     expect(parseBattleSimulatorLibrary(value)).toEqual(value)
-    expect(() => resolveBattleSimulatorPlan(value, 'plan-a')).toThrow('我方预设不存在')
-    expect(() => resolveBattleSimulatorPlan(value, 'absent')).toThrow('试打方案不存在')
+    expect(() => resolveBattleSimulatorPlan(value, 'plan-a')).toThrow(message)
+  })
+
+  test('an unregistered plan cannot be resolved', () => {
+    expect(() => resolveBattleSimulatorPlan(simulatorLibrary(), 'absent')).toThrow(
+      '试打方案不存在：absent',
+    )
   })
   test('inline plans can be used without creating named presets', () => {
     const value = simulatorLibrary(),
@@ -57,41 +57,40 @@ describe('simulator author library', () => {
     value.bags = []
     expect(resolveBattleSimulatorPlan(value, 'plan-a').party).toEqual(plan.party.config)
   })
+  test('empty directories are legal and must be present explicitly', () => {
+    const empty = emptyBattleSimulatorLibrary()
+    expect(parseBattleSimulatorLibrary(empty)).toEqual(empty)
+    const { allies, ...missing } = empty
+    expect(allies).toEqual([])
+    expect(() => parseBattleSimulatorLibrary(missing)).toThrow('allies')
+  })
+
   test.each([
-    [
-      'version',
-      (v: Record<string, unknown>) => {
-        v.version = 2
-      },
-    ],
-    [
-      'unknown property',
-      (v: Record<string, unknown>) => {
-        v.progress = {}
-      },
-    ],
-    [
-      'missing table',
-      (v: Record<string, unknown>) => {
-        delete v.allies
-      },
-    ],
-    [
-      'duplicate IDs',
-      (v: Record<string, unknown>) => {
-        v.allies = [simulatorLibrary().allies[0], simulatorLibrary().allies[0]]
-      },
-    ],
-    [
-      'sparse rows',
-      (v: Record<string, unknown>) => {
-        v.plans = new Array(1)
-      },
-    ],
-  ])('rejects %s', (_, corrupt) => {
-    const v = simulatorLibrary() as unknown as Record<string, unknown>
-    corrupt(v)
-    expect(() => parseBattleSimulatorLibrary(v)).toThrow()
+    ['version', { version: 2 }, 'version/1'],
+    ['document kind', { kind: 'other' }, 'version/1'],
+    ['unknown property', { progress: {} }, 'progress: 未知字段'],
+    ['sparse rows', { plans: new Array(1) }, 'plans'],
+  ] as const)('reports invalid %s at its own boundary', (_, overrides, message) => {
+    expect(() => parseBattleSimulatorLibrary({ ...simulatorLibrary(), ...overrides })).toThrow(
+      message,
+    )
+  })
+
+  test.each([
+    ['blank name', { name: '   ' }, '名称不能为空'],
+    ['non-text description', { description: 7 }, '期望说明文本'],
+    ['padded ID', { id: '  bag  ' }, '无首尾空白'],
+  ] as const)('rejects a preset with %s', (_, overrides, message) => {
+    const value = simulatorLibrary()
+    expect(() =>
+      parseBattleSimulatorLibrary({ ...value, bags: [{ ...value.bags[0], ...overrides }] }),
+    ).toThrow(message)
+  })
+
+  test('duplicate preset IDs in one directory are ambiguous and rejected', () => {
+    const value = simulatorLibrary()
+    value.allies.push(structuredClone(value.allies[0]!))
+    expect(() => parseBattleSimulatorLibrary(value)).toThrow('重复预设ID party-a')
   })
   test('only genuine missing files are absent; malformed data and read failures keep their path', async () => {
     const disk = memoryAuthorDirectory()
@@ -112,69 +111,5 @@ describe('simulator author library', () => {
     disk.set(BATTLE_SIMULATOR_PATH, simulatorLibrary())
     expect(await loadBattleSimulatorLibrary(source)).toEqual(simulatorLibrary())
     expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
-  })
-  test('normal project history restores exact configuration, protects aliases and retains redo on no-op', async () => {
-    const disk = memoryAuthorDirectory(await buildBlankProject('sim-test'))
-    const opened = await openLocalProject(disk.dir)
-    const state = toEditorState(
-      opened.project,
-      opened.scenes,
-      {},
-      {},
-      opened.stamps,
-      opened.battleSimulator,
-    )
-    const session = new EditSession(state)
-    const input = simulatorLibrary(),
-      before = structuredClone(input)
-    const command = new SetBattleSimulatorLibraryCommand(input)
-    input.plans[0]!.name = 'later mutation'
-    expect(session.dispatch(command)).toBe(true)
-    expect(session.getState().battleSimulator).toEqual(before)
-    expect(session.isDirty()).toBe(true)
-    expect(state.battleSimulator).toBeUndefined()
-    expect(session.undo()).toBe(true)
-    expect(session.getState().battleSimulator).toBeUndefined()
-    expect(
-      session.dispatch(
-        new SetBattleSimulatorLibraryCommand({
-          ...before,
-          allies: [],
-          enemies: [],
-          bags: [],
-          plans: [],
-        }),
-      ),
-    ).toBe(false)
-    expect(session.redo()).toBe(true)
-    expect(session.getState().battleSimulator).toEqual(before)
-    const modified = putBattleSimulatorRecord(before, 'plans', {
-      ...before.plans[0]!,
-      name: 'Renamed',
-    })
-    session.dispatch(new SetBattleSimulatorLibraryCommand(modified))
-    const actualAfter = session.getState(),
-      snapshot = structuredClone(actualAfter)
-    expect(session.undo()).toBe(true)
-    expect(actualAfter).toEqual(snapshot)
-    expect(session.getState().battleSimulator).toEqual(before)
-    expect(session.redo()).toBe(true)
-    expect(session.getState().battleSimulator).toEqual(modified)
-  })
-  test('deletion confirmation names exact affected plans and preserves dangling references for undo/repair', () => {
-    const input = simulatorLibrary(),
-      before = structuredClone(input)
-    expect(() => deleteBattleSimulatorRecord(input, 'allies', 'party-a')).toThrow(
-      BattleSimulatorPresetInUseError,
-    )
-    const removed = deleteBattleSimulatorRecord(input, 'allies', 'party-a', ['plan-a'])
-    expect(removed.allies).toEqual([])
-    expect(removed.plans).toEqual(before.plans)
-    expect(input).toEqual(before)
-    const expanded = putBattleSimulatorRecord(input, 'plans', { ...input.plans[0]!, id: 'plan-b' })
-    expect(() => deleteBattleSimulatorRecord(expanded, 'allies', 'party-a', ['plan-a'])).toThrow(
-      '2个',
-    )
-    expect(() => deleteBattleSimulatorRecord(input, 'allies', 'missing')).toThrow('不存在')
   })
 })

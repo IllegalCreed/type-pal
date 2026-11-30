@@ -1,11 +1,8 @@
-/** W2-B: nonempty preset confirmation sets, actual immutable inputs and real editor state. */
-
-import { loadCurrentProjectFrom, type TrialBag } from '@type-pal/reforge'
+import type { TrialBag } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
 import { simulatorLibrary } from './__tests__/battle-simulator-fixture.js'
-import { battleTrialProjectFiles, fixtureSource } from './__tests__/battle-trial-project.js'
 import {
-  BattleSimulatorPresetInUseError,
   battleSimulatorDependentPlans,
   deleteBattleSimulatorRecord,
   putBattleSimulatorRecord,
@@ -16,7 +13,10 @@ import {
   parseBattleSimulatorLibrary,
   type TrialPreset,
 } from './battle-simulator-library.js'
+import { EditSession } from './edit-session.js'
+import { openLocalProject } from './open-local.js'
 import { toEditorState } from './project-io.js'
+import { buildBlankProject } from './seed.js'
 
 const bag = (id: string, name = id): TrialPreset<TrialBag> => ({
   id,
@@ -73,14 +73,12 @@ test.each([
 }) => {
   const value = library(),
     before = structuredClone(value)
-  let caught: unknown
-  try {
-    deleteBattleSimulatorRecord(value, 'bags', 'bag-1', confirmed)
-  } catch (error) {
-    caught = error
-  }
-  expect(caught).toBeInstanceOf(BattleSimulatorPresetInUseError)
-  expect((caught as BattleSimulatorPresetInUseError).planIds).toEqual(['plan-1', 'plan-2'])
+  expect(() => deleteBattleSimulatorRecord(value, 'bags', 'bag-1', confirmed)).toThrow(
+    expect.objectContaining({
+      name: 'BattleSimulatorPresetInUseError',
+      planIds: ['plan-1', 'plan-2'],
+    }),
+  )
   expect(value).toEqual(before)
 })
 test('complete confirmation is order-independent and preserves full dangling plans for later repair', () => {
@@ -92,19 +90,60 @@ test('complete confirmation is order-independent and preserves full dangling pla
   })
   expect(value).toEqual(before)
 })
-test('library command apply, undo and redo preserve all other actual editor state', async () => {
-  const project = await loadCurrentProjectFrom(fixtureSource(await battleTrialProjectFiles()))
-  const input = toEditorState(project, [project.authorContent.entryScene], {}, {}, [])
-  const before = structuredClone(input),
-    value = library(),
-    beforeLibrary = structuredClone(value)
-  const command = new SetBattleSimulatorLibraryCommand(value)
-  expect(() => command.invert(input)).toThrow('尚未执行')
-  const applied = command.apply(input)
-  expect(applied).toEqual({ ...before, battleSimulator: value })
-  const restored = command.invert(applied)
-  expect(restored).toEqual(before)
-  expect(command.apply(restored)).toEqual(applied)
-  expect(input).toEqual(before)
-  expect(value).toEqual(beforeLibrary)
+test('normal project history restores exact configuration, protects aliases and retains redo on no-op', async () => {
+  const disk = memoryAuthorDirectory(await buildBlankProject('sim-test'))
+  const opened = await openLocalProject(disk.dir)
+  const state = toEditorState(
+    opened.project,
+    opened.scenes,
+    {},
+    {},
+    opened.stamps,
+    opened.battleSimulator,
+  )
+  const session = new EditSession(state)
+  const input = simulatorLibrary(),
+    before = structuredClone(input)
+  const command = new SetBattleSimulatorLibraryCommand(input)
+  input.plans[0]!.name = 'later mutation'
+  expect(session.dispatch(command)).toBe(true)
+  expect(session.getState().battleSimulator).toEqual(before)
+  expect(session.isDirty()).toBe(true)
+  expect(state.battleSimulator).toBeUndefined()
+  expect(session.undo()).toBe(true)
+  expect(session.getState().battleSimulator).toBeUndefined()
+  expect(
+    session.dispatch(
+      new SetBattleSimulatorLibraryCommand({
+        ...before,
+        allies: [],
+        enemies: [],
+        bags: [],
+        plans: [],
+      }),
+    ),
+  ).toBe(false)
+  expect(session.redo()).toBe(true)
+  expect(session.getState().battleSimulator).toEqual(before)
+  const modified = putBattleSimulatorRecord(before, 'plans', {
+    ...before.plans[0]!,
+    name: 'Renamed',
+  })
+  session.dispatch(new SetBattleSimulatorLibraryCommand(modified))
+  const actualAfter = session.getState(),
+    snapshot = structuredClone(actualAfter)
+  expect(session.undo()).toBe(true)
+  expect(actualAfter).toEqual(snapshot)
+  expect(session.getState().battleSimulator).toEqual(before)
+  expect(session.redo()).toBe(true)
+  expect(session.getState().battleSimulator).toEqual(modified)
+})
+
+test('a command that did not run has no snapshot to undo', async () => {
+  const opened = await openLocalProject(
+    memoryAuthorDirectory(await buildBlankProject('trial-history')).dir,
+  )
+  const state = toEditorState(opened.project, opened.scenes, {}, {}, opened.stamps)
+  const command = new SetBattleSimulatorLibraryCommand(simulatorLibrary())
+  expect(() => command.invert(state)).toThrow('战斗模拟器命令尚未执行')
 })

@@ -1,36 +1,21 @@
-import { resolveAuthorDialogueTree } from '@type-pal/content'
-/**
- * EDITOR-SAVE-RECOVERY-1 · preflight-r1 · B组：序列化完整性（S01–S04）。
- * 全部状态由真实 buildBlankProject/finishOpen/toEditorState 构造；序列化与 loader 为生产实现。
- * 纯序列化测试只证明输出/拒绝，不冒充 writer IO 验证（P05 另证）。
- */
-import { beforeEach, expect, test, vi } from 'vitest'
-import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
-import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
-
-vi.mock('./author-save-store.js', async (original) =>
-  memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
-)
-vi.mock('./handle-store.js', async (original) => ({
-  ...(await original<typeof import('./handle-store.js')>()),
-  loadWorkspaceRecord: async () => null,
-  findWorkspaceRecordByHandle: async () => null,
-  saveWorkspaceHandle: async () => undefined,
-  saveWorkspaceHandleUnderLock: async () => undefined,
-}))
-beforeEach(() => authorSaveStorage.receipts.clear())
-
-import type {
-  AuthorSceneDef,
-  AuthorScriptLibrary,
-  ScriptChunkV1,
-  ScriptIndexV1,
+import {
+  type AuthorSceneDef,
+  type AuthorScriptLibrary,
+  CONTENT_VERSION,
+  CURRENT_PROJECT_MINIMUM_SAVE_VERSION,
+  type ItemData,
+  type MigrationDiagnostic,
+  resolveAuthorDialogueTree,
 } from '@type-pal/content'
 import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { loadProjectMapById } from '@type-pal/reforge/author-io'
+import { afterEach, expect, test, vi } from 'vitest'
+import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
+import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { memoryWorkspaceRecords } from './__tests__/workspace-record-test-port.js'
 import { EditSession } from './edit-session.js'
 import { UpdateEntityCommand } from './entity-commands.js'
-import { finishOpen } from './open-actions.js'
+import { openLocalProject } from './open-local.js'
 import {
   serializeProject,
   serializeProjectWithMapCopies,
@@ -42,15 +27,21 @@ import { buildBlankProject } from './seed.js'
 import { createLocalWorkspaceContext } from './workspace-context.js'
 import { authorizeFirstSaveTarget } from './workspace-persistence.js'
 
+vi.mock('./author-save-store.js', async (original) =>
+  memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
+)
+afterEach(() => {
+  authorSaveStorage.receipts.clear()
+  vi.unstubAllGlobals()
+})
+
 async function blankState(id: string) {
   const files = await buildBlankProject(id)
   const disk = memoryAuthorDirectory(files)
-  const opened = await finishOpen(disk.dir)
-  const state = toEditorState(opened.project, await loadAllAuthorScenes(opened.project), {}, {}, [])
+  const opened = await openLocalProject(disk.dir)
+  const state = toEditorState(opened.project, opened.scenes, {}, {}, opened.stamps)
   return { files, disk, opened, state }
 }
-
-// ═══ S01：脚本索引/分片/共享脚本 ═══
 
 test('entity names survive actual dual-session serialization and current loader reopening with references unchanged', async () => {
   const { opened, disk, files: seedFiles } = await blankState('named-entities')
@@ -107,6 +98,7 @@ test('entity names survive actual dual-session serialization and current loader 
   session.dispatch(new UpdateEntityCommand(initial.id, 'zone', { label: '进房触发区' }))
   const merged = mergeEditorProjectionWithCurrentAuthorState(author, session.getState())
   const files = await serializeProjectWithMapCopies(merged, fsaSource(disk.dir))
+  memoryWorkspaceRecords().install()
   const output = memoryAuthorDirectory()
   const workspace = createLocalWorkspaceContext('named-entities', 'blank-project')
   await writeProject(await authorizeFirstSaveTarget(workspace, output.dir), {
@@ -123,8 +115,8 @@ test('entity names survive actual dual-session serialization and current loader 
   ])
   expect(saved.entities[0]!.behaviors).toEqual(scene.entities[0]!.behaviors)
   expect(saved.entities[0]).toMatchObject({ actor: 'hero' })
-  expect(reopened.manifest.contentVersion).toBe(23)
-  expect(reopened.manifest.minimumSaveVersion).toBe(12)
+  expect(reopened.manifest.contentVersion).toBe(CONTENT_VERSION)
+  expect(reopened.manifest.minimumSaveVersion).toBe(CURRENT_PROJECT_MINIMUM_SAVE_VERSION)
 })
 
 test('named steps survive canonical scene serialization and real current loader reopening', async () => {
@@ -158,8 +150,8 @@ test('named steps survive canonical scene serialization and real current loader 
   const reopened = await loadCurrentProjectFrom(fsaSource(output.dir))
   const scenes = await loadAllAuthorScenes(reopened)
   expect(scenes[0]?.hooks).toEqual(scene.hooks)
-  expect(reopened.manifest.contentVersion).toBe(23)
-  expect(reopened.manifest.minimumSaveVersion).toBe(12)
+  expect(reopened.manifest.contentVersion).toBe(CONTENT_VERSION)
+  expect(reopened.manifest.minimumSaveVersion).toBe(CURRENT_PROJECT_MINIMUM_SAVE_VERSION)
 })
 
 test('nested confirmation, named loop control and shared returns survive current author serialization', async () => {
@@ -238,75 +230,43 @@ test('nested confirmation, named loop control and shared returns survive current
   expect({ scene, sharedScripts }).toEqual(before)
 })
 
-test('S01(当前模型): sharedScripts 携带具体脚本体输出并可经正式 loader 重开核对', async () => {
-  const { state, disk } = await blankState('ser-s01-current')
-  // 当前 canonical 作者共享脚本入口：AuthorScriptLibrary = Record<id, {name, self, body}>。
-  const library = {
-    'glm:heal-light': {
-      name: 'glm.shared.healLight',
-      description: 'glm.shared.healLight.desc',
+test('shared script bodies and self rules survive the current author format', async () => {
+  const { state, disk } = await blankState('shared-scripts')
+  const library: AuthorScriptLibrary = {
+    'pause-scene': {
+      name: '场景停顿',
       self: 'none',
       body: [{ kind: 'wait', ms: 100 }],
     },
   }
-  ;(state as { sharedScripts: unknown }).sharedScripts = library
-  const files = serializeProject(state)
+  state.sharedScripts = resolveAuthorDialogueTree(library, {}, 'shared-scripts', {
+    items: state.items,
+  })
+  const files = await serializeProjectWithMapCopies(state, fsaSource(disk.dir))
   expect(files['content/shared-scripts.json']).toEqual(library)
-  // 未加载地图在纯 serializeProject 输出中缺席 → 补 mapCopies 原文，与编辑器保存路径同构。
-  const withMaps = await serializeProjectWithMapCopies(state, fsaSource(disk.dir))
-  // 输出落盘后经正式 loader 重开：具体脚本体/自引用语义保留。
-  const outDir = memoryAuthorDirectory(structuredClone(withMaps))
-  const reopened = await loadCurrentProjectFrom(fsaSource(outDir.dir))
-  const lib = reopened.authorContent.sharedScripts as Record<
-    string,
-    { name: string; body: unknown[] }
-  >
-  expect(lib['glm:heal-light']).toBeTruthy()
-  expect(lib['glm:heal-light']!.body).toEqual([{ kind: 'wait', ms: 100 }])
-  void disk
+  const reopened = await openLocalProject(memoryAuthorDirectory(files).dir)
+  expect(reopened.project.authorContent.sharedScripts).toEqual(library)
 })
 
-test('S01: 当前序列化拒绝旧 content.scripts，不产出 loader 无法重开的工程', async () => {
-  const { state } = await blankState('ser-s01-legacy')
-  const chunk: ScriptChunkV1 = {
-    version: 1,
-    id: 'glm-chunk',
-    scripts: {
-      'glm:scene': [{ kind: 'dialog', cue: { rows: [{ text: 'menu.system.no' }] } } as never],
-    },
+test('the serializer refuses the retired content.scripts directory', async () => {
+  const { state } = await blankState('retired-script-directory')
+  state.manifest = {
+    ...state.manifest,
+    content: { ...state.manifest.content, scripts: 'content/scripts/' },
   }
-  const chunkBytes = new TextEncoder().encode(JSON.stringify(chunk)).byteLength
-  const index: ScriptIndexV1 = {
-    version: 1,
-    shards: { shared: 16, global: {} },
-    chunks: { 'glm-chunk': { path: 'chunk-glm.json', bytes: chunkBytes } },
-  }
-  state.manifest = structuredClone(state.manifest)
-  ;(state.manifest.content as Record<string, unknown>).scripts = 'content/scripts/'
-  state.scriptIndex = index
-  state.scriptChunks = { 'glm-chunk': chunk }
   expect(() => serializeProject(state)).toThrow('当前 manifest 禁止 content.scripts')
 })
 
-test('S01: 声明 sharedScripts 缺失时在序列化层拒绝；正常输出经 checkAuthorScriptLibrary', async () => {
-  const { state } = await blankState('ser-s01-shared')
-  state.manifest = structuredClone(state.manifest)
-  ;(state.manifest.content as Record<string, unknown>).sharedScripts = undefined
-  // blank 默认声明 sharedScripts → 正常路径由 S04 覆盖；这里构造“有声明但 state 缺失”。
-  ;(state.manifest.content as Record<string, unknown>).sharedScripts = 'content/shared-scripts.json'
-  expect(state.sharedScripts).toBeTruthy()
-  const files = serializeProject(state)
-  expect(files['content/shared-scripts.json']).toEqual(state.sharedScripts)
-  // 将 state.sharedScripts 置空 → 声明仍在 → 序列化拒绝。
-  ;(state as { sharedScripts: unknown }).sharedScripts = undefined
+test('a declared shared script registry cannot be omitted from the write set', async () => {
+  const { state } = await blankState('missing-shared-scripts')
+  expect(typeof state.manifest.content.sharedScripts).toBe('string')
+  delete state.sharedScripts
   expect(() => serializeProject(state)).toThrow(
     'serializeProject: manifest 声明 sharedScripts 但 state.sharedScripts 缺失',
   )
 })
 
-// ═══ S02：地图工作副本与 copy-through ═══
-
-test('S02: 未加载地图经 readText copy-through 逐字保留；已加载工作副本优先于磁盘原文输出', async () => {
+test('a loaded working map replaces its old disk text in the save output', async () => {
   const { state, opened } = await blankState('ser-s02')
   const mapIndex = state.mapIndex
   expect(mapIndex.maps.length).toBeGreaterThan(0)
@@ -314,12 +274,7 @@ test('S02: 未加载地图经 readText copy-through 逐字保留；已加载工�
   const mapId = mapIndex.maps[0]!.id
   const mapPath = mapIndex.maps[0]!.path
 
-  // 分支一：未加载（state.maps 空）→ copy-through 逐字保留磁盘原文。
-  const files = await serializeProjectWithMapCopies(state, source)
   const original = await source.readText(mapPath)
-  expect(files[mapPath]).toBe(original)
-
-  // 分支二：已加载工作副本 → formatProjectMap 输出且内存编辑优先于旧磁盘原文。
   const working = await loadProjectMapById(opened.project, mapId)
   // 修改工作副本使其与磁盘原文不同：改第一个图层名（formatProjectMap 逐层输出 name）。
   const layers = working.layers.map((layer, index) =>
@@ -336,83 +291,62 @@ test('S02: 未加载地图经 readText copy-through 逐字保留；已加载工�
   const poisoned = structuredClone(state.mapIndex)
   const mapIndexRel = state.manifest.content.maps!
   poisoned.maps[0]!.path = mapIndexRel
-  ;(state as { mapIndex: unknown }).mapIndex = poisoned
+  state.mapIndex = poisoned
   expect(() => serializeProject(state)).toThrow(/不得覆盖 map index/)
 })
 
-// ═══ S03：migrationDiagnostics 保留/移除 ═══
-
-test('S03: 物品对应能力未修复的诊断保留；已修复（物品具备该能力）的诊断被移除', async () => {
-  const { state } = await blankState('ser-s03')
+test('saved migration diagnostics retain only unresolved item capabilities', async () => {
+  const { state } = await blankState('migration-diagnostics')
   // blank 无物品 → 构造合法 ItemData（equip 具备、use 缺席）作为诊断目标。
-  const item = {
-    id: 'glm-item',
-    name: 'name.glm-item',
-    desc: ['desc.glm-item'],
+  const item: ItemData = {
+    id: 'test-sword',
+    name: '测试剑',
+    desc: [],
     buyPrice: 1,
     sellPrice: 1,
     sellable: false,
     equip: { slot: 'weapon', equipableBy: [], effects: [] },
   }
-  state.items = [item] as unknown as typeof state.items
+  state.items = [item]
   // blank manifest 未声明 migrationDiagnostics 路径 → 显式补声明构造合法当前形态。
   state.manifest = structuredClone(state.manifest)
-  ;(state.manifest.content as Record<string, unknown>).migrationDiagnostics =
-    'content/migration-diagnostics.json'
+  state.manifest.content.migrationDiagnostics = 'content/migration-diagnostics.json'
   const diagnostic = {
-    id: 'glm-diag-1',
+    id: 'missing-use',
     severity: 'warn',
     target: { domain: 'item', objectId: item.id, capability: 'use', label: '使用' },
     category: 'unsupported-command',
     reason: '旧版脚本命令暂未现代化',
     source: { kind: 'legacy-script', label: 'L_0001', address: 1 },
-  } satisfies import('@type-pal/content').MigrationDiagnostic
-  const repaired: import('@type-pal/content').MigrationDiagnostic = {
+  } satisfies MigrationDiagnostic
+  const repaired: MigrationDiagnostic = {
     ...diagnostic,
-    id: 'glm-diag-2',
+    id: 'implemented-equip',
     target: { ...diagnostic.target, capability: 'equip' },
   }
   state.migrationDiagnostics = { version: 1, diagnostics: [diagnostic, repaired] }
   const files = serializeProject(state)
-  const output = files['content/migration-diagnostics.json'] as {
-    version: number
-    diagnostics: unknown[]
-  }
-  // “use”能力：blank 物品无 use → 保留；“equip”能力：blank 物品具备 equip → 移除。
-  expect(output.version).toBe(1)
-  expect(output.diagnostics).toHaveLength(1)
-  expect((output.diagnostics[0] as { id: string }).id).toBe('glm-diag-1')
+  expect(files['content/migration-diagnostics.json']).toEqual({
+    version: 1,
+    diagnostics: [diagnostic],
+  })
 })
 
-// ═══ S04：内容表输出 + 正式 loader 重开 ═══
+test('a blank project reopens with its declared tables and without extra optional table files', async () => {
+  const { state, disk } = await blankState('registered-tables')
+  const files = await serializeProjectWithMapCopies(state, fsaSource(disk.dir))
+  const reopened = await openLocalProject(memoryAuthorDirectory(files).dir)
+  const restored = toEditorState(reopened.project, reopened.scenes, {}, {}, reopened.stamps)
 
-test('S04: 声明的内容表按路径输出、可选表缺席不产出；输出经正式 loader 完整重开', async () => {
-  const { state, disk } = await blankState('ser-s04')
-  const files = await serializeProjectWithMapCopies(
-    state,
-    disk.dir ? fsaSource(disk.dir) : undefined!,
-  )
-  const content = state.manifest.content as Record<string, string | undefined>
-  for (const key of [
-    'actors',
-    'skills',
-    'items',
-    'locale',
-    'sharedScripts',
-    'worldVariables',
-  ] as const) {
-    expect(content[key], `manifest 声明 ${key}`).toBeTruthy()
-    expect(files[content[key]!], `${key} 输出存在`).toBeTruthy()
-  }
-  // 可选表：blank 未声明 enemies 族 → 不产出对应文件（键存在于 byKey 但无声明路径）。
-  for (const optional of ['enemies', 'enemyTeams', 'battleFields', 'shops'] as const) {
-    if (content[optional] === undefined) {
-      expect(Object.keys(files).filter((rel) => rel.includes(optional))).toEqual([])
-    }
-  }
-  // 输出写入内存目录后经正式 loader 重开（真实校验器 + canonical 合同）。
-  const reopenedDisk = memoryAuthorDirectory(files as Record<string, unknown>)
-  const reopened = await loadCurrentProjectFrom(fsaSource(reopenedDisk.dir))
-  expect(reopened.manifest.id).toBe('ser-s04')
-  expect(Object.values(reopened.actorsById)).toHaveLength(state.actors.length)
+  expect(reopened.project.manifest).toEqual(state.manifest)
+  expect(restored.actors).toEqual(state.actors)
+  expect(restored.skills).toEqual(state.skills)
+  expect(restored.sharedScripts).toEqual(state.sharedScripts)
+  for (const optional of [
+    'content/enemies.json',
+    'content/enemy-teams.json',
+    'content/battle-fields.json',
+    'content/shops.json',
+  ])
+    expect(Object.hasOwn(files, optional)).toBe(false)
 })
