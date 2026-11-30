@@ -84,11 +84,7 @@ import {
 
 type EditorSourceProject = LoadedCurrentProjectCore
 
-/**
- * 只读项目 → 可变工作副本。by-id Record 翻成数组(Object.values,保原数组序);
- * 数组/Record 直传；loader 派生的默认场景缓存与 assetBase 不进入 EditorState。
- * 参数取数据核 LoadedProjectCore(不需 IO source;运行期 LoadedProject 是其子类型,照传)。
- */
+/** Project the loaded author tables into the working copy. Preserve their file order. */
 export function toEditorState(
   project: EditorSourceProject,
   scenes: SceneDef[] | RuntimeSceneDef[] | AuthorSceneDef[],
@@ -119,15 +115,13 @@ export function toEditorState(
     sharedScripts: structuredClone(
       project.authorContent.sharedScripts,
     ) as unknown as EditorState['sharedScripts'],
-    // by-id Record → 数组(Object.values 保序:indexById 按原数组序插入)
-    actors: Object.values(project.actorsById),
-    skills: Object.values(project.skills),
+    actors: [...project.authorContent.actors],
+    skills: [...project.authorContent.skills],
     items: project.authorContent.items as EditorState['items'],
-    sprites: Object.values(project.spritesById),
-    battleSprites: Object.values(project.battleSpritesById),
-    // M4c-3:敌人/敌队(by-id → 数组)
+    sprites: [...project.authorContent.sprites],
+    battleSprites: [...project.authorContent.battleSprites],
     enemies: project.authorContent.enemies as EditorState['enemies'],
-    enemyTeams: Object.values(project.enemyTeamsById),
+    enemyTeams: [...project.authorContent.enemyTeams],
     // D24:战场表(数组直传;缺 = 空)
     battleFields: project.battleFields,
     // B10:毒表(loader 原序数组直传;⚠ 勿用 poisonsById 转 —— 数值键升序重排破坏 round-trip)
@@ -295,14 +289,12 @@ export function serializeProject(
   // seemingly valid project. Internal canonical preview chunks are not author output.
   if (state.manifest.content.scripts !== undefined)
     throw new Error('当前 manifest 禁止 content.scripts，请使用 sharedScripts')
-  const files: Record<string, unknown> = {}
-  const fileOwners = new Map<string, string>()
+  const files = new Map<string, { value: unknown; owner: string }>()
   const addFile = (rel: string, value: unknown, owner: string): void => {
-    const previous = fileOwners.get(rel)
+    const previous = files.get(rel)
     if (previous)
-      throw new Error(`serializeProject: 输出路径冲突 "${rel}"（${previous} / ${owner}）`)
-    fileOwners.set(rel, owner)
-    files[rel] = value
+      throw new Error(`serializeProject: 输出路径冲突 "${rel}"（${previous.owner} / ${owner}）`)
+    files.set(rel, { value, owner })
   }
   const content = state.manifest.content
   if (!content.worldVariables)
@@ -410,7 +402,7 @@ export function serializeProject(
     if (!isScriptPreviewLibraryEmpty(library)) addFile(SCRIPT_PREVIEW_PATH, library, '预览初始状态')
   }
 
-  return files
+  return Object.fromEntries(Array.from(files, ([rel, { value }]) => [rel, value]))
 }
 
 /**
@@ -468,7 +460,7 @@ export async function diffFiles(
     computedSignatures?.set(rel, cur)
     if (prev.get(rel) !== cur) write.push(rel)
   }
-  const remove = [...prev.keys()].filter((rel) => !(rel in next))
+  const remove = [...prev.keys()].filter((rel) => !Object.hasOwn(next, rel))
   return { write, remove }
 }
 
@@ -539,7 +531,7 @@ export async function writeProject(
       assertWorkspaceIdentityPathWritable(copy.path)
       if (copyPaths.has(copy.path)) throw new Error(`复制清单路径重复：${copy.path}`)
       copyPaths.add(copy.path)
-      return !(copy.path in files) && !excluded.has(copy.path)
+      return !Object.hasOwn(files, copy.path) && !excluded.has(copy.path)
     })
   const directories = [...(opts?.directories ?? [])]
   for (const path of directories) assertWorkspaceIdentityPathWritable(path)
@@ -557,7 +549,7 @@ export async function writeProject(
   for (const rel of diffRemove) assertWorkspaceIdentityPathWritable(rel)
   const retainedCopies = new Set(copies.map((copy) => copy.path))
   const remove = [...new Set([...diffRemove, ...removePaths])].filter(
-    (rel) => !(rel in files) && !retainedCopies.has(rel),
+    (rel) => !Object.hasOwn(files, rel) && !retainedCopies.has(rel),
   )
   const encoder = new TextEncoder()
   const byteLength = (value: unknown): number =>
@@ -575,7 +567,7 @@ export async function writeProject(
     let stagedCatalog: AssetCatalogV1 | undefined
     let finalCatalog: AssetCatalogV1 | undefined
     let previousCatalog: AssetCatalogV1 | undefined
-    if (catalogPath && files[catalogPath]) {
+    if (catalogPath && Object.hasOwn(files, catalogPath)) {
       finalCatalog = validateAssetCatalog(files[catalogPath], catalogPath)
       const diskText = await readTextFileIfPresent(dir, catalogPath)
       const diskCatalog =
@@ -756,10 +748,13 @@ export async function preflightProjectWriteSet(
   }
   const rawManifest = files['manifest.json'] as { assets?: { catalog?: string } } | undefined
   const catalogPath = rawManifest?.assets?.catalog
-  if (catalogPath && files[catalogPath]) {
+  if (catalogPath && Object.hasOwn(files, catalogPath)) {
     const catalog = validateAssetCatalog(files[catalogPath])
     for (const rel of removePaths) {
-      if (!(rel in files) && Object.values(catalog.assets).some((record) => record.path === rel))
+      if (
+        !Object.hasOwn(files, rel) &&
+        Object.values(catalog.assets).some((record) => record.path === rel)
+      )
         throw new Error(`保存不能删除当前 catalog 仍引用的资源：${rel}`)
     }
     const recordsByPath = assetRecordsByPath(catalog)

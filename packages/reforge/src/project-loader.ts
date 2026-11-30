@@ -22,6 +22,7 @@ import type {
   RuntimeScriptLibrary,
   SceneIndexV1,
   ShopDef,
+  SkillData,
   SkillDataMap,
   SpriteDef,
   TilesetDef,
@@ -96,6 +97,12 @@ export interface CurrentAuthorContent {
   entryScenes: Record<string, AuthorSceneDef>
   /** 从 manifest.defaultEntryId 派生的只读缓存；不得序列化为 manifest 顶层字段。 */
   entryScene: AuthorSceneDef
+  /** Retain authored order for tables that also have runtime lookup indexes. */
+  actors: readonly ActorDef[]
+  skills: readonly SkillData[]
+  sprites: readonly SpriteDef[]
+  battleSprites: readonly BattleSpriteDef[]
+  enemyTeams: readonly EnemyTeamDef[]
   items: AuthorItemData[]
   enemies: AuthorEnemyDef[]
   sharedScripts: AuthorScriptLibrary
@@ -330,6 +337,11 @@ export function assembleCurrentProject(
     authorContent: {
       entryScenes: Object.fromEntries(authorEntryScenes),
       entryScene: authorEntryScene,
+      actors,
+      skills,
+      sprites,
+      battleSprites,
+      enemyTeams,
       items: authorItems,
       enemies: authorEnemies,
       sharedScripts: authorSharedScripts,

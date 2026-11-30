@@ -36,7 +36,7 @@ Save As准备、完整暂存、校验封存、作者提交和recent登记属于�
 - `.type-pal/workspace.json` current v1精确六字段kind/version/mode/workspaceId/projectId/source，只能声明更受限sandbox，不凭内容取得PAL权限。
 - `.type-pal/pal-development.json` sentinel只证明明确PAL目标，首存仍需可信HTTP指纹。两旁车不进入manifest/content/publication或迁移managed set，不抬contentVersion。
 - 整个.type-pal是保留命名空间。当前isWorkspaceIdentityPath还按首段大小写及末尾空格/点归一化防别名；通用序列化/copy/remove不得覆盖，只有受限marker bootstrap/保存恢复元数据能力可写指定位置。
-- IDB current v2以workspaceId为主键，是句柄/recent加速层。有效sandbox marker可在清站点或换浏览器后恢复；marker与IDB/manifest/句柄冲突则fail-closed，不降为普通local。旧开发v1 recent清理，不保留双读。
+- IDB current v2以workspaceId为主键，是句柄/recent加速层。 每次存取独立打开连接，完成、中止或初始化失败均释放本次连接。有效sandbox marker可在清站点或换浏览器后恢复；marker与IDB/manifest/句柄冲突则fail-closed，不降为普通local。旧开发v1 recent清理，不保留双读。
 
 Save As排除旧marker和PAL sentinel后按目标mode建立新身份。ZIP是只读导出，包含身份旁车；产品没有ZIP importer。外部解压后再打开不是产品导入流程，若同sandbox workspaceId已绑定别句柄，须阻断并另存新副本。
 
@@ -49,6 +49,8 @@ Save As排除旧marker和PAL sentinel后按目标mode建立新身份。ZIP是只
 AuthorDiskBaseline另捕获loader真正消费的manifest、作者表/共享脚本、SceneIndex/正文和地图原始字节，打开完成前夹验，不必解析hydrate全部地图。资源按已读catalog的bytes/hash与将写/删目标检查，未知现存新路径拒绝。它与prevSnapshot输出增量分开；同workspace锁内进入操作及首次作者写前比对，冲突零目标写、保留未保存修改，不自动重载/合并/强覆盖。重新打开重建App refs，但mount计数不进入workspaceId或存档地址。
 
 普通保存的输出差异基线在会话首次挂载、用户编辑前捕获，首次保存时按同一作者序列化规则求值；不能用点击保存时的已编辑态冒充已保存态。catalog未变的普通保存中，未修改的正文保持磁盘原字节，不因loader规范化、对象键顺序或by-id投影而重写。每次保存同时冻结主/脚本作者态及地图脏状态；干净地图即使已为画布加载，仍使用打开时或上次已保存的原文，只有新增或实际编辑的地图输出当前副本。保存期间的新修改留待下一笔，成功close/remove才推进该笔输出比较态；确切磁盘冲突与恢复证明仍由作者基线和封存计划独立持有。
+
+作者内容表按原数组顺序进入编辑工作副本，运行时可继续使用按 ID 派生的索引。写集的覆盖、复制和删除按实际登记的项目相对路径判断，合法根文件名也采用相同规则。
 
 首次绑定已有PAL开发目录与复制新工程分开：经既有sentinel、关键快照和完整作者基线授权后，按输出差异构建保存计划，不复制未改资产；HTTP作者字节/保存状态夹验及首次目标全部资源的hash、格式校验仍执行，缺失或损坏明确失败，不从HTTP静默修补。普通HTTP/新建工程的空目标首存、PAL克隆和Save As仍完整复制正文及资源。磁盘catalog与目标catalog不一致时，writer仍按既有恢复边界强制刷写catalog及相关内容引用表，再按发布顺序收缩catalog和删除文件；本轮不把它改为仅依赖内存diff。增量不免除整工程引用校验，也不放宽浏览器安全保护。
 
