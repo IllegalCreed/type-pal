@@ -231,9 +231,10 @@ async function rerenderPlacing(mounted: Mounted, placing: boolean): Promise<void
 async function pointerAt(
   type: 'pointerdown' | 'pointermove' | 'pointerup' | 'pointercancel',
   at: { clientX: number; clientY: number },
+  init: PointerEventInit = {},
 ): Promise<void> {
   await act(async () => {
-    pointerOn(canvas(), type, { clientX: at.clientX, clientY: at.clientY })
+    pointerOn(canvas(), type, { ...at, ...init })
   })
 }
 
@@ -247,6 +248,75 @@ function sceneOf(session: EditSession): SceneDef {
 }
 
 describe('SceneCanvas authoring gestures', () => {
+  test('only the touch that began an anchor drag can update or commit it', async () => {
+    const { session, map } = await mount()
+    const original = sceneEntry(session).pos
+    const start = sceneGridClient(original, sceneView(map))
+    const destination = sceneGridClient({ col: 13, row: 1 }, sceneView(map))
+    const otherCell = sceneGridClient({ col: 14, row: 2 }, sceneView(map))
+    const history = session.getHistoryVersion()
+    const owner = { pointerId: 4, pointerType: 'touch', isPrimary: true }
+    const other = { pointerId: 9, pointerType: 'touch', isPrimary: false }
+
+    await pointerAt('pointerdown', start, owner)
+    await pointerAt('pointerdown', start, other)
+    await pointerAt('pointermove', destination, owner)
+    await pointerAt('pointermove', otherCell, other)
+    await pointerAt('pointerup', otherCell, other)
+    expect(sceneEntry(session).pos).toEqual(original)
+    expect(session.getHistoryVersion()).toBe(history)
+    expect(canvas().hasPointerCapture(owner.pointerId)).toBe(true)
+
+    await pointerAt('pointerup', destination, owner)
+    expect(sceneEntry(session).pos).toEqual({ col: 13, row: 1, height: 0 })
+    expect(session.getHistoryVersion()).toBe(history + 1)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(sceneEntry(session).pos).toEqual(original)
+  })
+
+  test('losing pointer capture discards the drag and a fresh drag can still commit', async () => {
+    const { session, map } = await mount()
+    const original = sceneEntry(session).pos
+    const start = sceneGridClient(original, sceneView(map))
+    const destination = sceneGridClient({ col: 13, row: 1 }, sceneView(map))
+    const history = session.getHistoryVersion()
+    const owner = { pointerId: 4 }
+    const surface = canvas()
+
+    await pointerAt('pointerdown', start, owner)
+    await pointerAt('pointermove', destination, owner)
+    expect(surface.hasPointerCapture(owner.pointerId)).toBe(true)
+    await act(async () => surface.releasePointerCapture(owner.pointerId))
+    await pointerAt('pointerup', destination, owner)
+    expect(sceneEntry(session).pos).toEqual(original)
+    expect(session.getHistoryVersion()).toBe(history)
+
+    await pointerAt('pointerdown', start, owner)
+    await act(async () => {
+      pointerOn(surface, 'pointermove', { ...destination, ...owner })
+      pointerOn(surface, 'pointerup', { ...destination, ...owner })
+    })
+    expect(sceneEntry(session).pos).toEqual({ col: 13, row: 1, height: 0 })
+    expect(session.getHistoryVersion()).toBe(history + 1)
+  })
+
+  test('a release from before entering placement mode cannot add an entity', async () => {
+    const mounted = await mount()
+    const view = sceneView(mounted.map)
+    const start = sceneGridClient({ col: 12, row: 0 }, view)
+    const destination = sceneGridClient({ col: 13, row: 1 }, view)
+
+    await pointerAt('pointerdown', start)
+    await rerenderPlacing(mounted, true)
+    await pointerAt('pointerup', destination)
+    expect(logs.adds).toEqual([])
+    expect(canvas().hasPointerCapture(7)).toBe(false)
+
+    await pointerAt('pointerdown', destination)
+    await pointerAt('pointerup', destination)
+    expect(logs.adds).toEqual([{ col: 13, row: 1 }])
+  })
+
   test('默认/命名落点：画布点选、拖动提交到真实命令并可撤销；拖动在途取消零提交', async () => {
     const mounted = await mount()
     // 命名落点经真实命令播种（生产构造器，App 同款 UpsertSceneEntryCommand）。

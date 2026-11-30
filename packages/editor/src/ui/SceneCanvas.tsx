@@ -1,10 +1,6 @@
 /**
- * 场景画布 —— 复用 reforge 的 renderSceneFrame。
- * B1.1 渲染 · B1.2 点选/高亮 · B1.3 拖动移位 + 添加放置 · C0 actor/布局数据化。
- *
- * 复用不重写:渲染器/资产加载/帧下标(sprite-anim)全来自 @type-pal/reforge;编辑器只组
- * SpriteDraw[]、定相机、命中/拖动、画高亮。实体精灵经 resolveEntitySpriteId(actor⊕sprite),
- * 帧 = idleFrameIndex(SpriteDef.layout, facing)——与引擎同一套数据与公式,零漂移。
+ * The canvas owns the camera, hit testing and gesture preview. Its caller owns
+ * selection and author commands. Sprite rendering and anchors use Reforge.
  */
 
 import type {
@@ -19,7 +15,7 @@ import type {
 import { gridToPixel, pixelToGrid, resolveEntitySpriteId, spriteScreenY } from '@type-pal/content'
 import type { AssetBase, ProjectMap, SpriteDraw } from '@type-pal/reforge'
 import { idleFrameIndex, renderSceneFrame, spriteBlitRect } from '@type-pal/reforge'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { entityDisplayLabel } from '../core/entity-display.js'
 import {
   drawGridBlocked,
@@ -38,6 +34,7 @@ const PAN_DRAG_THRESHOLD_PX = 3
 export type SceneAnchorSelection = { kind: 'default' } | { kind: 'named'; id: string }
 
 type SceneCanvasCursor = 'crosshair' | 'grab' | 'grabbing' | 'move'
+type ScenePointerEvent = React.PointerEvent<HTMLCanvasElement>
 
 type HitTarget = { kind: 'entity'; id: string } | { kind: 'anchor'; anchor: SceneAnchorSelection }
 
@@ -48,18 +45,32 @@ interface HitRect {
   w: number
   h: number
 }
-/** pointerdown 记录:被抓实体 + 抓取格偏移(实体格 − 光标格),供拖动时保持相对。 */
-interface Down {
-  target: HitTarget | null
-  grabDcol: number
-  grabDrow: number
-  moved: boolean
-}
+type SceneCell = Pick<GridPos, 'col' | 'row'>
 
-interface Drag {
-  target: HitTarget
-  col: number
-  row: number
+type SceneDrag = SceneCell & { target: HitTarget }
+
+type SceneCanvasGesture = { sceneId: string; mapId: string } & (
+  | { kind: 'placement'; pointerId: number }
+  | {
+      kind: 'move'
+      pointerId: number
+      target: HitTarget
+      offset: SceneCell
+      destination: SceneCell | null
+    }
+  | {
+      kind: 'pan'
+      pointerId: number
+      startX: number
+      startY: number
+      panX: number
+      panY: number
+      moved: boolean
+    }
+)
+
+function releaseCapture(canvas: HTMLCanvasElement | null, pointerId: number): void {
+  if (canvas?.hasPointerCapture(pointerId)) canvas.releasePointerCapture(pointerId)
 }
 
 function sameAnchor(
@@ -137,29 +148,27 @@ export function SceneCanvas(props: {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const wrapRef = useRef<HTMLDivElement>(null)
   const hitsRef = useRef<HitRect[]>([])
-  const downRef = useRef<Down | null>(null)
-  const [drag, setDrag] = useState<Drag | null>(null)
+  const gestureRef = useRef<SceneCanvasGesture | null>(null)
+  const [drag, setDrag] = useState<SceneDrag | null>(null)
   const [cursor, setCursor] = useState<SceneCanvasCursor>(placingEntity ? 'crosshair' : 'grab')
-  // 共享层:容器自适应 + 视图态(缩放/平移,滚轮锚点缩放)—— 与预览/W7 同一套(scene-stage)
   const size = useStageSize(wrapRef)
   const { view, viewRef, setView } = useViewZoomPan({
     canvasRef,
     initial: { zoom: WORLD_SCALE, panX: 0, panY: 0 },
   })
-  const panDragRef = useRef<{
-    sx: number
-    sy: number
-    panX: number
-    panY: number
-    moved: boolean
-  } | null>(null)
 
-  useEffect(() => {
-    downRef.current = null
-    panDragRef.current = null
+  const { id: sceneId, mapId } = scene
+  useLayoutEffect(() => {
+    const canvas = canvasRef.current
     setDrag(null)
     setCursor(placingEntity ? 'crosshair' : 'grab')
-  }, [placingEntity])
+    return () => {
+      const gesture = gestureRef.current
+      if (gesture?.sceneId !== sceneId || gesture.mapId !== mapId) return
+      gestureRef.current = null
+      releaseCapture(canvas, gesture.pointerId)
+    }
+  }, [sceneId, mapId, placingEntity])
 
   // 地图像素包围盒(菱形投影 AABB;room 缺省 = 整图)。
   const mapBox = (map: StageAssets['map']) => mapBoxOf(map, undefined)
@@ -476,16 +485,22 @@ export function SceneCanvas(props: {
   ])
 
   // —— 坐标 + 命中 ——（画布像素 = CSS 像素 1:1;world = screen/zoom + pan）
-  const screenToCell = (clientX: number, clientY: number): { col: number; row: number } => {
-    const canvas = canvasRef.current!
+  const screenToCell = ({
+    currentTarget: canvas,
+    clientX,
+    clientY,
+  }: ScenePointerEvent): SceneCell => {
     const r = canvas.getBoundingClientRect()
     const sx = (clientX - r.left) * (canvas.width / r.width)
     const sy = (clientY - r.top) * (canvas.height / r.height)
     const { zoom, panX, panY } = viewRef.current
     return pixelToGrid(sx / zoom + panX, sy / zoom + panY)
   }
-  const targetAt = (clientX: number, clientY: number): HitTarget | null => {
-    const canvas = canvasRef.current!
+  const targetAt = ({
+    currentTarget: canvas,
+    clientX,
+    clientY,
+  }: ScenePointerEvent): HitTarget | null => {
     const r = canvas.getBoundingClientRect()
     const cx = ((clientX - r.left) / r.width) * canvas.width
     const cy = ((clientY - r.top) / r.height) * canvas.height
@@ -496,136 +511,117 @@ export function SceneCanvas(props: {
     return target
   }
 
-  // —— 指针交互 ——
-  const onPointerDown = (e: React.PointerEvent<HTMLCanvasElement>): void => {
+  const onPointerDown = (event: ScenePointerEvent): void => {
+    if (gestureRef.current) return
+    const { pointerId, clientX, clientY } = event
+    const binding = { sceneId, mapId }
     if (placingEntity) {
-      downRef.current = { target: null, grabDcol: 0, grabDrow: 0, moved: false }
+      gestureRef.current = { kind: 'placement', pointerId, ...binding }
       setCursor('crosshair')
       return
     }
-    const hit = targetAt(e.clientX, e.clientY)
-    if (hit?.kind === 'anchor') {
+
+    const hit = targetAt(event)
+    if (hit) {
+      const position =
+        hit.kind === 'entity'
+          ? scene.entities.find(({ id }) => id === hit.id)?.pos
+          : hit.anchor.kind === 'default'
+            ? scene.entry.pos
+            : scene.entries?.[hit.anchor.id]?.pos
+      if (!position) return
+      const cell = screenToCell(event)
+      gestureRef.current = {
+        kind: 'move',
+        pointerId,
+        ...binding,
+        target: hit,
+        offset: { col: position.col - cell.col, row: position.row - cell.row },
+        destination: null,
+      }
       setCursor('move')
       pickFromCanvasRef.current = true
-      onSelectAnchor(hit.anchor)
-      const cell = screenToCell(e.clientX, e.clientY)
-      const entry = hit.anchor.kind === 'default' ? scene.entry : scene.entries?.[hit.anchor.id]
-      if (!entry) return
-      downRef.current = {
-        target: hit,
-        grabDcol: entry.pos.col - cell.col,
-        grabDrow: entry.pos.row - cell.row,
-        moved: false,
-      }
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId)
-      } catch {
-        /* 边缘指针忽略 */
-      }
-      return
-    }
-    if (hit?.kind === 'entity') {
-      setCursor('move')
-      pickFromCanvasRef.current = true // 画布点选:用户已看到它,选中定位不动镜头
-      onSelectEntity(hit.id)
-      const ent = scene.entities.find((x) => x.id === hit.id)
-      const cell = screenToCell(e.clientX, e.clientY)
-      downRef.current = {
-        target: hit,
-        grabDcol: (ent?.pos.col ?? cell.col) - cell.col,
-        grabDrow: (ent?.pos.row ?? cell.row) - cell.row,
-        moved: false,
-      }
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId)
-      } catch {
-        /* 合成/边缘指针可能抛 InvalidPointerId,忽略即可(拖动仍在画布内可用) */
-      }
+      if (hit.kind === 'anchor') onSelectAnchor(hit.anchor)
+      else onSelectEntity(hit.id)
     } else {
-      // 空白先建立平移候选；完整 click 才在 pointerup 清选择，拖动不清。
-      downRef.current = null
-      panDragRef.current = {
-        sx: e.clientX,
-        sy: e.clientY,
-        panX: viewRef.current.panX,
-        panY: viewRef.current.panY,
+      const { panX, panY } = viewRef.current
+      gestureRef.current = {
+        kind: 'pan',
+        pointerId,
+        ...binding,
+        startX: clientX,
+        startY: clientY,
+        panX,
+        panY,
         moved: false,
       }
       setCursor('grabbing')
-      try {
-        e.currentTarget.setPointerCapture(e.pointerId)
-      } catch {
-        /* 忽略边缘指针 */
-      }
+    }
+    try {
+      event.currentTarget.setPointerCapture(pointerId)
+    } catch {
+      // Keep in-canvas dragging available if the browser rejects capture.
     }
   }
-  const onPointerMove = (e: React.PointerEvent<HTMLCanvasElement>): void => {
-    if (placingEntity) {
-      setCursor('crosshair')
+
+  const onPointerMove = (event: ScenePointerEvent): void => {
+    const gesture = gestureRef.current
+    if (gesture && gesture.pointerId !== event.pointerId) return
+    if (!gesture || gesture.kind === 'placement') {
+      setCursor(placingEntity ? 'crosshair' : targetAt(event) ? 'move' : 'grab')
       return
     }
-    const pd = panDragRef.current
-    if (pd) {
-      const dx = e.clientX - pd.sx
-      const dy = e.clientY - pd.sy
-      if (!pd.moved) {
-        if (dx * dx + dy * dy < PAN_DRAG_THRESHOLD_PX * PAN_DRAG_THRESHOLD_PX) return
-        pd.moved = true
-      }
-      setCursor('grabbing')
+    if (gesture.kind === 'pan') {
+      const dx = event.clientX - gesture.startX
+      const dy = event.clientY - gesture.startY
+      if (!gesture.moved && dx * dx + dy * dy < PAN_DRAG_THRESHOLD_PX ** 2) return
+      gesture.moved = true
       const { zoom } = viewRef.current
-      setView((v) => ({
-        ...v,
-        panX: pd.panX - dx / zoom,
-        panY: pd.panY - dy / zoom,
+      setView((current) => ({
+        ...current,
+        panX: gesture.panX - dx / zoom,
+        panY: gesture.panY - dy / zoom,
       }))
       return
     }
-    const d = downRef.current
-    if (!d?.target) {
-      setCursor(targetAt(e.clientX, e.clientY) ? 'move' : 'grab')
-      return
-    }
-    setCursor('move')
-    const cell = screenToCell(e.clientX, e.clientY)
-    d.moved = true
-    setDrag({
-      target: d.target,
-      col: cell.col + d.grabDcol,
-      row: cell.row + d.grabDrow,
-    })
+
+    const cell = screenToCell(event)
+    const destination = { col: cell.col + gesture.offset.col, row: cell.row + gesture.offset.row }
+    gesture.destination = destination
+    setDrag({ target: gesture.target, ...destination })
   }
-  const onPointerUp = (e: React.PointerEvent<HTMLCanvasElement>): void => {
-    const panDrag = panDragRef.current
-    if (panDrag) {
-      panDragRef.current = null
-      if (!panDrag.moved) onClearSelection()
-      setCursor(targetAt(e.clientX, e.clientY) ? 'move' : 'grab')
-      return
-    }
-    const d = downRef.current
-    downRef.current = null
-    if (placingEntity) {
-      onAddAt(screenToCell(e.clientX, e.clientY))
-      setCursor('crosshair')
-      return
-    }
-    if (d?.target && d.moved && drag) {
-      if (d.target.kind === 'anchor')
-        onMoveAnchor(d.target.anchor, { col: drag.col, row: drag.row })
-      else onMoveEntity(d.target.id, { col: drag.col, row: drag.row })
-    }
+
+  const finishGesture = (event: ScenePointerEvent): SceneCanvasGesture | null => {
+    const gesture = gestureRef.current
+    if (!gesture || gesture.pointerId !== event.pointerId) return null
+    gestureRef.current = null
+    releaseCapture(event.currentTarget, gesture.pointerId)
     setDrag(null)
-    setCursor(targetAt(e.clientX, e.clientY) ? 'move' : 'grab')
+    return gesture
   }
-  const onPointerCancel = (): void => {
-    downRef.current = null
-    panDragRef.current = null
-    setDrag(null)
-    setCursor(placingEntity ? 'crosshair' : 'grab')
+
+  const onPointerUp = (event: ScenePointerEvent): void => {
+    const gesture = finishGesture(event)
+    if (!gesture) return
+    setCursor(placingEntity ? 'crosshair' : targetAt(event) ? 'move' : 'grab')
+    if (gesture.kind === 'placement') {
+      onAddAt(screenToCell(event))
+    } else if (gesture.kind === 'pan') {
+      if (!gesture.moved) onClearSelection()
+    } else if (gesture.destination) {
+      const { target, destination } = gesture
+      if (target.kind === 'anchor') onMoveAnchor(target.anchor, destination)
+      else onMoveEntity(target.id, destination)
+    }
   }
-  const onPointerLeave = (): void => {
-    if (!downRef.current && !panDragRef.current) setCursor(placingEntity ? 'crosshair' : 'grab')
+
+  const onPointerCancel = (event: ScenePointerEvent): void => {
+    if (finishGesture(event)) setCursor(placingEntity ? 'crosshair' : 'grab')
+  }
+
+  const onPointerLeave = (event: ScenePointerEvent): void => {
+    if (!gestureRef.current) setCursor(placingEntity ? 'crosshair' : 'grab')
+    else if (!event.currentTarget.hasPointerCapture(event.pointerId)) onPointerCancel(event)
   }
 
   // 选中即定位(仅左树/外部点选;画布点选不动镜头):不在视野内 **或缩放小到看不清** →
@@ -717,6 +713,7 @@ export function SceneCanvas(props: {
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerCancel}
+        onLostPointerCapture={onPointerCancel}
         onPointerLeave={onPointerLeave}
         style={{
           width: '100%',
