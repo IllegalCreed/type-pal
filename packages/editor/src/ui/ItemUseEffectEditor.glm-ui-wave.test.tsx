@@ -6,15 +6,11 @@
  * 使用目标与成功后菜单提交、仅战斗可用开关键语义、patchEffects 的 target/battleOnly
  * 联动（scene/hideParty 往返）、成功后消耗自材料失败零提交、解除状态末项 no-op 守卫。
  */
-import type { ItemData, ItemUseEffect, SceneDef, UseSpec } from '@type-pal/content'
+import type { ItemUseEffect, SceneDef, UseSpec } from '@type-pal/content'
 import { act, useState } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test } from 'vitest'
-import { ItemEffectChainEditor } from './ItemUseEffectEditor.js'
-
-function item(id: string): ItemData {
-  return { id, name: id, desc: [], buyPrice: 0, sellPrice: 0, sellable: false }
-}
+import { ItemUseEffectChainEditor } from './ItemUseEffectEditor.js'
 
 function Harness(props: {
   initial: UseSpec
@@ -25,16 +21,14 @@ function Harness(props: {
 }) {
   const [spec, setSpec] = useState(props.initial)
   return (
-    <ItemEffectChainEditor
-      ability="use"
+    <ItemUseEffectChainEditor
       spec={spec}
-      items={[item('tool'), item('material')]}
       poisons={[]}
       scripts={[]}
       itemId={props.itemId ?? 'tool'}
       scenes={props.scenes}
       onChange={(next) => {
-        const use = structuredClone(next as UseSpec)
+        const use = next
         setSpec(use)
         props.onChange?.(use)
       }}

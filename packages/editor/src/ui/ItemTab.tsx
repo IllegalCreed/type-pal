@@ -112,8 +112,8 @@ import { EffectEditorCard, EffectEditorChain } from './EffectEditorCard.js'
 import { ImageAssetThumbnail, imageAssetLabel, imageAssets } from './ImageAssetPicker.js'
 import {
   defaultItemUseEffect,
-  ItemEffectChainEditor,
   type ItemScriptOption,
+  ItemUseEffectChainEditor,
   ThrowEffectChainEditor,
 } from './ItemUseEffectEditor.js'
 import type { CanonicalScriptEditorContext } from './ScriptEditor.js'
@@ -1251,7 +1251,7 @@ export function ItemTab(props: {
         use: {
           target: 'oneAlly',
           consuming: true,
-          effects: [defaultItemUseEffect('healHp', items, poisons, scriptOptions)],
+          effects: [defaultItemUseEffect('healHp', poisons, scriptOptions)],
         },
       })
     } catch (cause) {
@@ -1852,10 +1852,8 @@ export function ItemTab(props: {
                         )}
                       </DsField>
                     </DsFieldGroup>
-                    <ItemEffectChainEditor
-                      ability="use"
+                    <ItemUseEffectChainEditor
                       spec={item.use}
-                      items={items}
                       poisons={poisons}
                       scripts={scriptOptions}
                       onChange={patchUse}

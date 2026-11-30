@@ -43,7 +43,7 @@ import {
   type K10ItemRig,
   loadK10ItemProject,
 } from './__tests__/kimi-editor-workflows/k10-fixtures.js'
-import { ItemEffectChainEditor, ThrowEffectChainEditor } from './ItemUseEffectEditor.js'
+import { ItemUseEffectChainEditor, ThrowEffectChainEditor } from './ItemUseEffectEditor.js'
 
 function UseChainHarness(props: { rig: K10ItemRig; itemId: string; errors: string[] }) {
   useSyncExternalStore(
@@ -58,10 +58,8 @@ function UseChainHarness(props: { rig: K10ItemRig; itemId: string; errors: strin
     .map(([id, script]) => ({ ref: runtimeScriptRef(id), label: `${script.name} · ${id}` }))
     .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
   return (
-    <ItemEffectChainEditor
-      ability="use"
+    <ItemUseEffectChainEditor
       spec={item.use}
-      items={current.items}
       poisons={current.poisons ?? []}
       scripts={scripts}
       itemId={item.id}

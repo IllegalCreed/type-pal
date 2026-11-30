@@ -2,7 +2,6 @@
 import {
   type AuthorCommand,
   ITEM_USE_EFFECT_KINDS,
-  type ItemData,
   type ItemUseEffect,
   type SceneDef,
   THROW_EFFECT_KINDS,
@@ -16,13 +15,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import {
   defaultItemUseEffect,
   defaultThrowEffect,
-  ItemEffectChainEditor,
+  ItemUseEffectChainEditor,
   ThrowEffectChainEditor,
 } from './ItemUseEffectEditor.js'
-
-function item(id: string): ItemData {
-  return { id, name: id, desc: [], buyPrice: 0, sellPrice: 0, sellable: false }
-}
 
 function Harness(props: {
   initial: UseSpec
@@ -32,17 +27,15 @@ function Harness(props: {
 }) {
   const [spec, setSpec] = useState(props.initial)
   return (
-    <ItemEffectChainEditor
-      ability="use"
+    <ItemUseEffectChainEditor
       spec={spec}
-      items={[item('tool'), item('material')]}
       poisons={[]}
       scripts={[]}
       itemId="tool"
       scenes={props.scenes}
       onOpenAlchemy={props.onOpenAlchemy}
       onChange={(next) => {
-        const use = structuredClone(next as UseSpec)
+        const use = next
         setSpec(use)
         props.onChange?.(use)
       }}
@@ -63,10 +56,8 @@ function PrivateHarness(props: {
       effect.script.id === 'tool',
   )
   return (
-    <ItemEffectChainEditor
-      ability="use"
+    <ItemUseEffectChainEditor
       spec={spec}
-      items={[item('tool'), item('material')]}
       poisons={[]}
       scripts={[]}
       itemId="tool"
@@ -82,7 +73,7 @@ function PrivateHarness(props: {
             }
       }
       onChange={(next) => {
-        const use = structuredClone(next as UseSpec)
+        const use = next
         setSpec(use)
         props.onChange?.(use)
       }}
@@ -143,9 +134,8 @@ afterEach(async () => {
   host.remove()
 })
 
-describe('ItemEffectChainEditor', () => {
-  test('全部结构化效果都能创建确定的默认值', () => {
-    const items = [item('tool'), item('material')]
+describe('ItemUseEffectChainEditor', () => {
+  test('普通物品页可选效果创建确定的默认值', () => {
     const poisons = [{ id: 7, name: '赤毒', color: 0, curability: 'common' as const }]
     const scripts = [
       {
@@ -153,7 +143,9 @@ describe('ItemEffectChainEditor', () => {
         label: '物品使用脚本',
       },
     ]
-    const kinds = Object.keys(ITEM_USE_EFFECT_KINDS) as ItemUseEffect['kind'][]
+    const kinds = (Object.keys(ITEM_USE_EFFECT_KINDS) as ItemUseEffect['kind'][]).filter(
+      (kind) => kind !== 'craftRecipe' && kind !== 'drawFromResourcePool',
+    )
     const scenes: SceneDef[] = [
       {
         id: 'scene-a',
@@ -165,10 +157,7 @@ describe('ItemEffectChainEditor', () => {
 
     expect(
       Object.fromEntries(
-        kinds.map((kind) => [
-          kind,
-          defaultItemUseEffect(kind, items, poisons, scripts, 'tool', scenes),
-        ]),
+        kinds.map((kind) => [kind, defaultItemUseEffect(kind, poisons, scripts, scenes)]),
       ),
     ).toEqual({
       healHp: { kind: 'healHp', amount: 100 },
@@ -190,23 +179,6 @@ describe('ItemEffectChainEditor', () => {
         hook: 'onTeleport',
         unavailableMessage: '此处无法使用。',
       },
-      craftRecipe: {
-        kind: 'craftRecipe',
-        recipes: [
-          {
-            ingredients: [{ itemId: 'material', count: 1 }],
-            products: [{ itemId: 'tool', count: 1 }],
-          },
-        ],
-        unavailableMessage: '材料不足。',
-      },
-      drawFromResourcePool: {
-        kind: 'drawFromResourcePool',
-        resource: 'resource',
-        maxRoll: 1,
-        rewards: [{ itemId: 'tool', count: 1 }],
-        unavailableMessage: '当前没有可抽取的资源。',
-      },
       extraPoisonRes: { kind: 'extraPoisonRes', amount: 10 },
       hideParty: { kind: 'hideParty', turns: 3 },
       modifyHostileAwareness: {
@@ -223,24 +195,9 @@ describe('ItemEffectChainEditor', () => {
         unavailableMessage: '前方没有足够空间。',
       },
     })
-    expect(() =>
-      defaultItemUseEffect('placeEntityInFront', items, poisons, scripts, 'tool'),
-    ).toThrow('没有场景实体')
-  })
-
-  test('消耗型工具创建配方时不会把自身设为材料', () => {
-    const effect = defaultItemUseEffect(
-      'craftRecipe',
-      [item('tool'), item('material')],
-      [],
-      [],
-      'tool',
+    expect(() => defaultItemUseEffect('placeEntityInFront', poisons, scripts)).toThrow(
+      '没有场景实体',
     )
-    expect(effect).toMatchObject({
-      kind: 'craftRecipe',
-      recipes: [{ ingredients: [{ itemId: 'material', count: 1 }] }],
-    })
-    expect(() => defaultItemUseEffect('craftRecipe', [item('tool')], [], [], 'tool')).toThrow()
   })
 
   test('毒抗编辑器钳到正整数，资源池在普通物品页只留摘要与精确跳转', async () => {
@@ -686,8 +643,7 @@ describe('ItemEffectChainEditor', () => {
     const onOpenScript = vi.fn()
     await act(async () =>
       root.render(
-        <ItemEffectChainEditor
-          ability="use"
+        <ItemUseEffectChainEditor
           spec={{
             target: 'scene',
             consuming: true,
@@ -698,7 +654,6 @@ describe('ItemEffectChainEditor', () => {
               },
             ],
           }}
-          items={[item('tool')]}
           poisons={[]}
           scripts={[
             {
@@ -723,8 +678,7 @@ describe('ItemEffectChainEditor', () => {
     const onBodyChange = vi.fn()
     await act(async () =>
       root.render(
-        <ItemEffectChainEditor
-          ability="use"
+        <ItemUseEffectChainEditor
           spec={{
             target: 'scene',
             consuming: true,
@@ -735,7 +689,6 @@ describe('ItemEffectChainEditor', () => {
               },
             ],
           }}
-          items={[item('tool')]}
           poisons={[]}
           scripts={[]}
           itemId="tool"

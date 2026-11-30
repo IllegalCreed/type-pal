@@ -19,7 +19,7 @@ import {
 import { UpdateItemCommand } from '../core/commands.js'
 import { EditSession } from '../core/edit-session.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
-import { ItemEffectChainEditor } from './ItemUseEffectEditor.js'
+import { ItemUseEffectChainEditor } from './ItemUseEffectEditor.js'
 
 function makeItem(id: string, name: string): ItemData {
   return { id, name, desc: [], buyPrice: 0, sellPrice: 0, sellable: false }
@@ -47,10 +47,8 @@ function EffectFieldsHarness(props: { session: EditSession }) {
   const item = current.items[0]!
   const spec = item.use ?? emptyUseSpec
   return (
-    <ItemEffectChainEditor
-      ability="use"
+    <ItemUseEffectChainEditor
       spec={spec}
-      items={current.items}
       poisons={current.poisons ?? []}
       scripts={[]}
       itemId={item.id}
@@ -99,7 +97,7 @@ async function switchEffectKind(label: string): Promise<void> {
   await pickCombobox(trigger!, label)
 }
 
-describe('ItemEffectChainEditor 字段与历史', () => {
+describe('ItemUseEffectChainEditor 字段与历史', () => {
   test('永久成长：改类落默认 maxHP+5，属性/增量逐字段提交，undo/redo 对称且过保存门', async () => {
     const session = await legalSessionWithUse()
     await act(async () => {
