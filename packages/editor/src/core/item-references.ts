@@ -4,45 +4,27 @@ import type {
   Command,
   EnemyOnDefeatedCommand,
   ScriptCondition,
-  ScriptStage,
 } from '@type-pal/content'
 import type { EditorState } from './edit-session.js'
 import {
-  type CanonicalScriptReference,
   collectCanonicalAcquisitionVisits,
-  describeCanonicalScriptReference,
-  type ScriptCommandLocator,
   type ScriptCommandOwner,
   type ScriptEditorState,
-  visitCanonicalScriptCommands,
 } from './script-editor.js'
 
-export type ItemReferenceAccess = 'read' | 'lose' | 'consume' | 'reward' | 'hold' | 'configure'
+type ItemReferenceAccess = 'read' | 'lose' | 'consume' | 'reward' | 'hold' | 'configure'
 
-export type ItemReferenceLocator =
-  | {
-      kind: 'scene-script'
-      sceneId: string
-      sourceKey: string
-      pageIndex?: number
-      commandPath?: string
-    }
+type ItemReferenceLocator =
   | { kind: 'script-owner'; owner: ScriptCommandOwner }
-  | { kind: 'shared-script'; scriptId: string; commandPath?: string }
   | { kind: 'shop'; shopId: number }
   | { kind: 'actor'; actorId: string }
   | { kind: 'skill'; skillId: string }
   | { kind: 'enemy'; enemyId: string }
   | { kind: 'poison'; poisonId: number }
   | { kind: 'entry-point'; entryPointId?: string }
-  | { kind: 'item'; itemId: string }
   | { kind: 'item-crafting'; itemId: string }
   | { kind: 'item-spirit-gourd'; itemId: string }
   | { kind: 'script-chunk'; chunkId: string; scriptId: string; commandPath?: string }
-  | {
-      kind: 'canonical-script'
-      reference: Extract<CanonicalScriptReference, { kind: 'command' }>
-    }
 
 export interface ItemReference {
   itemId: string
@@ -64,17 +46,13 @@ export interface ItemReference {
   locator?: ItemReferenceLocator
   /** 当前编辑器尚无可解析的精确落点时明确说明，UI 不得伪装成可跳转。 */
   unavailableReason?: string
-  /** 删除 owner 自身会一起删除这些边，因此不构成自删除阻塞。 */
-  ownerItemId?: string
 }
 
 interface ScriptScanContext {
   source: ItemReference['source']
   label: string
   where: string
-  locator:
-    | Extract<ItemReferenceLocator, { kind: 'scene-script' | 'shared-script' | 'script-chunk' }>
-    | undefined
+  locator: Extract<ItemReferenceLocator, { kind: 'script-chunk' }> | undefined
   unavailableReason?: string
 }
 
@@ -85,48 +63,6 @@ function add(
 ): void {
   if (typeof itemId !== 'string' || itemId.length === 0) return
   out.push({ itemId, ...reference })
-}
-
-function scanCondition(
-  condition: ScriptCondition,
-  context: ScriptScanContext,
-  path: string,
-  out: ItemReference[],
-  nestedPath = '',
-): void {
-  switch (condition.kind) {
-    case 'hasItem':
-    case 'ownsItem':
-    case 'itemEquipped':
-      add(out, condition.itemId, {
-        access: 'read',
-        source: context.source,
-        label: context.label,
-        where: `${context.where}${path}.cond${nestedPath}`,
-        detail:
-          condition.kind === 'itemEquipped'
-            ? `检查装备数量 ≥ ${condition.atLeast ?? 1}`
-            : condition.kind === 'ownsItem'
-              ? `检查背包与装备总数 ≥ ${condition.atLeast ?? 1}`
-              : `检查背包数量 ≥ ${condition.atLeast ?? 1}`,
-        locator: context.locator
-          ? { ...context.locator, commandPath: path.replace(/^\//, '') }
-          : undefined,
-        unavailableReason: context.unavailableReason,
-      })
-      return
-    case 'all':
-    case 'any':
-      condition.of.forEach((entry, index) => {
-        scanCondition(entry, context, path, out, `${nestedPath}.of[${index}]`)
-      })
-      return
-    case 'not':
-      scanCondition(condition.cond, context, path, out, `${nestedPath}.cond`)
-      return
-    default:
-      return
-  }
 }
 
 function commandArms(command: Command): Array<[string, readonly Command[] | undefined]> {
@@ -184,7 +120,18 @@ function scanCommands(
         locator,
         unavailableReason: context.unavailableReason,
       })
-    else if (command.kind === 'branch') scanCondition(command.cond, context, path, out)
+    else if (command.kind === 'branch')
+      visitItemConditionReferences(command.cond, (itemId, detail, suffix) => {
+        add(out, itemId, {
+          access: 'read',
+          source: context.source,
+          label: context.label,
+          where: `${context.where}${path}${suffix}`,
+          detail,
+          locator,
+          unavailableReason: context.unavailableReason,
+        })
+      })
 
     for (const [segment, body] of commandArms(command))
       if (body?.length) scanCommands(body, context, `${path}/${segment}`, out)
@@ -213,17 +160,6 @@ function scanCommands(
   })
 }
 
-function scanStages(
-  stages: readonly ScriptStage[] | undefined,
-  context: ScriptScanContext,
-  out: ItemReference[],
-): void {
-  stages?.forEach((stage, stageIndex) => {
-    scanCommands(stage.entry?.prepare ?? [], context, `${stageIndex}/entry/prepare`, out)
-    scanCommands(stage.body, context, String(stageIndex), out)
-  })
-}
-
 function scanInventory(
   inventory: readonly { itemId: string; count: number }[],
   label: string,
@@ -246,17 +182,8 @@ function scanInventory(
   })
 }
 
-function canonicalReferenceSource(
-  locator: ScriptCommandLocator,
-): Pick<ItemReference, 'source' | 'ownerItemId'> {
-  if (locator.owner.kind === 'shared-script') return { source: 'script' }
-  if (locator.owner.kind === 'item-private-script')
-    return { source: 'item', ownerItemId: locator.owner.itemId }
-  return { source: 'scene' }
-}
-
-function scanCanonicalCondition(
-  condition: AuthorCondition,
+function visitItemConditionReferences(
+  condition: AuthorCondition | ScriptCondition,
   addReference: (itemId: string, detail: string, suffix: string) => void,
   suffix = '.cond',
 ): void {
@@ -277,18 +204,18 @@ function scanCanonicalCondition(
     case 'all':
     case 'any':
       condition.of.forEach((entry, index) => {
-        scanCanonicalCondition(entry, addReference, `${suffix}.of[${index}]`)
+        visitItemConditionReferences(entry, addReference, `${suffix}.of[${index}]`)
       })
       return
     case 'not':
-      scanCanonicalCondition(condition.cond, addReference, `${suffix}.cond`)
+      visitItemConditionReferences(condition.cond, addReference, `${suffix}.cond`)
       return
     default:
       return
   }
 }
 
-export interface CanonicalItemTaggedReference {
+interface CanonicalItemTaggedReference {
   itemId: string
   access: ItemReferenceAccess
   detail: string
@@ -319,7 +246,7 @@ export function collectCanonicalItemTaggedReferences(
   else if (command.kind === 'loseItem')
     push(command.itemId, 'lose', `失去 ×${command.count ?? 1}`, '.itemId')
   else if (command.kind === 'branch' || (command.kind === 'loop' && command.mode !== 'forever'))
-    scanCanonicalCondition(command.cond, (itemId, detail, suffix) => {
+    visitItemConditionReferences(command.cond, (itemId, detail, suffix) => {
       push(itemId, 'read', detail, suffix)
     })
   return references
@@ -347,7 +274,7 @@ function scanEnemyOnDefeatedCommands(
         })
         return
       case 'branch':
-        scanCanonicalCondition(
+        visitItemConditionReferences(
           command.cond,
           (itemId, detail, suffix) =>
             add(out, itemId, {
@@ -405,35 +332,6 @@ export function collectAcquisitionItemReferences(state: ScriptEditorState): Item
   )
 }
 
-/** 当前脚本中的物品读取/获得/失去引用；locator 直接复用脚本编辑器稳定定位。 */
-export function collectCanonicalItemReferences(state: ScriptEditorState): ItemReference[] {
-  const out: ItemReference[] = collectAcquisitionItemReferences(state)
-
-  visitCanonicalScriptCommands(state, (command: AuthorCommand, path, commandLocator) => {
-    const tagged = collectCanonicalItemTaggedReferences(command, path)
-    if (!tagged.length) return
-    const source = canonicalReferenceSource(commandLocator)
-    const reference: Extract<CanonicalScriptReference, { kind: 'command' }> = {
-      kind: 'command',
-      path,
-      locator: commandLocator,
-    }
-    const label = describeCanonicalScriptReference(state, reference)
-    for (const taggedReference of tagged)
-      add(out, taggedReference.itemId, {
-        access: taggedReference.access,
-        source: source.source,
-        label,
-        where: taggedReference.where,
-        detail: taggedReference.detail,
-        locator: { kind: 'canonical-script', reference },
-        ownerItemId: source.ownerItemId,
-      })
-  })
-
-  return out
-}
-
 /** Generated/runtime chunks are readonly; keep their stable chunk/script owner for adapters. */
 export function collectLegacyItemReferences(
   state: Pick<EditorState, 'scriptChunks' | 'scriptIndex'>,
@@ -458,97 +356,9 @@ export function collectLegacyItemReferences(
   return out
 }
 
-/**
- * 物品删除和右栏检查器共用的全项目闭包。这里不复用旧 RefIndex：它只覆盖场景 page[0]，
- * 也没有共享脚本、开局、商店和战斗数据，不能承担破坏性删除门禁。
- */
-export interface CollectItemReferencesOptions {
-  includeSceneScripts?: boolean
-  includeLegacyScripts?: boolean
-}
-
-export function collectItemReferences(
-  state: EditorState,
-  canonicalState?: ScriptEditorState,
-  options: CollectItemReferencesOptions = {},
-): ItemReference[] {
+/** Data tables and readonly save entries are indexed alongside the author command visits. */
+export function collectItemDataReferences(state: EditorState): ItemReference[] {
   const out: ItemReference[] = []
-
-  if (options.includeSceneScripts !== false)
-    state.scenes.forEach((scene, sceneIndex) => {
-      const sceneBase = `scenes[${sceneIndex}](${scene.id})`
-      scanStages(
-        scene.onEnter,
-        {
-          source: 'scene',
-          label: `${scene.id} 进场脚本`,
-          where: `${sceneBase}.onEnter`,
-          locator: { kind: 'scene-script', sceneId: scene.id, sourceKey: '__onEnter__' },
-        },
-        out,
-      )
-      scanStages(
-        scene.onTeleport,
-        {
-          source: 'scene',
-          label: `${scene.id} 传送出口`,
-          where: `${sceneBase}.onTeleport`,
-          locator: { kind: 'scene-script', sceneId: scene.id, sourceKey: '__onTeleport__' },
-        },
-        out,
-      )
-      scene.entities.forEach((entity, entityIndex) => {
-        entity.pages?.forEach((page, pageIndex) => {
-          if (page.trigger)
-            scanStages(
-              page.trigger.stages,
-              {
-                source: 'scene',
-                label: `${scene.id}/${entity.id} 触发 · 第 ${pageIndex + 1} 页`,
-                where: `${sceneBase}.entities[${entityIndex}].pages[${pageIndex}].trigger.stages`,
-                locator: {
-                  kind: 'scene-script',
-                  sceneId: scene.id,
-                  sourceKey: `${entity.id}:trigger`,
-                  pageIndex,
-                },
-              },
-              out,
-            )
-          if (page.auto)
-            scanStages(
-              page.auto.stages,
-              {
-                source: 'scene',
-                label: `${scene.id}/${entity.id} 巡逻 · 第 ${pageIndex + 1} 页`,
-                where: `${sceneBase}.entities[${entityIndex}].pages[${pageIndex}].auto.stages`,
-                locator: {
-                  kind: 'scene-script',
-                  sceneId: scene.id,
-                  sourceKey: `${entity.id}:auto`,
-                  pageIndex,
-                },
-              },
-              out,
-            )
-        })
-        if (Array.isArray(entity.hostile?.onLose))
-          scanCommands(
-            entity.hostile.onLose,
-            {
-              source: 'scene',
-              label: `${scene.id}/${entity.id} 战败命令`,
-              where: `${sceneBase}.entities[${entityIndex}].hostile.onLose`,
-              locator: undefined,
-              unavailableReason: '敌对实体的战败命令尚无独立脚本编辑入口。',
-            },
-            '',
-            out,
-          )
-      })
-    })
-
-  if (options.includeLegacyScripts !== false) out.push(...collectLegacyItemReferences(state))
 
   ;(state.shops ?? []).forEach((shop, shopIndex) => {
     shop.items.forEach((itemId, itemIndex) => {
@@ -667,7 +477,6 @@ export function collectItemReferences(
                 detail:
                   field === 'ingredients' ? `配方材料 ×${entry.count}` : `配方产物 ×${entry.count}`,
                 locator: { kind: 'item-crafting', itemId: item.id },
-                ownerItemId: item.id,
               })
             })
         })
@@ -680,7 +489,6 @@ export function collectItemReferences(
             where: `items[${itemIndex}](${item.id}).use.effects[${effectIndex}].rewards[${rewardIndex}].itemId`,
             detail: `实际扣除 ${rewardIndex + 1} 灵葫值的奖励 ×${entry.count}`,
             locator: { kind: 'item-spirit-gourd', itemId: item.id },
-            ownerItemId: item.id,
           })
         })
     })
@@ -714,6 +522,5 @@ export function collectItemReferences(
       })
   })
 
-  if (canonicalState) out.push(...collectCanonicalItemReferences(canonicalState))
   return out
 }

@@ -30,7 +30,7 @@ import {
 import {
   collectAcquisitionItemReferences,
   collectCanonicalItemTaggedReferences,
-  collectItemReferences,
+  collectItemDataReferences,
   collectLegacyItemReferences,
   type ItemReference,
 } from './item-references.js'
@@ -761,12 +761,6 @@ function itemReferenceSource(reference: ItemReference): {
         `入口 ${locator.entryPointId}`,
       )
     }
-    case 'item':
-      return objectSource(
-        { kind: 'item', id: locator.itemId },
-        { kind: 'item', id: locator.itemId },
-        `物品 ${locator.itemId}`,
-      )
     case 'item-crafting':
       return objectSource(
         { kind: 'item', id: locator.itemId },
@@ -789,10 +783,6 @@ function itemReferenceSource(reference: ItemReference): {
           reason: reference.unavailableReason ?? '运行时脚本分片只读，没有作者对象可供精确编辑。',
         },
       }
-    case 'scene-script':
-    case 'shared-script':
-    case 'canonical-script':
-      throw new Error(`物品脚本引用未使用 canonical/legacy adapter：${reference.where}`)
   }
 }
 
@@ -838,10 +828,7 @@ export function itemReferenceEdges(
   scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return [
-    ...collectItemReferences(state, undefined, {
-      includeSceneScripts: false,
-      includeLegacyScripts: false,
-    }).map(itemReferenceEdge),
+    ...collectItemDataReferences(state).map(itemReferenceEdge),
     ...canonicalItemReferenceEdges(commandVisits, scriptState),
     ...collectAcquisitionItemReferences(scriptState).map(itemReferenceEdge),
     ...collectLegacyItemReferences(state).map(itemReferenceEdge),
