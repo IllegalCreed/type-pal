@@ -6,9 +6,9 @@ import {
   validateWorldVariableRegistryV1,
 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import type { ScriptEditorState } from './script-editor.js'
+import { collectCanonicalScriptCommandVisits, type ScriptEditorState } from './script-editor.js'
 import { withUiReviewSamples } from './ui-review-samples.js'
-import { collectWorldVariableReferencesV1 } from './world-variable-references.js'
+import { collectWorldVariableReferencesV1FromVisits } from './world-variable-references.js'
 
 function scene(): AuthorSceneDef {
   return {
@@ -54,11 +54,15 @@ describe('withUiReviewSamples', () => {
     expect(result.scenes[0]?.hooks?.onEnter?.initial).toBe('default')
     expect(result.scenes[0]?.hooks?.onEnter?.variants).toHaveProperty('ui-review-samples')
 
-    const refs = collectWorldVariableReferencesV1({
-      scenes: result.scenes as unknown as ScriptEditorState['scenes'],
+    const author: ScriptEditorState = {
+      scenes: result.scenes,
       items: [],
-      sharedScripts: result.sharedScripts as unknown as ScriptEditorState['sharedScripts'],
-    })
+      sharedScripts: result.sharedScripts,
+    }
+    const refs = collectWorldVariableReferencesV1FromVisits(
+      author,
+      collectCanonicalScriptCommandVisits(author),
+    )
     expect(
       [...refs.byId]
         .filter(([, entries]) => entries.some((entry) => entry.kind === 'flag'))
