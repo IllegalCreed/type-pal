@@ -33,7 +33,6 @@ function ScriptSceneHookInspector(
             props.state,
             collectCanonicalScriptCommandVisits(props.state),
           ),
-          props.state,
         ),
       ),
     )

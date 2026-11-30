@@ -6,13 +6,12 @@ import type {
   ScriptCondition,
 } from '@type-pal/content'
 import type { EditorState } from './edit-session.js'
+import type { ProjectReferenceItemAccess } from './project-reference.js'
 import {
   collectCanonicalAcquisitionVisits,
   type ScriptCommandOwner,
   type ScriptEditorState,
 } from './script-editor.js'
-
-type ItemReferenceAccess = 'read' | 'lose' | 'consume' | 'reward' | 'hold' | 'configure'
 
 type ItemReferenceLocator =
   | { kind: 'script-owner'; owner: ScriptCommandOwner }
@@ -28,7 +27,7 @@ type ItemReferenceLocator =
 
 export interface ItemReference {
   itemId: string
-  access: ItemReferenceAccess
+  access: ProjectReferenceItemAccess
   source:
     | 'scene'
     | 'script'
@@ -217,7 +216,7 @@ function visitItemConditionReferences(
 
 interface CanonicalItemTaggedReference {
   itemId: string
-  access: ItemReferenceAccess
+  access: ProjectReferenceItemAccess
   detail: string
   where: string
 }
@@ -230,7 +229,7 @@ export function collectCanonicalItemTaggedReferences(
   const references: CanonicalItemTaggedReference[] = []
   const push = (
     itemId: string,
-    access: ItemReferenceAccess,
+    access: ProjectReferenceItemAccess,
     detail: string,
     suffix: string,
   ): void => {

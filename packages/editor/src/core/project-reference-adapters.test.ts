@@ -389,7 +389,7 @@ describe('project reference adapters', () => {
       ],
       scriptChunks: {},
     } as unknown as EditorState
-    const edges = battleDataReferenceEdges(state, [], { scenes: [], items: [], sharedScripts: {} })
+    const edges = battleDataReferenceEdges(state, [])
     const index = createProjectReferenceIndex(buildProjectReferenceSnapshot(edges))
 
     const enemyTarget = { kind: 'enemy', id: 'self' } as const
@@ -910,7 +910,7 @@ describe('project reference adapters', () => {
       worlds: [],
       scriptChunks: {},
     } as unknown as EditorState
-    const edges = spriteReferenceEdges(state, [], { scenes: [], items: [], sharedScripts: {} })
+    const edges = spriteReferenceEdges(state, [])
     const snapshot = buildProjectReferenceSnapshot(edges)
     const index = createProjectReferenceIndex(snapshot)
     const action = index.referencesTo({
@@ -996,14 +996,9 @@ describe('project reference adapters', () => {
         },
       },
     } as unknown as EditorState
-    const scriptState = {
-      scenes: [],
-      items: [],
-      sharedScripts: { shared: { name: '共享', self: 'none', body: [] } },
-    } as ScriptEditorState
     const index = createProjectReferenceIndex(
       buildProjectReferenceSnapshot(
-        spriteReferenceEdges(state, [sharedWorld, sharedBattle, itemAction], scriptState),
+        spriteReferenceEdges(state, [sharedWorld, sharedBattle, itemAction]),
       ),
     )
 
@@ -1066,9 +1061,7 @@ describe('project reference adapters', () => {
       scriptChunks: {},
     } as unknown as EditorState
     const index = createProjectReferenceIndex(
-      buildProjectReferenceSnapshot(
-        spriteReferenceEdges(state, [], { scenes: [], items: [], sharedScripts: {} }),
-      ),
+      buildProjectReferenceSnapshot(spriteReferenceEdges(state, [])),
     )
 
     expect(index.referencesTo({ kind: 'world-sprite', id: 'world-choreography' })[0]?.where).toBe(
@@ -1163,7 +1156,6 @@ describe('project reference adapters', () => {
             includeCanonicalAuthorCommands: false,
           }),
           collectCanonicalAssetReferenceEntries(visits),
-          scriptState,
         ),
       ),
     )

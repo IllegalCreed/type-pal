@@ -32,7 +32,6 @@ function currentSharedScriptReferences(candidate: ScriptEditorState) {
     buildProjectReferenceSnapshot(
       sharedScriptReferenceEdges(
         collectCanonicalSharedScriptReferencesFromVisits(candidate, visits),
-        candidate,
       ),
     ),
   )

@@ -38,6 +38,7 @@ import {
   buildProjectReferenceSnapshot,
   createProjectReferenceIndex,
   createProjectReferenceSource,
+  createScriptReferenceSource,
   defaultProjectReferenceSourceLabel,
   type ProjectReferenceEdgeInput,
   type ProjectReferenceIndex,
@@ -68,54 +69,6 @@ import {
   type WorldVariableReferenceIndexV1,
   worldVariableScriptStateFromEditorStateV1,
 } from './world-variable-references.js'
-
-function scriptOwnerDeletedWith(owner: ScriptCommandOwner): ProjectReferenceTarget[] {
-  switch (owner.kind) {
-    case 'entity-behavior':
-      return [
-        {
-          kind: 'entity-behavior',
-          sceneId: owner.sceneId,
-          entityId: owner.entityId,
-          channel: owner.channel,
-          behaviorId: owner.behaviorId,
-        },
-        { kind: 'entity', sceneId: owner.sceneId, entityId: owner.entityId },
-        { kind: 'scene', id: owner.sceneId },
-      ]
-    case 'entity-hostile-on-lose':
-      return [
-        { kind: 'entity', sceneId: owner.sceneId, entityId: owner.entityId },
-        { kind: 'scene', id: owner.sceneId },
-      ]
-    case 'scene-hook':
-      return [
-        {
-          kind: 'scene-hook',
-          sceneId: owner.sceneId,
-          slot: owner.slot,
-          hookId: owner.hookId,
-        },
-        { kind: 'scene', id: owner.sceneId },
-      ]
-    case 'item-private-script':
-      return [{ kind: 'item', id: owner.itemId }]
-    case 'shared-script':
-      return [{ kind: 'shared-script', id: owner.scriptId }]
-  }
-}
-
-function sourceForScriptOwner(
-  owner: ScriptCommandOwner,
-  _scriptState?: ScriptEditorState,
-): ProjectReferenceSource {
-  const sourceOwner = { kind: 'script-owner', owner } as const
-  return createProjectReferenceSource(
-    sourceOwner,
-    defaultProjectReferenceSourceLabel(sourceOwner),
-    { deletedWith: scriptOwnerDeletedWith(owner) },
-  )
-}
 
 function runtimeWorldSource(): ProjectReferenceSource {
   return createProjectReferenceSource({ kind: 'runtime-world' }, '运行态/存档')
@@ -213,7 +166,6 @@ function commandReferenceEdge(
 
 export function canonicalCommandTargetEdges(
   visits: readonly CanonicalScriptCommandVisit[],
-  scriptState?: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return visits.flatMap((visit) => {
     const kind = visit.command.kind
@@ -241,7 +193,7 @@ export function canonicalCommandTargetEdges(
       path: visit.path,
       locator: visit.locator,
     }
-    const source = sourceForScriptOwner(visit.locator.owner, scriptState)
+    const source = createScriptReferenceSource(visit.locator.owner)
     return targets.map((target) =>
       commandReferenceEdge(target, source, { kind: 'canonical-script', reference }),
     )
@@ -268,113 +220,46 @@ export function legacyScriptChunkTargetEdges(
   )
 }
 
-function battleDataReferenceSource(reference: BattleDataReference): {
-  source: ProjectReferenceSource
-  locator: ProjectReferenceLocator
-} {
+type ReferenceLocation = Pick<ProjectReferenceEdgeInput, 'source' | 'locator'>
+type ReferencedDefinition = Extract<ProjectReferenceSource['owner'], { id: string }> &
+  ProjectReferenceTarget
+
+/** One editable definition owns this edge and the object reached by its locator. */
+function definitionLocation(definition: ReferencedDefinition, section?: string): ReferenceLocation {
+  const scope = section ? { section } : {}
+  return {
+    source: createProjectReferenceSource(
+      { ...definition },
+      defaultProjectReferenceSourceLabel(definition),
+      { ...scope, deletedWith: [definition] },
+    ),
+    locator: { kind: 'object', object: definition, ...scope },
+  }
+}
+
+function battleDataReferenceSource(reference: BattleDataReference): ReferenceLocation {
   const locator = reference.locator
   if (!locator)
     throw new Error(`战斗数据引用缺少结构化来源：${reference.kind} · ${reference.where}`)
   switch (locator.kind) {
-    case 'actor': {
-      const object = { kind: 'actor', id: locator.actorId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'actor', id: locator.actorId },
-          `人物 ${locator.actorId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'item': {
-      const object = { kind: 'item', id: locator.itemId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'item', id: locator.itemId },
-          `物品 ${locator.itemId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'skill': {
-      const object = { kind: 'skill', id: locator.skillId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'skill', id: locator.skillId },
-          `技能 ${locator.skillId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'enemy': {
-      const object = { kind: 'enemy', id: locator.enemyId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'enemy', id: locator.enemyId },
-          `敌人 ${locator.enemyId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'poison': {
-      const object = { kind: 'poison', id: String(locator.poisonId) } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'poison', id: String(locator.poisonId) },
-          `毒 ${locator.poisonId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'scene': {
-      const object = { kind: 'scene', id: locator.sceneId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'scene', id: locator.sceneId },
-          `场景 ${locator.sceneId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'shared-script': {
-      const object = { kind: 'shared-script', id: locator.scriptId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'shared-script', id: locator.scriptId },
-          `共享脚本 ${locator.scriptId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'entry-point': {
-      const object = { kind: 'entry-point', id: locator.entryPointId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'entry-point', id: locator.entryPointId },
-          `入口 ${locator.entryPointId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
-    case 'enemy-team': {
-      const object = { kind: 'enemy-team', id: locator.enemyTeamId } as const
-      return {
-        source: createProjectReferenceSource(
-          { kind: 'enemy-team', id: locator.enemyTeamId },
-          `敌队 ${locator.enemyTeamId}`,
-          { deletedWith: [object] },
-        ),
-        locator: { kind: 'object', object },
-      }
-    }
+    case 'actor':
+      return definitionLocation({ kind: 'actor', id: locator.actorId })
+    case 'item':
+      return definitionLocation({ kind: 'item', id: locator.itemId })
+    case 'skill':
+      return definitionLocation({ kind: 'skill', id: locator.skillId })
+    case 'enemy':
+      return definitionLocation({ kind: 'enemy', id: locator.enemyId })
+    case 'poison':
+      return definitionLocation({ kind: 'poison', id: String(locator.poisonId) })
+    case 'scene':
+      return definitionLocation({ kind: 'scene', id: locator.sceneId })
+    case 'shared-script':
+      return definitionLocation({ kind: 'shared-script', id: locator.scriptId })
+    case 'entry-point':
+      return definitionLocation({ kind: 'entry-point', id: locator.entryPointId })
+    case 'enemy-team':
+      return definitionLocation({ kind: 'enemy-team', id: locator.enemyTeamId })
   }
 }
 
@@ -400,12 +285,11 @@ function battleDataReferenceEdge(reference: BattleDataReference): ProjectReferen
 
 function canonicalActorConditionPoisonEdges(
   visits: readonly CanonicalScriptCommandVisit[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return visits.flatMap((visit) => {
     const reference = actorConditionPoisonReferenceAtNode(visit.command, visit.path)
     if (!reference) return []
-    const source = sourceForScriptOwner(visit.locator.owner, scriptState)
+    const source = createScriptReferenceSource(visit.locator.owner)
     const locator: ProjectReferenceLocator = {
       kind: 'canonical-script',
       reference: { kind: 'command', path: reference.where, locator: visit.locator },
@@ -487,7 +371,6 @@ function runtimeBattleDataReferenceEdges(
 export function battleDataReferenceEdges(
   state: EditorState,
   visits: readonly CanonicalScriptCommandVisit[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   const coarse = (['skill', 'enemy', 'poison'] as const)
     .flatMap((target) =>
@@ -500,7 +383,7 @@ export function battleDataReferenceEdges(
     .map(battleDataReferenceEdge)
   return [
     ...coarse,
-    ...canonicalActorConditionPoisonEdges(visits, scriptState),
+    ...canonicalActorConditionPoisonEdges(visits),
     ...legacyActorConditionPoisonEdges(state.scriptChunks),
     ...runtimeBattleDataReferenceEdges(state.worlds),
   ]
@@ -621,12 +504,11 @@ function actorReferenceEdge(reference: ActorReference): ProjectReferenceEdgeInpu
 
 function canonicalActorReferenceEdges(
   visits: readonly CanonicalScriptCommandVisit[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return visits.flatMap((visit) => {
     const references = collectCanonicalActorTaggedReferences(visit.command, visit.path)
     if (!references.length) return []
-    const source = sourceForScriptOwner(visit.locator.owner, scriptState)
+    const source = createScriptReferenceSource(visit.locator.owner)
     return references.map((reference) => ({
       target: { kind: 'actor' as const, id: reference.actorId },
       source,
@@ -673,12 +555,12 @@ export function actorReferenceEdges(
 ): ProjectReferenceEdgeInput[] {
   return [
     ...collectActorReferences(state, { includeScriptCommands: false }).map(actorReferenceEdge),
-    ...canonicalActorReferenceEdges(visits, scriptState),
+    ...canonicalActorReferenceEdges(visits),
     ...collectCanonicalAcquisitionVisits(scriptState).flatMap(({ flow, path, owner }) =>
       collectCanonicalActorTaggedReferences(flow, path).map(
         (reference): ProjectReferenceEdgeInput => ({
           target: { kind: 'actor', id: reference.actorId },
-          source: sourceForScriptOwner(owner),
+          source: createScriptReferenceSource(owner),
           relation: { kind: 'actor-use', use: reference.kind },
           where: reference.where,
           detail: ACTOR_REFERENCE_POLICIES[reference.kind].label,
@@ -691,10 +573,7 @@ export function actorReferenceEdges(
   ]
 }
 
-function itemReferenceSource(reference: ItemReference): {
-  source: ProjectReferenceSource
-  locator: ProjectReferenceLocator
-} {
+function itemReferenceSource(reference: ItemReference): ReferenceLocation {
   const locator = reference.locator
   if (!locator) {
     if (reference.source === 'save')
@@ -707,74 +586,27 @@ function itemReferenceSource(reference: ItemReference): {
       }
     throw new Error(`物品引用缺少结构化来源：${reference.source} · ${reference.where}`)
   }
-  const objectSource = (
-    object: ProjectReferenceTarget,
-    owner: ProjectReferenceSource['owner'],
-    label: string,
-    section?: string,
-  ): { source: ProjectReferenceSource; locator: ProjectReferenceLocator } => ({
-    source: createProjectReferenceSource(owner, label, {
-      deletedWith: [object],
-      ...(section ? { section } : {}),
-    }),
-    locator: { kind: 'object', object, ...(section ? { section } : {}) },
-  })
   switch (locator.kind) {
     case 'script-owner':
-      return { source: sourceForScriptOwner(locator.owner), locator }
+      return { source: createScriptReferenceSource(locator.owner), locator }
     case 'shop':
-      return objectSource(
-        { kind: 'shop', id: String(locator.shopId) },
-        { kind: 'shop', id: String(locator.shopId) },
-        `商店 ${locator.shopId}`,
-      )
+      return definitionLocation({ kind: 'shop', id: String(locator.shopId) })
     case 'actor':
-      return objectSource(
-        { kind: 'actor', id: locator.actorId },
-        { kind: 'actor', id: locator.actorId },
-        `人物 ${locator.actorId}`,
-      )
+      return definitionLocation({ kind: 'actor', id: locator.actorId })
     case 'skill':
-      return objectSource(
-        { kind: 'skill', id: locator.skillId },
-        { kind: 'skill', id: locator.skillId },
-        `技能 ${locator.skillId}`,
-      )
+      return definitionLocation({ kind: 'skill', id: locator.skillId })
     case 'enemy':
-      return objectSource(
-        { kind: 'enemy', id: locator.enemyId },
-        { kind: 'enemy', id: locator.enemyId },
-        `敌人 ${locator.enemyId}`,
-      )
+      return definitionLocation({ kind: 'enemy', id: locator.enemyId })
     case 'poison':
-      return objectSource(
-        { kind: 'poison', id: String(locator.poisonId) },
-        { kind: 'poison', id: String(locator.poisonId) },
-        `毒 ${locator.poisonId}`,
-      )
-    case 'entry-point': {
+      return definitionLocation({ kind: 'poison', id: String(locator.poisonId) })
+    case 'entry-point':
       if (!locator.entryPointId)
         throw new Error(`物品入口引用缺少稳定 EntryPointId：${reference.where}`)
-      return objectSource(
-        { kind: 'entry-point', id: locator.entryPointId },
-        { kind: 'entry-point', id: locator.entryPointId },
-        `入口 ${locator.entryPointId}`,
-      )
-    }
+      return definitionLocation({ kind: 'entry-point', id: locator.entryPointId })
     case 'item-crafting':
-      return objectSource(
-        { kind: 'item', id: locator.itemId },
-        { kind: 'item', id: locator.itemId },
-        `物品 ${locator.itemId}`,
-        'crafting',
-      )
+      return definitionLocation({ kind: 'item', id: locator.itemId }, 'crafting')
     case 'item-spirit-gourd':
-      return objectSource(
-        { kind: 'item', id: locator.itemId },
-        { kind: 'item', id: locator.itemId },
-        `物品 ${locator.itemId}`,
-        'spirit-gourd',
-      )
+      return definitionLocation({ kind: 'item', id: locator.itemId }, 'spirit-gourd')
     case 'script-chunk':
       return {
         source: legacyScriptChunkSource(locator.chunkId, locator.scriptId),
@@ -801,12 +633,11 @@ function itemReferenceEdge(reference: ItemReference): ProjectReferenceEdgeInput 
 
 function canonicalItemReferenceEdges(
   visits: readonly CanonicalScriptCommandVisit[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return visits.flatMap((visit) => {
     const references = collectCanonicalItemTaggedReferences(visit.command, visit.path)
     if (!references.length) return []
-    const source = sourceForScriptOwner(visit.locator.owner, scriptState)
+    const source = createScriptReferenceSource(visit.locator.owner)
     return references.map((reference) => ({
       target: { kind: 'item' as const, id: reference.itemId },
       source,
@@ -829,7 +660,7 @@ export function itemReferenceEdges(
 ): ProjectReferenceEdgeInput[] {
   return [
     ...collectItemDataReferences(state).map(itemReferenceEdge),
-    ...canonicalItemReferenceEdges(commandVisits, scriptState),
+    ...canonicalItemReferenceEdges(commandVisits),
     ...collectAcquisitionItemReferences(scriptState).map(itemReferenceEdge),
     ...collectLegacyItemReferences(state).map(itemReferenceEdge),
   ]
@@ -1170,10 +1001,9 @@ export function collectCanonicalAssetReferenceEntries(
 
 function canonicalAssetReferenceEdges(
   entries: readonly CanonicalAssetReferenceEntry[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return entries.map(({ owner, locator, reference }) => {
-    const source = sourceForScriptOwner(owner, scriptState)
+    const source = createScriptReferenceSource(owner)
     return {
       target: { kind: 'asset' as const, id: reference.asset },
       source,
@@ -1189,22 +1019,20 @@ export function assetReferenceEdges(
   state: EditorState,
   references: readonly LocatedAssetReference[],
   canonicalReferences: readonly CanonicalAssetReferenceEntry[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   const structural = references.flatMap((reference) => {
     const origin = reference.origin
     if (isCanonicalAssetOrigin(origin)) return []
     return [assetReferenceEdge(reference, assetReferenceLocation(origin, state.manifest.id))]
   })
-  return [...structural, ...canonicalAssetReferenceEdges(canonicalReferences, scriptState)]
+  return [...structural, ...canonicalAssetReferenceEdges(canonicalReferences)]
 }
 
 export function worldVariableReferenceEdges(
   references: WorldVariableReferenceIndexV1,
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return references.all.map((reference) => {
-    const source = sourceForScriptOwner(reference.owner, scriptState)
+    const source = createScriptReferenceSource(reference.owner)
     return {
       target: { kind: 'world-variable' as const, id: reference.id },
       source,
@@ -1226,11 +1054,10 @@ export function worldVariableReferenceEdges(
 
 function canonicalSchemeReferenceLocation(
   reference: import('./script-editor.js').CanonicalScriptReference,
-  scriptState: ScriptEditorState,
 ): { source: ProjectReferenceSource; locator: ProjectReferenceLocator } {
   if (reference.kind === 'command')
     return {
-      source: sourceForScriptOwner(reference.locator.owner, scriptState),
+      source: createScriptReferenceSource(reference.locator.owner),
       locator: { kind: 'canonical-script', reference },
     }
   if (reference.kind === 'page') {
@@ -1278,10 +1105,9 @@ function canonicalSchemeReferenceLocation(
 
 export function canonicalSchemeReferenceEdges(
   indexes: CanonicalSchemeReferenceIndexes,
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   const behaviorEdges = indexes.behaviorEntries.map((entry) => {
-    const location = canonicalSchemeReferenceLocation(entry.reference, scriptState)
+    const location = canonicalSchemeReferenceLocation(entry.reference)
     return {
       target: {
         kind: 'entity-behavior' as const,
@@ -1298,7 +1124,7 @@ export function canonicalSchemeReferenceEdges(
     }
   })
   const hookEdges = indexes.sceneHookEntries.map((entry) => {
-    const location = canonicalSchemeReferenceLocation(entry.reference, scriptState)
+    const location = canonicalSchemeReferenceLocation(entry.reference)
     return {
       target: {
         kind: 'scene-hook' as const,
@@ -1318,7 +1144,6 @@ export function canonicalSchemeReferenceEdges(
 
 export function sharedScriptReferenceEdges(
   references: readonly CanonicalSharedScriptReferenceEntry[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return references.map((reference) => {
     const target = { kind: 'shared-script' as const, id: reference.scriptId }
@@ -1344,7 +1169,7 @@ export function sharedScriptReferenceEdges(
     }
     return {
       target,
-      source: sourceForScriptOwner(reference.source.owner, scriptState),
+      source: createScriptReferenceSource(reference.source.owner),
       relation: {
         kind: 'script-reference' as const,
         use: reference.use,
@@ -1550,12 +1375,11 @@ function structuralSpriteReferenceEdges(state: EditorState): ProjectReferenceEdg
 
 function canonicalSpriteReferenceEdges(
   visits: readonly CanonicalScriptCommandVisit[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return visits.flatMap((visit) => {
     const references = commandSpriteTaggedReferencesAtNode(visit.command, visit.path)
     if (!references.length) return []
-    const source = sourceForScriptOwner(visit.locator.owner, scriptState)
+    const source = createScriptReferenceSource(visit.locator.owner)
     return references.map((reference) =>
       spriteTaggedReferenceEdge(reference, source, {
         kind: 'canonical-script',
@@ -1586,11 +1410,10 @@ function legacySpriteReferenceEdges(
 export function spriteReferenceEdges(
   state: EditorState,
   commandVisits: readonly CanonicalScriptCommandVisit[],
-  scriptState: ScriptEditorState,
 ): ProjectReferenceEdgeInput[] {
   return [
     ...structuralSpriteReferenceEdges(state),
-    ...canonicalSpriteReferenceEdges(commandVisits, scriptState),
+    ...canonicalSpriteReferenceEdges(commandVisits),
     ...legacySpriteReferenceEdges(state.scriptChunks),
   ]
 }
@@ -1822,21 +1645,16 @@ export function buildProjectReferenceSnapshotFromProjection(input: {
   return buildProjectReferenceSnapshot(
     [
       ...structuralProjectReferenceEdges(input.state),
-      ...canonicalCommandTargetEdges(input.commandVisits, input.scriptState),
+      ...canonicalCommandTargetEdges(input.commandVisits),
       ...legacyScriptChunkTargetEdges(input.state.scriptChunks),
-      ...battleDataReferenceEdges(input.state, input.commandVisits, input.scriptState),
+      ...battleDataReferenceEdges(input.state, input.commandVisits),
       ...actorReferenceEdges(input.state, input.commandVisits, input.scriptState),
       ...itemReferenceEdges(input.state, input.commandVisits, input.scriptState),
-      ...spriteReferenceEdges(input.state, input.commandVisits, input.scriptState),
-      ...assetReferenceEdges(
-        input.state,
-        input.assetReferences,
-        input.canonicalAssetReferences,
-        input.scriptState,
-      ),
-      ...worldVariableReferenceEdges(input.worldVariableReferences, input.scriptState),
-      ...canonicalSchemeReferenceEdges(input.canonicalSchemeReferences, input.scriptState),
-      ...sharedScriptReferenceEdges(input.sharedScriptReferences, input.scriptState),
+      ...spriteReferenceEdges(input.state, input.commandVisits),
+      ...assetReferenceEdges(input.state, input.assetReferences, input.canonicalAssetReferences),
+      ...worldVariableReferenceEdges(input.worldVariableReferences),
+      ...canonicalSchemeReferenceEdges(input.canonicalSchemeReferences),
+      ...sharedScriptReferenceEdges(input.sharedScriptReferences),
       ...entityAddressReferenceEdges(input.entityAddressReferences),
     ],
     { assumeUnique: true },

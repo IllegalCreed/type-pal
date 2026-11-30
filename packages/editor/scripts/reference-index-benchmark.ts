@@ -142,28 +142,23 @@ export async function runReferenceIndexBenchmark(
     collectCanonicalSharedScriptReferencesFromVisits(scriptState, commandVisits),
   )
   const structuralEdgeRun = timed(() => structuralProjectReferenceEdges(state))
-  const canonicalEdgeRun = timed(() => canonicalCommandTargetEdges(commandVisits, scriptState))
+  const canonicalEdgeRun = timed(() => canonicalCommandTargetEdges(commandVisits))
   const legacyEdgeRun = timed(() => legacyScriptChunkTargetEdges(state.scriptChunks))
-  const battleDataEdgeRun = timed(() => battleDataReferenceEdges(state, commandVisits, scriptState))
+  const battleDataEdgeRun = timed(() => battleDataReferenceEdges(state, commandVisits))
   const actorEdgeRun = timed(() => actorReferenceEdges(state, commandVisits, scriptState))
   const itemEdgeRun = timed(() => itemReferenceEdges(state, commandVisits, scriptState))
-  const spriteEdgeRun = timed(() => spriteReferenceEdges(state, commandVisits, scriptState))
+  const spriteEdgeRun = timed(() => spriteReferenceEdges(state, commandVisits))
   const assetEdgeRun = timed(() =>
-    assetReferenceEdges(
-      state,
-      assetReferenceRun.value,
-      canonicalAssetReferenceRun.value,
-      scriptState,
-    ),
+    assetReferenceEdges(state, assetReferenceRun.value, canonicalAssetReferenceRun.value),
   )
   const worldVariableEdgeRun = timed(() =>
-    worldVariableReferenceEdges(worldVariableReferenceRun.value, scriptState),
+    worldVariableReferenceEdges(worldVariableReferenceRun.value),
   )
   const canonicalSchemeEdgeRun = timed(() =>
-    canonicalSchemeReferenceEdges(canonicalSchemeReferenceRun.value, scriptState),
+    canonicalSchemeReferenceEdges(canonicalSchemeReferenceRun.value),
   )
   const sharedScriptEdgeRun = timed(() =>
-    sharedScriptReferenceEdges(sharedScriptReferenceRun.value, scriptState),
+    sharedScriptReferenceEdges(sharedScriptReferenceRun.value),
   )
   const entityEdgeRun = timed(() => entityAddressReferenceEdges(entityAddressReferences))
   const compactRun = timed(() =>

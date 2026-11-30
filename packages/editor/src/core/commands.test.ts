@@ -2741,10 +2741,7 @@ describe('current canonical script command lifecycle boundaries', () => {
     const visits = collectCanonicalScriptCommandVisits(state)
     return createProjectReferenceIndex(
       buildProjectReferenceSnapshot(
-        sharedScriptReferenceEdges(
-          collectCanonicalSharedScriptReferencesFromVisits(state, visits),
-          state,
-        ),
+        sharedScriptReferenceEdges(collectCanonicalSharedScriptReferencesFromVisits(state, visits)),
       ),
     )
   }
