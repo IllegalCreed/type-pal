@@ -7,12 +7,10 @@ import {
 } from '@type-pal/content'
 import { loadCurrentProjectFrom } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
-import {
-  loadBoundaryProject,
-  withSharedEnemyBattleSprite,
-} from './__tests__/cursor-command-boundary-fixtures.js'
-import { mkEnemy } from './__tests__/glm-state-commands-b.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
+import { makeEnemyDefinition } from './__tests__/enemy-command-project.js'
 import { originalPortrait, pngBytes } from './__tests__/portrait-bytes.js'
+import { withSharedEnemyBattleSprite } from './__tests__/shared-sprite-fixtures.js'
 import { AddActorCommand, UpdateActorCommand } from './actor-commands.js'
 import {
   RemoveActorPortraitExpressionCommand,
@@ -44,7 +42,7 @@ function expressionCue(actor: string, expression: string) {
 }
 
 async function portraitSession(withCues = false): Promise<EditSession> {
-  const { source, state } = await loadBoundaryProject()
+  const { source, state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   const bytes = pngBytes(originalPortrait)
   session.dispatch(
@@ -118,7 +116,7 @@ async function portraitSession(withCues = false): Promise<EditSession> {
       },
     },
   ])
-  const enemies = validateAuthorEnemies([{ ...mkEnemy('watcher'), onDefeated: [cue] }])
+  const enemies = validateAuthorEnemies([{ ...makeEnemyDefinition('watcher'), onDefeated: [cue] }])
   const sharedScripts = validateAuthorSharedScripts({
     morning: {
       name: '清晨',

@@ -1,11 +1,11 @@
 import { validateAssetCatalog } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { createEditorAssetReader } from './editor-asset-reader.js'
 import { loadEditorSprite } from './sprite-assets.js'
 
 test('the editor reuses recently decoded sprites and frees older cache entries', async () => {
-  const { source, state } = await loadBoundaryProject()
+  const { source, state } = await loadBlankCommandProject()
   const registered = state.sprites.find(({ id }) => id === 'hero')
   if (!registered) throw new Error('blank project hero sprite missing')
   const record = state.assetCatalog.assets[registered.asset]

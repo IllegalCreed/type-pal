@@ -1,6 +1,6 @@
 /**
  * 物品工作台：左侧 catalog，中间身份/基础信息/正交能力，右侧概览/引用/资源检查器。
- * 装备、使用和投掷都以结构化数据为唯一真相源；说明只负责风味文字。
+ * 主会话持有物品字段与效果顺序，私有脚本正文由脚本会话持有。
  */
 import type {
   ActorDef,
@@ -16,7 +16,6 @@ import type {
   ItemUseEffect,
   Locale,
   PoisonDef,
-  SceneDef,
   SkillData,
   StatusId,
   ThrowSpec,
@@ -26,12 +25,11 @@ import { describeEquipEffects, lookupText } from '@type-pal/content'
 import {
   type AssetBase,
   type AudioAssetReader,
-  isRuntimeItemPrivateScriptRef,
   projectItemsView,
   runtimeItemPrivateScriptRef,
   runtimeScriptRef,
 } from '@type-pal/reforge'
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import {
   AddItemCommand,
   CompositeCommand,
@@ -45,7 +43,11 @@ import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import type { EditorHistoryCoordinator } from '../core/editor-history-coordinator.js'
 import { nextAuthoredImageId, prepareAuthoredImage } from '../core/image-import.js'
-import { cloneItemForAuthoring, createBlankItem } from '../core/item-authoring.js'
+import {
+  cloneItemForAuthoring,
+  createBlankItem,
+  isItemPrivateUseEffect,
+} from '../core/item-authoring.js'
 import type {
   ProjectReferenceEdge,
   ProjectReferenceIndex,
@@ -112,8 +114,9 @@ import { EffectEditorCard, EffectEditorChain } from './EffectEditorCard.js'
 import { ImageAssetThumbnail, imageAssetLabel, imageAssets } from './ImageAssetPicker.js'
 import {
   defaultItemUseEffect,
-  ItemEffectChainEditor,
+  type ItemPrivateScriptBinding,
   type ItemScriptOption,
+  ItemUseEffectChainEditor,
   ThrowEffectChainEditor,
 } from './ItemUseEffectEditor.js'
 import type { CanonicalScriptEditorContext } from './ScriptEditor.js'
@@ -197,29 +200,33 @@ function defaultEquipEffect(kind: EquipEffect['kind']): EquipEffect {
   }
 }
 
-function Num(props: {
-  v: number
+function EquipEffectNumberInput(props: {
+  label: string
+  value: number
   draftKey: string
   syncToken: number
-  on: (n: number) => void
-  w?: number
+  onChange: (value: number) => void
 }) {
+  const id = useId()
   return (
-    <span className="ef-num" style={props.w ? { width: props.w } : undefined}>
-      <DsDraftNumberInput
-        size="compact"
-        draftKey={props.draftKey}
-        syncToken={props.syncToken}
-        value={props.v}
-        onCommit={(value) => value !== undefined && props.on(value)}
-      />
-    </span>
+    <label htmlFor={id}>
+      <span>{props.label}</span>
+      <span className="ef-num">
+        <DsDraftNumberInput
+          id={id}
+          size="compact"
+          draftKey={props.draftKey}
+          syncToken={props.syncToken}
+          value={props.value}
+          onCommit={(value) => value !== undefined && props.onChange(value)}
+        />
+      </span>
+    </label>
   )
 }
 
-/** 单条装备效果的分支字段(镜像 SkillTab 的 EffectFields)。 */
 function EquipEffectFields(props: {
-  e: EquipEffect
+  effect: EquipEffect
   draftKey: string
   syncToken: number
   skills: SkillData[]
@@ -227,11 +234,11 @@ function EquipEffectFields(props: {
   actors: readonly ActorDef[]
   equipableBy: readonly string[]
   locale: Locale
-  on: (next: EquipEffect) => void
+  onChange: (next: EquipEffect) => void
   onOpenBattleSprite?: (id: string) => void
 }) {
   const {
-    e,
+    effect,
     draftKey,
     syncToken,
     skills,
@@ -239,10 +246,10 @@ function EquipEffectFields(props: {
     actors,
     equipableBy,
     locale,
-    on,
+    onChange,
     onOpenBattleSprite,
   } = props
-  switch (e.kind) {
+  switch (effect.kind) {
     case 'statBonus':
       return (
         <>
@@ -251,20 +258,18 @@ function EquipEffectFields(props: {
             <DsSelect
               size="compact"
               aria-label="装备属性"
-              value={e.stat}
+              value={effect.stat}
               options={STATS.map((stat) => ({ value: stat.v, label: stat.label }))}
-              onValueChange={(value) => on({ ...e, stat: value as CombatStat })}
+              onValueChange={(value) => onChange({ ...effect, stat: value as CombatStat })}
             />
           </div>
-          <label>
-            <span>加/减</span>
-            <Num
-              v={e.delta}
-              draftKey={`${draftKey}.delta`}
-              syncToken={syncToken}
-              on={(n) => on({ ...e, delta: n })}
-            />
-          </label>
+          <EquipEffectNumberInput
+            label="加/减"
+            value={effect.delta}
+            draftKey={`${draftKey}.delta`}
+            syncToken={syncToken}
+            onChange={(delta) => onChange({ ...effect, delta })}
+          />
         </>
       )
     case 'maxPool':
@@ -275,23 +280,21 @@ function EquipEffectFields(props: {
             <DsSelect
               size="compact"
               aria-label="装备上限池"
-              value={e.pool}
+              value={effect.pool}
               options={[
                 { value: 'hp', label: '体力上限' },
                 { value: 'mp', label: '真气上限' },
               ]}
-              onValueChange={(value) => on({ ...e, pool: value as 'hp' | 'mp' })}
+              onValueChange={(value) => onChange({ ...effect, pool: value as 'hp' | 'mp' })}
             />
           </div>
-          <label>
-            <span>加/减</span>
-            <Num
-              v={e.delta}
-              draftKey={`${draftKey}.delta`}
-              syncToken={syncToken}
-              on={(n) => on({ ...e, delta: n })}
-            />
-          </label>
+          <EquipEffectNumberInput
+            label="加/减"
+            value={effect.delta}
+            draftKey={`${draftKey}.delta`}
+            syncToken={syncToken}
+            onChange={(delta) => onChange({ ...effect, delta })}
+          />
         </>
       )
     case 'resistance':
@@ -302,23 +305,21 @@ function EquipEffectFields(props: {
             <DsSelect
               size="compact"
               aria-label="装备抗性类型"
-              value={e.element}
+              value={effect.element}
               options={RES_ELEMS.map((element) => ({
                 value: element.v,
                 label: element.label,
               }))}
-              onValueChange={(value) => on({ ...e, element: value as ResElem })}
+              onValueChange={(value) => onChange({ ...effect, element: value as ResElem })}
             />
           </div>
-          <label>
-            <span>抗 %</span>
-            <Num
-              v={e.percent}
-              draftKey={`${draftKey}.percent`}
-              syncToken={syncToken}
-              on={(n) => on({ ...e, percent: n })}
-            />
-          </label>
+          <EquipEffectNumberInput
+            label="抗 %"
+            value={effect.percent}
+            draftKey={`${draftKey}.percent`}
+            syncToken={syncToken}
+            onChange={(percent) => onChange({ ...effect, percent })}
+          />
         </>
       )
     case 'grantStatus':
@@ -328,9 +329,9 @@ function EquipEffectFields(props: {
           <DsSelect
             size="compact"
             aria-label="装备常驻状态"
-            value={e.status}
+            value={effect.status}
             options={STATUSES.map((status) => ({ value: status.v, label: status.label }))}
-            onValueChange={(value) => on({ ...e, status: value as StatusId })}
+            onValueChange={(value) => onChange({ ...effect, status: value as StatusId })}
           />
         </div>
       )
@@ -341,7 +342,7 @@ function EquipEffectFields(props: {
           <DsSelect
             size="compact"
             aria-label="装备授予技能"
-            value={e.skillId}
+            value={effect.skillId}
             placeholder="选择技能…"
             options={[
               { value: '', label: '未选择技能' },
@@ -351,29 +352,29 @@ function EquipEffectFields(props: {
                 description: skill.id,
               })),
             ]}
-            onValueChange={(value) => on({ ...e, skillId: value })}
+            onValueChange={(value) => onChange({ ...effect, skillId: value })}
           />
         </div>
       )
     case 'regenHp':
     case 'regenMp':
       return (
-        <label>
-          <span>每回合</span>
-          <Num
-            v={e.amount}
-            draftKey={`${draftKey}.amount`}
-            syncToken={syncToken}
-            on={(n) => on({ ...e, amount: n })}
-          />
-        </label>
+        <EquipEffectNumberInput
+          label="每回合"
+          value={effect.amount}
+          draftKey={`${draftKey}.amount`}
+          syncToken={syncToken}
+          onChange={(amount) => onChange({ ...effect, amount })}
+        />
       )
     case 'battleSprite':
       return (
         <DsFieldGroup className="item-battle-sprite-map">
           {equipableBy.map((actorId) => {
             const actor = actors.find((candidate) => candidate.id === actorId)
-            const value = e.byActor[actorId]
+            const value = Object.hasOwn(effect.byActor, actorId)
+              ? effect.byActor[actorId]
+              : undefined
             return (
               <DsField
                 id={`item-battle-sprite-${actorId}`}
@@ -391,10 +392,11 @@ function EquipEffectFields(props: {
                     unsetLabel="不覆写"
                     ariaLabel={`${actor ? lookupText(actor.name, locale) : actorId}的战斗形象覆写`}
                     onChange={(sprite) => {
-                      const byActor = { ...e.byActor }
-                      if (sprite) byActor[actorId] = sprite
-                      else delete byActor[actorId]
-                      on({ ...e, byActor })
+                      const byActor = sprite
+                        ? { ...effect.byActor, [actorId]: sprite }
+                        : { ...effect.byActor }
+                      if (!sprite) delete byActor[actorId]
+                      onChange({ ...effect, byActor })
                     }}
                     onOpenDefinition={onOpenBattleSprite}
                   />
@@ -716,6 +718,7 @@ export function ItemTab(props: {
     assetBase,
     audioResolver,
     battleSprites,
+    battleFields,
     onOpenSound,
     onOpenImage,
     onOpenScript,
@@ -815,6 +818,7 @@ export function ItemTab(props: {
       ? referenceIndex.deletionImpact(itemTarget, referenceIndex.deletionScopeFor([itemTarget]))
           .blockers
       : []
+  const blockerIds = new Set(blockers.map(({ id }) => id))
   const itemReferenceCount = referenceReady
     ? { kind: 'exact' as const, value: itemReferences.length }
     : { kind: 'unknown' as const }
@@ -856,14 +860,8 @@ export function ItemTab(props: {
         .sort((left, right) => left.label.localeCompare(right.label, 'zh-CN'))
     return []
   }, [sharedScripts])
-  const hasPrivateScript = (['use', 'throw'] as const).some((slot) =>
-    (item?.[slot]?.effects ?? []).some(
-      (effect) =>
-        effect.kind === 'runScript' &&
-        isRuntimeItemPrivateScriptRef(effect.script) &&
-        effect.script.id === item?.id,
-    ),
-  )
+  const hasPrivateScript =
+    item?.use?.effects.some((effect) => isItemPrivateUseEffect(effect, item.id)) ?? false
   const canonicalScriptEditorContext = useMemo<CanonicalScriptEditorContext | undefined>(() => {
     if (!script || !hasPrivateScript) return undefined
     const shell = session.getState()
@@ -893,6 +891,7 @@ export function ItemTab(props: {
       assetBase,
       actors: Object.fromEntries(actors.map((actor) => [actor.id, actor])),
       battleSprites,
+      battleFields,
       sprites: shell.sprites,
       ambiences: shell.ambiences ?? [],
       shops: shell.shops ?? [],
@@ -910,6 +909,7 @@ export function ItemTab(props: {
     assetReader,
     audioResolver,
     battleSprites,
+    battleFields,
     hasPrivateScript,
     items,
     locale,
@@ -922,57 +922,37 @@ export function ItemTab(props: {
     session,
     skills,
   ])
-  const privateScripts = (slot: 'use' | 'throw') => {
-    const shellScripts = (item?.[slot]?.effects ?? []).flatMap((shellEffect, shellIndex) =>
-      shellEffect.kind === 'runScript' &&
-      isRuntimeItemPrivateScriptRef(shellEffect.script) &&
-      shellEffect.script.id === item?.id
-        ? [{ shellEffect, shellIndex }]
-        : [],
+  const privateUseScripts = (): Readonly<Record<number, ItemPrivateScriptBinding>> => {
+    if (!script || !item?.use || !hasPrivateScript) return {}
+    // Effect order comes from the shell. The script session owns the private body.
+    const canonicalUse = script.state.items.find((candidate) => candidate.id === item.id)?.use
+    if (!canonicalUse) return {}
+    const canonicalIndex = canonicalUse.effects.findIndex(
+      (effect) => effect.kind === 'itemPrivateScript',
     )
-    if (!script || !item || !shellScripts.length) return {}
-    // `script.state` is the immutable render snapshot supplied by the connector. Calling
-    // ScriptEditSession.getState() here cloned the entire PAL canonical tree on every render.
-    const storedItem = script.state.items.find((candidate) => candidate.id === item.id)
-    const stored = new Map(
-      (storedItem?.[slot]?.effects ?? []).flatMap((effect, canonicalIndex) =>
-        effect.kind === 'itemPrivateScript'
-          ? [[effect.script.id, { effect, canonicalIndex }] as const]
-          : [],
-      ),
-    )
+    const source = canonicalUse.effects[canonicalIndex]
+    if (source?.kind !== 'itemPrivateScript') return {}
+    const focus =
+      focusPrivateScript?.itemId === item.id &&
+      focusPrivateScript.ability === 'use' &&
+      focusPrivateScript.scriptId === source.script.id
+        ? focusPrivateScript
+        : undefined
+    const binding: ItemPrivateScriptBinding = {
+      label: source.script.label ?? `${item.name}使用脚本`,
+      body: source.script.body,
+      editorContext: canonicalScriptEditorContext,
+      focusCommandPath: focus?.commandPath,
+      focusRevision: focus?.revision,
+      onChange: (body) =>
+        script.session.dispatch(
+          new SetItemPrivateScriptBodyCommand(item.id, 'use', canonicalIndex, body),
+        ),
+    }
     return Object.fromEntries(
-      shellScripts.flatMap(({ shellIndex }) => {
-        const source = stored.get('use')
-        if (!source) return []
-        const { effect, canonicalIndex } = source
-        return [
-          [
-            shellIndex,
-            {
-              label: effect.script.label ?? `${item?.name ?? item?.id}使用脚本`,
-              body: effect.script.body,
-              editorContext: canonicalScriptEditorContext,
-              focusCommandPath:
-                focusPrivateScript?.itemId === item?.id &&
-                focusPrivateScript?.ability === slot &&
-                focusPrivateScript?.scriptId === effect.script.id
-                  ? focusPrivateScript.commandPath
-                  : undefined,
-              focusRevision:
-                focusPrivateScript?.itemId === item?.id &&
-                focusPrivateScript?.ability === slot &&
-                focusPrivateScript?.scriptId === effect.script.id
-                  ? focusPrivateScript.revision
-                  : undefined,
-              onChange: (body: typeof effect.script.body) =>
-                script?.session.dispatch(
-                  new SetItemPrivateScriptBodyCommand(storedItem!.id, slot, canonicalIndex, body),
-                ),
-            },
-          ] as const,
-        ]
-      }),
+      item.use.effects.flatMap((effect, index) =>
+        isItemPrivateUseEffect(effect, item.id) ? [[index, binding] as const] : [],
+      ),
     )
   }
 
@@ -984,26 +964,11 @@ export function ItemTab(props: {
   )
   const patchUse = useCallback(
     (next: UseSpec | undefined): void => {
-      if (!item?.use) {
-        patch({ use: next })
-        return
-      }
-      const currentPrivateId = item.use.effects.flatMap((effect) =>
-        effect.kind === 'runScript' &&
-        isRuntimeItemPrivateScriptRef(effect.script) &&
-        effect.script.id === item.id
-          ? [effect.script.id]
-          : [],
-      )[0]
-      const keepsPrivate =
-        currentPrivateId &&
-        next?.effects.some(
-          (effect) =>
-            effect.kind === 'runScript' &&
-            isRuntimeItemPrivateScriptRef(effect.script) &&
-            effect.script.id === currentPrivateId,
-        )
-      if (!currentPrivateId || keepsPrivate) {
+      if (
+        !item ||
+        !hasPrivateScript ||
+        next?.effects.some((effect) => isItemPrivateUseEffect(effect, item.id))
+      ) {
         patch({ use: next })
         return
       }
@@ -1027,7 +992,7 @@ export function ItemTab(props: {
         })
       }
     },
-    [historyCoordinator, item, onStatusNotice, patch, script?.session],
+    [hasPrivateScript, historyCoordinator, item, onStatusNotice, patch, script?.session],
   )
   const patchThrow = (next: ThrowSpec): void => {
     if (!item) return
@@ -1163,11 +1128,8 @@ export function ItemTab(props: {
     const exists = (storedItem?.use?.effects ?? []).some(
       (effect) => effect.kind === 'itemPrivateScript',
     )
-    const shellHasPrivate = current.use.effects.some(
-      (effect) =>
-        effect.kind === 'runScript' &&
-        isRuntimeItemPrivateScriptRef(effect.script) &&
-        effect.script.id === itemId,
+    const shellHasPrivate = current.use.effects.some((effect) =>
+      isItemPrivateUseEffect(effect, itemId),
     )
     if (exists && shellHasPrivate) {
       onStatusNotice?.({
@@ -1251,7 +1213,7 @@ export function ItemTab(props: {
         use: {
           target: 'oneAlly',
           consuming: true,
-          effects: [defaultItemUseEffect('healHp', items, poisons, scriptOptions)],
+          effects: [defaultItemUseEffect('healHp', poisons, scriptOptions)],
         },
       })
     } catch (cause) {
@@ -1768,7 +1730,7 @@ export function ItemTab(props: {
                                 }}
                               >
                                 <EquipEffectFields
-                                  e={effect}
+                                  effect={effect}
                                   draftKey={`item:${item.id}:equip.effects.${reorderKey}`}
                                   syncToken={session.getHistoryVersion()}
                                   skills={skills}
@@ -1776,7 +1738,7 @@ export function ItemTab(props: {
                                   actors={actors}
                                   equipableBy={equip.equipableBy}
                                   locale={locale}
-                                  on={(next) => setEquipEffect(index, next)}
+                                  onChange={(next) => setEquipEffect(index, next)}
                                   onOpenBattleSprite={onOpenBattleSprite}
                                 />
                               </EffectEditorCard>
@@ -1852,10 +1814,8 @@ export function ItemTab(props: {
                         )}
                       </DsField>
                     </DsFieldGroup>
-                    <ItemEffectChainEditor
-                      ability="use"
+                    <ItemUseEffectChainEditor
                       spec={item.use}
-                      items={items}
                       poisons={poisons}
                       scripts={scriptOptions}
                       onChange={patchUse}
@@ -1863,9 +1823,9 @@ export function ItemTab(props: {
                       onOpenAlchemy={(surface) => onOpenItemAlchemy?.(surface, item.id)}
                       onError={reportItemEffectError}
                       itemId={item.id}
-                      scenes={editorState.scenes as readonly SceneDef[]}
+                      scenes={editorState.scenes}
                       sceneIndex={editorState.sceneIndex}
-                      privateScripts={privateScripts('use')}
+                      privateScripts={privateUseScripts()}
                       onAddPrivateScript={script ? addPrivateScript : undefined}
                       draftScope={`item:${item.id}:use`}
                       syncToken={session.getHistoryVersion()}
@@ -2020,8 +1980,8 @@ export function ItemTab(props: {
                     {item.use ? (
                       <DsInspectorSection title="使用时发生什么">
                         <ul className="item-summary-list">
-                          {summarizeUse(item).map((line) => (
-                            <li key={line}>{line}</li>
+                          {summarizeUse(item).map((line, position) => (
+                            <li key={position}>{line}</li>
                           ))}
                         </ul>
                       </DsInspectorSection>
@@ -2090,9 +2050,7 @@ export function ItemTab(props: {
                       {itemReferences.length ? (
                         <DsReferenceList>
                           {itemReferences.map((reference) => {
-                            const blocksDelete = blockers.some(
-                              (blocker) => blocker.id === reference.id,
-                            )
+                            const blocksDelete = blockerIds.has(reference.id)
                             const access =
                               reference.relation.kind === 'item-use'
                                 ? ACCESS_LABEL[reference.relation.access]

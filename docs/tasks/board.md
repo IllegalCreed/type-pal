@@ -49,6 +49,12 @@ Template: governance-index-v1 / 1.0.0
 
 全量父卡、catalog/registry存储、原生JSON/Vitest与记录可信度五子卡已经按后继有效接受和最终主线硬门收口，006任务仅复用原技术/用户判断解除集成停止线。终态卡从活动分工退出，通过[生成索引](cards/index.md)检索；旧R波撤信不恢复，未知历史来源不认证。
 
+### 代码治理：编辑器作者引用和物品工作台
+
+`QUALITY-EDITOR-REFERENCE-INDEX-1` 处置 45 个原 pending。物品工作台的摘要和两处引用已按裁决修复。`ItemTab.tsx` 继续核图标在途归属和开战表单的敌队选项，当前仍为 review。
+
+全仓检查按原命令的组成门分段通过。整条 `pnpm check` 两次均 exit 1，先遇到设计系统校验失败，后遇到本机 Chrome 看门狗超时。官方 fast 覆盖率和主线保护基线复算通过。各次执行与逐文件依据见[证据归档](evidence/QUALITY-EDITOR-REFERENCE-INDEX-1.tar.gz)。
+
 ### 代码治理：内容资产批次留项
 
 [Game 收口后的关闭复核](cards/QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md)汇总 #68–#73 的对账、同类扩查和定向返工。物品操作专测在 #74 合入后已补真实同时在途的回归。[占位精灵与 FBP 预览的输出所有权](cards/MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md)已通过隔离回归，统一门随稳定窗口执行。

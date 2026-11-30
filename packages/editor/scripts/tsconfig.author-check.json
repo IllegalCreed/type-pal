@@ -6,5 +6,10 @@
     "jsx": "react-jsx",
     "noEmit": true
   },
-  "include": ["check-project.mts", "author-project-source.ts", "author-project-source.test.ts"]
+  "include": [
+    "check-project.mts",
+    "author-project-source.ts",
+    "author-project-source.test.ts",
+    "benchmark-derived-reference-index.mts"
+  ]
 }

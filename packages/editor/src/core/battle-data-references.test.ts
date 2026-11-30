@@ -2,6 +2,7 @@ import {
   checkAuthorScriptLibrary,
   validateActors,
   validateAuthorEnemies,
+  validateAuthorItems,
   validateAuthorScenes,
   validateCurrentManifestStartup,
   validatePoisons,
@@ -10,13 +11,13 @@ import {
 import { describe, expect, test } from 'vitest'
 import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
-import { saveGatedGrantSkillProject } from './__tests__/cursor-pure-fixtures.js'
 import { stageFlow } from './__tests__/scene-reference-fixture.js'
 import { collectBattleDataReferences } from './battle-data-references.js'
 import { UpdateActorCommand } from './commands.js'
 import type { EditorState } from './edit-session.js'
 import { EditSession } from './edit-session.js'
 import { openLocalProject } from './open-local.js'
+import { assertProjectSaveValid } from './project-diagnostics.js'
 import { toEditorState } from './project-io.js'
 import { buildBlankProject } from './seed.js'
 import { AddSkillCommand } from './skill-commands.js'
@@ -279,7 +280,14 @@ test('enemy team references preserve repeated enemy slots separately rather than
 })
 
 test('保存门后 trial-sword grantSkill 指向 trial-spark，trial-herb 无授予边', async () => {
-  const { state } = await saveGatedGrantSkillProject()
+  const { state } = await referenceProject((files) => {
+    const sword = validateAuthorItems(files['content/items.json']).find(
+      ({ id }) => id === 'trial-sword',
+    )
+    if (!sword?.equip) throw new Error('Missing trial sword equipment')
+    sword.equip.effects.push({ kind: 'grantSkill', skillId: 'trial-spark' })
+  })
+  assertProjectSaveValid(state)
   const itemsSnap = structuredClone(state.items)
   const refs = collectBattleDataReferences(state, 'skill')
   expect(state.items).toEqual(itemsSnap)

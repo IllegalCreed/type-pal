@@ -1,49 +1,33 @@
 // @vitest-environment jsdom
 import type { ItemData } from '@type-pal/content'
 import { act } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { type EditorState, EditSession } from '../core/edit-session.js'
 import { findItemAlchemyEffect } from '../core/item-alchemy.js'
+import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { AddShopCommand, UpdateShopCommand } from '../core/shop-commands.js'
 import {
-  buildProjectReferenceSnapshot,
-  createProjectReferenceIndex,
-  createProjectReferenceSource,
-} from '../core/project-reference.js'
+  type AlchemyWorkbenchHost,
+  createAlchemyWorkbenchHost,
+  destroyAlchemyWorkbenchHost,
+  plainItem,
+  seedAlchemyProject,
+} from './__tests__/alchemy-workbench-fixture.js'
 import { CraftRecipeList, ResourceRewardTierList } from './ItemAlchemyEditors.js'
 import { CraftingAlchemyTab, SpiritGourdAlchemyTab } from './ItemAlchemyTab.js'
 import { verifyInspectorTabs } from './inspector-tabs-test-utils.js'
 
-let root: Root
+let workbench: AlchemyWorkbenchHost
 let host: HTMLDivElement
 
-beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    callback(0)
-    return 1
-  })
-  host = document.createElement('div')
-  document.body.append(host)
-  root = createRoot(host)
+beforeEach(async () => {
+  workbench = await createAlchemyWorkbenchHost()
+  host = workbench.host
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  await destroyAlchemyWorkbenchHost(workbench)
 })
-
-function plain(id: string, name = id): ItemData {
-  return {
-    id,
-    name,
-    desc: [],
-    buyPrice: 0,
-    sellPrice: 0,
-    sellable: false,
-  }
-}
 
 function palItems(): ItemData[] {
   const ingredients = [
@@ -65,11 +49,11 @@ function palItems(): ItemData[] {
     ['111', '灵葫仙丹'],
   ] as const
   return [
-    ...ingredients.map(([id, name]) => plain(id, name)),
-    plain('148', '蛊'),
-    ...rewards.map(([id, name]) => plain(id, name)),
+    ...ingredients.map(([id, name]) => plainItem(id, name)),
+    plainItem('148', '蛊'),
+    ...rewards.map(([id, name]) => plainItem(id, name)),
     {
-      ...plain('268', '炼蛊皿'),
+      ...plainItem('268', '炼蛊皿'),
       use: {
         target: 'scene',
         consuming: false,
@@ -85,7 +69,7 @@ function palItems(): ItemData[] {
       },
     },
     {
-      ...plain('270', '紫金葫芦'),
+      ...plainItem('270', '紫金葫芦'),
       use: {
         target: 'scene',
         consuming: false,
@@ -102,34 +86,19 @@ function palItems(): ItemData[] {
   ]
 }
 
-function session(items = palItems()): EditSession {
-  return new EditSession({
-    items,
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-  } as unknown as EditorState)
+async function openSession(items = palItems()) {
+  return (await seedAlchemyProject(items)).session
 }
 
 describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
   test('机制摘要只在 current 索引下显示精确物品引用数', async () => {
-    const edit = session()
-    const referenceIndex = createProjectReferenceIndex(
-      buildProjectReferenceSnapshot([
-        {
-          target: { kind: 'item', id: '268' },
-          source: createProjectReferenceSource({ kind: 'shop', id: '1' }, '商店 1'),
-          relation: { kind: 'item-use', access: 'configure' },
-          where: 'shops.1.items[0]',
-          locator: { kind: 'object', object: { kind: 'shop', id: '1' } },
-          deletePolicy: 'replace-suggest',
-        },
-      ]),
-    )
+    const edit = await openSession()
+    edit.dispatch(new AddShopCommand(1))
+    edit.dispatch(new UpdateShopCommand(1, ['268']))
+    assertProjectSaveValid(edit.getState())
+    const referenceIndex = collectCurrentProjectReferenceIndex(edit.getState())
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftingAlchemyTab
           items={edit.getState().items}
           session={edit}
@@ -147,7 +116,7 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
       ['failed', '检查失败'],
     ] as const) {
       await act(async () =>
-        root.render(
+        workbench.root.render(
           <CraftingAlchemyTab
             items={edit.getState().items}
             session={edit}
@@ -161,7 +130,7 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
     }
 
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftingAlchemyTab
           items={edit.getState().items}
           session={edit}
@@ -185,7 +154,7 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
     )!.effect
     const onCraftChange = vi.fn()
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftRecipeList
           effect={{ ...craft, recipes: craft.recipes.slice(0, 1) }}
           items={items}
@@ -212,7 +181,7 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
 
     const onRewardChange = vi.fn()
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <ResourceRewardTierList
           effect={{ ...reward, maxRoll: 1, rewards: reward.rewards.slice(0, 1) }}
           items={items}
@@ -239,9 +208,9 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
   })
 
   test('炼蛊皿是单一机制工作台，五条配方以材料到产物和运行时优先级呈现', async () => {
-    const edit = session()
+    const edit = await openSession()
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftingAlchemyTab items={edit.getState().items} session={edit} focusObjectId="268" />,
       ),
     )
@@ -351,9 +320,9 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
   })
 
   test('紫金葫芦逐行显示消耗 1..9 灵葫值与奖励，不出现商店价格文案', async () => {
-    const edit = session()
+    const edit = await openSession()
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <SpiritGourdAlchemyTab items={edit.getState().items} session={edit} focusObjectId="270" />,
       ),
     )
@@ -432,10 +401,10 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
   })
 
   test('增加与删除实际消耗值各产生一条可撤销命令，并严格同步长度', async () => {
-    const edit = session()
+    const edit = await openSession()
     const render = async () => {
       await act(async () =>
-        root.render(
+        workbench.root.render(
           <SpiritGourdAlchemyTab
             items={edit.getState().items}
             session={edit}
@@ -499,9 +468,9 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
   })
 
   test('奖励数量使用带标签的标准步进器，并保持单命令与撤销边界', async () => {
-    const edit = session()
+    const edit = await openSession()
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <SpiritGourdAlchemyTab items={edit.getState().items} session={edit} focusObjectId="270" />,
       ),
     )
@@ -532,9 +501,9 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
   })
 
   test('[reorder-family:item-alchemy-details] 配方与灵葫奖励移动都满足 no-op 0 命令、有效移动 1 命令和 undo/redo', async () => {
-    const edit = session()
+    const edit = await openSession()
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftingAlchemyTab items={edit.getState().items} session={edit} focusObjectId="268" />,
       ),
     )
@@ -562,7 +531,7 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
     expect(edit.undo()).toBe(true)
 
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <SpiritGourdAlchemyTab items={edit.getState().items} session={edit} focusObjectId="270" />,
       ),
     )
@@ -598,9 +567,9 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
   })
 
   test('配方物品、数量与删除分别保持单命令并可撤销', async () => {
-    const edit = session()
+    const edit = await openSession()
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftingAlchemyTab items={edit.getState().items} session={edit} focusObjectId="268" />,
       ),
     )
@@ -648,11 +617,12 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
     const craft = findItemAlchemyEffect(vessel, 'crafting')!.effect
     craft.recipes[0]!.ingredients.push({ itemId: '118', count: 1 })
     craft.recipes[0]!.products.push({ itemId: '117', count: 1 })
-    const edit = session(items)
+    const edit = await openSession(items)
+    assertProjectSaveValid(edit.getState())
     const before = edit.getHistoryVersion()
 
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftingAlchemyTab items={edit.getState().items} session={edit} focusObjectId="268" />,
       ),
     )
@@ -668,11 +638,11 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
 
   test('深链 owner 仍在但 effect 缺席时显示精确空态，不跳到其他 owner', async () => {
     const items = palItems()
-    const plainOwner = plain('plain-owner', '普通容器')
+    const plainOwner = plainItem('plain-owner', '普通容器')
     items.push(plainOwner)
-    const edit = session(items)
+    const edit = await openSession(items)
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <CraftingAlchemyTab
           items={edit.getState().items}
           session={edit}
@@ -687,14 +657,14 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
 
   test('零 owner 与多 owner 都 fail-loud，不退化成机制对象列表', async () => {
     const withoutVessel = palItems().filter((item) => item.id !== '268')
-    let edit = session(withoutVessel)
+    let edit = await openSession(withoutVessel)
     await act(async () =>
-      root.render(<CraftingAlchemyTab items={edit.getState().items} session={edit} />),
+      workbench.root.render(<CraftingAlchemyTab items={edit.getState().items} session={edit} />),
     )
     expect(host.textContent).toContain('项目缺少炼蛊皿机制')
     expect(host.querySelector('.outliner')).toBeNull()
 
-    const duplicateOwner = plain('duplicate-vessel', '第二个炼蛊 owner')
+    const duplicateOwner = plainItem('duplicate-vessel', '第二个炼蛊 owner')
     duplicateOwner.use = {
       target: 'scene',
       consuming: false,
@@ -710,9 +680,9 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
         },
       ],
     }
-    edit = session([...palItems(), duplicateOwner])
+    edit = await openSession([...palItems(), duplicateOwner])
     await act(async () =>
-      root.render(<CraftingAlchemyTab items={edit.getState().items} session={edit} />),
+      workbench.root.render(<CraftingAlchemyTab items={edit.getState().items} session={edit} />),
     )
     expect(host.textContent).toContain('炼蛊皿机制检测到 2 个 owner')
     expect(host.textContent).toContain('不会把多个物品伪装成机制列表')
@@ -721,9 +691,9 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
     const duplicateEffectItems = palItems()
     const vessel = duplicateEffectItems.find((item) => item.id === '268')!
     vessel.use!.effects.push(structuredClone(vessel.use!.effects[0]!))
-    edit = session(duplicateEffectItems)
+    edit = await openSession(duplicateEffectItems)
     await act(async () =>
-      root.render(<CraftingAlchemyTab items={edit.getState().items} session={edit} />),
+      workbench.root.render(<CraftingAlchemyTab items={edit.getState().items} session={edit} />),
     )
     expect(host.textContent).toContain('物品 268 重复 2 个 craftRecipe effect')
   })
@@ -733,9 +703,10 @@ describe('[reorder-family:item-alchemy-details] 双炼化工作台', () => {
     const gourd = items.find((item) => item.id === '270')!
     const pool = findItemAlchemyEffect(gourd, 'spirit-gourd')!.effect
     pool.rewards[3] = { itemId: 'missing-reward', count: 1 }
-    const edit = session(items)
+    const edit = await openSession(items)
+    expect(() => assertProjectSaveValid(edit.getState())).toThrow('missing-reward')
     await act(async () =>
-      root.render(
+      workbench.root.render(
         <SpiritGourdAlchemyTab items={edit.getState().items} session={edit} focusObjectId="270" />,
       ),
     )

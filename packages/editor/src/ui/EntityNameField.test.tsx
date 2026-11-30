@@ -3,7 +3,7 @@ import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { unmountHost } from '../__tests__/react-host-cleanup.js'
-import { loadBoundaryProject } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from '../core/__tests__/blank-command-project.js'
 import { EditSession } from '../core/edit-session.js'
 import { AddEntityCommand } from '../core/entity-commands.js'
 import { entityDisplayLabel } from '../core/entity-display.js'
@@ -48,7 +48,7 @@ function Harness(props: { session: EditSession; sceneId: string; entityId: strin
 }
 
 async function setup() {
-  const { state } = await loadBoundaryProject('entity-name-field')
+  const { state } = await loadBlankCommandProject('entity-name-field')
   const added = new AddEntityCommand('start', {
     id: 'e59',
     label: '苗人头领',

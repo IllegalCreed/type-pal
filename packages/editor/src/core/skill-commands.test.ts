@@ -1,12 +1,12 @@
 import { validateSkills } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { AddSkillCommand, DeleteSkillCommand, UpdateSkillCommand } from './commands.js'
 import { EditSession } from './edit-session.js'
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
 
 async function sessionWithSkills(ids: readonly string[] = []): Promise<EditSession> {
-  const { state } = await loadBoundaryProject('skill-history')
+  const { state } = await loadBlankCommandProject('skill-history')
   const session = new EditSession(state)
   for (const id of ids) session.dispatch(new AddSkillCommand(id, id))
   return session

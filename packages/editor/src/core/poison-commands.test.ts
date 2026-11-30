@@ -1,13 +1,13 @@
 import { validatePoisons } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { AddPoisonCommand, DeletePoisonCommand, UpdatePoisonCommand } from './commands.js'
 import { EditSession } from './edit-session.js'
 import type { PoisonPatch } from './poison-commands.js'
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
 
 async function sessionWithPoisons(ids: readonly number[] = []): Promise<EditSession> {
-  const { state } = await loadBoundaryProject('poison-history')
+  const { state } = await loadBlankCommandProject('poison-history')
   const session = new EditSession({ ...state, poisons: undefined })
   for (const id of ids) session.dispatch(new AddPoisonCommand(id, `毒${id}`))
   return session

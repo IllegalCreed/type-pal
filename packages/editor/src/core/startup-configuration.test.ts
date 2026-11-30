@@ -1,6 +1,6 @@
 import type { AssetId, EntryPoint } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import { SetStartupEntriesCommand, UpdateManifestAssetRolesCommand } from './startup-commands.js'
 
@@ -16,7 +16,7 @@ function legalEntry(overrides: Partial<EntryPoint> = {}): EntryPoint {
 
 describe('project startup configuration', () => {
   test('UpdateManifestAssetRoles 清除 visual.standardColorTable，undo/redo 恢复原 AssetId', async () => {
-    const { state } = await loadBoundaryProject('startup-asset-role')
+    const { state } = await loadBlankCommandProject('startup-asset-role')
     const session = new EditSession(state)
     const previous = state.manifest.assets.roles['visual.standardColorTable']
     expect(previous).toBe('color.project-standard')

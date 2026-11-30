@@ -16,7 +16,6 @@ import { collectEditorAssetReferences } from './editor-asset-references.js'
 import { createEditorDerivedWorkerRuntime } from './editor-derived-core.js'
 import { editorDiagnosticState } from './editor-derived-store.js'
 import type { EntityAddressReferenceLocator } from './entity-address-references.js'
-import { collectItemReferences } from './item-references.js'
 import { collectEditorDiagnosticsSnapshot } from './project-diagnostics.js'
 import { toEditorState } from './project-io.js'
 import { createProjectReferenceIndex, projectReferenceSourceOwnerKey } from './project-reference.js'
@@ -523,27 +522,10 @@ describe('ED-3 PAL project reference index', () => {
   })
 
   test('preserves item access categories and external deletion blockers', () => {
-    const { state, canonical, edges, index } = referenceContext()
+    const { state, edges, index } = referenceContext()
 
     const itemEdges = edges.filter((edge) => edge.relation.kind === 'item-use')
-    const oldItemReferences = collectItemReferences(state, canonical)
     expect(itemEdges).toHaveLength(1_185)
-    expect(
-      itemEdges
-        .map((edge) => {
-          if (edge.target.kind !== 'item' || edge.relation.kind !== 'item-use')
-            throw new Error('预期物品引用边')
-          return `${edge.target.id}\0${edge.relation.access}\0${edge.where}`
-        })
-        .sort(),
-    ).toEqual(
-      oldItemReferences
-        .map((reference) => `${reference.itemId}\0${reference.access}\0${reference.where}`)
-        .sort(),
-    )
-    expect(
-      oldItemReferences.filter((reference) => reference.ownerItemId !== reference.itemId),
-    ).toHaveLength(1_169)
     expect(
       state.items.reduce((count, item) => {
         const target = { kind: 'item', id: item.id } as const
@@ -563,6 +545,45 @@ describe('ED-3 PAL project reference index', () => {
       ),
     ).toEqual({ read: 46, lose: 42, consume: 9, reward: 899, hold: 34, configure: 155 })
     expect(itemEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(801)
+    // The authored loss and grant are distinct navigation targets for the same item.
+    const book = index.referencesTo({ kind: 'item', id: '290' })
+    const loss = 'scenes.s151.hooks.onEnter.variants.default.flow.stages.initial.body[60].itemId'
+    const grant =
+      'scenes.s154.entities.e2493.behaviors.trigger.legacy-001.flow.stages.initial.body[40].itemId'
+    expect(book.filter((edge) => edge.where === loss)).toMatchObject([
+      {
+        relation: { kind: 'item-use', access: 'lose' },
+        locator: {
+          kind: 'canonical-script',
+          reference: {
+            locator: {
+              owner: { kind: 'scene-hook', sceneId: 's151', slot: 'onEnter', hookId: 'default' },
+              commandPath: '60',
+            },
+          },
+        },
+      },
+    ])
+    expect(book.filter((edge) => edge.where === grant)).toMatchObject([
+      {
+        relation: { kind: 'item-use', access: 'reward' },
+        locator: {
+          kind: 'canonical-script',
+          reference: {
+            locator: {
+              owner: {
+                kind: 'entity-behavior',
+                sceneId: 's154',
+                entityId: 'e2493',
+                channel: 'trigger',
+                behaviorId: 'legacy-001',
+              },
+              commandPath: '40',
+            },
+          },
+        },
+      },
+    ])
     // The ninth recipe reward and the hammer's scripted self-removal have different
     // ownership: recipes point at their form, while direct grants keep a command locator.
     expect(

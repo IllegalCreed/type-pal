@@ -1,6 +1,6 @@
 import type { AuthorCommand, ShopDef } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import {
   AddItemCommand,
   AddShopCommand,
@@ -14,7 +14,7 @@ import { collectCurrentProjectReferenceIndex } from './project-reference-adapter
 import type { ScriptEditorState } from './script-editor.js'
 
 async function state(shops?: ShopDef[]): Promise<EditorState> {
-  const project = await loadBoundaryProject('shop-authoring')
+  const project = await loadBlankCommandProject('shop-authoring')
   const items = new EditSession(project.state)
   for (const [id, name] of [
     ['100', '货品一'],

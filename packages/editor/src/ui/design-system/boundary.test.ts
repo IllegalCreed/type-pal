@@ -1069,7 +1069,7 @@ describe('editor design-system static boundary', () => {
       button: 0,
       input: 0,
       textarea: 0,
-      label: 32,
+      label: 29,
     } as const
 
     for (const [tag, ceiling] of Object.entries(ceilings)) {

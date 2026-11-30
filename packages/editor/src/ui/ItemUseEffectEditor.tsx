@@ -1,6 +1,5 @@
 import type {
   AuthorCommand,
-  ItemData,
   ItemUseEffect,
   PoisonCurability,
   PoisonDef,
@@ -13,16 +12,16 @@ import type {
   UseSpec,
 } from '@type-pal/content'
 import { itemUseEffectSupportsContext } from '@type-pal/content'
-import { isRuntimeItemPrivateScriptRef, runtimeItemPrivateScriptRef } from '@type-pal/reforge'
+import { runtimeItemPrivateScriptRef } from '@type-pal/reforge'
 import {
   type ComponentProps,
   createContext,
-  memo,
   type ReactNode,
   useContext,
   useEffect,
   useRef,
 } from 'react'
+import { isItemPrivateUseEffect } from '../core/item-authoring.js'
 import {
   DsButton,
   DsCheckbox,
@@ -93,24 +92,25 @@ const SCENE_EFFECTS = new Set<ItemUseEffect['kind']>([
   'placeEntityInFront',
 ])
 
-const ALCHEMY_EFFECTS = new Set<ItemUseEffect['kind']>(['craftRecipe', 'drawFromResourcePool'])
+type AlchemyEffectKind = 'craftRecipe' | 'drawFromResourcePool'
+type EditableUseEffectKind = Exclude<ItemUseEffect['kind'], AlchemyEffectKind>
+
+function isAlchemyEffectKind(kind: ItemUseEffect['kind']): kind is AlchemyEffectKind {
+  return kind === 'craftRecipe' || kind === 'drawFromResourcePool'
+}
 
 const ItemEffectDraftContext = createContext({
   scope: 'item-effect',
   syncToken: 0 as string | number,
 })
 
-function ItemEffectDraftScope(props: {
-  scope: string
-  syncToken?: string | number
-  children: ReactNode
-}) {
+function ItemEffectDraftScope(props: { scope: string; children: ReactNode }) {
   const parent = useContext(ItemEffectDraftContext)
   return (
     <ItemEffectDraftContext.Provider
       value={{
         scope: `${parent.scope}:${props.scope}`,
-        syncToken: props.syncToken ?? parent.syncToken,
+        syncToken: parent.syncToken,
       }}
     >
       {props.children}
@@ -190,12 +190,6 @@ function signed(value: number, fallback = 1): number {
   return Number.isFinite(value) && value !== 0 ? Math.trunc(value) : fallback
 }
 
-function firstItem(items: readonly ItemData[], excludedId?: string): string {
-  const id = items.find((item) => item.id !== excludedId)?.id
-  if (!id) throw new Error('项目没有物品，无法创建物品配方或奖励')
-  return id
-}
-
 function firstPoison(poisons: readonly PoisonDef[]): string {
   const poison = poisons[0]
   if (!poison) throw new Error('项目没有毒定义，无法创建施毒效果')
@@ -209,11 +203,9 @@ function firstScript(scripts: readonly ItemScriptOption[]): ScriptRef {
 }
 
 export function defaultItemUseEffect(
-  kind: ItemUseEffect['kind'],
-  items: readonly ItemData[],
+  kind: EditableUseEffectKind,
   poisons: readonly PoisonDef[],
   scripts: readonly ItemScriptOption[],
-  excludedIngredientItemId?: string,
   scenes: readonly SceneDef[] = [],
 ): ItemUseEffect {
   switch (kind) {
@@ -241,28 +233,6 @@ export function defaultItemUseEffect(
       return { kind, script: firstScript(scripts) }
     case 'runSceneHook':
       return { kind, hook: 'onTeleport', unavailableMessage: '此处无法使用。' }
-    case 'craftRecipe': {
-      const ingredientId = firstItem(items, excludedIngredientItemId)
-      const productId = firstItem(items)
-      return {
-        kind,
-        recipes: [
-          {
-            ingredients: [{ itemId: ingredientId, count: 1 }],
-            products: [{ itemId: productId, count: 1 }],
-          },
-        ],
-        unavailableMessage: '材料不足。',
-      }
-    }
-    case 'drawFromResourcePool':
-      return {
-        kind,
-        resource: 'resource',
-        maxRoll: 1,
-        rewards: [{ itemId: firstItem(items), count: 1 }],
-        unavailableMessage: '当前没有可抽取的资源。',
-      }
     case 'extraPoisonRes':
       return { kind, amount: 10 }
     case 'hideParty':
@@ -323,39 +293,26 @@ type EffectDraftTextFieldProps = Pick<
 > & { wide?: boolean }
 
 function EffectDraftTextField(props: EffectDraftTextFieldProps) {
-  if (props.wide) {
-    return (
-      <DsFieldGroup layout="stacked" className="item-effect-field-wide">
-        <DsDraftTextField
-          label={props.label}
-          fieldClassName={props.fieldClassName ?? 'item-effect-field'}
-          draftKey={props.draftKey}
-          syncToken={props.syncToken}
-          monospace={props.monospace}
-          value={props.value}
-          invalid={props.invalid}
-          aria-label={props['aria-label']}
-          placeholder={props.placeholder}
-          onCommit={props.onCommit}
-        />
-      </DsFieldGroup>
-    )
-  }
-  return (
-    <DsFieldGroup layout="stacked">
-      <DsDraftTextField
-        label={props.label}
-        fieldClassName={props.fieldClassName ?? 'item-effect-field'}
-        draftKey={props.draftKey}
-        syncToken={props.syncToken}
-        monospace={props.monospace}
-        value={props.value}
-        invalid={props.invalid}
-        aria-label={props['aria-label']}
-        placeholder={props.placeholder}
-        onCommit={props.onCommit}
-      />
+  const field = (
+    <DsDraftTextField
+      label={props.label}
+      fieldClassName={props.fieldClassName ?? 'item-effect-field'}
+      draftKey={props.draftKey}
+      syncToken={props.syncToken}
+      monospace={props.monospace}
+      value={props.value}
+      invalid={props.invalid}
+      aria-label={props['aria-label']}
+      placeholder={props.placeholder}
+      onCommit={props.onCommit}
+    />
+  )
+  return props.wide ? (
+    <DsFieldGroup layout="stacked" className="item-effect-field-wide">
+      {field}
     </DsFieldGroup>
+  ) : (
+    <DsFieldGroup layout="stacked">{field}</DsFieldGroup>
   )
 }
 
@@ -411,18 +368,13 @@ function NumberField(props: {
 
 function EffectFields(props: {
   effect: ItemUseEffect
-  items: readonly ItemData[]
   poisons: readonly PoisonDef[]
   scripts: readonly ItemScriptOption[]
   onChange: (effect: ItemUseEffect) => void
   onOpenScript?: (id: string) => void
   onOpenAlchemy?: (surface: 'crafting' | 'spirit-gourd') => void
-  subjectItemId?: string
-  consuming?: boolean
   scenes?: readonly SceneDef[]
   sceneIndex?: SceneIndexV1
-  draftScope?: string
-  syncToken?: string | number
 }) {
   const { effect, poisons, scripts, onChange } = props
   const draft = useContext(ItemEffectDraftContext)
@@ -855,7 +807,6 @@ function EffectFields(props: {
 
 interface ItemUseEffectChainEditorProps {
   spec: UseSpec
-  items: readonly ItemData[]
   poisons: readonly PoisonDef[]
   scripts: readonly ItemScriptOption[]
   onChange: (next: UseSpec) => void
@@ -873,61 +824,62 @@ interface ItemUseEffectChainEditorProps {
   syncToken?: string | number
 }
 
-function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
-  const { spec: use, items, poisons, scripts, onChange } = props
+function readUseEffectChain(effects: readonly ItemUseEffect[], itemId: string | undefined) {
+  const hasPrivateScript = effects.some((effect) => isItemPrivateUseEffect(effect, itemId))
+  const hasSceneEffect = effects.some(
+    (effect) => SCENE_EFFECTS.has(effect.kind) && !isItemPrivateUseEffect(effect, itemId),
+  )
+  const hasCharacterEffect = effects.some(
+    (effect) => !SCENE_EFFECTS.has(effect.kind) && effect.kind !== 'gate',
+  )
+  const battle =
+    effects.length > 0 && effects.every((effect) => itemUseEffectSupportsContext(effect, 'battle'))
+  const world = effects.every((effect) => itemUseEffectSupportsContext(effect, 'world'))
+  const exclusive = effects.some(
+    (effect) => EXCLUSIVE_EFFECTS.has(effect.kind) && !isItemPrivateUseEffect(effect, itemId),
+  )
+  const needsSceneTarget = hasSceneEffect || (hasPrivateScript && !hasCharacterEffect)
+  const hidesParty = effects.some((effect) => effect.kind === 'hideParty')
+  return {
+    compatible:
+      (!exclusive || effects.length === 1) &&
+      !(hasSceneEffect && hasCharacterEffect) &&
+      (world || battle),
+    battle,
+    exclusive,
+    needsSceneTarget,
+    hidesParty,
+  }
+}
+
+export function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
+  const { spec: use, poisons, scripts, onChange } = props
   const reorderKeys = useDsReorderKeys(use.effects, (effect) => JSON.stringify(effect))
   const reorderScope = props.draftScope ?? `item:${props.itemId ?? 'unknown'}:use`
   const reorderRevision = props.syncToken ?? 0
-  const excludedIngredientItemId = use.consuming ? props.itemId : undefined
-  const isPrivateScriptEffect = (effect: ItemUseEffect): boolean =>
-    effect.kind === 'runScript' &&
-    isRuntimeItemPrivateScriptRef(effect.script) &&
-    effect.script.id === props.itemId
+  const current = readUseEffectChain(use.effects, props.itemId)
   const isExclusiveEffect = (effect: ItemUseEffect): boolean =>
-    EXCLUSIVE_EFFECTS.has(effect.kind) && !isPrivateScriptEffect(effect)
-  const isSceneEffect = (effect: ItemUseEffect): boolean =>
-    SCENE_EFFECTS.has(effect.kind) && !isPrivateScriptEffect(effect)
-  const createDefaultEffect = (kind: ItemUseEffect['kind']): ItemUseEffect =>
-    defaultItemUseEffect(kind, items, poisons, scripts, excludedIngredientItemId, props.scenes)
-  const compatibleChain = (effects: readonly ItemUseEffect[]): boolean => {
-    if (!effects.length) return true
-    const external = effects.filter(isExclusiveEffect)
-    if (external.length && (external.length !== 1 || effects.length !== 1)) return false
-    const containsScene = effects.some(isSceneEffect)
-    const containsCharacterOrBattle = effects.some(
-      (effect) =>
-        !isSceneEffect(effect) && !isPrivateScriptEffect(effect) && effect.kind !== 'gate',
-    )
-    if (containsScene && containsCharacterOrBattle) return false
-    return (['world', 'battle'] as const).some((context) =>
-      effects.every((effect) => itemUseEffectSupportsContext(effect, context)),
-    )
-  }
+    EXCLUSIVE_EFFECTS.has(effect.kind) && !isItemPrivateUseEffect(effect, props.itemId)
+  const createDefaultEffect = (kind: EditableUseEffectKind): ItemUseEffect =>
+    defaultItemUseEffect(kind, poisons, scripts, props.scenes)
+  const compatibleChain = (effects: readonly ItemUseEffect[]): boolean =>
+    readUseEffectChain(effects, props.itemId).compatible
   const patchEffects = (effects: ItemUseEffect[]): void => {
-    if (!compatibleChain(effects)) {
+    const nextChain = readUseEffectChain(effects, props.itemId)
+    if (!nextChain.compatible) {
       props.onError?.('这组效果没有共同的可执行上下文；请分成不同物品用途或放入共享剧情脚本。')
       return
     }
-    const containsScene = effects.some(isSceneEffect)
-    const containsPrivateScript = effects.some(isPrivateScriptEffect)
-    const containsCharacterOrBattle = effects.some(
-      (effect) =>
-        !isSceneEffect(effect) && !isPrivateScriptEffect(effect) && effect.kind !== 'gate',
-    )
-    const needsSceneTarget = containsScene || (containsPrivateScript && !containsCharacterOrBattle)
-    const containsHide = effects.some((effect) => effect.kind === 'hideParty')
-    const next: UseSpec = {
-      ...use,
-      effects,
-      ...(needsSceneTarget ? { target: 'scene' as const } : {}),
-      ...(!needsSceneTarget && use.target === 'scene' ? { target: 'oneAlly' as const } : {}),
-      ...(containsHide ? { target: 'allAllies' as const, battleOnly: true } : {}),
-    }
-    if (
-      !effects.length ||
-      !effects.every((effect) => itemUseEffectSupportsContext(effect, 'battle'))
-    )
-      delete next.battleOnly
+    const target = nextChain.hidesParty
+      ? 'allAllies'
+      : nextChain.needsSceneTarget
+        ? 'scene'
+        : use.target === 'scene'
+          ? 'oneAlly'
+          : use.target
+    const next: UseSpec = { ...use, effects, target }
+    if (nextChain.hidesParty) next.battleOnly = true
+    if (!nextChain.battle) delete next.battleOnly
     onChange(next)
   }
   const reorderEffects = (intent: DsReorderIntent): boolean => {
@@ -943,6 +895,7 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
     patchEffects(effects)
   }
   const changeKind = (index: number, kind: ItemUseEffect['kind']): void => {
+    if (isAlchemyEffectKind(kind)) return
     try {
       const effect = createDefaultEffect(kind)
       if (EXCLUSIVE_EFFECTS.has(kind)) reorderKeys.retain(index)
@@ -957,7 +910,7 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
   }
   const compatibleKindsAt = (index: number): typeof EFFECT_KINDS =>
     EFFECT_KINDS.filter((entry) => {
-      if (ALCHEMY_EFFECTS.has(entry.value)) return false
+      if (isAlchemyEffectKind(entry.value)) return false
       if (entry.value === use.effects[index]?.kind) return true
       if (EXCLUSIVE_EFFECTS.has(entry.value)) return true
       try {
@@ -967,15 +920,19 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
         return false
       }
     })
-  const firstAppendableKind = (): ItemUseEffect['kind'] | undefined =>
-    EFFECT_KINDS.map((entry) => entry.value).find((kind) => {
-      if (ALCHEMY_EFFECTS.has(kind)) return false
+  function appendableEffect(): ItemUseEffect | undefined {
+    if (current.exclusive) return undefined
+    for (const { value } of EFFECT_KINDS) {
+      if (isAlchemyEffectKind(value)) continue
       try {
-        return compatibleChain([...use.effects, createDefaultEffect(kind)])
+        const effect = createDefaultEffect(value)
+        if (compatibleChain([...use.effects, effect])) return effect
       } catch {
-        return false
+        // A prerequisite such as a registered poison or script is missing.
       }
-    })
+    }
+  }
+  const nextEffect = appendableEffect()
 
   return (
     <ItemEffectDraftContext.Provider
@@ -990,18 +947,7 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
             label="目标"
             aria-label="使用目标"
             value={use.target}
-            disabled={use.effects.some(
-              (effect) =>
-                isSceneEffect(effect) ||
-                (isPrivateScriptEffect(effect) &&
-                  !use.effects.some(
-                    (candidate) =>
-                      !isSceneEffect(candidate) &&
-                      !isPrivateScriptEffect(candidate) &&
-                      candidate.kind !== 'gate',
-                  )) ||
-                effect.kind === 'hideParty',
-            )}
+            disabled={current.needsSceneTarget || current.hidesParty}
             options={[
               { value: 'oneAlly', label: '一名队友' },
               { value: 'allAllies', label: '全体队友' },
@@ -1041,10 +987,7 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
                 className="item-inline-check"
                 label="仅战斗可用"
                 checked={use.battleOnly === true}
-                disabled={
-                  !use.effects.length ||
-                  !use.effects.every((effect) => itemUseEffectSupportsContext(effect, 'battle'))
-                }
+                disabled={!current.battle}
                 onChange={(event) =>
                   onChange({ ...use, battleOnly: event.target.checked || undefined })
                 }
@@ -1081,7 +1024,7 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
                   ? '紫金葫芦奖励'
                   : (EFFECT_KINDS.find((entry) => entry.value === effect.kind)?.label ??
                     effect.kind),
-            disabled: isExclusiveEffect(effect) || ALCHEMY_EFFECTS.has(effect.kind),
+            disabled: isExclusiveEffect(effect) || isAlchemyEffectKind(effect.kind),
           }))}
           revision={reorderRevision}
           onReorder={reorderEffects}
@@ -1102,7 +1045,7 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
                       <DsReadonlyValue className="item-private-script-kind">
                         当前物品脚本
                       </DsReadonlyValue>
-                    ) : ALCHEMY_EFFECTS.has(effect.kind) ? (
+                    ) : isAlchemyEffectKind(effect.kind) ? (
                       <DsReadonlyValue className="item-alchemy-effect-kind">
                         {effect.kind === 'craftRecipe' ? '炼蛊皿' : '紫金葫芦'}
                       </DsReadonlyValue>
@@ -1117,9 +1060,9 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
                   }
                   fieldsLayout="item"
                   bodyLabel={privateScript ? '脚本内容' : undefined}
-                  removeDisabled={ALCHEMY_EFFECTS.has(effect.kind)}
+                  removeDisabled={isAlchemyEffectKind(effect.kind)}
                   removeTitle={
-                    ALCHEMY_EFFECTS.has(effect.kind)
+                    isAlchemyEffectKind(effect.kind)
                       ? '这是固定项目机制；普通物品页和机制页都不提供 owner 删除'
                       : undefined
                   }
@@ -1134,14 +1077,11 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
                     <ItemEffectDraftScope scope={`effect:${reorderKey}:${effect.kind}`}>
                       <EffectFields
                         effect={effect}
-                        items={items}
                         poisons={poisons}
                         scripts={scripts}
                         onChange={(next) => replaceAt(index, next)}
                         onOpenScript={props.onOpenScript}
                         onOpenAlchemy={props.onOpenAlchemy}
-                        subjectItemId={props.itemId}
-                        consuming={use.consuming}
                         scenes={props.scenes}
                         sceneIndex={props.sceneIndex}
                       />
@@ -1164,12 +1104,11 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
             variant="primary"
             icon="add"
             className="item-add-effect"
-            disabled={use.effects.some(isExclusiveEffect) || firstAppendableKind() === undefined}
+            disabled={nextEffect === undefined}
             onClick={() => {
+              if (!nextEffect) return
               try {
-                const kind = firstAppendableKind()
-                if (!kind) return
-                patchEffects([...use.effects, createDefaultEffect(kind)])
+                patchEffects([...use.effects, nextEffect])
               } catch (cause) {
                 props.onError?.(cause instanceof Error ? cause.message : String(cause))
               }
@@ -1185,7 +1124,7 @@ function ItemUseEffectChainEditor(props: ItemUseEffectChainEditorProps) {
               className="item-add-effect item-add-private-script"
               disabled={
                 !props.itemId ||
-                use.effects.some(isPrivateScriptEffect) ||
+                use.effects.some((effect) => isItemPrivateUseEffect(effect, props.itemId)) ||
                 !compatibleChain([
                   ...use.effects,
                   {
@@ -1612,102 +1551,3 @@ export function ThrowEffectChainEditor(props: ThrowEffectChainEditorProps) {
     </ItemEffectDraftContext.Provider>
   )
 }
-
-type ItemEffectChainEditorProps =
-  | ({ ability: 'use' } & ItemUseEffectChainEditorProps)
-  | {
-      ability: 'throw'
-      spec: ThrowSpec
-      poisons: readonly PoisonDef[]
-      onChange: (next: ThrowSpec) => void
-      onError?: (message: string) => void
-      draftScope?: string
-      syncToken?: string | number
-      items: readonly ItemData[]
-      scripts: readonly ItemScriptOption[]
-      itemId?: string
-    }
-
-/** @deprecated 新代码请分别使用用途编辑器和 ThrowEffectChainEditor。 */
-function ItemEffectChainEditorView(props: ItemEffectChainEditorProps) {
-  if (props.ability === 'throw')
-    return (
-      <ThrowEffectChainEditor
-        spec={props.spec}
-        poisons={props.poisons}
-        onChange={props.onChange}
-        onError={props.onError}
-        draftScope={props.draftScope}
-        syncToken={props.syncToken}
-      />
-    )
-  return <ItemUseEffectChainEditor {...props} />
-}
-
-function sameItemChoiceRows(left: readonly ItemData[], right: readonly ItemData[]): boolean {
-  return (
-    left.length === right.length &&
-    left.every((item, index) => item.id === right[index]?.id && item.name === right[index]?.name)
-  )
-}
-
-function samePrivateScriptBindings(
-  left: Readonly<Record<number, ItemPrivateScriptBinding>> | undefined,
-  right: Readonly<Record<number, ItemPrivateScriptBinding>> | undefined,
-): boolean {
-  if (left === right) return true
-  const leftKeys = Object.keys(left ?? {})
-  const rightKeys = Object.keys(right ?? {})
-  if (leftKeys.length !== rightKeys.length) return false
-  return leftKeys.every((key) => {
-    const before = left?.[Number(key)]
-    const after = right?.[Number(key)]
-    return (
-      !!before &&
-      !!after &&
-      before.label === after.label &&
-      before.body === after.body &&
-      before.editorContext === after.editorContext &&
-      before.focusCommandPath === after.focusCommandPath &&
-      before.focusRevision === after.focusRevision
-    )
-  })
-}
-
-function sameItemEffectChainProps(
-  left: ItemEffectChainEditorProps,
-  right: ItemEffectChainEditorProps,
-): boolean {
-  if (
-    left.ability !== right.ability ||
-    left.spec !== right.spec ||
-    left.syncToken !== right.syncToken
-  )
-    return false
-  if (left.ability === 'throw' || right.ability === 'throw')
-    return (
-      left.ability === 'throw' &&
-      right.ability === 'throw' &&
-      left.poisons === right.poisons &&
-      left.onChange === right.onChange &&
-      left.onError === right.onError &&
-      left.draftScope === right.draftScope
-    )
-  return (
-    left.poisons === right.poisons &&
-    left.scripts === right.scripts &&
-    left.onChange === right.onChange &&
-    left.onError === right.onError &&
-    left.onOpenScript === right.onOpenScript &&
-    left.onOpenAlchemy === right.onOpenAlchemy &&
-    left.onAddPrivateScript === right.onAddPrivateScript &&
-    left.itemId === right.itemId &&
-    left.scenes === right.scenes &&
-    left.draftScope === right.draftScope &&
-    sameItemChoiceRows(left.items, right.items) &&
-    samePrivateScriptBindings(left.privateScripts, right.privateScripts)
-  )
-}
-
-/** Description/price-only item edits do not invalidate the capability editor subtree. */
-export const ItemEffectChainEditor = memo(ItemEffectChainEditorView, sameItemEffectChainProps)

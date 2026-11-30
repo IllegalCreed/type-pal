@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { CompositeCommand } from './composite-command.js'
 import { EditSession } from './edit-session.js'
 import { UpdateLocaleCommand } from './locale-commands.js'
 
 test('commands on the same author field apply in order and undo in reverse order', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   const command = new CompositeCommand('登记场景入口名称', [
     new UpdateLocaleCommand('entry.name', '初稿'),

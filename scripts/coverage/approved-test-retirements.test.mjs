@@ -132,11 +132,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Map authoring uses seven exact file snapshots with 22 per-file moves or retirements.
   // Map and scene workspaces use five exact snapshots with 27 same-path count changes.
   // Author workspace governance transfers 12 diagnostic cases and consolidates two entity cases.
-  assert.equal(historical.length, 161)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 161)
+  // The old test-only recipe default retires after the dedicated workbench covers material eligibility.
+  assert.equal(historical.length, 162)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 162)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    825,
+    826,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {

@@ -13,7 +13,7 @@ import {
 } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import {
   BindSceneMapCommand,
@@ -28,7 +28,7 @@ import { buildBlankProject } from './seed.js'
 const startPath = 'content/maps/start.json'
 
 test('an unloaded registered map still reserves its ID', async () => {
-  const { source, state } = await loadBoundaryProject('map-existing')
+  const { source, state } = await loadBlankCommandProject('map-existing')
   const session = new EditSession(state)
   const map = validateProjectMap(await source.readJson(startPath))
 
@@ -47,7 +47,7 @@ test('an unloaded registered map still reserves its ID', async () => {
 })
 
 test('creation owns its inputs through undo and redo without touching other documents', async () => {
-  const { source, state: loaded } = await loadBoundaryProject('map-draft')
+  const { source, state: loaded } = await loadBlankCommandProject('map-draft')
   const original = validateProjectMap(await source.readJson(startPath))
   const state = { ...loaded, maps: { start: original } }
   const session = new EditSession(state)
@@ -81,7 +81,7 @@ test('creation owns its inputs through undo and redo without touching other docu
 })
 
 test('renaming trims the display label and preserves identity and storage path', async () => {
-  const { state } = await loadBoundaryProject('map-display-label')
+  const { state } = await loadBlankCommandProject('map-display-label')
   const session = new EditSession(state)
   expect(session.dispatch(new RenameMapAssetCommand('start', ' 起始地图 '))).toBe(false)
   expect(session.dispatch(new RenameMapAssetCommand('start', ' 湖畔 '))).toBe(true)
@@ -93,7 +93,7 @@ test('renaming trims the display label and preserves identity and storage path',
 })
 
 test('binding ignores absent scenes, absent maps and the existing binding', async () => {
-  const { state } = await loadBoundaryProject('map-bind-no-change')
+  const { state } = await loadBlankCommandProject('map-bind-no-change')
   const session = new EditSession(state)
   expect(session.dispatch(new BindSceneMapCommand('missing', 'start'))).toBe(false)
   expect(session.dispatch(new BindSceneMapCommand('start', 'missing'))).toBe(false)
@@ -103,7 +103,7 @@ test('binding ignores absent scenes, absent maps and the existing binding', asyn
 })
 
 test('copy waits for a loaded source and leaves history clean while it is absent', async () => {
-  const { state } = await loadBoundaryProject('map-copy-source')
+  const { state } = await loadBlankCommandProject('map-copy-source')
   const session = new EditSession(state)
   expect(
     session.dispatch(
@@ -156,7 +156,7 @@ test('redo restores the copied map after a clean source map leaves the cache', a
 })
 
 test('deleting an unloaded document cannot lose the bytes needed for undo', async () => {
-  const { state } = await loadBoundaryProject('map-deletion-source')
+  const { state } = await loadBlankCommandProject('map-deletion-source')
   const session = new EditSession(state)
   const references = () => {
     throw new Error('缺正文时不先查询引用')

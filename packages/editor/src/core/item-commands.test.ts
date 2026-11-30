@@ -1,6 +1,6 @@
 import { type AssetRecordV1, type ItemData, validateItems } from '@type-pal/content'
 import { describe, expect, test, vi } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { originalPortrait, pngBytes, replacementPortrait } from './__tests__/portrait-bytes.js'
 import { sha256Hex } from './binary-signature.js'
 import {
@@ -26,7 +26,7 @@ const item = (id: string): ItemData => ({
 })
 
 async function state(items: ItemData[] = []): Promise<EditorState> {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   validateItems(items)
   return { ...state, items }
 }

@@ -37,7 +37,6 @@ function ScriptBehaviorInspector(
             props.state,
             collectCanonicalScriptCommandVisits(props.state),
           ),
-          props.state,
         ),
       ),
     )

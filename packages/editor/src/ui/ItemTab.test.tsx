@@ -494,7 +494,9 @@ describe('ItemTab', () => {
         <Harness session={session} referenceStatus="stale" referenceIndex={emptyReferenceIndex} />,
       ),
     )
-    expect(button('删除', host.querySelector('.item-title-actions')!).disabled).toBe(true)
+    const staleDelete = button('删除', host.querySelector('.item-title-actions')!)
+    expect(staleDelete.disabled).toBe(true)
+    expect(staleDelete.title).toBe('物品引用仍在检查，暂不能删除')
 
     const canonical: ScriptEditorState = {
       scenes: [],

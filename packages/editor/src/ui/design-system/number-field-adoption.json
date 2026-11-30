@@ -33,7 +33,7 @@
       "grid": "single",
       "owner": "card:ED-SHOP-LIFECYCLE-1",
       "reason": "独立试买弹窗的初始金钱使用统一有标签stepper；不写作者数据。",
-      "verification": "ShopTab.test.tsx#isolated trial",
+      "verification": "ShopTab.lifecycle.test.tsx#trial opens the selected shop",
       "removalCondition": "独立试买取消时删除。"
     },
     {
@@ -429,9 +429,9 @@
     },
     {
       "source": "ItemTab.tsx",
-      "component": "Num",
+      "component": "EquipEffectNumberInput",
       "match": {
-        "context": "none",
+        "context": "native-label",
         "fieldClass": ""
       },
       "count": 1,
@@ -441,7 +441,7 @@
       "grid": "repeat-row",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "装备效果数字由紧凑 helper 在混合效果网格消费。",
-      "verification": "ItemTab.tsx#Num consumers",
+      "verification": "ItemTab.tsx#EquipEffectNumberInput consumers",
       "removalCondition": "效果编辑器迁入声明式 NumberField 时移除。"
     },
     {
@@ -1208,7 +1208,7 @@
     },
     {
       "source": "ItemTab.tsx",
-      "component": "Num",
+      "component": "EquipEffectNumberInput",
       "consumerCount": 4,
       "context": "specialist-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
@@ -1405,14 +1405,6 @@
     }
   ],
   "inlineWidthOwners": [
-    {
-      "source": "ItemTab.tsx",
-      "component": "Num",
-      "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "效果公式内有界宽度。",
-      "verification": "ItemTab.tsx#Num style width",
-      "removalCondition": "helper 删除时移除。"
-    },
     {
       "source": "SkillTab.tsx",
       "component": "N",

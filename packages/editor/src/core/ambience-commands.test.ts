@@ -1,6 +1,6 @@
 import type { AmbienceDef } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { AddAmbienceCommand, DeleteAmbienceCommand, UpdateAmbienceCommand } from './commands.js'
 import { EditSession } from './edit-session.js'
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
@@ -10,7 +10,7 @@ function ambience(id: string): AmbienceDef {
 }
 
 test('undo and redo an ambience name and tint edit with independent command input', async () => {
-  const { state } = await loadBoundaryProject('ambience-history')
+  const { state } = await loadBlankCommandProject('ambience-history')
   const day = ambience('day')
   const before = { ...state, ambiences: [day] }
   const session = new EditSession(before)
@@ -32,7 +32,7 @@ test('undo and redo an ambience name and tint edit with independent command inpu
 })
 
 test('missing ambience leaves the optional table and edit history untouched', async () => {
-  const { state } = await loadBoundaryProject('ambience-missing')
+  const { state } = await loadBlankCommandProject('ambience-missing')
   delete state.ambiences
   const session = new EditSession(state)
 
@@ -45,7 +45,7 @@ test('missing ambience leaves the optional table and edit history untouched', as
 })
 
 test('first ambience initializes the optional table and duplicate ID does not enter history', async () => {
-  const { state } = await loadBoundaryProject('ambience-first')
+  const { state } = await loadBlankCommandProject('ambience-first')
   delete state.ambiences
   const session = new EditSession(state)
 
@@ -59,7 +59,7 @@ test('first ambience initializes the optional table and duplicate ID does not en
 })
 
 test('undo restores a deleted ambience at its original middle position', async () => {
-  const { state } = await loadBoundaryProject('ambience-middle')
+  const { state } = await loadBlankCommandProject('ambience-middle')
   const session = new EditSession({ ...state, ambiences: ['a', 'b', 'c'].map(ambience) })
   const ids = () => session.getState().ambiences?.map(({ id }) => id)
 
@@ -74,7 +74,7 @@ test('undo restores a deleted ambience at its original middle position', async (
 })
 
 test('restoring a deletion rejects a reoccupied stable ID without discarding either state', async () => {
-  const { state } = await loadBoundaryProject('ambience-reoccupied')
+  const { state } = await loadBlankCommandProject('ambience-reoccupied')
   const original = { ...state, ambiences: [ambience('day')] }
   const command = new DeleteAmbienceCommand('day', collectCurrentProjectReferenceIndex)
   const removed = command.apply(original)

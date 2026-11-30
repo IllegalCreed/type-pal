@@ -1,6 +1,6 @@
 import { validateWorldVariableRegistryV1, type WorldVariableDefinitionV1 } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import {
   AddWorldVariableCommand,
   DeleteWorldVariableCommand,
@@ -25,7 +25,7 @@ const flag: WorldVariableDefinitionV1 = {
 }
 
 async function blankSession(): Promise<EditSession> {
-  const { state } = await loadBoundaryProject('world-variable-history')
+  const { state } = await loadBlankCommandProject('world-variable-history')
   return new EditSession({ ...state, worldVariables: {} })
 }
 

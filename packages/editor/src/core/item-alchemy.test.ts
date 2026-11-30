@@ -1,10 +1,11 @@
 import { type ItemData, validateItems } from '@type-pal/content'
 import { describe, expect, it } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import {
   assertSingleInputOutputCraftRecipes,
   findItemAlchemyEffect,
+  firstCraftRecipe,
   itemAlchemyOwners,
   mutateItemAlchemyEffect,
   resizeResourcePoolEffect,
@@ -44,13 +45,26 @@ const pool = {
 }
 
 async function alchemySession(...owners: ItemData[]): Promise<EditSession> {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const items = [...owners, ...['egg', 'egg-2', 'bug', 'a', 'b'].map((id) => item(id, []))]
   validateItems(items)
   return new EditSession({ ...state, items })
 }
 
 describe('item alchemy canonical owner', () => {
+  it('defaults to the first eligible ingredient while the output remains the first catalog item', () => {
+    const items = [item('vessel', [craft]), item('egg', []), item('bug', [])]
+    expect(firstCraftRecipe(items, 'vessel', true)).toEqual({
+      ingredients: [{ itemId: 'egg', count: 1 }],
+      products: [{ itemId: 'vessel', count: 1 }],
+    })
+    expect(firstCraftRecipe(items, 'vessel', false)).toEqual({
+      ingredients: [{ itemId: 'vessel', count: 1 }],
+      products: [{ itemId: 'vessel', count: 1 }],
+    })
+    expect(firstCraftRecipe([], 'vessel', true)).toBeUndefined()
+  })
+
   it('derives independent crafting and spirit-gourd owners and fails on duplicate effects', () => {
     const items = [item('vessel', [craft]), item('gourd', [pool]), item('plain', [])]
     expect(itemAlchemyOwners(items, 'crafting').map(({ id }) => id)).toEqual(['vessel'])

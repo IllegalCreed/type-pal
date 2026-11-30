@@ -1,4 +1,4 @@
-import type { ItemData, ItemUseEffect } from '@type-pal/content'
+import type { ItemData, ItemRecipe, ItemUseEffect } from '@type-pal/content'
 import type { EditSession } from './edit-session.js'
 import { UpdateItemCommand } from './item-commands.js'
 
@@ -16,7 +16,29 @@ function effectKind(surface: ItemAlchemySurface): ItemAlchemyEffect['kind'] {
   return surface === 'crafting' ? 'craftRecipe' : 'drawFromResourcePool'
 }
 
-const MAX_EDITABLE_RESOURCE_TIERS = 999
+export const MAX_EDITABLE_RESOURCE_TIERS = 999
+
+/** A consuming vessel is deducted separately and cannot also be a recipe ingredient. */
+export function canUseCraftIngredient(itemId: string, ownerItemId: string, consuming: boolean) {
+  return !consuming || itemId !== ownerItemId
+}
+
+/** Builds a recipe from the first eligible ingredient and the first product in author order. */
+export function firstCraftRecipe(
+  items: readonly ItemData[],
+  ownerItemId: string,
+  consuming: boolean,
+): ItemRecipe | undefined {
+  const ingredientId = items.find((item) =>
+    canUseCraftIngredient(item.id, ownerItemId, consuming),
+  )?.id
+  const productId = items[0]?.id
+  if (!ingredientId || !productId) return undefined
+  return {
+    ingredients: [{ itemId: ingredientId, count: 1 }],
+    products: [{ itemId: productId, count: 1 }],
+  }
+}
 
 export function findItemAlchemyEffect(
   item: ItemData,
@@ -87,7 +109,7 @@ function patchedUse(
   item: ItemData,
   effectIndex: number,
   nextEffect: ItemAlchemyEffect,
-): ItemData['use'] | undefined {
+): NonNullable<ItemData['use']> {
   if (!item.use) throw new Error(`炼化 owner ${item.id} 缺 use capability`)
   const effects = [...item.use.effects]
   effects[effectIndex] = structuredClone(nextEffect)

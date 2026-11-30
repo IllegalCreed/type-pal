@@ -6,7 +6,7 @@ import {
   withProjectMapStampPlacements,
 } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import { CreateMapAssetCommand } from './map-asset-commands.js'
 import type { ProjectMapPatch } from './map-patch.js'
@@ -19,7 +19,7 @@ const writable = {
 }
 
 async function editableMap() {
-  const { source, state } = await loadBoundaryProject('map-patch-command')
+  const { source, state } = await loadBlankCommandProject('map-patch-command')
   const seed = validateProjectMap(await source.readJson('content/maps/start.json'))
   const layered = insertProjectMapLayer(seed, buildProjectMapLayer(seed, 'objects', '物件'))
   const map = paintProjectMapTiles(layered, [
@@ -65,7 +65,7 @@ test.each<{ code: string; patch: ProjectMapPatch }>([
 })
 
 test('a patch of a missing document rejects before there is an undo entry', async () => {
-  const { state } = await loadBoundaryProject('map-patch-missing')
+  const { state } = await loadBlankCommandProject('map-patch-missing')
   const session = new EditSession(state)
   expect(() =>
     session.dispatch(

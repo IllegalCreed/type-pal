@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { EditSession } from './edit-session.js'
 import { AddEntityCommand, MoveEntityCommand } from './entity-commands.js'
 
 test('a move targeting an entity that is no longer in the scene does not enter history', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   session.dispatch(
     new AddEntityCommand('start', {
@@ -24,7 +24,7 @@ test('a move targeting an entity that is no longer in the scene does not enter h
 })
 
 test('moving a registered entity keeps its neighbors and restores its position on undo', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   const former = { col: 5, row: 0, height: 0 }
   session.dispatch(new AddEntityCommand('start', { id: 'counter', sprite: 'hero', pos: former }))

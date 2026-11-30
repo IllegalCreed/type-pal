@@ -146,7 +146,6 @@ type DataStateProps =
   | 'enemyTeams'
   | 'assetCatalog'
   | 'tilesets'
-  | 'tilesetBlobs'
   | 'stamps'
   | 'mapIndex'
   | 'sceneIndex'
@@ -157,10 +156,7 @@ type DataStateProps =
   | 'shops'
   | 'scenes'
   | 'manifest'
-  | 'projectIssues'
-  | 'projectDiagnosticsStatus'
-  | 'derivedData'
-  | 'derivedDiagnosticsMessage'
+  | 'assetDiagnostics'
   | 'projectReferenceIndex'
   | 'projectReferenceStatus'
   | 'actors'
@@ -216,7 +212,6 @@ export function ConnectedDataMode(props: ConnectedDataModeProps) {
       enemyTeams={state.enemyTeams ?? []}
       assetCatalog={state.assetCatalog}
       tilesets={state.tilesets ?? []}
-      tilesetBlobs={state.tilesetBlobs}
       stamps={state.stamps}
       mapIndex={state.mapIndex}
       sceneIndex={state.sceneIndex}
@@ -227,12 +222,7 @@ export function ConnectedDataMode(props: ConnectedDataModeProps) {
       shops={state.shops ?? []}
       scenes={state.scenes}
       manifest={state.manifest}
-      projectIssues={derivedData?.projectIssues ?? []}
-      projectDiagnosticsStatus={derivedStatus}
-      derivedData={derivedData}
-      derivedDiagnosticsMessage={
-        derivedSnapshot.status === 'failed' ? derivedSnapshot.message : undefined
-      }
+      assetDiagnostics={derivedData?.assetDiagnostics}
       projectReferenceIndex={projectReferenceIndex}
       projectReferenceStatus={derivedStatus}
       actors={state.actors}

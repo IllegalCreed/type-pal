@@ -56,10 +56,7 @@ const currentSharedScriptReferences = (state: ScriptEditorState) => {
   const visits = collectCanonicalScriptCommandVisits(state)
   return createProjectReferenceIndex(
     buildProjectReferenceSnapshot(
-      sharedScriptReferenceEdges(
-        collectCanonicalSharedScriptReferencesFromVisits(state, visits),
-        state,
-      ),
+      sharedScriptReferenceEdges(collectCanonicalSharedScriptReferencesFromVisits(state, visits)),
     ),
   )
 }
@@ -728,7 +725,6 @@ describe('canonical script editor commands', () => {
         buildProjectReferenceSnapshot([
           ...sharedScriptReferenceEdges(
             collectCanonicalSharedScriptReferencesFromVisits(state, visits),
-            state,
           ),
           ...(externallyReferenced
             ? [

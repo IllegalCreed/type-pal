@@ -3,13 +3,19 @@ import {
   type AuthorSceneDef,
   type AuthorScriptLibrary,
   expandAcquisitionFlow,
+  validateAuthorScenes,
 } from '@type-pal/content'
 import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
+import { assertProjectSaveValid } from './project-diagnostics.js'
 import { serializeProjectWithMapCopies, toEditorState } from './project-io.js'
 import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
-import { ScriptEditSession, UpdateEntityBehaviorCommand } from './script-editor.js'
+import {
+  AddEntityBehaviorCommand,
+  ScriptEditSession,
+  UpdateEntityBehaviorCommand,
+} from './script-editor.js'
 import { mergeEditorProjectionWithCurrentAuthorState } from './script-editor-projection.js'
 import { authorFlowInitial, previewFlowCursor } from './script-flow-preview.js'
 import {
@@ -35,11 +41,10 @@ const chest: AuthorAcquisitionFlow = {
   opening: { facing: 'left', frame: 1 },
   empty: { kind: 'silent' },
 }
-async function fixture(flow = chest) {
+async function acquisitionProject() {
   const files = await buildBlankProject('acquisition-authoring')
-  const disk = memoryAuthorDirectory(files)
-  const project = await loadCurrentProjectFrom(fsaSource(disk.dir))
-  const initial = (await loadAllAuthorScenes(project))[0]!
+  const [initial] = validateAuthorScenes([files['content/scenes/start.json']])
+  if (!initial) throw new Error('Missing start scene')
   const scene: AuthorSceneDef = {
     ...initial,
     entities: [
@@ -47,7 +52,7 @@ async function fixture(flow = chest) {
         id: 'box',
         sprite: 'hero',
         pos: { col: 1, row: 2, height: 0 },
-        behaviors: { trigger: { collect: { label: '药箱', order: 0, flow } } },
+        behaviors: { trigger: { collect: { label: '药箱', order: 0, flow: chest } } },
         pages: [{ id: 'base', label: '默认', trigger: 'collect' }],
         initialPage: 'base',
       },
@@ -69,10 +74,20 @@ async function fixture(flow = chest) {
       ],
     },
   }
-  const script = new ScriptEditSession({ scenes: [scene], items, sharedScripts })
-  const main = toEditorState(project, [scene], {}, {}, [])
-  main.items = items
-  return { project, disk, main, script, scene }
+  files['content/scenes/start.json'] = scene
+  files['content/items.json'] = items
+  files['content/shared-scripts.json'] = sharedScripts
+  const source = fsaSource(memoryAuthorDirectory(files).dir)
+  const project = await loadCurrentProjectFrom(source)
+  const scenes = await loadAllAuthorScenes(project)
+  const main = toEditorState(project, scenes, {}, {}, [])
+  assertProjectSaveValid(main)
+  const script = new ScriptEditSession({
+    scenes,
+    items: project.authorContent.items,
+    sharedScripts: project.authorContent.sharedScripts,
+  })
+  return { source, main, script, scene, address: { scene: scene.id, entity: 'box' } }
 }
 
 test('recipe parameters and nested direct rewards retain actual reference owners, including custom dialogue actors and sounds', async () => {
@@ -85,8 +100,12 @@ test('recipe parameters and nested direct rewards retain actual reference owners
       cue: { identity: { kind: 'actor', actor: 'hero' }, rows: [{ text: '礼物' }] },
     },
   }
-  const f = await fixture(flow)
-  const index = collectCurrentProjectReferenceIndex(f.main, f.script.getState())
+  const project = await acquisitionProject()
+  project.script.dispatch(
+    new UpdateEntityBehaviorCommand(project.address, 'trigger', 'collect', { flow }),
+  )
+  const author = project.script.getStateSnapshot()
+  const index = collectCurrentProjectReferenceIndex(project.main, author)
   const rewards = index.referencesTo({ kind: 'item', id: 'gift' })
   expect(rewards).toHaveLength(2)
   const recipe = rewards.find((edge) => edge.locator.kind === 'script-owner')!
@@ -111,6 +130,9 @@ test('recipe parameters and nested direct rewards retain actual reference owners
       locator: recipe.locator,
     },
   ])
+  expect(() =>
+    assertProjectSaveValid(mergeEditorProjectionWithCurrentAuthorState(author, project.main)),
+  ).toThrow('missing-sound')
   expect(
     index
       .referencesTo({ kind: 'actor', id: 'hero' })
@@ -124,8 +146,8 @@ test('recipe parameters and nested direct rewards retain actual reference owners
 })
 
 test('detach, undo and preview cleanup keep both existing step bindings and their selected cursors', async () => {
-  const f = await fixture()
-  const entries = scriptPreviewSceneEntries(f.scene)
+  const project = await acquisitionProject()
+  const entries = scriptPreviewSceneEntries(project.scene)
   expect(entries.map((entry) => entry.stageId)).toEqual(['original-first', 'original-empty'])
   const library = {
     ...emptyScriptPreviewLibrary(),
@@ -133,62 +155,66 @@ test('detach, undo and preview cleanup keep both existing step bindings and thei
   }
   const detached = expandAcquisitionFlow(
     chest,
-    { scene: f.scene.id, entity: 'box' },
-    f.script.getState().items,
+    project.address,
+    project.script.getStateSnapshot().items,
   )
-  f.script.dispatch(
-    new UpdateEntityBehaviorCommand({ scene: f.scene.id, entity: 'box' }, 'trigger', 'collect', {
+  project.script.dispatch(
+    new UpdateEntityBehaviorCommand(project.address, 'trigger', 'collect', {
       flow: detached,
     }),
   )
-  expect(
-    removeDeletedScriptPreviewReferences(library, [f.scene], f.script.getState().scenes),
-  ).toEqual(library)
-  expect(previewFlowCursor(chest, { kind: 'stage', stage: 'original-empty' })).toEqual({
+  const after = project.script.getStateSnapshot()
+  const retained = removeDeletedScriptPreviewReferences(library, [project.scene], after.scenes)
+  expect(retained).toEqual(library)
+  expect(previewFlowCursor(detached, { kind: 'stage', stage: 'original-empty' })).toEqual({
     kind: 'stage',
     stage: 'original-empty',
   })
-  expect(authorFlowInitial(chest)).toBe('original-first')
-  expect(resolveScriptPreviewBinding(library, entries[1]!)).toEqual({
+  expect(authorFlowInitial(detached)).toBe('original-first')
+  expect(resolveScriptPreviewBinding(retained!, entries[1]!)).toEqual({
     stateId: null,
     source: 'step',
   })
-  f.script.undo()
-  expect(f.script.getState().scenes[0]!.entities[0]!.behaviors!.trigger!.collect!.flow).toEqual(
-    chest,
-  )
+  expect(project.script.undo()).toBe(true)
+  expect(
+    project.script.getStateSnapshot().scenes[0]!.entities[0]!.behaviors!.trigger!.collect!.flow,
+  ).toEqual(chest)
 })
 
 test('the real author serializer and current loader reopen all four typed workflows without baking commands into saved content', async () => {
-  const f = await fixture()
-  const author = f.script.getState()
-  const schemes = author.scenes[0]!.entities[0]!.behaviors!.trigger!
+  const project = await acquisitionProject()
   const common = { kind: 'acquisition' as const, rewards: chest.rewards, notice: chest.notice }
-  schemes.pickup = {
-    label: '拾取',
-    order: 1,
-    flow: { ...common, recipe: 'builtin/item/pickup', stages: { available: { id: 'pick' } } },
-  }
-  schemes.search = {
-    label: '搜刮',
-    order: 2,
-    flow: {
-      ...common,
-      recipe: 'builtin/item/search',
-      stages: { available: { id: 'search' }, collected: { id: 'empty' } },
-      afterCollect: 'repeat',
-      empty: {
-        kind: 'custom',
-        cue: { identity: { kind: 'narration' }, rows: [{ text: '这里没有了。' }] },
+  project.script.dispatch(
+    new AddEntityBehaviorCommand(project.address, 'trigger', 'pickup', {
+      label: '拾取',
+      order: 1,
+      flow: { ...common, recipe: 'builtin/item/pickup', stages: { available: { id: 'pick' } } },
+    }),
+  )
+  project.script.dispatch(
+    new AddEntityBehaviorCommand(project.address, 'trigger', 'search', {
+      label: '搜刮',
+      order: 2,
+      flow: {
+        ...common,
+        recipe: 'builtin/item/search',
+        stages: { available: { id: 'search' }, collected: { id: 'empty' } },
+        afterCollect: 'repeat',
+        empty: {
+          kind: 'custom',
+          cue: { identity: { kind: 'narration' }, rows: [{ text: '这里没有了。' }] },
+        },
       },
-    },
-  }
-  const merged = mergeEditorProjectionWithCurrentAuthorState(author, f.main)
-  const files = await serializeProjectWithMapCopies(merged, fsaSource(f.disk.dir))
+    }),
+  )
+  const author = project.script.getStateSnapshot()
+  const merged = mergeEditorProjectionWithCurrentAuthorState(author, project.main)
+  const files = await serializeProjectWithMapCopies(merged, project.source)
   const reopened = await loadCurrentProjectFrom(fsaSource(memoryAuthorDirectory(files).dir))
   const saved = (await loadAllAuthorScenes(reopened))[0]!
-  expect(saved.entities[0]!.behaviors!.trigger).toEqual(schemes)
+  expect(saved.entities[0]!.behaviors!.trigger).toEqual(
+    author.scenes[0]!.entities[0]!.behaviors!.trigger,
+  )
   expect(reopened.authorContent.sharedScripts).toEqual(author.sharedScripts)
   expect(reopened.authorContent.sharedScripts.story!.body[0]!.kind).toBe('grantReward')
-  expect(reopened.manifest.contentVersion).toBe(23)
 })

@@ -2,7 +2,7 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { loadBoundaryProject } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from '../core/__tests__/blank-command-project.js'
 import { type EditorState, EditSession } from '../core/edit-session.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import {
@@ -67,7 +67,7 @@ beforeEach(async () => {
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
-  blank = (await loadBoundaryProject('world-variables-panel')).state
+  blank = (await loadBlankCommandProject('world-variables-panel')).state
   session = new EditSession(state())
   vi.stubGlobal(
     'confirm',

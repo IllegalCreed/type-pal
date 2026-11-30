@@ -1,9 +1,4 @@
-/**
- * 商店页(数据模式·商店标签)—— 店铺货单编辑。
- * 左:店列表(id + 货数)+ 新建;中:货单(物品行 + 删除/上下移 + 加货下拉);右:提示。
- * 买价/卖价随物品(items 表 buyPrice/sellPrice),此处只编「这家店卖什么」;
- * 脚本「商店」指令(openShop)按店号引用。
- */
+/** 店铺持有有序货单，价格由物品定义持有，买入指令按稳定店号引用。 */
 import type { AssetCatalogV1, ItemData, ShopDef } from '@type-pal/content'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -100,7 +95,8 @@ export function ShopTab(props: {
   const stockSectionRef = useRef<HTMLDivElement>(null)
   const emptyRef = useRef<HTMLDivElement>(null)
   const shop = shops.find((x) => x.id === selId) ?? shops[0]
-  const stockKinds = new Set(shop?.items ?? []).size
+  const stockIds = useMemo(() => new Set(shop?.items), [shop?.items])
+  const stockKinds = stockIds.size
   const referenceReady = props.referenceStatus === 'current' && props.referenceIndex !== undefined
   const references = shop
     ? (props.referenceIndex?.deletionImpact({ kind: 'shop', id: String(shop.id) }).blockers ?? [])
@@ -116,7 +112,7 @@ export function ShopTab(props: {
         : 'error'
   const dirty = props.isProjectDirty?.() ?? session.isDirty()
   const validMoney = /^\d+$/.test(money) && Number.isSafeInteger(Number(money))
-  const act = (action: () => void): void => {
+  const runShopAction = (action: () => void): void => {
     try {
       action()
       setNotice(undefined)
@@ -129,7 +125,7 @@ export function ShopTab(props: {
   const stockItemOptions = useMemo(
     () =>
       items
-        .filter((item) => !shop?.items.includes(item.id))
+        .filter((item) => !stockIds.has(item.id))
         .map((item) => ({
           id: item.id,
           label: item.name,
@@ -138,7 +134,7 @@ export function ShopTab(props: {
           leading: <ItemPickerThumbnail item={item} catalog={assetCatalog} reader={assetReader} />,
           trailing: <DsTag tone="neutral">买价 {item.buyPrice} 文</DsTag>,
         })),
-    [assetCatalog, assetReader, items, shop?.items],
+    [assetCatalog, assetReader, items, stockIds],
   )
   const selectShop = (id: number): void => {
     setSelId(id)
@@ -164,15 +160,15 @@ export function ShopTab(props: {
   }, [focusObjectId, shops, shop, onObjectFocus, intent])
 
   const submitIntent = (): void =>
-    act(() => {
+    runShopAction(() => {
       if (!intent || intent.shopId !== shop?.id) throw new Error('当前店铺已变化，请重新操作。')
-      const latest = session.getState()
       if (intent.kind === 'delete') {
         if (!referenceReady || !props.getCurrentReferenceIndex)
           throw new Error('引用尚未完成刷新，当前不能删除。')
         if (references.length) throw new Error('请先处理全部买入引用。')
-        const index = latest.shops?.findIndex(({ id }) => id === intent.shopId) ?? -1
-        const next = latest.shops?.[index + 1] ?? latest.shops?.[index - 1]
+        const shops = session.getState().shops ?? []
+        const index = shops.findIndex(({ id }) => id === intent.shopId)
+        const next = shops[index + 1] ?? shops[index - 1]
         session.dispatch(new DeleteShopCommand(intent.shopId, props.getCurrentReferenceIndex))
         if (next) selectShop(next.id)
         else onObjectFocus?.(undefined)
@@ -220,7 +216,7 @@ export function ShopTab(props: {
                   label: '新建店铺',
                   icon: 'add',
                   onClick: () => {
-                    act(() => {
+                    runShopAction(() => {
                       const id = nextShopId(session.getState().shops ?? [])
                       session.dispatch(new AddShopCommand(id))
                       selectShop(id)
@@ -262,7 +258,7 @@ export function ShopTab(props: {
                     <DsButton
                       icon="copy"
                       onClick={() =>
-                        act(() => {
+                        runShopAction(() => {
                           const id = nextShopId(session.getState().shops ?? [])
                           session.dispatch(new DuplicateShopCommand(shop.id, id))
                           selectShop(id)

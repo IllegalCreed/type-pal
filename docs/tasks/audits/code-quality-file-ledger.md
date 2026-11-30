@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,855。
-当前已闭合核验：2,397；已读但待审：0；尚未逐文件核验：1,458；合计未闭合：1,458。
+起始基点机器清单：2,962。当前 tracked 清单：3,858。
+当前已闭合核验：2,445；已读但待审：1；尚未逐文件核验：1,412；合计未闭合：1,413。
+
+2026-11-30，编辑器引用和物品作者工作台完成 45 个原 pending，其中 16 个保留、29 个退役。另 32 个后继按职责独立登记。1 个本窗原路径保留 review。接线改动沿用原状态。见[逐文件验收](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#逐文件验收)。
 
 2026-11-30，前窗九项留审已通过后继真实入口。本轮另处置 74 个原 pending，45 个保留、29 个退役。26 个承接路径单列；世界变量诊断经用户批准和红绿闭合。见[本窗集中收口](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#集中收口)。
 
@@ -2564,3 +2566,52 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/CommandForm.entity-names.test.tsx` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#实体动作朝向和目标) | 正式 loader 和当前令式表单的定位。 |
 | `packages/editor/src/core/world-variable-references.ts` | product | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者世界变量) | 现行作者命令访客及实际登记校验，正式保存反例已恢复。 |
 | `packages/editor/src/core/world-variable-save-diagnostics.test.ts` | test | 已验证 | [本窗逐文件复查](../cards/QUALITY-EDITOR-PROJECT-AUTHORING-1.md#作者世界变量) | 新承接正式保存合同，缺登记与合法同名均真实可判别。 |
+| `packages/editor/scripts/benchmark-derived-reference-index.mts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#快照查询与基准) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/scripts/reference-index-benchmark.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#快照查询与基准) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/__tests__/blank-command-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#引用适配与命令夹具) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/__tests__/enemy-command-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#引用适配与命令夹具) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/__tests__/shared-sprite-fixtures.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#引用适配与命令夹具) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/enemy-team-deletion-guards.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#引用适配与命令夹具) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/item-acquisition-authoring.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/core/item-authoring-workflows.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/core/item-data-references.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#物品引用切片) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/item-references.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#物品引用切片) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/core/item-script-references.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#物品引用切片) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/project-author-reference-locations.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#引用适配与命令夹具) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/project-readonly-reference-locations.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#引用适配与命令夹具) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/project-reference-adapters.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#引用适配与命令夹具) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/core/project-reference-index.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#快照查询与基准) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/project-reference-large-stock.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#快照查询与基准) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/project-reference-snapshot.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#快照查询与基准) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/core/project-reference.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#快照查询与基准) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/DataMode.battle-routing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/DataMode.item-alchemy.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/DataMode.resource-routing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/DataMode.script-routing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/DataMode.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemAcquisitionEditor.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemAcquisitionEditor.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemAlchemyEditors.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemAlchemyTab.recipe-editing.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemAlchemyTab.reference-state.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemAlchemyTab.reward-tiers.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemAlchemyTab.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemAlchemyTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemTab.capability-lifecycle.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemTab.equipment-defaults.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemTab.private-script-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemTab.reference-forms.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemTab.tsx` | product | review | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 保留现行路径。正式红例和继续条件见任务及归档。 |
+| `packages/editor/src/ui/ItemTab.use-summary.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemUseEffectEditor.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemUseEffectEditor.throw-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ItemUseEffectEditor.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/ItemUseEffectEditor.use-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ShopTab.lifecycle.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ShopTab.stock.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/ShopTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
+| `packages/editor/src/ui/__tests__/alchemy-workbench-fixture.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/__tests__/data-mode-fixture.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/__tests__/item-authoring-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/__tests__/item-authoring-workbench.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/__tests__/shop-workbench-fixture.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |

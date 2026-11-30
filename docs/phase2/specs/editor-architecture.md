@@ -17,7 +17,7 @@ Template: design-spec-v1 / 1.0.0
 - 第二阶段按[READ-FIRST](../READ-FIRST.md)采用干净架构与当前canonical；原始设计及其历次补充在下方固定quote保全。[历史编辑器设计](../archive/designs/editor-design.md)解释来历，不作为新实现入口。
 - [editor-navigation.ts](../../../packages/editor/src/ui/editor-navigation.ts)集中维护九个一级模块、子页、默认页和位置编码。`EditorLocation`区分module/subpage/objectId；精灵库另有domain/view，资源动作或角色工作区可有actionId。显示名、数组位置和文件path均不替代对象身份。
 - 对象作者态与持久修改归领域会话/Command；视口、活动层、地图选区和面板偏好不混入内容或存档。SAVE12的sceneRuntime是游戏现场，不回写作者工程，不自行新增作者状态方案或预览能力。
-- typed引用由content语义、editor定位与删除策略、统一builder、公共Reference UI分层承担。[同步collector](../../../packages/editor/src/core/project-reference-adapters.ts)构造current-author索引；[ProjectReferenceIndex](../../../packages/editor/src/core/project-reference.ts)按target与删除scope计算blocker/warning。`where`是可读说明，不是解析身份的协议。
+- typed引用由content语义、editor定位与删除策略、统一builder、公共Reference UI分层承担。[同步collector](../../../packages/editor/src/core/project-reference-adapters.ts)构造current-author索引；[ProjectReferenceIndex](../../../packages/editor/src/core/project-reference.ts)按target与删除scope计算blocker/warning。同一目标的每个合法引用位置分别登记，重复货单项保留原次序。`where`用于展示位置，导航读取结构化地址。
 
 ## 方案
 

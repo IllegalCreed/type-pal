@@ -106,7 +106,7 @@ export type ProjectReferenceSourceOwnerSnapshot = readonly [
   ...parts: readonly unknown[],
 ]
 
-/** Worker wire tuple; deletedWith entries index `deletionTargets`, wherePrefix prefixes row paths. */
+/** Worker source tuple. Deletion targets index the target table, and the path prefix is shared by this source's rows. */
 export type ProjectReferenceSourceSnapshot = readonly [
   owner: ProjectReferenceSourceOwnerSnapshot,
   label: string | 0,
@@ -448,6 +448,42 @@ function scriptOwnerKey(owner: ScriptCommandOwner): readonly string[] {
   }
 }
 
+function scriptOwnerDeletionTargets(owner: ScriptCommandOwner): ProjectReferenceTarget[] {
+  switch (owner.kind) {
+    case 'entity-behavior':
+      return [
+        {
+          kind: 'entity-behavior',
+          sceneId: owner.sceneId,
+          entityId: owner.entityId,
+          channel: owner.channel,
+          behaviorId: owner.behaviorId,
+        },
+        { kind: 'entity', sceneId: owner.sceneId, entityId: owner.entityId },
+        { kind: 'scene', id: owner.sceneId },
+      ]
+    case 'entity-hostile-on-lose':
+      return [
+        { kind: 'entity', sceneId: owner.sceneId, entityId: owner.entityId },
+        { kind: 'scene', id: owner.sceneId },
+      ]
+    case 'scene-hook':
+      return [
+        {
+          kind: 'scene-hook',
+          sceneId: owner.sceneId,
+          slot: owner.slot,
+          hookId: owner.hookId,
+        },
+        { kind: 'scene', id: owner.sceneId },
+      ]
+    case 'item-private-script':
+      return [{ kind: 'item', id: owner.itemId }]
+    case 'shared-script':
+      return [{ kind: 'shared-script', id: owner.scriptId }]
+  }
+}
+
 function defaultProjectReferenceSourceDeletedWith(
   owner: ProjectReferenceSourceOwner,
 ): readonly string[] {
@@ -480,48 +516,9 @@ function defaultProjectReferenceSourceDeletedWith(
         { kind: 'world-sprite', id: owner.spriteId },
       ]
       break
-    case 'script-owner': {
-      const script = owner.owner
-      switch (script.kind) {
-        case 'entity-behavior':
-          targets = [
-            {
-              kind: 'entity-behavior',
-              sceneId: script.sceneId,
-              entityId: script.entityId,
-              channel: script.channel,
-              behaviorId: script.behaviorId,
-            },
-            { kind: 'entity', sceneId: script.sceneId, entityId: script.entityId },
-            { kind: 'scene', id: script.sceneId },
-          ]
-          break
-        case 'scene-hook':
-          targets = [
-            {
-              kind: 'scene-hook',
-              sceneId: script.sceneId,
-              slot: script.slot,
-              hookId: script.hookId,
-            },
-            { kind: 'scene', id: script.sceneId },
-          ]
-          break
-        case 'entity-hostile-on-lose':
-          targets = [
-            { kind: 'entity', sceneId: script.sceneId, entityId: script.entityId },
-            { kind: 'scene', id: script.sceneId },
-          ]
-          break
-        case 'item-private-script':
-          targets = [{ kind: 'item', id: script.itemId }]
-          break
-        case 'shared-script':
-          targets = [{ kind: 'shared-script', id: script.scriptId }]
-          break
-      }
+    case 'script-owner':
+      targets = scriptOwnerDeletionTargets(owner.owner)
       break
-    }
     default:
       targets = [{ kind: owner.kind, id: owner.id }]
       break
@@ -665,6 +662,17 @@ export function createProjectReferenceSource(
     deletedWith: [...new Set((options.deletedWith ?? []).map(projectReferenceTargetKey))].sort(),
     ...(options.section ? { section: options.section } : {}),
   }
+}
+
+export function createScriptReferenceSource(owner: ScriptCommandOwner): ProjectReferenceSource {
+  const sourceOwner = { kind: 'script-owner', owner } as const
+  return createProjectReferenceSource(
+    sourceOwner,
+    defaultProjectReferenceSourceLabel(sourceOwner),
+    {
+      deletedWith: scriptOwnerDeletionTargets(owner),
+    },
+  )
 }
 
 function projectReferenceRelationKey(relation: ProjectReferenceRelation): string {
@@ -1218,7 +1226,8 @@ export function buildProjectReferenceSnapshot(
   const targetOffsets = [0]
   const targetEdgeIds: number[] = []
   for (const targetKey of targetKeys) {
-    targetEdgeIds.push(...(bucketEdges.get(targetKey) ?? []))
+    // An author table can add more edges to one bucket than a function call can accept.
+    for (const edgeId of bucketEdges.get(targetKey) ?? []) targetEdgeIds.push(edgeId)
     targetOffsets.push(targetEdgeIds.length)
   }
   return {

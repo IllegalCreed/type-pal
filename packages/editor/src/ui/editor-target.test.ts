@@ -6,7 +6,7 @@ import {
 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { createCatalogTestState } from '../__tests__/catalog-project-fixture.js'
-import { loadBoundaryProject } from '../core/__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from '../core/__tests__/blank-command-project.js'
 import { type EditorState, EditSession } from '../core/edit-session.js'
 import { AddSkillCommand } from '../core/skill-commands.js'
 import { editorObjectTargetMissing } from './editor-target.js'
@@ -263,7 +263,7 @@ describe('editorObjectTargetMissing', () => {
   })
 
   test('当作者脚本已移除时，原深链失去目标', async () => {
-    const { state } = await loadBoundaryProject('script-location')
+    const { state } = await loadBlankCommandProject('script-location')
     const canonicalSharedScripts = {
       'shared/user/canonical': {
         name: 'Canonical 脚本',
@@ -293,7 +293,7 @@ describe('editorObjectTargetMissing', () => {
   })
 
   test('场景、地图和角色工作区只识别实际稳定 ID', async () => {
-    const { state } = await loadBoundaryProject('object-target')
+    const { state } = await loadBlankCommandProject('object-target')
     const actorId = 'hero'
     const sceneId = 'start'
     const mapId = 'start'
@@ -338,7 +338,7 @@ describe('editorObjectTargetMissing', () => {
   })
 
   test('技能深链通过正式命令创建后才能打开', async () => {
-    const project = await loadBoundaryProject('object-target-skill')
+    const project = await loadBlankCommandProject('object-target-skill')
     const session = new EditSession(project.state)
     session.dispatch(new AddSkillCommand('skill.lab.001', '实验技能'))
     const state = session.getState()
@@ -386,7 +386,7 @@ describe('editorObjectTargetMissing', () => {
   })
 
   test('省略域时按大世界定义定位，资源和战斗定义各有自己的身份', async () => {
-    const { state } = await loadBoundaryProject('object-target-sprite')
+    const { state } = await loadBlankCommandProject('object-target-sprite')
     const worldDefinition = { module: 'asset', subpage: 'sprite', objectId: 'hero' } as const
     expect(editorObjectTargetMissing(state, worldDefinition)).toBe(false)
     expect(

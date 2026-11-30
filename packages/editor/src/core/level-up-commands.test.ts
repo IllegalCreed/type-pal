@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { loadBoundaryProject } from './__tests__/cursor-command-boundary-fixtures.js'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import { AddActorCommand, CopyActorCommand, DeleteActorCommand } from './actor-commands.js'
 import { EditSession } from './edit-session.js'
 import { UpdateLevelUpCommand } from './level-up-commands.js'
@@ -11,7 +11,7 @@ const actorId = 'constructor'
 const firstRow = { level: 2, skillId: 'learn-step' }
 
 async function actorSession(): Promise<EditSession> {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   session.dispatch(new AddActorCommand({ id: actorId, name: 'name.hero', spriteId: 'hero' }))
   session.dispatch(new AddSkillCommand(firstRow.skillId, '踏步'))
@@ -58,7 +58,7 @@ test('deletes a legal unreferenced actor and restores their absent entry on undo
 })
 
 test('removing the last learning row undoes back to the exact registered rows', async () => {
-  const { state } = await loadBoundaryProject()
+  const { state } = await loadBlankCommandProject()
   const session = new EditSession(state)
   session.dispatch(new AddSkillCommand(firstRow.skillId, '踏步'))
   session.dispatch(new UpdateLevelUpCommand('hero', [firstRow]))
