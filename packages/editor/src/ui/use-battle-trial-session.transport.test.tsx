@@ -13,6 +13,7 @@ import {
 } from '../core/battle-simulator-library.js'
 import { parseBattleTrialLocation } from '../core/battle-trial-launch.js'
 import { EditSession } from '../core/edit-session.js'
+import { UpdateLocaleCommand } from '../core/locale-commands.js'
 import { toEditorState } from '../core/project-io.js'
 import { ProjectLeaveGuard } from '../core/project-leave-guard.js'
 import { ScriptEditSession } from '../core/script-editor.js'
@@ -34,6 +35,8 @@ let script: ScriptEditSession
 let guard: ProjectLeaveGuard
 let identity: { projectId: string; workspaceId: string; source: 'http' }
 let config: BattleTrialConfig
+let trialLibrary: ReturnType<typeof parseBattleSimulatorLibrary>
+const reportResult = vi.fn<(result: string) => void>()
 
 let disconnectGuard: (() => void) | undefined
 
@@ -60,10 +63,9 @@ beforeEach(async () => {
     workspaceId: '11111111-1111-4111-8111-111111111111',
     source: 'http',
   }
-  config = resolveBattleSimulatorPlan(
-    parseBattleSimulatorLibrary(files['editor/battle-simulator.json']),
-    'basic',
-  )
+  trialLibrary = parseBattleSimulatorLibrary(files['editor/battle-simulator.json'])
+  config = resolveBattleSimulatorPlan(trialLibrary, 'basic')
+  reportResult.mockClear()
 })
 
 let host: HTMLDivElement
@@ -81,7 +83,7 @@ function Harness() {
     playIdentity: identity,
     getLocalDirectory: () => null,
     getAuthorBaseline: () => baseline,
-    onResult: () => undefined,
+    onResult: reportResult,
   })
   return createElement('output', null, 'trial-session')
 }
@@ -191,6 +193,10 @@ describe('battle trial session transport', () => {
     expect(settled).toBe(false)
     received.port!.postMessage({ kind: 'ack' })
     await expect(started).resolves.toBeUndefined()
+    received.port!.postMessage({ kind: 'result', result: '胜利' })
+    await vi.waitFor(() => expect(reportResult).toHaveBeenCalledExactlyOnceWith('胜利'))
+    await expect(latest!.start(config)).rejects.toThrow('已有独立试打窗口')
+    expect(open).toHaveBeenCalledOnce()
   })
 
   test('a blocked popup leaves the editor free to start another trial', async () => {
@@ -224,5 +230,65 @@ describe('battle trial session transport', () => {
     await unmount()
     expect(await aborted).toBe('abort')
     await expect(outcome).resolves.toMatchObject({ name: 'AbortError', message: '试打已关闭' })
+  })
+
+  test('a trial draft owns unload protection and holds a continuation until confirmation', async () => {
+    await mount()
+    const shouldWarn = () => {
+      const event = new Event('beforeunload', { cancelable: true })
+      window.dispatchEvent(event)
+      return event.defaultPrevented
+    }
+    const plan = trialLibrary.plans[0]
+    if (!plan) throw new Error('fixture has no trial plan')
+    expect(shouldWarn()).toBe(false)
+    await act(async () => latest!.setDraft({ label: '本场', plan: plan.config, changed: true }))
+    expect(shouldWarn()).toBe(true)
+    const continued = vi.fn()
+    await act(async () => latest!.requestDiscard(continued))
+    expect(latest!.discardPending).toBe(true)
+    expect(continued).not.toHaveBeenCalled()
+    await act(async () => latest!.cancelDiscard())
+    expect(latest!.discardPending).toBe(false)
+    expect(continued).not.toHaveBeenCalled()
+    await act(async () => latest!.requestDiscard(continued))
+    await act(async () => latest!.confirmDiscard())
+    expect(continued).toHaveBeenCalledOnce()
+    expect(latest!.discardPending).toBe(false)
+    await act(async () => latest!.setDraft({ label: '本场', plan: plan.config, changed: false }))
+    expect(shouldWarn()).toBe(false)
+    const cleanContinuation = vi.fn()
+    await act(async () => latest!.requestDiscard(cleanContinuation))
+    expect(cleanContinuation).toHaveBeenCalledOnce()
+    expect(latest!.discardPending).toBe(false)
+  })
+
+  test('an active directory operation or an unsaved author edit prevents popup creation', async () => {
+    await mount()
+    const open = vi.spyOn(window, 'open')
+    const operation = guard.begin('save')
+    if (!operation) throw new Error('expected a clean save lease')
+    await expect(latest!.start(config)).rejects.toThrow('请先保存项目')
+    guard.finish(operation, 'cancelled')
+    main.dispatch(new UpdateLocaleCommand('name.hero', '改名之后'))
+    await expect(latest!.start(config)).rejects.toThrow('请先保存项目')
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  test('admission rechecks the author revision after an already opened popup signals ready', async () => {
+    await mount()
+    const { child, posts, open } = popup()
+    const started = latest!.start(config)
+    const result = expect(started).rejects.toThrow('项目状态已变化')
+    main.dispatch(new UpdateLocaleCommand('name.hero', '新提交的名称'))
+    main.markSaved()
+    expect(main.isDirty()).toBe(false)
+    sendFromChild(child, {
+      protocol: 'type-pal-battle-trial',
+      kind: 'ready',
+      launchId: launchedId(open),
+    })
+    await result
+    expect(posts.map(({ data }) => data.kind)).toEqual(['error'])
   })
 })
