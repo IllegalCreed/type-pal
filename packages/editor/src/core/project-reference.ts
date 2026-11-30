@@ -1218,7 +1218,8 @@ export function buildProjectReferenceSnapshot(
   const targetOffsets = [0]
   const targetEdgeIds: number[] = []
   for (const targetKey of targetKeys) {
-    targetEdgeIds.push(...(bucketEdges.get(targetKey) ?? []))
+    // An author table can add more edges to one bucket than a function call can accept.
+    for (const edgeId of bucketEdges.get(targetKey) ?? []) targetEdgeIds.push(edgeId)
     targetOffsets.push(targetEdgeIds.length)
   }
   return {
