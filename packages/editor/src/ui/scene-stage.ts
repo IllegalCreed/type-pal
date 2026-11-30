@@ -49,6 +49,7 @@ import {
   type RefObject,
   type SetStateAction,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
 } from 'react'
@@ -209,14 +210,17 @@ export function useSceneAssets(
         })
         .join(',')
     : 'unloaded'
-  // 已加载地图的编辑态更新只换 map 引用，不重读 tileset/精灵资产。
-  useEffect(() => {
-    if (!liveMap || !loadedRef.current) return
-    loadedRef.current = { ...loadedRef.current, map: liveMap }
+  const latestLiveMap = useRef(liveMap)
+  useLayoutEffect(() => {
+    latestLiveMap.current = liveMap
+    const loaded = loadedRef.current
+    if (liveMap && loaded && loaded.map !== liveMap) {
+      loadedRef.current = { ...loaded, map: liveMap }
+    }
   }, [liveMap])
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: spriteAssets 以 AssetId+SHA 稳定 key 比较。
-  useEffect(() => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: 素材依赖按来源、地图路径和资源指纹失效；地图编辑另行提交。
+  useLayoutEffect(() => {
     const ctx = canvasRef.current?.getContext('2d')
     if (!ctx) return
     let alive = true
@@ -227,7 +231,9 @@ export function useSceneAssets(
       try {
         const loaded = await prepareSceneAssets(opts, ctx)
         if (!alive) return
-        loadedRef.current = loaded
+        // The read owns the decoded assets. An edit made during that read owns the map.
+        const map = latestLiveMap.current ?? loaded.map
+        loadedRef.current = map === loaded.map ? loaded : { ...loaded, map }
         setStatus('ready')
       } catch (e) {
         if (alive) {
