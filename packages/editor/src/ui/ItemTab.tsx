@@ -2018,8 +2018,8 @@ export function ItemTab(props: {
                     {item.use ? (
                       <DsInspectorSection title="使用时发生什么">
                         <ul className="item-summary-list">
-                          {summarizeUse(item).map((line) => (
-                            <li key={line}>{line}</li>
+                          {summarizeUse(item).map((line, position) => (
+                            <li key={position}>{line}</li>
                           ))}
                         </ul>
                       </DsInspectorSection>
