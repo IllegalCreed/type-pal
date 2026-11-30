@@ -577,30 +577,6 @@ export function App(props: {
       focusRevision: drawer.focusRevision,
     })
   }
-  /** 「去编辑脚本」统一入口(检查器按钮/数据模式引用跳转):回场景模式+定位场景+展开抽屉。 */
-  const jumpToEvent = (
-    sceneId: string,
-    srcKey: string,
-    commandPath?: string,
-    pageIndex = 0,
-  ): void => {
-    setPlaceSceneId(sceneId)
-    applyEditorLocation(editorLinks.scene(sceneId))
-    // 源列跟随选中 → 跳转须同步选中目标(实体源选实体,场景级源选场景节点)
-    const entityId = srcKey.split(':')[0]
-    setSelected(
-      srcKey.startsWith('__') || !entityId ? SCENE_SELECTION : { kind: 'entity', id: entityId },
-    )
-    const drawerSource =
-      pageIndex > 0 && /:(trigger|auto)$/.test(srcKey) ? `${srcKey}@${pageIndex}` : srcKey
-    setDrawer({
-      open: true,
-      src: drawerSource,
-      internalScriptId: null,
-      commandPath: commandPath ?? null,
-      focusRevision: nextPreciseFocusRevision(),
-    })
-  }
   const jumpToWorldSpriteAutomaticScriptInstance = (
     site: SpriteAutomaticScriptInstanceSite,
   ): void => {
@@ -2440,7 +2416,6 @@ export function App(props: {
             workspaceId={playWorkspaceId}
             playIdentity={playIdentity}
             onBattleTrial={setTrialSubject}
-            onJumpToEvent={jumpToEvent}
             onOpenEntity={canonicalScriptEditorContext?.onOpenEntity}
             focusScriptId={activeSubpage.dataPage === 'scripts' ? location.objectId : undefined}
             focusScriptRevision={

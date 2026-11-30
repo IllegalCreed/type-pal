@@ -1,26 +1,27 @@
 /** 八模块导航下的数据型业务页挂载器。页面归属由 editor-navigation 单一注册表决定。 */
 
-import type {
-  AssetCatalogV1,
-  BattleFieldDef,
-  BattleSpriteDef,
-  EnemyDef,
-  EnemyTeamDef,
-  EntityAddress,
-  Locale,
-  SceneDef,
-  SkillDataMap,
-  SpriteDef,
+import {
+  type AssetCatalogV1,
+  type BattleFieldDef,
+  type BattleSpriteDef,
+  type EnemyDef,
+  type EnemyTeamDef,
+  type EntityAddress,
+  findAssetRecord,
+  type Locale,
+  type SceneDef,
+  type SkillDataMap,
+  type SpriteDef,
 } from '@type-pal/content'
 import type { AssetBase, AudioAssetReader } from '@type-pal/reforge'
 import { type ReactNode, useEffect, useState } from 'react'
+import type { EditorAssetDiagnostic } from '../core/asset-diagnostics.js'
 import type { BattleTrialSubject } from '../core/battle-simulator-state.js'
 import type { EditSession } from '../core/edit-session.js'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
-import type { EditorDerivedData } from '../core/editor-derived-contract.js'
 import type { EditorHistoryCoordinator } from '../core/editor-history-coordinator.js'
 import type { EditorPlayIdentity } from '../core/play-url.js'
-import type { ManifestLike, ProjectIssue } from '../core/project-diagnostics.js'
+import type { ManifestLike } from '../core/project-diagnostics.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import {
   type CurrentProjectReferenceIndexProvider,
@@ -53,6 +54,21 @@ import { VarsTab } from './VarsTab.js'
 import { WorldSpriteLibrary } from './WorldSpriteLibrary.js'
 
 export type DataTab = DataPageId
+type SpriteDomain = 'world' | 'battle'
+
+function spriteDomainForFocus(
+  id: string | undefined,
+  catalog: AssetCatalogV1,
+  world: readonly SpriteDef[],
+  battle: readonly BattleSpriteDef[],
+): SpriteDomain | undefined {
+  if (id === undefined) return undefined
+  const assetKind = findAssetRecord(catalog, id)?.kind
+  // A battle definition takes precedence if a world definition shares its ID.
+  if (battle.some((definition) => definition.id === id) || assetKind === 'battle-sprite')
+    return 'battle'
+  if (world.some((definition) => definition.id === id) || assetKind === 'sprite') return 'world'
+}
 
 export function DataMode(props: {
   sprites: SpriteDef[]
@@ -68,9 +84,8 @@ export function DataMode(props: {
   assetCatalog: AssetCatalogV1
   assetReader: EditorAssetReader
   audioResolver: AudioAssetReader
-  /** tileset 注册表 + 上传字节暂存(瓦片集页,W7B)。 */
+  /** 瓦片集定义；当前上传字节由资产读取器取得。 */
   tilesets: import('@type-pal/reforge').TilesetDef[]
-  tilesetBlobs: Record<string, ArrayBuffer>
   /** W7G 图章模板与地图索引；图章库做 CRUD 和全项目来源扫描。 */
   stamps: import('@type-pal/content').StampTemplate[]
   mapIndex: import('@type-pal/content').MapIndexV1
@@ -89,10 +104,7 @@ export function DataMode(props: {
   scenes: SceneDef[]
   /** 项目清单(入口点页编 manifest.entryPoints)。 */
   manifest: ManifestLike
-  projectIssues: readonly ProjectIssue[]
-  projectDiagnosticsStatus: 'checking' | 'stale' | 'current' | 'failed'
-  derivedData?: EditorDerivedData
-  derivedDiagnosticsMessage?: string
+  assetDiagnostics?: readonly EditorAssetDiagnostic[]
   projectReferenceIndex?: ProjectReferenceIndex
   projectReferenceStatus: 'checking' | 'stale' | 'current' | 'failed'
   getCurrentProjectReferenceIndex: CurrentProjectReferenceIndexProvider
@@ -102,8 +114,6 @@ export function DataMode(props: {
   onBattleTrial?: (subject: BattleTrialSubject) => void
   /** 角色定义(入口点 startWorld 队伍选人)。 */
   actors: import('@type-pal/content').ActorDef[]
-  /** 引用跳转:变量页/物品页点引用 → 事件模式定位。 */
-  onJumpToEvent: (sceneId: string, srcKey: string) => void
   onOpenEntity?: (address: EntityAddress) => void
   /** N6:从场景调用行跳入指定共享/内部脚本。 */
   focusScriptId?: string
@@ -122,10 +132,10 @@ export function DataMode(props: {
   }
   focusActionId?: string
   onObjectFocus?: (id: string | undefined) => void
-  spriteDomain?: 'world' | 'battle'
+  spriteDomain?: SpriteDomain
   spriteView?: 'definition' | 'asset'
   onSpriteLocation?: (
-    domain: 'world' | 'battle',
+    domain: SpriteDomain,
     view: 'definition' | 'asset',
     objectId?: string,
     actionId?: string,
@@ -177,6 +187,7 @@ export function DataMode(props: {
     playIdentity,
     actors,
     skillList,
+    assetDiagnostics = [],
     projectReferenceIndex,
     projectReferenceStatus,
     getCurrentProjectReferenceIndex,
@@ -208,38 +219,31 @@ export function DataMode(props: {
     onRequestSave,
     script,
   } = props
-  const assetDiagnostics = props.derivedData?.assetDiagnostics ?? []
-  const [spriteDomain, setSpriteDomain] = useState<'world' | 'battle'>(
+  const [spriteDomain, setSpriteDomain] = useState<SpriteDomain>(
     () =>
       controlledSpriteDomain ??
-      (focusObjectId &&
-      (battleSprites.some((entry) => entry.id === focusObjectId) ||
-        assetCatalog.assets[focusObjectId]?.kind === 'battle-sprite')
-        ? 'battle'
-        : 'world'),
+      spriteDomainForFocus(focusObjectId, assetCatalog, sprites, battleSprites) ??
+      'world',
   )
-  useEffect(() => {
-    if (tab !== 'sprite') return
-    if (controlledSpriteDomain) setSpriteDomain(controlledSpriteDomain)
-  }, [controlledSpriteDomain, tab])
 
   useEffect(() => {
-    if (tab !== 'sprite' || focusObjectId === undefined) return
-    if (controlledSpriteDomain !== undefined) {
-      setSpriteDomain(controlledSpriteDomain)
-      return
-    }
-    if (
-      battleSprites.some((candidate) => candidate.id === focusObjectId) ||
-      assetCatalog.assets[focusObjectId]?.kind === 'battle-sprite'
-    ) {
-      setSpriteDomain('battle')
-    } else if (
-      sprites.some((candidate) => candidate.id === focusObjectId) ||
-      assetCatalog.assets[focusObjectId]?.kind === 'sprite'
-    )
-      setSpriteDomain('world')
+    if (tab !== 'sprite') return
+    const domain =
+      controlledSpriteDomain ??
+      spriteDomainForFocus(focusObjectId, assetCatalog, sprites, battleSprites)
+    if (domain) setSpriteDomain(domain)
   }, [assetCatalog, battleSprites, controlledSpriteDomain, focusObjectId, sprites, tab])
+
+  function switchSpriteDomain(domain: SpriteDomain) {
+    setSpriteDomain(domain)
+    const definition = (domain === 'world' ? sprites : battleSprites)[0]
+    const kind = domain === 'world' ? 'sprite' : 'battle-sprite'
+    const id = definition
+      ? definition.id
+      : Object.entries(assetCatalog.assets).find(([, record]) => record.kind === kind)?.[0]
+    if (onSpriteLocation) onSpriteLocation(domain, definition ? 'definition' : 'asset', id)
+    else onObjectFocus?.(id)
+  }
 
   if (tab === 'enemy') {
     return (
@@ -299,25 +303,10 @@ export function DataMode(props: {
     )
   }
 
-  if (tab === 'crafting') {
+  if (tab === 'crafting' || tab === 'spirit-gourd') {
+    const AlchemyTab = tab === 'crafting' ? CraftingAlchemyTab : SpiritGourdAlchemyTab
     return (
-      <CraftingAlchemyTab
-        items={itemList}
-        session={session}
-        focusObjectId={focusObjectId}
-        onObjectFocus={onObjectFocus}
-        onOpenItem={onOpenItem}
-        tabBar={tabBar}
-        referenceIndex={projectReferenceIndex}
-        referenceStatus={projectReferenceStatus}
-        onStatusNotice={onStatusNotice}
-      />
-    )
-  }
-
-  if (tab === 'spirit-gourd') {
-    return (
-      <SpiritGourdAlchemyTab
+      <AlchemyTab
         items={itemList}
         session={session}
         focusObjectId={focusObjectId}
@@ -609,9 +598,9 @@ export function DataMode(props: {
   }
 
   if (tab === 'scripts') {
-    const state = session.getState()
-    const defaultEntry = findDefaultEntry(manifest)
     if (script) {
+      const state = session.getState()
+      const defaultEntry = findDefaultEntry(manifest)
       const references = createScriptReferenceCatalog({
         locale,
         items: itemList,
@@ -701,17 +690,7 @@ export function DataMode(props: {
         onObjectFocus={onObjectFocus}
         view={controlledSpriteView ?? 'definition'}
         onViewChange={(view, objectId) => onSpriteLocation?.('battle', view, objectId)}
-        onWorldDomain={() => {
-          setSpriteDomain('world')
-          const definitionId = sprites[0]?.id
-          const assetId = Object.entries(assetCatalog.assets).find(
-            ([, record]) => record.kind === 'sprite',
-          )?.[0]
-          const id = definitionId ?? assetId
-          const view = definitionId ? 'definition' : 'asset'
-          onSpriteLocation?.('world', view, id)
-          if (!onSpriteLocation) onObjectFocus?.(id)
-        }}
+        onWorldDomain={() => switchSpriteDomain('world')}
         referenceIndex={projectReferenceIndex}
         referenceStatus={projectReferenceStatus}
         getCurrentReferenceIndex={getCurrentProjectReferenceIndex}
@@ -737,17 +716,7 @@ export function DataMode(props: {
         onActionFocus={(spriteId, actionId) =>
           onSpriteLocation?.('world', 'definition', spriteId, actionId)
         }
-        onBattleDomain={() => {
-          setSpriteDomain('battle')
-          const definitionId = battleSprites[0]?.id
-          const assetId = Object.entries(assetCatalog.assets).find(
-            ([, record]) => record.kind === 'battle-sprite',
-          )?.[0]
-          const id = definitionId ?? assetId
-          const view = definitionId ? 'definition' : 'asset'
-          onSpriteLocation?.('battle', view, id)
-          if (!onSpriteLocation) onObjectFocus?.(id)
-        }}
+        onBattleDomain={() => switchSpriteDomain('battle')}
         referenceIndex={projectReferenceIndex}
         referenceStatus={projectReferenceStatus}
         getCurrentReferenceIndex={getCurrentProjectReferenceIndex}

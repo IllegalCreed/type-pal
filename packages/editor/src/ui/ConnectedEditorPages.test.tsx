@@ -210,7 +210,6 @@ describe('ConnectedEditorPages reference snapshots', () => {
             audioResolver={{} as never}
             getCurrentProjectReferenceIndex={currentIndex}
             onOpenProjectReference={() => {}}
-            onJumpToEvent={() => {}}
           />
         </>,
       ),

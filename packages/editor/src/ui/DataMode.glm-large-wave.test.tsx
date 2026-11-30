@@ -85,7 +85,6 @@ async function mounted(): Promise<{
     assetReader: reader,
     audioResolver: reader,
     tilesets: state.tilesets ?? [],
-    tilesetBlobs: state.tilesetBlobs ?? {},
     stamps: state.stamps ?? [],
     mapIndex: state.mapIndex,
     battleFields: state.battleFields ?? [],
@@ -95,13 +94,10 @@ async function mounted(): Promise<{
     skillList: state.skills ?? [],
     scenes: state.scenes ?? [],
     manifest: state.manifest,
-    projectIssues: [],
-    projectDiagnosticsStatus: 'current',
     projectReferenceStatus: 'current',
     getCurrentProjectReferenceIndex: collectCurrentProjectReferenceIndex,
     onOpenProjectReference: vi.fn(),
     actors: [],
-    onJumpToEvent: vi.fn(),
     tabBar: <div data-testid="tab-bar" />,
   }
   return { props, session, scriptSession }

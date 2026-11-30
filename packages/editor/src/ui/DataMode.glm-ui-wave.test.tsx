@@ -95,7 +95,6 @@ async function baseProps(): Promise<
     assetReader: {} as never,
     audioResolver: {} as never,
     tilesets: state.tilesets ?? [],
-    tilesetBlobs: state.tilesetBlobs ?? {},
     stamps: state.stamps ?? [],
     mapIndex: state.mapIndex,
     battleFields: state.battleFields ?? [],
@@ -121,14 +120,11 @@ async function baseProps(): Promise<
         },
       ],
     },
-    projectIssues: [],
-    projectDiagnosticsStatus: 'current',
     projectReferenceIndex: createProjectReferenceIndex(buildProjectReferenceSnapshot([])),
     projectReferenceStatus: 'current',
     getCurrentProjectReferenceIndex: undefined as never,
     onOpenProjectReference: vi.fn(),
     actors: [],
-    onJumpToEvent: vi.fn(),
     tabBar: <div data-testid="tab-bar" />,
   }
 }

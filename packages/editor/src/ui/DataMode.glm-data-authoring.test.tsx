@@ -84,7 +84,6 @@ async function mountedProps(): Promise<{
     assetReader: reader,
     audioResolver: reader,
     tilesets: snapshot.tilesets ?? [],
-    tilesetBlobs: snapshot.tilesetBlobs ?? {},
     stamps: snapshot.stamps ?? [],
     mapIndex: snapshot.mapIndex,
     battleFields: snapshot.battleFields ?? [],
@@ -94,14 +93,11 @@ async function mountedProps(): Promise<{
     skillList: snapshot.skills ?? [],
     scenes: snapshot.scenes ?? [],
     manifest: snapshot.manifest,
-    projectIssues: [],
-    projectDiagnosticsStatus: 'current',
     projectReferenceIndex: collectCurrentProjectReferenceIndex(snapshot),
     projectReferenceStatus: 'current',
     getCurrentProjectReferenceIndex: (next) => collectCurrentProjectReferenceIndex(next),
     onOpenProjectReference: vi.fn(),
     actors: snapshot.actors ?? [],
-    onJumpToEvent: vi.fn(),
     tabBar: <div data-testid="tab-bar" />,
   }
   return { props, session }
