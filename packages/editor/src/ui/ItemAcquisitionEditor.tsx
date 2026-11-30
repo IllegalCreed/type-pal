@@ -13,7 +13,7 @@ import {
   type RewardNotice,
   resolveDialogueRowText,
 } from '@type-pal/content'
-import { type ReactNode, useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { DialogueCommandForm } from './command-form-dialogue.js'
 import {
   DsActionGroup,
@@ -38,17 +38,19 @@ import { ENTITY_FACING_OPTIONS } from './EntityFacingHelp.js'
 import type { CanonicalScriptEditorContext } from './ScriptEditor.js'
 import { SoundPicker } from './SoundPicker.js'
 
+type RewardReferences = CanonicalScriptEditorContext['references']
+
+function rewardLabel(reward: ItemReward, references?: RewardReferences): string {
+  return reward.kind === 'money'
+    ? `${reward.amount} 文钱`
+    : `${references?.label('item', reward.itemId) ?? reward.itemId} × ${reward.count}`
+}
+
 export function rewardSummary(
   rewards: readonly ItemReward[],
-  context?: CanonicalScriptEditorContext,
+  context?: Pick<CanonicalScriptEditorContext, 'references'>,
 ): string {
-  return rewards
-    .map((reward) =>
-      reward.kind === 'money'
-        ? `${reward.amount} 文钱`
-        : `${context?.references.label('item', reward.itemId) ?? reward.itemId} × ${reward.count}`,
-    )
-    .join('、')
+  return rewards.map((reward) => rewardLabel(reward, context?.references)).join('、')
 }
 
 export function createAcquisitionFlow(
@@ -76,12 +78,19 @@ export function createAcquisitionFlow(
 /** Shared by the whole trigger recipe and the inline story reward command. */
 function RewardList(props: {
   rewards: ItemReward[]
-  context: CanonicalScriptEditorContext
+  references: RewardReferences
   scopeKey: string
   onChange: (rewards: ItemReward[]) => void
 }) {
   const keys = useDsReorderKeys(props.rewards)
-  const choices = props.context.references.choices('item')
+  const choices = props.references.choices('item')
+  const itemOptions = choices.map((item) => ({
+    value: item.id,
+    label: item.name,
+    description: item.id,
+  }))
+  const availableItemIds = new Set(itemOptions.map(({ value }) => value))
+  const rewardRevision = JSON.stringify(props.rewards)
   const update = (index: number, reward: ItemReward) =>
     props.onChange(props.rewards.map((entry, at) => (at === index ? reward : entry)))
   return (
@@ -122,7 +131,7 @@ function RewardList(props: {
         scopeKey={props.scopeKey}
         entries={props.rewards.map((reward, index) => ({
           key: keys.keys[index]!,
-          label: rewardSummary([reward], props.context),
+          label: rewardLabel(reward, props.references),
         }))}
         revision={props.rewards}
         onReorder={(intent) => {
@@ -146,16 +155,14 @@ function RewardList(props: {
                         layout="stacked"
                         aria-label={`奖励 ${index + 1} 物品`}
                         value={reward.itemId}
-                        options={[
-                          ...(!choices.some((item) => item.id === reward.itemId)
-                            ? [{ value: reward.itemId, label: `未找到物品 · ${reward.itemId}` }]
-                            : []),
-                          ...choices.map((item) => ({
-                            value: item.id,
-                            label: item.name,
-                            description: item.id,
-                          })),
-                        ]}
+                        options={
+                          availableItemIds.has(reward.itemId)
+                            ? itemOptions
+                            : [
+                                { value: reward.itemId, label: `未找到物品 · ${reward.itemId}` },
+                                ...itemOptions,
+                              ]
+                        }
                         onValueChange={(itemId) => update(index, { ...reward, itemId })}
                       />
                     ) : (
@@ -169,7 +176,7 @@ function RewardList(props: {
                       name={`reward-${index + 1}-amount`}
                       autoComplete="off"
                       draftKey={`${props.scopeKey}:${key}`}
-                      syncToken={JSON.stringify(props.rewards)}
+                      syncToken={rewardRevision}
                       min={1}
                       max={Number.MAX_SAFE_INTEGER}
                       step={1}
@@ -213,7 +220,10 @@ function RewardList(props: {
 function NoticeTextButton(props: {
   cue: AuthorDialogueCue
   label: string
-  context: CanonicalScriptEditorContext
+  context: Pick<
+    CanonicalScriptEditorContext,
+    'locale' | 'assetCatalog' | 'assetReader' | 'actors' | 'onOpenImage'
+  >
   scopeKey: string
   onChange: (cue: AuthorDialogueCue) => void
 }) {
@@ -293,7 +303,7 @@ export function GrantRewardFields(props: {
     <div className="acquisition-fields">
       <RewardList
         rewards={props.value.rewards}
-        context={props.context}
+        references={props.context.references}
         scopeKey={`${props.scopeKey}:rewards`}
         onChange={(rewards) => props.onChange({ ...props.value, rewards })}
       />
@@ -553,7 +563,7 @@ export function AcquisitionFlowEditor(props: {
   onChange: (flow: AuthorScriptFlow) => boolean
   onError?: (message: string) => void
 }) {
-  const stages = acquisitionPreviewStages(props.flow)
+  const stages = useMemo(() => acquisitionPreviewStages(props.flow), [props.flow])
   const [selectedStage, setSelectedStage] = useState(stages[0]!.id)
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [detachOpen, setDetachOpen] = useState(false)
