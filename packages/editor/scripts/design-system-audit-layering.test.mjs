@@ -119,6 +119,7 @@ test('initial-state workspace is traversed as a governed field root', () => {
 test.each([
   'missing branch',
   'wrong component',
+  'wrong map guard',
   'extra guard exemption',
 ])('workspace route rejects %s', (fault) => {
   const app = readFileSync(join(here, '../src/ui/App.tsx'), 'utf8')
@@ -133,6 +134,12 @@ test.each([
   } else if (fault === 'wrong component') {
     changed = app.replace('<InitialStateWorkspace', '<BattleSimulatorWorkbench')
     expected = 'App.tsx initial-state must render the canonical InitialStateWorkspace'
+  } else if (fault === 'wrong map guard') {
+    changed = app.replace(
+      "activeSubpage.kind === 'map' && scene",
+      "activeSubpage.kind === 'map' && objectTargetMissing",
+    )
+    expected = 'App.tsx has no canonical initial-state/simulator/map/actor/project/data route chain'
   } else {
     changed = app.replace(
       "!scene && activeSubpage.kind !== 'project' && activeSubpage.kind !== 'initial-state'",
