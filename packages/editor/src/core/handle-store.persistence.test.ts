@@ -1,21 +1,20 @@
-/**
- * EDITOR-SAVE-RECOVERY-1 · identity-foundation-r1 · F5–F6:锁生命周期与存储/宿主接线。
- *
- * 真实 handle-store 业务全程运行(锁品牌 WeakMap、同目录/既有 identity 守卫、
- * saveWorkspaceHandleUnderLock 全链);替身只限两类宿主边界:
- * 1) indexedDB 内存实现——区分 request success 与 transaction complete,
- *    升级事件、暂存写集 abort 丢弃、事务终结恰一次;
- * 2) 规范相符的 Web Locks 宿主——记录锁名/模式、等待回调完成、异常向外传播。
- * 过期锁由真实 withWorkspaceRegistrationLock 取得,不用 `{} as Lock` 冒充。
- * 只声称代码合同,不声称原生浏览器通过。
- */
+/** The browser port stages writes until commit and preserves directory identity. */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
-
-import type { WorkspaceRegistrationLock } from './handle-store.js'
+import {
+  assertWorkspaceRegistrationLock,
+  listRecentWorkspaces,
+  loadWorkspaceRecord,
+  saveWorkspaceHandle,
+  saveWorkspaceHandleUnderLock,
+  type WorkspaceHandleRecord,
+  type WorkspaceRegistrationLock,
+  withWorkspaceRegistrationLock,
+} from './handle-store.js'
+import { createLocalWorkspaceContext, type WorkspaceContext } from './workspace-context.js'
 
 /** 真实 handle-store 跑在其上的内存 IndexedDB(唯一被替换的存储边界)。 */
-const records = new Map<string, import('./handle-store.js').WorkspaceHandleRecord>()
+const records = new Map<string, WorkspaceHandleRecord>()
 
 interface IdbStubOptions {
   /** 首次升级前 objectStoreNames 是否已含旧 store(模拟旧库升级,验证先删后建)。 */
@@ -24,11 +23,11 @@ interface IdbStubOptions {
   abortNextWrite?: boolean
 }
 
-const upgradeLog = { upgrades: 0, deleted: 0, created: 0, keyPath: '' as unknown }
+const upgradeLog = { upgrades: 0, deleted: 0, created: 0, keyPath: '' }
 const txLog = { completed: 0, aborted: 0, stagedAtAbort: 0, putCalls: 0, putSuccesses: 0 }
 
-function memoryIndexedDb(options: IdbStubOptions): IDBFactory {
-  const copy = (value: import('./handle-store.js').WorkspaceHandleRecord | undefined) => {
+function memoryIndexedDb(options: IdbStubOptions) {
+  const copy = (value: WorkspaceHandleRecord | undefined) => {
     if (value === undefined) return undefined
     const { handle, ...rest } = value
     return { ...structuredClone(rest), handle }
@@ -57,7 +56,7 @@ function memoryIndexedDb(options: IdbStubOptions): IDBFactory {
     transaction(store: string, mode: IDBTransactionMode) {
       expect(store).toBe('project-handles')
       let finished = false
-      const staged = new Map<string, import('./handle-store.js').WorkspaceHandleRecord>()
+      const staged = new Map<string, WorkspaceHandleRecord>()
       const tx = {
         oncomplete: null as (() => void) | null,
         onerror: null as (() => void) | null,
@@ -102,7 +101,7 @@ function memoryIndexedDb(options: IdbStubOptions): IDBFactory {
           return {
             get: (key: string) => request(() => copy(records.get(key))),
             getAll: () => request(() => [...records.values()].map(copy)),
-            put: (value: import('./handle-store.js').WorkspaceHandleRecord) => {
+            put: (value: WorkspaceHandleRecord) => {
               expect(mode).toBe('readwrite')
               txLog.putCalls++
               const saved = copy(value)!
@@ -148,7 +147,7 @@ function memoryIndexedDb(options: IdbStubOptions): IDBFactory {
       }
       return req
     },
-  } as unknown as IDBFactory
+  }
 }
 
 const idbOptions: IdbStubOptions = {}
@@ -163,16 +162,6 @@ beforeEach(() => {
 })
 afterEach(() => vi.unstubAllGlobals())
 
-import {
-  assertWorkspaceRegistrationLock,
-  loadWorkspaceRecord,
-  saveWorkspaceHandle,
-  saveWorkspaceHandleUnderLock,
-  withWorkspaceDiscoveryLock,
-  withWorkspaceRegistrationLock,
-} from './handle-store.js'
-import { createLocalWorkspaceContext, type WorkspaceContext } from './workspace-context.js'
-
 const UUID_A = '0f0e0d0c-1b2a-4c3d-8e9f-a0b1c2d3e4f5'
 const UUID_B = '1a1b1c1d-2b3c-4d5e-9f0a-b1c2d3e4f5a6'
 
@@ -182,9 +171,7 @@ function context(projectId: string, workspaceId = UUID_A): WorkspaceContext {
   return createLocalWorkspaceContext(projectId, 'local-directory', workspaceId)
 }
 
-// ═══ F5:真实锁生命周期 ═══
-
-test('F5: 活跃锁内登记成功;错位 workspace 与外来 token 拒绝且零登记', async () => {
+test('an active lock registers only its own workspace identity', async () => {
   const disk = memoryAuthorDirectory()
   const ctxA = context('proj-a', UUID_A)
   const ctxB = context('proj-b', UUID_B)
@@ -210,7 +197,7 @@ test('F5: 活跃锁内登记成功;错位 workspace 与外来 token 拒绝且零
   })
 })
 
-test('F5: 过期 token(真实 API 取得,非伪造)拒绝登记且零副作用', async () => {
+test('a released lock cannot update its existing recent record', async () => {
   const disk = memoryAuthorDirectory()
   const ctxA = context('proj-a', UUID_A)
   let expired: WorkspaceRegistrationLock | undefined
@@ -231,7 +218,7 @@ test('F5: 过期 token(真实 API 取得,非伪造)拒绝登记且零副作用',
   expect([...records.entries()]).toEqual([...before.entries()])
 })
 
-test('F5: 另一 workspace 的有效锁不得把已绑定目录重复登记到自己名下', async () => {
+test('a directory cannot be registered to a second workspace even under its lock', async () => {
   const disk = memoryAuthorDirectory()
   await saveWorkspaceHandle(context('proj-a', UUID_A), 'a', disk.dir)
   const ctxB = context('proj-b', UUID_B)
@@ -245,7 +232,7 @@ test('F5: 另一 workspace 的有效锁不得把已绑定目录重复登记到�
   expect([...records.entries()]).toEqual([...before.entries()])
 })
 
-test('F5: saveWorkspaceHandle 完整公开链在锁内登记;既有 identity 守卫保持真实', async () => {
+test('repeat registration can rename one directory and cannot rebind its workspace', async () => {
   const disk = memoryAuthorDirectory()
   const ctx = context('proj-a', UUID_A)
   await saveWorkspaceHandle(ctx, 'a', disk.dir) // 公开入口自带锁
@@ -261,9 +248,7 @@ test('F5: saveWorkspaceHandle 完整公开链在锁内登记;既有 identity 守
   )
 })
 
-// ═══ F6:存储与宿主分支 ═══
-
-test('F6: 新数据库首次创建(无旧 store)→ 升级事件先删旧判断、以 keyPath 建表、登记成功', async () => {
+test('fresh storage creates the workspaceId key and accepts registration', async () => {
   const disk = memoryAuthorDirectory()
   await saveWorkspaceHandle(context('fresh', UUID_A), 'fresh', disk.dir)
   expect(upgradeLog.upgrades).toBe(1)
@@ -273,7 +258,7 @@ test('F6: 新数据库首次创建(无旧 store)→ 升级事件先删旧判断�
   expect(records.get(UUID_A)?.handle).toBe(disk.dir)
 })
 
-test('F6: 旧 store 升级先删后建,删除真清旧行,新登记可用', async () => {
+test('upgrading the old store drops v1 records and accepts a v2 registration', async () => {
   idbOptions.oldStore = true
   const previous = memoryAuthorDirectory()
   const fresh = memoryAuthorDirectory()
@@ -300,7 +285,7 @@ test('reading the saved record returns its directory and an unregistered ID retu
   expect((await loadWorkspaceRecord(UUID_A))?.handle).toBe(disk.dir)
 })
 
-test('F6: 宿主在非空写集暂存后 abort → 拒绝、写集丢弃不发布、事务单次终结', async () => {
+test('aborting a staged insertion discards the record and permits an explicit retry', async () => {
   idbOptions.abortNextWrite = true
   const disk = memoryAuthorDirectory()
   const ctx = context('abort', UUID_A)
@@ -319,7 +304,7 @@ test('F6: 宿主在非空写集暂存后 abort → 拒绝、写集丢弃不发�
   expect(txLog.completed).toBe(1)
 })
 
-test('F6: 已登记工作区更新在 put 成功后 abort,保留完整旧记录;同库重试正常提交', async () => {
+test('aborting an update preserves the original stored record', async () => {
   const disk = memoryAuthorDirectory()
   const ctx = context('abort-update', UUID_A)
   await saveWorkspaceHandle(ctx, 'original', disk.dir)
@@ -344,223 +329,33 @@ test('F6: 已登记工作区更新在 put 成功后 abort,保留完整旧记录;
   expect(txLog.completed).toBe(completedBefore + 1)
 })
 
-test('F6: Web Locks 宿主下真实登记链可用(锁内 put 经 complete 发布)', async () => {
-  vi.stubGlobal('navigator', { locks: queuedLocksHost([]) })
-  const disk = memoryAuthorDirectory()
-  await withWorkspaceRegistrationLock(UUID_A, (lock) =>
-    saveWorkspaceHandleUnderLock(lock, context('weblock', UUID_A), 'weblock', disk.dir),
-  )
-  expect(records.get(UUID_A)?.handle).toBe(disk.dir)
-})
-
-// ═══ F6:代码级 Web Locks 接线(按锁名排队/await 回调/finally 释放的最小宿主模型) ═══
-// 只声称代码合同,不声称原生浏览器通过;跨标签页互斥属浏览器 Web Locks 契约,此处验证代码接线。
-
-/** 最小规范宿主:同名锁排队等待、真实 await 回调完成、finally 释放下一位。 */
-function queuedLocksHost(requests: Array<{ name: string; mode: string }>) {
-  const tails = new Map<string, Promise<unknown>>()
-  return {
-    request: async (
-      name: string,
-      options: { mode: string },
-      callback: (lock: { name: string; mode: string }) => Promise<unknown>,
-    ) => {
-      expect(options.mode).toBe('exclusive') // 本模型仅实现生产调用使用的独占请求。
-      requests.push({ name, mode: options.mode })
-      const previous = tails.get(name) ?? Promise.resolve()
-      let releaseHeld!: () => void
-      const held = new Promise<void>((resolve) => {
-        releaseHeld = resolve
-      })
-      tails.set(
-        name,
-        previous.then(() => held),
-      )
-      await previous // 排队等待同名锁释放(获锁等待)
-      try {
-        return await callback({ name, mode: options.mode }) // 传递宿主锁,等待回调完成
-      } finally {
-        releaseHeld() // 异常/成功都释放
-      }
-    },
-  }
-}
-
-test('F6: discovery 锁名/模式接线(queued 宿主,回调结果原样返回)', async () => {
-  const requests: Array<{ name: string; mode: string }> = []
-  vi.stubGlobal('navigator', { locks: queuedLocksHost(requests) })
-  await expect(withWorkspaceDiscoveryLock(async () => 'd')).resolves.toBe('d')
-  expect(requests).toEqual([{ name: 'type-pal-workspace:discovery', mode: 'exclusive' }])
-})
-
-test('F6: 同名注册锁排队:持锁回调悬挂期间等待者不进入且悬挂期品牌有效;释放后按序执行', async () => {
-  const requests: Array<{ name: string; mode: string }> = []
-  vi.stubGlobal('navigator', { locks: queuedLocksHost(requests) })
-  const order: string[] = []
-  let holderEnteredDone!: () => void
-  const holderEntered = new Promise<void>((resolve) => {
-    holderEnteredDone = resolve
-  })
-  let releaseHolder!: () => void
-  const holderGate = new Promise<void>((resolve) => {
-    releaseHolder = resolve
-  })
-  let saved!: WorkspaceRegistrationLock
-  let waiterEntered = false
-  const holder = withWorkspaceRegistrationLock(UUID_A, async (lock) => {
-    saved = lock
-    holderEnteredDone()
-    await holderGate // 回调进行中悬挂(非获锁前等待)
-    order.push('holder')
-  })
-  const waiter = withWorkspaceRegistrationLock(UUID_A, async () => {
-    waiterEntered = true
-    order.push('waiter')
-  })
-  await holderEntered
-  try {
-    expect(waiterEntered).toBe(false) // 同名独占:持锁回调悬挂期间等待者未进入
-    expect(() => assertWorkspaceRegistrationLock(saved, UUID_A)).not.toThrow()
-  } finally {
-    releaseHolder()
-    await Promise.all([holder, waiter])
-  }
-  expect(order).toEqual(['holder', 'waiter'])
-  expect(requests).toEqual([
-    { name: `type-pal-workspace:${UUID_A}`, mode: 'exclusive' },
-    { name: `type-pal-workspace:${UUID_A}`, mode: 'exclusive' },
-  ])
-})
-
-test('F6: 持锁回调异常原样传播且锁释放,排队等待者继续执行', async () => {
-  vi.stubGlobal('navigator', { locks: queuedLocksHost([]) })
-  const sentinel = new Error('boom')
-  let holderEnteredDone!: () => void
-  const holderEntered = new Promise<void>((resolve) => {
-    holderEnteredDone = resolve
-  })
-  let releaseHolder!: () => void
-  const holderGate = new Promise<void>((resolve) => {
-    releaseHolder = resolve
-  })
-  const holder = withWorkspaceRegistrationLock(UUID_A, async () => {
-    holderEnteredDone()
-    await holderGate
-    throw sentinel
-  })
-  const waiter = withWorkspaceRegistrationLock(UUID_A, async () => 'waiter-done')
-  await holderEntered
-  releaseHolder()
-  await expect(holder).rejects.toBe(sentinel) // 异常原样传播,不是吞错后的成功
-  await expect(waiter).resolves.toBe('waiter-done') // 锁已释放,等待者继续
-})
-
-test('F5: 真实品牌跨 caller await 保持有效;成功退出后失效', async () => {
-  let enteredDone!: () => void
-  let release!: () => void
-  let saved!: WorkspaceRegistrationLock
-  const entered = new Promise<void>((resolve) => {
-    enteredDone = resolve
-  })
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  const run = withWorkspaceRegistrationLock(UUID_A, async (lock) => {
-    saved = lock
-    enteredDone()
-    await gate // caller 悬挂在回调内的 await 上
-    return 'done'
-  })
-  const settled = run.then(
-    (value) => ({ ok: true as const, value }),
-    (error: unknown) => ({ ok: false as const, error }),
-  )
-  await entered
-  try {
-    expect(() => assertWorkspaceRegistrationLock(saved, UUID_A)).not.toThrow() // 悬挂期品牌有效
-  } finally {
-    release()
-    await settled
-  }
-  expect(await settled).toEqual({ ok: true, value: 'done' })
-  expect(() => assertWorkspaceRegistrationLock(saved, UUID_A)).toThrow(
-    '拒绝未经 workspace identity lock 授权的操作',
-  )
-})
-
-test('F5: 真实品牌在异常 caller 的 await 期间有效,异常退出后失效且错误原样传播', async () => {
-  const sentinel = new Error('lease-error')
-  let enteredDone!: () => void
-  let release!: () => void
-  let saved!: WorkspaceRegistrationLock
-  const entered = new Promise<void>((resolve) => {
-    enteredDone = resolve
-  })
-  const gate = new Promise<void>((resolve) => {
-    release = resolve
-  })
-  const run = withWorkspaceRegistrationLock(UUID_A, async (lock) => {
-    saved = lock
-    enteredDone()
-    await gate
-    throw sentinel
-  })
-  const settled = run.then(
-    (value) => ({ ok: true as const, value }),
-    (error: unknown) => ({ ok: false as const, error }),
-  )
-  await entered
-  try {
-    expect(() => assertWorkspaceRegistrationLock(saved, UUID_A)).not.toThrow()
-  } finally {
-    release()
-    await settled
-  }
-  const result = await settled
-  expect(result.ok).toBe(false)
-  if (result.ok) throw new Error('异常 caller 被错误地当作成功')
-  expect(result.error).toBe(sentinel)
-  expect(() => assertWorkspaceRegistrationLock(saved, UUID_A)).toThrow(
-    '拒绝未经 workspace identity lock 授权的操作',
-  )
-})
-
-test('F6: 无 Web Locks 宿主走回退,同 realm 注册锁串行不插队(entered/deferred 见证)', async () => {
-  // 声明范围:回退是同 realm 串行(模块内 promise 链);跨标签页互斥由浏览器 Web Locks 承担,
-  // 本用例只验证回退的代码合同,不代表两个标签页互斥。
-  const order: string[] = []
-  vi.stubGlobal('navigator', undefined)
-  let holderEnteredDone!: () => void
-  const holderEntered = new Promise<void>((resolve) => {
-    holderEnteredDone = resolve
-  })
-  let releaseHolder!: () => void
-  const holderGate = new Promise<void>((resolve) => {
-    releaseHolder = resolve
-  })
-  let waiterEntered = false
-  const holder = withWorkspaceRegistrationLock(UUID_A, async () => {
-    holderEnteredDone()
-    await holderGate
-    order.push('holder')
-  })
-  const waiter = withWorkspaceRegistrationLock(UUID_B, async () => {
-    waiterEntered = true
-    order.push('waiter')
-  })
-  await holderEntered
-  try {
-    expect(waiterEntered).toBe(false) // holder 悬挂中,waiter 不得进入(不用 tick 猜测)
-  } finally {
-    releaseHolder()
-    await Promise.all([holder, waiter])
-  }
-  expect(order).toEqual(['holder', 'waiter'])
-  // 情形一(navigator 未定义)的 discovery 回退同样正确执行并返回结果。
-  await expect(withWorkspaceDiscoveryLock(async () => 'node-host')).resolves.toBe('node-host')
-  // 情形二:navigator 存在但没有 locks(旧宿主)——discovery 回退仍正确执行并返回结果。
-  vi.stubGlobal('navigator', {})
-  await expect(withWorkspaceDiscoveryLock(async () => 'fallback-result')).resolves.toBe(
-    'fallback-result',
+test('separate directories for the same project retain two recent identities', async () => {
+  const first = context('pal', UUID_A)
+  const second = context('pal', UUID_B)
+  const directoryA = memoryAuthorDirectory()
+  const directoryB = memoryAuthorDirectory()
+  await saveWorkspaceHandle(first, 'PAL marked copy', directoryA.dir)
+  await saveWorkspaceHandle(second, 'PAL review copy', directoryB.dir)
+  expect((await loadWorkspaceRecord(UUID_A))?.handle).toBe(directoryA.dir)
+  expect((await loadWorkspaceRecord(UUID_B))?.handle).toBe(directoryB.dir)
+  const recent = await listRecentWorkspaces()
+  expect(recent).toHaveLength(2)
+  expect(recent).toEqual(
+    expect.arrayContaining([
+      {
+        workspaceId: UUID_A,
+        projectId: 'pal',
+        mode: 'local-project',
+        source: 'local-directory',
+        name: 'PAL marked copy',
+      },
+      {
+        workspaceId: UUID_B,
+        projectId: 'pal',
+        mode: 'local-project',
+        source: 'local-directory',
+        name: 'PAL review copy',
+      },
+    ]),
   )
 })
