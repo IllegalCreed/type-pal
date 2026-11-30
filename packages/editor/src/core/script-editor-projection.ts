@@ -41,25 +41,13 @@ function mergeEntityShell(
     hostile: shellHostile,
     ...shellBase
   } = structuredClone(shell)
-  const hostile = shellHostile
-    ? {
-        ...shellHostile,
-        ...(canonical?.hostile?.onLose !== undefined
-          ? { onLose: structuredClone(canonical.hostile.onLose) }
-          : {}),
-        ...(canonical?.hostile?.onVictory !== undefined
-          ? { onVictory: structuredClone(canonical.hostile.onVictory) }
-          : {}),
-        ...(canonical?.hostile?.onPlayerFlee !== undefined
-          ? { onPlayerFlee: structuredClone(canonical.hostile.onPlayerFlee) }
-          : {}),
-      }
-    : undefined
+  const { onLose: shellDefeat, ...hostileSettings } = shellHostile ?? { onLose: undefined }
+  const defeat = canonical?.hostile ? canonical.hostile.onLose : shellDefeat
   if (
     !canonical &&
-    shellHostile?.onLose !== undefined &&
-    shellHostile.onLose !== 'gameOver' &&
-    shellHostile.onLose.length > 0
+    shellDefeat !== undefined &&
+    shellDefeat !== 'gameOver' &&
+    shellDefeat.length > 0
   )
     throw new Error(
       `mergeEditorProjectionWithCurrentAuthorState: 新实体 ${sceneId}/${shell.id} 含未登记 hostile.onLose`,
@@ -69,16 +57,24 @@ function mergeEntityShell(
     ...(canonical?.behaviors ? { behaviors: structuredClone(canonical.behaviors) } : {}),
     ...(canonical?.pages ? { pages: structuredClone(canonical.pages) } : {}),
     ...(canonical?.initialPage ? { initialPage: canonical.initialPage } : {}),
-    ...(hostile ? { hostile } : {}),
+    ...(shellHostile
+      ? {
+          hostile: {
+            ...hostileSettings,
+            ...(defeat === undefined ? {} : { onLose: structuredClone(defeat) }),
+          },
+        }
+      : {}),
   } as AuthorSceneEntityDef
 }
 
 function mergeSceneShell(
-  shell: EditorState['scenes'][number],
+  shell: EditorState['scenes'][number] & Pick<AuthorSceneDef, 'hooks'>,
   canonical: AuthorSceneDef | undefined,
 ): AuthorSceneDef {
   const {
     entities: shellEntities,
+    hooks: _projectedHooks,
     onEnter: _projectedOnEnter,
     onTeleport: _projectedOnTeleport,
     ...shellBase

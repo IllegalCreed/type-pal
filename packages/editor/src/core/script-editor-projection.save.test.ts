@@ -1,10 +1,20 @@
-import type { AuthorItemData } from '@type-pal/content'
+import type { AuthorItemData, AuthorSceneDef, RuntimeHostileBehavior } from '@type-pal/content'
 import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { describe, expect, test, vi } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
-import { UpdateItemCommand } from './commands.js'
+import { battleTrialProjectFiles } from './__tests__/battle-trial-project.js'
+import { UpdateEntityCommand, UpdateItemCommand } from './commands.js'
+import { EditSession } from './edit-session.js'
+import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
+import { openLocalProject } from './open-local.js'
 import { serializeProjectWithMapCopies, toEditorState } from './project-io.js'
-import type { ScriptEditorState } from './script-editor.js'
+import { captureEditorSaveSnapshot, serializeEditorSaveSnapshot } from './project-save-snapshot.js'
+import {
+  DeleteSceneHookCommand,
+  type ScriptEditorState,
+  ScriptEditSession,
+  SetEntityHostileOnLoseCommand,
+} from './script-editor.js'
 import {
   mergeEditorProjectionWithCurrentAuthorState,
   projectActiveScriptEditorState,
@@ -108,5 +118,98 @@ describe.each(['lowered', 'canonical'] as const)('save completeness: %s referenc
     )
     const reopened = await loadCurrentProjectFrom(fsaSource(memoryAuthorDirectory(output).dir))
     expect(reopened.authorContent.items[0]!.use!.effects).toEqual([])
+  })
+})
+
+async function sceneAuthoring() {
+  const files = await battleTrialProjectFiles()
+  const scene: AuthorSceneDef = {
+    id: 'start',
+    mapId: 'start',
+    entry: { pos: { col: 12, row: 0, height: 0 }, facing: 'down' },
+    entities: [
+      {
+        id: 'guard',
+        sprite: 'hero',
+        pos: { col: 13, row: 1, height: 0 },
+        hostile: {
+          enemyTeamId: 'practice',
+          onVictory: { kind: 'remove' },
+          onPlayerFlee: { kind: 'remain' },
+          onLose: [{ kind: 'wait', ms: 200 }],
+        },
+      },
+    ],
+    hooks: {
+      onEnter: {
+        variants: {
+          greet: {
+            label: '来客',
+            order: 0,
+            flow: {
+              kind: 'stages',
+              initial: 'main',
+              stages: [{ id: 'main', body: [{ kind: 'wait', ms: 100 }] }],
+            },
+          },
+        },
+      },
+    },
+  }
+  files['content/scenes/start.json'] = scene
+  const opened = await openLocalProject(memoryAuthorDirectory(files).dir)
+  const main = new EditSession(
+    toEditorState(opened.project, opened.scenes, {}, {}, opened.stamps, opened.battleSimulator),
+  )
+  const script = new ScriptEditSession({
+    scenes: opened.scenes,
+    items: opened.project.authorContent.items,
+    sharedScripts: opened.project.authorContent.sharedScripts,
+  })
+  const history = new EditorHistoryCoordinator(main, script)
+  async function savedScene() {
+    const serialized = await serializeEditorSaveSnapshot(
+      captureEditorSaveSnapshot(main, script),
+      opened.project.source,
+    )
+    const reopened = await openLocalProject(memoryAuthorDirectory(serialized).dir)
+    return reopened.scenes.find(({ id }) => id === scene.id)
+  }
+  return { main, script, history, savedScene }
+}
+
+test('reopening preserves the removal of the last scene entry variant', async () => {
+  const { script, history, savedScene } = await sceneAuthoring()
+  script.dispatch(new DeleteSceneHookCommand('start', 'onEnter', 'greet'))
+  expect(script.getState().scenes[0]?.hooks).toBeUndefined()
+  expect(await savedScene()).not.toHaveProperty('hooks')
+  expect(history.undo()).toBe(true)
+  expect((await savedScene())?.hooks?.onEnter?.variants.greet?.label).toBe('来客')
+})
+
+test('reopening preserves the removal of an authored defeat script', async () => {
+  const { script, history, savedScene } = await sceneAuthoring()
+  script.dispatch(new SetEntityHostileOnLoseCommand({ scene: 'start', entity: 'guard' }, undefined))
+  expect(script.getState().scenes[0]?.entities[0]?.hostile).not.toHaveProperty('onLose')
+  expect((await savedScene())?.entities[0]?.hostile).toEqual({
+    enemyTeamId: 'practice',
+    onVictory: { kind: 'remove' },
+    onPlayerFlee: { kind: 'remain' },
+  })
+  expect(history.undo()).toBe(true)
+  expect((await savedScene())?.entities[0]?.hostile?.onLose).toEqual([{ kind: 'wait', ms: 200 }])
+})
+
+test('reopening keeps the editor victory and retreat policies along with the author defeat script', async () => {
+  const { main, savedScene } = await sceneAuthoring()
+  const hostile = {
+    enemyTeamId: 'practice',
+    onVictory: { kind: 'hide', ticks: 40 },
+    onPlayerFlee: { kind: 'suspend', ticks: 17 },
+  } satisfies RuntimeHostileBehavior
+  main.dispatch(new UpdateEntityCommand('start', 'guard', { hostile }))
+  expect((await savedScene())?.entities[0]?.hostile).toEqual({
+    ...hostile,
+    onLose: [{ kind: 'wait', ms: 200 }],
   })
 })
