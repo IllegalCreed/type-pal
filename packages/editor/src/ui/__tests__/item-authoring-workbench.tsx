@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../../__tests__/bitmap-test-port.js'
 import { createEditorAssetReader } from '../../core/editor-asset-reader.js'
+import type { EditorHistoryCoordinator } from '../../core/editor-history-coordinator.js'
 import { collectCurrentProjectReferenceIndex } from '../../core/project-reference-adapters.js'
 import { ItemTab } from '../ItemTab.js'
 import type { ItemAuthoringProject } from './item-authoring-project.js'
@@ -60,12 +61,14 @@ export function mountItemAuthoringWorkbench() {
   const host = document.createElement('div')
   document.body.append(host)
   const root = createRoot(host)
+  const coordinators = new Set<EditorHistoryCoordinator>()
   return {
     host,
     render: async (
       project: ItemAuthoringProject,
       navigation?: Pick<Parameters<typeof ItemWorkbench>[0], 'onOpenScript'>,
     ) => {
+      if (project.history) coordinators.add(project.history)
       const notices: StatusNotice[] = []
       await act(async () =>
         root.render(
@@ -83,9 +86,13 @@ export function mountItemAuthoringWorkbench() {
       try {
         await act(async () => root.unmount())
       } finally {
-        host.remove()
-        vi.restoreAllMocks()
-        vi.unstubAllGlobals()
+        try {
+          for (const coordinator of coordinators) coordinator.dispose()
+        } finally {
+          host.remove()
+          vi.restoreAllMocks()
+          vi.unstubAllGlobals()
+        }
       }
     },
   }

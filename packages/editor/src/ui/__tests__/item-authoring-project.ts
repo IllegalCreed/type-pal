@@ -1,5 +1,6 @@
 import type {
   AuthorItemData,
+  AuthorSceneDef,
   AuthorScriptLibrary,
   CurrentManifest,
   PoisonDef,
@@ -28,7 +29,8 @@ export interface ItemAuthoringProject {
   history: EditorHistoryCoordinator | undefined
 }
 
-export interface ItemAuthoringSeeds {
+interface ItemAuthoringSeeds {
+  startScene?: AuthorSceneDef
   /** 作者形态物品数组（loader 校验；runScript 写共享脚本 id 字符串，私有脚本写 itemPrivateScript）。 */
   items?: readonly AuthorItemData[]
   /** 毒种数组；提供时同步登记 manifest.content.poisons。 */
@@ -49,6 +51,7 @@ export async function loadItemAuthoringProject(
 ): Promise<ItemAuthoringProject> {
   const files = await buildBlankProject(name)
   if (seeds.items) files['content/items.json'] = seeds.items
+  if (seeds.startScene) files['content/scenes/start.json'] = seeds.startScene
   if (seeds.sharedScripts) files['content/shared-scripts.json'] = seeds.sharedScripts
   if (seeds.poisons) {
     files['content/poisons.json'] = seeds.poisons
@@ -66,12 +69,14 @@ export async function loadItemAuthoringProject(
   }
   const session = new EditSession(state)
   const canonical: ScriptEditorState = {
-    scenes: structuredClone(scenes),
-    items: structuredClone(project.authorContent.items),
-    sharedScripts: structuredClone(project.authorContent.sharedScripts),
+    scenes,
+    items: project.authorContent.items,
+    sharedScripts: project.authorContent.sharedScripts,
   }
   const scriptSession = new ScriptEditSession(canonical)
-  const rig: ItemAuthoringProject = {
+  // 保存门认作者形态；校验后再绑定可写的历史协调器。
+  validatedItemAuthorSnapshot({ session, scriptSession })
+  return {
     assetBase: project.assetBase,
     source,
     session,
@@ -79,13 +84,12 @@ export async function loadItemAuthoringProject(
     history:
       options.paired === false ? undefined : new EditorHistoryCoordinator(session, scriptSession),
   }
-  // 壳状态的脚本引用是 runtime ref 对象，保存门只认作者形态；与生产保存一致，门设在合并态上。
-  validatedItemAuthorSnapshot(rig)
-  return rig
 }
 
 /** 生产保存门：壳/canonical 合并后的作者真值必须过 assertProjectSaveValid。 */
-export function validatedItemAuthorSnapshot(project: ItemAuthoringProject): EditorState {
+export function validatedItemAuthorSnapshot(
+  project: Pick<ItemAuthoringProject, 'session' | 'scriptSession'>,
+): EditorState {
   const state = mergeEditorProjectionWithCurrentAuthorState(
     project.scriptSession.getStateSnapshot(),
     project.session.getState(),
