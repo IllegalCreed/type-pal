@@ -106,7 +106,7 @@ export type ProjectReferenceSourceOwnerSnapshot = readonly [
   ...parts: readonly unknown[],
 ]
 
-/** Worker wire tuple; deletedWith entries index `deletionTargets`, wherePrefix prefixes row paths. */
+/** Worker source tuple. Deletion targets index the target table, and the path prefix is shared by this source's rows. */
 export type ProjectReferenceSourceSnapshot = readonly [
   owner: ProjectReferenceSourceOwnerSnapshot,
   label: string | 0,

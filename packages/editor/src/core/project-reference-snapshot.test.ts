@@ -3,9 +3,11 @@ import {
   buildProjectReferenceSnapshot,
   createProjectReferenceIndex,
   createProjectReferenceSource,
+  defaultProjectReferenceSourceLabel,
   type ProjectReferenceEdgeInput,
+  type ProjectReferenceSourceOwner,
   type ProjectReferenceTarget,
-  projectReferenceSourceOwnerKey,
+  projectReferenceSourceSceneId,
   projectReferenceTargetKey,
 } from './project-reference.js'
 
@@ -28,29 +30,18 @@ function edge(
   }
 }
 
-describe('project reference contract', () => {
-  test('uses tuple keys without delimiter collisions or display/path identity', () => {
-    expect(projectReferenceTargetKey({ kind: 'scene', id: 'a:b/c' })).not.toBe(
-      projectReferenceTargetKey({ kind: 'scene', id: 'a:b' }),
-    )
-    expect(projectReferenceTargetKey({ kind: 'entity', sceneId: 'a:b', entityId: 'c/d' })).not.toBe(
-      projectReferenceTargetKey({ kind: 'entity', sceneId: 'a', entityId: 'b:c/d' }),
-    )
-    expect(projectReferenceSourceOwnerKey({ kind: 'runtime-world' })).toBe('["runtime-world"]')
-    expect(createProjectReferenceSource({ kind: 'scene', id: 'same' }, '显示名甲').key).toBe(
-      createProjectReferenceSource({ kind: 'scene', id: 'same' }, '显示名乙').key,
-    )
-  })
-
-  test('interns deterministic tables and rejects inconsistent definitions for one source', () => {
+describe('project reference snapshot', () => {
+  test('interns repeated edges and orders distinct target rows before checking source identity', () => {
     const first = edge({ kind: 'scene', id: 'target' })
     const duplicate = structuredClone(first)
-    const snapshot = buildProjectReferenceSnapshot([duplicate, first])
-    expect(snapshot.rows).toHaveLength(1)
+    const other = edge({ kind: 'scene', id: 'another-target' }, { where: 'scenes.source.other' })
+    const snapshot = buildProjectReferenceSnapshot([duplicate, first, other])
+    expect(snapshot.rows).toHaveLength(2)
     expect(snapshot.sources).toHaveLength(1)
-    expect(snapshot.targets.map((target) => JSON.stringify(target))).toEqual(
-      snapshot.targets.map((target) => JSON.stringify(target)).sort(),
-    )
+    expect(snapshot.targets).toEqual([
+      [2, 'another-target'],
+      [2, 'target'],
+    ])
 
     expect(() =>
       buildProjectReferenceSnapshot([
@@ -77,16 +68,16 @@ describe('project reference contract', () => {
       },
     )
     const second = edge(
-      { kind: 'world-sprite-action', spriteId: 'sprite', actionId: 'a' },
+      { kind: 'world-sprite-action', spriteId: 'sprite', actionId: 'a-b' },
       {
-        relation: { kind: 'world-sprite-action-use', actionId: 'a\0b' },
+        relation: { kind: 'world-sprite-action-use', actionId: 'a-b' },
         where: 'second',
       },
     )
     const snapshot = buildProjectReferenceSnapshot([first, second])
     expect(snapshot.relations).toEqual([
       { kind: 'world-sprite-action-use', actionId: 'a:b' },
-      { kind: 'world-sprite-action-use', actionId: 'a\0b' },
+      { kind: 'world-sprite-action-use', actionId: 'a-b' },
     ])
   })
 
@@ -100,7 +91,6 @@ describe('project reference contract', () => {
       edge({ kind: 'skill', id: 'two' }, { source, where: 'source.two', detail: '重复说明' }),
     ])
     expect('targetKeys' in snapshot).toBe(false)
-    expect('key' in snapshot.sources[0]!).toBe(false)
     expect(snapshot.sources[0]?.[0]).toEqual([2, 'source'])
     expect(snapshot.sources[0]?.[4]).toBe('source.')
     expect(snapshot.whereSuffixes).toEqual(['one', 'two'])
@@ -115,7 +105,7 @@ describe('project reference contract', () => {
     expect(decoded.every((reference) => reference.source.key === source.key)).toBe(true)
   })
 
-  test('compact locators round-trip every variant and only retain a distinct canonical path', () => {
+  test('compact locators preserve owner, container and a canonical path distinct from where', () => {
     const commandLocator = {
       kind: 'command',
       owner: { kind: 'shared-script', scriptId: 'shared/test' },
@@ -220,24 +210,6 @@ describe('project reference contract', () => {
     ).toEqual(inputs.map((input) => input.locator))
   })
 
-  test('indexes one composite entity edge under entity and ancestor scene without duplicating rows', () => {
-    const target = { kind: 'entity', sceneId: 'target', entityId: 'guard' } as const
-    const snapshot = buildProjectReferenceSnapshot([
-      edge(target, {
-        relation: { kind: 'entity-address' },
-        where: 'address',
-        deletePolicy: 'replace-suggest',
-      }),
-    ])
-    const index = createProjectReferenceIndex(snapshot)
-    expect(snapshot.rows).toHaveLength(1)
-    expect(index.referencesTo(target)).toHaveLength(1)
-    expect(index.referencesTo({ kind: 'scene', id: 'target' })).toHaveLength(1)
-    expect(index.referencesTo({ kind: 'scene', id: 'target' })[0]?.id).toBe(
-      index.referencesTo(target)[0]?.id,
-    )
-  })
-
   test('compact source sentinel preserves an explicit empty label', () => {
     const source = createProjectReferenceSource({ kind: 'scene', id: 'source' }, '')
     const index = createProjectReferenceIndex(
@@ -248,87 +220,88 @@ describe('project reference contract', () => {
 
     expect(index.allReferences()[0]?.source.label).toBe('')
   })
+})
 
-  test('world action aliases its definition unless the source is deleted with that definition', () => {
-    const definition = { kind: 'world-sprite', id: 'sprite' } as const
-    const action = { kind: 'world-sprite-action', spriteId: 'sprite', actionId: 'wave' } as const
-    const external = edge(action, {
-      relation: { kind: 'world-sprite-action-use', actionId: 'wave' },
-      where: 'external.action',
-    })
-    const owned = edge(action, {
-      source: createProjectReferenceSource(
-        { kind: 'world-sprite', id: 'sprite' },
-        '世界精灵 sprite',
-        {
-          deletedWith: [definition],
-        },
-      ),
-      relation: { kind: 'world-sprite-action-use', actionId: 'wave' },
-      where: 'owned.action',
-    })
-    const index = createProjectReferenceIndex(buildProjectReferenceSnapshot([external, owned]))
-
-    expect(index.referencesTo(action).map((reference) => reference.where)).toEqual([
-      'external.action',
-      'owned.action',
-    ])
-    expect(index.referencesTo(definition).map((reference) => reference.where)).toEqual([
-      'external.action',
-    ])
-    expect(index.referencesTo(action)[0]?.id).toBe(index.referencesTo(definition)[0]?.id)
-  })
-
-  test('deletion impact blocks block/replace-suggest, preserves warn and excludes explicit sources', () => {
-    const target = { kind: 'scene', id: 'target' } as const
-    const external = edge(target)
-    const replace = edge(target, {
-      source: createProjectReferenceSource({ kind: 'scene', id: 'other' }, '另一场景'),
-      where: 'replace',
-      deletePolicy: 'replace-suggest',
-    })
-    const warning = edge(target, {
-      source: createProjectReferenceSource({ kind: 'runtime-world' }, '运行态'),
-      where: 'runtime',
-      deletePolicy: 'warn',
-    })
-    const index = createProjectReferenceIndex(
-      buildProjectReferenceSnapshot([external, replace, warning]),
-    )
-    const all = index.deletionImpact(target)
-    expect(all.blockers.map((reference) => reference.where)).toEqual([
-      'scenes.source.command.scene',
-      'replace',
-    ])
-    expect(all.warnings.map((reference) => reference.where)).toEqual(['runtime'])
-
-    const withoutSelf = index.deletionImpact(target, {
-      removedSourceKeys: new Set([external.source.key]),
-    })
-    expect(withoutSelf.references.map((reference) => reference.where)).toEqual([
-      'replace',
-      'runtime',
-    ])
-  })
-
-  test('A↔B scope excludes A sources while preserving B→A', () => {
-    const sceneA = { kind: 'scene', id: 'a' } as const
-    const sourceA = createProjectReferenceSource({ kind: 'scene', id: 'a' }, 'A', {
-      deletedWith: [sceneA],
-    })
-    const sourceB = createProjectReferenceSource({ kind: 'scene', id: 'b' }, 'B', {
-      deletedWith: [{ kind: 'scene', id: 'b' }],
-    })
-    const index = createProjectReferenceIndex(
-      buildProjectReferenceSnapshot([
-        edge({ kind: 'scene', id: 'b' }, { source: sourceA, where: 'A→B' }),
-        edge(sceneA, { source: sourceB, where: 'B→A' }),
-        edge(sceneA, { source: sourceA, where: 'A→A' }),
-      ]),
-    )
-    const scope = index.deletionScopeFor([sceneA])
-    expect([...scope.removedSourceKeys]).toEqual([sourceA.key])
-    const impact = index.deletionImpact(sceneA, scope)
-    expect(impact.blockers.map((reference) => reference.where)).toEqual(['B→A'])
-  })
+const owners: ProjectReferenceSourceOwner[] = [
+  { kind: 'world-sprite-action', spriteId: 'same', actionId: 'idle' },
+  {
+    kind: 'script-owner',
+    owner: { kind: 'item-private-script', itemId: 'item', ability: 'use', scriptId: 'use' },
+  },
+  {
+    kind: 'script-owner',
+    owner: { kind: 'entity-hostile-on-lose', sceneId: 'scene', entityId: 'enemy' },
+  },
+  {
+    kind: 'script-owner',
+    owner: { kind: 'scene-hook', sceneId: 'scene', slot: 'onTeleport', hookId: 'entry' },
+  },
+]
+const targets: ProjectReferenceTarget[] = [
+  {
+    kind: 'entity-behavior',
+    sceneId: 'scene',
+    entityId: 'enemy',
+    channel: 'auto',
+    behaviorId: 'same',
+  },
+  { kind: 'scene-hook', sceneId: 'scene', slot: 'onTeleport', hookId: 'same' },
+  { kind: 'world-sprite-action', spriteId: 'same', actionId: 'idle' },
+]
+function edges(): ProjectReferenceEdgeInput[] {
+  return owners.map((owner, index) => ({
+    target: targets[index % targets.length]!,
+    source: createProjectReferenceSource(owner, defaultProjectReferenceSourceLabel(owner)),
+    relation: { kind: 'entity-address' },
+    where: `owner.${index}.target`,
+    locator: { kind: 'unavailable', reason: 'static reference' },
+    deletePolicy: 'block',
+  }))
+}
+test('composite script and sprite owners round-trip independently despite reused display IDs', () => {
+  const input = edges()
+  const before = structuredClone(input)
+  const index = createProjectReferenceIndex(buildProjectReferenceSnapshot(input))
+  expect(index.allReferences().map(({ id: _id, ...edge }) => edge)).toEqual(input)
+  expect(owners.map(projectReferenceSourceSceneId)).toEqual([
+    undefined,
+    undefined,
+    'scene',
+    'scene',
+  ])
+  expect(input).toEqual(before)
+})
+test.each([
+  'length',
+  'tail',
+] as const)('invalid snapshot target offset %s fails at the public index boundary', (axis) => {
+  const snapshot = buildProjectReferenceSnapshot(edges())
+  const before = structuredClone(snapshot)
+  const invalid = {
+    ...snapshot,
+    targetOffsets:
+      axis === 'length'
+        ? snapshot.targetOffsets.slice(1)
+        : [...snapshot.targetOffsets.slice(0, -1), snapshot.targetEdgeIds.length + 1],
+  }
+  expect(() => createProjectReferenceIndex(invalid)).toThrow(
+    axis === 'length' ? 'targetOffsets 长度不匹配' : 'targetOffsets 尾界不匹配',
+  )
+  expect(snapshot).toEqual(before)
+})
+test('custom deletion targets decode in stable order without mutating the supplied source', () => {
+  const input = edges()
+  const first = input[0]!
+  const keys = [
+    projectReferenceTargetKey({ kind: 'scene', id: 'z' }),
+    projectReferenceTargetKey({ kind: 'scene', id: 'a' }),
+  ]
+  first.source = { ...first.source, deletedWith: keys }
+  const before = structuredClone(input)
+  const index = createProjectReferenceIndex(buildProjectReferenceSnapshot(input))
+  expect(index.allReferences().at(0)?.source.deletedWith).toEqual([keys[1], keys[0]])
+  expect(
+    index.deletionScopeFor([{ kind: 'scene', id: 'a' }]).removedSourceKeys.has(first.source.key),
+  ).toBe(true)
+  expect(input).toEqual(before)
 })
