@@ -1,10 +1,10 @@
 # EDITOR-ITEM-USE-SUMMARY-IDENTITY-1 — 物品使用效果摘要行身份
 
-Status: build
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -26,3 +26,5 @@ Template: task-card-v1 / 1.0.0
 ## 状态与交接
 
 2026-11-30 用户批准修复摘要，每个实际效果显示一行。Codex build allowed。
+
+真实物品工作台中的红例呈现三行，恢复后两行按当前链顺序显示。随后 121 项相邻通过，React 重复键诊断清零；集中门实跑见父卡。

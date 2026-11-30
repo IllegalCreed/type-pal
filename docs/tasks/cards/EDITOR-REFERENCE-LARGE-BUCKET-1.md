@@ -1,10 +1,10 @@
 # EDITOR-REFERENCE-LARGE-BUCKET-1 — 作者引用索引的大型分桶
 
-Status: review
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -17,7 +17,7 @@ Template: task-card-v1 / 1.0.0
 
 ## 前提与证据
 
-当前作者商店允许保序与重复货单项，其输入检查在 `packages/content/src/shop.ts:15`，来源合同见[统一工程引用与商店生命周期](../../phase2/specs/editor-architecture.md#统一工程引用边与安全删除地基ed-32026-09-05-done)。本问题属于第二阶段作者工具的索引构建，第一阶段机制及原盘对照不适用。
+当前作者商店允许保序与重复货单项，其输入检查在 `packages/content/src/shop.ts:27-31`，索引归属见[编辑器架构](../../phase2/specs/editor-architecture.md#真值与约束)。复验使用第二阶段作者工程。
 
 正式 `loadCurrentProjectFrom` 接受 160,000 个同物品货单位置。`collectCurrentProjectReferenceIndex` 走实际适配器，构建器在 `project-reference.ts:1221` 把完整分桶展开为单次函数参数，报 `RangeError`。正式单红 `editor-large-stock-formal-red` 的业务断言与因果堆栈都已保存。失败发生在构建期，目标查询与 UI 异常处理还未执行。普通作者工程是否达到此规模未核证。
 
@@ -29,4 +29,4 @@ Template: task-card-v1 / 1.0.0
 
 2026-11-30 用户批准修复并保留每个位置。Codex build allowed。独立的引用组织和其余专测继续从[父卡](QUALITY-EDITOR-REFERENCE-INDEX-1.md)推进。
 
-正式回归恢复通过，逐项核对 160,000 个货单位置。含 PAL、物品和索引专测的相邻回归共 35 项通过，诊断为 0。旧分桶排序与元组布局沿用现行逻辑。集中门随父卡执行。
+正式回归恢复通过，逐项核对 160,000 个货单位置。含 PAL、物品和索引专测的相邻回归共 35 项通过，诊断为 0。旧分桶排序与元组布局沿用现行逻辑。集中门实跑见父卡。

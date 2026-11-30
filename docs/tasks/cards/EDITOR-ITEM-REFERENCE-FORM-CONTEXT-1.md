@@ -1,10 +1,10 @@
 # EDITOR-ITEM-REFERENCE-FORM-CONTEXT-1 — 物品脚本与装备引用表单
 
-Status: build
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -28,3 +28,5 @@ Template: task-card-v1 / 1.0.0
 ## 状态与交接
 
 2026-11-30 用户批准修复两处并验证保存。Codex build allowed。父卡为 [编辑器项目引用与作者数据治理](QUALITY-EDITOR-REFERENCE-INDEX-1.md)。
+
+实际表单把已登记的战场 0 改为 6，并在正式保存重开后保留。合法同名角色空表显示「不覆写」，选定形象后保存重开保留实际配置。51 项定向回归及 Editor 类型检查零诊断，完整回执由父卡持有。
