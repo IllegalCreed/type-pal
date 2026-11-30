@@ -131,11 +131,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Catalog governance: three cases move to the AST suite and two obsolete menu cases retire.
   // Map authoring uses seven exact file snapshots with 22 per-file moves or retirements.
   // Map and scene workspaces use five exact snapshots with 27 same-path count changes.
-  assert.equal(historical.length, 159)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 159)
+  // Author workspace governance transfers 12 diagnostic cases and consolidates two entity cases.
+  assert.equal(historical.length, 161)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 161)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    811,
+    825,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {
