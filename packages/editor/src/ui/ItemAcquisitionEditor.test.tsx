@@ -1,20 +1,32 @@
 // @vitest-environment jsdom
-import type {
-  AuthorAcquisitionFlow,
-  AuthorCommand,
-  AuthorScriptFlow,
-  FlowCursor,
+import {
+  type AuthorAcquisitionFlow,
+  type AuthorCommand,
+  type AuthorScriptFlow,
+  type FlowCursor,
+  validateAssetCatalog,
 } from '@type-pal/content'
+import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, expect, test } from 'vitest'
-import type { EditorAssetReader } from '../core/editor-asset-reader.js'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
+import { unmountHost } from '../__tests__/react-host-cleanup.js'
+import { memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
+import { sha256Hex } from '../core/binary-signature.js'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
+import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { serializeProjectWithMapCopies } from '../core/project-io.js'
 import {
   type ScriptEditorState,
   ScriptEditSession,
   UpdateEntityBehaviorCommand,
   UpdateSharedScriptCommand,
 } from '../core/script-editor.js'
+import { mergeEditorProjectionWithCurrentAuthorState } from '../core/script-editor-projection.js'
+import { createScriptReferenceCatalog } from '../core/script-reference-catalog.js'
+import { stubNodeTestHost } from './__tests__/glm-leaf-workflows/node-bridge.js'
 import { createAcquisitionFlow } from './ItemAcquisitionEditor.js'
 import {
   CanonicalScriptBodyEditor,
@@ -26,7 +38,7 @@ import {
 
 // The existing ScriptEditor interaction tests own generic modal/focus failure boundaries.
 // These cases exercise recipe-specific transactions through the real ScriptEditSession.
-const target = { scene: 'room', entity: 'box' }
+const target = { scene: 'start', entity: 'box' }
 const items = ['potion', 'seed'].map((id) => ({
   id,
   name: id === 'potion' ? '止血草' : '雪莲子',
@@ -41,13 +53,13 @@ function scriptState(
   return {
     scenes: [
       {
-        id: 'room',
-        mapId: 'room-map',
+        id: 'start',
+        mapId: 'start',
         entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
         entities: [
           {
             id: 'box',
-            sprite: 'box-sprite',
+            sprite: 'hero',
             pos: { col: 1, row: 1, height: 0 },
             facing: 'down',
             behaviors: { trigger: { collect: { label: '药箱', order: 0, flow } } },
@@ -61,73 +73,99 @@ function scriptState(
     sharedScripts: { story: { name: '给药', self: 'none', body: [] } },
   }
 }
-const reader: EditorAssetReader = {
-  projectId: 'acquisition-test',
-  record() {
-    throw new Error('this form does not load asset bytes')
-  },
-  async readBytes() {
-    throw new Error('this form does not load asset bytes')
-  },
-  async readRoleBytes() {
-    throw new Error('this form does not load asset bytes')
-  },
-}
-const soundCatalog: CanonicalScriptEditorContext['assetCatalog'] = {
-  version: 1,
-  assets: {
-    'sound.pal.001': {
+type LoadedProject = Awaited<ReturnType<typeof referenceProject>>
+let loaded: LoadedProject
+
+async function openAcquisitionSession(initial = scriptState()) {
+  const sound = Uint8Array.from(encodeWavPcm16([0, 0.25, -0.25])).buffer
+  const soundHash = await sha256Hex(sound)
+  loaded = await referenceProject((files) => {
+    files['content/scenes/start.json'] = initial.scenes[0]
+    files['content/items.json'] = initial.items
+    files['content/shared-scripts.json'] = initial.sharedScripts
+    files['content/world-variables.json'] = {
+      gift: { kind: 'flag', name: '赠礼', description: '', initial: false },
+    }
+    const catalog = validateAssetCatalog(files['assets/index.json'])
+    const soundPath = 'assets/authored/sounds/chest.wav'
+    catalog.assets['sound.pal.001'] = {
       kind: 'sound',
-      path: 'assets/migrated/sounds/001.wav',
+      path: soundPath,
       mediaType: 'audio/wav',
-      bytes: 9782,
-      sha256: 'ee9d7e88e858c66ebed3300fe274cb20779843437aa915cc0a4cd62c360d7948',
+      bytes: sound.byteLength,
+      sha256: soundHash,
       label: 'PAL 音效 001',
-      origin: { kind: 'legacy-migrated', ref: 'sounds/1.wav' },
-    },
-  },
+      origin: { kind: 'authored' },
+    }
+    files['assets/index.json'] = catalog
+    files[soundPath] = sound
+  })
+  assertProjectSaveValid(
+    mergeEditorProjectionWithCurrentAuthorState(loaded.canonical, loaded.state),
+  )
+  return new ScriptEditSession(loaded.canonical)
 }
-function context(
-  state: ScriptEditorState,
-  assetCatalog: CanonicalScriptEditorContext['assetCatalog'] = { version: 1, assets: {} },
-): CanonicalScriptEditorContext {
+
+async function reopenAcquisitionSession(session: ScriptEditSession): Promise<ScriptEditSession> {
+  const current = mergeEditorProjectionWithCurrentAuthorState(
+    session.getStateSnapshot(),
+    loaded.state,
+  )
+  const files = await serializeProjectWithMapCopies(current, loaded.source)
+  for (const record of Object.values(current.assetCatalog.assets)) {
+    files[record.path] = await loaded.source.readBytes(record.path)
+  }
+  const project = await loadCurrentProjectFrom(fsaSource(memoryAuthorDirectory(files).dir))
+  return new ScriptEditSession({
+    scenes: await loadAllAuthorScenes(project),
+    items: project.authorContent.items,
+    sharedScripts: project.authorContent.sharedScripts,
+  })
+}
+
+function context(state: ScriptEditorState): CanonicalScriptEditorContext {
+  const shell = loaded.state
+  const reader = createEditorAssetReader(loaded.source, shell)
   return {
     state,
     currentSceneId: target.scene,
     currentEntityId: target.entity,
-    shellScenes: [
-      {
-        id: target.scene,
-        mapId: 'room-map',
-        entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-        entities: [],
-      },
-    ],
-    locale: {},
-    assetCatalog,
+    shellScenes: shell.scenes,
+    locale: shell.locale,
+    assetCatalog: shell.assetCatalog,
     assetReader: reader,
     audioResolver: reader,
-    battleSprites: [],
-    references: {
-      choices: (kind) =>
-        kind === 'item' ? items.map((item) => ({ id: item.id, name: item.name })) : [],
-      has: (kind, id) => kind === 'item' && items.some((item) => item.id === id),
-      label: (kind, id) =>
-        kind === 'item' ? (items.find((item) => item.id === id)?.name ?? id) : id,
-    },
+    battleSprites: shell.battleSprites,
+    references: createScriptReferenceCatalog({
+      locale: shell.locale,
+      items: shell.items,
+      skills: shell.skills,
+      actors: shell.actors,
+      poisons: shell.poisons ?? [],
+      sprites: shell.sprites,
+      battleSprites: shell.battleSprites,
+      ambiences: shell.ambiences ?? [],
+      mapIndex: shell.mapIndex,
+      assetCatalog: shell.assetCatalog,
+    }),
+    worldVariables: shell.worldVariables,
   }
 }
 let host: HTMLDivElement
 let root: Root
-beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+beforeEach(async () => {
+  await stubNodeTestHost()
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
+  try {
+    await unmountHost({ host, root })
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })
 async function click(label: string) {
   const button = [...document.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -181,13 +219,12 @@ function currentFlow(session: ScriptEditSession) {
 }
 type FlowHarnessProps = {
   session: ScriptEditSession
-  assetCatalog?: CanonicalScriptEditorContext['assetCatalog']
   ownerContext?: Pick<CanonicalScriptEditorContext, 'currentSceneId' | 'currentEntityId'>
 } & Pick<
   CanonicalScriptFlowEditorProps,
   'previewCursor' | 'onSelectPreviewCursor' | 'renderStepPreview' | 'detailsRequest' | 'onError'
 >
-function FlowHarness({ session, assetCatalog, ownerContext, ...preview }: FlowHarnessProps) {
+function FlowHarness({ session, ownerContext, ...preview }: FlowHarnessProps) {
   const state = useSyncExternalStore(
     session.subscribe.bind(session),
     session.getStateSnapshot.bind(session),
@@ -196,8 +233,8 @@ function FlowHarness({ session, assetCatalog, ownerContext, ...preview }: FlowHa
     <CanonicalScriptFlowEditor
       {...preview}
       flow={currentFlow(session)}
-      context={{ ...context(state, assetCatalog), ...ownerContext }}
-      ownerLabel="room/box/collect"
+      context={{ ...context(state), ...ownerContext }}
+      ownerLabel="start/box/collect"
       onChange={(flow) =>
         session.dispatch(new UpdateEntityBehaviorCommand(target, 'trigger', 'collect', { flow }))
       }
@@ -207,7 +244,7 @@ function FlowHarness({ session, assetCatalog, ownerContext, ...preview }: FlowHa
 
 test('edits mixed rewards after reopening and keeps the last reward when removing an item', async () => {
   const original = createAcquisitionFlow('builtin/item/chest', 'potion')
-  const session = new ScriptEditSession(JSON.parse(JSON.stringify(scriptState(original))))
+  const session = await openAcquisitionSession(scriptState(original))
   await act(async () => root.render(<FlowHarness session={session} />))
   await click('添加金钱')
   expect(currentFlow(session)).toEqual({
@@ -228,7 +265,7 @@ test('edits mixed rewards after reopening and keeps the last reward when removin
     ],
   }
   expect(currentFlow(session)).toEqual(mixed)
-  expect(host.textContent).toContain('雪莲子 × 1、57 文钱')
+  expect(host.textContent).toContain('雪莲子（seed） × 1、57 文钱')
   expect(session.getHistoryVersion()).toBe(3)
   await click('删除奖励 1')
   expect(currentFlow(session)).toEqual({ ...original, rewards: [{ kind: 'money', amount: 57 }] })
@@ -244,7 +281,7 @@ test('edits mixed rewards after reopening and keeps the last reward when removin
 
 test('switches notice modes with exact compatible fields and preserves an explicit timing', async () => {
   const original = createAcquisitionFlow('builtin/item/pickup', 'potion')
-  const session = new ScriptEditSession(scriptState(original))
+  const session = await openAcquisitionSession(scriptState(original))
   await act(async () => root.render(<FlowHarness session={session} />))
   await choose('提示方式', '自定文字')
   await choose('提示时机', '领取后显示提示')
@@ -290,7 +327,7 @@ test('enables a standard notice from silence and reversibly changes its timing w
     ],
     notice: { kind: 'silent' },
   }
-  const session = new ScriptEditSession(scriptState(original))
+  const session = await openAcquisitionSession(scriptState(original))
   await act(async () => root.render(<FlowHarness session={session} />))
   await choose('提示方式', '按领取内容显示')
   const before: AuthorAcquisitionFlow = {
@@ -327,7 +364,7 @@ test('custom notice text stays a local draft until apply and remains editable af
       cue: { identity: { kind: 'narration' }, slot: 'narration', rows: [{ text: '原有文字。' }] },
     },
   }
-  const session = new ScriptEditSession(scriptState(original))
+  const session = await openAcquisitionSession(scriptState(original))
   await act(async () => root.render(<FlowHarness session={session} />))
   await click('编辑领取文字')
   await typeNoticeText('取消的草稿。')
@@ -364,7 +401,7 @@ test('custom notice text stays a local draft until apply and remains editable af
     expect(session.redo()).toBe(true)
   })
   expect(currentFlow(session)).toEqual(edited)
-  const reopened = new ScriptEditSession(JSON.parse(JSON.stringify(session.getState())))
+  const reopened = await reopenAcquisitionSession(session)
   await act(async () => root.render(<FlowHarness session={reopened} />))
   await click('编辑领取文字')
   expect(document.querySelector<HTMLTextAreaElement>('dialog[open] textarea')?.value).toBe(
@@ -389,8 +426,8 @@ test('custom notice text stays a local draft until apply and remains editable af
 })
 
 test('authored chest opening parameters detach into the correct owner and ordered leaves', async () => {
-  const session = new ScriptEditSession(scriptState())
-  await act(async () => root.render(<FlowHarness session={session} assetCatalog={soundCatalog} />))
+  const session = await openAcquisitionSession()
+  await act(async () => root.render(<FlowHarness session={session} />))
   await choose('开盖朝向', '右')
   await input('开盖帧', '0')
   await choose('开盖音效', 'PAL 音效 001')
@@ -437,8 +474,8 @@ test.each([
   ['builtin/item/search', '搜刮音效'],
 ] as const)('%s sound selections belong to the recipe and can be cancelled or cleared', async (recipe, label) => {
   const original = createAcquisitionFlow(recipe, 'seed')
-  const session = new ScriptEditSession(scriptState(original))
-  await act(async () => root.render(<FlowHarness session={session} assetCatalog={soundCatalog} />))
+  const session = await openAcquisitionSession(scriptState(original))
+  await act(async () => root.render(<FlowHarness session={session} />))
   await choose(label, 'PAL 音效 001')
   const selected = { ...original, sound: 'sound.pal.001' }
   expect(currentFlow(session)).toEqual(selected)
@@ -468,7 +505,7 @@ test('a disabled search gains silent repeat feedback before its custom empty cue
     rewards: [{ kind: 'item', itemId: 'seed', count: 2 }],
     notice: { kind: 'silent' },
   }
-  const session = new ScriptEditSession(scriptState(original))
+  const session = await openAcquisitionSession(scriptState(original))
   await act(async () => root.render(<FlowHarness session={session} />))
   await choose('领取之后', '仍可调查')
   const repeat = { ...original, afterCollect: 'repeat', empty: { kind: 'silent' } }
@@ -503,7 +540,7 @@ test('a disabled search gains silent repeat feedback before its custom empty cue
   await act(async () => {
     expect(session.redo()).toBe(true)
   })
-  const reopened = new ScriptEditSession(JSON.parse(JSON.stringify(session.getState())))
+  const reopened = await reopenAcquisitionSession(session)
   await act(async () => root.render(<FlowHarness session={reopened} />))
   await click('编辑空置文字')
   expect(document.querySelector<HTMLTextAreaElement>('dialog[open] textarea')?.value).toBe(
@@ -521,7 +558,7 @@ test('a disabled search gains silent repeat feedback before its custom empty cue
 
 test('detach confirmation reports a lost owner and cancellation preserves the recipe and history', async () => {
   const original = scriptState(createAcquisitionFlow('builtin/item/chest', 'potion'))
-  const session = new ScriptEditSession(original)
+  const session = await openAcquisitionSession(original)
   const errors: string[] = []
   const onError = (message: string) => errors.push(message)
   await act(async () => root.render(<FlowHarness session={session} onError={onError} />))
@@ -563,7 +600,7 @@ test('preview selection and detail requests retain saved stage ids without autho
       collected: { id: 'chest-empty', label: '箱中已空' },
     },
   }
-  const session = new ScriptEditSession(JSON.parse(JSON.stringify(scriptState(original))))
+  const session = await openAcquisitionSession(scriptState(original))
   const selected: FlowCursor[] = []
   const select = (cursor: FlowCursor) => selected.push(cursor)
   const preview: CanonicalScriptFlowEditorProps['renderStepPreview'] = (id, close) => (
@@ -605,7 +642,7 @@ test('preview selection and detail requests retain saved stage ids without autho
 })
 
 test('search post-collection mode removes incompatible repeat feedback in one reversible edit', async () => {
-  const session = new ScriptEditSession(
+  const session = await openAcquisitionSession(
     scriptState(createAcquisitionFlow('builtin/item/search', 'seed')),
   )
   await act(async () => root.render(<FlowHarness session={session} />))
@@ -631,7 +668,7 @@ test('search post-collection mode removes incompatible repeat feedback in one re
 test('reselecting custom notices and repeat mode preserves both authored cues without a history entry', async () => {
   const flow = createAcquisitionFlow('builtin/item/search', 'seed')
   if (flow.recipe !== 'builtin/item/search') throw new Error('expected search recipe')
-  const session = new ScriptEditSession(
+  const session = await openAcquisitionSession(
     scriptState({
       ...flow,
       afterCollect: 'repeat',
@@ -660,13 +697,14 @@ test.each([
   ['拾取地面物品', 'builtin/item/pickup'],
   ['搜刮固定地点', 'builtin/item/search'],
 ] as const)('creates %s as a parameterized scheme only after draft confirmation', async (label, recipe) => {
+  const initial = await openAcquisitionSession()
   const created: AuthorScriptFlow[] = []
   await act(async () =>
     root.render(
       <ScriptSchemeCreateDialog
         title="交互脚本"
         first
-        acquisitionContext={context(scriptState())}
+        acquisitionContext={context(initial.getStateSnapshot())}
         onClose={() => {}}
         onCreate={(_name, flow) => {
           if (flow) created.push(flow)
@@ -688,7 +726,7 @@ test.each([
 })
 
 test('[add-picker:script/item-rewards] [reorder-family:script-item-rewards] configures ordered rewards, detaches once, and restores the saved recipe through undo/reopen', async () => {
-  const session = new ScriptEditSession(scriptState())
+  const session = await openAcquisitionSession()
   await act(async () => root.render(<FlowHarness session={session} />))
   await input('奖励 1 数量', '7', 'Escape')
   expect(session.getHistoryVersion()).toBe(0)
@@ -742,7 +780,7 @@ test('[add-picker:script/item-rewards] [reorder-family:script-item-rewards] conf
   })
   expect(currentFlow(session)).toEqual(beforeDetach)
   expect(host.textContent).toContain('开盖表现')
-  const reopened = new ScriptEditSession(JSON.parse(JSON.stringify(session.getState())))
+  const reopened = await reopenAcquisitionSession(session)
   await act(async () => root.render(<FlowHarness session={reopened} />))
   expect(host.querySelector<HTMLInputElement>('[aria-label="奖励 2 数量"]')?.value).toBe('2')
 })
@@ -763,7 +801,7 @@ test('story rewards are configured before insertion and detach at their actual n
       ],
     },
   ]
-  const session = new ScriptEditSession(state)
+  const session = await openAcquisitionSession(state)
   function Harness() {
     const state = useSyncExternalStore(
       session.subscribe.bind(session),
@@ -785,7 +823,7 @@ test('story rewards are configured before insertion and detach at their actual n
   await click('取消')
   expect(session.getHistoryVersion()).toBe(0)
   const command = host.querySelector<HTMLElement>('[data-command-path="0/then/0"]')!
-  expect(command.textContent).toContain('止血草 × 3')
+  expect(command.textContent).toContain('止血草（potion） × 3')
   await act(async () => command.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))
   await click('展开为普通指令')
   await click('确认展开')
