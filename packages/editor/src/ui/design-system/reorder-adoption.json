@@ -365,7 +365,7 @@
     {
       "id": "shop-stock",
       "integrationVerification": {
-        "file": "ui/ShopTab.test.tsx",
+        "file": "ui/ShopTab.stock.test.tsx",
         "marker": "[reorder-family:shop-stock]"
       },
       "adoptions": [
@@ -377,7 +377,7 @@
           "identity": "editor-local-token",
           "commandOwner": "UpdateShopCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ShopTab.test.tsx"],
+          "verification": ["ui/ShopTab.stock.test.tsx"],
           "contentSurface": "edge-to-edge-list",
           "contentOwner": {
             "file": "ShopTab.tsx",

@@ -1,29 +1,25 @@
-/**
- * TEST-EDITOR-ALCHEMY-BOUNDARIES-1 专属夹具（白名单目录 item-alchemy-boundaries/）。
- * jsdom 挂载生命周期、真实订阅机制页 Surface、受控草稿输入驱动与炼蛊/灵葫
- * 合法项目播种。只被本卡新测试文件导入，不进生产；共享底座只读复用：
- * loadLegalUiProject（合法作者项目装载器）与 Node 宿主桥
- * （glm-leaf-workflows 白名单 node-bridge），不复制旧波 fixture 数值与断言。
- */
+/** Current project and subscribed workbench for recipe and resource-tier editing. */
 import { type ItemData, type ItemRecipe, validateAuthorItems } from '@type-pal/content'
 import { act, createElement, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { expect, vi } from 'vitest'
-import type { Command } from '../../../core/commands.js'
-import type { EditorState } from '../../../core/edit-session.js'
-import { EditSession } from '../../../core/edit-session.js'
-import type { ItemAlchemySurface } from '../../../core/item-alchemy.js'
-import { ItemAlchemyTab } from '../../ItemAlchemyTab.js'
-import { loadLegalUiProject } from '../authoring-project-fixture.js'
-import { stubNodeTestHost } from '../glm-leaf-workflows/node-bridge.js'
+import { unmountHost } from '../../__tests__/react-host-cleanup.js'
+import type { Command } from '../../core/commands.js'
+import { EditSession } from '../../core/edit-session.js'
+import type { EditorDerivedStatus } from '../../core/editor-derived-contract.js'
+import type { ItemAlchemySurface } from '../../core/item-alchemy.js'
+import type { ProjectReferenceIndex } from '../../core/project-reference.js'
+import { ItemAlchemyTab } from '../ItemAlchemyTab.js'
+import { loadLegalUiProject } from './authoring-project-fixture.js'
+import { stubNodeTestHost } from './glm-leaf-workflows/node-bridge.js'
 
-export interface BoundaryHost {
+export interface AlchemyWorkbenchHost {
   host: HTMLDivElement
   root: Root
 }
 
 /** jsdom 挂载环境 + Node 测试宿主桥；afterEach 必须配对 destroyBoundaryHost 释放。 */
-export async function createBoundaryHost(): Promise<BoundaryHost> {
+export async function createAlchemyWorkbenchHost(): Promise<AlchemyWorkbenchHost> {
   await stubNodeTestHost()
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
@@ -35,13 +31,13 @@ export async function createBoundaryHost(): Promise<BoundaryHost> {
   return { host, root: createRoot(host) }
 }
 
-export async function destroyBoundaryHost(target: BoundaryHost): Promise<void> {
-  await act(async () => {
-    target.root.unmount()
-  })
-  target.host.remove()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
+export async function destroyAlchemyWorkbenchHost(target: AlchemyWorkbenchHost): Promise<void> {
+  try {
+    await unmountHost(target)
+  } finally {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 }
 
 export function plainItem(id: string, name = id): ItemData {
@@ -81,19 +77,12 @@ export function spiritGourd(
   }
 }
 
-let legalTemplate: EditorState | undefined
-
-/** 真实 blank seed → 真实 loader → toEditorState（装载器内置保存门自证），items 按本卡播种替换。 */
-async function legalState(items: ItemData[]): Promise<EditorState> {
-  if (!legalTemplate) {
-    legalTemplate = (await loadLegalUiProject('glm-alchemy-boundaries')).state
-  }
+/** Cases can use a structurally valid draft before testing its reference closure on save. */
+export async function seedAlchemyProject(items: ItemData[]) {
+  const base = await loadLegalUiProject('alchemy-workbench')
   validateAuthorItems(items)
-  return { ...legalTemplate, items }
-}
-
-export async function seedSession(items: ItemData[]): Promise<EditSession> {
-  return new EditSession(await legalState(items))
+  const session = new EditSession({ ...base.state, items: structuredClone(items) })
+  return { session, source: base.source, assetBase: base.assetBase }
 }
 
 export interface AlchemySurfaceProps {
@@ -103,6 +92,8 @@ export interface AlchemySurfaceProps {
   onObjectFocus?: (id: string | undefined) => void
   onOpenItem?: (id: string) => void
   onStatusNotice?: (notice: { kind: 'info' | 'error'; message: string } | undefined) => void
+  referenceIndex?: ProjectReferenceIndex
+  referenceStatus?: EditorDerivedStatus
 }
 
 /** 机制页挂载壳：items 始终取 session 当前 canonical；订阅形态模拟真实 ConnectedDataMode 父级。 */
@@ -119,24 +110,16 @@ export function AlchemySurface(props: AlchemySurfaceProps) {
     onObjectFocus: props.onObjectFocus,
     onOpenItem: props.onOpenItem,
     onStatusNotice: props.onStatusNotice,
+    referenceIndex: props.referenceIndex,
+    referenceStatus: props.referenceStatus,
   })
 }
 
 export async function mountSurface(
-  target: BoundaryHost,
+  target: AlchemyWorkbenchHost,
   props: AlchemySurfaceProps,
 ): Promise<void> {
-  await act(async () => {
-    target.root.render(createElement(AlchemySurface, props))
-    await Promise.resolve()
-  })
-}
-
-export async function rerenderSurface(
-  target: BoundaryHost,
-  props: AlchemySurfaceProps,
-): Promise<void> {
-  await mountSurface(target, props)
+  await act(async () => target.root.render(createElement(AlchemySurface, props)))
 }
 
 /** 订阅形态下的公开命令派发：通知触发的组件更新不逃逸 act 域。 */

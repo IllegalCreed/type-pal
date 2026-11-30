@@ -1,160 +1,103 @@
 // @vitest-environment jsdom
-import type { ItemData } from '@type-pal/content'
 import { act, type ComponentProps } from 'react'
-import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { type EditorState, EditSession } from '../core/edit-session.js'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
+import { assertProjectSaveValid } from '../core/project-diagnostics.js'
+import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
 import {
-  buildProjectReferenceSnapshot,
-  createProjectReferenceIndex,
-} from '../core/project-reference.js'
+  type AlchemyWorkbenchHost,
+  craftVessel,
+  createAlchemyWorkbenchHost,
+  destroyAlchemyWorkbenchHost,
+  plainItem,
+  seedAlchemyProject,
+  spiritGourd,
+} from './__tests__/alchemy-workbench-fixture.js'
 import { DataMode } from './DataMode.js'
 
-let root: Root
-let host: HTMLDivElement
+let workbench: AlchemyWorkbenchHost
 
-beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
-  vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
-    callback(0)
-    return 1
-  })
-  host = document.createElement('div')
-  document.body.append(host)
-  root = createRoot(host)
+beforeEach(async () => {
+  workbench = await createAlchemyWorkbenchHost()
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  await destroyAlchemyWorkbenchHost(workbench)
 })
 
-const item = (id: string, name: string): ItemData => ({
-  id,
-  name,
-  desc: [],
-  buyPrice: 0,
-  sellPrice: 0,
-  sellable: false,
-})
-
-function fixture() {
-  const material = item('material', '虫卵')
-  const product = item('product', '蛊')
-  const vessel: ItemData = {
-    ...item('268', '炼蛊皿'),
-    use: {
-      target: 'scene',
-      consuming: false,
-      effects: [
-        {
-          kind: 'craftRecipe',
-          recipes: [
-            {
-              ingredients: [{ itemId: material.id, count: 1 }],
-              products: [{ itemId: product.id, count: 1 }],
-            },
-          ],
-        },
-      ],
-    },
-  }
-  const gourd: ItemData = {
-    ...item('270', '紫金葫芦'),
-    use: {
-      target: 'scene',
-      consuming: false,
-      effects: [
-        {
-          kind: 'drawFromResourcePool',
-          resource: 'collectValue',
-          maxRoll: 1,
-          rewards: [{ itemId: product.id, count: 1 }],
-        },
-      ],
-    },
-  }
-  const items = [material, product, vessel, gourd]
-  const session = new EditSession({
-    items,
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-  } as unknown as EditorState)
-  return { items, session }
-}
-
-describe('DataMode dual item mechanism routes', () => {
-  test('crafting 与 spirit-gourd 分别挂载独立机制页', async () => {
-    const { items, session } = fixture()
-    const projectReferenceIndex = createProjectReferenceIndex(buildProjectReferenceSnapshot([]))
-    const base: Omit<ComponentProps<typeof DataMode>, 'tab' | 'focusObjectId'> = {
-      playIdentity: {
-        projectId: 'test',
-        workspaceId: '11111111-1111-4111-8111-111111111111',
-        source: 'http',
+test('DataMode selects the actual alchemy owner and forwards its item navigation from each route', async () => {
+  const { session, assetBase, source } = await seedAlchemyProject([
+    plainItem('material', '虫卵'),
+    plainItem('product', '蛊'),
+    craftVessel('vessel', '炼蛊皿', [
+      {
+        ingredients: [{ itemId: 'material', count: 1 }],
+        products: [{ itemId: 'product', count: 1 }],
       },
-      sprites: [],
-      battleSprites: [],
-      skills: {},
-      itemList: items,
-      locale: {},
-      assetBase: {} as never,
-      session,
-      enemies: [],
-      enemyTeams: [],
-      assetCatalog: { version: 1, assets: {} },
-      assetReader: {} as never,
-      audioResolver: {} as never,
-      tilesets: [],
-      tilesetBlobs: {},
-      stamps: [],
-      mapIndex: { version: 1, maps: [] },
-      battleFields: [],
-      poisons: [],
-      ambiences: [],
-      shops: [],
-      skillList: [],
-      scenes: [],
-      manifest: {
-        id: 'test',
-        name: 'test',
-        contentVersion: 23,
-        minimumSaveVersion: 12,
-        defaultEntryId: 'main',
-        content: {},
-        assets: { catalog: 'assets/index.json', roles: {} },
-        entryPoints: [
-          {
-            id: 'main',
-            label: '主要入口',
-            scene: 'scene-a',
-            startWorld: { party: [], money: 0, inventory: [] },
-          },
-        ],
-      },
-      projectIssues: [],
-      projectDiagnosticsStatus: 'current',
-      projectReferenceIndex,
-      projectReferenceStatus: 'current',
-      getCurrentProjectReferenceIndex: () => projectReferenceIndex,
-      onOpenProjectReference: vi.fn(),
-      actors: [],
-      onJumpToEvent: vi.fn(),
-      tabBar: null,
-    }
+    ]),
+    spiritGourd('gourd', '紫金葫芦', 1, [{ itemId: 'product', count: 1 }]),
+  ])
+  const state = session.getState()
+  assertProjectSaveValid(state)
+  const assetReader = createEditorAssetReader(source, () => session.getState())
+  const opened: string[] = []
+  const base: Omit<ComponentProps<typeof DataMode>, 'tab' | 'focusObjectId'> = {
+    playIdentity: {
+      projectId: state.manifest.id,
+      workspaceId: '11111111-1111-4111-8111-111111111111',
+      source: 'local',
+    },
+    sprites: state.sprites,
+    battleSprites: state.battleSprites,
+    skills: {},
+    itemList: state.items,
+    locale: state.locale,
+    assetBase,
+    session,
+    enemies: state.enemies ?? [],
+    enemyTeams: state.enemyTeams ?? [],
+    assetCatalog: state.assetCatalog,
+    assetReader,
+    audioResolver: assetReader,
+    tilesets: state.tilesets ?? [],
+    tilesetBlobs: state.tilesetBlobs,
+    stamps: state.stamps,
+    mapIndex: state.mapIndex,
+    sceneIndex: state.sceneIndex,
+    battleFields: state.battleFields ?? [],
+    poisons: state.poisons ?? [],
+    ambiences: state.ambiences ?? [],
+    shops: state.shops ?? [],
+    skillList: state.skills,
+    scenes: state.scenes,
+    manifest: state.manifest,
+    projectIssues: [],
+    projectDiagnosticsStatus: 'current',
+    projectReferenceStatus: 'current',
+    projectReferenceIndex: collectCurrentProjectReferenceIndex(state),
+    getCurrentProjectReferenceIndex: collectCurrentProjectReferenceIndex,
+    onOpenProjectReference: vi.fn(),
+    actors: state.actors,
+    onJumpToEvent: vi.fn(),
+    onOpenItem: (id) => opened.push(id),
+    tabBar: null,
+  }
 
-    await act(async () => root.render(<DataMode {...base} tab="crafting" focusObjectId="268" />))
-    expect(host.querySelector('main')?.getAttribute('aria-label')).toBe('炼蛊皿机制工作区')
-    expect(host.querySelector('.item-alchemy-recipe-row')).not.toBeNull()
-
+  for (const [tab, focusObjectId, label, row] of [
+    ['crafting', 'vessel', '炼蛊皿机制工作区', '.item-alchemy-recipe-row'],
+    ['spirit-gourd', 'gourd', '紫金葫芦机制工作区', '.item-alchemy-reward-row'],
+  ] as const) {
     await act(async () =>
-      root.render(<DataMode {...base} tab="spirit-gourd" focusObjectId="270" />),
+      workbench.root.render(<DataMode {...base} tab={tab} focusObjectId={focusObjectId} />),
     )
-    expect(host.querySelector('main')?.getAttribute('aria-label')).toBe('紫金葫芦机制工作区')
-    expect(host.querySelector('.item-alchemy-reward-row')).not.toBeNull()
-  })
+    expect(workbench.host.querySelector('main')?.getAttribute('aria-label')).toBe(label)
+    expect(workbench.host.querySelectorAll(row)).toHaveLength(1)
+    const open = [...workbench.host.querySelectorAll('button')].find(
+      (button) => button.textContent === '打开承载物品',
+    )
+    if (!open) throw new Error('Missing open item action')
+    await act(async () => open.click())
+  }
+  expect(opened).toEqual(['vessel', 'gourd'])
+  expect(session.canUndo()).toBe(false)
 })

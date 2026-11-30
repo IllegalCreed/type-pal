@@ -68,7 +68,7 @@
       "mutationOwner": "UpdateShopCommand",
       "callsiteFingerprint": "0fbb1082407ac448",
       "verification": {
-        "file": "ui/ShopTab.test.tsx",
+        "file": "ui/ShopTab.stock.test.tsx",
         "marker": "[add-picker:shop/stock]"
       }
     },

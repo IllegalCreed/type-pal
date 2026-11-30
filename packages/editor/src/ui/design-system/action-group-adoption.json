@@ -86,7 +86,7 @@
       "density": "compact",
       "actionMode": "icon-only",
       "moveButtonCount": 2,
-      "verification": "ShopTab.test.tsx"
+      "verification": "ShopTab.stock.test.tsx"
     },
     {
       "id": "poison/ticks/actions",

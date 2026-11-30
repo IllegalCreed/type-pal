@@ -33,7 +33,7 @@
       "grid": "single",
       "owner": "card:ED-SHOP-LIFECYCLE-1",
       "reason": "独立试买弹窗的初始金钱使用统一有标签stepper；不写作者数据。",
-      "verification": "ShopTab.test.tsx#isolated trial",
+      "verification": "ShopTab.lifecycle.test.tsx#trial opens the selected shop",
       "removalCondition": "独立试买取消时删除。"
     },
     {

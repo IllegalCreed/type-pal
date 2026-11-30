@@ -145,6 +145,10 @@ test('[reorder-family:shop-stock] reorders duplicate occurrences and does not co
   await ui.render(project)
   const rows = () => [...ui.host.querySelectorAll<HTMLElement>('[data-ds-reorder-item]')]
   const token = rows()[0]?.dataset.itemKey
+  expect(rows()[0]?.querySelector('.shop-stock-actions')?.getAttribute('data-density')).toBe(
+    'compact',
+  )
+  expect(shopButton(rows()[0]!, '下架 金创药').classList).toContain('ds-icon-button--danger')
   const handle = rows()[0]!.querySelector<HTMLButtonElement>('[data-ds-reorder-handle]')!
   await act(async () => {
     handle.focus()
