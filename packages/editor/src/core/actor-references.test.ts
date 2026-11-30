@@ -1,142 +1,121 @@
-import type { ActorReferenceKind } from '@type-pal/content'
+import {
+  type ActorReferenceKind,
+  type AuthorCommand,
+  applySetParty,
+  buildWorld,
+  validateActors,
+  validateAuthorEnemies,
+  validateAuthorItems,
+  validateAuthorScenes,
+  validateCurrentManifestStartup,
+  validateSkills,
+} from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { actorReferenceBlocksDeletion, collectActorReferences } from './actor-references.js'
-import type { EditorState } from './edit-session.js'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
+import { stageFlow } from './__tests__/scene-reference-fixture.js'
+import { ActorInUseError, DeleteActorCommand } from './actor-commands.js'
+import { collectActorReferences } from './actor-references.js'
+import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
 
-function state(): EditorState {
-  return {
-    manifest: {
-      id: 'actor-refs',
-      name: 'actor refs',
-      contentVersion: 23,
-      defaultEntryId: 'main',
-      content: {},
-      assets: { catalog: 'assets/index.json', roles: {} },
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's',
-          startWorld: {
-            party: ['hero'],
-            money: 0,
-            seedStats: { hero: { hp: 1 } },
-            seedConditions: { hero: { poisonResistance: 1 } },
-            inventory: [],
-          },
-        },
-        {
-          id: 'alt',
-          label: '另一入口',
-          scene: 's',
-          startWorld: {
-            party: ['hero'],
-            money: 0,
-            seedStats: { hero: { mp: 1 } },
-            inventory: [],
-          },
-        },
-      ],
-    },
-    scenes: [
+const hero = { kind: 'actor', id: 'hero' } as const
+const ally = { kind: 'actor', id: 'ally-2' } as const
+async function authorReferencesProject() {
+  return referenceProject((files) => {
+    const actors = validateActors(files['content/actors.json'])
+    const lead = actors.find(({ id }) => id === hero.id)
+    const companion = actors.find(({ id }) => id === ally.id)
+    if (!lead?.battler || !companion?.battler) throw new Error('trial actors must be battlers')
+    companion.battler.coveredBy = hero.id
+    files['content/actors.json'] = actors
+
+    const { manifest } = validateCurrentManifestStartup(files['manifest.json'])
+    manifest.entryPoints[0].startWorld.seedStats = { hero: { hp: 1 } }
+    manifest.entryPoints[0].startWorld.seedConditions = { hero: { poisonResistance: 1 } }
+    files['manifest.json'] = manifest
+
+    const [scene] = validateAuthorScenes([files['content/scenes/start.json']])
+    if (!scene) throw new Error('trial fixture has no entry scene')
+    scene.entities.push({
+      id: 'hero-instance',
+      pos: { col: 1, row: 1, height: 0 },
+      actor: hero.id,
+    })
+    const commands: AuthorCommand[] = [
       {
-        id: 's',
-        mapId: 'map-s',
-        entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-        entities: [{ id: 'hero-instance', pos: { col: 1, row: 1, height: 0 }, actor: 'hero' }],
-        onEnter: [
+        kind: 'branch',
+        cond: { kind: 'inParty', actorId: hero.id },
+        then: [{ kind: 'wait', ms: 1 }],
+      },
+      { kind: 'setActorSprite', actor: hero.id, sprite: lead.spriteId },
+      { kind: 'setActorAppearance', actor: hero.id, spriteId: lead.spriteId },
+      { kind: 'setParty', members: [hero.id] },
+      {
+        kind: 'applyActorCondition',
+        actor: hero.id,
+        condition: { kind: 'status', status: 'protect', turns: 7 },
+      },
+      {
+        kind: 'dialog',
+        cue: {
+          identity: { kind: 'actor', actor: hero.id },
+          slot: 'bottom',
+          rows: [{ text: lead.name }],
+        },
+      },
+    ]
+    scene.hooks = {
+      onEnter: {
+        variants: {
+          arrival: { label: '入场', order: 0, flow: stageFlow(commands) },
+        },
+      },
+    }
+    files['content/scenes/start.json'] = scene
+
+    const items = validateAuthorItems(files['content/items.json'])
+    const sword = items.find(({ id }) => id === 'trial-sword')
+    if (!sword?.equip) throw new Error('trial fixture has no equipment')
+    sword.equip.effects.push({ kind: 'battleSprite', byActor: { hero: lead.battler.battleSprite } })
+    files['content/items.json'] = items
+
+    const [opponent] = validateAuthorEnemies(files['content/enemies.json'])
+    if (!opponent) throw new Error('trial fixture has no enemy')
+    opponent.ai.rules = [
+      { at: 'act', when: { kind: 'playerInParty', role: hero.id }, do: { kind: 'attack' } },
+    ]
+    opponent.choreography = [
+      {
+        at: 'battleStart',
+        body: [
           {
-            body: [
-              { kind: 'branch', cond: { kind: 'inParty', actorId: 'hero' }, then: [] },
-              { kind: 'setActorSprite', actor: 'hero', sprite: 'sprite.hero' },
-              { kind: 'setActorAppearance', actor: 'hero', portrait: 'portrait.hero' },
-              { kind: 'setParty', members: ['hero'] },
-              {
-                kind: 'applyActorCondition',
-                actor: 'hero',
-                condition: { kind: 'status', status: 'protect', turns: 7 },
-              },
-              {
-                kind: 'dialog',
-                cue: {
-                  identity: { kind: 'actor', actor: 'hero', portrait: { kind: 'default' } },
-                  slot: 'bottom',
-                  rows: ['dialog.hero'],
-                },
-              },
-            ],
-          },
-        ],
-      },
-    ],
-    actors: [
-      {
-        id: 'hero',
-        name: 'name.hero',
-        spriteId: 'sprite.hero',
-        portraits: { default: 'portrait.hero' },
-      },
-      {
-        id: 'friend',
-        name: 'name.friend',
-        spriteId: 'sprite.hero',
-        battler: { coveredBy: 'hero' },
-      },
-    ],
-    items: [
-      {
-        id: 'sword',
-        name: 'item.sword',
-        desc: [],
-        buyPrice: 0,
-        sellPrice: 0,
-        sellable: false,
-        equip: {
-          slot: 'weapon',
-          equipableBy: ['hero'],
-          effects: [{ kind: 'battleSprite', byActor: { hero: 'battle.hero' } }],
-        },
-      },
-    ],
-    enemies: [
-      {
-        id: 'enemy',
-        name: 'enemy',
-        ai: {
-          rules: [
-            {
-              when: { kind: 'playerInParty', role: 'hero' },
-              do: { kind: 'attack' },
+            kind: 'applyActorGrowth',
+            actor: hero.id,
+            delta: {
+              level: 0,
+              maxHP: 1,
+              maxMP: 0,
+              attack: 0,
+              magicAttack: 0,
+              defense: 0,
+              speed: 0,
+              luck: 0,
             },
-          ],
-        },
-        choreography: [
-          {
-            body: [
-              { kind: 'applyActorGrowth', actor: 'hero', delta: {} },
-              { kind: 'playActorCastEffect', actor: 'hero', skillId: 'skill' },
-            ],
           },
+          { kind: 'playActorCastEffect', actor: hero.id, effect: 'pre-magic-white-flash' },
         ],
       },
-    ],
-    skills: [],
-    levelUp: { hero: [{ level: 2, skillId: 'skill' }] },
-    locale: { 'name.hero': '主角', 'name.friend': '队友' },
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    stamps: [],
-    tilesetBlobs: {},
-    scriptChunks: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-  } as unknown as EditorState
+    ]
+    files['content/enemies.json'] = [opponent]
+
+    const { skills } = validateSkills(files['content/skills.json'])
+    files['content/skills.json'] = {
+      skills,
+      levelUp: { hero: [{ level: 2, skillId: 'trial-spark' }] },
+    }
+  })
 }
 
-const EXTERNAL_KINDS = [
+const externalKinds = [
   'scene-entity-actor',
   'entry-point-party',
   'entry-point-seed-stats',
@@ -155,98 +134,135 @@ const EXTERNAL_KINDS = [
   'dialogue-actor',
 ] as const satisfies readonly ActorReferenceKind[]
 
-describe('Actor 引用闭包', () => {
-  const blockingReferences = (current: EditorState, actorId: string) =>
-    collectActorReferences(current).filter(
-      (reference) => reference.actorId === actorId && actorReferenceBlocksDeletion(reference),
+describe('actor references and deletion ownership', () => {
+  test('author objects and canonical script commands resolve to editable deletion blockers', async () => {
+    const { state, canonical } = await authorReferencesProject()
+    const index = collectCurrentProjectReferenceIndex(state, canonical)
+    const { blockers } = index.deletionImpact(hero, index.deletionScopeFor([hero]))
+    const uses = blockers.flatMap(({ relation }) =>
+      relation.kind === 'actor-use' ? [relation.use] : [],
     )
+    expect(uses.sort()).toEqual([...externalKinds].sort())
+    expect(blockers.map(({ locator }) => locator.kind).sort()).toEqual([
+      ...Array<string>(6).fill('canonical-script'),
+      ...Array<string>(10).fill('object'),
+    ])
+  })
 
-  test('16 个作者外部定位变体逐项进入删除门禁并都有可跳转 locator', () => {
-    const references = blockingReferences(state(), 'hero')
-    expect(new Set(references.map((reference) => reference.kind))).toEqual(new Set(EXTERNAL_KINDS))
-    for (const kind of EXTERNAL_KINDS) {
-      const found = references.find((reference) => reference.kind === kind)
-      expect(found, kind).toBeDefined()
-      expect(found?.where, kind).toBeTruthy()
-      expect(found?.locator, kind).toBeDefined()
+  test('the static scan omits scene commands and preserves enemy choreography and source labels', async () => {
+    const { state } = await authorReferencesProject()
+    const full = collectActorReferences(state)
+    const kept = collectActorReferences(state, { includeScriptCommands: false })
+    const sceneCommands = [
+      'condition-in-party',
+      'command-set-actor-sprite',
+      'command-set-actor-appearance',
+      'command-set-party-member',
+      'command-actor-condition',
+      'dialogue-actor',
+    ]
+    expect(full.filter(({ kind }) => sceneCommands.includes(kind)).map(({ kind }) => kind)).toEqual(
+      sceneCommands,
+    )
+    expect(kept).toEqual(full.filter(({ kind }) => !sceneCommands.includes(kind)))
+    for (const [kind, expected] of [
+      ['scene-entity-actor', '人物预制实例'],
+      ['item-equipable-by', '物品可装备人物'],
+      ['item-battle-sprite-by-actor', '装备战斗形象映射'],
+      ['actor-covered-by', '援护者'],
+      ['level-up-owner', '随人物复制/删除的伴随数据'],
+    ] as const) {
+      expect(kept.find((reference) => reference.kind === kind)?.detail).toBe(expected)
     }
   })
 
-  test('levelUp 是伴随数据而不是自我引用阻塞', () => {
-    const references = collectActorReferences(state()).filter(
-      (reference) => reference.actorId === 'hero' && reference.kind === 'level-up-owner',
-    )
-    expect(references).toHaveLength(1)
-    const current = state()
-    current.scenes = []
-    for (const entry of current.manifest.entryPoints) {
-      entry.startWorld.party = []
-      entry.startWorld.seedStats = {}
-      entry.startWorld.seedConditions = {}
-    }
-    current.actors = current.actors.filter((actor) => actor.id === 'hero')
-    current.items = []
-    current.enemies = []
-    expect(blockingReferences(current, 'hero')).toEqual([])
+  test('deleting an unused actor also removes its own relationship and growth rows', async () => {
+    const { state } = await referenceProject()
+    const companion = state.actors.find(({ id }) => id === ally.id)
+    const sword = state.items.find(({ id }) => id === 'trial-sword')
+    if (!companion?.battler || !sword?.equip)
+      throw new Error('trial fixture missing its actor or sword')
+    companion.battler.coveredBy = ally.id
+    sword.equip.equipableBy = [hero.id]
+    state.levelUp = { [ally.id]: [{ level: 2, skillId: 'trial-spark' }] }
+    const index = collectCurrentProjectReferenceIndex(state)
+    expect(
+      index
+        .referencesTo(ally)
+        .map(({ where }) => where)
+        .sort(),
+    ).toEqual(['actors[1](ally-2).battler.coveredBy', 'levelUp.ally-2'])
+    const deletion = new DeleteActorCommand(ally.id, collectCurrentProjectReferenceIndex)
+    const deleted = deletion.apply(state)
+    expect(deleted.actors.map(({ id }) => id)).not.toContain(ally.id)
+    expect(deleted.levelUp).toEqual({})
+    const restored = deletion.invert(deleted)
+    expect(restored.actors[1]).toEqual(companion)
+    expect(restored.levelUp).toEqual({ [ally.id]: [{ level: 2, skillId: 'trial-spark' }] })
   })
 
-  test('物品私有脚本中的人物命令进入删除门禁', () => {
-    const current = state()
-    current.scenes = []
-    for (const entry of current.manifest.entryPoints) {
-      entry.startWorld.party = []
-      entry.startWorld.seedStats = {}
-      entry.startWorld.seedConditions = {}
-    }
-    current.actors = current.actors.filter((actor) => actor.id === 'hero')
-    current.items = [
-      {
-        id: 'private-script-item',
-        name: '私有脚本物品',
-        desc: [],
-        buyPrice: 0,
-        sellPrice: 0,
-        sellable: false,
-        use: {
-          target: 'scene',
-          consuming: false,
-          effects: [
-            {
-              kind: 'itemPrivateScript',
-              script: {
-                id: 'use',
-                label: '换队伍',
-                body: [{ kind: 'setParty', members: ['hero'] }],
-              },
+  test('a canonical item private script attaches its blocker and editor location to the item', async () => {
+    const { state, canonical } = await referenceProject((files) => {
+      const items = validateAuthorItems(files['content/items.json'])
+      const sword = items.find(({ id }) => id === 'trial-sword')
+      const herb = items.find(({ id }) => id === 'trial-herb')
+      if (!herb || !sword?.equip) throw new Error('trial fixture missing its items')
+      sword.equip.equipableBy = [hero.id]
+      herb.use = {
+        target: 'scene',
+        consuming: false,
+        effects: [
+          {
+            kind: 'itemPrivateScript',
+            script: {
+              id: 'use',
+              body: [{ kind: 'setParty', members: [hero.id, ally.id] }],
             },
-          ],
-        },
-      },
-    ] as never
-    current.enemies = []
-    const reference = blockingReferences(current, 'hero').find(
-      (entry) => entry.kind === 'command-set-party-member',
-    )
-    expect(reference).toMatchObject({
-      label: '物品 私有脚本物品',
-      locator: { kind: 'item', itemId: 'private-script-item' },
+          },
+        ],
+      }
+      files['content/items.json'] = items
     })
-    expect(reference?.where).toContain('items[0](private-script-item)')
+    const provider = (current: typeof state) =>
+      collectCurrentProjectReferenceIndex(current, canonical)
+    const index = provider(state)
+    expect(index.deletionImpact(ally, index.deletionScopeFor([ally])).blockers).toMatchObject([
+      {
+        source: {
+          owner: {
+            kind: 'script-owner',
+            owner: { kind: 'item-private-script', itemId: 'trial-herb' },
+          },
+        },
+        relation: { kind: 'actor-use', use: 'command-set-party-member' },
+        locator: { kind: 'canonical-script' },
+      },
+    ])
+    expect(() => new DeleteActorCommand(ally.id, provider).apply(state)).toThrow(ActorInUseError)
   })
 
   test.each([
-    ['world-party-template', 'party'],
-    ['world-reserve-template', 'reserve'],
-  ] as const)('%s 是条件性只读阻塞且明确不可跳转', (kind, collection) => {
-    const current = state()
-    current.worlds = [
+    ['world-party-template', [hero.id, ally.id], 'party[1]'],
+    ['world-reserve-template', [hero.id], 'reserve[0]'],
+  ] as const)('attached %s is a read-only blocker for that exact actor', async (use, party, position) => {
+    const { state, project } = await referenceProject()
+    const sword = state.items.find(({ id }) => id === 'trial-sword')
+    if (!sword?.equip) throw new Error('trial fixture has no equipment')
+    sword.equip.equipableBy = [hero.id]
+    const world = buildWorld(state.manifest.entryPoints[0].startWorld, project.actorsById)
+    applySetParty(world, [hero.id, ally.id], project.actorsById)
+    applySetParty(world, party, project.actorsById)
+    state.worlds = [world]
+    const index = collectCurrentProjectReferenceIndex(state)
+    expect(index.deletionImpact(ally, index.deletionScopeFor([ally])).blockers).toMatchObject([
       {
-        party: collection === 'party' ? [{ template: 'hero' }] : [],
-        reserve: collection === 'reserve' ? [{ template: 'hero' }] : [],
+        where: `worlds[0].${position}.template`,
+        relation: { kind: 'actor-use', use },
+        locator: {
+          kind: 'unavailable',
+          reason: '运行态存档只读，没有作者对象可供跳转。',
+        },
       },
-    ] as never
-    const reference = blockingReferences(current, 'hero').find((entry) => entry.kind === kind)
-    expect(reference).toMatchObject({ kind, locator: undefined })
-    expect(reference?.unavailableReason).toMatch(/只读/)
+    ])
   })
 })

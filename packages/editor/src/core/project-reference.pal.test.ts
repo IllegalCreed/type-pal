@@ -10,7 +10,7 @@ import {
   loadStampTemplates,
 } from '@type-pal/reforge'
 import { beforeAll, describe, expect, test } from 'vitest'
-import { actorReferenceBlocksDeletion, collectActorReferences } from './actor-references.js'
+import { collectActorReferences } from './actor-references.js'
 import { collectBattleDataReferences } from './battle-data-references.js'
 import { collectEditorAssetReferences } from './editor-asset-references.js'
 import { createEditorDerivedWorkerRuntime } from './editor-derived-core.js'
@@ -440,7 +440,6 @@ describe('ED-3 PAL project reference index', () => {
         .map((reference) => `${reference.actorId}\0${reference.kind}\0${reference.where}`)
         .sort(),
     )
-    expect(oldActorReferences.filter(actorReferenceBlocksDeletion)).toHaveLength(827)
     expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(540)
     expect(actorEdges.filter((edge) => edge.locator.kind === 'script-owner')).toHaveLength(0)
     expect(
