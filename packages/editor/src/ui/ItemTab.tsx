@@ -372,7 +372,9 @@ function EquipEffectFields(props: {
         <DsFieldGroup className="item-battle-sprite-map">
           {equipableBy.map((actorId) => {
             const actor = actors.find((candidate) => candidate.id === actorId)
-            const value = effect.byActor[actorId]
+            const value = Object.hasOwn(effect.byActor, actorId)
+              ? effect.byActor[actorId]
+              : undefined
             return (
               <DsField
                 id={`item-battle-sprite-${actorId}`}
@@ -390,9 +392,10 @@ function EquipEffectFields(props: {
                     unsetLabel="不覆写"
                     ariaLabel={`${actor ? lookupText(actor.name, locale) : actorId}的战斗形象覆写`}
                     onChange={(sprite) => {
-                      const byActor = { ...effect.byActor }
-                      if (sprite) byActor[actorId] = sprite
-                      else delete byActor[actorId]
+                      const byActor = sprite
+                        ? { ...effect.byActor, [actorId]: sprite }
+                        : { ...effect.byActor }
+                      if (!sprite) delete byActor[actorId]
                       onChange({ ...effect, byActor })
                     }}
                     onOpenDefinition={onOpenBattleSprite}
@@ -715,6 +718,7 @@ export function ItemTab(props: {
     assetBase,
     audioResolver,
     battleSprites,
+    battleFields,
     onOpenSound,
     onOpenImage,
     onOpenScript,
@@ -887,6 +891,7 @@ export function ItemTab(props: {
       assetBase,
       actors: Object.fromEntries(actors.map((actor) => [actor.id, actor])),
       battleSprites,
+      battleFields,
       sprites: shell.sprites,
       ambiences: shell.ambiences ?? [],
       shops: shell.shops ?? [],
@@ -904,6 +909,7 @@ export function ItemTab(props: {
     assetReader,
     audioResolver,
     battleSprites,
+    battleFields,
     hasPrivateScript,
     items,
     locale,
