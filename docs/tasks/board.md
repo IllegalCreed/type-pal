@@ -49,6 +49,10 @@ Template: governance-index-v1 / 1.0.0
 
 全量父卡、catalog/registry存储、原生JSON/Vitest与记录可信度五子卡已经按后继有效接受和最终主线硬门收口，006任务仅复用原技术/用户判断解除集成停止线。终态卡从活动分工退出，通过[生成索引](cards/index.md)检索；旧R波撤信不恢复，未知历史来源不认证。
 
+### 代码治理：角色与指令表单
+
+`QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1` 完成角色工作台与指令表单的逐文件处置，七项旧运行态边界留审。活跃 E2E 的世界命令与预览 Owner 继续按原任务执行。 [本窗复验归档](evidence/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.tar.gz)
+
 ### 代码治理：编辑器作者引用和物品工作台
 
 `QUALITY-EDITOR-REFERENCE-INDEX-1` 处置 45 个原 pending。物品工作台最后一项留审由 `QUALITY-EDITOR-DATA-WORKBENCHES-1` 收口，已修正图标在途归属和开战表单的敌队选择。 [本窗复验归档](evidence/QUALITY-EDITOR-DATA-WORKBENCHES-1.tar.gz)

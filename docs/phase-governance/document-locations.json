@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "0ce2cb99e3f673c1f5c9507f439f371a32fa81bebe8a9a86b07263dab025ed0d",
+      "afterSha256": "5ecbe1f15f6aaed05225c0090f08374b43ced7f698011e5c58c3e9f8a9d7b7ab",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -682,9 +682,9 @@
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-12-01",
-        "conclusion": "独立接收终态正文、原失败、分段复验与执行归档。正式保护门等待 PR 的实际作业。",
-        "reviewedLines": 2659,
-        "acceptanceScope": "复算 22 保留、22 退役、17 承接、1 原留审及其余 2445 行保持；确认 3853/2485/0/1368。"
+        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
+        "reviewedLines": 2703,
+        "acceptanceScope": "复算 3,853 tracked、2,520 closed、7 review、1,326 pending，与基点及实际路径处置吻合。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "d68434a45a371f9f7272441865d9bca25abdc6b3aa663c6869851d4e377daf54",
+      "afterSha256": "997842f6089ab54abd8af67bd790539deb167859888dc110d5def8653e3d7ae9",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-12-01",
-        "conclusion": "独立接收终态正文、原失败、分段复验与执行归档。正式保护门等待 PR 的实际作业。",
-        "reviewedLines": 182,
-        "acceptanceScope": "原物品留审状态和终态归档入口，复用已验其它分工与 E2E 避让边界。"
+        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
+        "reviewedLines": 186,
+        "acceptanceScope": "核本轮实际代码范围、七项留审和活跃 E2E Owner 的具体边界。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "2ad8ac00b32135346724475b3d64ec1e29af8127bc87c06ba2260c126670271d",
+      "afterSha256": "9aed1bdac3f2cf8ea6e6b642314044d9dcaa1ddcac6b45d41d876471bc0b6a40",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-12-01",
-        "conclusion": "独立接收终态正文、原失败、分段复验与执行归档。正式保护门等待 PR 的实际作业。",
-        "reviewedLines": 664,
-        "acceptanceScope": "生成索引逐字节吻合，任务位于完成区，稳定入口和 done 顶部一致。"
+        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
+        "reviewedLines": 665,
+        "acceptanceScope": "核生成索引、任务路由与当前状态。"
       }
     },
     {
@@ -4344,14 +4344,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "7d82bc055001534e7d74e2916ae97d52f15c4bb985173bdeadd87a83ef6f9229",
+      "afterSha256": "1f9cf2c9a22dad6350479b37d99d5eaecbd9727884715656c6a762cd3d9a27a8",
       "review": {
         "author": "/root",
         "reviewer": "/root/editor_doc_delta_review",
         "date": "2026-12-01",
-        "conclusion": "独立接收终态正文、原失败、分段复验与执行归档。正式保护门等待 PR 的实际作业。",
-        "reviewedLines": 412,
-        "acceptanceScope": "对照当前实现与正式回归，独立核物品、毒、试打、敌人、伤亡对白及技能六组作者合同。"
+        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
+        "reviewedLines": 416,
+        "acceptanceScope": "核实际作者表单、编队和立绘合同、禁用条件及原历史引文逐字节恢复。"
       },
       "templateId": "design-spec-v1"
     },
@@ -6520,6 +6520,19 @@
       }
     },
     {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "e2df4a2c930b33ed7e9314046e763b4850939db2f6e4f335da20312a81d83dad",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/editor_doc_delta_review",
+        "date": "2026-12-01",
+        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
+        "reviewedLines": 76,
+        "acceptanceScope": "独立对照真实 caller、两组正式红绿、逐文件裁定及受影响作用域，按原件核门的实际结果。"
+      }
+    },
+    {
       "path": "docs/tasks/cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md",
       "templateId": "task-card-v1",
       "afterSha256": "9428ba83233996f35a6c1ac3c21691991104ba38238439956c0da8bbc88cc7fc",
@@ -8382,6 +8395,12 @@
       "sha256": "d88a5d51767ce1bf6991238c1631e2af1521260eeeebd78070b182ffcd81744a",
       "bytes": 843898,
       "purpose": "编辑器项目引用与物品作者工作台的逐路径依据、必要失败与集中门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.tar.gz",
+      "sha256": "aba05126bd6b4f51bd491a87c9d695f67c1be979a655c8434b03c102845b81b2",
+      "bytes": 2217560,
+      "purpose": "角色与指令表单八维、测试承接、正式反例及集中门原件。"
     },
     {
       "path": "docs/tasks/evidence/QUALITY-EDITOR-DATA-WORKBENCHES-1.tar.gz",

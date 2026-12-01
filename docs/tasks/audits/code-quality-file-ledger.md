@@ -18,7 +18,9 @@ Template: governance-index-v1 / 1.0.0
 ## 当前状态
 
 起始基点机器清单：2,962。当前 tracked 清单：3,853。
-当前已闭合核验：2,485；已读但待审：0；尚未逐文件核验：1,368；合计未闭合：1,368。
+当前已闭合核验：2,520；已读但待审：7；尚未逐文件核验：1,326；合计未闭合：1,333。
+
+2026-12-01，角色工作台和指令表单逐文件处置 35 个原 pending，其中 8 个现行路径与 27 个按职责退役路径。28 个新路径单列，7 个旧方言和结构路径保持留审。见[本窗逐文件证据](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收)。
 
 2026-12-01，闭合原物品工作台留审，另处置 44 个基点 pending，其中 22 个保留、22 个按职责退役。17 个新文件另计。记录沿实际数据工作台入口，见[本轮逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md)。
 
@@ -730,7 +732,6 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/SpriteFrameWorkbench.focus-lifecycle.test.tsx` | test | 已验证 | [52工作台测试](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/workbench-reviewed.json) | 全文八维；合法RAF排队/原型与时钟隔离、卸载资源反例；完整原件可复验 |
 | `packages/editor/src/ui/SpriteFrameWorkbench.test.tsx` | test | 已验证 | [Workbench responsibilities and pixel oracle](../evidence/QUALITY-PENDING-100-3/organization-editor-frame-workbench.json) | Actual parser/picker/canvas contracts and scoped cleanup;14 identities,21neighbors/TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/editor/src/ui/SpriteFrameWorkbench.tsx` | product | 已验证 | [52剩余逐文件八维](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/approved-remaining-reviewed.json) | 有限用户批准与实际caller/oracle；原红/当前回归保留；统一门另核 |
-| `packages/editor/src/ui/ScriptEditor.script-context.test.tsx` | test | 已验证 | [Canonical script self A-H and identities](../evidence/QUALITY-PENDING-100-3/organization-editor-script-context.json) | 1 historical subject and2 related cases under actual ScriptEditor owner;15total identities preserved,64neighbors/TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/package.json` | product | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `packages/game/src/__tests__/asset-fetch-fixture.ts` | fixture | 已验证 | [命名/职责与保全原件](../evidence/QUALITY-PENDING-100-3/organization-game-asset-fixtures.json) | 两历史主体F/G补审；7fixture及147asset consumer原身份/断言保全，共20文件154相邻/TC0，统一门待。 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/game/src/__tests__/asset-fixtures.ts` | test | 已验证 | [QUALITY-PENDING-100-2](../evidence/QUALITY-PENDING-100-2/README.md) | 八维代码接受；本地统一门零诊断；cutscene-tests |
@@ -2656,3 +2657,46 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/SkillTab.effect-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#技能作者字段与施法分支) | 接续当前基础、分支与作者效果字段。 |
 | `packages/editor/src/ui/ItemTab.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#物品主专测与作者脚本) | 正式资源与目录状态，旧跨职责合同分流。 |
 | `packages/editor/src/ui/ItemTab.references.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#物品主专测与作者脚本) | 引用时序、真实确认和场景落点的后继专测。 |
+| `packages/editor/src/__tests__/packaged-soundfont.ts` | fixture | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/core/author-command-edit.boundaries.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/core/author-command-edit.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/core/author-command-edit.ts` | product | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ActorMode.appearance.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ActorMode.battler-setup.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ActorMode.catalog.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ActorMode.references.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.acquisition-dialogue.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.actor-appearance.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.actor-conditions.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.dialogue-portraits.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.dialogue-rows.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.party-composition.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.resource-commands.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.scene-destination.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.scene-motion.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.scene-orchestration.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/CommandForm.tsx` | product | review | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 旧表单方言、接口或结构合同待定向核，见本窗留审。 |
+| `packages/editor/src/ui/CommandForm.world-state.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.battle-properties.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.command-insertion.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.conditions.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.entity-properties.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.interaction-boundaries.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.scene-properties.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.script-self-binding.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.step-transitions.test.tsx` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/ScriptEditor.summaries.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/__tests__/actor-workbench-fixture.tsx` | fixture | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/__tests__/script-command-dialog-fixture.ts` | fixture | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/__tests__/script-command-project-assets.ts` | fixture | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/actor-condition-command-fields.tsx` | product | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/command-form-actor.tsx` | product | review | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 旧表单方言、接口或结构合同待定向核，见本窗留审。 |
+| `packages/editor/src/ui/command-form-contract.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
+| `packages/editor/src/ui/command-form-contract.ts` | product | review | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 旧表单方言、接口或结构合同待定向核，见本窗留审。 |
+| `packages/editor/src/ui/command-form-control.tsx` | product | review | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 旧表单方言、接口或结构合同待定向核，见本窗留审。 |
+| `packages/editor/src/ui/command-form-controls.tsx` | product | review | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 旧表单方言、接口或结构合同待定向核，见本窗留审。 |
+| `packages/editor/src/ui/command-form-dialogue.tsx` | product | review | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 旧表单方言、接口或结构合同待定向核，见本窗留审。 |
+| `packages/editor/src/ui/command-form-family-ownership.test.ts` | test | review | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 旧表单方言、接口或结构合同待定向核，见本窗留审。 |
+| `packages/editor/src/ui/command-form-world.scene-target.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
