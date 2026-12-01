@@ -2039,8 +2039,7 @@ type DataStateProps`,
       cwd: packageRoot,
       encoding: 'utf8',
     })
-    // The audit scans the three new DataMode, item and shop TSX test hosts as well.
-    expect(output).toContain('design-system gate passed: 114 files, 2 evidence-bound exceptions')
+    expect(output).toBe('design-system gate passed: 114 files, 2 evidence-bound exceptions\n')
   }, 15_000)
 
   test('keeps legitimate native and dynamic geometry behind public boundaries', () => {

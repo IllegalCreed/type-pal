@@ -1,19 +1,22 @@
 // @vitest-environment jsdom
 import { Blob as StreamBlob } from 'node:buffer'
 import { webcrypto } from 'node:crypto'
-import { loadCurrentProjectFrom } from '@type-pal/reforge'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import {
-  battleTrialProjectFiles,
-  fixtureSource,
-} from '../src/core/__tests__/battle-trial-project.js'
+import { battleTrialProjectFiles } from '../src/core/__tests__/battle-trial-project.js'
 import type { SimulatorDirectory } from '../src/core/battle-simulator-commands.js'
-import { parseBattleSimulatorLibrary } from '../src/core/battle-simulator-library.js'
+import { loadBattleSimulatorLibrary } from '../src/core/battle-simulator-library.js'
 import type { BattleSimulatorDraft } from '../src/core/battle-simulator-state.js'
 import { EditSession } from '../src/core/edit-session.js'
-import { toEditorState } from '../src/core/project-io.js'
+import { loadLegalUiProjectFiles } from '../src/ui/__tests__/authoring-project-fixture.js'
+import {
+  buttonByLabel,
+  chooseComboboxOption,
+  clickButton,
+  fieldControlByLabel,
+  setInputValue,
+} from '../src/ui/__tests__/dom-gestures.js'
 import { BattleSimulatorWorkbench } from '../src/ui/BattleSimulatorWorkbench.js'
 import { BattleTrialDialog } from '../src/ui/BattleTrialDialog.js'
 
@@ -27,18 +30,20 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.useRealTimers()
-  vi.restoreAllMocks()
-  vi.unstubAllGlobals()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
 async function fixture() {
-  const files = await battleTrialProjectFiles(),
-    project = await loadCurrentProjectFrom(fixtureSource(files))
-  const library = parseBattleSimulatorLibrary(files['editor/battle-simulator.json'])
-  expect(files['content/stamps.json']).toEqual([])
-  return new EditSession(toEditorState(project, [], {}, {}, [], library))
+  const project = await loadLegalUiProjectFiles(await battleTrialProjectFiles())
+  const library = await loadBattleSimulatorLibrary(project.source)
+  if (!library) throw new Error('legal test project must contain a trial plan')
+  return new EditSession({ ...project.state, battleSimulator: library })
 }
 function Harness({
   session,
@@ -88,7 +93,7 @@ function Harness({
   )
 }
 function button(text: string) {
-  const matches = [...document.querySelectorAll<HTMLButtonElement>('button')].filter(
+  const matches = [...host.querySelectorAll<HTMLButtonElement>('button')].filter(
     (b) => b.textContent?.trim() === text || b.getAttribute('aria-label') === text,
   )
   expect(matches.length, `button ${text}`).toBeGreaterThan(0)
@@ -97,43 +102,32 @@ function button(text: string) {
 async function click(text: string) {
   await act(async () => button(text).click())
 }
-function field(label: string, within: ParentNode = document): HTMLInputElement | HTMLButtonElement {
-  const labelNode = [...within.querySelectorAll('label')].find((node) => node.textContent === label)
-  const element = document.getElementById(labelNode?.htmlFor ?? '')
-  expect(element, `field ${label}`).not.toBeNull()
-  return element as HTMLInputElement | HTMLButtonElement
+function field(label: string, within: ParentNode = host): HTMLInputElement | HTMLButtonElement {
+  const element = fieldControlByLabel(within, label)
+  if (element instanceof HTMLButtonElement || element instanceof HTMLInputElement) return element
+  throw new Error(`unexpected control for ${label}`)
 }
-async function choose(label: string, text: string, within: ParentNode = document) {
-  if (label === '添加队员' || label === '添加物品') {
-    const trigger = [...within.querySelectorAll<HTMLButtonElement>('button')].find(
-      (node) => node.textContent?.trim() === label,
-    )!
-    await act(async () => {
-      trigger.focus()
-      trigger.click()
-    })
-    const option = [...document.querySelectorAll<HTMLElement>('[role=option]')].find(
-      (node) => node.querySelector('.ds-add-picker-option__content strong')?.textContent === text,
-    )
-    expect(option, `candidate ${text}`).toBeDefined()
-    await act(async () => option!.click())
-    return
-  }
-  await act(async () => field(label, within).click())
-  const option = [...document.querySelectorAll<HTMLElement>('[role=option]')].find(
-    (node) => node.textContent === text,
+async function chooseCandidate(label: string, text: string, within: ParentNode = host) {
+  const trigger = buttonByLabel(within, label)
+  await act(async () => {
+    trigger.focus()
+    trigger.click()
+  })
+  const dialog = host.querySelector('dialog[open]')
+  if (!dialog) throw new Error(`no open picker for ${label}`)
+  const option = [...dialog.querySelectorAll<HTMLElement>('[role=option]')].find(
+    (node) => node.querySelector('.ds-add-picker-option__content strong')?.textContent === text,
   )
   expect(option, `option ${text}`).toBeDefined()
   await act(async () => option!.click())
 }
-async function input(label: string, value: string, within: ParentNode = document) {
+async function choose(label: string, text: string, within: ParentNode = host) {
+  await chooseComboboxOption(field(label, within), text)
+}
+async function input(label: string, value: string, within: ParentNode = host) {
   const element = field(label, within)
-  await act(async () => {
-    element.focus()
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(element, value)
-    element.dispatchEvent(new Event('input', { bubbles: true }))
-  })
-  await act(async () => element.blur())
+  if (!(element instanceof HTMLInputElement)) throw new Error(`expected an input for ${label}`)
+  await setInputValue(element, value)
 }
 async function focusFrame() {
   if (vi.isFakeTimers()) {
@@ -150,7 +144,7 @@ test('[add-picker:simulator/party] selection and cancellation are read-only; con
   await click('新建')
   const before = structuredClone(session.getState())
   const dispatch = vi.spyOn(session, 'dispatch')
-  await choose('添加队员', '主角')
+  await chooseCandidate('添加队员', '主角')
   expect(session.getState()).toEqual(before)
   expect(dispatch).not.toHaveBeenCalled()
   await click('取消')
@@ -169,18 +163,18 @@ test('[add-picker:simulator/party] selection and cancellation are read-only; con
   )
   expect(document.querySelector('dialog[open]')).toBeNull()
   expect(dispatch).not.toHaveBeenCalled()
-  await choose('添加队员', '主角')
+  await chooseCandidate('添加队员', '主角')
   await click('加入队伍')
   expect(dispatch).toHaveBeenCalledTimes(1)
   expect(
     session.getState().battleSimulator!.allies[0]!.config.members.map((m) => m.actorId),
   ).toEqual(['hero'])
-  await choose('添加队员', '队员2')
+  await chooseCandidate('添加队员', '队员2')
   expect(document.querySelector('[data-option-id="hero"]')).toBeNull()
   await act(async () => session.undo())
   expect(document.querySelector('dialog[open]')).toBeNull()
   expect(session.getState()).toEqual(before)
-  await choose('添加队员', '队员3')
+  await chooseCandidate('添加队员', '队员3')
   await click('bags')
   expect(document.querySelector('dialog[open]')).toBeNull()
   expect(dispatch).toHaveBeenCalledTimes(1)
@@ -194,7 +188,7 @@ test('[add-picker:simulator/bag] explicit confirmation, cancelled search, stale 
   await click('新建')
   const before = structuredClone(session.getState())
   const dispatch = vi.spyOn(session, 'dispatch')
-  await choose('添加物品', '练习药')
+  await chooseCandidate('添加物品', '练习药')
   await input('搜索候选', '没有这样的物品')
   expect(button('加入背包').disabled).toBe(true)
   expect(session.getState()).toEqual(before)
@@ -202,7 +196,7 @@ test('[add-picker:simulator/bag] explicit confirmation, cancelled search, stale 
   await focusFrame()
   expect(document.activeElement).toBe(button('添加物品'))
   expect(dispatch).not.toHaveBeenCalled()
-  await choose('添加物品', '练习药')
+  await chooseCandidate('添加物品', '练习药')
   await click('加入背包')
   expect(dispatch).toHaveBeenCalledTimes(1)
   expect(session.getState().battleSimulator!.bags[0]!.config.items).toEqual([
@@ -255,7 +249,7 @@ test('replacing an edited temporary plan requires confirmation; cancellation pre
   await selectRow('基础试打')
   await click('建立本场临时副本')
   await click('放弃旧调整并替换')
-  expect((field('测试金钱') as HTMLInputElement).value).not.toBe('72')
+  expect((field('测试金钱') as HTMLInputElement).value).toBe('100')
   expect(session.getState()).toEqual(before)
   expect(session.isDirty()).toBe(false)
 })
@@ -269,7 +263,7 @@ test('named presets / plan sources / deletion / undo use real author commands; d
   expect(host.textContent).toContain('尚无我方预设')
   await click('新建')
   await input('名称', '一号队伍')
-  await choose('添加队员', '主角')
+  await chooseCandidate('添加队员', '主角')
   await click('加入队伍')
   const preset = session.getState().battleSimulator!.allies[0]!
   expect(preset.name).toBe('一号队伍')
@@ -353,7 +347,7 @@ test('temporary party edits, pools, skills and gear produce launch input without
   await input('比例（%）', '50')
   await input('当前数值', '0') // 原方案 MP 20 → 0，必须保留显式零。
   for (const name of ['队员2', '队员3']) {
-    await choose('添加队员', name)
+    await chooseCandidate('添加队员', name)
     await click('加入队伍')
   }
   expect(button('添加队员').disabled).toBe(true)
@@ -400,7 +394,7 @@ test('enemy and bag editors preserve null slots and zero-removal, copy and undo 
   expect(session.getState().battleSimulator!.enemies).toHaveLength(2)
   await click('bags')
   await click('新建')
-  await choose('添加物品', '练习药')
+  await chooseCandidate('添加物品', '练习药')
   await click('加入背包')
   await input('练习药', '4')
   expect(session.getState().battleSimulator!.bags[0]!.config.items).toEqual([
@@ -481,9 +475,11 @@ test('skill multiselect counts, searches, selects and clears; missing references
     search.dispatchEvent(new Event('input', { bubbles: true }))
   })
   expect(document.querySelectorAll('.ds-multiselect__option')).toHaveLength(1)
-  await click('清空')
+  const skillPicker = document.querySelector('.ds-multiselect-popover')
+  if (!skillPicker) throw new Error('expected the portal-hosted skill picker')
+  await clickButton(skillPicker, '清空')
   expect(button('指定技能').textContent).toBe('已选 0 项')
-  await click('全选')
+  await clickButton(skillPicker, '全选')
   expect(button('指定技能').textContent).toBe('已选 1 项')
   const current = session.getState().battleSimulator!.plans[0]!.config.party
   expect(current.kind === 'inline' && current.config.members[0]!.skills).toEqual({
@@ -517,7 +513,7 @@ test('temporary overrides change party, enemies, bag and conditions without rewr
       .find((e) => e.textContent?.trim() === '移除物品')!
       .click(),
   )
-  await choose('添加物品', '练习药', scope('背包'))
+  await chooseCandidate('添加物品', '练习药', scope('背包'))
   await click('加入背包')
   await input('练习药', '2', scope('背包'))
   await input('测试金钱', '72')
@@ -579,14 +575,14 @@ test('a skill entry with no named plan opens an actionable draft and requires an
     root.render(<Harness session={session} start={start} save={vi.fn()} initialDraft={draft} />),
   )
   expect(button('开始试打').disabled).toBe(true)
-  await choose('添加队员', '主角')
+  await chooseCandidate('添加队员', '主角')
   await click('加入队伍')
   expect(button('加入当前技能').disabled).toBe(true)
   await choose('施放队员', '主角')
   await click('加入当前技能')
   expect(host.textContent).not.toContain('加入待试技能')
   await choose('敌方槽位 1', '练习对手')
-  await choose('添加物品', '练习药')
+  await chooseCandidate('添加物品', '练习药')
   await click('加入背包')
   await click('开始试打')
   expect(start).toHaveBeenCalledTimes(1)

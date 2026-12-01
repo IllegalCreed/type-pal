@@ -10,7 +10,7 @@
       "kinds": ["heal", "tempStatBuff"],
       "privateBranch": false,
       "previewKinds": [],
-      "verification": "BranchEditor route-live effect chain"
+      "verification": "CasualtyBranchEditor route-live effect chain"
     },
     {
       "id": "item/equipment-effects",

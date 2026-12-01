@@ -17,6 +17,24 @@ export const approvedTestRetirements = Object.freeze(
       currentIdentityDigest: '825f1e9daa17e36edf9bc2f219dd92565d696e05057ddb94abac10b38bb9e122',
       fileSha256: '2b50e5bb9168d92963dbafbc2fcc007d2d3b54db9423f8c45c4f90706e9c9352',
     },
+    // Data workbench governance moves item references and private scripts to their own suites.
+    // Reward interval assertions move to Core; precise conditional presentation stays in the presenter.
+    {
+      file: 'packages/editor/src/ui/ItemTab.test.tsx',
+      previous: 28,
+      current: 13,
+      previousIdentityDigest: '6928a8952adbe98d695fcb14295d4351e0c915f7f93197910d465e8a6abeb272',
+      currentIdentityDigest: '8c3019fcb48b704db21915e68f40edae924f9db8f70981578884c669a5f5af9c',
+      fileSha256: 'd9eab4dcb425ee4bffc42ce603e263f888034afeade7c936c107bda0f7955688',
+    },
+    {
+      file: 'packages/editor/src/ui/enemy-defeated-events.test.ts',
+      previous: 28,
+      current: 25,
+      previousIdentityDigest: '0574093de854c6808b2d461b2656ccd77a6ebc0a39e92ee8e2ce1e05ef2ef59e',
+      currentIdentityDigest: '9dc8f14dc2f681936374a90c6e513cfe54781298e3a87f0281c0c27a27ee7d07',
+      fileSha256: '41a3d75b0364b4dc7ed85918691224e6d9ffba457f4176849ec7bbc9bb6502ba',
+    },
     // Author workspace governance separates derived diagnostics and uses the current entity index.
     {
       file: 'packages/editor/src/core/editor-derived-store.test.ts',

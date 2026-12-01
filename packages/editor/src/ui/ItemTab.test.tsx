@@ -1,29 +1,20 @@
 // @vitest-environment jsdom
 import { type ItemData, validateAuthorItems } from '@type-pal/content'
-import { act, useSyncExternalStore } from 'react'
+import { act, useMemo, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { UpdateItemCommand } from '../core/commands.js'
+import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { pngRgba } from '../__tests__/png-fixtures.js'
 import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
-import type { EditorAssetReader } from '../core/editor-asset-reader.js'
-import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { EditorHistoryCoordinator } from '../core/editor-history-coordinator.js'
-import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
-import {
-  buildProjectReferenceSnapshot,
-  createProjectReferenceIndex,
-} from '../core/project-reference.js'
-import {
-  type CurrentProjectReferenceIndexProvider,
-  collectCurrentProjectReferenceIndex,
-} from '../core/project-reference-adapters.js'
-import {
-  type ScriptEditorState,
-  ScriptEditSession,
-  SetItemPrivateScriptBodyCommand,
-} from '../core/script-editor.js'
-import { projectActiveScriptEditorState } from '../core/script-editor-projection.js'
+import type { ProjectReferenceEdge } from '../core/project-reference.js'
+import { collectCurrentProjectReferenceIndex } from '../core/project-reference-adapters.js'
+import { type ScriptEditorState, ScriptEditSession } from '../core/script-editor.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { createAssetSeedCommand } from './__tests__/authoring-session-fixture.js'
 import { verifyCatalogWorkspace } from './catalog-workspace-test-utils.js'
 import { ItemTab } from './ItemTab.js'
 import { verifyInspectorTabs } from './inspector-tabs-test-utils.js'
@@ -41,53 +32,14 @@ function item(id = 'item-a'): ItemData {
 
 function state(items: ItemData[] = [item()]): EditorState {
   return {
-    manifest: {
-      id: 'test',
-      name: '测试项目',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      content: {},
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 'scene-a',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      assets: { catalog: 'assets/index.json', roles: {} },
-    },
-    scenes: [],
-    actors: [],
-    skills: [],
-    levelUp: {},
+    ...project.state,
     items,
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-    stamps: [],
-    shops: [{ id: 7, items: ['item-a'] }],
-    poisons: [
-      {
-        id: 1,
-        name: '测试毒',
-        color: 0,
-        curability: 'common',
-      },
-    ],
-  } as unknown as EditorState
+    shops: items.some(({ id }) => id === 'item-a') ? [{ id: 7, items: ['item-a'] }] : [],
+    poisons: [{ id: 1, name: '测试毒', color: 0, curability: 'common' }],
+  }
 }
 
-const emptyReferenceIndex = createProjectReferenceIndex(buildProjectReferenceSnapshot([]))
+const coordinators = new Set<EditorHistoryCoordinator>()
 
 function pairedHistory(session: EditSession) {
   const canonical: ScriptEditorState = {
@@ -96,38 +48,21 @@ function pairedHistory(session: EditSession) {
     sharedScripts: {},
   }
   const scriptSession = new ScriptEditSession(canonical)
-  return {
-    script: { state: canonical, session: scriptSession },
-    historyCoordinator: new EditorHistoryCoordinator(session, scriptSession),
-  }
+  const historyCoordinator = new EditorHistoryCoordinator(session, scriptSession)
+  coordinators.add(historyCoordinator)
+  return { script: { session: scriptSession }, historyCoordinator }
 }
 
 function Harness(props: {
   session: EditSession
-  focusObjectId?: string
   onOpenScript?: (id: string) => void
   onOpenImage?: (id: string) => void
   onOpenReference?: (reference: ProjectReferenceEdge) => void
   onOpenItemAlchemy?: (surface: 'crafting' | 'spirit-gourd', itemId: string) => void
   onOpenProjectIssues?: () => void
-  focusPrivateScript?: {
-    itemId: string
-    ability: 'use' | 'throw'
-    scriptId: string
-    commandPath?: string
-    revision: number
-  }
   onStatusNotice?: (notice: { kind: 'info' | 'error'; message: string } | undefined) => void
-  assetReader?: EditorAssetReader
-  script?: {
-    state: ScriptEditorState
-    session: ScriptEditSession
-  }
+  script?: { session: ScriptEditSession }
   historyCoordinator?: EditorHistoryCoordinator
-  referenceStatus?: EditorDerivedStatus
-  referenceIndex?: ProjectReferenceIndex
-  omitReferenceIndex?: boolean
-  getCurrentReferenceIndex?: CurrentProjectReferenceIndexProvider
 }) {
   useSyncExternalStore(
     (callback) => props.session.subscribe(callback),
@@ -138,9 +73,11 @@ function Harness(props: {
     () => props.script?.session.getVersion() ?? 0,
   )
   const current = props.session.getState()
-  const activeScriptState = props.script
-    ? projectActiveScriptEditorState(props.script.session.getState(), current.items)
-    : undefined
+  const canonical = props.script?.session.getStateSnapshot()
+  const assetReader = useMemo(
+    () => createEditorAssetReader(project.source, () => props.session.getState()),
+    [props.session],
+  )
   return (
     <ItemTab
       items={current.items}
@@ -150,10 +87,8 @@ function Harness(props: {
       locale={current.locale}
       session={props.session}
       assetCatalog={current.assetCatalog}
-      assetReader={props.assetReader ?? ({} as EditorAssetReader)}
+      assetReader={assetReader}
       battleSprites={current.battleSprites}
-      focusObjectId={props.focusObjectId}
-      focusPrivateScript={props.focusPrivateScript}
       onOpenScript={props.onOpenScript}
       onOpenImage={props.onOpenImage}
       onOpenReference={props.onOpenReference}
@@ -161,22 +96,13 @@ function Harness(props: {
       onOpenProjectIssues={props.onOpenProjectIssues}
       onStatusNotice={props.onStatusNotice}
       script={
-        props.script && activeScriptState
-          ? { state: props.script.session.getStateSnapshot(), session: props.script.session }
-          : undefined
+        props.script && canonical ? { state: canonical, session: props.script.session } : undefined
       }
       historyCoordinator={props.historyCoordinator}
-      referenceIndex={
-        props.omitReferenceIndex
-          ? undefined
-          : (props.referenceIndex ??
-            collectCurrentProjectReferenceIndex(current, props.script?.session.getStateSnapshot()))
-      }
-      referenceStatus={props.referenceStatus ?? 'current'}
-      getCurrentReferenceIndex={
-        props.getCurrentReferenceIndex ??
-        ((state) =>
-          collectCurrentProjectReferenceIndex(state, props.script?.session.getStateSnapshot()))
+      referenceIndex={collectCurrentProjectReferenceIndex(current, canonical)}
+      referenceStatus="current"
+      getCurrentReferenceIndex={(state) =>
+        collectCurrentProjectReferenceIndex(state, props.script?.session.getStateSnapshot())
       }
     />
   )
@@ -225,22 +151,27 @@ async function setInput(element: HTMLInputElement, value: string): Promise<void>
 
 let root: Root
 let host: HTMLDivElement
+let project: LegalProject
 
-beforeEach(() => {
-  ;(
-    globalThis as typeof globalThis & { IS_REACT_ACT_ENVIRONMENT: boolean }
-  ).IS_REACT_ACT_ENVIRONMENT = true
-  document.body.innerHTML = ''
+beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installBrowserHardwarePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
+  project = await loadLegalUiProject('item-workbench')
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  document.body.style.overflow = ''
-  vi.unstubAllGlobals()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    for (const coordinator of coordinators) coordinator.dispose()
+    coordinators.clear()
+    host.remove()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('ItemTab', () => {
@@ -351,71 +282,6 @@ describe('ItemTab', () => {
     ).toBe(true)
   })
 
-  test('新建后不重开即可编辑私有正文，复制使用未保存正文且副本独立', async () => {
-    const initial = state([])
-    initial.shops = []
-    const session = new EditSession(initial)
-    const pair = pairedHistory(session)
-    await act(async () => root.render(<Harness session={session} {...pair} />))
-    await act(async () => button('新建第一个物品', host).click())
-    const id = session.getState().items[0]!.id
-    expect(pair.script.session.getStateSnapshot().items.map((item) => item.id)).toEqual([id])
-    const useSwitch = [...host.querySelectorAll<HTMLInputElement>('input[role="switch"]')].find(
-      (input) => input.closest('label')?.textContent === '启用使用能力',
-    )!
-    await act(async () => useSwitch.click())
-    await act(async () => button('添加当前物品脚本', host).click())
-    const effects = pair.script.session.getStateSnapshot().items[0]!.use!.effects
-    const privateIndex = effects.findIndex((effect) => effect.kind === 'itemPrivateScript')
-    expect(privateIndex).toBeGreaterThanOrEqual(0)
-    await act(async () => {
-      pair.script.session.dispatch(
-        new SetItemPrivateScriptBodyCommand(id, 'use', privateIndex, [{ kind: 'wait', ms: 37 }]),
-      )
-      session.dispatch(new UpdateItemCommand(id, { name: '未保存名称' }))
-    })
-    const copyResult = await Promise.resolve(
-      act(async () => button('复制', host.querySelector('.ds-object-hero')!).click()),
-    ).then(
-      () => ({ ok: true }),
-      (error) => ({ ok: false, error }),
-    )
-    expect(copyResult).toEqual({ ok: true })
-    const copyId = `${id}-copy`
-    expect(host.querySelector('.ds-object-hero__id')?.textContent).toBe(copyId)
-    const source = pair.script.session.getStateSnapshot().items[0]!
-    const copy = pair.script.session.getStateSnapshot().items[1]!
-    expect(copy).toEqual({
-      ...source,
-      id: copyId,
-      name: '未保存名称 副本',
-      use: {
-        target: 'oneAlly',
-        consuming: true,
-        effects: [{ kind: 'healHp', amount: 100 }, ...source.use!.effects],
-      },
-    })
-    expect(session.getState().items[1]!.use!.effects[1]).toEqual({
-      kind: 'runScript',
-      script: { chunk: '__author-item-private-runtime', id: copyId },
-    })
-    await act(async () =>
-      pair.script.session.dispatch(
-        new SetItemPrivateScriptBodyCommand(copyId, 'use', 1, [{ kind: 'wait', ms: 71 }]),
-      ),
-    )
-    expect(pair.script.session.getStateSnapshot().items[0]!.use!.effects[privateIndex]).toEqual({
-      kind: 'itemPrivateScript',
-      script: { id: 'use', label: '新物品使用脚本', body: [{ kind: 'wait', ms: 37 }] },
-    })
-    await act(async () => pair.historyCoordinator.undo())
-    await act(async () => pair.historyCoordinator.undo())
-    expect(session.getState().items.map((item) => item.id)).toEqual([id])
-    expect(pair.script.session.getStateSnapshot().items.map((item) => item.id)).toEqual([id])
-    await act(async () => pair.historyCoordinator.redo())
-    expect(pair.script.session.getStateSnapshot().items[1]).toEqual(copy)
-  })
-
   test('缺少配对历史时新建、复制、删除明确拒绝且零写入', async () => {
     const initial = state()
     initial.shops = []
@@ -485,189 +351,6 @@ describe('ItemTab', () => {
     expect(host.textContent).toContain('商店 7')
   })
 
-  test('引用快照过期时禁删，点击边界的 canonical 新引用仍阻断删除', async () => {
-    const current = state()
-    current.shops = []
-    const session = new EditSession(current)
-    await act(async () =>
-      root.render(
-        <Harness session={session} referenceStatus="stale" referenceIndex={emptyReferenceIndex} />,
-      ),
-    )
-    const staleDelete = button('删除', host.querySelector('.item-title-actions')!)
-    expect(staleDelete.disabled).toBe(true)
-    expect(staleDelete.title).toBe('物品引用仍在检查，暂不能删除')
-
-    const canonical: ScriptEditorState = {
-      scenes: [],
-      items: structuredClone(current.items) as ScriptEditorState['items'],
-      sharedScripts: {
-        live: {
-          name: '当前奖励',
-          self: 'none',
-          body: [{ kind: 'giveItem', itemId: 'item-a', count: 1 }],
-        },
-      },
-    }
-    const scriptSession = new ScriptEditSession(canonical)
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          script={{ state: canonical, session: scriptSession }}
-          referenceStatus="current"
-          historyCoordinator={new EditorHistoryCoordinator(session, scriptSession)}
-          referenceIndex={emptyReferenceIndex}
-        />,
-      ),
-    )
-    await act(async () => button('删除', host.querySelector('.item-title-actions')!).click())
-    await act(async () => button('确认', host.querySelector('.item-title-actions')!).click())
-    expect(session.getState().items.some((item) => item.id === 'item-a')).toBe(true)
-  })
-
-  test.each([
-    ['checking', 'loading'],
-    ['stale', 'partial'],
-    ['failed', 'error'],
-  ] as const)('%s 引用快照不冒充零引用并禁用删除', async (status, panelState) => {
-    const current = state()
-    current.shops = []
-    const session = new EditSession(current)
-    await act(async () => root.render(<Harness session={session} referenceStatus={status} />))
-    const referenceTab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) =>
-      tab.textContent?.includes('引用'),
-    )!
-    await act(async () => referenceTab.click())
-    expect(host.querySelector('.ds-reference-panel')?.getAttribute('data-state')).toBe(panelState)
-    expect(host.textContent).toContain('数量未知')
-    expect(button('删除', host.querySelector('.item-title-actions')!).disabled).toBe(true)
-  })
-
-  test('current 但索引缺失时按 error/unknown fail-closed', async () => {
-    const current = state()
-    current.shops = []
-    const session = new EditSession(current)
-    await act(async () => root.render(<Harness session={session} omitReferenceIndex />))
-    const referenceTab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) =>
-      tab.textContent?.includes('引用'),
-    )!
-    await act(async () => referenceTab.click())
-    expect(host.querySelector('.ds-reference-panel')?.getAttribute('data-state')).toBe('error')
-    expect(host.textContent).toContain('数量未知')
-    expect(button('删除', host.querySelector('.item-title-actions')!).disabled).toBe(true)
-  })
-
-  test('引用 revision 变化会关闭旧确认，live oracle 失败保留物品并显示原因', async () => {
-    const current = state()
-    current.shops = []
-    const session = new EditSession(current)
-    await act(async () => root.render(<Harness session={session} />))
-    await act(async () => button('删除', host.querySelector('.item-title-actions')!).click())
-    expect(host.querySelector('.item-delete-confirm')).not.toBeNull()
-
-    const refreshedIndex = createProjectReferenceIndex(buildProjectReferenceSnapshot([]))
-    await act(async () =>
-      root.render(<Harness session={session} referenceIndex={refreshedIndex} />),
-    )
-    expect(host.querySelector('.item-delete-confirm')).toBeNull()
-    await act(async () => button('删除', host.querySelector('.item-title-actions')!).click())
-    expect(host.querySelector('.item-delete-confirm')).not.toBeNull()
-
-    await act(async () => root.render(<Harness session={session} referenceStatus="stale" />))
-    expect(host.querySelector('.item-delete-confirm')).toBeNull()
-
-    const onStatusNotice = vi.fn()
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          referenceIndex={emptyReferenceIndex}
-          onStatusNotice={onStatusNotice}
-          {...pairedHistory(session)}
-          getCurrentReferenceIndex={() => {
-            throw new Error('oracle unavailable')
-          }}
-        />,
-      ),
-    )
-    await act(async () => button('删除', host.querySelector('.item-title-actions')!).click())
-    await act(async () => button('确认', host.querySelector('.item-title-actions')!).click())
-    expect(session.getState().items.some((item) => item.id === 'item-a')).toBe(true)
-    expect(onStatusNotice).toHaveBeenLastCalledWith({
-      kind: 'error',
-      message: '无法检查当前物品引用：oracle unavailable',
-    })
-  })
-
-  test('self-only 引用显示为内部引用且不阻断删除', async () => {
-    const owner = {
-      ...item('vessel'),
-      use: {
-        target: 'scene' as const,
-        consuming: false,
-        effects: [
-          {
-            kind: 'craftRecipe' as const,
-            recipes: [
-              {
-                ingredients: [{ itemId: 'vessel', count: 1 }],
-                products: [{ itemId: 'vessel', count: 1 }],
-              },
-            ],
-          },
-        ],
-      },
-    }
-    const current = state([owner])
-    current.shops = []
-    const session = new EditSession(current)
-    await act(async () => root.render(<Harness session={session} />))
-    expect(button('删除', host.querySelector('.item-title-actions')!).disabled).toBe(false)
-
-    const referenceTab = [...host.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((tab) =>
-      tab.textContent?.includes('引用'),
-    )!
-    await act(async () => referenceTab.click())
-    expect(host.textContent).toContain('可安全删除')
-    expect(host.textContent).toContain('内部引用')
-    expect(host.textContent).not.toContain('处引用会阻断删除')
-  })
-
-  test('外部焦点切换 A→B→A 不会恢复旧删除确认', async () => {
-    const current = state([item('a'), item('b')])
-    current.shops = []
-    const session = new EditSession(current)
-    await act(async () => root.render(<Harness session={session} focusObjectId="a" />))
-    await act(async () => button('删除', host.querySelector('.item-title-actions')!).click())
-    expect(host.querySelector('.item-delete-confirm')).not.toBeNull()
-
-    await act(async () => root.render(<Harness session={session} focusObjectId="b" />))
-    expect(host.querySelector('.item-delete-confirm')).toBeNull()
-    await act(async () => root.render(<Harness session={session} focusObjectId="a" />))
-    expect(host.querySelector('.item-delete-confirm')).toBeNull()
-  })
-
-  test('有引用筛选在快照非 current 时显示待刷新且不把 unknown 过滤成空表', async () => {
-    const current = state([item('item-a'), item('item-b')])
-    current.shops = [{ id: 7, items: ['item-a'] }]
-    const session = new EditSession(current)
-    await act(async () => root.render(<Harness session={session} />))
-    await chooseComboboxOption(combobox('按物品能力筛选', host), '有引用')
-    expect([...host.querySelectorAll('.ds-catalog-row')].map((row) => row.textContent)).toEqual([
-      expect.stringContaining('item-a'),
-    ])
-
-    await act(async () => root.render(<Harness session={session} referenceStatus="checking" />))
-    expect(combobox('按物品能力筛选', host).textContent).toContain('有引用（待刷新）')
-    expect(host.textContent).not.toContain('没有匹配项')
-    expect(host.querySelectorAll('.ds-catalog-row')).toHaveLength(2)
-
-    await act(async () => root.render(<Harness session={session} omitReferenceIndex />))
-    expect(combobox('按物品能力筛选', host).textContent).toContain('有引用（待刷新）')
-    expect(host.querySelectorAll('.ds-catalog-row')).toHaveLength(2)
-  })
-
   test('目录搜索和全部能力筛选覆盖组合、空结果与清空恢复，且不偷换选择', async () => {
     const equipItem: ItemData = {
       ...item('equip-item'),
@@ -715,11 +398,7 @@ describe('ItemTab', () => {
     expect(host.querySelectorAll('.ds-catalog-row')).toHaveLength(0)
     await setInput(search, '还魂')
     expect(host.querySelectorAll('.ds-catalog-row')).toHaveLength(1)
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-      setter.call(search, '不存在')
-      search.dispatchEvent(new Event('input', { bubbles: true }))
-    })
+    await setInput(search, '不存在')
     expect(host.textContent).toContain('没有匹配项')
     await act(async () => button('清除筛选', host).click())
     expect(host.querySelectorAll('.ds-catalog-row')).toHaveLength(3)
@@ -742,27 +421,19 @@ describe('ItemTab', () => {
       },
     ])
     initial.shops = []
-    initial.assetCatalog.assets['item-icon.test'] = {
+    const { command } = await createAssetSeedCommand({
+      id: 'item-icon.test',
       kind: 'item-icon',
-      path: 'assets/authored/item-icons/test.png',
+      extension: 'png',
       mediaType: 'image/png',
-      bytes: 4,
-      sha256: 'a'.repeat(64),
+      directory: 'item-icons',
       label: '测试图标',
-      origin: { kind: 'authored', ref: 'test.png' },
-    }
-    const reader = {
-      projectId: 'test',
-      record: () => initial.assetCatalog.assets['item-icon.test']!,
-      readBytes: () => new Promise<ArrayBuffer>(() => undefined),
-      readRoleBytes: () => new Promise<ArrayBuffer>(() => undefined),
-      urlFor: () => new Promise<string>(() => undefined),
-    } as EditorAssetReader
-    const session = new EditSession(initial)
+      ref: 'test.png',
+      bytes: pngRgba(1, 1, new Uint8Array([242, 192, 29, 255])),
+    })
+    const session = new EditSession(command.apply(initial))
     const onOpenImage = vi.fn()
-    await act(async () =>
-      root.render(<Harness session={session} assetReader={reader} onOpenImage={onOpenImage} />),
-    )
+    await act(async () => root.render(<Harness session={session} onOpenImage={onOpenImage} />))
 
     expect(host.querySelectorAll('.item-capability-card.enabled')).toHaveLength(3)
     const equipEffects = host.querySelector('[data-effect-editor-family="item/equipment-effects"]')!
@@ -847,35 +518,34 @@ describe('ItemTab', () => {
       },
     ])
     initial.shops = []
+    const hero = initial.actors[0]
+    const sprite = initial.battleSprites[0]
+    if (!hero?.battler || !sprite) throw new Error('项目缺起始角色和战斗精灵')
     initial.actors = [
+      { ...hero, name: 'actor.hero', battler: { ...hero.battler, battleSprite: 'fighter-hero' } },
       {
-        id: 'hero',
-        name: 'actor.hero',
-        spriteId: 'hero',
-        battler: { battleSprite: 'fighter-hero' },
-      },
-      {
+        ...hero,
         id: 'mage',
         name: 'actor.mage',
-        spriteId: 'mage',
-        battler: { battleSprite: 'fighter-mage' },
+        battler: { ...hero.battler, battleSprite: 'fighter-mage' },
       },
       {
+        ...hero,
         id: 'anu',
         name: 'actor.anu',
-        spriteId: 'anu',
-        battler: { battleSprite: 'fighter-mage' },
+        battler: { ...hero.battler, battleSprite: 'fighter-mage' },
       },
-    ] as never
+    ]
     initial.locale = {
+      ...initial.locale,
       'actor.hero': '李逍遥',
       'actor.mage': '赵灵儿',
       'actor.anu': '阿奴',
     }
     initial.battleSprites = [
-      { id: 'fighter-hero', label: '逍遥战斗形象', profile: { kind: 'player-fighter' } },
-      { id: 'fighter-mage', label: '灵儿战斗形象', profile: { kind: 'player-fighter' } },
-    ] as never
+      { ...sprite, id: 'fighter-hero', label: '逍遥战斗形象' },
+      { ...sprite, id: 'fighter-mage', label: '灵儿战斗形象' },
+    ]
     const session = new EditSession(initial)
     await act(async () => root.render(<Harness session={session} />))
 
@@ -1002,7 +672,7 @@ describe('ItemTab', () => {
       root.render(
         <Harness
           session={session}
-          script={{ state: canonical, session: scriptSession }}
+          script={{ session: scriptSession }}
           onOpenScript={onOpenScript}
           onOpenReference={onOpenReference}
         />,
@@ -1048,15 +718,17 @@ describe('ItemTab', () => {
       },
     ])
     initial.shops = []
-    initial.assetCatalog.assets['sound.pal.157'] = {
+    const { command } = await createAssetSeedCommand({
+      id: 'sound.pal.157',
       kind: 'sound',
-      path: 'assets/legacy/sounds/157.wav',
+      extension: 'wav',
       mediaType: 'audio/wav',
-      bytes: 1,
-      sha256: '1'.repeat(64),
-      origin: { kind: 'legacy-migrated', ref: 'VOC.MKF/157' },
-    }
-    const session = new EditSession(initial)
+      directory: 'sounds',
+      label: '投掷音效',
+      ref: '投掷音效',
+      bytes: encodeWavPcm16([0, 0.25, -0.25]),
+    })
+    const session = new EditSession(command.apply(initial))
     await act(async () => root.render(<Harness session={session} />))
 
     const presentationSwitch = host.querySelector<HTMLInputElement>(
@@ -1185,587 +857,6 @@ describe('ItemTab', () => {
       'attackAll',
       'statBonus',
     ])
-  })
-
-  test('物品私有脚本由 shell 原子增删排序，撤销重做保留 canonical 正文', async () => {
-    const initial = state([
-      {
-        ...item('private'),
-        name: '私有脚本物品',
-        use: {
-          target: 'scene',
-          consuming: true,
-          effects: [
-            {
-              kind: 'runScript',
-              script: { chunk: '__author-item-private-runtime', id: 'private' },
-            },
-          ],
-        },
-      },
-    ])
-    initial.shops = []
-    const session = new EditSession(initial)
-    const canonical: ScriptEditorState = {
-      scenes: [],
-      items: [
-        {
-          id: 'private',
-          name: '私有脚本物品',
-          desc: [],
-          buyPrice: 0,
-          sellPrice: 0,
-          sellable: false,
-          use: {
-            target: 'scene',
-            consuming: true,
-            effects: [
-              {
-                kind: 'itemPrivateScript',
-                script: {
-                  id: 'use',
-                  label: '私有正文',
-                  body: [{ kind: 'setFlag', flag: 'private-body', value: true }],
-                },
-              },
-            ],
-          },
-        },
-      ],
-      sharedScripts: {},
-    }
-    const scriptSession = new ScriptEditSession(canonical)
-    const historyCoordinator = new EditorHistoryCoordinator(session, scriptSession)
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          script={{ state: canonical, session: scriptSession }}
-          historyCoordinator={historyCoordinator}
-        />,
-      ),
-    )
-
-    expect(host.textContent).toContain('私有正文')
-    await act(async () =>
-      button(
-        '添加效果',
-        host.querySelector('[data-effect-editor-family="item/use-effects"]')!,
-      ).click(),
-    )
-    expect(session.getState().items[0]!.use).toMatchObject({
-      target: 'oneAlly',
-      effects: [{ kind: 'runScript' }, { kind: 'healHp', amount: 100 }],
-    })
-    expect(scriptSession.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'itemPrivateScript', script: { body: [{ flag: 'private-body' }] } },
-    ])
-    expect(
-      projectActiveScriptEditorState(scriptSession.getState(), session.getState().items).items[0]!
-        .use!.effects,
-    ).toMatchObject([{ kind: 'itemPrivateScript' }, { kind: 'healHp', amount: 100 }])
-
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('button[aria-label="下移效果 1"]')!.click(),
-    )
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'healHp' },
-      { kind: 'runScript' },
-    ])
-    expect(scriptSession.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'itemPrivateScript', script: { body: [{ flag: 'private-body' }] } },
-    ])
-    expect(host.textContent).toContain('私有正文')
-
-    await act(async () => button('添加指令', host).click())
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[data-command-kinds="setFlag"]')!.click(),
-    )
-    const storedAfterMove = scriptSession.getState().items[0]!.use!.effects[0]
-    expect(storedAfterMove?.kind).toBe('itemPrivateScript')
-    if (storedAfterMove?.kind !== 'itemPrivateScript') throw new Error('正文未保留')
-    expect(storedAfterMove.script.body).toHaveLength(2)
-    expect(storedAfterMove.script.body[0]).toMatchObject({ flag: 'private-body' })
-
-    // 全局历史先撤最后的脚本指令，再撤更早的主会话排序；不能跳过脚本侧。
-    await act(async () => session.undo())
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'healHp' },
-      { kind: 'runScript' },
-    ])
-    const bodyAfterUndo = scriptSession.getState().items[0]!.use!.effects[0]
-    if (bodyAfterUndo?.kind !== 'itemPrivateScript') throw new Error('正文未保留')
-    expect(bodyAfterUndo.script.body).toHaveLength(1)
-    await act(async () => session.undo())
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'runScript' },
-      { kind: 'healHp' },
-    ])
-    expect(host.textContent).toContain('私有正文')
-    await act(async () => session.redo())
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'healHp' },
-      { kind: 'runScript' },
-    ])
-
-    await act(async () => session.redo())
-    const bodyAfterRedo = scriptSession.getState().items[0]!.use!.effects[0]
-    if (bodyAfterRedo?.kind !== 'itemPrivateScript') throw new Error('正文未保留')
-    expect(bodyAfterRedo.script.body).toHaveLength(2)
-
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('button[aria-label="删除效果 2"]')!.click(),
-    )
-    expect(session.getState().items[0]!.use!.effects).toEqual([{ kind: 'healHp', amount: 100 }])
-    expect(scriptSession.getState().items[0]!.use!.effects).toEqual([])
-    expect(host.textContent).not.toContain('私有正文')
-    expect(
-      button(
-        '添加当前物品脚本',
-        host.querySelector('[data-effect-editor-family="item/use-effects"]')!,
-      ).disabled,
-    ).toBe(false)
-
-    await act(async () =>
-      button(
-        '添加当前物品脚本',
-        host.querySelector('[data-effect-editor-family="item/use-effects"]')!,
-      ).click(),
-    )
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'healHp', amount: 100 },
-      { kind: 'runScript' },
-    ])
-    expect(scriptSession.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'itemPrivateScript', script: { label: '私有脚本物品使用脚本', body: [] } },
-    ])
-
-    await act(async () => historyCoordinator.undo())
-    expect(session.getState().items[0]!.use!.effects).toEqual([{ kind: 'healHp', amount: 100 }])
-    expect(scriptSession.getState().items[0]!.use!.effects).toEqual([])
-    await act(async () => historyCoordinator.undo())
-    expect(host.textContent).toContain('私有正文')
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'healHp' },
-      { kind: 'runScript' },
-    ])
-    expect(scriptSession.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'itemPrivateScript', script: { body: [{ flag: 'private-body' }, {}] } },
-    ])
-    await act(async () => historyCoordinator.redo())
-    expect(host.textContent).not.toContain('私有正文')
-    await act(async () => historyCoordinator.redo())
-    expect(scriptSession.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'itemPrivateScript', script: { body: [] } },
-    ])
-  })
-
-  test('新建私有脚本:一次跨会话历史入帐→编辑正文→配对撤销重做→投影含正文', async () => {
-    const initial = state([
-      {
-        ...item('private'),
-        name: '私有脚本物品',
-        use: {
-          target: 'scene',
-          consuming: true,
-          effects: [],
-        },
-      },
-    ])
-    initial.shops = []
-    const session = new EditSession(initial)
-    const canonical: ScriptEditorState = {
-      scenes: [],
-      items: [
-        {
-          id: 'private',
-          name: '私有脚本物品',
-          desc: [],
-          buyPrice: 0,
-          sellPrice: 0,
-          sellable: false,
-          use: {
-            target: 'scene',
-            consuming: true,
-            effects: [],
-          },
-        },
-      ],
-      sharedScripts: {},
-    }
-    const scriptSession = new ScriptEditSession(canonical)
-    const historyCoordinator = new EditorHistoryCoordinator(session, scriptSession)
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          script={{ state: canonical, session: scriptSession }}
-          historyCoordinator={historyCoordinator}
-        />,
-      ),
-    )
-
-    const chain = host.querySelector('[data-effect-editor-family="item/use-effects"]')!
-    expect(host.textContent).not.toContain('新建剧情脚本并绑定')
-    expect(host.textContent).not.toContain('新建并绑定')
-    const addButton = button('添加当前物品脚本', chain)
-    expect(addButton.disabled).toBe(false)
-    await act(async () => {
-      addButton.click()
-      addButton.click()
-    })
-
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([
-      { kind: 'runScript', script: { chunk: '__author-item-private-runtime', id: 'private' } },
-    ])
-    expect(scriptSession.getState().items[0]!.use!.effects).toMatchObject([
-      {
-        kind: 'itemPrivateScript',
-        script: { id: 'use', label: '私有脚本物品使用脚本', body: [] },
-      },
-    ])
-    expect(host.textContent).toContain('私有脚本物品使用脚本')
-    // 已存在一条后入口禁用(每件物品至多一条)
-    expect(button('添加当前物品脚本', chain).disabled).toBe(true)
-
-    // 编辑正文:添加一条指令
-    await act(async () => button('添加第一条指令', host).click())
-    await act(async () =>
-      host.querySelector<HTMLButtonElement>('[data-command-kinds="setFlag"]')!.click(),
-    )
-    const stored = scriptSession.getState().items[0]!.use!.effects[0]
-    expect(stored?.kind).toBe('itemPrivateScript')
-    if (stored?.kind !== 'itemPrivateScript') throw new Error('新建行未绑定正文')
-    expect(stored.script.body).toHaveLength(1)
-
-    // 投影(保存链同构)应含 canonical 私有正文
-    expect(
-      projectActiveScriptEditorState(scriptSession.getState(), session.getState().items).items[0]!
-        .use!.effects,
-    ).toMatchObject([{ kind: 'itemPrivateScript', script: { id: 'use' } }])
-
-    // 正文编辑是后续独立动作，先撤它；随后一次 coordinator undo 成对撤 shell + canonical。
-    await act(async () => scriptSession.undo())
-    const afterBodyUndo = scriptSession.getState().items[0]!.use!.effects[0]
-    expect(afterBodyUndo?.kind).toBe('itemPrivateScript')
-    if (afterBodyUndo?.kind !== 'itemPrivateScript') throw new Error('正文编辑未回滚')
-    expect(afterBodyUndo.script.body).toHaveLength(0)
-    await act(async () => historyCoordinator.undo())
-    expect(session.getState().items[0]!.use!.effects).toHaveLength(0)
-    expect(scriptSession.getState().items[0]!.use!.effects).toHaveLength(0)
-    await act(async () => historyCoordinator.redo())
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([{ kind: 'runScript' }])
-    const restoredEmpty = scriptSession.getState().items[0]!.use!.effects[0]
-    expect(restoredEmpty?.kind).toBe('itemPrivateScript')
-    if (restoredEmpty?.kind !== 'itemPrivateScript') throw new Error('配对重做后正文壳丢失')
-    expect(restoredEmpty.script.body).toHaveLength(0)
-    await act(async () => scriptSession.redo())
-    const restored = scriptSession.getState().items[0]!.use!.effects[0]
-    expect(restored?.kind).toBe('itemPrivateScript')
-    if (restored?.kind !== 'itemPrivateScript') throw new Error('重做后正文丢失')
-    expect(restored.script.body).toHaveLength(1)
-  })
-
-  test('旧删除留下的 detached 正文不会阻塞再次添加当前物品脚本', async () => {
-    const initial = state([
-      {
-        ...item('private'),
-        name: '重加测试物品',
-        use: { target: 'scene', consuming: true, effects: [] },
-      },
-    ])
-    initial.shops = []
-    const session = new EditSession(initial)
-    const canonical: ScriptEditorState = {
-      scenes: [],
-      items: [
-        {
-          ...initial.items[0]!,
-          use: {
-            target: 'scene',
-            consuming: true,
-            effects: [
-              {
-                kind: 'itemPrivateScript',
-                script: {
-                  id: 'use',
-                  label: '旧残留正文',
-                  body: [{ kind: 'setFlag', flag: 'stale', value: true }],
-                },
-              },
-            ],
-          },
-        },
-      ],
-      sharedScripts: {},
-    }
-    const scriptSession = new ScriptEditSession(canonical)
-    const historyCoordinator = new EditorHistoryCoordinator(session, scriptSession)
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          script={{ state: canonical, session: scriptSession }}
-          historyCoordinator={historyCoordinator}
-        />,
-      ),
-    )
-
-    const addButton = button(
-      '添加当前物品脚本',
-      host.querySelector('[data-effect-editor-family="item/use-effects"]')!,
-    )
-    expect(addButton.disabled).toBe(false)
-    await act(async () => addButton.click())
-
-    expect(session.getState().items[0]!.use!.effects).toMatchObject([{ kind: 'runScript' }])
-    expect(scriptSession.getState().items[0]!.use!.effects).toEqual([
-      {
-        kind: 'itemPrivateScript',
-        script: { id: 'use', label: '重加测试物品使用脚本', body: [] },
-      },
-    ])
-  })
-
-  test('同一物品的私有脚本引用可按 revision 定位脚本容器或具体指令', async () => {
-    vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
-      callback(0)
-      return 1
-    })
-    const scrollIntoView = vi.fn()
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
-      configurable: true,
-      value: scrollIntoView,
-    })
-    const initial = state([
-      {
-        ...item('private'),
-        name: '私有脚本物品',
-        use: {
-          target: 'scene',
-          consuming: true,
-          effects: [
-            {
-              kind: 'runScript',
-              script: { chunk: '__author-item-private-runtime', id: 'private' },
-            },
-          ],
-        },
-      },
-    ])
-    initial.shops = []
-    const session = new EditSession(initial)
-    const canonical: ScriptEditorState = {
-      scenes: [],
-      items: [
-        {
-          id: 'private',
-          name: '私有脚本物品',
-          desc: [],
-          buyPrice: 0,
-          sellPrice: 0,
-          sellable: false,
-          use: {
-            target: 'scene',
-            consuming: true,
-            effects: [
-              {
-                kind: 'itemPrivateScript',
-                script: {
-                  id: 'use',
-                  label: '私有正文',
-                  body: [
-                    { kind: 'setFlag', flag: 'first', value: true },
-                    { kind: 'setFlag', flag: 'target', value: true },
-                  ],
-                },
-              },
-            ],
-          },
-        },
-      ],
-      sharedScripts: {},
-    }
-    const script = {
-      state: canonical,
-      session: new ScriptEditSession(canonical),
-    }
-    const focus = {
-      itemId: 'private',
-      ability: 'use' as const,
-      scriptId: 'use',
-      commandPath: '1',
-      revision: 1,
-    }
-
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          script={script}
-          focusObjectId="private"
-          focusPrivateScript={focus}
-        />,
-      ),
-    )
-    let target = host.querySelector<HTMLElement>('[data-command-path="1"]')!
-    expect(target.classList.contains('sel')).toBe(true)
-    expect(target.classList.contains('reference-focus-odd')).toBe(true)
-    expect(document.activeElement).toBe(target)
-    expect(scrollIntoView).toHaveBeenCalledTimes(1)
-
-    await act(async () => host.querySelector<HTMLElement>('[data-command-path="0"]')!.click())
-    expect(target.classList.contains('sel')).toBe(false)
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          script={script}
-          focusObjectId="private"
-          focusPrivateScript={{ ...focus, revision: 2 }}
-        />,
-      ),
-    )
-    target = host.querySelector<HTMLElement>('[data-command-path="1"]')!
-    expect(target.classList.contains('sel')).toBe(true)
-    expect(target.classList.contains('reference-focus-even')).toBe(true)
-    expect(document.activeElement).toBe(target)
-    expect(scrollIntoView).toHaveBeenCalledTimes(2)
-
-    const onStatusNotice = vi.fn()
-    await act(async () =>
-      root.render(
-        <Harness
-          session={session}
-          script={script}
-          focusObjectId="private"
-          focusPrivateScript={{
-            itemId: 'private',
-            ability: 'use',
-            scriptId: 'use',
-            revision: 3,
-          }}
-          onStatusNotice={onStatusNotice}
-        />,
-      ),
-    )
-    const privateScript = host.querySelector<HTMLElement>('[data-item-private-script="私有正文"]')!
-    expect(privateScript.classList.contains('item-private-script--reference-focus-odd')).toBe(true)
-    expect(document.activeElement).toBe(privateScript)
-    expect(scrollIntoView).toHaveBeenCalledTimes(3)
-    expect(onStatusNotice).not.toHaveBeenCalled()
-  })
-
-  test('引用页合并 canonical 脚本中的物品引用并传出精确落点', async () => {
-    const initial = state([
-      {
-        ...item('290'),
-        name: '天书',
-      },
-    ])
-    initial.shops = []
-    const session = new EditSession(initial)
-    const canonical: ScriptEditorState = {
-      scenes: [
-        {
-          id: 's151',
-          mapId: 'm151',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [],
-          hooks: {
-            onEnter: {
-              initial: 'default',
-              variants: {
-                default: {
-                  label: '默认进场行为',
-                  order: 0,
-                  flow: {
-                    kind: 'stages',
-                    initial: 'initial',
-                    stages: [
-                      {
-                        id: 'initial',
-                        body: [{ kind: 'loseItem', itemId: '290', count: 1 }],
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-          },
-        },
-        {
-          id: 's154',
-          mapId: 'm154',
-          entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-          entities: [
-            {
-              id: 'e2493',
-              sprite: 'npc',
-              pos: { col: 0, row: 0, height: 0 },
-              behaviors: {
-                trigger: {
-                  'legacy-001': {
-                    label: '触发行为 1',
-                    order: 0,
-                    flow: {
-                      kind: 'stages',
-                      initial: 'initial',
-                      stages: [
-                        {
-                          id: 'initial',
-                          body: [{ kind: 'giveItem', itemId: '290', count: 1 }],
-                        },
-                      ],
-                    },
-                  },
-                },
-              },
-            },
-          ],
-        },
-      ],
-      items: [],
-      sharedScripts: {},
-    }
-    initial.scenes = structuredClone(canonical.scenes) as unknown as EditorState['scenes']
-    const script = {
-      state: canonical,
-      session: new ScriptEditSession(canonical),
-    }
-    const onOpenReference = vi.fn()
-
-    await act(async () =>
-      root.render(<Harness session={session} script={script} onOpenReference={onOpenReference} />),
-    )
-
-    expect(host.querySelector('.ds-catalog-row')?.textContent).not.toContain('引用 2')
-    await act(async () =>
-      button('引用 2', host.querySelector('[role="tablist"][aria-label="物品检查器"]')!).click(),
-    )
-    expect(host.textContent).toContain('场景 s151 · 进场脚本 default')
-    expect(host.textContent).toContain('场景 s154 · 实体 e2493 · 交互脚本 legacy-001')
-    const openButtons = [
-      ...host.querySelectorAll<HTMLButtonElement>('.ds-reference-row[data-actionable="true"]'),
-    ]
-    expect(openButtons).toHaveLength(2)
-    await act(async () => openButtons[0]!.click())
-    expect(onOpenReference).toHaveBeenCalledWith(
-      expect.objectContaining({
-        locator: expect.objectContaining({
-          kind: 'canonical-script',
-          reference: expect.objectContaining({
-            locator: expect.objectContaining({
-              owner: expect.objectContaining({
-                kind: 'scene-hook',
-                sceneId: 's151',
-              }),
-              commandPath: '0',
-            }),
-          }),
-        }),
-      }),
-    )
   })
 
   test('迁移诊断保留来源地址，且问题面板回调只触发一次', async () => {

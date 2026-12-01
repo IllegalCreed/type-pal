@@ -2,7 +2,6 @@ import type {
   ActorDef,
   AssetCatalogV1,
   AuthorCondition,
-  AuthorEnemyDef,
   ItemData,
   Locale,
   SceneDef,
@@ -10,12 +9,15 @@ import type {
   WorldVariableRegistryV1,
 } from '@type-pal/content'
 import { lookupText, parseRichText, resolveDialogueRowText } from '@type-pal/content'
+import {
+  type AuthorEnemyDefeatedCommand,
+  type EnemyDefeatedItemReward,
+  findExactEnemyDefeatedItemReward,
+} from '../core/enemy-defeated-item-reward.js'
 
-export type PresentableEnemyDefeatedCommand = NonNullable<AuthorEnemyDef['onDefeated']>[number]
+type PresentableEnemyDefeatedDialog = Extract<AuthorEnemyDefeatedCommand, { kind: 'dialog' }>
 
-type PresentableEnemyDefeatedDialog = Extract<PresentableEnemyDefeatedCommand, { kind: 'dialog' }>
-
-export interface EnemyDefeatedResolvedReference {
+interface EnemyDefeatedResolvedReference {
   id: string
   label: string
   invalid: boolean
@@ -27,7 +29,7 @@ interface EnemyDefeatedResolvedDialogue {
   invalid: boolean
 }
 
-export interface EnemyDefeatedPresentationContext {
+interface EnemyDefeatedPresentationContext {
   item: (id: string) => EnemyDefeatedResolvedReference
   asset: (id: string, expectedKind: 'music' | 'sound') => EnemyDefeatedResolvedReference
   variable: (id: string, expectedKind: WorldVariableKindV1) => EnemyDefeatedResolvedReference
@@ -37,7 +39,7 @@ export interface EnemyDefeatedPresentationContext {
   dialog: (command: PresentableEnemyDefeatedDialog) => EnemyDefeatedResolvedDialogue
 }
 
-export interface EnemyDefeatedEventArm {
+interface EnemyDefeatedEventArm {
   kind: 'then' | 'else'
   path: string
   label: '满足时' | '否则'
@@ -46,7 +48,7 @@ export interface EnemyDefeatedEventArm {
 
 export interface EnemyDefeatedEventNode {
   path: string
-  kind: PresentableEnemyDefeatedCommand['kind']
+  kind: AuthorEnemyDefeatedCommand['kind']
   label: string
   detail?: string
   invalid?: boolean
@@ -54,19 +56,7 @@ export interface EnemyDefeatedEventNode {
   branchReachability?: 'then' | 'else' | 'either'
 }
 
-export interface EnemyDefeatedItemReward {
-  itemId: string
-  count: number
-  probability: number
-}
-
-export interface EditableEnemyDefeatedItemReward extends EnemyDefeatedItemReward {
-  startIndex: number
-  endIndex: number
-  dialog?: Extract<PresentableEnemyDefeatedCommand, { kind: 'dialog' }>
-}
-
-export interface EnemyDefeatedEventsPresentation {
+interface EnemyDefeatedEventsPresentation {
   compactSummary: string
   exactReward?: EnemyDefeatedItemReward
   nodes: EnemyDefeatedEventNode[]
@@ -216,69 +206,6 @@ export function createEnemyDefeatedPresentationContext(args: {
   }
 }
 
-function strictSkipPercent(
-  command: PresentableEnemyDefeatedCommand | undefined,
-  requireAbsentElse: boolean,
-): number | undefined {
-  if (
-    command?.kind !== 'branch' ||
-    command.cond.kind !== 'chance' ||
-    (requireAbsentElse ? command.else !== undefined : (command.else?.length ?? 0) !== 0) ||
-    command.then.length !== 1 ||
-    command.then[0]?.kind !== 'returnScript'
-  )
-    return undefined
-  return command.cond.percent
-}
-
-function chanceItemReward(command: PresentableEnemyDefeatedCommand | undefined) {
-  if (command?.kind !== 'branch' || command.cond.kind !== 'chance' || command.else?.length)
-    return undefined
-  const [give, dialog] = command.then
-  if (
-    give?.kind !== 'giveItem' ||
-    (command.then.length > 1 && (command.then.length !== 2 || dialog?.kind !== 'dialog'))
-  )
-    return undefined
-  return {
-    itemId: give.itemId,
-    count: give.count ?? 1,
-    probability: command.cond.percent,
-    ...(dialog?.kind === 'dialog' ? { dialog } : {}),
-  }
-}
-
-function exactItemReward(
-  commands: readonly PresentableEnemyDefeatedCommand[],
-): EnemyDefeatedItemReward | undefined {
-  if (commands.length === 1) {
-    const reward = chanceItemReward(commands[0])
-    if (reward && reward.probability > 0)
-      return { itemId: reward.itemId, count: reward.count, probability: reward.probability }
-  }
-  if (commands.length === 2 && commands[0]?.kind === 'giveItem' && commands[1]?.kind === 'dialog')
-    return {
-      itemId: commands[0].itemId,
-      count: commands[0].count ?? 1,
-      probability: 100,
-    }
-  if (
-    commands.length === 3 &&
-    commands[0]?.kind === 'branch' &&
-    commands[1]?.kind === 'giveItem' &&
-    commands[2]?.kind === 'dialog'
-  ) {
-    const skipPercent = strictSkipPercent(commands[0], true)
-    if (skipPercent === undefined) return undefined
-    return {
-      itemId: commands[1].itemId,
-      count: commands[1].count ?? 1,
-      probability: 100 - skipPercent,
-    }
-  }
-  return undefined
-}
-
 function assertNever(value: never): never {
   throw new Error(`未覆盖的击败后事件：${JSON.stringify(value)}`)
 }
@@ -422,7 +349,7 @@ function signedChange(value: number): string {
 }
 
 function presentCommand(
-  command: PresentableEnemyDefeatedCommand,
+  command: AuthorEnemyDefeatedCommand,
   context: EnemyDefeatedPresentationContext,
   path: string,
 ): EnemyDefeatedEventNode {
@@ -565,7 +492,7 @@ function presentCommand(
 }
 
 function presentCommands(
-  commands: readonly PresentableEnemyDefeatedCommand[],
+  commands: readonly AuthorEnemyDefeatedCommand[],
   context: EnemyDefeatedPresentationContext,
   parentPath = 'onDefeated',
 ): EnemyDefeatedEventNode[] {
@@ -700,12 +627,12 @@ function analyzeSummarySequence(
 }
 
 export function presentEnemyDefeatedEvents(
-  commands: readonly PresentableEnemyDefeatedCommand[] | undefined,
+  commands: readonly AuthorEnemyDefeatedCommand[] | undefined,
   context: EnemyDefeatedPresentationContext,
 ): EnemyDefeatedEventsPresentation {
   const body = commands ?? []
   const nodes = presentCommands(body, context)
-  const exactReward = exactItemReward(body)
+  const exactReward = findExactEnemyDefeatedItemReward(body)
   if (exactReward) {
     const item = context.item(exactReward.itemId)
     return {
@@ -746,81 +673,4 @@ export function presentEnemyDefeatedEvents(
     compactSummary: `击败后：${mainSummary}${secondary.length ? `；另有${secondary.join('、')}` : ''}`,
     nodes,
   }
-}
-
-export function findEditableEnemyDefeatedItemReward(
-  commands: readonly PresentableEnemyDefeatedCommand[] | undefined,
-): EditableEnemyDefeatedItemReward | undefined {
-  if (!commands?.length) return undefined
-  const giveIndexes = commands.flatMap((command, index) =>
-    command.kind === 'giveItem' || chanceItemReward(command) ? [index] : [],
-  )
-  if (giveIndexes.length !== 1) return undefined
-  const giveIndex = giveIndexes[0]!
-  const give = commands[giveIndex]
-  const chanceReward = chanceItemReward(give)
-  if (chanceReward) {
-    if (
-      commands
-        .slice(0, giveIndex)
-        .some((command) => command.kind === 'branch' || command.kind === 'returnScript')
-    )
-      return undefined
-    return { startIndex: giveIndex, endIndex: giveIndex + 1, ...chanceReward }
-  }
-  if (give?.kind !== 'giveItem') return undefined
-  const skipPercent = strictSkipPercent(commands[giveIndex - 1], false)
-  if (commands[giveIndex - 1]?.kind === 'branch' && skipPercent === undefined) return undefined
-  const startIndex = skipPercent === undefined ? giveIndex : giveIndex - 1
-  if (
-    commands
-      .slice(0, startIndex)
-      .some((command) => command.kind === 'branch' || command.kind === 'returnScript')
-  )
-    return undefined
-  const following = commands[giveIndex + 1]
-  const dialog = following?.kind === 'dialog' ? following : undefined
-  return {
-    startIndex,
-    endIndex: giveIndex + (dialog ? 2 : 1),
-    itemId: give.itemId,
-    count: give.count ?? 1,
-    probability: skipPercent === undefined ? 100 : 100 - skipPercent,
-    ...(dialog ? { dialog } : {}),
-  }
-}
-
-export function replaceEditableEnemyDefeatedItemReward(
-  commands: readonly PresentableEnemyDefeatedCommand[] | undefined,
-  current: EditableEnemyDefeatedItemReward | undefined,
-  next: Pick<EnemyDefeatedItemReward, 'itemId' | 'count' | 'probability'> | undefined,
-): PresentableEnemyDefeatedCommand[] | undefined {
-  const result = [...(commands ?? [])]
-  let replacement: PresentableEnemyDefeatedCommand[] = []
-  if (next) {
-    const reward: PresentableEnemyDefeatedCommand[] = [
-      { kind: 'giveItem', itemId: next.itemId, count: next.count },
-    ]
-    if (current?.dialog) reward.push(current.dialog)
-    replacement = reward
-    if (next.probability < 100) {
-      const skip = current && strictSkipPercent(result[current.startIndex], false)
-      // A failure guard on an existing script also skips later commands. Preserve that flow when editing it.
-      replacement =
-        skip === undefined
-          ? [{ kind: 'branch', cond: { kind: 'chance', percent: next.probability }, then: reward }]
-          : [
-              {
-                kind: 'branch',
-                cond: { kind: 'chance', percent: 100 - next.probability },
-                then: [{ kind: 'returnScript' }],
-              },
-              ...reward,
-            ]
-    }
-  }
-  if (current)
-    result.splice(current.startIndex, current.endIndex - current.startIndex, ...replacement)
-  else result.push(...replacement)
-  return result.length ? result : undefined
 }

@@ -3,9 +3,7 @@ import { checkEnemyOnDefeatedCommands } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   createEnemyDefeatedPresentationContext,
-  findEditableEnemyDefeatedItemReward,
   presentEnemyDefeatedEvents,
-  replaceEditableEnemyDefeatedItemReward,
 } from './enemy-defeated-events.js'
 
 const items: ItemData[] = [
@@ -114,7 +112,7 @@ function honeyReward(): AuthorEnemyDefeatedCommands {
   ]
 }
 
-describe('enemy defeated event presenter', () => {
+describe('敌人击败事件展示', () => {
   test('把蜜蜂的严格三步模式解释为 11% 奖励，同时保留完整有序树', () => {
     const presentation = presentEnemyDefeatedEvents(honeyReward(), context)
 
@@ -139,7 +137,6 @@ describe('enemy defeated event presenter', () => {
   test.each([
     [79, 21],
     [81, 19],
-    [89, 11],
     [85, 15],
   ])('严格概率保护 %i%% 反算为 %i%% 奖励', (skipPercent, rewardPercent) => {
     const commands = honeyReward()
@@ -463,100 +460,50 @@ describe('enemy defeated event presenter', () => {
       '击败后：等待 250 毫秒',
     )
   })
-})
 
-describe('enemy defeated reward edit boundary', () => {
-  const positiveReward = {
-    kind: 'branch',
-    cond: { kind: 'chance', percent: 11 },
-    then: [{ kind: 'giveItem', itemId: '115' }],
-  } as const satisfies AuthorEnemyDefeatedCommands[number]
-
-  test('以发放分支的概率显示奖励，编辑其区间时保留前后的独立事件', () => {
-    const before = { kind: 'giveMoney', delta: 9 } as const
-    const after = { kind: 'setFlag', flag: 'quest.done', value: true } as const
-    const commands = [before, positiveReward, after] satisfies AuthorEnemyDefeatedCommands
+  test('单独的概率发放分支按自身概率给出精确摘要', () => {
+    const commands: AuthorEnemyDefeatedCommands = [
+      {
+        kind: 'branch',
+        cond: { kind: 'chance', percent: 11 },
+        then: [{ kind: 'giveItem', itemId: '115' }],
+      },
+    ]
     checkEnemyOnDefeatedCommands(commands, 'onDefeated')
-    expect(presentEnemyDefeatedEvents([positiveReward], context)).toMatchObject({
+    expect(presentEnemyDefeatedEvents(commands, context)).toMatchObject({
       compactSummary: '击败后：11% 获得蜂巢 ×1',
       exactReward: { itemId: '115', count: 1, probability: 11 },
     })
-
-    const reward = findEditableEnemyDefeatedItemReward(commands)
-    expect(reward).toEqual({
-      startIndex: 1,
-      endIndex: 2,
-      itemId: '115',
-      count: 1,
-      probability: 11,
-    })
-    expect(
-      replaceEditableEnemyDefeatedItemReward(commands, reward, {
-        itemId: '115',
-        count: 2,
-        probability: 30,
-      }),
-    ).toEqual([
-      before,
-      {
-        kind: 'branch',
-        cond: { kind: 'chance', percent: 30 },
-        then: [{ kind: 'giveItem', itemId: '115', count: 2 }],
-      },
-      after,
-    ])
-  })
-
-  test('前置终止使发放分支不可作为独立概率奖励编辑', () => {
-    const commands: AuthorEnemyDefeatedCommands = [
-      {
-        kind: 'branch',
-        cond: { kind: 'allFullHp' },
-        then: [{ kind: 'returnScript' }],
-      },
-      positiveReward,
-    ]
-    checkEnemyOnDefeatedCommands(commands, 'onDefeated')
-    expect(findEditableEnemyDefeatedItemReward(commands)).toBeUndefined()
-    expect(presentEnemyDefeatedEvents(commands, context).compactSummary).toContain(
-      '按条件可能获得蜂巢 ×1',
-    )
   })
 
   test.each([
-    [
-      '发放后另有行为',
-      [
-        { kind: 'giveItem', itemId: '115' },
-        { kind: 'wait', ms: 100 },
-      ],
-      [],
-    ],
-    [
-      '发放后还有两个行为',
-      [
-        { kind: 'giveItem', itemId: '115' },
+    { shape: '命中后还要等待', then: [{ kind: 'wait', ms: 100 }], otherwise: [] },
+    {
+      shape: '命中后等待并给钱',
+      then: [
         { kind: 'wait', ms: 100 },
         { kind: 'giveMoney', delta: 1 },
       ],
-      [],
-    ],
-    ['失败时仍有动作', [{ kind: 'giveItem', itemId: '115' }], [{ kind: 'giveMoney', delta: 1 }]],
-  ] satisfies [
-    string,
-    AuthorEnemyDefeatedCommands,
-    AuthorEnemyDefeatedCommands,
-  ][])('%s时保留完整条件脚本，不声明可直接编辑的奖励', (_label, then, otherwise) => {
+      otherwise: [],
+    },
+    { shape: '未命中时给钱', then: [], otherwise: [{ kind: 'giveMoney', delta: 1 }] },
+  ] satisfies Array<{
+    shape: string
+    then: AuthorEnemyDefeatedCommands
+    otherwise: AuthorEnemyDefeatedCommands
+  }>)('$shape 时摘要保留发放的条件性', ({ then, otherwise }) => {
     const commands: AuthorEnemyDefeatedCommands = [
-      { kind: 'branch', cond: { kind: 'chance', percent: 11 }, then, else: otherwise },
+      {
+        kind: 'branch',
+        cond: { kind: 'chance', percent: 11 },
+        then: [{ kind: 'giveItem', itemId: '115' }, ...then],
+        else: otherwise,
+      },
     ]
     checkEnemyOnDefeatedCommands(commands, 'onDefeated')
-    expect(findEditableEnemyDefeatedItemReward(commands)).toBeUndefined()
     const presentation = presentEnemyDefeatedEvents(commands, context)
-    expect(presentation).toMatchObject({
-      compactSummary: expect.stringContaining('按条件可能获得蜂巢 ×1'),
-    })
     expect(presentation.exactReward).toBeUndefined()
+    expect(presentation.compactSummary).toContain('按条件可能获得蜂巢 ×1')
   })
 
   test('100% 分支命中后终止，摘要不会显示已不可达的后续掉落', () => {
@@ -566,82 +513,13 @@ describe('enemy defeated reward edit boundary', () => {
         cond: { kind: 'chance', percent: 100 },
         then: [{ kind: 'giveMoney', delta: 12 }, { kind: 'returnScript' }],
       },
-      positiveReward,
+      { kind: 'giveItem', itemId: '115' },
     ]
     checkEnemyOnDefeatedCommands(commands, 'onDefeated')
     expect(presentEnemyDefeatedEvents(commands, context).compactSummary).toBe('击败后：获得金钱 12')
   })
 
-  test('只识别唯一顶层 giveItem 及相邻严格保护/对白，替换时保留区间外原序', () => {
-    const commands: AuthorEnemyDefeatedCommands = [
-      { kind: 'giveMoney', delta: 9 },
-      ...honeyReward(),
-      { kind: 'setFlag', flag: 'quest.done', value: true },
-    ]
-    const reward = findEditableEnemyDefeatedItemReward(commands)
-    expect(reward).toMatchObject({
-      startIndex: 1,
-      endIndex: 4,
-      itemId: '115',
-      count: 1,
-      probability: 11,
-    })
-
-    expect(
-      replaceEditableEnemyDefeatedItemReward(commands, reward, {
-        itemId: '115',
-        count: 3,
-        probability: 40,
-      }),
-    ).toEqual([
-      { kind: 'giveMoney', delta: 9 },
-      {
-        kind: 'branch',
-        cond: { kind: 'chance', percent: 60 },
-        then: [{ kind: 'returnScript' }],
-      },
-      { kind: 'giveItem', itemId: '115', count: 3 },
-      {
-        kind: 'dialog',
-        cue: { identity: { kind: 'narration' }, rows: [{ text: 'dlg.13119' }] },
-      },
-      { kind: 'setFlag', flag: 'quest.done', value: true },
-    ])
-  })
-
-  test('多个顶层物品奖励视为不可安全编辑', () => {
-    expect(
-      findEditableEnemyDefeatedItemReward([
-        { kind: 'giveItem', itemId: '115' },
-        { kind: 'giveItem', itemId: '116' },
-      ]),
-    ).toBeUndefined()
-  })
-
-  test('编辑边界接受语义为空的 else，但非空 else 不得解释为概率保护', () => {
-    const emptyElse: AuthorEnemyDefeatedCommands = [
-      {
-        kind: 'branch',
-        cond: { kind: 'chance', percent: 60 },
-        then: [{ kind: 'returnScript' }],
-        else: [],
-      },
-      { kind: 'giveItem', itemId: '115' },
-    ]
-    const nonEmptyElse: AuthorEnemyDefeatedCommands = [
-      {
-        kind: 'branch',
-        cond: { kind: 'chance', percent: 60 },
-        then: [{ kind: 'returnScript' }],
-        else: [{ kind: 'wait', ms: 1 }],
-      },
-      { kind: 'giveItem', itemId: '115' },
-    ]
-    expect(findEditableEnemyDefeatedItemReward(emptyElse)?.probability).toBe(40)
-    expect(findEditableEnemyDefeatedItemReward(nonEmptyElse)).toBeUndefined()
-  })
-
-  test('无相邻对白的编辑器写形不冒充严格公式，也不把跳过概率说成奖励概率', () => {
+  test('无相邻对白时以条件结果描述奖励，不给出确定发生概率', () => {
     const presentation = presentEnemyDefeatedEvents(
       [
         {
@@ -655,25 +533,9 @@ describe('enemy defeated reward edit boundary', () => {
     )
     expect(presentation.exactReward).toBeUndefined()
     expect(presentation.compactSummary).toBe('击败后：按条件可能获得蜂巢 ×1')
-    expect(presentation.compactSummary).not.toContain('60% 获得')
-    expect(presentation.compactSummary).not.toContain('40% 获得')
   })
 
-  test('0% 奖励编辑往返后不展示不可达奖励，0% 条件分支后的奖励仍判定为必达', () => {
-    const zeroPercent = replaceEditableEnemyDefeatedItemReward(undefined, undefined, {
-      itemId: '115',
-      count: 1,
-      probability: 0,
-    })
-    expect(zeroPercent).toEqual([
-      {
-        kind: 'branch',
-        cond: { kind: 'chance', percent: 0 },
-        then: [{ kind: 'giveItem', itemId: '115', count: 1 }],
-      },
-    ])
-    expect(presentEnemyDefeatedEvents(zeroPercent, context).compactSummary).not.toContain('蜂巢')
-
+  test('必定不命中的终止分支不影响后续奖励', () => {
     const alwaysReward = presentEnemyDefeatedEvents(
       [
         {
@@ -686,5 +548,32 @@ describe('enemy defeated reward edit boundary', () => {
       context,
     )
     expect(alwaysReward.compactSummary).toBe('击败后：获得蜂巢 ×1')
+  })
+
+  test('奖励只在 0% 的分支内时，摘要不显示不可达物品', () => {
+    const commands: AuthorEnemyDefeatedCommands = [
+      {
+        kind: 'branch',
+        cond: { kind: 'chance', percent: 0 },
+        then: [{ kind: 'giveItem', itemId: '115', count: 1 }],
+      },
+    ]
+    checkEnemyOnDefeatedCommands(commands, 'onDefeated')
+    expect(presentEnemyDefeatedEvents(commands, context).compactSummary).not.toContain('蜂巢')
+  })
+
+  test('只要早前分支可能结束当前敌槽，后续独立奖励也只能作为条件结果展示', () => {
+    const commands: AuthorEnemyDefeatedCommands = [
+      { kind: 'branch', cond: { kind: 'allFullHp' }, then: [{ kind: 'returnScript' }] },
+      {
+        kind: 'branch',
+        cond: { kind: 'chance', percent: 11 },
+        then: [{ kind: 'giveItem', itemId: '115' }],
+      },
+    ]
+    checkEnemyOnDefeatedCommands(commands, 'onDefeated')
+    const result = presentEnemyDefeatedEvents(commands, context)
+    expect(result.exactReward).toBeUndefined()
+    expect(result.compactSummary).toBe('击败后：按条件可能获得蜂巢 ×1')
   })
 })

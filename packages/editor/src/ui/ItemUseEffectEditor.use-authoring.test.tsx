@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { buttonByLabel, fieldControlByLabel, setInputValue } from './__tests__/dom-gestures.js'
-import { chooseSelectOption } from './__tests__/glm-data-battle-kit.js'
+import {
+  buttonByLabel,
+  chooseComboboxOption,
+  fieldControlByLabel,
+  setInputValue,
+} from './__tests__/dom-gestures.js'
 import {
   type ItemAuthoringProject,
   loadItemAuthoringProject,
@@ -89,7 +93,7 @@ test('使用效果链增/改类/字段/重排/删除经真实会话逐步落库�
   validatedItemAuthorSnapshot(rig)
 
   // 改类：效果 2 → 复活（默认值 hpPercent 30）。
-  await chooseSelectOption(combobox(effectCard(1), '效果 2 类型'), '复活')
+  await chooseComboboxOption(combobox(effectCard(1), '效果 2 类型'), '复活')
   expect(useSpec(rig, 'herb')?.effects).toEqual([
     { kind: 'healHp', amount: 30 },
     { kind: 'revive', hpPercent: 30 },
@@ -196,7 +200,7 @@ test('独占场景钩子锁定使用目标与仅战斗开关并摘除 battleOnly
   })
 
   // 切换为独占场景钩子：target 锁定 scene，battleOnly 键被摘除，两控件禁用。
-  await chooseSelectOption(combobox(effectCard(0), '效果 1 类型'), '调用场景钩子')
+  await chooseComboboxOption(combobox(effectCard(0), '效果 1 类型'), '调用场景钩子')
   expect(useSpec(rig, 'bell')).toEqual({
     target: 'scene',
     consuming: false,
@@ -208,7 +212,7 @@ test('独占场景钩子锁定使用目标与仅战斗开关并摘除 battleOnly
   validatedItemAuthorSnapshot(rig)
 
   // 退回普通效果：target 复原 oneAlly，控件解锁；battleOnly 不复活（需用户重开）。
-  await chooseSelectOption(combobox(effectCard(0), '效果 1 类型'), '回复体力')
+  await chooseComboboxOption(combobox(effectCard(0), '效果 1 类型'), '回复体力')
   expect(useSpec(rig, 'bell')).toEqual({
     target: 'oneAlly',
     consuming: false,
@@ -275,7 +279,7 @@ test('可复用脚本切换消费真实选中 runtime ref，壳引用形态精�
     { kind: 'runScript', script: { chunk: '__author-script-runtime', id: 'script/heal' } },
   ])
 
-  await chooseSelectOption(combobox(effectCard(0), '可复用脚本'), '加持剧情 · script/buff')
+  await chooseComboboxOption(combobox(effectCard(0), '可复用脚本'), '加持剧情 · script/buff')
   expect(useSpec(rig, 'tome')).toEqual({
     target: 'scene',
     consuming: false,
@@ -328,33 +332,33 @@ test('解毒方式按等级/指定毒往返与施毒改选：实际被消费输�
   expect(rig.session.getState().poisons?.map((poison) => poison.id)).toEqual([1, 2])
 
   // 解毒方式 → 指定毒：默认取首个毒种（id 字符串化）。
-  await chooseSelectOption(combobox(effectCard(0), '解毒方式'), '指定毒')
+  await chooseComboboxOption(combobox(effectCard(0), '解毒方式'), '指定毒')
   expect(useSpec(rig, 'antidote')?.effects).toEqual([
     { kind: 'curePoison', poisonId: '1' },
     { kind: 'applyPoison', poisonId: '1' },
   ])
 
   // 指定毒改选瘴气。
-  await chooseSelectOption(combobox(effectCard(0), '指定毒'), '瘴气')
+  await chooseComboboxOption(combobox(effectCard(0), '指定毒'), '瘴气')
   expect(useSpec(rig, 'antidote')?.effects).toEqual([
     { kind: 'curePoison', poisonId: '2' },
     { kind: 'applyPoison', poisonId: '1' },
   ])
 
   // 方式退回按可解等级 → 回 common；再改最高等级为剧毒。
-  await chooseSelectOption(combobox(effectCard(0), '解毒方式'), '按可解等级')
+  await chooseComboboxOption(combobox(effectCard(0), '解毒方式'), '按可解等级')
   expect(useSpec(rig, 'antidote')?.effects).toEqual([
     { kind: 'curePoison', curesTier: 'common' },
     { kind: 'applyPoison', poisonId: '1' },
   ])
-  await chooseSelectOption(combobox(effectCard(0), '可解毒最高等级'), '剧毒')
+  await chooseComboboxOption(combobox(effectCard(0), '可解毒最高等级'), '剧毒')
   expect(useSpec(rig, 'antidote')?.effects).toEqual([
     { kind: 'curePoison', curesTier: 'severe' },
     { kind: 'applyPoison', poisonId: '1' },
   ])
 
   // 施毒卡改选瘴气（与解毒互不影响）。
-  await chooseSelectOption(combobox(effectCard(1), '毒'), '瘴气')
+  await chooseComboboxOption(combobox(effectCard(1), '毒'), '瘴气')
   expect(useSpec(rig, 'antidote')).toEqual({
     target: 'oneAlly',
     consuming: true,
@@ -408,8 +412,8 @@ test('使用目标、成功后菜单和战斗可用性随编辑提交', async ()
     ],
   })
   await page.render(project)
-  await chooseSelectOption(combobox(host, '使用目标'), '全体队友')
-  await chooseSelectOption(combobox(host, '使用成功后菜单'), '关闭菜单')
+  await chooseComboboxOption(combobox(host, '使用目标'), '全体队友')
+  await chooseComboboxOption(combobox(host, '使用成功后菜单'), '关闭菜单')
   await act(async () => ruleCheckbox('仅战斗可用').click())
   expect(useSpec(project, 'remedy')).toEqual({
     target: 'allAllies',
@@ -422,7 +426,7 @@ test('使用目标、成功后菜单和战斗可用性随编辑提交', async ()
   expect(useSpec(project, 'remedy')?.battleOnly).toBeUndefined()
   validatedItemAuthorSnapshot(project)
 
-  await chooseSelectOption(combobox(effectCard(0), '效果 1 类型'), '全队隐身')
+  await chooseComboboxOption(combobox(effectCard(0), '效果 1 类型'), '全队隐身')
   expect(useSpec(project, 'remedy')).toEqual({
     target: 'allAllies',
     consuming: false,
@@ -533,7 +537,7 @@ test('editing one of two same-kind effects updates exactly its summary row', asy
   const effectLabels = () =>
     [...host.querySelectorAll('.item-summary-list > li')].slice(1).map((row) => row.textContent)
   expect(effectLabels()).toEqual(['回复体力', '回复体力'])
-  await chooseSelectOption(combobox(effectCard(0), '效果 1 类型'), '复活')
+  await chooseComboboxOption(combobox(effectCard(0), '效果 1 类型'), '复活')
   expect(effectLabels()).toEqual(['复活', '回复体力'])
   expect(useSpec(project, 'herb')?.effects).toEqual([
     { kind: 'revive', hpPercent: 30 },

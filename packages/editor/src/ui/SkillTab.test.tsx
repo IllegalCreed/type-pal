@@ -1,30 +1,32 @@
 // @vitest-environment jsdom
 import type { ItemData, SkillData } from '@type-pal/content'
-import { validateSkills } from '@type-pal/content'
-import { act, useSyncExternalStore } from 'react'
+import { validateCurrentManifestStartup, validateSkills } from '@type-pal/content'
+import { act, useMemo, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import palSkills from '../../../../projects/pal/content/skills.json' with { type: 'json' }
+import { encodeWavPcm16 } from '../__tests__/audio-fixtures.js'
+import { loadBattleSpriteProject, playerProfile } from '../__tests__/battle-sprite-project.js'
+import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
+import { waitForReact } from '../__tests__/react-io-wait.js'
 import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
+import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
+import { serializeProjectWithMapCopies } from '../core/project-io.js'
 import type { ProjectReferenceIndex } from '../core/project-reference.js'
 import {
   type CurrentProjectReferenceIndexProvider,
   collectCurrentProjectReferenceIndex,
 } from '../core/project-reference-adapters.js'
 import type { ScriptEditorState } from '../core/script-editor.js'
+import { type LegalProject, loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import { createAssetSeedCommand } from './__tests__/authoring-session-fixture.js'
+import { setInputValue } from './__tests__/dom-gestures.js'
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 import { verifyCatalogWorkspace } from './catalog-workspace-test-utils.js'
 import { verifyInspectorTabs } from './inspector-tabs-test-utils.js'
 import { SkillTab } from './SkillTab.js'
-
-vi.mock('./TrancePreview.js', () => ({
-  TrancePreview: () => <div data-testid="trance-preview">变身预览</div>,
-}))
-vi.mock('./SummonPreview.js', () => ({
-  SummonPreview: () => <div data-testid="summon-preview">召唤预览</div>,
-}))
 
 const ITEMS: ItemData[] = [
   {
@@ -54,49 +56,32 @@ function skill(cost: SkillData['cost'] = { mp: 22 }, id = '352', name = '三尸�
     usableOutsideBattle: false,
     target: 'allEnemies',
     effects: [],
-    animation: { effectSprite: 1 },
+    animation: { effectSprite: 0xffff },
   }
 }
 
+let project: LegalProject
+
 function state(skills = [skill()], items: ItemData[] = ITEMS): EditorState {
-  return {
-    manifest: {
-      id: 'test',
-      name: '测试项目',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      content: {},
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's001',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      assets: { catalog: 'assets/index.json', roles: {} },
+  return { ...structuredClone(project.state), skills, items }
+}
+
+async function skillPreviewProject() {
+  return loadBattleSpriteProject('skill-effect-previews', [
+    {
+      asset: 'battle-sprite.authored.skill-fighter',
+      label: '守护斗士',
+      definitions: [{ id: 'player-fighter-5', label: '守护斗士', profile: playerProfile() }],
+      frameCount: 10,
     },
-    scenes: [],
-    actors: [],
-    skills,
-    levelUp: {},
-    items,
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-    stamps: [],
-    shops: [],
-    poisons: [],
-  } as unknown as EditorState
+    {
+      asset: 'battle-sprite.authored.skill-fox',
+      label: '灵狐现身',
+      definitions: [{ id: 'summon-1', label: '灵狐现身', profile: { kind: 'summon' } }],
+      frameCount: 3,
+      colorOffset: 10,
+    },
+  ])
 }
 
 function Harness(props: {
@@ -114,6 +99,10 @@ function Harness(props: {
     () => props.session.getVersion(),
   )
   const current = props.session.getState()
+  const reader = useMemo(
+    () => createEditorAssetReader(project.source, () => props.session.getState()),
+    [props.session],
+  )
   const referenceIndex = props.omitReferenceIndex
     ? undefined
     : (props.referenceIndex ?? collectCurrentProjectReferenceIndex(current))
@@ -123,9 +112,9 @@ function Harness(props: {
       skills={current.skills}
       items={current.items}
       session={props.session}
-      assetBase={undefined as never}
+      assetBase={project.assetBase}
       assetCatalog={current.assetCatalog}
-      assetReader={{} as never}
+      assetReader={reader}
       battleSprites={current.battleSprites}
       referenceIndex={referenceIndex}
       referenceStatus={props.referenceStatus ?? 'current'}
@@ -141,28 +130,24 @@ function Harness(props: {
 let root: Root
 let host: HTMLDivElement
 
-beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installBrowserHardwarePorts()
+  project = await loadLegalUiProject('skill-workbench')
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.restoreAllMocks()
+  try {
+    await act(async () => root?.unmount())
+  } finally {
+    host?.remove()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
-
-const setInput = async (input: HTMLInputElement, value: string): Promise<void> => {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-  await act(async () => {
-    input.focus()
-    setter.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.blur()
-  })
-}
 
 function controlByLabel<T extends HTMLElement>(text: string): T {
   const label = [...host.querySelectorAll<HTMLLabelElement>('label')].find(
@@ -219,7 +204,7 @@ describe('SkillTab · 施法物品成本', () => {
     expect(host.querySelector('h1')?.textContent).toBe('另一技能')
 
     const name = controlByLabel<HTMLInputElement>('名字')
-    await setInput(name, '另一技能·改')
+    await setInputValue(name, '另一技能·改')
     expect(session.getState().skills.find((entry) => entry.id === '353')?.name).toBe('另一技能·改')
 
     const create = host.querySelector<HTMLButtonElement>('button[aria-label="新建技能"]')!
@@ -303,7 +288,10 @@ describe('SkillTab · 施法物品成本', () => {
       { itemId: '86', amount: 1 },
     ])
 
-    await setInput(host.querySelector<HTMLInputElement>('input[aria-label="消耗物品数量 2"]')!, '3')
+    await setInputValue(
+      host.querySelector<HTMLInputElement>('input[aria-label="消耗物品数量 2"]')!,
+      '3',
+    )
     expect(session.getState().skills[0]!.cost).toEqual({
       mp: 22,
       stamina: 3,
@@ -389,10 +377,10 @@ describe('SkillTab · 一生限用次数', () => {
     expect(input.min).toBe('1')
     expect(input.step).toBe('1')
 
-    await setInput(input, '9')
+    await setInputValue(input, '9')
     expect(session.getState().skills[0]!.lifetimeLimit).toBe(9)
 
-    await setInput(input, '')
+    await setInputValue(input, '')
     expect(Object.hasOwn(session.getState().skills[0]!, 'lifetimeLimit')).toBe(false)
 
     await act(async () => {
@@ -407,7 +395,7 @@ describe('SkillTab · 一生限用次数', () => {
 })
 
 describe('SkillTab · 动画布局', () => {
-  test('FIRE 参数按三组呈现，缺少资源根时给出明确状态且仍可编辑', async () => {
+  test('FIRE 参数按三组呈现，特效号写入当前技能', async () => {
     const session = new EditSession(state([skill()]))
     await act(async () => root.render(<Harness session={session} />))
 
@@ -426,15 +414,11 @@ describe('SkillTab · 动画布局', () => {
     expect(editor.querySelector('[data-animation-group="feedback"]')?.textContent).toContain(
       '特效音',
     )
-    expect(editor.querySelector('.skill-animation-preview-panel')?.textContent).toContain(
-      '当前环境未载入 FIRE 资源',
-    )
-
     const effectSprite = [...editor.querySelectorAll<HTMLElement>('.ds-field')]
       .find((field) => field.querySelector('.ds-field__label')?.textContent?.includes('特效号'))
       ?.querySelector<HTMLInputElement>('input')
     expect(effectSprite).toBeDefined()
-    await setInput(effectSprite!, '42')
+    await setInputValue(effectSprite!, '42')
     expect(session.getState().skills[0]?.animation.effectSprite).toBe(42)
   })
 
@@ -455,10 +439,10 @@ describe('SkillTab · 动画布局', () => {
       'FIRE #65535',
     )
 
-    await setInput(effectSprite, '12')
+    await setInputValue(effectSprite, '12')
     expect(session.getState().skills[0]?.animation.effectSprite).toBe(12)
 
-    await setInput(controlByLabel<HTMLInputElement>('特效号'), '')
+    await setInputValue(controlByLabel<HTMLInputElement>('特效号'), '')
     expect(session.getState().skills[0]?.animation.effectSprite).toBe(0xffff)
   })
 
@@ -483,9 +467,27 @@ describe('SkillTab · 动画布局', () => {
 })
 
 describe('SkillTab · 效果卡片', () => {
-  test('召唤本体偏移作为有符号整数保存并重开，保留二次 FIRE 偏移', async () => {
-    const weaponGod = validateSkills(palSkills).skills.find(({ id }) => id === '351')!
-    const session = new EditSession(state([structuredClone(weaponGod)]))
+  test('召唤本体偏移按正式作者写回和回读，保留二次 FIRE 偏移', async () => {
+    project = await skillPreviewProject()
+    const original = validateSkills(palSkills).skills.find(({ id }) => id === '351')
+    if (!original || original.effects[0]?.kind !== 'summon') throw new Error('PAL 武神召唤定义缺失')
+    const weaponGod: SkillData = {
+      ...original,
+      effects: [{ ...original.effects[0], battleSprite: 'summon-1' }, ...original.effects.slice(1)],
+    }
+    const soundId = original.effects[0].sound
+    if (!soundId) throw new Error('PAL 武神现身音效缺失')
+    const { command } = await createAssetSeedCommand({
+      id: soundId,
+      kind: 'sound',
+      extension: 'wav',
+      mediaType: 'audio/wav',
+      directory: 'sounds',
+      label: '召唤现身',
+      ref: soundId,
+      bytes: encodeWavPcm16([0, 0.375, -0.375]),
+    })
+    const session = new EditSession(command.apply(state([weaponGod])))
     await act(async () => root.render(<Harness session={session} />))
 
     const x = controlByLabel<HTMLInputElement>('本体横向偏移')
@@ -494,9 +496,9 @@ describe('SkillTab · 效果卡片', () => {
     expect([x.value, y.value]).toEqual(['-8', '22'])
     expect(speed.value).toBe('2')
     expect([x, y].every((input) => input.classList.contains('ds-input--compact'))).toBe(true)
-    await setInput(x, '-16')
-    await setInput(y, '-3')
-    await setInput(speed, '')
+    await setInputValue(x, '-16')
+    await setInputValue(y, '-3')
+    await setInputValue(speed, '')
     const edited = session.getState().skills[0]!
     expect(edited.effects[0]).toEqual({
       ...weaponGod.effects[0],
@@ -507,8 +509,10 @@ describe('SkillTab · 效果卡片', () => {
     expect(edited.animation).toEqual(weaponGod.animation)
     expect(session.getHistoryVersion()).toBe(3)
 
-    const authoredDocument = JSON.stringify({ skills: [edited], levelUp: {} })
-    const reopened = new EditSession(state(validateSkills(JSON.parse(authoredDocument)).skills))
+    const files = await serializeProjectWithMapCopies(session.getState(), project.source)
+    const { manifest } = validateCurrentManifestStartup(files['manifest.json'])
+    if (!manifest.content.skills) throw new Error('作者输出缺技能文件路径')
+    const reopened = new EditSession(state(validateSkills(files[manifest.content.skills]).skills))
     await act(async () => root.render(<Harness key="reopened" session={reopened} />))
     expect(controlByLabel<HTMLInputElement>('本体横向偏移').value).toBe('-16')
     expect(controlByLabel<HTMLInputElement>('本体纵向偏移').value).toBe('-3')
@@ -516,6 +520,7 @@ describe('SkillTab · 效果卡片', () => {
   })
 
   test('[reorder-family:skill-effects] 预览跟随 handle 单命令排序，undo/redo 与删除保持结构', async () => {
+    project = await skillPreviewProject()
     const value = skill()
     value.effects = [
       { kind: 'trance', battleSprite: 'player-fighter-5' },
@@ -534,13 +539,17 @@ describe('SkillTab · 效果卡片', () => {
       'buffStat',
       'summon',
     ])
-    expect(cards()[0]!.querySelector('[data-testid="trance-preview"]')).not.toBeNull()
+    expect(cards()[0]!.querySelector('[aria-label="守护斗士战斗精灵动画预览"]')).not.toBeNull()
     expect(cards()[0]!.querySelector('[data-effect-editor-preview]')?.textContent).toContain(
       '变身形象预览',
     )
-    expect(cards()[1]!.querySelector('[data-testid="trance-preview"]')).not.toBeNull()
+    expect(cards()[1]!.querySelector('[aria-label="守护斗士战斗精灵动画预览"]')).not.toBeNull()
     expect(cards()[2]!.querySelector('[data-effect-editor-preview]')).toBeNull()
-    expect(cards()[3]!.querySelector('[data-testid="summon-preview"]')).not.toBeNull()
+    expect(cards()[3]!.querySelector('[aria-label="灵狐现身战斗精灵动画预览"]')).not.toBeNull()
+    await waitForReact(() =>
+      expect(cards()[3]!.querySelectorAll('[aria-label="逐帧预览"] canvas')).toHaveLength(3),
+    )
+    expect(cards()[0]!.querySelector('[aria-label="逐帧预览"]')).toBeNull()
     expect(cards()[3]!.querySelector('[data-effect-editor-preview]')?.textContent).toContain(
       '召唤形象预览',
     )
@@ -580,10 +589,10 @@ describe('SkillTab · 效果卡片', () => {
       'summon',
       'trance',
     ])
-    expect(cards()[0]!.querySelector('[data-testid="trance-preview"]')).not.toBeNull()
+    expect(cards()[0]!.querySelector('[aria-label="守护斗士战斗精灵动画预览"]')).not.toBeNull()
     expect(cards()[1]!.querySelector('[data-effect-editor-preview]')).toBeNull()
-    expect(cards()[2]!.querySelector('[data-testid="summon-preview"]')).not.toBeNull()
-    expect(cards()[3]!.querySelector('[data-testid="trance-preview"]')).not.toBeNull()
+    expect(cards()[2]!.querySelector('[aria-label="灵狐现身战斗精灵动画预览"]')).not.toBeNull()
+    expect(cards()[3]!.querySelector('[aria-label="守护斗士战斗精灵动画预览"]')).not.toBeNull()
 
     await act(async () => expect(session.undo()).toBe(true))
     expect(session.getState().skills[0]!.effects.map((effect) => effect.kind)).toEqual([
@@ -609,9 +618,9 @@ describe('SkillTab · 效果卡片', () => {
       'summon',
     ])
     expect(cards()).toHaveLength(3)
-    expect(cards()[0]!.querySelector('[data-testid="trance-preview"]')).not.toBeNull()
+    expect(cards()[0]!.querySelector('[aria-label="守护斗士战斗精灵动画预览"]')).not.toBeNull()
     expect(cards()[1]!.querySelector('[data-effect-editor-preview]')).toBeNull()
-    expect(cards()[2]!.querySelector('[data-testid="summon-preview"]')).not.toBeNull()
+    expect(cards()[2]!.querySelector('[aria-label="灵狐现身战斗精灵动画预览"]')).not.toBeNull()
   })
 })
 

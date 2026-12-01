@@ -1,10 +1,14 @@
 // @vitest-environment jsdom
-import type { EnemyDef, EnemyTeamDef, ItemData } from '@type-pal/content'
-import { act, useSyncExternalStore } from 'react'
+import { checkEnemyOnDefeatedCommands, type EnemyDef, type ItemData } from '@type-pal/content'
+import { act, useMemo, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/canvas-test-ports.js'
+import { waitForReact } from '../__tests__/react-io-wait.js'
+import { deferred } from '../__tests__/test-promises.js'
 import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
+import { createEditorAssetReader, type EditorAssetReader } from '../core/editor-asset-reader.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import {
   buildProjectReferenceSnapshot,
@@ -17,111 +21,53 @@ import {
   type CurrentProjectReferenceIndexProvider,
   collectCurrentProjectReferenceIndex,
 } from '../core/project-reference-adapters.js'
+import { setInputValue } from './__tests__/dom-gestures.js'
+import { enemyDefinition, loadEnemyAuthoringProject } from './__tests__/enemy-authoring-project.js'
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 import { verifyCatalogWorkspace } from './catalog-workspace-test-utils.js'
 import { EnemyTab } from './EnemyTab.js'
 
-function enemy(id: string, ruleTarget?: string): EnemyDef {
-  return {
+function enemy(id: string, transformTarget?: string): EnemyDef {
+  return enemyDefinition(
     id,
-    name: `name.${id}`,
-    battleSprite: 'battle.enemy',
-    yPosOffset: 0,
-    stats: {
-      health: 50,
-      level: 1,
-      exp: 1,
-      cash: 1,
-      attackStrength: 10,
-      magicStrength: 10,
-      defense: 10,
-      dexterity: 10,
-      fleeRate: 10,
-      physicalResistance: 0,
-      poisonResistance: 0,
-      elemResistance: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-      dualMove: false,
-      collectValue: 0,
-    },
-    ai: {
-      resistanceToSorcery: 0,
-      ...(ruleTarget
-        ? {
-            rules: [
-              { at: 'act' as const, do: { kind: 'transform' as const, enemyId: ruleTarget } },
-            ],
-          }
-        : {}),
-    },
-    sounds: {},
-  }
+    transformTarget
+      ? {
+          ai: {
+            resistanceToSorcery: 0,
+            rules: [{ at: 'act', do: { kind: 'transform', enemyId: transformTarget } }],
+          },
+        }
+      : undefined,
+  )
 }
 
-function state(): EditorState {
-  const enemies = [enemy('enemy-a'), enemy('enemy-b', 'enemy-a')]
-  enemies[0] = {
-    ...enemies[0]!,
-    stats: { ...enemies[0]!.stats, collectValue: 3 },
-    steal: { itemId: 'item-a', count: 2 },
-    attackEquivItem: { itemId: 'item-b', rate: 3 },
-    onDefeated: [
-      {
-        kind: 'branch',
-        cond: { kind: 'chance', percent: 75 },
-        then: [{ kind: 'returnScript' }],
-      },
-      { kind: 'giveItem', itemId: 'item-b', count: 2 },
-      {
-        kind: 'dialog',
-        cue: { identity: { kind: 'narration' }, rows: [{ text: 'dialog.reward' }] },
-      },
-      { kind: 'giveMoney', delta: 9 },
-    ] as unknown as EnemyDef['onDefeated'],
-  }
-  const enemyTeams: EnemyTeamDef[] = [{ id: 'team-7', slots: ['enemy-a'] }]
-  const items: ItemData[] = [
-    {
-      id: 'item-a',
-      name: 'name.item-a',
-      desc: [],
-      buyPrice: 10,
-      sellPrice: 5,
-      sellable: true,
-    },
-    {
-      id: 'item-b',
-      name: 'name.item-b',
-      desc: [],
-      buyPrice: 20,
-      sellPrice: 10,
-      sellable: true,
-    },
+async function enemyWorkBenchProject() {
+  const defeatedEvents: unknown = [
+    { kind: 'branch', cond: { kind: 'chance', percent: 75 }, then: [{ kind: 'returnScript' }] },
+    { kind: 'giveItem', itemId: 'item-b', count: 2 },
+    { kind: 'dialog', cue: { identity: { kind: 'narration' }, rows: [{ text: 'dialog.reward' }] } },
+    { kind: 'giveMoney', delta: 9 },
   ]
-  return {
-    manifest: {
-      id: 'test-project',
-      name: '测试项目',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      content: {},
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's001',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      assets: { catalog: 'assets/index.json', roles: {} },
-    },
-    scenes: [],
-    actors: [],
-    levelUp: {},
-    skills: [],
+  checkEnemyOnDefeatedCommands(defeatedEvents, 'enemy.onDefeated')
+  const base = enemy('enemy-a')
+  const items: ItemData[] = [
+    { id: 'item-a', name: 'name.item-a', desc: [], buyPrice: 10, sellPrice: 5, sellable: true },
+    { id: 'item-b', name: 'name.item-b', desc: [], buyPrice: 20, sellPrice: 10, sellable: true },
+  ]
+  return loadEnemyAuthoringProject({
+    name: 'enemy-workbench',
+    enemies: [
+      {
+        ...base,
+        stats: { ...base.stats, collectValue: 3 },
+        steal: { itemId: 'item-a', count: 2 },
+        attackEquivItem: { itemId: 'item-b', rate: 3 },
+        onDefeated: defeatedEvents,
+      },
+      enemy('enemy-b', 'enemy-a'),
+    ],
+    enemyTeams: [{ id: 'team-7', slots: ['enemy-a'] }],
     items,
-    enemies,
-    enemyTeams,
     locale: {
       'name.enemy-a': '赤鬼王',
       'name.enemy-b': '变身者',
@@ -129,33 +75,13 @@ function state(): EditorState {
       'name.item-b': '金蚕王',
       'dialog.reward': '获得奖励',
     },
-    sprites: [],
-    battleSprites: [
-      {
-        id: 'battle.enemy',
-        label: '敌人测试精灵',
-        asset: 'battle.enemy.asset',
-        profile: {
-          kind: 'enemy',
-          idle: { start: 0, count: 1 },
-          magic: { start: 1, count: 0 },
-          attack: { start: 1, count: 0 },
-          idleTicksPerFrame: 1,
-          actTicksPerFrame: 0,
-        },
-      },
-    ],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-    stamps: [],
-    poisons: [],
-  } as unknown as EditorState
+  })
+}
+
+let project: Awaited<ReturnType<typeof enemyWorkBenchProject>>
+
+function state(): EditorState {
+  return structuredClone(project.state)
 }
 
 function Harness(props: {
@@ -164,6 +90,7 @@ function Harness(props: {
   focusObjectId?: string
   onOpenReference?: (reference: ProjectReferenceEdge) => void
   withAssetBase?: boolean
+  reader?: EditorAssetReader
   referenceStatus?: EditorDerivedStatus
   referenceIndex?: ProjectReferenceIndex
   omitReferenceIndex?: boolean
@@ -175,6 +102,10 @@ function Harness(props: {
     () => props.session.getVersion(),
   )
   const current = props.session.getState()
+  const assetReader = useMemo(
+    () => props.reader ?? createEditorAssetReader(project.source, () => props.session.getState()),
+    [props.reader, props.session],
+  )
   const referenceIndex = props.omitReferenceIndex
     ? undefined
     : (props.referenceIndex ?? collectCurrentProjectReferenceIndex(current))
@@ -187,8 +118,8 @@ function Harness(props: {
       locale={current.locale}
       session={props.session}
       assetCatalog={current.assetCatalog}
-      assetReader={{} as never}
-      assetBase={props.withAssetBase ? ({} as never) : undefined}
+      assetReader={assetReader}
+      assetBase={props.withAssetBase ? project.assetBase : undefined}
       battleSprites={current.battleSprites}
       onTrial={props.onTrial}
       focusObjectId={props.focusObjectId}
@@ -226,28 +157,24 @@ function enemyBlockingIndex(enemyId: string): ProjectReferenceIndex {
 let root: Root
 let host: HTMLDivElement
 
-const setAndCommit = async (input: HTMLInputElement, value: string): Promise<void> => {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
-  await act(async () => {
-    input.focus()
-    setter.call(input, value)
-    input.dispatchEvent(new Event('input', { bubbles: true }))
-    input.blur()
-  })
-}
-
-beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+beforeEach(async () => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installBrowserHardwarePorts()
+  project = await enemyWorkBenchProject()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.useRealTimers()
-  vi.restoreAllMocks()
+  try {
+    await act(async () => root?.unmount())
+  } finally {
+    host?.remove()
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('EnemyTab shared workbench', () => {
@@ -255,7 +182,7 @@ describe('EnemyTab shared workbench', () => {
     const current = state()
     current.enemies = [enemy('enemy-468')]
     current.enemyTeams = []
-    current.locale = { 'name.enemy-468': '蝶精彩依' }
+    current.locale = { ...current.locale, 'name.enemy-468': '蝶精彩依' }
     const session = new EditSession(current)
     await act(async () => root.render(<Harness session={session} />))
     const row = host.querySelector('.ds-catalog-row')!
@@ -264,13 +191,37 @@ describe('EnemyTab shared workbench', () => {
     expect(row.textContent).not.toContain('enemy.pal.')
   })
 
-  test('profile fields stay disabled until the referenced sprite frames are ready', async () => {
+  test('外观字段等待真实战斗帧读取后才可编辑', async () => {
     const session = new EditSession(state())
-    await act(async () => root.render(<Harness session={session} withAssetBase />))
-    const label = [...host.querySelectorAll<HTMLLabelElement>('label')].find(
-      (candidate) => candidate.textContent?.trim() === '待机帧',
-    )!
-    expect((document.getElementById(label.htmlFor) as HTMLInputElement).disabled).toBe(true)
+    const reader = createEditorAssetReader(project.source, () => session.getState())
+    const readBytes = reader.readBytes
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    vi.spyOn(reader, 'readBytes').mockImplementation(async (asset, expectedKind) => {
+      if (expectedKind === 'battle-sprite') {
+        entered.resolve()
+        await release.promise
+      }
+      return readBytes(asset, expectedKind)
+    })
+    try {
+      await act(async () =>
+        root.render(<Harness session={session} reader={reader} withAssetBase />),
+      )
+      await entered.promise
+      const label = [...host.querySelectorAll<HTMLLabelElement>('label')].find(
+        (candidate) => candidate.textContent?.trim() === '待机帧',
+      )
+      if (!label) throw new Error('未显示待机帧字段')
+      const input = document.getElementById(label.htmlFor)
+      if (!(input instanceof HTMLInputElement)) throw new Error('待机帧标签未绑定输入')
+      expect(input.disabled).toBe(true)
+      await act(async () => release.resolve())
+      await waitForReact(() => expect(input.disabled).toBe(false))
+      expect(input.value).toBe('1')
+    } finally {
+      await act(async () => release.resolve())
+    }
   })
 
   test('目录搜索覆盖命中、空结果与清空恢复，且不会偷换深链选择', async () => {
@@ -293,7 +244,7 @@ describe('EnemyTab shared workbench', () => {
     )
   })
 
-  test('可新建、编辑，并由 object 深链精确定位', async () => {
+  test('由对象深链定位敌人并写入实际 locale 名称', async () => {
     const session = new EditSession(state())
     await act(async () => root.render(<Harness session={session} focusObjectId="enemy-b" />))
     expect(host.querySelector('h1')?.textContent).toBe('变身者')
@@ -302,14 +253,11 @@ describe('EnemyTab shared workbench', () => {
       (candidate) => candidate.textContent?.trim() === '名字',
     )!
     const name = document.getElementById(nameLabel.htmlFor) as HTMLInputElement
-    await setAndCommit(name, '变身者·改')
+    await setInputValue(name, '变身者·改')
     expect(session.getState().locale['name.enemy-b']).toBe('变身者·改')
 
-    await act(async () => host.querySelector<HTMLButtonElement>('[aria-label="新建敌人"]')!.click())
-    expect(session.getState().enemies?.at(-1)?.id).toBe('enemy-c1')
-    expect(host.querySelector('h1')?.textContent).toBe('新敌人 1')
     await act(async () => expect(session.undo()).toBe(true))
-    expect(session.getState().enemies?.some((entry) => entry.id === 'enemy-c1')).toBe(false)
+    expect(session.getState().locale['name.enemy-b']).toBe('变身者')
   })
 
   test('共享 Hero/目录行、单敌试打入口与引用跳转保持闭环', async () => {
@@ -446,13 +394,13 @@ describe('EnemyTab shared workbench', () => {
     expect(host.querySelector('.enemy-sound-option')?.textContent).toContain('施法音优先')
 
     const health = host.querySelector<HTMLInputElement>('input[name$=".stats.health"]')!
-    await setAndCommit(health, '88')
+    await setInputValue(health, '88')
     expect(session.getState().enemies?.[0]?.stats.health).toBe(88)
     await act(async () => expect(session.undo()).toBe(true))
     expect(session.getState().enemies?.[0]?.stats.health).toBe(50)
 
     const beforeCollect = session.getHistoryVersion()
-    await setAndCommit(collect, '5')
+    await setInputValue(collect, '5')
     expect(session.getHistoryVersion()).toBe(beforeCollect + 1)
     expect(session.getState().enemies?.[0]?.stats.collectValue).toBe(5)
     await act(async () => expect(session.undo()).toBe(true))
@@ -541,7 +489,7 @@ describe('EnemyTab shared workbench', () => {
     const probability = host.querySelector<HTMLInputElement>(
       'input[name="enemy.enemy-a.onDefeated.probability"]',
     )!
-    await setAndCommit(probability, '40')
+    await setInputValue(probability, '40')
     const changedCommands = session.getState().enemies?.[0]?.onDefeated ?? []
     expect(changedCommands[0]).toMatchObject({
       kind: 'branch',
@@ -558,7 +506,7 @@ describe('EnemyTab shared workbench', () => {
     const stealCount = host.querySelector<HTMLInputElement>(
       'input[name="enemy.enemy-a.steal.count"]',
     )!
-    await setAndCommit(stealCount, '4')
+    await setInputValue(stealCount, '4')
     expect(session.getState().enemies?.[0]?.steal?.count).toBe(4)
     await act(async () => expect(session.undo()).toBe(true))
     expect(session.getState().enemies?.[0]?.steal?.count).toBe(2)
@@ -656,9 +604,9 @@ describe('EnemyTab shared workbench', () => {
       'input[name="enemy.enemy-a.onDefeated.probability"]',
     )!
 
-    await setAndCommit(probability, '25')
+    await setInputValue(probability, '25')
     expect(session.getHistoryVersion()).toBe(0)
-    await setAndCommit(probability, '40')
+    await setInputValue(probability, '40')
     expect(session.getHistoryVersion()).toBe(1)
     expect(
       session.getState().enemies?.[0]?.onDefeated?.find((command) => command.kind === 'dialog'),
@@ -723,7 +671,7 @@ describe('EnemyTab unified reference guard', () => {
     const current = state()
     current.enemyTeams = []
     current.enemies = [enemy('enemy-self', 'enemy-self')]
-    current.locale = { 'name.enemy-self': '自变身敌人' }
+    current.locale = { ...current.locale, 'name.enemy-self': '自变身敌人' }
     const session = new EditSession(current)
     await act(async () => root.render(<Harness session={session} />))
     expect(removeButton().disabled).toBe(false)

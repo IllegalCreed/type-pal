@@ -45,7 +45,7 @@ const SLOT_LABELS = {
   feet: '脚部',
   accessory: '饰品',
 }
-export function TrialPoolField(props: {
+function TrialPoolField(props: {
   label: string
   value: TrialPool
   onChange: (value: TrialPool) => void
@@ -96,11 +96,18 @@ export function TrialPartyEditor({
 }: {
   value: TrialParty
   onChange: (value: TrialParty) => void
-  state: EditorState
+  state: Pick<EditorState, 'actors' | 'items' | 'skills' | 'locale'>
   scope: string
 }) {
   const sectionRef = useRef<HTMLElement>(null)
   const revision = useMemo(() => ({ state, value }), [state, value])
+  const previewCatalog = useMemo(
+    () => ({
+      actorsById: Object.fromEntries(state.actors.map((actor) => [actor.id, actor])),
+      items: Object.fromEntries(state.items.map((item) => [item.id, item])),
+    }),
+    [state.actors, state.items],
+  )
   const update = (id: string, patch: Partial<TrialMember>) =>
     onChange({
       members: value.members.map((member) =>
@@ -157,13 +164,7 @@ export function TrialPartyEditor({
         const selectedSkills = member.skills.kind === 'replace' ? member.skills.ids : []
         let effective: ReturnType<typeof previewBattleTrialParty>[number] | undefined
         try {
-          effective = previewBattleTrialParty(
-            { members: [member] },
-            {
-              actorsById: Object.fromEntries(state.actors.map((actor) => [actor.id, actor])),
-              items: Object.fromEntries(state.items.map((item) => [item.id, item])),
-            },
-          )[0]
+          effective = previewBattleTrialParty({ members: [member] }, previewCatalog)[0]
         } catch {
           // Incomplete references remain editable; the workspace lists their precise errors.
         }
@@ -372,7 +373,7 @@ export function TrialEnemiesEditor({
 }: {
   value: TrialEnemies
   onChange: (value: TrialEnemies) => void
-  state: EditorState
+  state: Pick<EditorState, 'enemies' | 'enemyTeams' | 'locale'>
 }) {
   const team =
     value.kind === 'team' ? state.enemyTeams?.find((team) => team.id === value.teamId) : undefined
@@ -452,7 +453,7 @@ export function TrialBagEditor({
 }: {
   value: TrialBag
   onChange: (value: TrialBag) => void
-  state: EditorState
+  state: Pick<EditorState, 'items' | 'locale'>
   scope: string
 }) {
   const sectionRef = useRef<HTMLElement>(null)

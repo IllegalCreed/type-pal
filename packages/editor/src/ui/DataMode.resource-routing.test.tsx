@@ -7,7 +7,7 @@ import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { AddSharedScriptCommand, ScriptEditSession } from '../core/script-editor.js'
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import { dataModeProps, mountDataMode } from './__tests__/data-mode-fixture.js'
-import { buttonByText } from './__tests__/glm-data-battle-kit.js'
+import { buttonByLabel } from './__tests__/dom-gestures.js'
 import type { DataMode } from './DataMode.js'
 
 let page: Awaited<ReturnType<typeof mountDataMode>>
@@ -71,17 +71,17 @@ test('shop trial uses the dirty state from either authoring session', async () =
       script: { state: scriptSession.getStateSnapshot(), session: scriptSession },
     })
   await render()
-  await act(async () => buttonByText(page.host, '独立试买').click())
-  expect(buttonByText(page.host, '开始试买').disabled).toBe(false)
+  await act(async () => buttonByLabel(page.host, '独立试买').click())
+  expect(buttonByLabel(page.host, '开始试买').disabled).toBe(false)
   scriptSession.dispatch(
     new AddSharedScriptCommand('more', { name: '追加', self: 'none', body: [] }),
   )
   await render()
-  expect(buttonByText(page.host, '开始试买').disabled).toBe(true)
+  expect(buttonByLabel(page.host, '开始试买').disabled).toBe(true)
   scriptSession.markSaved()
   await render()
-  expect(buttonByText(page.host, '开始试买').disabled).toBe(false)
+  expect(buttonByLabel(page.host, '开始试买').disabled).toBe(false)
   props.session.dispatch(new AddAmbienceCommand('dusk', '黄昏'))
   await render()
-  expect(buttonByText(page.host, '开始试买').disabled).toBe(true)
+  expect(buttonByLabel(page.host, '开始试买').disabled).toBe(true)
 })

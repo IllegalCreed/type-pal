@@ -1,11 +1,19 @@
 // @vitest-environment jsdom
-import type { EnemyDef } from '@type-pal/content'
+import {
+  type AuthorSceneDef,
+  checkEnemyOnDefeatedCommands,
+  type EnemyDef,
+  validateLocale,
+} from '@type-pal/content'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
 import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
+import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import type { ProjectReferenceIndex } from '../core/project-reference.js'
 import {
   type CurrentProjectReferenceIndexProvider,
@@ -19,7 +27,7 @@ function enemy(id: string, exp: number): EnemyDef {
   return {
     id,
     name: `name.${id}`,
-    battleSprite: 'battle.enemy',
+    battleSprite: 'dummy-fighter',
     yPosOffset: 0,
     stats: {
       health: 1,
@@ -42,57 +50,35 @@ function enemy(id: string, exp: number): EnemyDef {
   }
 }
 
-function state(): EditorState {
-  return {
-    manifest: {
-      id: 'demo',
-      name: 'Demo',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's001',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      content: {},
-      assets: { catalog: 'assets/index.json', roles: {} },
-    },
-    scenes: [
-      {
-        id: 's001',
-        mapId: 'map-001',
-        entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
+async function teamProject(withGuard = false) {
+  const project = await referenceProject((files) => {
+    files['content/enemies.json'] = [enemy('enemy-a', 5)]
+    files['content/enemy-teams.json'] = [{ id: 'team-c1', slots: ['enemy-a', null, 'enemy-a'] }]
+    files['content/locale.json'] = {
+      ...validateLocale(files['content/locale.json']),
+      'name.enemy-a': '赤鬼',
+    }
+    if (withGuard)
+      files['content/scenes/start.json'] = {
+        id: 'start',
+        mapId: 'start',
+        entry: { pos: { col: 6, row: 0, height: 0 }, facing: 'down' },
         entities: [
           {
-            id: 'e1',
-            sprite: 'npc',
-            pos: { col: 0, row: 0, height: 0 },
-            hostile: { enemyTeamId: 'team-c1' },
+            id: 'guard',
+            sprite: 'hero',
+            pos: { col: 2, row: 2, height: 0 },
+            hostile: {
+              enemyTeamId: 'team-c1',
+              onVictory: { kind: 'remove' },
+              onPlayerFlee: { kind: 'remain' },
+            },
           },
         ],
-      },
-    ],
-    actors: [],
-    skills: [],
-    items: [],
-    enemies: [enemy('enemy-a', 5)],
-    enemyTeams: [{ id: 'team-c1', slots: ['enemy-a', null, 'enemy-a'] }],
-    locale: { 'name.enemy-a': '赤鬼' },
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    stamps: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-  } as unknown as EditorState
+      } satisfies AuthorSceneDef
+  })
+  assertProjectSaveValid(project.state)
+  return project
 }
 
 function Harness(props: {
@@ -141,21 +127,26 @@ let root: Root
 let host: HTMLDivElement
 
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installBrowserHardwarePorts()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.restoreAllMocks()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('EnemyTeamTab authoring closure', () => {
   test('selected、creating 与 empty 共用唯一 canonical main owner', async () => {
-    const selectedSession = new EditSession(state())
+    const selectedSession = new EditSession((await teamProject()).state)
     await act(async () => root.render(<Harness session={selectedSession} />))
     const selected = verifyCanonicalObjectWorkspace(host, '敌队工作区')
     expect(selected.content.querySelector('.enemy-team-slots')).not.toBeNull()
@@ -170,7 +161,7 @@ describe('EnemyTeamTab authoring closure', () => {
     expect(creating.content.querySelector('.enemy-team-create-card')).not.toBeNull()
     expect(document.activeElement).toBe(creating.content.querySelector('input'))
 
-    const emptyState = state()
+    const { state: emptyState } = await teamProject()
     emptyState.enemyTeams = []
     await act(async () =>
       root.render(
@@ -182,7 +173,7 @@ describe('EnemyTeamTab authoring closure', () => {
   })
 
   test('目录以成员派生标题分组重复项，第二行保留精确 EnemyTeamId', async () => {
-    const current = state()
+    const { state: current } = await teamProject()
     current.enemies = [enemy('enemy-a', 5), enemy('enemy-b', 7)]
     current.enemyTeams = [
       { id: 'team-mixed', slots: ['enemy-a', null, 'enemy-b', 'enemy-a'] },
@@ -217,7 +208,7 @@ describe('EnemyTeamTab authoring closure', () => {
   })
 
   test('renders five semantic slots, duplicate-member totals, full stable trial id and blocking reference', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession((await teamProject(true)).state)
     const trial = vi.fn()
     await act(async () => root.render(<Harness session={session} onTrial={trial} />))
     const slots = [...host.querySelectorAll<HTMLElement>('.enemy-team-slot')]
@@ -247,7 +238,7 @@ describe('EnemyTeamTab authoring closure', () => {
     expect(host.textContent).toContain('10 经验')
     expect(host.textContent).toContain('20 金钱')
     expect(host.textContent).toContain('30 收妖值')
-    expect(host.textContent).toContain('场景 s001 · 实体 e1')
+    expect(host.textContent).toContain('场景 start · 实体 guard')
     expect(host.textContent).toContain('敌对实体')
     expect(host.querySelector('a[href*="battle="]')).toBeNull()
     const start = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -263,7 +254,7 @@ describe('EnemyTeamTab authoring closure', () => {
   })
 
   test('重复敌槽逐行显示同一击败后语义摘要，不再暴露底层命令计数', async () => {
-    const current = state()
+    const { state: current } = await teamProject()
     current.items = [
       {
         id: '115',
@@ -275,20 +266,22 @@ describe('EnemyTeamTab authoring closure', () => {
       },
     ]
     current.locale = { ...current.locale, 'name.item.115': '蜂巢', 'dlg.13119': '获得一个蜂巢' }
+    const onDefeated = [
+      {
+        kind: 'branch',
+        cond: { kind: 'chance', percent: 89 },
+        then: [{ kind: 'returnScript' }],
+      },
+      { kind: 'giveItem', itemId: '115', count: 1 },
+      {
+        kind: 'dialog',
+        cue: { identity: { kind: 'narration' }, rows: [{ text: 'dlg.13119' }] },
+      },
+    ]
+    checkEnemyOnDefeatedCommands(onDefeated, 'enemy-team.onDefeated')
     current.enemies![0] = {
       ...current.enemies![0]!,
-      onDefeated: [
-        {
-          kind: 'branch',
-          cond: { kind: 'chance', percent: 89 },
-          then: [{ kind: 'returnScript' }],
-        },
-        { kind: 'giveItem', itemId: '115', count: 1 },
-        {
-          kind: 'dialog',
-          cue: { identity: { kind: 'narration' }, rows: [{ text: 'dlg.13119' }] },
-        },
-      ] as unknown as EnemyDef['onDefeated'],
+      onDefeated,
     }
     const session = new EditSession(current)
     const onOpenEnemy = vi.fn()
@@ -310,7 +303,7 @@ describe('EnemyTeamTab authoring closure', () => {
   })
 
   test('偷取摘要使用字面量道具名，缺失引用才保留 ID，金钱哨兵语义不变', async () => {
-    const current = state()
+    const { state: current } = await teamProject()
     current.items = [
       {
         id: '125',
@@ -355,7 +348,7 @@ describe('EnemyTeamTab authoring closure', () => {
   })
 
   test('copies the current preset and creates an arbitrary stable id through the workbench', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession((await teamProject()).state)
     await act(async () => root.render(<Harness session={session} />))
 
     await act(async () =>
@@ -387,7 +380,7 @@ describe('EnemyTeamTab authoring closure', () => {
   })
 
   test('[reorder-family:enemy-team-fixed-slots] handle swaps with an empty slot without compression in one command', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession((await teamProject()).state)
     await act(async () => root.render(<Harness session={session} />))
     expect(host.querySelectorAll('.enemy-team-slot.ds-repeat-row')).toHaveLength(5)
     const first = host.querySelectorAll<HTMLElement>('[data-ds-reorder-item]')[0]!
@@ -438,7 +431,7 @@ describe('EnemyTeamTab authoring closure', () => {
     ['stale', 'partial'],
     ['failed', 'error'],
   ] as const)('%s 引用快照不冒充零引用并禁用删除', async (status, panelState) => {
-    const session = new EditSession(state())
+    const session = new EditSession((await teamProject()).state)
     await act(async () => root.render(<Harness session={session} referenceStatus={status} />))
     expect(host.querySelector('.ds-reference-panel')?.getAttribute('data-state')).toBe(panelState)
     expect(host.textContent).toContain('数量未知')
@@ -450,7 +443,7 @@ describe('EnemyTeamTab authoring closure', () => {
   })
 
   test('current 但索引缺失时仍按失败态关闭删除', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession((await teamProject()).state)
     await act(async () =>
       root.render(<Harness session={session} omitReferenceIndex referenceStatus="current" />),
     )
@@ -460,13 +453,11 @@ describe('EnemyTeamTab authoring closure', () => {
 
   test('展示为零后删除仍以 live canonical oracle 为准', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const current = state()
-    current.scenes = []
+    const { state: current, canonical: baseline } = await teamProject()
     current.enemyTeams = [{ id: 'team-c2', slots: [] }]
     const session = new EditSession(current)
     const canonical: ScriptEditorState = {
-      scenes: [],
-      items: [],
+      ...baseline,
       sharedScripts: {
         'shared/live': {
           name: '实时开战',
@@ -496,8 +487,7 @@ describe('EnemyTeamTab authoring closure', () => {
 
   test('live oracle 失败时保留敌队并显示错误', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const current = state()
-    current.scenes = []
+    const { state: current } = await teamProject()
     current.enemyTeams = [{ id: 'team-c2', slots: [] }]
     const session = new EditSession(current)
     await act(async () =>

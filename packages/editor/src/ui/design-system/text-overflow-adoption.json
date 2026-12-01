@@ -723,7 +723,7 @@
       "specificity": [0, 1, 1],
       "producer": {
         "source": "CasualtyEditor.tsx",
-        "component": "BranchEditor",
+        "component": "CasualtyBranchEditor",
         "callsite": "class:casualty-branch-head"
       },
       "policy": "structural-nowrap",
@@ -927,7 +927,7 @@
       "specificity": [0, 2, 1],
       "producer": {
         "source": "PoisonTab.tsx",
-        "component": "TickRow",
+        "component": "PoisonTickRow",
         "callsite": "class:ef-fields"
       },
       "policy": "structural-nowrap",
@@ -1794,7 +1794,7 @@
       "specificity": [0, 1, 0],
       "producer": {
         "source": "PoisonTab.tsx",
-        "component": "RelationOverview",
+        "component": "PoisonRelations",
         "callsite": "class:rel-poison"
       },
       "policy": "structural-nowrap",
@@ -1811,7 +1811,7 @@
       "specificity": [0, 1, 0],
       "producer": {
         "source": "PoisonTab.tsx",
-        "component": "RelationOverview",
+        "component": "PoisonRelations",
         "callsite": "class:rel-warn"
       },
       "policy": "structural-nowrap",

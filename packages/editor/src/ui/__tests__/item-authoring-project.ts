@@ -4,6 +4,7 @@ import type {
   AuthorScriptLibrary,
   CurrentManifest,
   PoisonDef,
+  ShopDef,
 } from '@type-pal/content'
 import type { AssetBase, FileSource } from '@type-pal/reforge'
 import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
@@ -35,6 +36,7 @@ interface ItemAuthoringSeeds {
   items?: readonly AuthorItemData[]
   /** 毒种数组；提供时同步登记 manifest.content.poisons。 */
   poisons?: readonly PoisonDef[]
+  shops?: readonly ShopDef[]
   /** 共享脚本库（id → { name, self, body }）。 */
   sharedScripts?: AuthorScriptLibrary
 }
@@ -53,10 +55,14 @@ export async function loadItemAuthoringProject(
   if (seeds.items) files['content/items.json'] = seeds.items
   if (seeds.startScene) files['content/scenes/start.json'] = seeds.startScene
   if (seeds.sharedScripts) files['content/shared-scripts.json'] = seeds.sharedScripts
+  const manifest = files['manifest.json'] as CurrentManifest
   if (seeds.poisons) {
     files['content/poisons.json'] = seeds.poisons
-    const manifest = files['manifest.json'] as CurrentManifest
     manifest.content.poisons = 'content/poisons.json'
+  }
+  if (seeds.shops) {
+    files['content/shops.json'] = seeds.shops
+    manifest.content.shops = 'content/shops.json'
   }
   const disk = memoryAuthorDirectory(files)
   const source = fsaSource(disk.dir)

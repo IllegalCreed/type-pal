@@ -1,17 +1,15 @@
-/**
- * E18-1 伤亡脚本编辑器 —— 中区宽幅 master-detail（仿 LevelCurveEditor 交互）。
- *
- * - 顶部 tab:friendDeath / dying;右栏摘要 + 本组件由 ActorMode 中区展开(互斥)。
- * - 左列:概率门 gates + 兜底分支 fallback(点选选中);右列:选中分支的台词/效果编辑。
- * - 全部编辑走 UpdateActorCommand(即时写回 session state);选中态为本地 state(K1:
- *   gates 删除时 clamp/回退 fallback,dispatch 后不丢);数据一律派生自 session(K1:
- *   禁本地副本,undo/切角色回显不漂移)。
- * - K4:槽移除 = 键 undefined;两槽全移除 → casualty 整体 undefined(导出不落脏键)。
- */
-import type { ActorDef, CasualtyBranch, CasualtyScript, Locale } from '@type-pal/content'
+/** 作者内容由角色会话持有，工作台只保留当前事件与分支的选择。 */
+import type {
+  ActorDef,
+  CasualtyBranch,
+  CasualtyLine,
+  CasualtyScript,
+  Locale,
+} from '@type-pal/content'
 import { lookupText } from '@type-pal/content'
 import { useEffect, useRef, useState } from 'react'
 import { UpdateActorCommand } from '../core/commands.js'
+import { applyDefinitionPatch } from '../core/definition-patch.js'
 import type { EditSession } from '../core/edit-session.js'
 import {
   DsButton,
@@ -31,7 +29,7 @@ import {
 } from './design-system/index.js'
 import { EffectEditorCard, EffectEditorChain } from './EffectEditorCard.js'
 
-export type CasualtySlot = 'friendDeath' | 'dying'
+type CasualtySlot = 'friendDeath' | 'dying'
 
 type BranchTarget = { kind: 'gate'; key: string } | { kind: 'fallback' }
 
@@ -58,10 +56,34 @@ const SLOT_META: Record<CasualtySlot, { label: string; description: string }> = 
   },
 }
 
-/** 文本 id 预览:lookupText 缺键返回 id 本身,显式标「未找到文本」对齐 nm() 先例(R2)。 */
 function previewText(id: string, locale: Locale): string {
   const resolved = lookupText(id, locale)
   return resolved === id ? '未找到文本' : resolved
+}
+
+function emptyCasualtyBranch(): CasualtyBranch {
+  return { lines: [], effects: [] }
+}
+
+function normalizeGateThreshold(value: number): number {
+  return Math.max(1, Math.min(100, Math.trunc(value)))
+}
+
+function normalizeBuffPercent(value: number): number {
+  return Math.max(1, Math.trunc(value))
+}
+
+function retainCasualtyLineContinuations(
+  previous: readonly CasualtyLine[],
+  next: readonly CasualtyLine[],
+): CasualtyLine[] {
+  // A continuation belongs to the original pair of adjacent rows.
+  const predecessors = new Map(previous.map((line, index) => [line, previous[index - 1]]))
+  return next.map((line, index) =>
+    line.sameCue && predecessors.get(line) !== next[index - 1]
+      ? applyDefinitionPatch(line, { sameCue: undefined })
+      : line,
+  )
 }
 
 export function CasualtyEditor(props: {
@@ -81,6 +103,7 @@ export function CasualtyEditor(props: {
   const lastSeenHistoryVersionRef = useRef(syncToken)
   const locallyOwnedHistoryVersionRef = useRef<number | undefined>(undefined)
 
+  // External history can replace equal-valued gates with different occurrences.
   useEffect(() => {
     if (lastSeenHistoryVersionRef.current === syncToken) return
     const locallyOwned = locallyOwnedHistoryVersionRef.current === syncToken
@@ -91,8 +114,6 @@ export function CasualtyEditor(props: {
     setTarget({ kind: 'fallback' })
     setExternalIdentityEpoch((epoch) => epoch + 1)
   }, [gateReorderKeys.reset, syncToken])
-
-  const emptyBranch = (): CasualtyBranch => ({ lines: [], effects: [] })
 
   const dispatchCasualty = (next: CasualtyScript | undefined): void => {
     const cur = actor.battler.casualty
@@ -119,12 +140,12 @@ export function CasualtyEditor(props: {
   }
 
   const setScript = (fn: (s: CasualtyScript) => CasualtyScript): void =>
-    dispatchCasualty(fn(script ?? { gates: [], fallback: emptyBranch() }))
+    dispatchCasualty(fn(script ?? { gates: [], fallback: emptyCasualtyBranch() }))
 
   const addGate = (): void =>
     setScript((s) => ({
       ...s,
-      gates: [...s.gates, { chance: 50, branch: emptyBranch() }],
+      gates: [...s.gates, { chance: 50, branch: emptyCasualtyBranch() }],
     }))
 
   const removeGate = (index: number): void => {
@@ -230,7 +251,7 @@ export function CasualtyEditor(props: {
           <h3>{SLOT_META[slot].label}尚未配置</h3>
           <p>{SLOT_META[slot].description}，目前不会播放额外台词或施加效果。</p>
           <DsButton
-            onClick={() => dispatchCasualty({ gates: [], fallback: emptyBranch() })}
+            onClick={() => dispatchCasualty({ gates: [], fallback: emptyCasualtyBranch() })}
             size="compact"
             variant="secondary"
           >
@@ -296,12 +317,11 @@ export function CasualtyEditor(props: {
                           max={100}
                           step={1}
                           integer
-                          normalize={(value) => Math.max(1, Math.min(100, Math.trunc(value)))}
+                          normalize={normalizeGateThreshold}
                           aria-label={`第 ${index + 1} 个概率分支阈值`}
                           value={gate.chance}
-                          onCommit={(value) => {
-                            const chance = Math.max(1, Math.min(100, value ?? 1))
-                            if (chance !== gate.chance) setGateChance(index, chance)
+                          onCommit={(chance) => {
+                            if (chance !== undefined) setGateChance(index, chance)
                           }}
                         />
                         <span className="casualty-gate-actions">
@@ -359,7 +379,7 @@ export function CasualtyEditor(props: {
 
           <main className="casualty-branch-editor">
             {branch ? (
-              <BranchEditor
+              <CasualtyBranchEditor
                 key={`${slot}:${target.kind === 'fallback' ? 'fallback' : target.key}:${externalIdentityEpoch}`}
                 branch={branch}
                 locale={locale}
@@ -380,7 +400,7 @@ export function CasualtyEditor(props: {
   )
 }
 
-function BranchEditor(props: {
+function CasualtyBranchEditor(props: {
   branch: CasualtyBranch
   locale: Locale
   header: string
@@ -392,12 +412,29 @@ function BranchEditor(props: {
   const lineReorderKeys = useDsReorderKeys(branch.lines, (line) => `${line.text}\0${line.style}`)
   const effectReorderKeys = useDsReorderKeys(branch.effects, (effect) => JSON.stringify(effect))
   const setLines = (lines: CasualtyBranch['lines']): void => onChange({ ...branch, lines })
+  const setLineOrder = (lines: readonly CasualtyLine[]): void =>
+    setLines(retainCasualtyLineContinuations(branch.lines, lines))
+  const setLineStyle = (index: number, style: CasualtyLine['style']): void => {
+    const line = branch.lines[index]
+    if (!line || line.style === style) return
+    const lines = [...branch.lines]
+    // A continuation joins same-style rows. Changing either side ends that join.
+    lines[index] = applyDefinitionPatch(line, {
+      style,
+      sameCue: undefined,
+      ...(style === 'narration' ? { portrait: undefined } : {}),
+    })
+    const following = lines[index + 1]
+    if (following?.sameCue)
+      lines[index + 1] = applyDefinitionPatch(following, { sameCue: undefined })
+    setLines(lines)
+  }
   const setEffects = (effects: CasualtyBranch['effects']): void => onChange({ ...branch, effects })
   const reorderLines = (intent: DsReorderIntent): boolean => {
     const lines = reorderDsItems(branch.lines, intent, 'insert', sameDsSerializableValue)
     if (lines === branch.lines) return false
     lineReorderKeys.move(intent)
-    setLines([...lines])
+    setLineOrder(lines)
     return true
   }
   const reorderEffects = (intent: DsReorderIntent): boolean => {
@@ -457,7 +494,7 @@ function BranchEditor(props: {
                         <DsReorderMoveButton itemKey={reorderKey} direction="forward" />
                         <DsButton
                           aria-label={`删除台词 ${index + 1}`}
-                          onClick={() => setLines(branch.lines.filter((_, i) => i !== index))}
+                          onClick={() => setLineOrder(branch.lines.filter((_, i) => i !== index))}
                           size="compact"
                           variant="secondary"
                         >
@@ -490,18 +527,10 @@ function BranchEditor(props: {
                           aria-label={`第 ${index + 1} 条台词样式`}
                           value={line.style}
                           options={STYLE_OPTIONS}
-                          onValueChange={(value) =>
-                            setLines(
-                              branch.lines.map((item, i) =>
-                                i === index
-                                  ? {
-                                      ...item,
-                                      style: value as CasualtyBranch['lines'][number]['style'],
-                                    }
-                                  : item,
-                              ),
-                            )
-                          }
+                          onValueChange={(style) => {
+                            if (style === 'bottom' || style === 'top' || style === 'narration')
+                              setLineStyle(index, style)
+                          }}
                         />
                       </div>
                     </div>
@@ -635,17 +664,16 @@ function BranchEditor(props: {
                             min={1}
                             step={1}
                             integer
-                            normalize={(value) => Math.max(1, Math.trunc(value))}
+                            normalize={normalizeBuffPercent}
                             value={effect.percent}
                             onCommit={(percent) => {
-                              const nextPercent = Math.max(1, percent ?? 1)
-                              if (nextPercent === effect.percent) return
+                              if (percent === undefined) return
                               setEffects(
                                 branch.effects.map((item, i) =>
                                   i === index
                                     ? {
                                         ...item,
-                                        percent: nextPercent,
+                                        percent,
                                       }
                                     : item,
                                 ),

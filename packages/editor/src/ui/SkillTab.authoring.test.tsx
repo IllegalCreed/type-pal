@@ -1,45 +1,4 @@
 // @vitest-environment jsdom
-/**
- * TEST-KIMI-EDITOR-WORKFLOWS-1 K09：SkillTab 技能生命周期工作流补测（锚 SkillTab.tsx:896/1011/1048）。
- *
- * 旧断言去重（旧 file/title → 已证合同 → 本组缺口；已证族登记 existing-proof 不复制）：
- * - SkillTab.test.tsx（assetBase/assetReader 为字面量替身，vi.mock TrancePreview/SummonPreview）：
- *   - '目录第二行保留原始数值 SkillId' / '目录搜索覆盖命中…不偷换被过滤的选择' /
- *     '检查器使用共享引用/说明 Tab 完整键盘与 ARIA 合同' / '战斗中试放…' → 目录/搜索/检查器/试放
- *     已证；existing-proof，不重复。
- *   - '可新建、编辑，并由 object 深链精确定位' → 已证 prompt 成功命名、id 1000 空位分配、undo；
- *     缺口：prompt 取消/纯空白零提交、id 1000 被占时递增 1001、AddSkillCommand 缺省字段完整
- *     深比较、新建后选中/焦点（本文件 test 3）。
- *   - '使用共享 Hero 与方角目录行，无引用时可删除并撤销' → 已证单技能删除+undo；
- *     缺口：删除后选中回退（后继/前驱）、onObjectFocus/onStatusNotice(undefined)、undo 按原索引
- *     还原多技能数组顺序（本文件 test 1/4）。
- *   - '显示、添加、改量、删除均保留兄弟成本…' / '悬空引用显式报警且可改选' / '空物品表时添加按钮
- *     禁用' / '一生限用…' / 动画三例 / '[reorder-family:skill-effects]…' / '敌方分支不显示 prepare…'
- *     → 消耗物品/一生限用/动画/效果链/敌方分支全部已证；existing-proof，不重复。
- *   - 'checking/stale/failed 快照不冒充零引用并禁用删除' / 'current 但索引缺失时按 error/unknown
- *     fail-closed' → 引用状态门禁已证；existing-proof。
- *   - '展示为零后删除仍读取 live canonical learnSkill' → 已证 canonical 脚本引用阻断删除（伪造
- *     state + objectContaining 断言）；缺口：合法 blank 项目内真实 battle-data 引用（人物初始
- *     仙术）经渲染期面板 → 真实命令解除 → 删除放行的完整链（test 1），以及渲染期索引落后时
- *     精确 notice 文本 + 历史版本/选中/技能数组深快照保全（test 2）。
- *   - 'live oracle 失败时保留技能并显示具体错误' → 已证 provider 抛错路径；existing-proof。
- * - SkillTab.glm-ui-wave.test.tsx（合法项目 + 同一 vi.mock 预览边界）：
- *   - '删除确认取消 → 零提交' / '添加效果提交缺省 damage…' / '效果类型切换…召唤缺精灵报错零提交' /
- *     'gate 概率参数…目录行点击传出 onObjectFocus' / '目标/战外可用/说明提交；玩家施法分支增删…'
- *     → 全部已证；existing-proof，不重复。
- *
- * 主动放弃的分支（合法 UI 不可达，举证不伪造）：
- * - SkillTab.tsx:1013-1023 removeSkill 的 `!referenceReady` 与 `references.length` 早退：删除按钮
- *   在同条件下 disabled（SkillTab.tsx:1121），DOM 无法触发；disabled 形态已由上述旧测试证明。
- * - SkillTab.tsx:1029-1032 `changed === false`：DeleteSkillCommand.apply 仅当技能不在 state 时
- *   返回原 state（skill-commands.ts:117-118），而渲染中的 skill 必然存在 → 防御分支不可达。
- *
- * 本文件全部走真实组件 DOM → EditSession/commands/EditorAssetReader + 合法 blank 项目
- * （loadLegalUiProject + assertProjectSaveValid 自证），引用索引为 collectCurrentProjectReferenceIndex
- * 真实重算；不 mock 任何被测组件/命令/reader。技能 fixture 用 0xffff 无特效哨兵让 FIRE 预览停在
- * 不播放分支（该哨兵语义已有旧测试证明），与 FIRE 预览加载链无关。唯一替身：kit 浏览器硬件端口
- * （Node Blob/crypto，仅 blank seed 的 gzip/sha256 需要）。
- */
 import type { SkillData } from '@type-pal/content'
 import type { AssetBase } from '@type-pal/reforge'
 import { act, useState, useSyncExternalStore } from 'react'
@@ -55,7 +14,9 @@ import { collectCurrentProjectReferenceIndex } from '../core/project-reference-a
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
 import {
   buttonByLabel,
+  chooseComboboxOption,
   clickButton,
+  clickCheckboxByLabel,
   fieldControlByLabel,
   setInputValue,
   useActEnvironment,
@@ -130,10 +91,13 @@ beforeEach(() => {
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
 
 function makeSkill(id: string, name: string, effects: SkillData['effects'] = []): SkillData {
@@ -155,7 +119,7 @@ async function mountSkillTab(options: {
   heroInitialMagic?: readonly string[]
   focus?: string
 }): Promise<Mounted> {
-  const legal = await loadLegalUiProject('kimi-k09-skill')
+  const legal = await loadLegalUiProject('skill-authoring')
   const initialMagic = options.heroInitialMagic
   const actors = initialMagic
     ? legal.state.actors.map((actor) =>
@@ -221,7 +185,69 @@ function skillIds(session: EditSession): string[] {
   return session.getState().skills.map((entry) => entry.id)
 }
 
-describe('K09 SkillTab 引用与生命周期工作流', () => {
+describe('技能目录、引用与作者写入', () => {
+  test.each(['1.5', '0', '9007199254740992'])('技能限用次数拒绝非法值 %s', async (value) => {
+    const { session } = await mountSkillTab({ skills: [makeSkill('100', '三尸咒')] })
+    const input = fieldControlByLabel<HTMLInputElement>(host, '一生限用')
+    await setInputValue(input, value)
+    expect(session.getState().skills[0]?.lifetimeLimit).toBeUndefined()
+    expect(session.getHistoryVersion()).toBe(0)
+    expect(input.getAttribute('aria-invalid')).toBe('true')
+    assertProjectSaveValid(session.getState())
+  })
+
+  test('取消删除保持原技能列表和历史', async () => {
+    const { session } = await mountSkillTab({
+      skills: [makeSkill('100', '三尸咒'), makeSkill('101', '罡风咒')],
+    })
+    const before = structuredClone(session.getState().skills)
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await clickButton(host, '删除技能')
+    expect(confirm).toHaveBeenCalledWith('删除技能 三尸咒(100)？此操作可以撤销。')
+    expect(session.getState().skills).toEqual(before)
+    expect(session.getHistoryVersion()).toBe(0)
+  })
+
+  test('目录切换定位现有技能，基础字段保持独立并通过保存检查', async () => {
+    const { session, focusLog } = await mountSkillTab({
+      skills: [makeSkill('100', '三尸咒'), makeSkill('101', '罡风咒')],
+      focus: '100',
+    })
+    const first = structuredClone(session.getState().skills[0])
+    await act(async () => catalogRowByTitle('罡风咒').click())
+    expect(focusLog).toEqual(['101'])
+    expect(session.getHistoryVersion()).toBe(0)
+    await chooseComboboxOption(fieldControlByLabel(host, '目标'), '单队友')
+    await clickCheckboxByLabel(host, '战外可用')
+    await setInputValue(fieldControlByLabel<HTMLTextAreaElement>(host, '说明'), '新人引导')
+    const after = session.getState().skills
+    expect(after[0]).toEqual(first)
+    expect(after[1]).toMatchObject({
+      target: 'oneAlly',
+      usableOutsideBattle: true,
+      desc: '新人引导',
+    })
+    expect(session.getHistoryVersion()).toBe(3)
+    assertProjectSaveValid(session.getState())
+  })
+
+  test('技能分支选择缺少精灵的召唤时提示且保持原效果', async () => {
+    const { session, notices } = await mountSkillTab({ skills: [makeSkill('100', '三尸咒')] })
+    await clickButton(host, '添加玩家施法分支')
+    const branch = host.querySelector('[data-side="player"]')
+    if (!branch) throw new Error('玩家施法分支未显示')
+    await clickButton(branch, '添加分支效果')
+    const before = session.getHistoryVersion()
+    const choices = branch.querySelector<HTMLButtonElement>('[aria-label="效果 1 类型"]')
+    if (!choices) throw new Error('玩家效果项未显示')
+    await chooseComboboxOption(choices, '召唤')
+    expect(notices.at(-1)).toEqual({ kind: 'error', message: '请先在战斗精灵库创建 summon 定义' })
+    expect(session.getState().skills[0]?.execution?.player?.effects).toEqual([
+      { kind: 'damage', power: 10, elemental: 0 },
+    ])
+    expect(session.getHistoryVersion()).toBe(before)
+  })
+
   test('引用在途：面板列出真实初始仙术引用且删除禁用、表单照可提交；真实命令解除引用后删除放行并 undo/redo 对称', async () => {
     const mounted = await mountSkillTab({
       skills: [makeSkill('100', '三尸咒'), makeSkill('101', '罡风咒')],

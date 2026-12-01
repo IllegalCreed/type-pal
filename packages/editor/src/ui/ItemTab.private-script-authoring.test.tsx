@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import type { AuthorItemData } from '@type-pal/content'
 import { act } from 'react'
-import { afterEach, beforeEach, expect, test } from 'vitest'
+import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { UpdateItemCommand } from '../core/commands.js'
 import { serializeProjectWithMapCopies } from '../core/project-io.js'
-import type { ScriptEditSession } from '../core/script-editor.js'
-import { buttonByLabel } from './__tests__/dom-gestures.js'
+import { type ScriptEditSession, SetItemPrivateScriptBodyCommand } from '../core/script-editor.js'
+import { buttonByLabel, clickButton } from './__tests__/dom-gestures.js'
 import {
   type ItemAuthoringProject,
   loadItemAuthoringProject,
@@ -60,6 +61,24 @@ function canonicalItemAt(session: ScriptEditSession, index = 0) {
 }
 
 const PRIVATE_CHUNK = '__author-item-private-runtime'
+const privateItem: AuthorItemData = {
+  id: 'private',
+  name: '私有脚本物品',
+  desc: [],
+  buyPrice: 0,
+  sellPrice: 0,
+  sellable: false,
+  use: {
+    target: 'scene',
+    consuming: true,
+    effects: [
+      {
+        kind: 'itemPrivateScript',
+        script: { id: 'use', label: '私有正文', body: [{ kind: 'wait', ms: 37 }] },
+      },
+    ],
+  },
+}
 
 test('添加当前物品脚本：壳引用/canonical 身份/通知/序列化落盘全输出与配对撤销重做；缺协调器拒绝', async () => {
   const rig = await loadItemAuthoringProject('item-private-add', {
@@ -78,7 +97,12 @@ test('添加当前物品脚本：壳引用/canonical 身份/通知/序列化落�
   const { notices } = await page.render(rig)
 
   const history0 = rig.session.getHistoryVersion()
-  await act(async () => buttonByLabel(useChain(), '添加当前物品脚本').click())
+  const addScript = buttonByLabel(useChain(), '添加当前物品脚本')
+  await act(async () => {
+    addScript.click()
+    addScript.click()
+  })
+  expect(buttonByLabel(useChain(), '添加当前物品脚本').disabled).toBe(true)
 
   // 壳侧：追加的 runtime 私有引用精确落库（旧前缀不得复活：chunk 全等断言）。
   expect(rig.session.getHistoryVersion()).toBe(history0 + 1)
@@ -95,10 +119,10 @@ test('添加当前物品脚本：壳引用/canonical 身份/通知/序列化落�
     { kind: 'healHp', amount: 10 },
     { kind: 'itemPrivateScript', script: { id: 'use', label: '圣灵珠使用脚本', body: [] } },
   ])
-  expect(notices.at(-1)).toEqual({
-    kind: 'info',
-    message: '已添加当前物品脚本「圣灵珠使用脚本」，可直接编辑正文。',
-  })
+  expect(notices).toEqual([
+    { kind: 'info', message: '已添加当前物品脚本「圣灵珠使用脚本」，可直接编辑正文。' },
+    { kind: 'error', message: '圣灵珠 已有当前物品脚本，每件物品至多一条。' },
+  ])
   expect(host.querySelector('[data-item-private-script="圣灵珠使用脚本"]')).not.toBeNull()
   validatedItemAuthorSnapshot(rig)
 
@@ -403,4 +427,196 @@ test('关闭使用能力配对删除私有脚本并通知；缺历史协调器�
     soloHistory,
   )
   expect(capabilitySwitch('启用使用能力').checked).toBe(true)
+})
+
+test('新建物品可立即编辑脚本，复制持有当前未保存正文和独立历史', async () => {
+  const project = await loadItemAuthoringProject('item-private-copy')
+  await page.render(project)
+  await clickButton(host, '＋ 新建第一个物品')
+  await act(async () => capabilitySwitch('启用使用能力').click())
+  await clickButton(useChain(), '添加当前物品脚本')
+  await act(async () => {
+    project.scriptSession.dispatch(
+      new SetItemPrivateScriptBodyCommand('item-001', 'use', 0, [{ kind: 'wait', ms: 37 }]),
+    )
+    project.session.dispatch(new UpdateItemCommand('item-001', { name: '未保存名称' }))
+  })
+  await clickButton(host.querySelector('.ds-object-hero')!, '复制')
+
+  const copyId = 'item-001-copy'
+  expect(host.querySelector('.ds-object-hero__id')?.textContent).toBe(copyId)
+  const expectedBody = {
+    kind: 'itemPrivateScript',
+    script: { id: 'use', label: '新物品使用脚本', body: [{ kind: 'wait', ms: 37 }] },
+  }
+  expect(canonicalItemAt(project.scriptSession, 1)).toMatchObject({
+    id: copyId,
+    name: '未保存名称 副本',
+    use: {
+      target: 'oneAlly',
+      consuming: true,
+      effects: [{ kind: 'healHp', amount: 100 }, expectedBody],
+    },
+  })
+  expect(itemAt(project, 1).use?.effects[1]).toEqual({
+    kind: 'runScript',
+    script: { chunk: PRIVATE_CHUNK, id: copyId },
+  })
+  await act(async () =>
+    project.scriptSession.dispatch(
+      new SetItemPrivateScriptBodyCommand(copyId, 'use', 1, [{ kind: 'wait', ms: 71 }]),
+    ),
+  )
+  const merged = validatedItemAuthorSnapshot(project)
+  expect(merged.items[0]?.use?.effects[1]).toEqual(expectedBody)
+  expect(merged.items[1]?.use?.effects[1]).toEqual({
+    ...expectedBody,
+    script: { ...expectedBody.script, body: [{ kind: 'wait', ms: 71 }] },
+  })
+  undo(project)
+  undo(project)
+  expect(project.session.getState().items.map(({ id }) => id)).toEqual(['item-001'])
+  expect(project.scriptSession.getStateSnapshot().items.map(({ id }) => id)).toEqual(['item-001'])
+  redo(project)
+  expect(canonicalItemAt(project.scriptSession, 1).use?.effects[1]).toEqual(expectedBody)
+})
+
+test('移动和删除物品脚本后，全局撤销保持正文历史与效果顺序', async () => {
+  const project = await loadItemAuthoringProject('item-private-order', { items: [privateItem] })
+  await page.render(project)
+  const healed = { kind: 'healHp', amount: 100 }
+  const authoredScript = privateItem.use?.effects[0]
+  expect(authoredScript?.kind).toBe('itemPrivateScript')
+  await clickButton(useChain(), '添加效果')
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects).toEqual([
+    authoredScript,
+    healed,
+  ])
+  expect(itemAt(project).use?.target).toBe('oneAlly')
+  await clickButton(useChain(), '下移效果 1')
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects).toEqual([
+    healed,
+    authoredScript,
+  ])
+
+  const scriptCard = host.querySelector<HTMLElement>('[data-item-private-script="私有正文"]')!
+  await clickButton(scriptCard, '添加指令')
+  await act(async () =>
+    host.querySelector<HTMLButtonElement>('[data-command-kinds="wait"]')!.click(),
+  )
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects[1]).toMatchObject({
+    kind: 'itemPrivateScript',
+    script: {
+      body: [
+        { kind: 'wait', ms: 37 },
+        { kind: 'wait', ms: 200 },
+      ],
+    },
+  })
+  undo(project)
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects).toEqual([
+    healed,
+    authoredScript,
+  ])
+  undo(project)
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects).toEqual([
+    authoredScript,
+    healed,
+  ])
+  redo(project)
+  redo(project)
+  await clickButton(useChain(), '删除效果 2')
+  expect(itemAt(project).use?.effects).toEqual([healed])
+  expect(canonicalItemAt(project.scriptSession).use?.effects).toEqual([])
+  await clickButton(useChain(), '添加当前物品脚本')
+  const newScript = {
+    kind: 'itemPrivateScript',
+    script: { id: 'use', label: '私有脚本物品使用脚本', body: [] },
+  }
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects).toEqual([healed, newScript])
+  undo(project)
+  expect(itemAt(project).use?.effects).toEqual([healed])
+  undo(project)
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects[1]).toMatchObject({
+    kind: 'itemPrivateScript',
+    script: {
+      label: '私有正文',
+      body: [
+        { kind: 'wait', ms: 37 },
+        { kind: 'wait', ms: 200 },
+      ],
+    },
+  })
+  redo(project)
+  expect(host.querySelector('[data-item-private-script="私有正文"]')).toBeNull()
+  redo(project)
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects).toEqual([healed, newScript])
+})
+
+test('不再绑定的旧正文不会阻塞重新添加当前物品脚本', async () => {
+  const project = await loadItemAuthoringProject('item-private-rebind', { items: [privateItem] })
+  // 模拟旧壳已脱离正文的编辑态，导入的原始项目仍通过正式校验。
+  project.session.dispatch(
+    new UpdateItemCommand('private', { use: { target: 'scene', consuming: true, effects: [] } }),
+  )
+  expect(canonicalItemAt(project.scriptSession).use?.effects).toEqual(privateItem.use?.effects)
+  await page.render(project)
+  expect(buttonByLabel(useChain(), '添加当前物品脚本').disabled).toBe(false)
+  await clickButton(useChain(), '添加当前物品脚本')
+  expect(itemAt(project).use?.effects).toEqual([
+    { kind: 'runScript', script: { chunk: PRIVATE_CHUNK, id: 'private' } },
+  ])
+  expect(validatedItemAuthorSnapshot(project).items[0]?.use?.effects).toEqual([
+    {
+      kind: 'itemPrivateScript',
+      script: { id: 'use', label: '私有脚本物品使用脚本', body: [] },
+    },
+  ])
+})
+
+test('私有脚本引用随请求版本重新选中命令或脚本容器', async () => {
+  const project = await loadItemAuthoringProject('item-private-focus', { items: [privateItem] })
+  project.scriptSession.dispatch(
+    new SetItemPrivateScriptBodyCommand('private', 'use', 0, [
+      { kind: 'wait', ms: 37 },
+      { kind: 'wait', ms: 71 },
+    ]),
+  )
+  const scrollIntoView = vi.fn()
+  const scrollProperty = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'scrollIntoView')
+  Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', {
+    configurable: true,
+    value: scrollIntoView,
+  })
+  vi.spyOn(window, 'requestAnimationFrame').mockImplementation((callback) => {
+    callback(0)
+    return 1
+  })
+  const focus = { itemId: 'private', ability: 'use' as const, scriptId: 'use' }
+  try {
+    await page.render(project, { focusPrivateScript: { ...focus, commandPath: '1', revision: 1 } })
+    const command = host.querySelector<HTMLElement>('[data-command-path="1"]')!
+    expect(document.activeElement).toBe(command)
+    expect(command.classList).toContain('reference-focus-odd')
+    await act(async () => host.querySelector<HTMLElement>('[data-command-path="0"]')!.click())
+    expect(command.classList).not.toContain('sel')
+
+    await page.render(project, { focusPrivateScript: { ...focus, commandPath: '1', revision: 2 } })
+    expect(document.activeElement).toBe(command)
+    expect(command.classList).toContain('reference-focus-even')
+    expect(command.classList).toContain('sel')
+
+    const { notices } = await page.render(project, {
+      focusPrivateScript: { ...focus, revision: 3 },
+    })
+    const owner = host.querySelector('[data-item-private-script="私有正文"]')!
+    expect(document.activeElement).toBe(owner)
+    expect(owner.classList).toContain('item-private-script--reference-focus-odd')
+    expect(scrollIntoView).toHaveBeenCalledTimes(3)
+    expect(notices).toEqual([])
+  } finally {
+    if (scrollProperty)
+      Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', scrollProperty)
+    else Reflect.deleteProperty(HTMLElement.prototype, 'scrollIntoView')
+  }
 })

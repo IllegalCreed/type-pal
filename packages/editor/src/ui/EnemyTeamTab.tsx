@@ -66,30 +66,16 @@ function storedSlots(slots: readonly (string | null)[]): Array<string | null> {
 
 function enemyTeamCatalogTitle(
   team: EnemyTeamDef,
-  enemies: readonly EnemyDef[],
-  locale: Locale,
+  enemyLabels: ReadonlyMap<string, string>,
 ): string {
-  const enemyById = new Map(enemies.map((enemy) => [enemy.id, enemy]))
-  const orderedMembers: Array<{ label: string; count: number }> = []
-  const memberById = new Map<string, { label: string; count: number }>()
+  const memberCounts = new Map<string, number>()
   for (const enemyId of team.slots) {
     if (!enemyId) continue
-    const current = memberById.get(enemyId)
-    if (current) {
-      current.count += 1
-      continue
-    }
-    const enemy = enemyById.get(enemyId)
-    const member = {
-      label: enemy ? lookupText(enemy.name, locale) : enemyId,
-      count: 1,
-    }
-    memberById.set(enemyId, member)
-    orderedMembers.push(member)
+    memberCounts.set(enemyId, (memberCounts.get(enemyId) ?? 0) + 1)
   }
-  if (!orderedMembers.length) return '空敌队'
-  return orderedMembers
-    .map((member) => `${member.label}${member.count > 1 ? `×${member.count}` : ''}`)
+  if (!memberCounts.size) return '空敌队'
+  return [...memberCounts]
+    .map(([id, count]) => `${enemyLabels.get(id) ?? id}${count > 1 ? `×${count}` : ''}`)
     .join('、')
 }
 
@@ -144,25 +130,25 @@ export function EnemyTeamTab(props: {
   const [draftId, setDraftId] = useState(() => nextTeamId(enemyTeams))
   const [notice, setNotice] = useState<string>()
   const selected = enemyTeams.find((team) => team.id === selectedId)
-  const shown = useMemo(
-    () =>
-      enemyTeams.filter((team) => {
-        if (!filter) return true
-        const needle = filter.toLocaleLowerCase()
-        return (
-          team.id.toLocaleLowerCase().includes(needle) ||
-          team.slots.some((enemyId) => {
-            if (!enemyId) return false
-            const enemy = enemies.find((candidate) => candidate.id === enemyId)
-            return (
-              enemyId.toLocaleLowerCase().includes(needle) ||
-              (enemy ? lookupText(enemy.name, locale).toLocaleLowerCase().includes(needle) : false)
-            )
-          })
-        )
-      }),
-    [enemies, enemyTeams, filter, locale],
+  const enemiesById = useMemo(() => new Map(enemies.map((enemy) => [enemy.id, enemy])), [enemies])
+  const enemyLabels = useMemo(
+    () => new Map(enemies.map((enemy) => [enemy.id, lookupText(enemy.name, locale)])),
+    [enemies, locale],
   )
+  const shown = useMemo(() => {
+    if (!filter) return enemyTeams
+    const needle = filter.toLocaleLowerCase()
+    return enemyTeams.filter(
+      (team) =>
+        team.id.toLocaleLowerCase().includes(needle) ||
+        team.slots.some(
+          (id) =>
+            id !== null &&
+            (id.toLocaleLowerCase().includes(needle) ||
+              enemyLabels.get(id)?.toLocaleLowerCase().includes(needle)),
+        ),
+    )
+  }, [enemyLabels, enemyTeams, filter])
   const references = useMemo(
     () =>
       selected
@@ -187,10 +173,10 @@ export function EnemyTeamTab(props: {
     () =>
       selected?.slots.flatMap((enemyId) => {
         if (!enemyId) return []
-        const enemy = enemies.find((candidate) => candidate.id === enemyId)
+        const enemy = enemiesById.get(enemyId)
         return enemy ? [enemy] : []
       }) ?? [],
-    [enemies, selected],
+    [enemiesById, selected],
   )
   const itemsById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items])
   const defeatedPresentationContext = useMemo(
@@ -304,10 +290,7 @@ export function EnemyTeamTab(props: {
   const slots = selected ? semanticSlots(selected) : []
   const enemyOptions = [
     { value: '', label: '空槽' },
-    ...enemies.map((enemy) => ({
-      value: enemy.id,
-      label: `${lookupText(enemy.name, locale)} · ${enemy.id}`,
-    })),
+    ...Array.from(enemyLabels, ([id, label]) => ({ value: id, label: `${label} · ${id}` })),
   ]
   const slotKeys = useDsReorderKeys(slots, (enemyId) => enemyId ?? undefined)
   const expectedSlotOrderRef = useRef<{ teamId: string; signature: string } | undefined>(undefined)
@@ -323,11 +306,7 @@ export function EnemyTeamTab(props: {
   }, [selected?.id, slotKeys.reset, slotSignature])
   const slotEntries = slots.map((enemyId, index) => ({
     key: slotKeys.keys[index]!,
-    label: enemyId
-      ? enemies.find((enemy) => enemy.id === enemyId)
-        ? lookupText(enemies.find((enemy) => enemy.id === enemyId)!.name, locale)
-        : enemyId
-      : `空槽 ${index + 1}`,
+    label: enemyId ? (enemyLabels.get(enemyId) ?? enemyId) : `空槽 ${index + 1}`,
   }))
   const reorderSlots = (intent: DsReorderIntent): boolean => {
     const next = reorderDsItems(slots, intent, 'swap')
@@ -370,7 +349,7 @@ export function EnemyTeamTab(props: {
             <DsCatalogRow
               key={team.id}
               selected={!creating && selected?.id === team.id}
-              title={enemyTeamCatalogTitle(team, enemies, locale)}
+              title={enemyTeamCatalogTitle(team, enemyLabels)}
               meta={team.id}
               onClick={() => select(team.id)}
             />
@@ -480,7 +459,7 @@ export function EnemyTeamTab(props: {
                             aria-label={`${selected.id} 槽 ${index + 1}`}
                             value={enemyId ?? ''}
                             options={enemyOptions}
-                            invalid={!!enemyId && !enemies.some((enemy) => enemy.id === enemyId)}
+                            invalid={!!enemyId && !enemiesById.has(enemyId)}
                             onValueChange={(nextId) => {
                               const next = [...slots]
                               next[index] = nextId || null
@@ -527,7 +506,7 @@ export function EnemyTeamTab(props: {
                       key={`${enemy.id}:${index}`}
                       onClick={() => onOpenEnemy?.(enemy.id)}
                     >
-                      <strong>{lookupText(enemy.name, locale)}</strong>
+                      <strong>{enemyLabels.get(enemy.id)}</strong>
                       <span>{stealSummary}</span>
                       <span>{defeated.compactSummary}</span>
                     </DsPressable>

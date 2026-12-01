@@ -2052,7 +2052,12 @@ describe('editor design-system static boundary', () => {
       },
       {
         file: 'EnemyTab.tsx',
-        required: [/<DsButton\b/, /<DsIconButton\b/],
+        required: [/<DsButton\b/, /<EnemyAiRuleRow\b/],
+        forbidden: [/\bpv-btn\b/, /\bcmd-ops\b/],
+      },
+      {
+        file: 'EnemyAiRuleRow.tsx',
+        required: [/<DsIconButton\b/, /<DsActionGroup\b/],
         forbidden: [/\bpv-btn\b/, /\bcmd-ops\b/],
       },
       {

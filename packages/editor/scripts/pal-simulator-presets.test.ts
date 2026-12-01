@@ -19,6 +19,10 @@ import {
 import { collectBattleEnemyDependencies } from '../../reforge/src/battle/enemy-closure.js'
 import { memoryAuthorDirectory } from '../src/core/__tests__/author-save-fixture.js'
 import {
+  putBattleSimulatorRecord,
+  SetBattleSimulatorLibraryCommand,
+} from '../src/core/battle-simulator-commands.js'
+import {
   BATTLE_SIMULATOR_PATH,
   battleSimulatorRemovalPaths,
   emptyBattleSimulatorLibrary,
@@ -26,6 +30,7 @@ import {
   parseBattleSimulatorLibrary,
   resolveBattleSimulatorPlan,
 } from '../src/core/battle-simulator-library.js'
+import { EditSession } from '../src/core/edit-session.js'
 import { serializeProject, toEditorState } from '../src/core/project-io.js'
 import { buildBlankProject } from '../src/core/seed.js'
 
@@ -203,10 +208,15 @@ test('normal editor serialization keeps user changes and missing/deleted librari
     Promise.all(project.sceneIds.map((id) => loadAuthorScene(project, id))),
     loadStampTemplates(project),
   ])
-  expect(loaded).toEqual(library)
+  const standard = loaded?.plans[0]
+  if (!loaded || !standard) throw new Error('PAL standard trial plan is missing')
   const state = toEditorState(project, scenes, {}, {}, stamps, loaded)
-  state.battleSimulator!.plans[0]!.name = '作者自定方案'
-  const files = serializeProject(state)
+  const session = new EditSession(state)
+  const renamed = { ...standard, name: '作者自定方案' }
+  session.dispatch(
+    new SetBattleSimulatorLibraryCommand(putBattleSimulatorRecord(loaded, 'plans', renamed)),
+  )
+  const files = serializeProject(session.getState())
   const saved = JSON.stringify(files[BATTLE_SIMULATOR_PATH])
   const reopened = await loadBattleSimulatorLibrary({
     ...source,
@@ -215,8 +225,10 @@ test('normal editor serialization keeps user changes and missing/deleted librari
         ? new TextEncoder().encode(saved).buffer
         : source.readBytes(path),
   })
-  expect(reopened).toEqual(state.battleSimulator)
-  expect(library.plans[0]!.name).toBe('三人成型')
+  expect(reopened?.plans).toEqual([renamed, ...loaded.plans.slice(1)])
+  expect(state.battleSimulator?.plans[0]?.name).toBe('三人成型')
+  expect(session.undo()).toBe(true)
+  expect(session.getState().battleSimulator?.plans[0]).toEqual(standard)
 
   // An empty sidecar has no dependencies on the PAL asset catalog or script corpus.
   const disk = memoryAuthorDirectory(await buildBlankProject('empty-simulator'))

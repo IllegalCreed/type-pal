@@ -1,9 +1,3 @@
-/**
- * 毒/状态编辑页(数据模式·毒标签,B10 编辑器侧)。
- * 引擎侧毒系统全数据化(tick 序列指针推进/致死配对/相克环/可解度分层),此前编辑器零入口
- * (poisons 压根不在 EditorState)—— 本页补齐:左列表;中结构化表单(基础/玩家敌人双 tick
- * 序列/关系);右侧全局关系总览(致死对对称性校验 + 相克链推导,数据错一眼看出)。
- */
 import type { ItemData, PoisonCurability, PoisonDef, PoisonTick } from '@type-pal/content'
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
@@ -12,6 +6,7 @@ import {
   DeletePoisonCommand,
   UpdatePoisonCommand,
 } from '../core/commands.js'
+import { applyDefinitionPatch } from '../core/definition-patch.js'
 import type { EditSession } from '../core/edit-session.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
@@ -68,28 +63,7 @@ const CURABILITY_BADGE: Record<PoisonCurability, string> = {
   incurable: '无解',
 }
 
-function Num(props: {
-  draftKey: string
-  syncToken: number
-  v: number | undefined
-  on: (n: number | undefined) => void
-  ph?: string
-}) {
-  return (
-    <DsDraftNumberInput
-      draftKey={props.draftKey}
-      syncToken={props.syncToken}
-      monospace
-      value={props.v}
-      allowEmpty
-      placeholder={props.ph}
-      onCommit={props.on}
-    />
-  )
-}
-
-/** 单条 tick 的一行编辑(扣血/半血/产道具/自解)。 */
-function TickRow(props: {
+function PoisonTickRow(props: {
   draftScope: string
   syncToken: number
   tick: PoisonTick
@@ -100,32 +74,44 @@ function TickRow(props: {
   idx: number
 }) {
   const { draftScope, syncToken, tick, items, onChange, onRemove, reorderKey, idx } = props
-  // patch 语义:undefined = 删键(落盘 JSON 不留空键)
-  const set = (p: Partial<PoisonTick>): void => {
-    const next = { ...tick, ...p } as Record<string, unknown>
-    for (const [k, v] of Object.entries(p)) if (v === undefined) delete next[k]
-    onChange(next as PoisonTick)
-  }
+  const patchTick = (patch: Partial<PoisonTick>): void =>
+    onChange(applyDefinitionPatch(tick, patch))
   return (
     <DsRepeatRow density="compact" className="ef-row">
       <DsSequenceIndex value={idx + 1} accessibleLabel={`第 ${idx + 1} 回合`} />
       <div className="ef-fields">
         <DsField label="扣血">
-          <Num
-            draftKey={`${draftScope}:hp-delta`}
-            syncToken={syncToken}
-            v={tick.hpDelta}
-            on={(n) => set({ hpDelta: n })}
-          />
+          {(field) => (
+            <DsDraftNumberInput
+              {...field}
+              draftKey={`${draftScope}:hp-delta`}
+              syncToken={syncToken}
+              monospace
+              integer
+              min={-Number.MAX_SAFE_INTEGER}
+              max={Number.MAX_SAFE_INTEGER}
+              allowEmpty
+              value={tick.hpDelta}
+              onCommit={(hpDelta) => patchTick({ hpDelta })}
+            />
+          )}
         </DsField>
         <DsField label="半血上限">
-          <Num
-            draftKey={`${draftScope}:halve-hp`}
-            syncToken={syncToken}
-            v={tick.halveHp}
-            ph="留空 = 无"
-            on={(n) => set({ halveHp: n })}
-          />
+          {(field) => (
+            <DsDraftNumberInput
+              {...field}
+              draftKey={`${draftScope}:halve-hp`}
+              syncToken={syncToken}
+              monospace
+              integer
+              min={1}
+              max={Number.MAX_SAFE_INTEGER}
+              allowEmpty
+              value={tick.halveHp}
+              placeholder="留空 = 无"
+              onCommit={(halveHp) => patchTick({ halveHp })}
+            />
+          )}
         </DsField>
         <DsField label="产道具">
           {(field) => (
@@ -136,7 +122,11 @@ function TickRow(props: {
                 { value: '', label: '(无)' },
                 ...items.map((item) => ({ value: String(item.id), label: item.name })),
               ]}
-              onValueChange={(grantItem) => set({ grantItem: grantItem || undefined })}
+              onValueChange={(grantItem) =>
+                patchTick(
+                  grantItem ? { grantItem } : { grantItem: undefined, grantNarration: undefined },
+                )
+              }
             />
           )}
         </DsField>
@@ -144,7 +134,7 @@ function TickRow(props: {
           label="自解"
           checked={tick.selfCure === true}
           title="本回合跑完自动移除此毒"
-          onChange={(e) => set({ selfCure: e.target.checked || undefined })}
+          onChange={(event) => patchTick({ selfCure: event.target.checked || undefined })}
         />
       </div>
       <DsActionGroup density="compact" className="ef-ops">
@@ -169,8 +159,7 @@ function TickRow(props: {
   )
 }
 
-/** tick 序列编辑器(玩家/敌人各一份)。 */
-interface TicksEditorProps {
+interface PoisonTickSequenceProps {
   draftScope: string
   syncToken: number
   title: string
@@ -180,7 +169,7 @@ interface TicksEditorProps {
   onChange: (next: PoisonTick[] | undefined) => void
 }
 
-function TicksEditorView(props: TicksEditorProps) {
+const PoisonTickSequence = memo(function PoisonTickSequence(props: PoisonTickSequenceProps) {
   const { draftScope, syncToken, title, hint, ticks, items, onChange } = props
   const list = ticks ?? []
   const reorderKeys = useDsReorderKeys(list)
@@ -212,7 +201,7 @@ function TicksEditorView(props: TicksEditorProps) {
           const reorderKey = reorderKeys.keys[i]!
           return (
             <DsReorderItem itemKey={reorderKey} key={reorderKey}>
-              <TickRow
+              <PoisonTickRow
                 reorderKey={reorderKey}
                 draftScope={`${draftScope}:${reorderKey}`}
                 syncToken={syncToken}
@@ -238,23 +227,9 @@ function TicksEditorView(props: TicksEditorProps) {
       </DsButton>
     </DsWorkbenchSection>
   )
-}
+})
 
-/** Name/relationship edits do not invalidate either tick editor. */
-const TicksEditor = memo(
-  TicksEditorView,
-  (left, right) =>
-    left.draftScope === right.draftScope &&
-    left.syncToken === right.syncToken &&
-    left.title === right.title &&
-    left.hint === right.hint &&
-    left.ticks === right.ticks &&
-    left.items === right.items &&
-    left.onChange === right.onChange,
-)
-
-/** 全局关系总览:致死对(对称性校验)+ 相克链(单向环推导)。数据驱动,配错一眼看出。 */
-function RelationOverview(props: { poisons: PoisonDef[]; onPick: (id: number) => void }) {
+function PoisonRelations(props: { poisons: PoisonDef[]; onPick: (id: number) => void }) {
   const { poisons, onPick } = props
   const byId = useMemo(() => new Map(poisons.map((p) => [p.id, p])), [poisons])
   const nameOf = (id: number): string => byId.get(id)?.name ?? `?${id}`
@@ -271,7 +246,7 @@ function RelationOverview(props: { poisons: PoisonDef[]; onPick: (id: number) =>
     lethalPairs.push({ a, b, symmetric: byId.get(p.lethalWith)?.lethalWith === p.id })
   }
 
-  // 相克链:从任一带 counters 的毒沿 counters 走,直到回头/断链(环则收口标 ⟲)
+  // A path stops at an already displayed node, but still shows the edge that reaches it.
   const chains: { ids: number[]; loop: boolean }[] = []
   const visited = new Set<number>()
   for (const p of poisons) {
@@ -285,8 +260,8 @@ function RelationOverview(props: { poisons: PoisonDef[]; onPick: (id: number) =>
         loop = true
         break
       }
-      if (visited.has(cur.id)) break
       ids.push(cur.id)
+      if (visited.has(cur.id)) break
       visited.add(cur.id)
       cur = cur.counters !== undefined ? byId.get(cur.counters) : undefined
     }
@@ -322,13 +297,13 @@ function RelationOverview(props: { poisons: PoisonDef[]; onPick: (id: number) =>
       </div>
       <div className="section">
         <h4>
-          相克链 <span className="hint2">对己服毒沿箭头解上一环(以毒攻毒)</span>
+          相克链 <span className="hint2">箭头指向所克之毒</span>
         </h4>
         {chains.length ? (
           chains.map((c) => (
             <div key={c.ids.join('-')} className="rel-line rel-chain">
               {c.ids.map((id, i) => (
-                <span key={id} className="rel-chain-node">
+                <span key={i === c.ids.length - 1 ? `end-${id}` : id} className="rel-chain-node">
                   {i > 0 && <span className="rel-op">→</span>}
                   <DsPressable type="button" className="rel-poison" onClick={() => onPick(id)}>
                     {nameOf(id)}
@@ -572,6 +547,7 @@ export function PoisonTab(props: {
                         draftKey={`poison:${poison.id}:name`}
                         syncToken={syncToken}
                         value={poison.name}
+                        validate={(name) => (name.trim() ? undefined : '毒名称不能为空。')}
                         onCommit={(name) => patch({ name })}
                       />
                     )}
@@ -596,17 +572,25 @@ export function PoisonTab(props: {
                     )}
                   </DsField>
                   <DsField label="染色#" help="状态页头像染色的调色板色号；0 = 不染">
-                    <Num
-                      draftKey={`poison:${poison.id}:color`}
-                      syncToken={syncToken}
-                      v={poison.color}
-                      on={(n) => patch({ color: n ?? 0 })}
-                    />
+                    {(field) => (
+                      <DsDraftNumberInput
+                        {...field}
+                        draftKey={`poison:${poison.id}:color`}
+                        syncToken={syncToken}
+                        monospace
+                        integer
+                        min={0}
+                        max={Number.MAX_SAFE_INTEGER}
+                        allowEmpty
+                        value={poison.color}
+                        onCommit={(color) => patch({ color: color ?? 0 })}
+                      />
+                    )}
                   </DsField>
                 </div>
               </DsWorkbenchSection>
 
-              <TicksEditor
+              <PoisonTickSequence
                 draftScope={`poison:${poison.id}:player-ticks`}
                 syncToken={syncToken}
                 title="玩家中毒 · 逐回合"
@@ -615,7 +599,7 @@ export function PoisonTab(props: {
                 items={items}
                 onChange={patchPlayerTicks}
               />
-              <TicksEditor
+              <PoisonTickSequence
                 draftScope={`poison:${poison.id}:enemy-ticks`}
                 syncToken={syncToken}
                 title="敌人中毒 · 逐回合"
@@ -751,7 +735,7 @@ export function PoisonTab(props: {
             {
               id: 'relations',
               label: '关系',
-              panel: <RelationOverview poisons={poisons} onPick={selectPoison} />,
+              panel: <PoisonRelations poisons={poisons} onPick={selectPoison} />,
             },
             {
               id: 'help',

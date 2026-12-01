@@ -151,6 +151,11 @@ describe('world variable canonical references', () => {
     )
     expect(index.byId.get('transition.ready')?.[0]?.reference).toBeDefined()
     expect(index.byId.get('quest.open')?.[0]?.reference).toBeDefined()
+    expect(index.byId.get('lost')?.[0]).toMatchObject({
+      ownerLabel: '场景 scene-a · 实体 enemy-a · 战败处理',
+      sourceLabel: 'scene-a/enemy-a/onLose',
+      access: 'write',
+    })
   })
 
   test('conflicting flag and number uses take precedence over declaration checks', () => {
