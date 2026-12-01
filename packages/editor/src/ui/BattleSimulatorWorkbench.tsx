@@ -52,13 +52,19 @@ import {
 import { DsDialog } from './design-system/overlays.js'
 import './battle-simulator.css'
 
-export const SIMULATOR_LABELS = {
+const SIMULATOR_LABELS = {
   plans: '试打方案',
   allies: '我方预设',
   enemies: '敌方预设',
   bags: '背包预设',
 } as const
-export interface BattleSimulatorWorkbenchProps {
+const PLAN_SECTIONS = [
+  { key: 'party', label: '我方' },
+  { key: 'enemies', label: '敌方' },
+  { key: 'bag', label: '背包' },
+] as const
+
+interface BattleSimulatorWorkbenchProps {
   directory: SimulatorDirectory
   state: EditorState
   session: EditSession
@@ -73,8 +79,8 @@ export interface BattleSimulatorWorkbenchProps {
 export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
   const { state, session, directory, onObjectFocus, draft, onDraftChange } = props
   const library = state.battleSimulator ?? emptyBattleSimulatorLibrary()
-  const [notice, setNotice] = useState(''),
-    [busy, setBusy] = useState(false)
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
   const [pendingActor, setPendingActor] = useState('')
   const replacementScope = useMemo(
     () => ({ state, draft, directory, objectId: props.objectId }),
@@ -110,7 +116,11 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
       collectSimulatorLibraryIssues(state.battleSimulator ?? emptyBattleSimulatorLibrary(), state),
     [state],
   )
-  const act = (operation: () => void) => {
+  const directoryIssues = allIssues.filter((issue) => issue.directory === directory)
+  const invalidRecords = new Set(
+    directoryIssues.filter((issue) => issue.severity === 'error').map((issue) => issue.recordId),
+  )
+  const applyWorkbenchEdit = (operation: () => void): boolean => {
     try {
       operation()
       setNotice('')
@@ -125,7 +135,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
       onDraftChange({ ...draft, label: next.name, plan: next.config as TrialPlan, changed: true })
       return
     }
-    act(() =>
+    applyWorkbenchEdit(() =>
       session.dispatch(
         new SetBattleSimulatorLibraryCommand(
           putBattleSimulatorRecord(session.getState().battleSimulator, directory, next),
@@ -137,7 +147,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
     if (record) update({ ...record, config })
   }
   const add = (copy = false) =>
-    act(() => {
+    applyWorkbenchEdit(() => {
       const id = crypto.randomUUID()
       const config =
         copy && record
@@ -183,7 +193,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
   const issues = resolved
     ? collectBattleTrialIssues(resolved, trialCatalog(state))
     : record && !planError
-      ? allIssues.filter((issue) => issue.directory === directory && issue.recordId === record.id)
+      ? directoryIssues.filter((issue) => issue.recordId === record.id)
       : []
   const start = async () => {
     if (!plan || busy) return
@@ -246,16 +256,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
             key={row.id}
             title={row.name}
             selected={!isDraft && row.id === record?.id}
-            meta={
-              allIssues.some(
-                (issue) =>
-                  issue.directory === directory &&
-                  issue.recordId === row.id &&
-                  issue.severity === 'error',
-              )
-                ? '配置待完善'
-                : undefined
-            }
+            meta={invalidRecords.has(row.id) ? '配置待完善' : undefined}
             onClick={() => onObjectFocus(row.id)}
           />
         ))}
@@ -283,7 +284,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                     {isDraft ? (
                       <DsButton
                         onClick={() =>
-                          act(() => {
+                          applyWorkbenchEdit(() => {
                             const id = crypto.randomUUID()
                             session.dispatch(
                               new SetBattleSimulatorLibraryCommand(
@@ -431,7 +432,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                           <DsButton
                             disabled={!pendingActor}
                             onClick={() =>
-                              act(() => {
+                              applyWorkbenchEdit(() => {
                                 if (!draft.subject) return
                                 const next = applyTrialSubject(
                                   plan,
@@ -455,7 +456,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                     description="可引用命名预设，也可直接在本方案内配置，不要求先创建四份记录。"
                   >
                     <div className="trial-config-columns">
-                      {(['party', 'enemies', 'bag'] as const).map((key) => {
+                      {PLAN_SECTIONS.map(({ key, label }) => {
                         const source = plan[key],
                           table =
                             key === 'party'
@@ -466,7 +467,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                         return (
                           <DsFieldGroup key={key}>
                             <DsSelectField
-                              label={key === 'party' ? '我方' : key === 'enemies' ? '敌方' : '背包'}
+                              label={label}
                               value={
                                 source.kind === 'inline' ? 'inline' : `preset:${source.presetId}`
                               }
@@ -608,7 +609,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                     }
                   >
                     <div className="trial-actions">
-                      {(['party', 'enemies', 'bag'] as const).map((key) => (
+                      {PLAN_SECTIONS.map(({ key, label }) => (
                         <DsButton
                           key={key}
                           disabled={!resolved}
@@ -625,18 +626,15 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                             else temporary(next)
                           }}
                         >
-                          调整{key === 'party' ? '我方' : key === 'enemies' ? '敌方' : '背包'}
+                          调整{label}
                         </DsButton>
                       ))}
                     </div>
-                    {(['party', 'enemies', 'bag'] as const)
-                      .filter((key) => plan.overrides[key] !== undefined)
-                      .map((key) => (
+                    {PLAN_SECTIONS.filter(({ key }) => plan.overrides[key] !== undefined).map(
+                      ({ key, label }) => (
                         <section key={key} className="trial-override">
                           <div className="trial-actions">
-                            <strong>
-                              {key === 'party' ? '我方' : key === 'enemies' ? '敌方' : '背包'}覆写
-                            </strong>
+                            <strong>{label}覆写</strong>
                             <DsButton
                               onClick={() => {
                                 const overrides = { ...plan.overrides }
@@ -677,7 +675,8 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                             />
                           )}
                         </section>
-                      ))}
+                      ),
+                    )}
                   </DsWorkbenchSection>
                   <div className="trial-actions">
                     {props.projectDirty && (
@@ -746,7 +745,7 @@ export function BattleSimulatorWorkbench(props: BattleSimulatorWorkbenchProps) {
                   if (!deleting) return
                   const request = deleting
                   if (
-                    act(() =>
+                    applyWorkbenchEdit(() =>
                       session.dispatch(
                         new SetBattleSimulatorLibraryCommand(
                           deleteBattleSimulatorRecord(

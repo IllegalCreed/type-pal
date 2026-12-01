@@ -1,4 +1,4 @@
-import { act, useMemo, useSyncExternalStore } from 'react'
+import { act, type ComponentProps, useMemo, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../../__tests__/bitmap-test-port.js'
@@ -9,13 +9,23 @@ import { ItemTab } from '../ItemTab.js'
 import type { ItemAuthoringProject } from './item-authoring-project.js'
 
 type StatusNotice = { kind: 'info' | 'error'; message: string } | undefined
+type ItemTabProps = ComponentProps<typeof ItemTab>
+type ItemWorkbenchView = Pick<
+  ItemTabProps,
+  'focusObjectId' | 'focusPrivateScript' | 'onOpenScript' | 'onOpenReference'
+> & {
+  referenceSnapshot?: Pick<ItemTabProps, 'referenceIndex' | 'referenceStatus'>
+  getCurrentReferenceIndex?: ItemTabProps['getCurrentReferenceIndex']
+}
 
-function ItemWorkbench(props: {
-  project: ItemAuthoringProject
-  notices: StatusNotice[]
-  onOpenScript?: (id: string) => void
-}) {
-  const { session, scriptSession, source, history, assetBase } = props.project
+function ItemWorkbench({
+  project,
+  notices,
+  referenceSnapshot,
+  getCurrentReferenceIndex,
+  ...navigation
+}: ItemWorkbenchView & { project: ItemAuthoringProject; notices: StatusNotice[] }) {
+  const { session, scriptSession, source, history, assetBase } = project
   useSyncExternalStore(
     (callback) => session.subscribe(callback),
     () => session.getVersion(),
@@ -45,13 +55,18 @@ function ItemWorkbench(props: {
       battleFields={current.battleFields}
       script={{ state: canonical, session: scriptSession }}
       historyCoordinator={history}
-      referenceIndex={collectCurrentProjectReferenceIndex(current, canonical)}
-      referenceStatus="current"
-      getCurrentReferenceIndex={(state) =>
-        collectCurrentProjectReferenceIndex(state, scriptSession.getStateSnapshot())
+      referenceIndex={
+        referenceSnapshot
+          ? referenceSnapshot.referenceIndex
+          : collectCurrentProjectReferenceIndex(current, canonical)
       }
-      onOpenScript={props.onOpenScript}
-      onStatusNotice={(notice) => props.notices.push(notice)}
+      referenceStatus={referenceSnapshot?.referenceStatus ?? 'current'}
+      getCurrentReferenceIndex={
+        getCurrentReferenceIndex ??
+        ((state) => collectCurrentProjectReferenceIndex(state, scriptSession.getStateSnapshot()))
+      }
+      {...navigation}
+      onStatusNotice={(notice) => notices.push(notice)}
     />
   )
 }
@@ -65,10 +80,7 @@ export function mountItemAuthoringWorkbench() {
   const coordinators = new Set<EditorHistoryCoordinator>()
   return {
     host,
-    render: async (
-      project: ItemAuthoringProject,
-      navigation?: Pick<Parameters<typeof ItemWorkbench>[0], 'onOpenScript'>,
-    ) => {
+    render: async (project: ItemAuthoringProject, view?: ItemWorkbenchView) => {
       if (project.history) coordinators.add(project.history)
       const notices: StatusNotice[] = []
       await act(async () =>
@@ -77,7 +89,7 @@ export function mountItemAuthoringWorkbench() {
             key={project.session.getState().manifest.id}
             project={project}
             notices={notices}
-            {...navigation}
+            {...view}
           />,
         ),
       )

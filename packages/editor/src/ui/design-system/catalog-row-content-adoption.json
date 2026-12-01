@@ -164,7 +164,7 @@
     {
       "id": "enemy-team/catalog",
       "source": "EnemyTeamTab.tsx",
-      "jsxFingerprint": "fd32b843637e790b",
+      "jsxFingerprint": "2139c77cbb398916",
       "family": "enemy-team",
       "titleKind": "derived-content",
       "identitySlot": "meta",
@@ -452,7 +452,7 @@
     {
       "id": "simulator/named",
       "source": "BattleSimulatorWorkbench.tsx",
-      "jsxFingerprint": "316a7321896fc8e6",
+      "jsxFingerprint": "875c300617051d0e",
       "family": "simulator",
       "titleKind": "authored-name",
       "identitySlot": "none",

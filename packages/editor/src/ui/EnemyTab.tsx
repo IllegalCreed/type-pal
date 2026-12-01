@@ -35,6 +35,10 @@ import {
 import type { EditSession } from '../core/edit-session.js'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
+import {
+  findEditableEnemyDefeatedItemReward,
+  replaceEditableEnemyDefeatedItemReward,
+} from '../core/enemy-defeated-item-reward.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import type { CurrentProjectReferenceIndexProvider } from '../core/project-reference-adapters.js'
 import {
@@ -85,9 +89,7 @@ import {
 import {
   createEnemyDefeatedPresentationContext,
   type EnemyDefeatedEventNode,
-  findEditableEnemyDefeatedItemReward,
   presentEnemyDefeatedEvents,
-  replaceEditableEnemyDefeatedItemReward,
 } from './enemy-defeated-events.js'
 import { SoundPicker } from './SoundPicker.js'
 

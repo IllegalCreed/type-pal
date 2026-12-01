@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, test } from 'vitest'
 import {
-  createEnemyDefeatedPresentationContext,
   findEditableEnemyDefeatedItemReward,
-  presentEnemyDefeatedEvents,
   replaceEditableEnemyDefeatedItemReward,
+} from '../core/enemy-defeated-item-reward.js'
+import {
+  createEnemyDefeatedPresentationContext,
+  presentEnemyDefeatedEvents,
 } from './enemy-defeated-events.js'
 
 const palContent = new URL('../../../../projects/pal/content/', import.meta.url)

@@ -39,9 +39,13 @@ export async function chooseComboboxOption(trigger: HTMLElement, label: string):
   })
   const controls = trigger.getAttribute('aria-controls')
   const scope = controls ? (document.getElementById(controls) ?? document) : document
-  const option = [...scope.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (candidate) => candidate.textContent?.trim() === label,
-  )
+  const options = [...scope.querySelectorAll<HTMLElement>('[role="option"]')]
+  const option =
+    options.find((candidate) => candidate.textContent?.trim() === label) ??
+    options.find(
+      (candidate) =>
+        candidate.querySelector('.ds-select-option__label')?.textContent?.trim() === label,
+    )
   expect(option, `option ${label}`).toBeDefined()
   await act(async () => {
     option!.dispatchEvent(new MouseEvent('click', { bubbles: true }))
@@ -86,6 +90,14 @@ export async function clickButton(host: ParentNode, text: string): Promise<void>
   await act(async () => {
     buttonByLabel(host, text).click()
   })
+}
+
+export function catalogRowByTitle(scope: ParentNode, title: string): HTMLElement {
+  const row = [...scope.querySelectorAll<HTMLElement>('.ds-catalog-row')].find(
+    (candidate) => candidate.querySelector('.ds-catalog-row__title')?.textContent?.trim() === title,
+  )
+  if (!row) throw new Error(`catalog row not found: ${title}`)
+  return row
 }
 
 /** 文件输入：设置 files 并派发 change（组件随后重置 input.value，可重复驱动）。 */
