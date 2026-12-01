@@ -129,7 +129,6 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
     showRawJson,
     onChange,
   } = props
-  const set = (patch: object): void => onChange({ ...cmd, ...patch } as ControlCommand)
 
   switch (cmd.kind) {
     case 'teleportOut':
@@ -138,7 +137,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
           arrival={cmd}
           catalog={assetCatalog}
           reader={assetReader}
-          onChange={set}
+          onChange={(arrival) => onChange({ ...cmd, ...arrival })}
           onOpenSound={onOpenSound}
         />
       )
@@ -150,7 +149,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
               value={cmd.flag}
               kind="flag"
               variables={worldVariables}
-              onChange={(flag) => set({ flag })}
+              onChange={(flag) => onChange({ ...cmd, flag })}
               onOpen={onOpenWorldVariable}
             />
           </Row>
@@ -158,7 +157,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
             <Sel
               value={cmd.value ? 'true' : 'false'}
               options={['true', 'false']}
-              onChange={(v) => set({ value: v === 'true' })}
+              onChange={(v) => onChange({ ...cmd, value: v === 'true' })}
             />
           </Row>
         </>
@@ -171,12 +170,12 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
               value={cmd.var}
               kind="number"
               variables={worldVariables}
-              onChange={(variable) => set({ var: variable })}
+              onChange={(variable) => onChange({ ...cmd, var: variable })}
               onOpen={onOpenWorldVariable}
             />
           </Row>
           <Row label="设为">
-            <Num value={cmd.value} onChange={(n) => set({ value: n })} />
+            <Num value={cmd.value} onChange={(n) => onChange({ ...cmd, value: n })} />
           </Row>
         </>
       )
@@ -188,12 +187,12 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
               value={cmd.var}
               kind="number"
               variables={worldVariables}
-              onChange={(variable) => set({ var: variable })}
+              onChange={(variable) => onChange({ ...cmd, var: variable })}
               onOpen={onOpenWorldVariable}
             />
           </Row>
           <Row label="增减">
-            <Num value={cmd.delta} onChange={(delta) => set({ delta })} />
+            <Num value={cmd.delta} onChange={(delta) => onChange({ ...cmd, delta })} />
           </Row>
         </>
       )
@@ -210,7 +209,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                   value={c.flag}
                   kind="flag"
                   variables={worldVariables}
-                  onChange={(flag) => set({ cond: { ...c, flag } })}
+                  onChange={(flag) => onChange({ ...cmd, cond: { ...c, flag } })}
                   onOpen={onOpenWorldVariable}
                 />
               </Row>
@@ -218,7 +217,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                 <Sel
                   value={c.is ? 'true' : 'false'}
                   options={['true', 'false']}
-                  onChange={(v) => set({ cond: { ...c, is: v === 'true' } })}
+                  onChange={(v) => onChange({ ...cmd, cond: { ...c, is: v === 'true' } })}
                 />
               </Row>
             </>
@@ -229,7 +228,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                   value={c.var}
                   kind="number"
                   variables={worldVariables}
-                  onChange={(variable) => set({ cond: { ...c, var: variable } })}
+                  onChange={(variable) => onChange({ ...cmd, cond: { ...c, var: variable } })}
                   onOpen={onOpenWorldVariable}
                 />
               </Row>
@@ -237,11 +236,14 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                 <Sel
                   value={c.op}
                   options={['==', '!=', '>=', '<=', '>', '<'] as const}
-                  onChange={(op) => set({ cond: { ...c, op } })}
+                  onChange={(op) => onChange({ ...cmd, cond: { ...c, op } })}
                 />
               </Row>
               <Row label="值">
-                <Num value={c.value} onChange={(value) => set({ cond: { ...c, value } })} />
+                <Num
+                  value={c.value}
+                  onChange={(value) => onChange({ ...cmd, cond: { ...c, value } })}
+                />
               </Row>
             </>
           ) : itemCondition ? (
@@ -261,14 +263,15 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                   choices={references.choices('item')}
                   kindLabel="物品"
                   inputName="script-condition-item"
-                  onChange={(itemId) => set({ cond: { ...itemCondition, itemId } })}
+                  onChange={(itemId) => onChange({ ...cmd, cond: { ...itemCondition, itemId } })}
                 />
               </Row>
               <Row label="至少">
                 <Num
                   value={itemCondition.atLeast ?? 1}
                   onChange={(atLeast) =>
-                    set({
+                    onChange({
+                      ...cmd,
                       cond: {
                         ...itemCondition,
                         atLeast: atLeast > 1 ? atLeast : undefined,
@@ -293,7 +296,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
           <SoundPicker
             value={cmd.asset}
             onChange={(asset) => {
-              if (asset) set({ asset })
+              if (asset) onChange({ ...cmd, asset })
             }}
             catalog={assetCatalog}
             reader={assetReader}
@@ -307,7 +310,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
           <MusicPicker
             value={cmd.asset}
             onChange={(asset) => {
-              if (typeof asset === 'string') set({ asset })
+              if (typeof asset === 'string') onChange({ ...cmd, asset })
             }}
             catalog={assetCatalog}
             resolver={audioResolver}
@@ -323,10 +326,10 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                 value={String(cmd.shop)}
                 options={shops.map((x) => String(x.id))}
                 labels={shops.map((x) => `店 ${x.id}(${x.items.length} 货)`)}
-                onChange={(v) => set({ shop: Number(v) })}
+                onChange={(v) => onChange({ ...cmd, shop: Number(v) })}
               />
             ) : (
-              <Num value={cmd.shop} onChange={(n) => set({ shop: n })} />
+              <Num value={cmd.shop} onChange={(n) => onChange({ ...cmd, shop: n })} />
             )}
           </Row>
           <Row label="模式">
@@ -334,7 +337,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
               value={cmd.mode}
               options={['buy', 'sell']}
               labels={['买(店铺货单)', '卖(当铺收购)']}
-              onChange={(v) => set({ mode: v })}
+              onChange={(v) => onChange({ ...cmd, mode: v })}
             />
           </Row>
         </>
@@ -348,24 +351,24 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
               choices={references.choices('ambience')}
               kindLabel="氛围"
               inputName="script-ambience"
-              onChange={(ambience) => set({ ambience })}
+              onChange={(ambience) => onChange({ ...cmd, ambience })}
             />
           ) : (
-            <Txt value={cmd.ambience} onChange={(s) => set({ ambience: s })} />
+            <Txt value={cmd.ambience} onChange={(s) => onChange({ ...cmd, ambience: s })} />
           )}
         </Row>
       )
     case 'giveMoney':
       return (
         <Row label="增减钱">
-          <Num value={cmd.delta} onChange={(n) => set({ delta: n })} />
+          <Num value={cmd.delta} onChange={(n) => onChange({ ...cmd, delta: n })} />
         </Row>
       )
     case 'learnSkill':
       return (
         <>
           <Row label="原版角色槽位">
-            <Num value={cmd.role} onChange={(role) => set({ role })} />
+            <Num value={cmd.role} onChange={(role) => onChange({ ...cmd, role })} />
           </Row>
           <Row label="仙术">
             <NamedIdPicker
@@ -373,7 +376,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
               choices={references.choices('skill')}
               kindLabel="仙术"
               inputName="script-skill"
-              onChange={(skill) => set({ skill })}
+              onChange={(skill) => onChange({ ...cmd, skill })}
             />
           </Row>
           <p className="cf-warn">
@@ -391,11 +394,14 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
               choices={references.choices('item')}
               kindLabel="物品"
               inputName="script-item"
-              onChange={(itemId) => set({ itemId })}
+              onChange={(itemId) => onChange({ ...cmd, itemId })}
             />
           </Row>
           <Row label="数量">
-            <Num value={cmd.count ?? 1} onChange={(n) => set({ count: n > 1 ? n : undefined })} />
+            <Num
+              value={cmd.count ?? 1}
+              onChange={(n) => onChange({ ...cmd, count: n > 1 ? n : undefined })}
+            />
           </Row>
         </>
       )
@@ -466,7 +472,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                   ? [{ value: selfValue, label: `${selfValue}(不在场)` }]
                   : []),
               ]}
-              onValueChange={(self) => set({ self: self || undefined })}
+              onValueChange={(self) => onChange({ ...cmd, self: self || undefined })}
             />
           </Row>
         </>
@@ -497,7 +503,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                 }))}
                 onValueChange={(id) => {
                   const chunk = scriptIndex ? deriveScriptChunk(id, scriptIndex.shards) : undefined
-                  set({ ref: { id, chunk: chunk ?? cmd.ref.chunk } })
+                  onChange({ ...cmd, ref: { id, chunk: chunk ?? cmd.ref.chunk } })
                 }}
               />
               {onOpenScript ? (
@@ -524,7 +530,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                   ? [{ value: selfValue, label: `${selfValue}(不在场)` }]
                   : []),
               ]}
-              onValueChange={(self) => set({ self: self || undefined })}
+              onValueChange={(self) => onChange({ ...cmd, self: self || undefined })}
             />
           </Row>
           {targetMeta?.self === 'required' && !cmd.self && !hasImplicitSelf ? (
@@ -538,13 +544,13 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
       return (
         <>
           <Row label="dx">
-            <Num value={cmd.dx} onChange={(n) => set({ dx: n })} />
+            <Num value={cmd.dx} onChange={(n) => onChange({ ...cmd, dx: n })} />
           </Row>
           <Row label="dy">
-            <Num value={cmd.dy} onChange={(n) => set({ dy: n })} />
+            <Num value={cmd.dy} onChange={(n) => onChange({ ...cmd, dy: n })} />
           </Row>
           <Row label="帧数">
-            <Num value={cmd.frames} onChange={(n) => set({ frames: n })} />
+            <Num value={cmd.frames} onChange={(n) => onChange({ ...cmd, frames: n })} />
           </Row>
           <Row label="镜头起步">
             <DsSelect
@@ -555,7 +561,7 @@ export function ControlCommandForm(props: ControlCommandFormProps) {
                 { value: 'current', label: '与场景动作同帧' },
               ]}
               onValueChange={(mode) =>
-                set({ startImmediately: mode === 'current' ? true : undefined })
+                onChange({ ...cmd, startImmediately: mode === 'current' ? true : undefined })
               }
             />
           </Row>

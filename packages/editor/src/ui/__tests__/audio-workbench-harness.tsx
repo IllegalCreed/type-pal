@@ -1,6 +1,3 @@
-import { createRequire } from 'node:module'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import type { AssetRecordV1 } from '@type-pal/content'
 import type { FileSource } from '@type-pal/reforge'
 import { act, StrictMode, useState, useSyncExternalStore } from 'react'
@@ -8,6 +5,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, vi } from 'vitest'
 import { fileOfBytes } from '../../__tests__/audio-fixtures.js'
 import { installBrowserHardwarePorts } from '../../__tests__/bitmap-test-port.js'
+import { readPackagedSoundfont } from '../../__tests__/packaged-soundfont.js'
 import { installReactActEnvironment, waitForReact } from '../../__tests__/react-io-wait.js'
 import { stopEditorAudioPreview } from '../../core/audio-preview-session.js'
 import { sha256Hex } from '../../core/binary-signature.js'
@@ -105,15 +103,7 @@ export async function seedMusic(base: ProjectBase, id: string, label: string, mi
 
 /** Bind a complete role set using the shipped SF3 and a score already in this test project. */
 export async function bindMusicRoles(base: ProjectBase, music: string): Promise<void> {
-  const testUrl = new URL(import.meta.url)
-  const path =
-    testUrl.protocol === 'file'
-      ? fileURLToPath(testUrl)
-      : decodeURIComponent(testUrl.pathname.replace(/^\/@fs(?=\/)/, ''))
-  const { readFile } = createRequire(path)('node:fs/promises')
-  const bytes = Uint8Array.from(
-    await readFile(join(dirname(path), '../../../../reforge/public/soundfont.sf3')),
-  )
+  const bytes = Uint8Array.from(await readPackagedSoundfont())
   const sha256 = await sha256Hex(bytes)
   const id = 'soundfont.standard'
   base.session.dispatch(

@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { AuthorCommand } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { choose, commandForm, input, row } from './__tests__/command-form-current-fixture.js'
+import { choose, commandForm, input, row } from './__tests__/script-command-dialog-fixture.js'
 
 const cases: Array<{
   name: string
@@ -88,7 +88,7 @@ const cases: Array<{
     expected: { kind: 'cameraPan' as const, dx: 2, dy: 3, frames: 4, [key]: 9 },
   })),
 ]
-describe('Current command motion aggregate', () => {
+describe('场景指令的移动、姿态和呈现字段', () => {
   test.each(cases)('$name commits exact sibling-preserving command', async ({
     command,
     label,
@@ -143,4 +143,16 @@ describe('Current command motion aggregate', () => {
     expect(field?.value).toBe('transition-1')
     f.pending()
   })
+})
+
+test('留空等待时长沿现有输入语义提交零时长', async () => {
+  const form = await commandForm({ kind: 'wait', ms: 40 })
+  await input('毫秒', '')
+  await form.finish({ kind: 'wait', ms: 0 })
+})
+
+test('改变淡变方向时保留显式时长', async () => {
+  const form = await commandForm({ kind: 'fade', dir: 'in', ms: 300 })
+  await choose('方向', 'out')
+  await form.finish({ kind: 'fade', dir: 'out', ms: 300 })
 })

@@ -77,7 +77,10 @@ export function Sel<T extends string>(props: {
         value,
         label: props.labels?.[index] ?? value,
       }))}
-      onValueChange={(value) => props.onChange(value as T)}
+      onValueChange={(selected) => {
+        const value = props.options.find((option) => option === selected)
+        if (value !== undefined) props.onChange(value)
+      }}
     />
   )
 }
@@ -122,7 +125,7 @@ export function WorldVariablePicker(props: {
   )
 }
 
-/** 实体 id 下拉(含空 = 手输)。 */
+/** Keep an out-of-scene entity ID visible until the author selects an available target. */
 export function EntitySel(props: {
   value: string
   scene: SceneDef

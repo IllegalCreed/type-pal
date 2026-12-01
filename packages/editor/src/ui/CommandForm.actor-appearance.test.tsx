@@ -2,9 +2,12 @@
 
 import { act } from 'react'
 import { describe, expect, test } from 'vitest'
-import { choose, click, commandForm, row } from './__tests__/command-form-current-fixture.js'
+import { solidAtlasPng } from '../__tests__/png-fixtures.js'
+import { choose, click, commandForm, row } from './__tests__/script-command-dialog-fixture.js'
 
-describe('Current command actor appearance', () => {
+import { addCommandProjectAsset } from './__tests__/script-command-project-assets.js'
+
+describe('作者指令的角色形象', () => {
   test('actor and sprite selectors commit stable identities rather than display labels', async () => {
     const f = await commandForm({ kind: 'setActorSprite', actor: 'hero', sprite: 'hero' })
     await choose('角色', '队员2')
@@ -61,6 +64,65 @@ describe('Current command actor appearance', () => {
       actor: 'hero',
       spriteId: 'hero',
       battleSprite: 'starter-fighter',
+    })
+  })
+})
+
+async function loadPortraitChoices(files: Record<string, unknown>) {
+  for (const { id, label, shade } of [
+    { id: 'author-portrait-calm', label: '沉静', shade: 70 },
+    { id: 'author-portrait-firm', label: '坚毅', shade: 180 },
+  ]) {
+    await addCommandProjectAsset(files, {
+      id,
+      label,
+      kind: 'portrait',
+      extension: 'png',
+      mediaType: 'image/png',
+      bytes: solidAtlasPng(16, 16, [[shade, 49, 200, 255]]).bytes,
+    })
+  }
+}
+
+describe('作者指令的对话立绘覆盖', () => {
+  test('选择真实 portrait 资产保留角色、世界精灵与战斗形象', async () => {
+    const f = await commandForm(
+      {
+        kind: 'setActorAppearance',
+        actor: 'hero',
+        spriteId: 'hero',
+        battleSprite: 'starter-fighter',
+      },
+      { prepareProject: loadPortraitChoices },
+    )
+    await choose('对话立绘', '坚毅 (author-portrait-firm)')
+    await f.finish({
+      kind: 'setActorAppearance',
+      actor: 'hero',
+      spriteId: 'hero',
+      battleSprite: 'starter-fighter',
+      portrait: 'author-portrait-firm',
+    })
+  })
+
+  test('用 (无) 清空 portrait 保留其余三个身份字段', async () => {
+    const f = await commandForm(
+      {
+        kind: 'setActorAppearance',
+        actor: 'hero',
+        spriteId: 'hero',
+        battleSprite: 'starter-fighter',
+        portrait: 'author-portrait-calm',
+      },
+      { prepareProject: loadPortraitChoices },
+    )
+    await choose('对话立绘', '(无)')
+    await f.finish({
+      kind: 'setActorAppearance',
+      actor: 'hero',
+      spriteId: 'hero',
+      battleSprite: 'starter-fighter',
+      portrait: undefined,
     })
   })
 })

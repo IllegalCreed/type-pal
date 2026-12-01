@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-01T04:09:25.247Z",
+  "generatedAt": "2026-12-01T07:43:42.209Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 891,
-  "testCount": 19764,
+  "sourceFileCount": 892,
+  "testCount": 19744,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -6738,7 +6738,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 343,
+      "sourceFileCount": 344,
       "sourceFiles": [
         "packages/editor/src/core/actor-commands.ts",
         "packages/editor/src/core/actor-dialogue-commands.ts",
@@ -6995,6 +6995,7 @@
         "packages/editor/src/ui/VarsTab.tsx",
         "packages/editor/src/ui/VideoAssetPreview.tsx",
         "packages/editor/src/ui/WorldSpriteLibrary.tsx",
+        "packages/editor/src/ui/actor-condition-command-fields.tsx",
         "packages/editor/src/ui/add-picker-option-presentation.tsx",
         "packages/editor/src/ui/app-command-registry.ts",
         "packages/editor/src/ui/app-layout-commands.ts",
@@ -7084,10 +7085,10 @@
         "packages/editor/src/ui/use-scene-workspace-session.ts",
         "packages/editor/src/ui/world-sprite-action-preview.ts"
       ],
-      "scopeDigest": "10bcd8e409a30d88e1a601565619b001888f867e9ccc095cdcb548a7907d1f8c",
+      "scopeDigest": "5269b073fe596ddbe960f073328c7020cc9340353a5e1a3a94fb5c7297902698",
       "fastTests": {
-        "testCount": 4280,
-        "testFileCount": 541,
+        "testCount": 4260,
+        "testFileCount": 539,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
           "packages/editor/scripts/battle-simulator-ui.test.tsx",
@@ -7315,10 +7316,11 @@
           "packages/editor/src/design-lab/DesignLab.glm-next-wave.test.tsx",
           "packages/editor/src/play.permission-error.test.ts",
           "packages/editor/src/play.test.ts",
-          "packages/editor/src/ui/ActorMode.glm-authoring.test.tsx",
-          "packages/editor/src/ui/ActorMode.glm-next-wave.test.tsx",
+          "packages/editor/src/ui/ActorMode.appearance.test.tsx",
+          "packages/editor/src/ui/ActorMode.battler-setup.test.tsx",
+          "packages/editor/src/ui/ActorMode.catalog.test.tsx",
           "packages/editor/src/ui/ActorMode.growth-history.test.tsx",
-          "packages/editor/src/ui/ActorMode.test.tsx",
+          "packages/editor/src/ui/ActorMode.references.test.tsx",
           "packages/editor/src/ui/AmbienceScenePreview.test.tsx",
           "packages/editor/src/ui/AmbienceTab.test.tsx",
           "packages/editor/src/ui/AmbienceTab.tint-preview.test.tsx",
@@ -7353,18 +7355,18 @@
           "packages/editor/src/ui/BattleTrialDialog.lifecycle.test.tsx",
           "packages/editor/src/ui/CasualtyEditor.test.tsx",
           "packages/editor/src/ui/CommandForm.acquisition-dialogue.test.tsx",
-          "packages/editor/src/ui/CommandForm.actor-workflow-coverage.test.tsx",
-          "packages/editor/src/ui/CommandForm.author-control-contracts.test.tsx",
-          "packages/editor/src/ui/CommandForm.author-world-contracts.test.tsx",
-          "packages/editor/src/ui/CommandForm.current-characterization.test.tsx",
-          "packages/editor/src/ui/CommandForm.current-data.test.tsx",
-          "packages/editor/src/ui/CommandForm.current-dialog.test.tsx",
-          "packages/editor/src/ui/CommandForm.current-identity.test.tsx",
-          "packages/editor/src/ui/CommandForm.current-movement.test.tsx",
-          "packages/editor/src/ui/CommandForm.current-scene.test.tsx",
-          "packages/editor/src/ui/CommandForm.dialogue-workflow-coverage.test.tsx",
+          "packages/editor/src/ui/CommandForm.actor-appearance.test.tsx",
+          "packages/editor/src/ui/CommandForm.actor-conditions.test.tsx",
+          "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx",
+          "packages/editor/src/ui/CommandForm.dialogue-portraits.test.tsx",
+          "packages/editor/src/ui/CommandForm.dialogue-rows.test.tsx",
           "packages/editor/src/ui/CommandForm.entity-names.test.tsx",
-          "packages/editor/src/ui/CommandForm.test.ts",
+          "packages/editor/src/ui/CommandForm.party-composition.test.tsx",
+          "packages/editor/src/ui/CommandForm.resource-commands.test.tsx",
+          "packages/editor/src/ui/CommandForm.scene-destination.test.tsx",
+          "packages/editor/src/ui/CommandForm.scene-motion.test.tsx",
+          "packages/editor/src/ui/CommandForm.scene-orchestration.test.tsx",
+          "packages/editor/src/ui/CommandForm.world-state.test.tsx",
           "packages/editor/src/ui/ConnectedEditorPages.test.tsx",
           "packages/editor/src/ui/CutsceneTab.frame-import.test.tsx",
           "packages/editor/src/ui/CutsceneTab.lifecycle.test.tsx",
@@ -7477,18 +7479,18 @@
           "packages/editor/src/ui/SceneScriptWorkspace.test.tsx",
           "packages/editor/src/ui/ScriptBehaviorInspector.glm-leaf-wave.test.tsx",
           "packages/editor/src/ui/ScriptBehaviorInspector.test.tsx",
-          "packages/editor/src/ui/ScriptEditor.cov85.test.tsx",
-          "packages/editor/src/ui/ScriptEditor.coverage-batch.test.tsx",
-          "packages/editor/src/ui/ScriptEditor.coverage-workflows-2.test.tsx",
-          "packages/editor/src/ui/ScriptEditor.entities-near.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.battle-properties.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.command-insertion.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.conditions.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.entity-properties.test.tsx",
           "packages/editor/src/ui/ScriptEditor.entity-target-labels.test.tsx",
           "packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx",
-          "packages/editor/src/ui/ScriptEditor.inparty-condition.test.tsx",
           "packages/editor/src/ui/ScriptEditor.interaction-boundaries.test.tsx",
-          "packages/editor/src/ui/ScriptEditor.script-context.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.scene-properties.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.script-self-binding.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.step-transitions.test.tsx",
           "packages/editor/src/ui/ScriptEditor.summaries.test.ts",
           "packages/editor/src/ui/ScriptEditor.test.tsx",
-          "packages/editor/src/ui/ScriptEditor.unified-steps.test.tsx",
           "packages/editor/src/ui/ScriptSceneHookInspector.glm-leaf-wave.test.tsx",
           "packages/editor/src/ui/ScriptSceneHookInspector.test.tsx",
           "packages/editor/src/ui/ScriptTree.coverage-batch-2.test.ts",
@@ -7555,12 +7557,9 @@
           "packages/editor/src/ui/app-session-ownership.test.ts",
           "packages/editor/src/ui/audio-import-contract.test.ts",
           "packages/editor/src/ui/battle-sprite-action-preview.test.ts",
-          "packages/editor/src/ui/command-form-actor.glm-large-wave.test.tsx",
           "packages/editor/src/ui/command-form-contract.test.ts",
-          "packages/editor/src/ui/command-form-control.glm-large-wave.test.tsx",
-          "packages/editor/src/ui/command-form-dialogue.glm-large-wave.test.tsx",
           "packages/editor/src/ui/command-form-family-ownership.test.ts",
-          "packages/editor/src/ui/command-form-world.glm-large-wave.test.tsx",
+          "packages/editor/src/ui/command-form-world.scene-target.test.ts",
           "packages/editor/src/ui/design-system/add-picker.test.tsx",
           "packages/editor/src/ui/design-system/buttons.test.tsx",
           "packages/editor/src/ui/design-system/card.test.tsx",
@@ -7755,12 +7754,12 @@
           {
             "file": "packages/editor/src/core/author-command-edit.boundaries.test.ts",
             "testCount": 4,
-            "identityDigest": "a3f2df9d87ddb268ffef06f2fc57618b67f42bdf01708f9fe0e6964f54a402ee"
+            "identityDigest": "f5abb8f2f85bf68daf7eeb569e2adaf143cc2f81022d294cb632be6af2c8857e"
           },
           {
             "file": "packages/editor/src/core/author-command-edit.test.ts",
-            "testCount": 14,
-            "identityDigest": "118508a1c8e289269c366299d64cf522ddd54dd9eda69a372d4ab1f341a89619"
+            "testCount": 15,
+            "identityDigest": "9ed141d30995c377eda8573d25a8c63709cf1aab9a6daf8e626fbd4e44f372d9"
           },
           {
             "file": "packages/editor/src/core/author-disk-baseline.consistency.test.ts",
@@ -8763,14 +8762,19 @@
             "identityDigest": "04a7a97818fb38fa7fa9c242d06ab4450d948404c01a562bfedc3f0a2cee1ec4"
           },
           {
-            "file": "packages/editor/src/ui/ActorMode.glm-authoring.test.tsx",
-            "testCount": 5,
-            "identityDigest": "a4b8c5cc8ea3d61707441b38bdc803b275bec3259cc47cfae3e2c13bd2d88feb"
+            "file": "packages/editor/src/ui/ActorMode.appearance.test.tsx",
+            "testCount": 4,
+            "identityDigest": "44b1c607383fe3e018683d1721a8767ce51b82f053b0f8e97be10a0774b26abc"
           },
           {
-            "file": "packages/editor/src/ui/ActorMode.glm-next-wave.test.tsx",
-            "testCount": 2,
-            "identityDigest": "c3030472c3de35bc65dcdef692260224661d4ffe6625c69df46267bcbb28be53"
+            "file": "packages/editor/src/ui/ActorMode.battler-setup.test.tsx",
+            "testCount": 5,
+            "identityDigest": "4ca2fff9d1da535bee1d299304cf6e32dc970ee28312118a065398c3b9ce9e72"
+          },
+          {
+            "file": "packages/editor/src/ui/ActorMode.catalog.test.tsx",
+            "testCount": 5,
+            "identityDigest": "56a985c7883b02ebce09d2c9ca3a6d0eb3fecd964a057591e28c40ab23923309"
           },
           {
             "file": "packages/editor/src/ui/ActorMode.growth-history.test.tsx",
@@ -8778,9 +8782,9 @@
             "identityDigest": "0acb888c3043443eb22f7beec3ac1b69bfbb971ed5bda73e193625b35811435a"
           },
           {
-            "file": "packages/editor/src/ui/ActorMode.test.tsx",
-            "testCount": 23,
-            "identityDigest": "ca2ae0a22d61765bbb08d59bf0aa9553f8dd05dcdadfc7262dd5a198676502fb"
+            "file": "packages/editor/src/ui/ActorMode.references.test.tsx",
+            "testCount": 9,
+            "identityDigest": "f5a2a05ff72664f2d87c846f568e1d597143e4531d5f2ab261833daf5c4ae548"
           },
           {
             "file": "packages/editor/src/ui/AmbienceScenePreview.test.tsx",
@@ -8953,54 +8957,29 @@
             "identityDigest": "6fc4a22d9f6a00153b31c0922ae7997348006d0e588666185c99feff75b036cd"
           },
           {
-            "file": "packages/editor/src/ui/CommandForm.actor-workflow-coverage.test.tsx",
-            "testCount": 3,
-            "identityDigest": "61dd6e90df14d6fc6f11fb335403953b254587c9b1d73a635f148ddb804cc6e9"
+            "file": "packages/editor/src/ui/CommandForm.actor-appearance.test.tsx",
+            "testCount": 6,
+            "identityDigest": "a88c8b339fd1cb39beb82951b8d46e780404b1303d1e9f4afca1d86543c5734e"
           },
           {
-            "file": "packages/editor/src/ui/CommandForm.author-control-contracts.test.tsx",
-            "testCount": 3,
-            "identityDigest": "a306b93c37f6f72b2e4604ad4aca99a008b923b956434a1b1e886a9e0b0dd2f6"
+            "file": "packages/editor/src/ui/CommandForm.actor-conditions.test.tsx",
+            "testCount": 10,
+            "identityDigest": "90231ef01a5eb70ae2f4a4aaeb416b7e4e461650d1a1627da1f649500d55f7c1"
           },
           {
-            "file": "packages/editor/src/ui/CommandForm.author-world-contracts.test.tsx",
-            "testCount": 2,
-            "identityDigest": "3209330302c9e0c3596f1de2bf1f6b84b132c6008b4aef1fa32779c577fe5105"
-          },
-          {
-            "file": "packages/editor/src/ui/CommandForm.current-characterization.test.tsx",
-            "testCount": 13,
-            "identityDigest": "4519326a209f9a9bab789dd16c26e16fcef4c9220bf5ac45c76ff2a3cabcc955"
-          },
-          {
-            "file": "packages/editor/src/ui/CommandForm.current-data.test.tsx",
-            "testCount": 8,
-            "identityDigest": "0c9ecdffae711e03567d444e179e6dad6fee645a804079c91919c39424e3ff7c"
-          },
-          {
-            "file": "packages/editor/src/ui/CommandForm.current-dialog.test.tsx",
+            "file": "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx",
             "testCount": 9,
-            "identityDigest": "c9fe49558457e9d3f663d2d7a52aba48a0857c01960b6cf733d2dc9b399acdda"
+            "identityDigest": "a710b3e789dba04b705d8db51092a6e11d026090626132b3788568519dae4eaa"
           },
           {
-            "file": "packages/editor/src/ui/CommandForm.current-identity.test.tsx",
+            "file": "packages/editor/src/ui/CommandForm.dialogue-portraits.test.tsx",
+            "testCount": 5,
+            "identityDigest": "0378d3c60e11789147457425ad34d7541e7a1124b6fa6e90208444cde3648321"
+          },
+          {
+            "file": "packages/editor/src/ui/CommandForm.dialogue-rows.test.tsx",
             "testCount": 4,
-            "identityDigest": "3c98c14096892faad884f27e98f9f21ebb30f546aafb33a737bcd00d9d031c7c"
-          },
-          {
-            "file": "packages/editor/src/ui/CommandForm.current-movement.test.tsx",
-            "testCount": 20,
-            "identityDigest": "e662dbf233771732814c7afee8b2d4c1f817db75ee4ad2fdde8ec6e92cf56094"
-          },
-          {
-            "file": "packages/editor/src/ui/CommandForm.current-scene.test.tsx",
-            "testCount": 20,
-            "identityDigest": "8b08adde2aaf94e3e7e41cbe09072150b168feec78f6ba9343c228c26a9d73af"
-          },
-          {
-            "file": "packages/editor/src/ui/CommandForm.dialogue-workflow-coverage.test.tsx",
-            "testCount": 3,
-            "identityDigest": "c67493067673d39c83d0080823cfa5411a6b53f93fe65b5adfbab922f95497c6"
+            "identityDigest": "ea8cef1fd1ab9475f64483f3276c87f23f0e7d735cb6e25d8f6b10d5298d7012"
           },
           {
             "file": "packages/editor/src/ui/CommandForm.entity-names.test.tsx",
@@ -9008,9 +8987,34 @@
             "identityDigest": "d79bc677af9c2d47926698246eb1aa818c0d3172a67b71247283b2f69f1cc503"
           },
           {
-            "file": "packages/editor/src/ui/CommandForm.test.ts",
-            "testCount": 3,
-            "identityDigest": "55b40073aabf31a82f85c36a63df0f31d0ecb4f596e4a93dc7faf761f2cb9c94"
+            "file": "packages/editor/src/ui/CommandForm.party-composition.test.tsx",
+            "testCount": 8,
+            "identityDigest": "b4a2f55916703a541bd3563dc3d5e0c837a46fb5e65e5df2efb09c92ed2a622d"
+          },
+          {
+            "file": "packages/editor/src/ui/CommandForm.resource-commands.test.tsx",
+            "testCount": 9,
+            "identityDigest": "5aade1ca11363c281568b7a462051ce918fdffba8b077caa8bed4a4a5466a46c"
+          },
+          {
+            "file": "packages/editor/src/ui/CommandForm.scene-destination.test.tsx",
+            "testCount": 14,
+            "identityDigest": "68c49e279b4bcd6337aedc65f4abcfa410a9d2340e32ada9e4eee61bc20fa7e1"
+          },
+          {
+            "file": "packages/editor/src/ui/CommandForm.scene-motion.test.tsx",
+            "testCount": 22,
+            "identityDigest": "c57226859cbbfc904fcd2a563e45075ce8698adc57a2ddfa11a4ecddeaf8bef3"
+          },
+          {
+            "file": "packages/editor/src/ui/CommandForm.scene-orchestration.test.tsx",
+            "testCount": 6,
+            "identityDigest": "64199118f80d3f9aff754374fd5447e84dd275d9e2be38969675e20693dc19a4"
+          },
+          {
+            "file": "packages/editor/src/ui/CommandForm.world-state.test.tsx",
+            "testCount": 8,
+            "identityDigest": "0d303f3f9e4e58ed8db2787c06531e81832dd94dc74dcf448d93fb86f8973190"
           },
           {
             "file": "packages/editor/src/ui/ConnectedEditorPages.test.tsx",
@@ -9573,24 +9577,24 @@
             "identityDigest": "35527a173d5356c12b29b2e31ec29e3d505a15fdaa01ea1f632c0be55b0cc2e0"
           },
           {
-            "file": "packages/editor/src/ui/ScriptEditor.cov85.test.tsx",
-            "testCount": 20,
-            "identityDigest": "c9cc886a6b5d8a8cb20d14ae04ecfbc8bae8d663a8a8e07160cc14ef68ce82ee"
+            "file": "packages/editor/src/ui/ScriptEditor.battle-properties.test.tsx",
+            "testCount": 3,
+            "identityDigest": "42ce3940cb6b92ca2c6fc3b764e2f83f2cb042455b0578ffebbe76d718b7614f"
           },
           {
-            "file": "packages/editor/src/ui/ScriptEditor.coverage-batch.test.tsx",
-            "testCount": 18,
-            "identityDigest": "f40a56176413e362aa733efea3ed55cf2fafd6208b47fbe531db916ffb5bc7e3"
+            "file": "packages/editor/src/ui/ScriptEditor.command-insertion.test.tsx",
+            "testCount": 6,
+            "identityDigest": "e444ae834090ed3cd4173eb86258b2f7eb23d2e093e8f236d95649391b24d557"
           },
           {
-            "file": "packages/editor/src/ui/ScriptEditor.coverage-workflows-2.test.tsx",
-            "testCount": 12,
-            "identityDigest": "164b6f0dc635a6815f79ea170acd50f8d2fb17a920f7ff6d749f45c6693d551e"
+            "file": "packages/editor/src/ui/ScriptEditor.conditions.test.tsx",
+            "testCount": 17,
+            "identityDigest": "bab73632802d4924477e371eb58a397589cf712bda4ff6f72c8ed10cf363230f"
           },
           {
-            "file": "packages/editor/src/ui/ScriptEditor.entities-near.test.tsx",
-            "testCount": 1,
-            "identityDigest": "befec2d3def0b2b366107e01dc7dc5f60eef57bfd7bbec8e9be4f0023ce65333"
+            "file": "packages/editor/src/ui/ScriptEditor.entity-properties.test.tsx",
+            "testCount": 4,
+            "identityDigest": "38f5288f45ddd51753a09ca2fb1c08b5eb14976a89b14c19fe9e2791fc3b1310"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.entity-target-labels.test.tsx",
@@ -9600,37 +9604,37 @@
           {
             "file": "packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx",
             "testCount": 1,
-            "identityDigest": "10cd5573848f7cd5216aa18a4b20b325e26908efa9ad915b687ebeb21f0c53b0"
-          },
-          {
-            "file": "packages/editor/src/ui/ScriptEditor.inparty-condition.test.tsx",
-            "testCount": 1,
-            "identityDigest": "6c93b1c43906ef1391c5fcb3825e341da0c2f3f3cfb42f06b61bcc282263e93f"
+            "identityDigest": "196c1ff56386673cd4e76837b7c742604f04585bef5b513151498f034136d772"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.interaction-boundaries.test.tsx",
             "testCount": 7,
-            "identityDigest": "e9631fced97b1a6773c63ef7b407fba53e891a158c9b22fcec35975b179f0581"
+            "identityDigest": "fbe66425854ef161d4392e964c668e7edfb46b80180779cdf09ccbd70a636e3b"
           },
           {
-            "file": "packages/editor/src/ui/ScriptEditor.script-context.test.tsx",
+            "file": "packages/editor/src/ui/ScriptEditor.scene-properties.test.tsx",
+            "testCount": 8,
+            "identityDigest": "68e8b9c34cdfdad3840563f455f55d9b5a63da10d1dca75529056b78047554cd"
+          },
+          {
+            "file": "packages/editor/src/ui/ScriptEditor.script-self-binding.test.tsx",
             "testCount": 3,
-            "identityDigest": "4e4b0672fd4aba64558b8a8cc44eb501d2992abe4fc53370008f053d7c82d726"
+            "identityDigest": "ee5166331f6159ed88f4c90b327cc5d2be710a79064472241803c3014ef61245"
+          },
+          {
+            "file": "packages/editor/src/ui/ScriptEditor.step-transitions.test.tsx",
+            "testCount": 7,
+            "identityDigest": "b55626a510c0a0ba6ee8468c3b49afc728d893947e676da7fd46721d2635bba1"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.summaries.test.ts",
-            "testCount": 22,
-            "identityDigest": "cf9d56486221400c46085cb508847902d1848a12891861f6f2eaaf56ed51982d"
+            "testCount": 24,
+            "identityDigest": "c54ef5915cfb738789f37d9b5532ace6282d6b3177efb6ea6020820fbaf4871d"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.test.tsx",
             "testCount": 30,
             "identityDigest": "0a336973c09a4d9720f9c70e972a9bb9bb393cd7f3c8cca338161b1be0ff7e88"
-          },
-          {
-            "file": "packages/editor/src/ui/ScriptEditor.unified-steps.test.tsx",
-            "testCount": 6,
-            "identityDigest": "0bdf836da50377dd482145de81c552393783bc56810b6c2b8992865285c98e97"
           },
           {
             "file": "packages/editor/src/ui/ScriptSceneHookInspector.glm-leaf-wave.test.tsx",
@@ -9963,24 +9967,9 @@
             "identityDigest": "30d58dc89bb12eb8faf833902bf93a1c233814d4ddd88fda047f8b1c893b9c00"
           },
           {
-            "file": "packages/editor/src/ui/command-form-actor.glm-large-wave.test.tsx",
-            "testCount": 5,
-            "identityDigest": "799ced9f761380292fe401258c14663da52410029b6dda944437b33f6e5ba86f"
-          },
-          {
             "file": "packages/editor/src/ui/command-form-contract.test.ts",
             "testCount": 4,
             "identityDigest": "b7a3386d231fb91997dafc9fa4e17750ca2bd4841fb26ec6e9d21f8bb2262c82"
-          },
-          {
-            "file": "packages/editor/src/ui/command-form-control.glm-large-wave.test.tsx",
-            "testCount": 8,
-            "identityDigest": "a14a1a7761a4674cfc2cac15c29e7d6d170beaeb518e14a6e1114ca0292606ad"
-          },
-          {
-            "file": "packages/editor/src/ui/command-form-dialogue.glm-large-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "6474dacb59eef72e1723fc0a87dabfdec47df9340968ccba1812266eefa781c8"
           },
           {
             "file": "packages/editor/src/ui/command-form-family-ownership.test.ts",
@@ -9988,9 +9977,9 @@
             "identityDigest": "8045d639acc994a36ff386f687207558a0d3cc0a7b4dd5adc161cbac4a6409a8"
           },
           {
-            "file": "packages/editor/src/ui/command-form-world.glm-large-wave.test.tsx",
+            "file": "packages/editor/src/ui/command-form-world.scene-target.test.ts",
             "testCount": 6,
-            "identityDigest": "97ee44419d751120d00dc29be3b75eac8b300c1645e7e82f4e9347c43e2e4e9f"
+            "identityDigest": "b492202fe9a8fd424239d7393e5b479da54397598e7f87d1c1248b373034213d"
           },
           {
             "file": "packages/editor/src/ui/design-system/add-picker.test.tsx",
@@ -10338,46 +10327,46 @@
             "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
           }
         ],
-        "identityDigest": "789137d5208fe6b662245d718972febe4b957947381be967ab97bb34e6ccc90b",
-        "duplicateIdentityCount": 8,
-        "executionDigest": "e7619b98d27d62a1f2f9d1364b5293279249e3e9b72a106a5456cfb808792b0c"
+        "identityDigest": "402103e58726c25758cc30049b4627308e45eb27a68b18991ef8c08b5523e329",
+        "duplicateIdentityCount": 7,
+        "executionDigest": "82c57e321d787d37097b24295632bcd9b853996fdc274b85705b7e9b0903e52b"
       },
       "metrics": {
         "statements": {
-          "covered": 31214,
-          "total": 34399
+          "covered": 31225,
+          "total": 34400
         },
         "branches": {
-          "covered": 25139,
-          "total": 29992
+          "covered": 25144,
+          "total": 30013
         },
         "functions": {
-          "covered": 7969,
-          "total": 8810
+          "covered": 7972,
+          "total": 8804
         },
         "lines": {
-          "covered": 27976,
-          "total": 30062
+          "covered": 27986,
+          "total": 30058
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76454,
-      "total": 83686
+      "covered": 76465,
+      "total": 83687
     },
     "branches": {
-      "covered": 55843,
-      "total": 65831
+      "covered": 55848,
+      "total": 65852
     },
     "functions": {
-      "covered": 14405,
-      "total": 15864
+      "covered": 14408,
+      "total": 15858
     },
     "lines": {
-      "covered": 68350,
-      "total": 73240
+      "covered": 68360,
+      "total": 73236
     }
   }
 }

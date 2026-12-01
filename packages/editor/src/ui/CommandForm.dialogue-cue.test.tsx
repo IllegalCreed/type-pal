@@ -4,18 +4,17 @@ import { describe, expect, test } from 'vitest'
 import {
   checkbox,
   choose,
-  click,
   commandForm,
   input,
   row,
-} from './__tests__/command-form-current-fixture.js'
+} from './__tests__/script-command-dialog-fixture.js'
 
 type Dialog = Extract<AuthorCommand, { kind: 'dialog' }>
 const narration = (): Dialog => ({
   kind: 'dialog',
   cue: { identity: { kind: 'narration' }, rows: [{ text: '一行' }, { text: '另一行', speed: 8 }] },
 })
-describe('Current author dialogue aggregate fields', () => {
+describe('对白身份与显示方式', () => {
   test('narration becomes an unbound identity without leaking runtime cue fields', async () => {
     const cmd = narration(),
       f = await commandForm(cmd)
@@ -79,13 +78,12 @@ describe('Current author dialogue aggregate fields', () => {
     await checkbox('自动推进')
     await f.finish({ ...cmd, cue: { ...cmd.cue, autoAdvance: undefined } })
   })
-  test('adding a row and cancelling discards the actual aggregate draft', async () => {
-    const f = await commandForm(narration())
-    await click('添加一行')
-    expect(row('第 3 行').querySelector('textarea')?.value).toBe('(新一行)')
-    await input('第 3 行', '临时台词')
-    await click('关闭')
-    expect(document.querySelector('[role="dialog"]')).toBeNull()
-    f.pending()
-  })
+})
+
+test('清除对白命令没有可编辑参数，确认时没有草稿变更', async () => {
+  const form = await commandForm({ kind: 'clearDialog' }, { requireLeafFormRow: false })
+  const dialog = document.querySelector('[role="dialog"]')
+  expect(dialog?.textContent).toContain('无可编参数')
+  expect(dialog?.querySelector('.cf-row')).toBeNull()
+  await form.finishUnchanged()
 })

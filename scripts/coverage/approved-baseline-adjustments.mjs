@@ -6705,6 +6705,103 @@ const approvedAdjustments = [
       },
     },
   },
+  {
+    id: 'editor-author-command-forms-20261201',
+    authority:
+      'User permits an exact recount after a justified refactor. The native protected and candidate reports attribute the added branch denominator to typed actor condition fields, the no-clone loop traversal and typed selection. The case map identifies the discarded placeholder, missing-loader, and legacy-only assertions and their real successors. Recount only the measured Editor branch floor; the other metrics, packages, sources and test-scope rules remain strict.',
+    evidence: 'docs/tasks/evidence/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.tar.gz',
+    baselineSha256: '7048df98fbabce8be778f6a79f57b9f37909afdb081c5c609e041c6b7d13a100',
+    sources: [
+      {
+        path: 'packages/editor/src/core/author-command-edit.ts',
+        sha256: 'df5052dcfcd98467b788978a3536fbb3c1f28c9ca938254cc0e64a32c73ae561',
+      },
+      {
+        path: 'packages/editor/src/core/item-references.ts',
+        sha256: 'cc94c1fc195a684526e328b8d02e077daac4bc2097fd999377eb10ec526994bb',
+      },
+      {
+        path: 'packages/editor/src/ui/ActorMode.tsx',
+        sha256: '02ed0e1809d28a66888bf54ed8e48955451dad3647a9a14c039b2eebd7603743',
+      },
+      {
+        path: 'packages/editor/src/ui/ScriptEditor.tsx',
+        sha256: 'cd1c5056b7b13053e02ff48be3dff1f9982f64153b1c31ca4a45ac9825ba7c48',
+      },
+      {
+        path: 'packages/editor/src/ui/SpriteFrames.tsx',
+        sha256: 'a1e3d4d85bfbe16cfa8bcc79cd8236d53025c20b987e4bac0ce2590da5693a25',
+      },
+      {
+        path: 'packages/editor/src/ui/actor-condition-command-fields.tsx',
+        sha256: 'dbadf39b915c8afbc8e0c30f0aca65b4ae03a205959081adac524aa40c7bf3f9',
+      },
+      {
+        path: 'packages/editor/src/ui/command-form-actor.tsx',
+        sha256: '958a3fbd0457ec122b71465bac490cd377f9ba0bf69ae91ad006bb3507ff69f5',
+      },
+      {
+        path: 'packages/editor/src/ui/command-form-control.tsx',
+        sha256: '02d8d8dee83ae24d508f4205d25764f475c937538644b5394de7bc3f0403ee98',
+      },
+      {
+        path: 'packages/editor/src/ui/command-form-controls.tsx',
+        sha256: '4c5eea09d35e8a9156a92587cf0f470a011905bcf9422935a2f8e2a7e148b63b',
+      },
+      {
+        path: 'packages/editor/src/ui/command-form-dialogue.tsx',
+        sha256: '7494132e520dc14a4bb6999aeae7ab577406aad03b704e85e7a4b3ba3434bb74',
+      },
+      {
+        path: 'packages/editor/src/ui/command-form-world.tsx',
+        sha256: '32de8792978e8616b620b83c292c24cc0dc5001623e57c1c7b50dca148260159',
+      },
+      {
+        path: 'packages/editor/src/ui/design-system/text-inputs.tsx',
+        sha256: 'aa055a23393b35b472560d4d828c2f31958f185045a79019eef01ea398ad3cc7',
+      },
+    ],
+    packages: {
+      editor: {
+        before: {
+          statements: {
+            covered: 31214,
+            total: 34399,
+          },
+          branches: {
+            covered: 25139,
+            total: 29992,
+          },
+          functions: {
+            covered: 7969,
+            total: 8810,
+          },
+          lines: {
+            covered: 27976,
+            total: 30062,
+          },
+        },
+        after: {
+          statements: {
+            covered: 31214,
+            total: 34399,
+          },
+          branches: {
+            covered: 25144,
+            total: 30013,
+          },
+          functions: {
+            covered: 7969,
+            total: 8810,
+          },
+          lines: {
+            covered: 27976,
+            total: 30062,
+          },
+        },
+      },
+    },
+  },
 ]
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')

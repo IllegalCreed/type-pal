@@ -3,6 +3,7 @@ import { type AuthorCommand, expandGrantReward, type ItemReward } from '@type-pa
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test } from 'vitest'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { ScriptEditSession, UpdateSharedScriptCommand } from '../core/script-editor.js'
 import { CanonicalScriptBodyEditor, type CanonicalScriptEditorContext } from './ScriptEditor.js'
@@ -52,15 +53,20 @@ function Harness({ session }: { session: ScriptEditSession }) {
 
 let host: HTMLDivElement
 let root: Root
+let restoreAct: () => void
 beforeEach(() => {
-  Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true })
+  restoreAct = installReactActEnvironment()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    restoreAct()
+  }
 })
 async function openDialogue() {
   const command = host.querySelector<HTMLElement>('[data-command-path="0"]')

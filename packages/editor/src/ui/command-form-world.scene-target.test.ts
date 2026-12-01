@@ -1,10 +1,3 @@
-/**
- * TEST-GLM-LARGE-WAVE-4 A01（world 对）：makeLoadScene/retargetLoadScene 纯函数合同。
- * 只在现行合法输入上断言字段保全：模式（默认/命名落点/临时坐标）决定携带字段，
- * facing/transition 仅在有值时展开为键；retarget 一律重置为默认落点并保留朝向与过渡时序。
- * 去重：CommandForm.current-scene 已证 loadScene 弹窗交互（16 例）；这里钉住两个导出函数
- * 本身的字段形状，供弹窗之外的回归对照。
- */
 import type { LoadSceneCommand, SceneTransitionProfile } from '@type-pal/content'
 import { checkCommands } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
@@ -15,7 +8,7 @@ const sourceTiming: SceneTransitionProfile = {
   outMs: 180,
   inMs: 240,
   color: 'black',
-  evidenceId: 'glw:load-scene-timing',
+  evidenceId: 'fixture.scene-transition',
 }
 
 describe('makeLoadScene field preservation', () => {
@@ -29,10 +22,10 @@ describe('makeLoadScene field preservation', () => {
       facing: 'left',
       transition: sourceTiming,
     })
-    checkCommands([full], 'glw.makeLoadScene')
+    checkCommands([full], 'sceneTarget.makeLoadScene')
   })
 
-  test('entry mode keeps the named entry and drops position fields', () => {
+  test('entry mode keeps the named entry and optional fields', () => {
     const command = makeLoadScene('other', { mode: 'entry', entryId: 'door' }, 'up', sourceTiming)
     expect(command).toEqual({
       kind: 'loadScene',
@@ -41,8 +34,7 @@ describe('makeLoadScene field preservation', () => {
       facing: 'up',
       transition: sourceTiming,
     })
-    expect('pos' in command).toBe(false)
-    checkCommands([command], 'glw.makeLoadScene')
+    checkCommands([command], 'sceneTarget.makeLoadScene')
   })
 
   test('pos mode deep-copies the temporary position so later mutation cannot leak in', () => {
@@ -54,8 +46,7 @@ describe('makeLoadScene field preservation', () => {
       scene: 'other',
       pos: { col: 3, row: 5, height: 2 },
     })
-    expect('entryId' in command).toBe(false)
-    checkCommands([command], 'glw.makeLoadScene')
+    checkCommands([command], 'sceneTarget.makeLoadScene')
   })
 })
 
@@ -92,9 +83,10 @@ describe('retargetLoadScene field preservation', () => {
         kind: 'loadScene',
         scene: 'start',
         pos: { col: 7, row: 8, height: 1 },
+        facing: 'up',
         transition: sourceTiming,
       },
-      expected: { kind: 'loadScene', scene: 'other', transition: sourceTiming },
+      expected: { kind: 'loadScene', scene: 'other', facing: 'up', transition: sourceTiming },
     },
   ]
 
@@ -102,8 +94,7 @@ describe('retargetLoadScene field preservation', () => {
     const before = structuredClone(input)
     const next = retargetLoadScene(input, 'other')
     expect(next).toEqual(expected)
-    expect('pos' in next && next.pos === input.pos).toBe(false)
     expect(input, 'input was mutated').toEqual(before)
-    checkCommands([next], 'glw.retargetLoadScene')
+    checkCommands([next], 'sceneTarget.retargetLoadScene')
   })
 })

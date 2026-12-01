@@ -2039,7 +2039,7 @@ type DataStateProps`,
       cwd: packageRoot,
       encoding: 'utf8',
     })
-    expect(output).toBe('design-system gate passed: 114 files, 2 evidence-bound exceptions\n')
+    expect(output).toBe('design-system gate passed: 116 files, 2 evidence-bound exceptions\n')
   }, 15_000)
 
   test('keeps legitimate native and dynamic geometry behind public boundaries', () => {

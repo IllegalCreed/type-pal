@@ -2,22 +2,8 @@
 import { type AuthorCommand, type AuthorScriptFlow, checkAuthorScriptFlow } from '@type-pal/content'
 import { act } from 'react'
 import { expect, test } from 'vitest'
-import { click, commandForm } from './__tests__/command-form-current-fixture.js'
+import { choose, click, commandForm, input } from './__tests__/script-command-dialog-fixture.js'
 import { removeTriggerStage } from './ScriptEditor.js'
-
-async function chooseField(label: string, option: string) {
-  const field = [...document.querySelectorAll<HTMLLabelElement>('[role="dialog"] label')].find(
-    (candidate) => candidate.textContent?.trim() === label,
-  )
-  expect(field).toBeDefined()
-  const select = document.getElementById(field!.htmlFor)!
-  await act(async () => select.click())
-  const choice = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
-    (candidate) => candidate.textContent === option,
-  )
-  expect(choice).toBeDefined()
-  await act(async () => choice!.click())
-}
 
 test.each([
   ['下次仍执行当前步骤', { kind: 'stay' }],
@@ -38,7 +24,7 @@ test.each([
       },
     },
   )
-  await chooseField('结束本次执行后', label)
+  await choose('结束本次执行后', label)
   expect(document.body.textContent).not.toContain('结果识别名')
   expect(document.body.textContent).not.toContain('目标状态')
   await f.finish({ kind: 'finishStep', next })
@@ -49,12 +35,12 @@ test('repeat and conditional loops use explicit count/mode rather than schedulin
     {
       kind: 'loop',
       mode: 'while',
-      cond: { kind: 'flag', flag: 'again', is: true },
+      cond: { kind: 'flag', flag: 'ready', is: true },
       body: [{ kind: 'wait', ms: 20 }],
     },
     { requireLeafFormRow: false },
   )
-  await chooseField('循环方式', '持续循环')
+  await choose('循环方式', '持续循环')
   expect(document.body.textContent).not.toContain('最大次数')
   expect(document.body.textContent).not.toContain('worldTick')
   await f.finish({ kind: 'loop', mode: 'forever', body: [{ kind: 'wait', ms: 20 }] })
@@ -81,7 +67,7 @@ test('continueLoop selects a named lexical ancestor while preserving nested bodi
   const row = document.querySelector<HTMLElement>('[data-command-path="0/body/0/body/0"]')!
   expect(row).not.toBeNull()
   await act(async () => row.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))
-  await chooseField('开始下一轮', '外层尝试')
+  await choose('开始下一轮', '外层尝试')
   const expected: AuthorCommand = {
     ...original,
     body: [
@@ -123,6 +109,7 @@ test('deleting a step rewrites nested finish targets as well as the default succ
       { id: 'replacement', body: [] },
     ],
   }
+  checkAuthorScriptFlow(flow, 'original flow')
   const before = structuredClone(flow)
   const result = removeTriggerStage(flow, 'old', 'replacement')
   expect(result.stages[0]?.next).toBe('replacement')
@@ -141,4 +128,16 @@ test('deleting a step rewrites nested finish targets as well as the default succ
   ])
   expect(() => checkAuthorScriptFlow(result, 'flow')).not.toThrow()
   expect(flow).toEqual(before)
+})
+
+test('循环初次命名避开已用 ID，清空名称仍保留已生成的 ID', async () => {
+  const original: AuthorCommand = {
+    kind: 'loop',
+    mode: 'forever',
+    body: [{ kind: 'repeat', id: 'loop-1', count: 2, body: [] }],
+  }
+  const form = await commandForm(original, { requireLeafFormRow: false })
+  await input('循环名称（供内层指令选择）', '外层等待')
+  await input('循环名称（供内层指令选择）', '')
+  await form.finish({ ...original, id: 'loop-2' })
 })
