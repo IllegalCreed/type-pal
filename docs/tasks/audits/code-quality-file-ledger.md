@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-11-30
+Last reviewed: 2026-12-01
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,858。
-当前已闭合核验：2,445；已读但待审：1；尚未逐文件核验：1,412；合计未闭合：1,413。
+起始基点机器清单：2,962。当前 tracked 清单：3,853。
+当前已闭合核验：2,485；已读但待审：0；尚未逐文件核验：1,368；合计未闭合：1,368。
+
+2026-12-01，闭合原物品工作台留审，另处置 44 个基点 pending，其中 22 个保留、22 个按职责退役。17 个新文件另计。记录沿实际数据工作台入口，见[本轮逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md)。
 
 2026-11-30，编辑器引用和物品作者工作台完成 45 个原 pending，其中 16 个保留、29 个退役。另 32 个后继按职责独立登记。1 个本窗原路径保留 review。接线改动沿用原状态。见[逐文件验收](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#逐文件验收)。
 
@@ -2601,7 +2603,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/ItemTab.equipment-defaults.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/ItemTab.private-script-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/ItemTab.reference-forms.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
-| `packages/editor/src/ui/ItemTab.tsx` | product | review | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 保留现行路径。正式红例和继续条件见任务及归档。 |
+| `packages/editor/src/ui/ItemTab.icon-import.test.tsx` | test | 已验证 | [物品工作台留审](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#物品工作台留审) | 真 PNG、迟到摘要控制、撤销与重做，独立承接。 |
+| `packages/editor/src/ui/ItemTab.tsx` | product | 已验证 | [物品工作台留审](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#物品工作台留审) | 图标提交权、历史及开战表单已由真实作者入口闭合。 |
 | `packages/editor/src/ui/ItemTab.use-summary.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/ItemUseEffectEditor.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 原路径验证保留。读域、八维和真实调用见逐文件归档。 |
 | `packages/editor/src/ui/ItemUseEffectEditor.throw-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
@@ -2615,3 +2618,41 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/__tests__/item-authoring-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/__tests__/item-authoring-workbench.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#数据页与物品效果) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
 | `packages/editor/src/ui/__tests__/shop-workbench-fixture.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-REFERENCE-INDEX-1.md#商店炼化与取物工作台) | 承接实际职责。独立核输入、调用和判别力，未计原文件数。 |
+| `packages/editor/src/ui/EffectEditorCard.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 共享效果卡真实 DOM、焦点与播报；硬件宿主归还。 |
+| `packages/editor/src/ui/EnemyTeamTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 五槽、唯一标签索引、实时删除与当前作者合同。 |
+| `packages/editor/src/ui/EnemyTeamTab.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 正式工程、当前引用与真正撤销。 |
+| `packages/editor/src/ui/PoisonTab.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 当前正式装载、关系引用、字段与删除行为。 |
+| `packages/editor/src/ui/EnemyTeamTab.authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 预制写入与宿主导航，接替路径。 |
+| `packages/editor/src/ui/EnemyTab.navigation.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 正式数据路由复验未解析深链，接替路径。 |
+| `packages/editor/src/ui/PoisonTab.tick-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 真实写入、重开、撤销及作者输入反例。 |
+| `packages/editor/src/ui/__tests__/poison-authoring-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 正当 seed、实际 loader 与 writer 夹具。 |
+| `packages/editor/src/ui/PoisonTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌队毒效果共用测试工具) | 奖励旁白事务和实际数字输入域均经正式红绿。 |
+| `packages/editor/src/ui/BattleTrialDialog.tsx` | product | 已验证 | [试打对话框](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#试打对话框生命周期) | 启动结果限于当前对话框。 |
+| `packages/editor/src/ui/BattleTrialDialog.lifecycle.test.tsx` | test | 已验证 | [试打对话框](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#试打对话框生命周期) | 正式试打方案和真实窗口状态，接替路径。 |
+| `packages/editor/src/ui/CasualtyEditor.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | 样式、行序和删行维护实际作者续接，撤销完整恢复。 |
+| `packages/editor/src/ui/CasualtyEditor.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | 合法角色状态，核保存、排序、撤销、肖像和草稿。 |
+| `packages/editor/src/ui/EffectEditorCard.tsx` | product | 保留 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | 共享效果呈现与同步删除焦点，域提交由各工作台持有。 |
+| `packages/editor/src/ui/BattleSimulatorForms.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | 收窄作者上下文，共用每页实际目录投影。 |
+| `packages/editor/src/ui/BattleSimulatorWorkbench.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | 试打计划状态与作者命令分工，目录复用当前问题索引。 |
+| `packages/editor/scripts/battle-simulator-ui.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | 正式作者工程及模态、列表和持久计划语义。 |
+| `packages/editor/scripts/pal-simulator-presets.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | PAL 预设走当前作者命令，实测写入、重开和撤销。 |
+| `packages/editor/src/ui/hostile-victory-options.ts` | product | 保留 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#伤亡脚本与试打装配) | 保留 App 与项目工作台共用的返回演出选项。 |
+| `packages/editor/src/ui/enemy-defeated-events.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#击败事件展示与奖励编辑) | 现行作者事件的解释和投影；核心奖励编辑已分离。 |
+| `packages/editor/src/ui/enemy-defeated-events.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#击败事件展示与奖励编辑) | 分支终止、引用和顺序使用现行作者结构与独立预期。 |
+| `packages/editor/src/ui/enemy-defeated-events.pal.test.mjs` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#击败事件展示与奖励编辑) | 实际 PAL 样本和双敌槽，保留四种概率与真实结果。 |
+| `packages/editor/src/ui/enemy-defeated-conditions.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#击败事件展示与奖励编辑) | 接替条件展示，精确核实际路径、标签及引用异常。 |
+| `packages/editor/src/core/enemy-defeated-item-reward.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#击败事件展示与奖励编辑) | 由敌人工作台调用的纯作者奖励解析与替换。 |
+| `packages/editor/src/core/enemy-defeated-item-reward.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#击败事件展示与奖励编辑) | 合法作者形状、区间保真和失败分支合同，承接旧专测。 |
+| `packages/editor/src/ui/EnemyTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌人目录行动规则与战斗字段) | 目录和写入权边界明确，行动字段按作者范围验证。 |
+| `packages/editor/src/ui/EnemyTab.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌人目录行动规则与战斗字段) | 真实当前工程、解码在途回归和引用事务。 |
+| `packages/editor/src/ui/EnemyAiRuleRow.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌人目录行动规则与战斗字段) | 类型选择、数值域和允许的动作只管理一条作者规则。 |
+| `packages/editor/src/ui/EnemyTab.ai.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌人目录行动规则与战斗字段) | 正式行动规则输入、目标引用和历史。 |
+| `packages/editor/src/ui/EnemyTab.authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌人目录行动规则与战斗字段) | 正式工作台预制、物品、音效和奖励编辑。 |
+| `packages/editor/src/ui/__tests__/enemy-authoring-project.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌人目录行动规则与战斗字段) | 生产 loader、实际命令播种和真资源注册。 |
+| `packages/editor/src/ui/__tests__/enemy-authoring-workbench.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#敌人目录行动规则与战斗字段) | 真实会话订阅与导航回灌保留，宿主采集关联结果。 |
+| `packages/editor/src/ui/SkillTab.tsx` | product | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#技能作者字段与施法分支) | 现行作者限制、分支失败和实际帧资源。 |
+| `packages/editor/src/ui/SkillTab.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#技能作者字段与施法分支) | 目录、动画、真实保存和两类帧预览。 |
+| `packages/editor/src/ui/SkillTab.authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#技能作者字段与施法分支) | 接续真实目录、引用、创建与获准错误边界。 |
+| `packages/editor/src/ui/SkillTab.effect-authoring.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#技能作者字段与施法分支) | 接续当前基础、分支与作者效果字段。 |
+| `packages/editor/src/ui/ItemTab.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#物品主专测与作者脚本) | 正式资源与目录状态，旧跨职责合同分流。 |
+| `packages/editor/src/ui/ItemTab.references.test.tsx` | test | 已验证 | [逐文件证据](../cards/QUALITY-EDITOR-DATA-WORKBENCHES-1.md#物品主专测与作者脚本) | 引用时序、真实确认和场景落点的后继专测。 |

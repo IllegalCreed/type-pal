@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-11-30T15:25:37.047884+00:00",
+  "generatedAt": "2026-12-01T04:09:25.247Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 891,
-  "testCount": 19741,
+  "testCount": 19764,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -6788,6 +6788,7 @@
         "packages/editor/src/core/editor-history-coordinator.ts",
         "packages/editor/src/core/editor-history-participant.ts",
         "packages/editor/src/core/enemy-commands.ts",
+        "packages/editor/src/core/enemy-defeated-item-reward.ts",
         "packages/editor/src/core/enemy-team-commands.ts",
         "packages/editor/src/core/entity-address-references.ts",
         "packages/editor/src/core/entity-commands.ts",
@@ -6918,6 +6919,7 @@
         "packages/editor/src/ui/EditorAppHeader.tsx",
         "packages/editor/src/ui/EditorDiagnosticsBar.tsx",
         "packages/editor/src/ui/EffectEditorCard.tsx",
+        "packages/editor/src/ui/EnemyAiRuleRow.tsx",
         "packages/editor/src/ui/EnemyAnimPreview.tsx",
         "packages/editor/src/ui/EnemyBattleSpriteThumbnail.tsx",
         "packages/editor/src/ui/EnemyTab.tsx",
@@ -6988,10 +6990,8 @@
         "packages/editor/src/ui/StampPlacementSelectionInspector.tsx",
         "packages/editor/src/ui/StampPreviewCanvas.tsx",
         "packages/editor/src/ui/StampTemplateDialog.tsx",
-        "packages/editor/src/ui/SummonPreview.tsx",
         "packages/editor/src/ui/TilePickerGrid.tsx",
         "packages/editor/src/ui/TilesetTab.tsx",
-        "packages/editor/src/ui/TrancePreview.tsx",
         "packages/editor/src/ui/VarsTab.tsx",
         "packages/editor/src/ui/VideoAssetPreview.tsx",
         "packages/editor/src/ui/WorldSpriteLibrary.tsx",
@@ -7084,10 +7084,10 @@
         "packages/editor/src/ui/use-scene-workspace-session.ts",
         "packages/editor/src/ui/world-sprite-action-preview.ts"
       ],
-      "scopeDigest": "9d15b3f3c9fb23f764d9ab298ad320169e5a5c4761573562a33229d3366b615e",
+      "scopeDigest": "10bcd8e409a30d88e1a601565619b001888f867e9ccc095cdcb548a7907d1f8c",
       "fastTests": {
-        "testCount": 4257,
-        "testFileCount": 548,
+        "testCount": 4280,
+        "testFileCount": 541,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
           "packages/editor/scripts/battle-simulator-ui.test.tsx",
@@ -7155,6 +7155,7 @@
           "packages/editor/src/core/editor-history-timeline.test.ts",
           "packages/editor/src/core/editor-sidecar-persistence.test.ts",
           "packages/editor/src/core/enemy-commands.test.ts",
+          "packages/editor/src/core/enemy-defeated-item-reward.test.ts",
           "packages/editor/src/core/enemy-team-deletion-guards.test.ts",
           "packages/editor/src/core/enemy-team-history.test.ts",
           "packages/editor/src/core/entity-address-references.test.ts",
@@ -7349,8 +7350,7 @@
           "packages/editor/src/ui/BattleSpriteLibrary.workspace.test.tsx",
           "packages/editor/src/ui/BattleSpritePicker.test.tsx",
           "packages/editor/src/ui/BattleSpriteUploader.test.tsx",
-          "packages/editor/src/ui/CasualtyEditor.glm-leaf-wave.test.tsx",
-          "packages/editor/src/ui/CasualtyEditor.glm-m.test.tsx",
+          "packages/editor/src/ui/BattleTrialDialog.lifecycle.test.tsx",
           "packages/editor/src/ui/CasualtyEditor.test.tsx",
           "packages/editor/src/ui/CommandForm.acquisition-dialogue.test.tsx",
           "packages/editor/src/ui/CommandForm.actor-workflow-coverage.test.tsx",
@@ -7379,13 +7379,11 @@
           "packages/editor/src/ui/EnemyAnimPreview.playback.test.tsx",
           "packages/editor/src/ui/EnemyAnimPreview.resources.test.tsx",
           "packages/editor/src/ui/EnemyBattleSpriteThumbnail.test.tsx",
-          "packages/editor/src/ui/EnemyTab.glm-data-authoring.test.tsx",
-          "packages/editor/src/ui/EnemyTab.glm-m.test.tsx",
-          "packages/editor/src/ui/EnemyTab.glm-ui-wave.test.tsx",
-          "packages/editor/src/ui/EnemyTab.kimi-workflows.test.tsx",
+          "packages/editor/src/ui/EnemyTab.ai.test.tsx",
+          "packages/editor/src/ui/EnemyTab.authoring.test.tsx",
+          "packages/editor/src/ui/EnemyTab.navigation.test.tsx",
           "packages/editor/src/ui/EnemyTab.test.tsx",
-          "packages/editor/src/ui/EnemyTeamTab.glm-battle-registry.test.tsx",
-          "packages/editor/src/ui/EnemyTeamTab.kimi-workflows.test.tsx",
+          "packages/editor/src/ui/EnemyTeamTab.authoring.test.tsx",
           "packages/editor/src/ui/EnemyTeamTab.test.tsx",
           "packages/editor/src/ui/EntityNameField.test.tsx",
           "packages/editor/src/ui/EntityPageAnimationEditor.test.tsx",
@@ -7420,8 +7418,10 @@
           "packages/editor/src/ui/ItemTab.entity-placement.test.tsx",
           "packages/editor/src/ui/ItemTab.equipment-defaults.test.tsx",
           "packages/editor/src/ui/ItemTab.fields.test.tsx",
+          "packages/editor/src/ui/ItemTab.icon-import.test.tsx",
           "packages/editor/src/ui/ItemTab.private-script-authoring.test.tsx",
           "packages/editor/src/ui/ItemTab.reference-forms.test.tsx",
+          "packages/editor/src/ui/ItemTab.references.test.tsx",
           "packages/editor/src/ui/ItemTab.test.tsx",
           "packages/editor/src/ui/ItemTab.use-summary.test.tsx",
           "packages/editor/src/ui/ItemUseEffectEditor.field-history.test.tsx",
@@ -7453,10 +7453,8 @@
           "packages/editor/src/ui/NamedIdPicker.test.tsx",
           "packages/editor/src/ui/PanelResizeHandle-interaction.test.tsx",
           "packages/editor/src/ui/PanelResizeHandle.test.ts",
-          "packages/editor/src/ui/PoisonTab.glm-data-authoring.test.tsx",
-          "packages/editor/src/ui/PoisonTab.glm-leaf-wave.test.tsx",
-          "packages/editor/src/ui/PoisonTab.glm-m.test.tsx",
           "packages/editor/src/ui/PoisonTab.test.tsx",
+          "packages/editor/src/ui/PoisonTab.tick-authoring.test.tsx",
           "packages/editor/src/ui/PortraitEditor.test.tsx",
           "packages/editor/src/ui/PreviewCanvas.c06-g01.cursor-r1.test.tsx",
           "packages/editor/src/ui/PreviewCanvas.cov85.test.tsx",
@@ -7502,10 +7500,8 @@
           "packages/editor/src/ui/ShopTab.lifecycle.test.tsx",
           "packages/editor/src/ui/ShopTab.stock.test.tsx",
           "packages/editor/src/ui/SkillAnimationEditor.preview-draft.test.tsx",
-          "packages/editor/src/ui/SkillTab.cov85.test.tsx",
-          "packages/editor/src/ui/SkillTab.glm-m.test.tsx",
-          "packages/editor/src/ui/SkillTab.glm-ui-wave.test.tsx",
-          "packages/editor/src/ui/SkillTab.kimi-workflows.test.tsx",
+          "packages/editor/src/ui/SkillTab.authoring.test.tsx",
+          "packages/editor/src/ui/SkillTab.effect-authoring.test.tsx",
           "packages/editor/src/ui/SkillTab.test.tsx",
           "packages/editor/src/ui/SoundPicker.preview-ownership.test.ts",
           "packages/editor/src/ui/SoundPicker.selection.test.tsx",
@@ -7604,10 +7600,7 @@
           "packages/editor/src/ui/design-system/workbench.test.tsx",
           "packages/editor/src/ui/editor-navigation.test.ts",
           "packages/editor/src/ui/editor-target.test.ts",
-          "packages/editor/src/ui/enemy-defeated-events-boundary.test.mjs",
-          "packages/editor/src/ui/enemy-defeated-events.boundaries.test.ts",
-          "packages/editor/src/ui/enemy-defeated-events.coverage-batch.test.ts",
-          "packages/editor/src/ui/enemy-defeated-events.glm-leaf-wave.test.ts",
+          "packages/editor/src/ui/enemy-defeated-conditions.test.ts",
           "packages/editor/src/ui/enemy-defeated-events.test.ts",
           "packages/editor/src/ui/image-asset-catalog.test.ts",
           "packages/editor/src/ui/isometric-map-render.test.ts",
@@ -7968,6 +7961,11 @@
             "file": "packages/editor/src/core/enemy-commands.test.ts",
             "testCount": 5,
             "identityDigest": "b6f7432a137c0d263cc437d22be58bed6907d51ddd56bd9ecff693c3dde2e3e4"
+          },
+          {
+            "file": "packages/editor/src/core/enemy-defeated-item-reward.test.ts",
+            "testCount": 14,
+            "identityDigest": "9e0fa4648d6d381b4f0ceeb534c57e027d6710d45e17d762984fd9f8876931be"
           },
           {
             "file": "packages/editor/src/core/enemy-team-deletion-guards.test.ts",
@@ -8940,19 +8938,14 @@
             "identityDigest": "a43e8b40d49835586ca4da53bc4f3922652099950f4267b2a4f9e266129e2db6"
           },
           {
-            "file": "packages/editor/src/ui/CasualtyEditor.glm-leaf-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "560a532f947d72504fa8b2e67d48112b5b327a6227e873ece5e722adcb83f7de"
-          },
-          {
-            "file": "packages/editor/src/ui/CasualtyEditor.glm-m.test.tsx",
-            "testCount": 2,
-            "identityDigest": "8232bb8cb585e99f6344d80153ab86d45b78a79a00971110cbc35e8d4f0a7ccf"
+            "file": "packages/editor/src/ui/BattleTrialDialog.lifecycle.test.tsx",
+            "testCount": 1,
+            "identityDigest": "2ba1bae3b272d3326294c35b03824b5803935e76c9b4f52f0705dc26ff82acfa"
           },
           {
             "file": "packages/editor/src/ui/CasualtyEditor.test.tsx",
-            "testCount": 10,
-            "identityDigest": "591af871e2f65f4d2e011c838489a1323118b29f6be5243ff508734175256eeb"
+            "testCount": 18,
+            "identityDigest": "cd76da77f7bcd3a2ea099aa31171ebfa9f7902289c00a6dcd59e862f228d75fa"
           },
           {
             "file": "packages/editor/src/ui/CommandForm.acquisition-dialogue.test.tsx",
@@ -9090,39 +9083,29 @@
             "identityDigest": "44c666b782e8e113eca54aff4b515c41d37613bd72b0d2b01f4451e13591b50c"
           },
           {
-            "file": "packages/editor/src/ui/EnemyTab.glm-data-authoring.test.tsx",
+            "file": "packages/editor/src/ui/EnemyTab.ai.test.tsx",
+            "testCount": 8,
+            "identityDigest": "11d3c8d86be551bf4f1cd6e85c8d2d9384f5eab6e7772820c487658011919d33"
+          },
+          {
+            "file": "packages/editor/src/ui/EnemyTab.authoring.test.tsx",
+            "testCount": 8,
+            "identityDigest": "89cf57a468da2ec92ecdfbc872cacd031e43d6a5baf3fdbeb618d7a127e0c1ef"
+          },
+          {
+            "file": "packages/editor/src/ui/EnemyTab.navigation.test.tsx",
             "testCount": 1,
-            "identityDigest": "1c96bd18300e4f5a5d4f1d62b3d6214f0bfb9c0100db90bb092cdb43a08f094e"
-          },
-          {
-            "file": "packages/editor/src/ui/EnemyTab.glm-m.test.tsx",
-            "testCount": 2,
-            "identityDigest": "3e91eb0088cd2ed722c0a9d95b6e2f8c20df702a2410f7f8eb22c1765f3a8ddd"
-          },
-          {
-            "file": "packages/editor/src/ui/EnemyTab.glm-ui-wave.test.tsx",
-            "testCount": 4,
-            "identityDigest": "5ef9adb60c16a071736b0db7e33095f4dbb634d4c0e4a15b639404413f718b7e"
-          },
-          {
-            "file": "packages/editor/src/ui/EnemyTab.kimi-workflows.test.tsx",
-            "testCount": 6,
-            "identityDigest": "54d7b38fd27d8175d927a86d3af7d0ed1cd0165a199c9c6956e13b433626169b"
+            "identityDigest": "83e2bb0065c8cb737cf3bf54b39108a7ac25322eb1c0183f3e0740e70e7cc1f4"
           },
           {
             "file": "packages/editor/src/ui/EnemyTab.test.tsx",
             "testCount": 18,
-            "identityDigest": "23e5d4f3fa06bb1df8a156a4ac1b8177c08544b0d172aaf4d952312f6a13cdfe"
+            "identityDigest": "87fde065055dcfef0f5f0aa6b481c17ade151d16bb7326bdaddefd02bf54bf40"
           },
           {
-            "file": "packages/editor/src/ui/EnemyTeamTab.glm-battle-registry.test.tsx",
-            "testCount": 1,
-            "identityDigest": "3999951a57a28775066247190a054eb474270ef802d351fe1d072ad2bb5e4058"
-          },
-          {
-            "file": "packages/editor/src/ui/EnemyTeamTab.kimi-workflows.test.tsx",
-            "testCount": 6,
-            "identityDigest": "2c6552bb20d3700d2dc1d2e3bd112b76e634b40916d39eb7fb998aa26685a4b4"
+            "file": "packages/editor/src/ui/EnemyTeamTab.authoring.test.tsx",
+            "testCount": 7,
+            "identityDigest": "d9a8f6c941bbac41af6802c750fc16b0f56e3a11d9ba1ce6c748e9c8ddaae8da"
           },
           {
             "file": "packages/editor/src/ui/EnemyTeamTab.test.tsx",
@@ -9295,19 +9278,29 @@
             "identityDigest": "e6df1c6b15a5a1f0a26cce96757e692bb1f7a4dd198b5844ef0a518ed3e6ef57"
           },
           {
+            "file": "packages/editor/src/ui/ItemTab.icon-import.test.tsx",
+            "testCount": 2,
+            "identityDigest": "f3897c9656831a94d0dec56366069c7c7df9e0615ad5156b1711305c44be4782"
+          },
+          {
             "file": "packages/editor/src/ui/ItemTab.private-script-authoring.test.tsx",
-            "testCount": 3,
-            "identityDigest": "e361a282174a87db6618e38636cec14bb8b74c305cfb18359b5da5678c00f978"
+            "testCount": 7,
+            "identityDigest": "6b607b5bd594395daf3089286e3b2024b3cda1046e9cd3abc4294e9ff9aa8710"
           },
           {
             "file": "packages/editor/src/ui/ItemTab.reference-forms.test.tsx",
-            "testCount": 2,
-            "identityDigest": "049f1c0307dc6cb3b32545a2695ae807d5cb5d7b32567f53942bdbdaa01697cb"
+            "testCount": 3,
+            "identityDigest": "884023e1ae35ad1ae5d6e7e79388409f528b475a50acee086a8116faf5cf115e"
+          },
+          {
+            "file": "packages/editor/src/ui/ItemTab.references.test.tsx",
+            "testCount": 10,
+            "identityDigest": "52518d983f7f09b0a2fb9ef1514ff8e16daeb17dcb3dda90314f1d9f18b169af"
           },
           {
             "file": "packages/editor/src/ui/ItemTab.test.tsx",
-            "testCount": 28,
-            "identityDigest": "6928a8952adbe98d695fcb14295d4351e0c915f7f93197910d465e8a6abeb272"
+            "testCount": 13,
+            "identityDigest": "8c3019fcb48b704db21915e68f40edae924f9db8f70981578884c669a5f5af9c"
           },
           {
             "file": "packages/editor/src/ui/ItemTab.use-summary.test.tsx",
@@ -9460,24 +9453,14 @@
             "identityDigest": "989e309d24d8cd9299aefa299e58a48f334f3e26928011a36cb9ed2f3b964929"
           },
           {
-            "file": "packages/editor/src/ui/PoisonTab.glm-data-authoring.test.tsx",
-            "testCount": 2,
-            "identityDigest": "a90d29c6276a7cf725458767be66cd6bacd85ff59d3529bd0d1a8feb5b3a1ed2"
-          },
-          {
-            "file": "packages/editor/src/ui/PoisonTab.glm-leaf-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "44b6994f0579ae9fafcddde46231e544e5f292a44dbf0b6f54f8916f8f1e2c2e"
-          },
-          {
-            "file": "packages/editor/src/ui/PoisonTab.glm-m.test.tsx",
-            "testCount": 3,
-            "identityDigest": "79f597217ba391a7d56023bd7a2d748acbb5df804ffe9e4be62049a673df50f4"
-          },
-          {
             "file": "packages/editor/src/ui/PoisonTab.test.tsx",
-            "testCount": 13,
-            "identityDigest": "2f1aac24f938291ccd13a7da2f0e7b46d5267e6a11f96d77448e8b93d3322d95"
+            "testCount": 19,
+            "identityDigest": "0ef84b79aa708ff4b107ef0d57c6cf6bfe20cba16e22f165d9a7c2c908921a81"
+          },
+          {
+            "file": "packages/editor/src/ui/PoisonTab.tick-authoring.test.tsx",
+            "testCount": 9,
+            "identityDigest": "ae551f2e5c9e02d7e20c3f5293800b7bcbbba225cd54d6e6b2ed005ef53add74"
           },
           {
             "file": "packages/editor/src/ui/PortraitEditor.test.tsx",
@@ -9705,29 +9688,19 @@
             "identityDigest": "7575d0b459db0826203d2a6e173e286e63f0f1723bfb4de4a512eb81c1e9f724"
           },
           {
-            "file": "packages/editor/src/ui/SkillTab.cov85.test.tsx",
-            "testCount": 19,
-            "identityDigest": "8023ce7e5021ed1c2d1df2ff78efdf3abee9d759718687575f9a5adcce61a560"
+            "file": "packages/editor/src/ui/SkillTab.authoring.test.tsx",
+            "testCount": 10,
+            "identityDigest": "030969311912b3b1ff64290d7ba80af34b34e77b48e25c7a4d00aa9a8612d612"
           },
           {
-            "file": "packages/editor/src/ui/SkillTab.glm-m.test.tsx",
-            "testCount": 4,
-            "identityDigest": "3be485225e79077a26be3d09c23c10e0368c32a9ee5bbc3f71a12f6a46886d5e"
-          },
-          {
-            "file": "packages/editor/src/ui/SkillTab.glm-ui-wave.test.tsx",
-            "testCount": 5,
-            "identityDigest": "78564ee928455cac1b1822733f0eee3e96eeeb0e48739013beefad89412ae749"
-          },
-          {
-            "file": "packages/editor/src/ui/SkillTab.kimi-workflows.test.tsx",
-            "testCount": 4,
-            "identityDigest": "764ad92366b8e247afacac7942eab7c6e8619da85b242550233f056dde6e0df9"
+            "file": "packages/editor/src/ui/SkillTab.effect-authoring.test.tsx",
+            "testCount": 25,
+            "identityDigest": "6b9aabb1440d9de65d75220dc483b96307e6a9b0f54055daeac9dbd37f2506ca"
           },
           {
             "file": "packages/editor/src/ui/SkillTab.test.tsx",
             "testCount": 22,
-            "identityDigest": "74aa052a83b361dbb86322417cd0d7b6b28e9ca817f8b486f5c010eb602bf743"
+            "identityDigest": "23f9ef09ce86074f826caf1e75ea6e6f39af998e33ab72af120c014062579ed5"
           },
           {
             "file": "packages/editor/src/ui/SoundPicker.preview-ownership.test.ts",
@@ -10215,29 +10188,14 @@
             "identityDigest": "7c3b99d63e73492f9685b71c5d09c36b757a73b1f4fdc3c5ebf1c5e098e01d8d"
           },
           {
-            "file": "packages/editor/src/ui/enemy-defeated-events-boundary.test.mjs",
-            "testCount": 1,
-            "identityDigest": "60b6df794f457d1e43740ac5d95a6e53b5e961a3757019a4f5ae7db18b59976e"
-          },
-          {
-            "file": "packages/editor/src/ui/enemy-defeated-events.boundaries.test.ts",
-            "testCount": 3,
-            "identityDigest": "11984a714007c56301adac2f55044c511e91e90505766b80e9e4fb18c2075824"
-          },
-          {
-            "file": "packages/editor/src/ui/enemy-defeated-events.coverage-batch.test.ts",
-            "testCount": 16,
-            "identityDigest": "e2bd11ba6d17f5b2191e317067a5f548cbd860f47efb5ee8d8bf8589ff46979e"
-          },
-          {
-            "file": "packages/editor/src/ui/enemy-defeated-events.glm-leaf-wave.test.ts",
-            "testCount": 5,
-            "identityDigest": "c2fe2eda67f4f38847732bb9f100de04aa511a699c00fdb0e7bb736421b0d366"
+            "file": "packages/editor/src/ui/enemy-defeated-conditions.test.ts",
+            "testCount": 17,
+            "identityDigest": "10f97dab9ae51e81cff6b4858307e909bd959db15b07efda3f5d0357406c2a53"
           },
           {
             "file": "packages/editor/src/ui/enemy-defeated-events.test.ts",
-            "testCount": 28,
-            "identityDigest": "0574093de854c6808b2d461b2656ccd77a6ebc0a39e92ee8e2ce1e05ef2ef59e"
+            "testCount": 25,
+            "identityDigest": "9dc8f14dc2f681936374a90c6e513cfe54781298e3a87f0281c0c27a27ee7d07"
           },
           {
             "file": "packages/editor/src/ui/image-asset-catalog.test.ts",
@@ -10380,46 +10338,46 @@
             "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
           }
         ],
-        "identityDigest": "eeb0e41c15b1cf9dc90a244114b1bc390fe14dd6da8a7ac833e6b999ca44aa48",
+        "identityDigest": "789137d5208fe6b662245d718972febe4b957947381be967ab97bb34e6ccc90b",
         "duplicateIdentityCount": 8,
-        "executionDigest": "306142a760da032d8a3408321a6d1feeb4aa9f329f61206adc82d64d3c1644be"
+        "executionDigest": "e7619b98d27d62a1f2f9d1364b5293279249e3e9b72a106a5456cfb808792b0c"
       },
       "metrics": {
         "statements": {
-          "covered": 31121,
-          "total": 34336
+          "covered": 31214,
+          "total": 34399
         },
         "branches": {
-          "covered": 25103,
-          "total": 29956
+          "covered": 25139,
+          "total": 29992
         },
         "functions": {
-          "covered": 7942,
-          "total": 8794
+          "covered": 7969,
+          "total": 8810
         },
         "lines": {
-          "covered": 27904,
-          "total": 30021
+          "covered": 27976,
+          "total": 30062
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76361,
-      "total": 83623
+      "covered": 76454,
+      "total": 83686
     },
     "branches": {
-      "covered": 55807,
-      "total": 65795
+      "covered": 55843,
+      "total": 65831
     },
     "functions": {
-      "covered": 14378,
-      "total": 15848
+      "covered": 14405,
+      "total": 15864
     },
     "lines": {
-      "covered": 68278,
-      "total": 73199
+      "covered": 68350,
+      "total": 73240
     }
   }
 }

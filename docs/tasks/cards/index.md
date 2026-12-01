@@ -583,6 +583,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1 — 编辑器作者数据命令质量审核](QUALITY-EDITOR-AUTHOR-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1 — 编辑器战斗与精灵预览质量审核](QUALITY-EDITOR-COMBAT-SPRITE-PREVIEWS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-EDITOR-DATA-WORKBENCHES-1 — 编辑器数据工作台代码治理](QUALITY-EDITOR-DATA-WORKBENCHES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-FORM-FIXTURES-1 — 数值表单宿主、合法夹具与oracle](QUALITY-EDITOR-FORM-FIXTURES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1 — 编辑器地图与图章编辑命令治理](QUALITY-EDITOR-MAP-AUTHORING-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-MAP-WORKSPACES-1 — 编辑器地图和场景工作台治理](QUALITY-EDITOR-MAP-WORKSPACES-1.md) | done | 完成证据、历史签字与交接见原卡。 |

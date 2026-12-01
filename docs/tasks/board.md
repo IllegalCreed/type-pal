@@ -51,7 +51,7 @@ Template: governance-index-v1 / 1.0.0
 
 ### 代码治理：编辑器作者引用和物品工作台
 
-`QUALITY-EDITOR-REFERENCE-INDEX-1` 处置 45 个原 pending。物品工作台的摘要和两处引用已按裁决修复。`ItemTab.tsx` 继续核图标在途归属和开战表单的敌队选项，当前仍为 review。
+`QUALITY-EDITOR-REFERENCE-INDEX-1` 处置 45 个原 pending。物品工作台最后一项留审由 `QUALITY-EDITOR-DATA-WORKBENCHES-1` 收口，已修正图标在途归属和开战表单的敌队选择。 [本窗复验归档](evidence/QUALITY-EDITOR-DATA-WORKBENCHES-1.tar.gz)
 
 全仓检查按原命令的组成门分段通过。整条 `pnpm check` 两次均 exit 1，先遇到设计系统校验失败，后遇到本机 Chrome 看门狗超时。官方 fast 覆盖率和主线保护基线复算通过。各次执行与逐文件依据见[证据归档](evidence/QUALITY-EDITOR-REFERENCE-INDEX-1.tar.gz)。
 
