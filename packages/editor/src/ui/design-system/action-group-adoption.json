@@ -40,7 +40,7 @@
     },
     {
       "id": "enemy/ai-rules/actions",
-      "source": "EnemyTab.tsx",
+      "source": "EnemyAiRuleRow.tsx",
       "fingerprint": "className=\"rule-row-actions\"",
       "occurrence": 1,
       "density": "compact",

@@ -144,7 +144,7 @@ describe('action group adoption gate', () => {
     },
     {
       name: 'spread props',
-      file: 'EnemyTab.tsx',
+      file: 'EnemyAiRuleRow.tsx',
       mutate: (value: string) =>
         value.replace(
           '<DsActionGroup density="compact" className="rule-row-actions">',
@@ -210,7 +210,7 @@ describe('action group adoption gate', () => {
   })
 
   test('rejects an extra single raw move button instead of counting only complete pairs', () => {
-    const file = 'EnemyTab.tsx'
+    const file = 'EnemyAiRuleRow.tsx'
     const mutated = `${source(file)}\nconst ActionGroupSingleMoveFixture = () => (\n  <DsReorderMoveButton itemKey="fixture" direction="backward" />\n)\n`
     const problems = validateActionGroupAdoption(manifest, { [file]: mutated }).join('\n')
     expect(problems).toMatch(/production move buttons 43|raw move buttons 19/)

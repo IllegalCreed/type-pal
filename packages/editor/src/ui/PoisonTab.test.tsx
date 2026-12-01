@@ -3,6 +3,7 @@ import type { PoisonDef, SkillData } from '@type-pal/content'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
 import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
 import {
@@ -15,6 +16,13 @@ import {
   type CurrentProjectReferenceIndexProvider,
   collectCurrentProjectReferenceIndex,
 } from '../core/project-reference-adapters.js'
+import {
+  buttonByLabel,
+  chooseComboboxOption,
+  fieldControlByLabel,
+  setInputValue,
+} from './__tests__/dom-gestures.js'
+import { loadPoisonAuthoringProject } from './__tests__/poison-authoring-project.js'
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 import { verifyCatalogWorkspace } from './catalog-workspace-test-utils.js'
 import { verifyInspectorTabs } from './inspector-tabs-test-utils.js'
@@ -38,46 +46,9 @@ const poisonSkill: SkillData = {
 
 const emptyReferenceIndex = createProjectReferenceIndex(buildProjectReferenceSnapshot([]))
 
-function state(): EditorState {
-  return {
-    manifest: {
-      id: 'test',
-      name: '测试项目',
-      contentVersion: 23,
-      minimumSaveVersion: 12,
-      defaultEntryId: 'main',
-      content: {},
-      entryPoints: [
-        {
-          id: 'main',
-          label: '主要入口',
-          scene: 's001',
-          startWorld: { party: [], money: 0, inventory: [] },
-        },
-      ],
-      assets: { catalog: 'assets/index.json', roles: {} },
-    },
-    scenes: [],
-    actors: [],
-    levelUp: {},
-    skills: [poisonSkill],
-    items: [],
-    enemies: [],
-    enemyTeams: [],
-    poisons,
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    sceneIndex: { version: 1, scenes: [] },
-    mapIndex: { version: 1, maps: [] },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    scriptChunks: {},
-    stamps: [],
-  } as unknown as EditorState
+async function state(): Promise<EditorState> {
+  const project = await loadPoisonAuthoringProject({ poisons, skills: [poisonSkill] })
+  return project.state
 }
 
 function Harness(props: {
@@ -119,21 +90,46 @@ let root: Root
 let host: HTMLDivElement
 
 beforeEach(() => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  installBrowserHardwarePorts()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.restoreAllMocks()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  }
 })
 
 describe('PoisonTab shared workbench', () => {
+  test('相克总览保留第二条通向同一毒的关系', async () => {
+    const { state } = await loadPoisonAuthoringProject({
+      poisons: [
+        { id: 1, name: '第一种毒', curability: 'common', color: 0, counters: 2 },
+        { id: 2, name: '目标毒', curability: 'common', color: 0, counters: 3 },
+        { id: 3, name: '终点毒', curability: 'common', color: 0 },
+        { id: 4, name: '另一解毒来源', curability: 'common', color: 0, counters: 2 },
+      ],
+    })
+    const session = new EditSession(state)
+    await act(async () => root.render(<Harness session={session} />))
+    await act(async () => buttonByLabel(host, '关系').click())
+    const rows = [...host.querySelectorAll<HTMLElement>('.rel-chain')].map((row) =>
+      [...row.querySelectorAll('button.rel-poison')].map((button) => button.textContent),
+    )
+    expect(rows).toContainEqual(['第一种毒', '目标毒', '终点毒'])
+    expect(rows).toContainEqual(['另一解毒来源', '目标毒'])
+    expect(session.getHistoryVersion()).toBe(0)
+  })
+
   test('毒目录以名称、ID、可解度分槽且不伪造媒体位', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () => root.render(<Harness session={session} focusObjectId="1" />))
     verifyCatalogWorkspace(host, '毒目录')
 
@@ -148,7 +144,7 @@ describe('PoisonTab shared workbench', () => {
   })
 
   test('目录搜索覆盖命中、空结果与清空恢复，且不会偷换深链选择', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () => root.render(<Harness session={session} focusObjectId="2" />))
     const search = host.querySelector<HTMLInputElement>('input[aria-label="过滤毒"]')!
     expect(host.querySelectorAll('.ds-catalog-row')).toHaveLength(2)
@@ -168,14 +164,14 @@ describe('PoisonTab shared workbench', () => {
   })
 
   test('检查器使用共享引用/关系/说明 Tab 完整键盘与 ARIA 合同', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () => root.render(<Harness session={session} />))
     await verifyInspectorTabs(host, '毒检查器', [/^引用 \d+$/, '关系', '说明'])
   })
 
   test('可新建、编辑，并由数值 object 深链精确定位', async () => {
     vi.spyOn(window, 'prompt').mockReturnValue('新毒')
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () => root.render(<Harness session={session} focusObjectId="2" />))
     expect(host.querySelector('h1')?.textContent).toBe('无影毒')
 
@@ -207,7 +203,7 @@ describe('PoisonTab shared workbench', () => {
 
   test('共享 Hero/目录/分区，不借用技能页私有布局类', async () => {
     const open = vi.fn()
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () => root.render(<Harness session={session} onOpenReference={open} />))
 
     expect(host.querySelector('h1')?.textContent).toBe('赤蝎粉')
@@ -241,7 +237,7 @@ describe('PoisonTab shared workbench', () => {
 
   test('无引用毒可删除并精确撤销', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () => root.render(<Harness session={session} focusObjectId="2" />))
     expect(host.querySelector('h1')?.textContent).toBe('无影毒')
     const remove = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
@@ -254,7 +250,7 @@ describe('PoisonTab shared workbench', () => {
   })
 
   test('[reorder-family:poison-ticks] 回合 handle 有效移动单命令，同值移动零命令并可 undo/redo', async () => {
-    const editorState = state()
+    const editorState = await state()
     editorState.poisons = editorState.poisons!.map((poison, index) =>
       index === 0
         ? {
@@ -308,7 +304,7 @@ describe('PoisonTab shared workbench', () => {
   })
 
   test('[action-group:poison-ticks] 玩家与敌人删除各写一条命令，不污染另一序列并可精确撤销重做', async () => {
-    const editorState = state()
+    const editorState = await state()
     const playerTicks = [{ hpDelta: -5 }, { hpDelta: -9 }]
     const enemyTicks = [{ mpDelta: -2 }, { mpDelta: -4 }]
     editorState.poisons = editorState.poisons!.map((poison, index) =>
@@ -371,7 +367,7 @@ describe('PoisonTab shared workbench', () => {
   })
 
   test('引用快照未就绪时 fail-closed，失败与过期状态不伪装成零引用', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () =>
       root.render(
         <Harness
@@ -405,7 +401,7 @@ describe('PoisonTab shared workbench', () => {
   })
 
   test('checking 与 current-without-index 同样使用 unknown 并禁用删除', async () => {
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     await act(async () =>
       root.render(
         <Harness
@@ -432,7 +428,7 @@ describe('PoisonTab shared workbench', () => {
   })
 
   test('self poison relation remains visible without self-locking deletion', async () => {
-    const current = state()
+    const current = await state()
     current.skills = []
     current.poisons = [{ id: 1, name: '自指毒', curability: 'common', color: 0, counters: 1 }]
     const session = new EditSession(current)
@@ -445,7 +441,7 @@ describe('PoisonTab shared workbench', () => {
 
   test('派生索引漏掉当前引用时，删除命令仍同步重验并阻断', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     const notices = vi.fn()
     await act(async () =>
       root.render(
@@ -471,7 +467,7 @@ describe('PoisonTab shared workbench', () => {
 
   test('live oracle 失败时保留毒并显示具体错误', async () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true)
-    const session = new EditSession(state())
+    const session = new EditSession(await state())
     const notices = vi.fn()
     await act(async () =>
       root.render(
@@ -493,5 +489,100 @@ describe('PoisonTab shared workbench', () => {
     expect(notices).toHaveBeenLastCalledWith(
       expect.objectContaining({ kind: 'error', message: expect.stringContaining('oracle down') }),
     )
+  })
+
+  test('可解度提交为独立作者修改，撤销恢复原层级', async () => {
+    const session = new EditSession(await state())
+    await act(async () => root.render(<Harness session={session} />))
+    await chooseComboboxOption(fieldControlByLabel<HTMLButtonElement>(host, '可解度'), '剧毒')
+    expect(session.getState().poisons?.[0]?.curability).toBe('severe')
+    expect(session.getHistoryVersion()).toBe(1)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().poisons?.[0]?.curability).toBe('common')
+  })
+
+  test('染色提交色号，清空恢复默认值，撤销恢复上次输入', async () => {
+    const session = new EditSession(await state())
+    await act(async () => root.render(<Harness session={session} />))
+    const color = fieldControlByLabel<HTMLInputElement>(host, '染色#')
+    await setInputValue(color, '7')
+    expect(session.getState().poisons?.[0]?.color).toBe(7)
+    expect(session.getHistoryVersion()).toBe(1)
+    await setInputValue(color, '')
+    expect(session.getState().poisons?.[0]?.color).toBe(0)
+    expect(session.getHistoryVersion()).toBe(2)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().poisons?.[0]?.color).toBe(7)
+  })
+
+  test('作者名称拒绝空白草稿，保留值和历史', async () => {
+    const session = new EditSession(await state())
+    await act(async () => root.render(<Harness session={session} />))
+    const name = fieldControlByLabel<HTMLInputElement>(host, '名字')
+    await setInputValue(name, '   ')
+    expect(session.getState().poisons?.[0]?.name).toBe('赤蝎粉')
+    expect(session.getHistoryVersion()).toBe(0)
+    expect(name.getAttribute('aria-invalid')).toBe('true')
+  })
+
+  test('关系编辑记录两种实际删除阻断，撤销分别移除各自的来源', async () => {
+    const session = new EditSession(await state())
+    await act(async () => root.render(<Harness session={session} />))
+    const impacts = () => {
+      const index = collectCurrentProjectReferenceIndex(session.getState())
+      return index.deletionImpact({ kind: 'poison', id: '2' }).blockers
+    }
+    expect(impacts()).toEqual([])
+    await chooseComboboxOption(fieldControlByLabel<HTMLButtonElement>(host, '致死配对'), '无影毒')
+    await chooseComboboxOption(fieldControlByLabel<HTMLButtonElement>(host, '所克之毒'), '无影毒')
+    expect(session.getState().poisons?.[0]).toMatchObject({ lethalWith: 2, counters: 2 })
+    expect(impacts()).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          locator: { kind: 'object', object: { kind: 'poison', id: '1' } },
+          relation: { kind: 'battle-data-use', target: 'poison', use: 'poison-lethal-pair' },
+        }),
+        expect.objectContaining({
+          locator: { kind: 'object', object: { kind: 'poison', id: '1' } },
+          relation: { kind: 'battle-data-use', target: 'poison', use: 'poison-counter' },
+        }),
+      ]),
+    )
+    expect(impacts()).toHaveLength(2)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().poisons?.[0]).not.toHaveProperty('counters')
+    expect(impacts()).toHaveLength(1)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().poisons?.[0]).not.toHaveProperty('lethalWith')
+    expect(impacts()).toEqual([])
+  })
+
+  test('关系总览显示单向致死风险和真实闭环，点击节点只切换选择', async () => {
+    const project = await loadPoisonAuthoringProject({
+      poisons: [
+        { id: 1, name: '赤蝎粉', curability: 'common', color: 0, lethalWith: 2, counters: 2 },
+        { id: 2, name: '孔雀胆', curability: 'common', color: 0, counters: 3 },
+        { id: 3, name: '断肠草', curability: 'common', color: 0, counters: 1 },
+      ],
+    })
+    const session = new EditSession(project.state)
+    await act(async () => root.render(<Harness session={session} />))
+    await act(async () => buttonByLabel(host, '关系').click())
+    const pairs = [...host.querySelectorAll<HTMLElement>('.rel-line:not(.rel-chain)')]
+    expect(pairs.map((pair) => pair.querySelector('.rel-warn')?.textContent?.trim())).toEqual([
+      '⚠ 不对称',
+    ])
+    const chains = [...host.querySelectorAll<HTMLElement>('.rel-chain')]
+    expect(chains).toHaveLength(1)
+    const orderedPoisons = [...chains[0]!.querySelectorAll('button.rel-poison')]
+    expect(orderedPoisons.map((button) => button.textContent)).toEqual([
+      '赤蝎粉',
+      '孔雀胆',
+      '断肠草',
+    ])
+    expect(chains[0]!.querySelector('[title="首尾闭环"]')).not.toBeNull()
+    await act(async () => buttonByLabel(chains[0]!, '断肠草').click())
+    expect(host.querySelector('h1')?.textContent).toBe('断肠草')
+    expect(session.getHistoryVersion()).toBe(0)
   })
 })

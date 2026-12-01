@@ -126,7 +126,7 @@
           "verification": ["ui/EnemyTab.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
-            "file": "EnemyTab.tsx",
+            "file": "EnemyAiRuleRow.tsx",
             "fingerprint": "className=\"rule-row\""
           },
           "railLayout": "inline",

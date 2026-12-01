@@ -2,8 +2,7 @@
 import type { EquipEffect } from '@type-pal/content'
 import { act } from 'react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { comboboxByAriaLabel } from './__tests__/dom-gestures.js'
-import { chooseSelectOption } from './__tests__/glm-data-battle-kit.js'
+import { chooseComboboxOption, comboboxByAriaLabel } from './__tests__/dom-gestures.js'
 import {
   loadItemAuthoringProject,
   validatedItemAuthorSnapshot,
@@ -48,7 +47,7 @@ test.each(equipmentDefaults)('装备改为「$label」后记录该类缺省值�
   const { session } = project
   await page.render(project)
 
-  await chooseSelectOption(comboboxByAriaLabel(page.host, '装备效果 1 类型'), label)
+  await chooseComboboxOption(comboboxByAriaLabel(page.host, '装备效果 1 类型'), label)
   expect(session.getState().items[0]?.equip).toEqual({
     slot: 'weapon',
     equipableBy: ['hero'],

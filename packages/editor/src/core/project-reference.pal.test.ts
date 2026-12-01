@@ -525,7 +525,7 @@ describe('ED-3 PAL project reference index', () => {
     const { state, edges, index } = referenceContext()
 
     const itemEdges = edges.filter((edge) => edge.relation.kind === 'item-use')
-    expect(itemEdges).toHaveLength(1_185)
+    expect(itemEdges).toHaveLength(1_184)
     expect(
       state.items.reduce((count, item) => {
         const target = { kind: 'item', id: item.id } as const
@@ -533,7 +533,7 @@ describe('ED-3 PAL project reference index', () => {
           count + index.deletionImpact(target, index.deletionScopeFor([target])).blockers.length
         )
       }, 0),
-    ).toBe(1_169)
+    ).toBe(1_168)
     expect(
       Object.fromEntries(
         (['read', 'lose', 'consume', 'reward', 'hold', 'configure'] as const).map((access) => [
@@ -543,8 +543,19 @@ describe('ED-3 PAL project reference index', () => {
           ).length,
         ]),
       ),
-    ).toEqual({ read: 46, lose: 42, consume: 9, reward: 899, hold: 34, configure: 155 })
+    ).toEqual({ read: 46, lose: 42, consume: 9, reward: 899, hold: 34, configure: 154 })
     expect(itemEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(801)
+    // Shop 7 retains the Silver Needle at its fifth slot after the duplicate is removed.
+    const silverNeedle = { kind: 'item', id: '255' } as const
+    const shopSlots = index
+      .deletionImpact(silverNeedle, index.deletionScopeFor([silverNeedle]))
+      .blockers.filter(
+        ({ locator }) =>
+          locator.kind === 'object' && locator.object.kind === 'shop' && locator.object.id === '7',
+      )
+    expect(shopSlots.map(({ where, relation }) => ({ where, relation }))).toEqual([
+      { where: 'shops[6](7).items[4]', relation: { kind: 'item-use', access: 'configure' } },
+    ])
     // The authored loss and grant are distinct navigation targets for the same item.
     const book = index.referencesTo({ kind: 'item', id: '290' })
     const loss = 'scenes.s151.hooks.onEnter.variants.default.flow.stages.initial.body[60].itemId'
@@ -1198,8 +1209,8 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_562)
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_505)
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_561)
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_504)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

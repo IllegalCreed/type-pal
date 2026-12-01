@@ -1,9 +1,4 @@
-/**
- * 技能编辑页(2026-07-05 作者拍板「结构化 + 特效预览」,废 JSON 大块)。
- * 左:技能列表;中:基础 / 消耗 / 目标 / 效果行(15 种 kind 分支字段,顺序有语义:gate
- * 截断其后) / 动画参数 + FIRE 特效实时预览(参数改动即反映,循环播,含音效)。
- * 完整战斗语境预览等引擎 B5 召唤/变身动画补齐后再上(拍板记录)。
- */
+/** 效果列表保持作者顺序。技能试放由宿主创建独立战斗会话。 */
 
 import type {
   AssetCatalogV1,
@@ -28,6 +23,7 @@ import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
 import type { CurrentProjectReferenceIndexProvider } from '../core/project-reference-adapters.js'
+import { BattleSpriteInlinePreview } from './BattleSpriteInlinePreview.js'
 import { BattleSpritePicker } from './BattleSpritePicker.js'
 import {
   DsButton,
@@ -74,10 +70,9 @@ import {
 import { NamedIdPicker } from './NamedIdPicker.js'
 import { SkillAnimationEditor } from './SkillAnimationEditor.js'
 import { SoundPicker } from './SoundPicker.js'
-import { SummonPreview } from './SummonPreview.js'
-import { TrancePreview } from './TrancePreview.js'
 
 type SkillInspectorTab = 'references' | 'help'
+type SkillStatusNotice = { kind: 'info' | 'error'; message: string } | undefined
 
 const TARGETS: { v: SkillData['target']; label: string }[] = [
   { v: 'oneEnemy', label: '单敌' },
@@ -118,6 +113,7 @@ const EFFECT_KINDS: { v: SkillEffect['kind']; label: string }[] = [
   { v: 'fleeBattle', label: '脱离战斗' },
   { v: 'moneyDamage', label: '金钱伤害' },
 ]
+const ENEMY_EFFECT_KINDS = new Set<SkillEffect['kind']>(ENEMY_RUNTIME_SKILL_EFFECT_KINDS)
 
 /** kind 切换的缺省效果体。 */
 function defaultEffect(
@@ -154,23 +150,12 @@ function defaultEffect(
     case 'collectTreasure':
       return { kind }
     case 'summon':
-      return {
-        kind,
-        battleSprite:
-          battleSprites.find((entry) => entry.profile.kind === 'summon')?.id ??
-          (() => {
-            throw new Error('请先在战斗精灵库创建 summon 定义')
-          })(),
-      }
-    case 'trance':
-      return {
-        kind,
-        battleSprite:
-          battleSprites.find((entry) => entry.profile.kind === 'player-fighter')?.id ??
-          (() => {
-            throw new Error('请先在战斗精灵库创建 player-fighter 定义')
-          })(),
-      }
+    case 'trance': {
+      const profileKind = kind === 'summon' ? 'summon' : 'player-fighter'
+      const definition = battleSprites.find((entry) => entry.profile.kind === profileKind)
+      if (!definition) throw new Error(`请先在战斗精灵库创建 ${profileKind} 定义`)
+      return { kind, battleSprite: definition.id }
+    }
     case 'fleeBattle':
       return { kind }
     case 'moneyDamage':
@@ -178,28 +163,43 @@ function defaultEffect(
   }
 }
 
-function N(props: {
+function commitEffectKind(
+  value: string,
+  battleSprites: readonly BattleSpriteDef[],
+  updateEffect: (effect: SkillEffect) => void,
+  onStatusNotice?: (notice: SkillStatusNotice) => void,
+): void {
+  const kind = EFFECT_KINDS.find((choice) => choice.v === value)?.v
+  if (!kind) return
+  try {
+    updateEffect(defaultEffect(kind, battleSprites))
+    onStatusNotice?.(undefined)
+  } catch (reason) {
+    onStatusNotice?.({
+      kind: 'error',
+      message: reason instanceof Error ? reason.message : String(reason),
+    })
+  }
+}
+
+function SkillEffectNumber(props: {
   id?: string
-  v: number | undefined
+  value: number | undefined
   draftScope: string
   syncToken: number
-  on: (n: number | undefined) => void
-  ph?: string
-  w?: number
+  onCommit: (value: number | undefined) => void
+  placeholder?: string
+  width?: number
   ariaLabel?: string
-  min?: number
-  step?: number
   integer?: boolean
 }) {
   return (
-    <span className="skill-number-control" style={props.w ? { width: props.w } : undefined}>
+    <span className="skill-number-control" style={props.width ? { width: props.width } : undefined}>
       <DsDraftNumberInput
         id={props.id}
         size="compact"
         monospace
         aria-label={props.ariaLabel}
-        min={props.min}
-        step={props.step}
         integer={props.integer}
         validate={
           props.integer
@@ -209,10 +209,10 @@ function N(props: {
         enforceRange={false}
         draftKey={`${props.draftScope}:${props.id ?? props.ariaLabel ?? 'number'}`}
         syncToken={props.syncToken}
-        value={props.v}
+        value={props.value}
         allowEmpty
-        placeholder={props.ph}
-        onCommit={props.on}
+        placeholder={props.placeholder}
+        onCommit={props.onCommit}
       />
     </span>
   )
@@ -236,11 +236,11 @@ function EffectField(props: {
 }
 
 /** 单条效果的分支字段。 */
-function EffectFields(props: {
-  e: SkillEffect
+function SkillEffectFields(props: {
+  effect: SkillEffect
   draftScope: string
   syncToken: number
-  on: (next: SkillEffect) => void
+  onChange: (next: SkillEffect) => void
   assetCatalog: AssetCatalogV1
   assetReader: EditorAssetReader
   battleSprites: readonly BattleSpriteDef[]
@@ -248,28 +248,28 @@ function EffectFields(props: {
   onOpenBattleSprite?: (id: string) => void
 }) {
   const {
-    e,
+    effect,
     draftScope,
     syncToken,
-    on,
+    onChange,
     assetCatalog,
     assetReader,
     battleSprites,
     onOpenSound,
     onOpenBattleSprite,
   } = props
-  switch (e.kind) {
+  switch (effect.kind) {
     case 'damage':
       return (
         <>
           <EffectField label="威力">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.power}
-                on={(n) => on({ ...e, power: n ?? 0 })}
+                value={effect.power}
+                onCommit={(n) => onChange({ ...effect, power: n ?? 0 })}
               />
             )}
           </EffectField>
@@ -278,10 +278,10 @@ function EffectFields(props: {
               <DsSelect
                 id={id}
                 size="compact"
-                value={String(e.elemental)}
-                onValueChange={(value) => on({ ...e, elemental: Number(value) })}
+                value={String(effect.elemental)}
+                onValueChange={(value) => onChange({ ...effect, elemental: Number(value) })}
                 options={ELEMENTS.map((label, index) => ({
-                  value: String(index === 6 ? 6 : index),
+                  value: String(index),
                   label,
                 }))}
               />
@@ -297,8 +297,10 @@ function EffectFields(props: {
               <DsSelect
                 id={id}
                 size="compact"
-                value={e.resource}
-                onValueChange={(resource) => on({ ...e, resource: resource as 'hp' | 'mp' })}
+                value={effect.resource}
+                onValueChange={(resource) =>
+                  onChange({ ...effect, resource: resource as 'hp' | 'mp' })
+                }
                 options={[
                   { value: 'hp', label: '体力' },
                   { value: 'mp', label: '真气' },
@@ -308,12 +310,12 @@ function EffectFields(props: {
           </EffectField>
           <EffectField label="增减">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.delta}
-                on={(delta) => on({ ...e, delta: delta ?? 0 })}
+                value={effect.delta}
+                onCommit={(delta) => onChange({ ...effect, delta: delta ?? 0 })}
               />
             )}
           </EffectField>
@@ -324,12 +326,12 @@ function EffectFields(props: {
       return (
         <EffectField label="量">
           {(id) => (
-            <N
+            <SkillEffectNumber
               draftScope={draftScope}
               syncToken={syncToken}
               id={id}
-              v={e.amount}
-              on={(n) => on({ ...e, amount: n ?? 0 })}
+              value={effect.amount}
+              onCommit={(n) => onChange({ ...effect, amount: n ?? 0 })}
             />
           )}
         </EffectField>
@@ -338,12 +340,12 @@ function EffectFields(props: {
       return (
         <EffectField label="回 max%">
           {(id) => (
-            <N
+            <SkillEffectNumber
               draftScope={draftScope}
               syncToken={syncToken}
               id={id}
-              v={e.hpPercent}
-              on={(n) => on({ ...e, hpPercent: n ?? 0 })}
+              value={effect.hpPercent}
+              onCommit={(n) => onChange({ ...effect, hpPercent: n ?? 0 })}
             />
           )}
         </EffectField>
@@ -356,20 +358,20 @@ function EffectFields(props: {
               <DsSelect
                 id={id}
                 size="compact"
-                value={e.status}
-                onValueChange={(status) => on({ ...e, status: status as StatusId })}
+                value={effect.status}
+                onValueChange={(status) => onChange({ ...effect, status: status as StatusId })}
                 options={STATUS.map((status) => ({ value: status.v, label: status.label }))}
               />
             )}
           </EffectField>
           <EffectField label="回合">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.turns}
-                on={(n) => on({ ...e, turns: n ?? 1 })}
+                value={effect.turns}
+                onCommit={(n) => onChange({ ...effect, turns: n ?? 1 })}
               />
             )}
           </EffectField>
@@ -383,13 +385,13 @@ function EffectFields(props: {
               key={s.v}
               size="compact"
               label={s.label}
-              checked={e.statuses.includes(s.v)}
+              checked={effect.statuses.includes(s.v)}
               onChange={(ev) =>
-                on({
-                  ...e,
+                onChange({
+                  ...effect,
                   statuses: ev.target.checked
-                    ? [...e.statuses, s.v]
-                    : e.statuses.filter((x) => x !== s.v),
+                    ? [...effect.statuses, s.v]
+                    : effect.statuses.filter((x) => x !== s.v),
                 })
               }
             />
@@ -405,8 +407,8 @@ function EffectFields(props: {
               size="compact"
               draftKey={`${draftScope}:poisonId`}
               syncToken={syncToken}
-              value={e.poisonId}
-              onCommit={(value) => on({ ...e, poisonId: value })}
+              value={effect.poisonId}
+              onCommit={(value) => onChange({ ...effect, poisonId: value })}
             />
           )}
         </EffectField>
@@ -419,9 +421,12 @@ function EffectFields(props: {
               <DsSelect
                 id={id}
                 size="compact"
-                value={e.curesTier ?? ''}
+                value={effect.curesTier ?? ''}
                 onValueChange={(curesTier) =>
-                  on({ ...e, curesTier: (curesTier || undefined) as typeof e.curesTier })
+                  onChange({
+                    ...effect,
+                    curesTier: (curesTier || undefined) as typeof effect.curesTier,
+                  })
                 }
                 options={[
                   { value: '', label: '(按毒 id)' },
@@ -438,9 +443,9 @@ function EffectFields(props: {
                 size="compact"
                 draftKey={`${draftScope}:poisonId`}
                 syncToken={syncToken}
-                value={e.poisonId ?? ''}
+                value={effect.poisonId ?? ''}
                 placeholder="(任意)"
-                onCommit={(value) => on({ ...e, poisonId: value || undefined })}
+                onCommit={(value) => onChange({ ...effect, poisonId: value || undefined })}
               />
             )}
           </EffectField>
@@ -454,8 +459,8 @@ function EffectFields(props: {
               <DsSelect
                 id={id}
                 size="compact"
-                value={e.stat}
-                onValueChange={(stat) => on({ ...e, stat: stat as typeof e.stat })}
+                value={effect.stat}
+                onValueChange={(stat) => onChange({ ...effect, stat: stat as typeof effect.stat })}
                 options={[
                   { value: 'attack', label: '武术' },
                   { value: 'defense', label: '防御' },
@@ -467,12 +472,12 @@ function EffectFields(props: {
           </EffectField>
           <EffectField label="+%">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.percent}
-                on={(n) => on({ ...e, percent: n ?? 0 })}
+                value={effect.percent}
+                onCommit={(n) => onChange({ ...effect, percent: n ?? 0 })}
               />
             )}
           </EffectField>
@@ -481,9 +486,9 @@ function EffectFields(props: {
               <DsSelect
                 id={id}
                 size="compact"
-                value={e.duration === 'battle' ? 'battle' : 'turns'}
+                value={effect.duration === 'battle' ? 'battle' : 'turns'}
                 onValueChange={(duration) =>
-                  on({ ...e, duration: duration === 'battle' ? 'battle' : 3 })
+                  onChange({ ...effect, duration: duration === 'battle' ? 'battle' : 3 })
                 }
                 options={[
                   { value: 'battle', label: '整场' },
@@ -492,13 +497,13 @@ function EffectFields(props: {
               />
             )}
           </EffectField>
-          {e.duration !== 'battle' && (
-            <N
+          {effect.duration !== 'battle' && (
+            <SkillEffectNumber
               draftScope={draftScope}
               syncToken={syncToken}
-              v={e.duration}
+              value={effect.duration}
               ariaLabel="持续回合数"
-              on={(n) => on({ ...e, duration: n ?? 3 })}
+              onCommit={(n) => onChange({ ...effect, duration: n ?? 3 })}
             />
           )}
         </>
@@ -508,33 +513,33 @@ function EffectFields(props: {
         <>
           <EffectField label="概率%">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.chance}
-                on={(n) => on({ ...e, chance: n })}
-                ph="(无)"
+                value={effect.chance}
+                onCommit={(n) => onChange({ ...effect, chance: n })}
+                placeholder="(无)"
               />
             )}
           </EffectField>
           <EffectField label="HP≤%">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.hpAtMostPercent}
-                on={(n) => on({ ...e, hpAtMostPercent: n })}
-                ph="(无)"
+                value={effect.hpAtMostPercent}
+                onCommit={(n) => onChange({ ...effect, hpAtMostPercent: n })}
+                placeholder="(无)"
               />
             )}
           </EffectField>
           <DsCheckbox
             size="compact"
             label="灵抗掷"
-            checked={e.magicResist === true}
-            onChange={(ev) => on({ ...e, magicResist: ev.target.checked || undefined })}
+            checked={effect.magicResist === true}
+            onChange={(ev) => onChange({ ...effect, magicResist: ev.target.checked || undefined })}
           />
         </>
       )
@@ -542,12 +547,12 @@ function EffectFields(props: {
       return (
         <EffectField label="成功率">
           {(id) => (
-            <N
+            <SkillEffectNumber
               draftScope={draftScope}
               syncToken={syncToken}
               id={id}
-              v={e.rate}
-              on={(n) => on({ ...e, rate: n ?? 0 })}
+              value={effect.rate}
+              onCommit={(n) => onChange({ ...effect, rate: n ?? 0 })}
             />
           )}
         </EffectField>
@@ -560,10 +565,10 @@ function EffectFields(props: {
               <BattleSpritePicker
                 id={id}
                 size="compact"
-                value={e.battleSprite}
+                value={effect.battleSprite}
                 definitions={battleSprites}
                 kind="summon"
-                onChange={(battleSprite) => on({ ...e, battleSprite })}
+                onChange={(battleSprite) => onChange({ ...effect, battleSprite })}
                 onOpenDefinition={onOpenBattleSprite}
               />
             )}
@@ -571,51 +576,51 @@ function EffectFields(props: {
           <DsNumberFieldGrid className="skill-effect-field--wide">
             <EffectField label="本体横向偏移" help="像素，向右为正">
               {(id) => (
-                <N
+                <SkillEffectNumber
                   draftScope={draftScope}
                   syncToken={syncToken}
                   id={id}
-                  v={e.xOffset}
-                  on={(xOffset) => on({ ...e, xOffset })}
+                  value={effect.xOffset}
+                  onCommit={(xOffset) => onChange({ ...effect, xOffset })}
                   integer
-                  ph="0"
+                  placeholder="0"
                 />
               )}
             </EffectField>
             <EffectField label="本体纵向偏移" help="像素，向下为正">
               {(id) => (
-                <N
+                <SkillEffectNumber
                   draftScope={draftScope}
                   syncToken={syncToken}
                   id={id}
-                  v={e.yOffset}
-                  on={(yOffset) => on({ ...e, yOffset })}
+                  value={effect.yOffset}
+                  onCommit={(yOffset) => onChange({ ...effect, yOffset })}
                   integer
-                  ph="0"
+                  placeholder="0"
                 />
               )}
             </EffectField>
             <EffectField label="现身帧速">
               {(id) => (
-                <N
+                <SkillEffectNumber
                   draftScope={draftScope}
                   syncToken={syncToken}
                   id={id}
-                  v={e.speed}
-                  on={(n) => on({ ...e, speed: n ?? undefined })}
-                  ph="0"
+                  value={effect.speed}
+                  onCommit={(n) => onChange({ ...effect, speed: n ?? undefined })}
+                  placeholder="0"
                 />
               )}
             </EffectField>
             <EffectField label="背景染色" help="负数调暗，正数调亮，0 表示不染色">
               {(id) => (
-                <N
+                <SkillEffectNumber
                   draftScope={draftScope}
                   syncToken={syncToken}
                   id={id}
-                  v={e.tint}
-                  on={(n) => on({ ...e, tint: n ?? undefined })}
-                  ph="0"
+                  value={effect.tint}
+                  onCommit={(n) => onChange({ ...effect, tint: n ?? undefined })}
+                  placeholder="0"
                 />
               )}
             </EffectField>
@@ -625,8 +630,8 @@ function EffectFields(props: {
               <SoundPicker
                 id={id}
                 size="compact"
-                value={e.sound}
-                onChange={(sound) => on({ ...e, sound })}
+                value={effect.sound}
+                onChange={(sound) => onChange({ ...effect, sound })}
                 catalog={assetCatalog}
                 reader={assetReader}
                 allowUnset
@@ -643,10 +648,10 @@ function EffectFields(props: {
             <BattleSpritePicker
               id={id}
               size="compact"
-              value={e.battleSprite}
+              value={effect.battleSprite}
               definitions={battleSprites}
               kind="player-fighter"
-              onChange={(battleSprite) => on({ ...e, battleSprite })}
+              onChange={(battleSprite) => onChange({ ...effect, battleSprite })}
               onOpenDefinition={onOpenBattleSprite}
             />
           )}
@@ -657,48 +662,48 @@ function EffectFields(props: {
         <>
           <EffectField label="消耗上限" help="消耗为当前金钱与此上限的较小值">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.maxSpend}
-                on={(n) => on({ ...e, maxSpend: n ?? 5000 })}
+                value={effect.maxSpend}
+                onCommit={(n) => onChange({ ...effect, maxSpend: n ?? 5000 })}
               />
             )}
           </EffectField>
           <EffectField label="分子" help="基伤 = 消耗 × 分子 ÷ 分母">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.num}
-                on={(n) => on({ ...e, num: n ?? 1 })}
-                w={48}
+                value={effect.num}
+                onCommit={(n) => onChange({ ...effect, num: n ?? 1 })}
+                width={48}
               />
             )}
           </EffectField>
           <EffectField label="分母">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.den}
-                on={(n) => on({ ...e, den: n ?? 1 })}
-                w={48}
+                value={effect.den}
+                onCommit={(n) => onChange({ ...effect, den: n ?? 1 })}
+                width={48}
               />
             )}
           </EffectField>
           <EffectField label="五灵">
             {(id) => (
-              <N
+              <SkillEffectNumber
                 draftScope={draftScope}
                 syncToken={syncToken}
                 id={id}
-                v={e.elemental}
-                on={(n) => on({ ...e, elemental: n ?? 0 })}
-                w={48}
+                value={effect.elemental}
+                onCommit={(n) => onChange({ ...effect, elemental: n ?? 0 })}
+                width={48}
               />
             )}
           </EffectField>
@@ -717,14 +722,17 @@ function effectPreview(props: {
 }): EffectEditorPreview | undefined {
   const { effect, assetBase, assetReader, battleSprites } = props
   if (effect.kind === 'summon') {
+    const frameMs = ((effect.speed ?? 0) + 5) * 10
     return {
       label: '召唤形象预览',
       content: (
-        <SummonPreview
+        <BattleSpriteInlinePreview
           assetBase={assetBase}
           definition={battleSprites.find((entry) => entry.id === effect.battleSprite)}
           assetReader={assetReader}
-          speed={effect.speed}
+          expected="summon"
+          playAllFrames
+          frameMs={frameMs > 0 ? frameMs : 50}
         />
       ),
     }
@@ -733,10 +741,11 @@ function effectPreview(props: {
     return {
       label: '变身形象预览',
       content: (
-        <TrancePreview
+        <BattleSpriteInlinePreview
           assetBase={assetBase}
           definition={battleSprites.find((entry) => entry.id === effect.battleSprite)}
           assetReader={assetReader}
+          expected="player-fighter"
         />
       ),
     }
@@ -757,6 +766,7 @@ function ExecutionOverrideEditor(props: {
   battleSprites: readonly BattleSpriteDef[]
   onOpenSound?: (id: string) => void
   onOpenBattleSprite?: (id: string) => void
+  onStatusNotice?: (notice: SkillStatusNotice) => void
 }) {
   const {
     side,
@@ -771,11 +781,10 @@ function ExecutionOverrideEditor(props: {
     battleSprites,
     onOpenSound,
     onOpenBattleSprite,
+    onStatusNotice,
   } = props
   const availableEffectKinds =
-    side === 'enemy'
-      ? EFFECT_KINDS.filter((kind) => ENEMY_RUNTIME_SKILL_EFFECT_KINDS.includes(kind.v as never))
-      : EFFECT_KINDS
+    side === 'enemy' ? EFFECT_KINDS.filter((kind) => ENEMY_EFFECT_KINDS.has(kind.v)) : EFFECT_KINDS
   const effects = override.effects ?? []
   const reorderKeys = useDsReorderKeys(effects, (effect) => JSON.stringify(effect))
   const setEffects = (next: SkillEffect[]): void =>
@@ -822,13 +831,13 @@ function ExecutionOverrideEditor(props: {
           {prepare && (
             <EffectField label="倍率">
               {(id) => (
-                <N
+                <SkillEffectNumber
                   draftScope={`${draftScope}:prepare`}
                   syncToken={syncToken}
                   id={id}
-                  v={prepare.multiplier}
-                  on={(value) => setPrepare(true, value ?? 0)}
-                  ph="8"
+                  value={prepare.multiplier}
+                  onCommit={(value) => setPrepare(true, value ?? 0)}
+                  placeholder="8"
                 />
               )}
             </EffectField>
@@ -874,7 +883,12 @@ function ExecutionOverrideEditor(props: {
                       aria-label={`效果 ${index + 1} 类型`}
                       value={effect.kind}
                       onValueChange={(kind) =>
-                        setEffect(index, defaultEffect(kind as SkillEffect['kind'], battleSprites))
+                        commitEffectKind(
+                          kind,
+                          battleSprites,
+                          (next) => setEffect(index, next),
+                          onStatusNotice,
+                        )
                       }
                       options={availableEffectKinds.map((kind) => ({
                         value: kind.v,
@@ -889,11 +903,11 @@ function ExecutionOverrideEditor(props: {
                     setEffects(effects.filter((_, row) => row !== index))
                   }}
                 >
-                  <EffectFields
-                    e={effect}
+                  <SkillEffectFields
+                    effect={effect}
                     draftScope={`${draftScope}:effects.${reorderKey}`}
                     syncToken={syncToken}
-                    on={(next) => setEffect(index, next)}
+                    onChange={(next) => setEffect(index, next)}
                     assetCatalog={assetCatalog}
                     assetReader={assetReader}
                     battleSprites={battleSprites}
@@ -949,7 +963,7 @@ export function SkillTab(props: {
   onOpenBattleSprite?: (id: string) => void
   focusObjectId?: string
   onObjectFocus?: (id: string | undefined) => void
-  onStatusNotice?: (notice: { kind: 'info' | 'error'; message: string } | undefined) => void
+  onStatusNotice?: (notice: SkillStatusNotice) => void
   referenceIndex?: ProjectReferenceIndex
   referenceStatus: EditorDerivedStatus
   getCurrentReferenceIndex: CurrentProjectReferenceIndexProvider
@@ -1258,7 +1272,8 @@ export function SkillTab(props: {
                       title="一生/全周目限用次数，达到后从角色习得列表移除并提示用尽；留空 = 不限（酒神 9 次）"
                       monospace
                       min={1}
-                      enforceRange={false}
+                      max={Number.MAX_SAFE_INTEGER}
+                      integer
                       step={1}
                       value={skill.lifetimeLimit}
                       allowEmpty
@@ -1403,21 +1418,14 @@ export function SkillTab(props: {
                                     value: kind.v,
                                     label: kind.label,
                                   }))}
-                                  onValueChange={(kind) => {
-                                    try {
-                                      setEffect(
-                                        i,
-                                        defaultEffect(kind as SkillEffect['kind'], battleSprites),
-                                      )
-                                      onStatusNotice?.(undefined)
-                                    } catch (reason) {
-                                      onStatusNotice?.({
-                                        kind: 'error',
-                                        message:
-                                          reason instanceof Error ? reason.message : String(reason),
-                                      })
-                                    }
-                                  }}
+                                  onValueChange={(kind) =>
+                                    commitEffectKind(
+                                      kind,
+                                      battleSprites,
+                                      (next) => setEffect(i, next),
+                                      onStatusNotice,
+                                    )
+                                  }
                                 />
                               }
                               preview={effectPreview({
@@ -1434,11 +1442,11 @@ export function SkillTab(props: {
                                 })
                               }}
                             >
-                              <EffectFields
-                                e={e}
+                              <SkillEffectFields
+                                effect={e}
                                 draftScope={`skill:${skill.id}:effects.${reorderKey}`}
                                 syncToken={session.getHistoryVersion()}
-                                on={(next) => setEffect(i, next)}
+                                onChange={(next) => setEffect(i, next)}
                                 assetCatalog={assetCatalog}
                                 assetReader={assetReader}
                                 battleSprites={battleSprites}
@@ -1504,6 +1512,7 @@ export function SkillTab(props: {
                         battleSprites={battleSprites}
                         onOpenSound={onOpenSound}
                         onOpenBattleSprite={onOpenBattleSprite}
+                        onStatusNotice={onStatusNotice}
                       />
                       <DsButton
                         variant="danger"

@@ -1,11 +1,11 @@
 {
   "version": 1,
   "baseline": {
-    "files": 43,
-    "leafCalls": 125,
+    "files": 44,
+    "leafCalls": 127,
     "controls": {
       "DsNumberInput": 56,
-      "DsDraftNumberInput": 29,
+      "DsDraftNumberInput": 31,
       "DsNumberField": 5,
       "DsDraftNumberField": 35
     }
@@ -225,7 +225,7 @@
     },
     {
       "source": "CasualtyEditor.tsx",
-      "component": "BranchEditor",
+      "component": "CasualtyBranchEditor",
       "match": {
         "context": "native-label",
         "fieldClass": ""
@@ -237,7 +237,7 @@
       "grid": "repeat-row",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "伤亡分支数值嵌在可重复条件行。",
-      "verification": "CasualtyEditor.tsx#BranchEditor",
+      "verification": "CasualtyEditor.tsx#CasualtyBranchEditor",
       "removalCondition": "分支行改为主表单时迁入 NumberField。"
     },
     {
@@ -360,8 +360,8 @@
       "removalCondition": "敌人数值不再是可编辑集合时删除。"
     },
     {
-      "source": "EnemyTab.tsx",
-      "component": "RuleRow",
+      "source": "EnemyAiRuleRow.tsx",
+      "component": "EnemyAiRuleRow",
       "match": {
         "context": "none",
         "fieldClass": ""
@@ -373,7 +373,7 @@
       "grid": "repeat-row",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "AI 规则的数值参数位于可重复规则行。",
-      "verification": "EnemyTab.tsx#RuleRow",
+      "verification": "EnemyAiRuleRow.tsx#EnemyAiRuleRow",
       "removalCondition": "规则行改为主表单时迁入 NumberField。"
     },
     {
@@ -599,20 +599,37 @@
     },
     {
       "source": "PoisonTab.tsx",
-      "component": "Num",
+      "component": "PoisonTickRow",
       "match": {
-        "context": "none",
+        "context": "field",
         "fieldClass": ""
       },
-      "count": 1,
+      "count": 2,
       "mode": "compact-repeat-row",
       "control": "DsDraftNumberInput",
       "measure": "compact-parent",
       "grid": "repeat-row",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "毒效果 tick 参数位于紧凑重复行。",
-      "verification": "PoisonTab.tsx#Num consumers",
+      "verification": "PoisonTab.tsx#PoisonTickRow",
       "removalCondition": "tick 编辑改为主表单时迁入 NumberField。"
+    },
+    {
+      "source": "PoisonTab.tsx",
+      "component": "PoisonTab",
+      "match": {
+        "context": "field",
+        "fieldClass": ""
+      },
+      "count": 1,
+      "mode": "bounded-exception",
+      "control": "DsDraftNumberInput",
+      "measure": "compact-parent",
+      "grid": "mixed-form",
+      "owner": "card:ED-NUMBER-FIELD-1",
+      "reason": "色号与毒名、可解度共用基础表单；色号由公共数字草稿控件校验。",
+      "verification": "PoisonTab.tsx#染色",
+      "removalCondition": "色号改归纯数值区时迁入 NumberFieldGrid。"
     },
     {
       "source": "ProjectWorkbenchTab.tsx",
@@ -786,7 +803,7 @@
     },
     {
       "source": "SkillTab.tsx",
-      "component": "N",
+      "component": "SkillEffectNumber",
       "match": {
         "context": "none",
         "fieldClass": ""
@@ -798,7 +815,7 @@
       "grid": "specialist-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "技能效果参数需要与选择器、单位和公式同排。",
-      "verification": "SkillTab.tsx#N consumers",
+      "verification": "SkillTab.tsx#SkillEffectNumber consumers",
       "removalCondition": "技能效果 schema 可生成公共字段时移除。"
     },
     {
@@ -1227,16 +1244,6 @@
       "removalCondition": "删除 helper 时移除。"
     },
     {
-      "source": "PoisonTab.tsx",
-      "component": "Num",
-      "consumerCount": 3,
-      "context": "repeat-row",
-      "owner": "card:ED-NUMBER-FIELD-1",
-      "reason": "三个毒效果参数消费点。",
-      "verification": "PoisonTab.tsx local consumers",
-      "removalCondition": "删除 helper 时移除。"
-    },
-    {
       "source": "SkillAnimationEditor.tsx",
       "component": "AnimationNumberField",
       "consumerCount": 11,
@@ -1248,7 +1255,7 @@
     },
     {
       "source": "SkillTab.tsx",
-      "component": "N",
+      "component": "SkillEffectNumber",
       "consumerCount": 19,
       "context": "specialist-grid",
       "owner": "card:ED-NUMBER-FIELD-1",
@@ -1400,17 +1407,17 @@
       "property": "width",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "敌人规则参数在响应式 repeat-row 内保持短数值宽度。",
-      "verification": "EnemyTab.tsx#RuleRow",
+      "verification": "EnemyAiRuleRow.tsx#EnemyAiRuleRow",
       "removalCondition": "规则行由公共 recipe 接管。"
     }
   ],
   "inlineWidthOwners": [
     {
       "source": "SkillTab.tsx",
-      "component": "N",
+      "component": "SkillEffectNumber",
       "owner": "card:ED-NUMBER-FIELD-1",
       "reason": "效果公式内有界宽度。",
-      "verification": "SkillTab.tsx#N style width",
+      "verification": "SkillTab.tsx#SkillEffectNumber style width",
       "removalCondition": "helper 删除时移除。"
     }
   ]

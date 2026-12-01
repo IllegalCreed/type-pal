@@ -1,16 +1,6 @@
-/**
- * 敌人工作台(M4c-3)—— 数据模式「敌人」标签:从头造新敌人的生产线。
- * 左:敌人列表(过滤/➕新建);中:数值 + AI 规则表格 + 物品交互;右:敌队(⚔ 一键试打 =
- * 同源试玩页 ?battle=<team>,复用真实引擎零仿真偏差(本地项目 FSA 句柄跨不了源)。
- *
- * AI 规则表格:常见条件/动作下拉行编;物品交互与常用击败后奖励均提供结构化编辑。
- * 未识别的高级 choreography/onDefeated 指令只读保留,编辑常用奖励时不得覆盖。
- */
+/** 同一工作台只写当前敌人。阵容由敌队工作台持有，试打由宿主启动。 */
 import type {
-  AiAction,
-  AiCond,
   AiRule,
-  AiTarget,
   AssetCatalogV1,
   AssetId,
   AuthorEnemyDef,
@@ -45,15 +35,12 @@ import {
   DsButton,
   DsCheckbox,
   DsDraftNumberField,
-  DsDraftNumberInput,
   DsDraftTextInput,
   DsField,
-  DsIconButton,
   DsSelect,
   DsTag,
 } from './design-system/controls.js'
 import {
-  DsActionGroup,
   DsCatalogControls,
   DsCatalogRow,
   DsCatalogWorkspace,
@@ -67,7 +54,6 @@ import {
   DsReferenceList,
   DsReferencePanel,
   DsReferenceRow,
-  DsRepeatRow,
   DsSequenceIndex,
   DsWorkbenchSection,
 } from './design-system/index.js'
@@ -76,11 +62,11 @@ import {
   DsReorderCollection,
   type DsReorderIntent,
   DsReorderItem,
-  DsReorderMoveButton,
   reorderDsItems,
   sameDsSerializableValue,
   useDsReorderKeys,
 } from './design-system/reorder.js'
+import { EnemyAiRuleRow, enemyAiRuleLabel } from './EnemyAiRuleRow.js'
 import { EnemyAnimPreview } from './EnemyAnimPreview.js'
 import {
   EnemyBattleSpriteThumbnail,
@@ -169,10 +155,7 @@ const ENEMY_SOUND_GROUPS: readonly {
   },
 ]
 
-/** reforge(pal)地址:主机跟随编辑器访问地址(局域网/同事机不再错跳 localhost),端口按 dev-servers.md。 */
-// 同源试玩页；本地项目用 workspaceId 定位 FSA 句柄，projectId 只描述内容身份。
-
-/** 新敌人模板(史莱姆级;id 用 c 前缀避开迁移 objectIndex 空间)。 */
+/** 新建敌人的 c 前缀将作者 ID 和 PAL 原位编号分开。 */
 function newEnemy(id: string, battleSprite: string): EnemyDef {
   return {
     id,
@@ -270,274 +253,6 @@ function EnemyDefeatedEventTree(props: {
   )
 }
 
-// ── 条件/动作 表格化词汇(常见形;复杂形 JSON)──
-type CondKind =
-  | 'always'
-  | 'hpBelow'
-  | 'hpAbove'
-  | 'turnGte'
-  | 'chance'
-  | 'aloneAlive'
-  | 'firstOfKind'
-  | 'complex'
-const COND_LABEL: Record<CondKind, string> = {
-  always: '恒真(兜底)',
-  hpBelow: 'HP 低于 %',
-  hpAbove: 'HP 高于 %',
-  turnGte: '回合 ≥',
-  chance: '概率 %',
-  aloneAlive: '仅剩自己',
-  firstOfKind: '同种首只',
-  complex: '复杂(JSON)',
-}
-function condKindOf(c: AiCond | undefined): CondKind {
-  if (!c) return 'always'
-  switch (c.kind) {
-    case 'hpBelow':
-      return 'hpBelow'
-    case 'hpAbove':
-      return 'hpAbove'
-    case 'chance':
-      return 'chance'
-    case 'aloneAlive':
-      return 'aloneAlive'
-    case 'firstOfKind':
-      return 'firstOfKind'
-    case 'turn':
-      return c.op === '>=' ? 'turnGte' : 'complex'
-    default:
-      return 'complex'
-  }
-}
-function condValueOf(c: AiCond | undefined): number {
-  if (!c) return 0
-  if (c.kind === 'hpBelow' || c.kind === 'hpAbove' || c.kind === 'chance') return c.percent
-  if (c.kind === 'turn') return c.value
-  return 0
-}
-function makeCond(kind: CondKind, value: number): AiCond | undefined {
-  switch (kind) {
-    case 'always':
-      return undefined
-    case 'hpBelow':
-      return { kind: 'hpBelow', percent: value || 30 }
-    case 'hpAbove':
-      return { kind: 'hpAbove', percent: value || 50 }
-    case 'turnGte':
-      return { kind: 'turn', op: '>=', value: value || 2 }
-    case 'chance':
-      return { kind: 'chance', percent: value || 50 }
-    case 'aloneAlive':
-      return { kind: 'aloneAlive' }
-    case 'firstOfKind':
-      return { kind: 'firstOfKind' }
-    default:
-      return undefined
-  }
-}
-const ACTION_LABEL: Record<AiAction['kind'], string> = {
-  attack: '普攻',
-  cast: '施法',
-  summon: '召唤',
-  transform: '变身',
-  divide: '分裂',
-  flee: '逃跑',
-  pass: '不动',
-}
-const TARGETS: { v: AiTarget; l: string }[] = [
-  { v: 'random', l: '随机(原版)' },
-  { v: 'lowestHp', l: '集火残血' },
-  { v: 'highestHp', l: '打高血' },
-  { v: 'lowestMp', l: '打低蓝' },
-  { v: 'strongest', l: '打高攻' },
-]
-
-function RuleRow(props: {
-  rule: AiRule
-  draftScope: string
-  syncToken: number
-  enemies: EnemyDef[]
-  skills: SkillData[]
-  locale: Locale
-  reorderKey: string
-  onChange: (r: AiRule) => void
-  onDelete: () => void
-}) {
-  const { rule, draftScope, syncToken, enemies, skills, locale, reorderKey, onChange, onDelete } =
-    props
-  const ck = condKindOf(rule.when)
-  const a = rule.do
-  const setAction = (patch: Partial<AiAction>): void =>
-    onChange({ ...rule, do: { ...a, ...patch } as AiAction })
-  const switchAction = (kind: AiAction['kind']): void => {
-    const mk: Record<AiAction['kind'], AiAction> = {
-      attack: { kind: 'attack' },
-      cast: { kind: 'cast', skillId: skills[0]?.id ?? '0' },
-      summon: { kind: 'summon', count: 1 },
-      transform: { kind: 'transform', enemyId: enemies[0]?.id ?? '' },
-      divide: { kind: 'divide', copies: 1 },
-      flee: { kind: 'flee' },
-      pass: { kind: 'pass' },
-    }
-    onChange({ ...rule, do: mk[kind] })
-  }
-  return (
-    <DsRepeatRow density="compact" className="rule-row">
-      <span className="rr-at">
-        <DsSelect
-          aria-label="触发时机"
-          value={rule.at}
-          options={[
-            { value: 'act', label: '行动' },
-            { value: 'turnStart', label: '轮起手' },
-          ]}
-          onValueChange={(at) => onChange({ ...rule, at: at as AiRule['at'] })}
-        />
-      </span>
-      <span className="rr-cond">
-        <DsSelect
-          aria-label="触发条件"
-          value={ck}
-          disabled={ck === 'complex'}
-          options={(Object.keys(COND_LABEL) as CondKind[]).map((kind) => ({
-            value: kind,
-            label: COND_LABEL[kind],
-            disabled: kind === 'complex',
-          }))}
-          onValueChange={(condition) =>
-            onChange({
-              ...rule,
-              when: makeCond(condition as CondKind, condValueOf(rule.when)),
-            })
-          }
-        />
-      </span>
-      {ck === 'hpBelow' || ck === 'hpAbove' || ck === 'turnGte' || ck === 'chance' ? (
-        <span className="rr-num">
-          <DsDraftNumberInput
-            aria-label="条件数值"
-            draftKey={`${draftScope}:condition`}
-            syncToken={syncToken}
-            value={condValueOf(rule.when)}
-            onCommit={(value) =>
-              value !== undefined && onChange({ ...rule, when: makeCond(ck, value) })
-            }
-          />
-        </span>
-      ) : (
-        <span className="rr-num" />
-      )}
-      <span className="rr-act">
-        <DsSelect
-          aria-label="执行动作"
-          value={a.kind}
-          options={(Object.keys(ACTION_LABEL) as AiAction['kind'][]).map((kind) => ({
-            value: kind,
-            label: ACTION_LABEL[kind],
-          }))}
-          onValueChange={(action) => switchAction(action as AiAction['kind'])}
-        />
-      </span>
-      {a.kind === 'cast' ? (
-        <span className="rr-p1">
-          <DsSelect
-            aria-label="施放技能"
-            value={a.skillId}
-            options={skills.map((skill) => ({
-              value: skill.id,
-              label: `${skill.name}(${skill.id})`,
-            }))}
-            onValueChange={(skillId) => setAction({ skillId })}
-          />
-        </span>
-      ) : a.kind === 'transform' ? (
-        <span className="rr-p1">
-          <DsSelect
-            aria-label="变身敌人"
-            value={a.enemyId}
-            options={enemies.map((enemy) => ({
-              value: enemy.id,
-              label: `${lookupText(enemy.name, locale)}(${enemy.id})`,
-            }))}
-            onValueChange={(enemyId) => setAction({ enemyId })}
-          />
-        </span>
-      ) : a.kind === 'summon' ? (
-        <>
-          <span className="rr-p1">
-            <DsSelect
-              aria-label="召唤敌人"
-              value={a.enemyId ?? ''}
-              options={[
-                { value: '', label: '同种' },
-                ...enemies.map((enemy) => ({
-                  value: enemy.id,
-                  label: lookupText(enemy.name, locale),
-                })),
-              ]}
-              onValueChange={(enemyId) => setAction({ enemyId: enemyId || undefined })}
-            />
-          </span>
-          <span className="rr-num">
-            <DsDraftNumberInput
-              aria-label="召唤数量"
-              min={1}
-              normalize={(value) => Math.max(1, value)}
-              draftKey={`${draftScope}:summon.count`}
-              syncToken={syncToken}
-              value={a.count}
-              onCommit={(value) => value !== undefined && setAction({ count: value })}
-            />
-          </span>
-        </>
-      ) : a.kind === 'divide' ? (
-        <span className="rr-num">
-          <DsDraftNumberInput
-            aria-label="分裂数量"
-            min={1}
-            normalize={(value) => Math.max(1, value)}
-            draftKey={`${draftScope}:divide.copies`}
-            syncToken={syncToken}
-            value={a.copies}
-            onCommit={(value) => value !== undefined && setAction({ copies: value })}
-          />
-        </span>
-      ) : (
-        <span className="rr-p1" />
-      )}
-      {a.kind === 'attack' || a.kind === 'cast' ? (
-        <span className="rr-tgt">
-          <DsSelect
-            aria-label="动作目标"
-            value={a.target ?? 'random'}
-            options={TARGETS.map((target) => ({ value: target.v, label: target.l }))}
-            onValueChange={(target) =>
-              setAction({
-                target: target === 'random' ? undefined : (target as AiTarget),
-              })
-            }
-          />
-        </span>
-      ) : (
-        <span className="rr-tgt" />
-      )}
-      <span className="rr-once">
-        <DsCheckbox
-          label="1次"
-          title="整场只触发一次"
-          checked={!!rule.once}
-          onChange={(e) => onChange({ ...rule, once: e.target.checked || undefined })}
-        />
-      </span>
-      <DsActionGroup density="compact" className="rule-row-actions">
-        <DsReorderMoveButton itemKey={reorderKey} direction="backward" label="上移 AI 规则" />
-        <DsReorderMoveButton itemKey={reorderKey} direction="forward" label="下移 AI 规则" />
-        <DsIconButton variant="danger" icon="delete" label="删除 AI 规则" onClick={onDelete} />
-      </DsActionGroup>
-    </DsRepeatRow>
-  )
-}
-
 export function EnemyTab(props: {
   enemies: EnemyDef[]
   enemyTeams: EnemyTeamDef[]
@@ -551,7 +266,7 @@ export function EnemyTab(props: {
   onOpenSound?: (id: string) => void
   /** 资产根(外观预览加载战斗精灵;缺省不渲预览)。 */
   assetBase?: import('@type-pal/reforge').AssetBase
-  /** 项目 id(同源试玩页;缺省 pal 兼容旧调用)。 */
+  /** 宿主为当前敌人准备单敌试打。 */
   onTrial?: (enemyId: string) => void
   onOpenBattleSprite?: (id: string) => void
   focusObjectId?: string
@@ -1069,7 +784,7 @@ export function EnemyTab(props: {
                   scopeKey={`enemy:${enemy.id}:ai.rules`}
                   entries={rules.map((rule, index) => ({
                     key: ruleReorderKeys.keys[index]!,
-                    label: `${COND_LABEL[condKindOf(rule.when)]} · ${ACTION_LABEL[rule.do.kind]}`,
+                    label: enemyAiRuleLabel(rule),
                   }))}
                   revision={session.getHistoryVersion()}
                   onReorder={reorderRules}
@@ -1079,7 +794,7 @@ export function EnemyTab(props: {
                       const reorderKey = ruleReorderKeys.keys[i]!
                       return (
                         <DsReorderItem itemKey={reorderKey} key={reorderKey}>
-                          <RuleRow
+                          <EnemyAiRuleRow
                             rule={r}
                             reorderKey={reorderKey}
                             draftScope={`enemy:${enemy.id}:ai.${reorderKey}`}

@@ -1,8 +1,12 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { afterEach, beforeEach, expect, test } from 'vitest'
-import { buttonByLabel, fieldControlByLabel, setInputValue } from './__tests__/dom-gestures.js'
-import { chooseSelectOption } from './__tests__/glm-data-battle-kit.js'
+import {
+  buttonByLabel,
+  chooseComboboxOption,
+  fieldControlByLabel,
+  setInputValue,
+} from './__tests__/dom-gestures.js'
 import {
   type ItemAuthoringProject,
   loadItemAuthoringProject,
@@ -69,7 +73,7 @@ test('投掷保留力量上下限及状态抵抗选项；删除到空时仍保�
   const initial = structuredClone(throwSpec(rig, 'dart'))
 
   // 改类：固定伤害 → 法术伤害（默认固定力量 1）。
-  await chooseSelectOption(combobox(effectCard(0), '效果 1 类型'), '法术伤害')
+  await chooseComboboxOption(combobox(effectCard(0), '效果 1 类型'), '法术伤害')
   expect(throwSpec(rig, 'dart')?.effects).toEqual([
     {
       kind: 'magicDamage',
@@ -84,7 +88,7 @@ test('投掷保留力量上下限及状态抵抗选项；删除到空时仍保�
   expect(throwSpec(rig, 'dart')?.effects[0]).toMatchObject({ baseDamage: 40 })
 
   // 力量来源 → 按使用者武术随机：strength 形态整体切换。
-  await chooseSelectOption(combobox(effectCard(0), '投掷力量来源'), '按使用者武术随机')
+  await chooseComboboxOption(combobox(effectCard(0), '投掷力量来源'), '按使用者武术随机')
   expect(throwSpec(rig, 'dart')?.effects).toEqual([
     {
       kind: 'magicDamage',
@@ -119,15 +123,15 @@ test('投掷保留力量上下限及状态抵抗选项；删除到空时仍保�
   // 追加第二条并改为施加状态：状态与被抵抗语义逐字段落库。
   await act(async () => buttonByLabel(host, '添加效果').click())
   expect(throwSpec(rig, 'dart')?.effects).toHaveLength(2)
-  await chooseSelectOption(combobox(effectCard(1), '效果 2 类型'), '施加状态')
+  await chooseComboboxOption(combobox(effectCard(1), '效果 2 类型'), '施加状态')
   expect(throwSpec(rig, 'dart')?.effects[1]).toEqual({
     kind: 'applyStatus',
     status: 'sleep',
     turns: 1,
     onResist: 'continue',
   })
-  await chooseSelectOption(combobox(effectCard(1), '投掷施加状态'), '混乱')
-  await chooseSelectOption(combobox(effectCard(1), '状态被抵抗后'), '停止当前目标的后续效果')
+  await chooseComboboxOption(combobox(effectCard(1), '投掷施加状态'), '混乱')
+  await chooseComboboxOption(combobox(effectCard(1), '状态被抵抗后'), '停止当前目标的后续效果')
   expect(throwSpec(rig, 'dart')?.effects[1]).toEqual({
     kind: 'applyStatus',
     status: 'confused',
@@ -136,7 +140,7 @@ test('投掷保留力量上下限及状态抵抗选项；删除到空时仍保�
   })
 
   // 投掷目标切换全体敌人。
-  await chooseSelectOption(combobox(host, '投掷目标'), '全体敌人')
+  await chooseComboboxOption(combobox(host, '投掷目标'), '全体敌人')
   expect(throwSpec(rig, 'dart')?.target).toBe('allEnemies')
   validatedItemAuthorSnapshot(rig)
 

@@ -1,4 +1,4 @@
-import { act, type ComponentProps } from 'react'
+import { act, type ComponentProps, useSyncExternalStore } from 'react'
 import { createRoot } from 'react-dom/client'
 import { vi } from 'vitest'
 import { EditSession } from '../../core/edit-session.js'
@@ -60,6 +60,10 @@ export async function mountDataMode() {
   return {
     host,
     render: async (props: DataModeProps) => act(async () => root.render(<DataMode {...props} />)),
+    renderSession: async (project: LegalProject, session: EditSession, route: DataModeRoute) =>
+      act(async () =>
+        root.render(<SessionDataMode project={project} session={session} route={route} />),
+      ),
     unmount: async () => {
       try {
         await act(async () => root.unmount())
@@ -69,4 +73,19 @@ export async function mountDataMode() {
       }
     },
   }
+}
+
+type DataModeRoute = Pick<DataModeProps, 'tab' | 'focusObjectId'>
+
+function SessionDataMode(props: {
+  project: LegalProject
+  session: EditSession
+  route: DataModeRoute
+}) {
+  const { project, session, route } = props
+  useSyncExternalStore(
+    (callback) => session.subscribe(callback),
+    () => session.getVersion(),
+  )
+  return <DataMode {...dataModeProps(project, session)} {...route} />
 }

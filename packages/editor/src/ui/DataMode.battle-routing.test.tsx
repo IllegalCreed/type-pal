@@ -10,7 +10,7 @@ import {
   loadLegalUiProjectFiles,
 } from './__tests__/authoring-project-fixture.js'
 import { dataModeProps, mountDataMode } from './__tests__/data-mode-fixture.js'
-import { buttonByText, catalogRowByTitle, undoInAct } from './__tests__/glm-data-battle-kit.js'
+import { buttonByLabel, catalogRowByTitle } from './__tests__/dom-gestures.js'
 
 let page: Awaited<ReturnType<typeof mountDataMode>>
 
@@ -41,14 +41,14 @@ test('copies a deep-linked battlefield and reports the new ID to the route owner
 
   const before = session.getHistoryVersion()
   focused.length = 0
-  await act(async () => buttonByText(page.host, '复制当前战场').click())
+  await act(async () => buttonByLabel(page.host, '复制当前战场').click())
   expect(session.getState().battleFields?.map(({ id }) => id)).toEqual([6, 7])
   expect(session.getHistoryVersion()).toBe(before + 1)
   expect(focused).toEqual(['7', '6'])
   // The parent has kept its deep link; copying leaves the route at the original battlefield.
   expect(page.host.querySelector('.ds-object-hero__id')?.textContent).toBe('#006')
 
-  expect(undoInAct(session)).toBe(true)
+  await act(async () => expect(session.undo()).toBe(true))
   expect(session.getState().battleFields?.map(({ id }) => id)).toEqual([6])
   assertProjectSaveValid(session.getState())
 })
@@ -83,12 +83,12 @@ test('switches from the single-enemy workbench to a team and sends the correspon
   const onBattleTrial = (subject: BattleTrialSubject) => trials.push(subject)
   await page.render({ ...props, tab: 'enemy', focusObjectId: 'dummy', onBattleTrial })
   expect(page.host.querySelector('h1')?.textContent).toContain('练习对手')
-  await act(async () => buttonByText(page.host, '试打').click())
+  await act(async () => buttonByLabel(page.host, '试打').click())
 
   await page.render({ ...props, tab: 'enemy-team', focusObjectId: 'extra-team', onBattleTrial })
   expect(page.host.querySelector('main')?.getAttribute('aria-label')).toBe('敌队工作区')
   expect(page.host.querySelector('h1')?.textContent).toBe('extra-team')
-  await act(async () => buttonByText(page.host, '试打').click())
+  await act(async () => buttonByLabel(page.host, '试打').click())
   expect(trials).toEqual([
     { kind: 'enemy', id: 'dummy' },
     { kind: 'enemy-team', id: 'extra-team' },

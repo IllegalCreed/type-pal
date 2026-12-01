@@ -1,13 +1,24 @@
 // @vitest-environment jsdom
-import type { ActorDef, CasualtyScript } from '@type-pal/content'
+import { type ActorDef, type CasualtyScript, validateActors } from '@type-pal/content'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { installBrowserHardwarePorts } from '../__tests__/bitmap-test-port.js'
+import { transparentPngFile } from '../__tests__/png-fixtures.js'
+import { UpsertAssetCommand } from '../core/asset-commands.js'
+import { UpdateActorCommand } from '../core/commands.js'
 import type { EditorState } from '../core/edit-session.js'
 import { EditSession } from '../core/edit-session.js'
+import { prepareAuthoredImage } from '../core/image-import.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { loadLegalUiProject } from './__tests__/authoring-project-fixture.js'
+import {
+  buttonByLabel,
+  chooseComboboxOption,
+  clickButton,
+  comboboxByAriaLabel,
+  setInputValue,
+} from './__tests__/dom-gestures.js'
 import { CasualtyEditor } from './CasualtyEditor.js'
 
 let host: HTMLDivElement
@@ -18,6 +29,7 @@ beforeEach(() => {
   installBrowserHardwarePorts()
   host = document.createElement('div')
   document.body.appendChild(host)
+  root = createRoot(host)
 })
 
 afterEach(async () => {
@@ -76,6 +88,18 @@ function Harness(props: { session: EditSession; actor: ActorDef }) {
   )
 }
 
+async function mountCasualty(casualty?: NonNullable<ActorDef['battler']>['casualty']) {
+  return mountAuthorState(await state(casualty))
+}
+
+async function mountAuthorState(initial: EditorState) {
+  const session = new EditSession(initial)
+  const actor = session.getState().actors.find((candidate) => candidate.id === 'hero')
+  if (!actor) throw new Error('blank project hero missing')
+  await act(async () => root.render(<Harness session={session} actor={actor} />))
+  return session
+}
+
 function button(text: string): HTMLButtonElement {
   return [...document.querySelectorAll<HTMLButtonElement>('button')].find((candidate) =>
     candidate.textContent?.includes(text),
@@ -99,13 +123,63 @@ const script: CasualtyScript = {
   fallback: { lines: [], effects: [{ kind: 'heal', resource: 'hp' }] },
 }
 
-describe('CasualtyEditor (E18-1)', () => {
+describe('伤亡脚本工作台', () => {
+  test.each(['删除', '下移'])('后续台词续接的首行被%s后，剩余台词可保存', async (operation) => {
+    const friendDeath: CasualtyScript = {
+      gates: [],
+      fallback: {
+        lines: [
+          { text: 'dlg.talk.0', style: 'bottom' },
+          { text: 'dlg.changed', style: 'bottom', sameCue: true },
+        ],
+        effects: [],
+      },
+    }
+    const session = await mountCasualty({ friendDeath })
+    const first = host.querySelector('.casualty-content-section article')
+    if (!first) throw new Error('伤亡脚本首行未显示')
+    const control =
+      operation === '删除' ? buttonByLabel(first, '删除台词 1') : buttonByLabel(first, '下移台词 1')
+    if (!control || control.disabled) throw new Error('无法操作伤亡脚本首行')
+    await act(async () => control.click())
+    expect(session.getHistoryVersion()).toBe(1)
+    const saved = validateActors(session.getState().actors)[0]?.battler?.casualty?.friendDeath
+    expect(saved?.fallback.lines).toEqual(
+      operation === '删除'
+        ? [{ text: 'dlg.changed', style: 'bottom' }]
+        : [
+            { text: 'dlg.changed', style: 'bottom' },
+            { text: 'dlg.talk.0', style: 'bottom' },
+          ],
+    )
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().actors[0]?.battler?.casualty?.friendDeath).toEqual(friendDeath)
+  })
+
+  test('删除首行时，仍然相邻的后续两句继续留在同一页', async () => {
+    const remainingContinuation = { text: 'dlg.cancelled', style: 'bottom', sameCue: true } as const
+    const friendDeath: CasualtyScript = {
+      gates: [],
+      fallback: {
+        lines: [
+          { text: 'dlg.talk.0', style: 'bottom' },
+          { text: 'dlg.changed', style: 'bottom', sameCue: true },
+          remainingContinuation,
+        ],
+        effects: [],
+      },
+    }
+    const session = await mountCasualty({ friendDeath })
+    await act(async () => buttonByLabel(host, '删除台词 1').click())
+    const saved = validateActors(session.getState().actors)[0]?.battler?.casualty?.friendDeath
+    expect(saved?.fallback.lines).toEqual([
+      { text: 'dlg.changed', style: 'bottom' },
+      remainingContinuation,
+    ])
+  })
+
   test('渲染槽位数据:gates 概率 + fallback 分支', async () => {
-    const session = new EditSession(await state({ friendDeath: script }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+    await mountCasualty({ friendDeath: script })
     expect(gateRow('75').textContent).toContain('%')
     expect(host.textContent).toContain('兜底分支')
     expect(host.querySelector('[role="tablist"][aria-label="伤亡事件类型"]')).not.toBeNull()
@@ -113,24 +187,20 @@ describe('CasualtyEditor (E18-1)', () => {
     expect(host.querySelector('.casualty-branch-editor')).not.toBeNull()
   })
 
-  test('选中概率门 → 右列显示该分支台词;台词预览解析 locale', async () => {
-    const session = new EditSession(await state({ friendDeath: script }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+  test('显示选中分支的台词，切到旁白后保留文本 ID 和预览', async () => {
+    const session = await mountCasualty({ friendDeath: script })
     await act(async () => gateSelect('75').click())
     const textInput = host.querySelector<HTMLInputElement>('input[placeholder^="文本 id"]')!
     expect(textInput.value).toBe('dlg.talk.0')
+    await chooseComboboxOption(comboboxByAriaLabel(host, '第 1 条台词样式'), '旁白')
+    expect(
+      session.getState().actors[0]?.battler?.casualty?.friendDeath?.gates[0]?.branch.lines,
+    ).toEqual([{ text: 'dlg.talk.0', style: 'narration' }])
     expect(host.textContent).toContain('你好')
   })
 
-  test('删除概率门 → 选中态回退 fallback(K1)', async () => {
-    const session = new EditSession(await state({ friendDeath: script }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+  test('删除选中的概率门时回到兜底分支', async () => {
+    const session = await mountCasualty({ friendDeath: script })
     await act(async () => gateSelect('75').click())
     const remove = [...host.querySelectorAll<HTMLButtonElement>('button')].find(
       (b) => b.textContent === '✕',
@@ -142,12 +212,8 @@ describe('CasualtyEditor (E18-1)', () => {
     expect(host.textContent).toContain('恢复资源')
   })
 
-  test('＋台词 → 即时写回 session;移除本槽 → 键删除;两槽全移除 → casualty undefined(K4)', async () => {
-    const session = new EditSession(await state({ friendDeath: script, dying: script }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+  test('添加台词写回当前事件，清空两事件后移除伤亡脚本属性', async () => {
+    const session = await mountCasualty({ friendDeath: script, dying: script })
     await act(async () => button('＋ 台词').click())
     const addLine = session.getState().actors[0]!.battler!.casualty!.friendDeath!.fallback
     expect(addLine.lines.length).toBe(1)
@@ -162,12 +228,8 @@ describe('CasualtyEditor (E18-1)', () => {
     expect(session.getState().actors[0]!.battler!.casualty).toBeUndefined()
   })
 
-  test('未配置槽 → ＋配置 创建默认空脚本(G3)', async () => {
-    const session = new EditSession(await state())
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+  test('未配置事件可建立两域为空的初始脚本', async () => {
+    const session = await mountCasualty()
     expect(host.textContent).toContain('尚未配置')
     await act(async () => button('＋ 配置').click())
     const created = session.getState().actors[0]!.battler!.casualty!.friendDeath!
@@ -183,11 +245,7 @@ describe('CasualtyEditor (E18-1)', () => {
         effects: [{ kind: 'tempStatBuff', stat: 'attack', percent: 10 }],
       },
     }
-    const session = new EditSession(await state({ friendDeath: withBuff }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+    const session = await mountCasualty({ friendDeath: withBuff })
     const row = gateRow('75')
     const select = gateSelect('75')
     expect(select.tagName).toBe('BUTTON')
@@ -226,14 +284,16 @@ describe('CasualtyEditor (E18-1)', () => {
     expect(session.getHistoryVersion()).toBe(percentHistory + 1)
     const effect = session.getState().actors[0]!.battler!.casualty!.friendDeath!.fallback.effects[0]
     expect(effect).toMatchObject({ kind: 'tempStatBuff', percent: 7 })
+
+    await setInputValue(percent, '0')
+    expect(session.getHistoryVersion()).toBe(percentHistory + 2)
+    expect(session.getState().actors[0]?.battler?.casualty?.friendDeath?.fallback.effects).toEqual([
+      { kind: 'tempStatBuff', stat: 'attack', percent: 1 },
+    ])
   })
 
   test('台词文本保持本地草稿，Enter + blur 只产生一条命令，Escape 不提交', async () => {
-    const session = new EditSession(await state({ friendDeath: script }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+    const session = await mountCasualty({ friendDeath: script })
     await act(async () => gateSelect('75').click())
     let input = host.querySelector<HTMLInputElement>('input[placeholder^="文本 id"]')!
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!
@@ -280,11 +340,7 @@ describe('CasualtyEditor (E18-1)', () => {
       ],
       fallback: { lines: [], effects: [] },
     }
-    const session = new EditSession(await state({ friendDeath: duplicate }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+    await mountCasualty({ friendDeath: duplicate })
     const rows = [...host.querySelectorAll<HTMLElement>('.casualty-gate-row')]
     const firstSelect = rows[0]!.querySelector<HTMLButtonElement>('[data-gate-select="true"]')!
     await act(async () => firstSelect.click())
@@ -320,11 +376,7 @@ describe('CasualtyEditor (E18-1)', () => {
       ],
       fallback: { lines: [], effects: [] },
     }
-    const session = new EditSession(await state({ friendDeath: ordered }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+    const session = await mountCasualty({ friendDeath: ordered })
     const collection = host.querySelector<HTMLElement>(
       '[data-ds-reorder-adoption="actor/casualty-gates"][data-ds-reorder-scope="actor:hero:casualty:friendDeath:gates"]',
     )!
@@ -384,11 +436,7 @@ describe('CasualtyEditor (E18-1)', () => {
       ],
       fallback: { lines: [], effects: [] },
     }
-    const session = new EditSession(await state({ friendDeath: duplicate }))
-    await act(async () => {
-      root = createRoot(host)
-      root.render(<Harness session={session} actor={session.getState().actors[0]!} />)
-    })
+    const session = await mountCasualty({ friendDeath: duplicate })
     let rows = [...host.querySelectorAll<HTMLElement>('.casualty-gate-row')]
     await act(async () =>
       rows[1]!.querySelector<HTMLButtonElement>('[data-gate-select="true"]')!.click(),
@@ -412,5 +460,125 @@ describe('CasualtyEditor (E18-1)', () => {
     await act(async () => expect(session.redo()).toBe(true))
     expect(host.querySelectorAll('.casualty-gate-row')).toHaveLength(1)
     expect(host.querySelector('.casualty-fallback-row')?.getAttribute('aria-pressed')).toBe('true')
+  })
+
+  test('切换事件只选择编辑对象，外部清除和撤销仍回显各槽的作者数据', async () => {
+    const dying: CasualtyScript = {
+      gates: [],
+      fallback: { lines: [{ text: 'dlg.changed', style: 'top' }], effects: [] },
+    }
+    const session = await mountCasualty({ friendDeath: script, dying })
+    expect(gateRow('75')).toBeDefined()
+    await act(async () => button('自己濒死时').click())
+    expect(host.querySelector('.casualty-gate-row')).toBeNull()
+    expect(host.textContent).toContain('更改后的台词')
+    expect(session.getHistoryVersion()).toBe(0)
+
+    const battler = session.getState().actors[0]?.battler
+    if (!battler) throw new Error('blank project battler missing')
+    await act(async () => {
+      session.dispatch(
+        new UpdateActorCommand('hero', { battler: { ...battler, casualty: { dying } } }),
+      )
+    })
+    await act(async () => button('队友阵亡时').click())
+    expect(host.textContent).toContain('尚未配置')
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(gateRow('75')).toBeDefined()
+    expect(session.getState().actors[0]?.battler?.casualty).toEqual({ friendDeath: script, dying })
+  })
+
+  test('新增概率门使用当前默认值并保持已有分支顺序', async () => {
+    const session = await mountCasualty({ friendDeath: script })
+    await clickButton(host, '＋ 添加概率分支')
+    const read = () => session.getState().actors[0]?.battler?.casualty?.friendDeath
+    expect(read()?.gates).toEqual([
+      ...script.gates,
+      { chance: 50, branch: { lines: [], effects: [] } },
+    ])
+    expect(session.getHistoryVersion()).toBe(1)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(read()).toEqual(script)
+  })
+
+  test('恢复值、资源切换和效果类型各提交一次并按次序撤销', async () => {
+    const session = await mountCasualty({
+      friendDeath: { gates: [], fallback: { lines: [], effects: [] } },
+    })
+    const effects = () =>
+      session.getState().actors[0]?.battler?.casualty?.friendDeath?.fallback.effects
+    await clickButton(host, '＋ 效果')
+    expect(effects()).toEqual([{ kind: 'heal', resource: 'hp' }])
+    await chooseComboboxOption(comboboxByAriaLabel(host, '第 1 个效果恢复资源'), '真气')
+    expect(effects()).toEqual([{ kind: 'heal', resource: 'mp' }])
+    await chooseComboboxOption(comboboxByAriaLabel(host, '第 1 个效果类型'), '临时属性增益')
+    expect(effects()).toEqual([{ kind: 'tempStatBuff', stat: 'attack', percent: 10 }])
+    expect(session.getHistoryVersion()).toBe(3)
+    for (const expected of [
+      [{ kind: 'heal', resource: 'mp' }],
+      [{ kind: 'heal', resource: 'hp' }],
+      [],
+    ]) {
+      await act(async () => expect(session.undo()).toBe(true))
+      expect(effects()).toEqual(expected)
+    }
+  })
+
+  test('切换续行的显示方式后该伤亡脚本仍符合当前作者合同', async () => {
+    const friendDeath: CasualtyScript = {
+      gates: [],
+      fallback: {
+        lines: [
+          { text: 'dlg.talk.0', style: 'bottom' },
+          { text: 'dlg.changed', style: 'bottom', sameCue: true },
+        ],
+        effects: [],
+      },
+    }
+    const session = await mountCasualty({ friendDeath })
+    await chooseComboboxOption(comboboxByAriaLabel(host, '第 2 条台词样式'), '旁白')
+    const actors = validateActors(session.getState().actors)
+    expect(actors[0]?.battler?.casualty?.friendDeath?.fallback.lines).toEqual([
+      { text: 'dlg.talk.0', style: 'bottom' },
+      { text: 'dlg.changed', style: 'narration' },
+    ])
+    expect(session.getHistoryVersion()).toBe(1)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().actors[0]?.battler?.casualty?.friendDeath).toEqual(friendDeath)
+  })
+
+  test('将带肖像的首行改成旁白时，肖像和下一句续接与编辑一起撤销', async () => {
+    const initial = await state()
+    const imageId = 'portrait.casualty'
+    const image = await prepareAuthoredImage(transparentPngFile('portrait.png', 4, 4), 'portrait')
+    const withPortrait = new UpsertAssetCommand(imageId, image.record, image.bytes).apply(initial)
+    const battler = withPortrait.actors[0]?.battler
+    if (!battler) throw new Error('blank project battler missing')
+    const friendDeath: CasualtyScript = {
+      gates: [],
+      fallback: {
+        lines: [
+          { text: 'dlg.talk.0', style: 'bottom', portrait: { asset: imageId, side: 'left' } },
+          { text: 'dlg.changed', style: 'bottom', sameCue: true },
+        ],
+        effects: [],
+      },
+    }
+    const seeded = new UpdateActorCommand('hero', {
+      battler: { ...battler, casualty: { friendDeath } },
+    }).apply(withPortrait)
+    assertProjectSaveValid(seeded)
+    const session = await mountAuthorState(seeded)
+    await chooseComboboxOption(comboboxByAriaLabel(host, '第 1 条台词样式'), '旁白')
+    expect(
+      validateActors(session.getState().actors)[0]?.battler?.casualty?.friendDeath?.fallback.lines,
+    ).toEqual([
+      { text: 'dlg.talk.0', style: 'narration' },
+      { text: 'dlg.changed', style: 'bottom' },
+    ])
+    expect(session.getState().assetCatalog.assets[imageId]).toEqual(image.record)
+    expect(session.getHistoryVersion()).toBe(1)
+    await act(async () => expect(session.undo()).toBe(true))
+    expect(session.getState().actors[0]?.battler?.casualty?.friendDeath).toEqual(friendDeath)
   })
 })

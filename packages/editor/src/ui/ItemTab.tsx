@@ -29,7 +29,16 @@ import {
   runtimeItemPrivateScriptRef,
   runtimeScriptRef,
 } from '@type-pal/reforge'
-import { memo, useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
 import {
   AddItemCommand,
   CompositeCommand,
@@ -744,8 +753,10 @@ export function ItemTab(props: {
   const [confirmDeleteId, setConfirmDeleteId] = useState<string>()
   const [inspectorTab, setInspectorTab] = useState<ItemInspectorTab>('overview')
   const iconInputRef = useRef<HTMLInputElement>(null)
+  const iconImports = useRef(new Map<string, { icon: ItemData['icon'] }>())
   const deletedSelectionRef = useRef<{ id: string; sawAbsent: boolean } | undefined>(undefined)
   const editorState = session.getState()
+  const enemyTeams = editorState.enemyTeams
   const referenceReady = referenceStatus === 'current' && referenceIndex !== undefined
   const effectiveReferenceStatus =
     referenceStatus === 'current' && !referenceIndex ? 'failed' : referenceStatus
@@ -758,6 +769,21 @@ export function ItemTab(props: {
       })
       .map((diagnostic) => diagnostic.target.objectId),
   )
+
+  useLayoutEffect(() => {
+    const requests = iconImports.current
+    const unsubscribe = session.subscribe(() => {
+      const { items: currentItems } = session.getState()
+      for (const [id, request] of requests) {
+        const current = currentItems.find((candidate) => candidate.id === id)
+        if (!current || current.icon !== request.icon) requests.delete(id)
+      }
+    })
+    return () => {
+      unsubscribe()
+      requests.clear()
+    }
+  }, [session])
 
   useEffect(() => {
     if (focusObjectId && items.some((entry) => entry.id === focusObjectId)) {
@@ -892,6 +918,7 @@ export function ItemTab(props: {
       actors: Object.fromEntries(actors.map((actor) => [actor.id, actor])),
       battleSprites,
       battleFields,
+      enemyTeams,
       sprites: shell.sprites,
       ambiences: shell.ambiences ?? [],
       shops: shell.shops ?? [],
@@ -910,6 +937,7 @@ export function ItemTab(props: {
     audioResolver,
     battleSprites,
     battleFields,
+    enemyTeams,
     hasPrivateScript,
     items,
     locale,
@@ -1173,14 +1201,23 @@ export function ItemTab(props: {
     (message: string): void => onStatusNotice?.({ kind: 'error', message }),
     [onStatusNotice],
   )
-  const importIcon = async (file: File): Promise<void> => {
+  const bindIcon = (icon: ItemData['icon']): void => {
     if (!item) return
-    const targetId = item.id
+    iconImports.current.delete(item.id)
+    patch({ icon })
+  }
+  const importIcon = async (file: File): Promise<void> => {
+    const target = session.getState().items.find((candidate) => candidate.id === item?.id)
+    if (!target) return
+    const targetId = target.id
+    const requests = iconImports.current
+    // Decoding may finish out of order. Only the current intent can write this item's binding.
+    const request = { icon: target.icon }
+    requests.set(targetId, request)
     try {
       const prepared = await prepareAuthoredImage(file, 'item-icon')
+      if (requests.get(targetId) !== request) return
       const state = session.getState()
-      if (!state.items.some((candidate) => candidate.id === targetId))
-        throw new Error('导入完成前目标物品已被删除，未写入资源。')
       const reused = Object.entries(state.assetCatalog.assets).find(
         ([, record]) => record.kind === 'item-icon' && record.sha256 === prepared.hash,
       )?.[0]
@@ -1198,12 +1235,13 @@ export function ItemTab(props: {
       )
       onStatusNotice?.({ kind: 'info', message: `已导入并绑定图标 ${assetId}。` })
     } catch (cause) {
+      if (requests.get(targetId) !== request) return
       onStatusNotice?.({
         kind: 'error',
         message: cause instanceof Error ? cause.message : String(cause),
       })
     } finally {
-      if (iconInputRef.current) iconInputRef.current.value = ''
+      if (requests.get(targetId) === request) requests.delete(targetId)
     }
   }
 
@@ -1433,7 +1471,7 @@ export function ItemTab(props: {
                         value={item.icon}
                         catalog={assetCatalog}
                         reader={assetReader}
-                        onSelect={(icon) => patch({ icon })}
+                        onSelect={bindIcon}
                       />
                       <DsFileInput
                         ref={iconInputRef}
@@ -1442,6 +1480,7 @@ export function ItemTab(props: {
                         aria-label="导入 PNG 并设置为物品图标"
                         onChange={(event) => {
                           const file = event.currentTarget.files?.[0]
+                          event.currentTarget.value = ''
                           if (file) void importIcon(file)
                         }}
                       />
@@ -1468,7 +1507,7 @@ export function ItemTab(props: {
                           variant="danger"
                           size="compact"
                           icon="close"
-                          onClick={() => patch({ icon: undefined })}
+                          onClick={() => bindIcon(undefined)}
                         >
                           解除绑定
                         </DsButton>

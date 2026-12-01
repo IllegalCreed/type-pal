@@ -10,8 +10,12 @@ import { EditorHistoryCoordinator } from '../core/editor-history-coordinator.js'
 import { serializeProjectWithMapCopies } from '../core/project-io.js'
 import { ScriptEditSession } from '../core/script-editor.js'
 import { projectEditorItemShells } from '../core/script-editor-projection.js'
-import { buttonByLabel, comboboxByAriaLabel } from './__tests__/dom-gestures.js'
-import { chooseSelectOption } from './__tests__/glm-data-battle-kit.js'
+import {
+  buttonByLabel,
+  chooseComboboxOption,
+  comboboxByAriaLabel,
+  fieldControlByLabel,
+} from './__tests__/dom-gestures.js'
 import { validatedItemAuthorSnapshot } from './__tests__/item-authoring-project.js'
 import { mountItemAuthoringWorkbench } from './__tests__/item-authoring-workbench.js'
 
@@ -79,7 +83,7 @@ test('selects a registered battlefield for a private item script and reopens the
   await act(async () => command.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))
   const field = comboboxByAriaLabel<HTMLButtonElement>(page.host, '开战指令战场')
   expect(field.textContent).toContain('练习场（黑底）')
-  await chooseSelectOption(field, '云海 · #006')
+  await chooseComboboxOption(field, '云海 · #006')
   await act(async () => buttonByLabel(page.host, '完成').click())
   const reopened = await reopen()
   expect(
@@ -115,10 +119,53 @@ test('treats an absent equipment override as unset and reopens a real assignment
   })
   const field = comboboxByAriaLabel<HTMLButtonElement>(page.host, '路人的战斗形象覆写')
   expect(field.textContent).toBe('不覆写')
-  await chooseSelectOption(field, '占位主角战斗形象')
+  await chooseComboboxOption(field, '占位主角战斗形象')
   expect(field.textContent).toContain('占位主角战斗形象')
   const reopened = await reopen()
   expect(
     reopened.authorContent.items.find((item) => item.id === 'trial-herb')?.equip?.effects,
   ).toEqual([{ kind: 'battleSprite', byActor: { constructor: 'starter-fighter' } }])
+})
+
+test('selects a registered enemy team for a private item script and reopens it', async () => {
+  const reopen = await showProject((files) => {
+    const items = files['content/items.json']
+    const teams = files['content/enemy-teams.json']
+    if (!Array.isArray(items) || !Array.isArray(teams))
+      throw new Error('expected valid combat seed')
+    files['content/enemy-teams.json'] = [...teams, { ...teams[0], id: 'rematch' }]
+    const use: AuthorItemData['use'] = {
+      target: 'scene',
+      consuming: false,
+      effects: [
+        {
+          kind: 'itemPrivateScript',
+          script: {
+            id: 'use',
+            body: [{ kind: 'startBattle', enemyTeamId: 'practice', fieldId: 0 }],
+          },
+        },
+      ],
+    }
+    files['content/items.json'] = [{ ...items[0], use }, ...items.slice(1)]
+  })
+  const command = page.host.querySelector<HTMLElement>('.cmd-row')
+  if (!command) throw new Error('expected private battle command')
+  await act(async () => command.dispatchEvent(new MouseEvent('dblclick', { bubbles: true })))
+  const team = fieldControlByLabel<HTMLButtonElement>(page.host, '敌队')
+  expect(team.getAttribute('aria-invalid')).toBeNull()
+  await chooseComboboxOption(team, 'rematch')
+  await act(async () => buttonByLabel(page.host, '完成').click())
+  const reopened = await reopen()
+  expect(
+    reopened.authorContent.items.find((item) => item.id === 'trial-herb')?.use?.effects,
+  ).toEqual([
+    {
+      kind: 'itemPrivateScript',
+      script: {
+        id: 'use',
+        body: [{ kind: 'startBattle', enemyTeamId: 'rematch', fieldId: 0 }],
+      },
+    },
+  ])
 })

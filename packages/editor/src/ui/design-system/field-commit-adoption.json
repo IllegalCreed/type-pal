@@ -433,7 +433,7 @@
     {
       "registry": "battle/enemy",
       "status": "adopted",
-      "productionFiles": ["EnemyTab.tsx", "EnemyAnimPreview.tsx"],
+      "productionFiles": ["EnemyTab.tsx", "EnemyAiRuleRow.tsx", "EnemyAnimPreview.tsx"],
       "transactions": [
         {
           "id": "enemy-fields",

@@ -1,6 +1,6 @@
 import { lookupText } from '@type-pal/content'
 import { type BattleTrialConfig, collectBattleTrialIssues } from '@type-pal/reforge'
-import { useState } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { emptyBattleSimulatorLibrary } from '../core/battle-simulator-library.js'
 import {
   applyTrialSubject,
@@ -25,13 +25,24 @@ export function BattleTrialDialog(props: {
   onStart: (config: BattleTrialConfig) => Promise<void>
 }) {
   const [planId, setPlanId] = useState(() =>
-      props.state.battleSimulator?.plans.length === 1
-        ? (props.state.battleSimulator.plans[0]?.id ?? '')
-        : '',
-    ),
-    [actorId, setActorId] = useState(''),
-    [notice, setNotice] = useState(''),
-    [busy, setBusy] = useState(false)
+    props.state.battleSimulator?.plans.length === 1
+      ? (props.state.battleSimulator.plans[0]?.id ?? '')
+      : '',
+  )
+  const [actorId, setActorId] = useState('')
+  const [notice, setNotice] = useState('')
+  const [busy, setBusy] = useState(false)
+  const dialogIsCurrent = useRef(true)
+  useLayoutEffect(() => {
+    dialogIsCurrent.current = true
+    return () => {
+      dialogIsCurrent.current = false
+    }
+  }, [])
+  const close = (): void => {
+    dialogIsCurrent.current = false
+    props.onClose()
+  }
   const library = props.state.battleSimulator ?? emptyBattleSimulatorLibrary()
   if (!props.subject) return null
   const subject = props.subject
@@ -40,7 +51,9 @@ export function BattleTrialDialog(props: {
   let members: Array<{ actorId: string }> = []
   try {
     members = resolveTrialDraft(library, base).party.members
-  } catch {}
+  } catch {
+    // The detail editor can repair a broken preset; starting still validates it in full.
+  }
   const caster = actorId || (members.length === 1 ? members[0]!.actorId : '')
   const detail = () => {
     try {
@@ -55,7 +68,7 @@ export function BattleTrialDialog(props: {
         changed: true,
         ...(deferSkill ? { subject } : {}),
       })
-      props.onClose()
+      close()
     } catch (error) {
       setNotice(error instanceof Error ? error.message : String(error))
     }
@@ -73,11 +86,12 @@ export function BattleTrialDialog(props: {
       )
       if (issue) throw new Error(issue.message)
       await props.onStart(config)
-      props.onClose()
+      // A new dialog can open while the previous popup is completing its handshake.
+      if (dialogIsCurrent.current) close()
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : String(error))
+      if (dialogIsCurrent.current) setNotice(error instanceof Error ? error.message : String(error))
     } finally {
-      setBusy(false)
+      if (dialogIsCurrent.current) setBusy(false)
     }
   }
   const title =
@@ -96,11 +110,11 @@ export function BattleTrialDialog(props: {
     <DsDialog
       open
       title={title}
-      onClose={props.onClose}
+      onClose={close}
       description="选择完整方案，再带入当前对象；不会改原方案或预设。"
       footer={
         <>
-          <DsButton onClick={props.onClose}>取消</DsButton>
+          <DsButton onClick={close}>取消</DsButton>
           <DsButton disabled={busy} onClick={detail}>
             到模拟器详细配置
           </DsButton>
