@@ -69,6 +69,8 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
   )?.[0]
   const setCue = (patch: object): void =>
     onChange({ ...command, cue: { ...cue, ...patch } } as DialogueCommand)
+  const setUnboundIdentity = (next: Extract<DialogueIdentity, { kind: 'unbound' }>): void =>
+    setCue({ identity: next.speaker || next.portrait ? next : { kind: 'narration' } })
   const setRow = (index: number, patch: object): void =>
     setCue({
       rows: cue.rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)),
@@ -157,13 +159,9 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
             <Row label="说话人">
               <Txt
                 value={identity.speaker ? lookupText(identity.speaker, locale) : ''}
-                onChange={(speaker) => {
-                  if (!speaker && !identity.portrait) {
-                    setCue({ identity: { kind: 'narration' } })
-                    return
-                  }
-                  setCue({ identity: { ...identity, speaker: speaker || undefined } })
-                }}
+                onChange={(speaker) =>
+                  setUnboundIdentity({ ...identity, speaker: speaker || undefined })
+                }
                 placeholder="(可只用立绘)"
               />
             </Row>
@@ -421,14 +419,12 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
             }
             onChange={(event) => {
               if (cue && identity?.kind === 'unbound')
-                setCue({
-                  identity: {
-                    ...identity,
-                    portrait:
-                      event.target.checked && firstPortrait
-                        ? { asset: firstPortrait, side: 'right' as const }
-                        : undefined,
-                  },
+                setUnboundIdentity({
+                  ...identity,
+                  portrait:
+                    event.target.checked && firstPortrait
+                      ? { asset: firstPortrait, side: 'right' }
+                      : undefined,
                 })
               else
                 setCue({

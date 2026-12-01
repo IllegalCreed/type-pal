@@ -160,7 +160,7 @@
       "dataPaths": ["scripts[*].commands[kind=setParty].members"],
       "candidateOwner": "live battlers",
       "mutationOwner": "CommandForm.onChange -> script draft owner",
-      "actionFingerprint": "5ba3d16cb2238d61",
+      "actionFingerprint": "694c175b4b3c3eeb",
       "reason": "脚本命令表单仍直接挑选首个未使用战斗角色，需结合脚本草稿 owner 单独迁移。",
       "removalCondition": "setParty 成员新增改用 DsAddPickerDialog 且脚本草稿提交边界测试通过后删除。",
       "verification": ["ui/CommandForm.current-characterization.test.tsx"]

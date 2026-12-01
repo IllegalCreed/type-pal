@@ -191,14 +191,16 @@ export function ActorCommandForm(props: ActorCommandFormProps) {
                 max={Number.MAX_SAFE_INTEGER}
                 step={1}
                 value={cmd.condition.amount}
-                onChange={(event) =>
-                  set({
+                  onChange={(event) => {
+                    const amount = Math.floor(Number(event.target.value))
+                    if (!Number.isSafeInteger(amount)) return
+                    set({
                     condition: {
                       kind: 'poisonResistance',
-                      amount: Math.max(1, Math.floor(Number(event.target.value))),
+                        amount: Math.max(1, amount),
                     },
                   })
-                }
+                  }}
               />
             </Row>
           ) : null}
@@ -316,6 +318,9 @@ export function ActorCommandForm(props: ActorCommandFormProps) {
       const battlers = actors ? Object.values(actors).filter((a) => a.battler) : []
       if (!battlers.length) break // 无角色表 → 走底部 JSON 兜底
       const members = cmd.members
+      const selectedMembers = new Set(members)
+      const battlersNotInParty = battlers.filter((actor) => !selectedMembers.has(actor.id))
+      const canRemoveMember = members.length > 1
       const setMembers = (next: string[]): void => set({ members: next })
       const reorderMembers = (intent: DsReorderIntent): boolean => {
         const next = reorderDsItems(members, intent)
@@ -350,6 +355,7 @@ export function ActorCommandForm(props: ActorCommandFormProps) {
                         options={battlers.map((actor) => ({
                           value: actor.id,
                           label: references.label('actor', actor.id),
+                          disabled: actor.id !== id && selectedMembers.has(actor.id),
                         }))}
                         onValueChange={(actorId) =>
                           setMembers(members.map((member, j) => (j === i ? actorId : member)))
@@ -362,6 +368,8 @@ export function ActorCommandForm(props: ActorCommandFormProps) {
                           variant="danger"
                           icon="delete"
                           label={`从队伍移出：${memberName}`}
+                          disabled={!canRemoveMember}
+                          title={canRemoveMember ? undefined : '队伍至少需要一名队员'}
                           onClick={() => setMembers(members.filter((_, j) => j !== i))}
                         />
                       </DsActionGroup>
@@ -377,10 +385,11 @@ export function ActorCommandForm(props: ActorCommandFormProps) {
               size="compact"
               variant="secondary"
               icon="add"
+              disabled={battlersNotInParty.length === 0}
+              title={battlersNotInParty.length ? undefined : '所有可用角色都已入队'}
               onClick={() => {
-                const used = new Set(members)
-                const cand = battlers.find((a) => !used.has(a.id)) ?? battlers[0]
-                if (cand) setMembers([...members, cand.id])
+                const nextMember = battlersNotInParty[0]
+                if (nextMember) setMembers([...members, nextMember.id])
               }}
             >
               添加队员
