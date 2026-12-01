@@ -2,6 +2,7 @@ import { type AuthorCommand, checkAuthorCommands, checkAuthorScriptFlow } from '
 import { describe, expect, test } from 'vitest'
 import {
   type AuthorCommandPath,
+  collectAuthorLoopIds,
   copyAuthorCommandAt,
   getAuthorCommandAt,
   insertAuthorCommandAfter,
@@ -235,6 +236,28 @@ describe('canonical author command edit', () => {
         'flow',
       ),
     ).not.toThrow()
+  })
+
+  test('loop ID lookup visits nested bodies before enclosing loops without changing commands', () => {
+    const body: AuthorCommand[] = [
+      {
+        kind: 'repeat',
+        id: 'outer',
+        count: 2,
+        body: [
+          {
+            kind: 'confirm',
+            onYes: [{ kind: 'repeat', id: 'accepted', count: 1, body: [dialog('yes')] }],
+            onNo: [{ kind: 'repeat', id: 'declined', count: 1, body: [dialog('no')] }],
+          },
+        ],
+      },
+      { kind: 'repeat', id: 'next', count: 1, body: [dialog('next')] },
+    ]
+    checkAuthorCommands(body, 'fixture')
+    const original = structuredClone(body)
+    expect(collectAuthorLoopIds(body)).toEqual(['accepted', 'declined', 'outer', 'next'])
+    expect(body).toEqual(original)
   })
 
   test('copying an inner loop preserves its reference to an external ancestor', () => {

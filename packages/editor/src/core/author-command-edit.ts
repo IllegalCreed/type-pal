@@ -269,10 +269,18 @@ export function mapAuthorCommandTree(
 
 export function collectAuthorLoopIds(body: readonly AuthorCommand[]): string[] {
   const ids: string[] = []
-  mapAuthorCommandTree(body, (command) => {
-    if ((command.kind === 'loop' || command.kind === 'repeat') && command.id) ids.push(command.id)
-    return command
-  })
+  // The editor derives this lookup whenever its body changes. Visit the owned tree
+  // directly, keeping the same children-before-parent order as command mapping.
+  function visit(commands: readonly AuthorCommand[]) {
+    for (const command of commands) {
+      for (const key of CHILD_KEYS) {
+        const child = authorCommandChildBody(command, key)
+        if (child) visit(child)
+      }
+      if ((command.kind === 'loop' || command.kind === 'repeat') && command.id) ids.push(command.id)
+    }
+  }
+  visit(body)
   return ids
 }
 

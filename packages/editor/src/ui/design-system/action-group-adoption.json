@@ -16,7 +16,7 @@
       "density": "compact",
       "actionMode": "icon-only",
       "moveButtonCount": 2,
-      "verification": "ActorMode.test.tsx"
+      "verification": "ActorMode.battler-setup.test.tsx"
     },
     {
       "id": "story/dialogue-cue-rows/actions",
@@ -26,7 +26,7 @@
       "density": "compact",
       "actionMode": "icon-only",
       "moveButtonCount": 2,
-      "verification": "CommandForm.current-characterization.test.tsx"
+      "verification": "CommandForm.dialogue-rows.test.tsx"
     },
     {
       "id": "story/set-party-members/actions",
@@ -36,7 +36,7 @@
       "density": "compact",
       "actionMode": "icon-only",
       "moveButtonCount": 2,
-      "verification": "CommandForm.current-characterization.test.tsx"
+      "verification": "CommandForm.party-composition.test.tsx"
     },
     {
       "id": "enemy/ai-rules/actions",

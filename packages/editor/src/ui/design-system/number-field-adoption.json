@@ -275,8 +275,8 @@
       "removalCondition": "命令编辑器迁入声明式 Field schema 时移除。"
     },
     {
-      "source": "command-form-actor.tsx",
-      "component": "ActorCommandForm",
+      "source": "actor-condition-command-fields.tsx",
+      "component": "ActorConditionCommandFields",
       "match": {
         "context": "none",
         "fieldClass": ""
@@ -288,7 +288,7 @@
       "grid": "script-grid",
       "owner": "card:ARCH-ACTOR-CONDITION-SEED-1",
       "reason": "角色当前状态命令的回合与临时毒抗是脚本聚合表单中的有界短数字。",
-      "verification": "command-form-actor.tsx#applyActorCondition",
+      "verification": "CommandForm.actor-conditions.test.tsx",
       "removalCondition": "命令表单改由公共声明式字段 schema 生成时迁移。"
     },
     {

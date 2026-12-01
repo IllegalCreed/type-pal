@@ -542,7 +542,7 @@
           "identity": "editor-local-token",
           "commandOwner": "UpdateActorCommand",
           "revisionOwner": "EditSession.historyVersion",
-          "verification": ["ui/ActorMode.test.tsx"],
+          "verification": ["ui/ActorMode.battler-setup.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
             "file": "ActorMode.tsx",
@@ -631,7 +631,7 @@
           "identity": "editor-local-token",
           "commandOwner": "enclosing script snapshot command",
           "revisionOwner": "command draft reference",
-          "verification": ["ui/CommandForm.current-characterization.test.tsx"],
+          "verification": ["ui/CommandForm.dialogue-rows.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
             "file": "command-form-dialogue.tsx",
@@ -651,7 +651,7 @@
           "identity": "editor-local-token",
           "commandOwner": "enclosing script snapshot command",
           "revisionOwner": "command draft reference",
-          "verification": ["ui/CommandForm.current-characterization.test.tsx"],
+          "verification": ["ui/CommandForm.party-composition.test.tsx"],
           "contentSurface": "repeat-row",
           "contentOwner": {
             "file": "command-form-actor.tsx",

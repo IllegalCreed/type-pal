@@ -1,12 +1,30 @@
 // @vitest-environment jsdom
 import type { AuthorCommand } from '@type-pal/content'
+import { act } from 'react'
 import { describe, expect, test } from 'vitest'
-import { choose, click, commandForm, input, row } from './__tests__/command-form-current-fixture.js'
+import {
+  choose,
+  click,
+  commandForm,
+  input,
+  row,
+} from './__tests__/script-command-dialog-fixture.js'
 
-describe('Current command data references', () => {
+describe('世界变量、钱和物品指令', () => {
   test('flag reference and boolean are edited together with no intermediate parent commit', async () => {
     const f = await commandForm({ kind: 'setFlag', flag: 'opened', value: true })
-    await choose('开关名', '准备')
+    const picker = row('开关名').querySelector<HTMLButtonElement>('[role="combobox"]')
+    if (!picker) throw new Error('flag selector is missing')
+    await act(async () => picker.click())
+    const flags = [...document.querySelectorAll('[role="option"]')].map(
+      (option) => option.textContent,
+    )
+    expect(flags).toEqual([expect.stringContaining('开门'), expect.stringContaining('准备')])
+    const selection = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find(
+      (option) => option.textContent?.includes('准备'),
+    )
+    if (!selection) throw new Error('registered flag option is missing')
+    await act(async () => selection.click())
     await choose('设为', 'false')
     await click('打开变量')
     expect(f.onOpenWorldVariable).toHaveBeenCalledExactlyOnceWith('ready')
@@ -42,12 +60,6 @@ describe('Current command data references', () => {
     await input('增减钱', -25)
     await f.finish({ kind: 'giveMoney', delta: -25 })
   })
-  test('shop selection serializes numeric identity and changes buy to sell', async () => {
-    const f = await commandForm({ kind: 'openShop', shop: 2, mode: 'buy' })
-    await choose('店铺', '店 9(0 货)')
-    await choose('模式', '卖(当铺收购)')
-    await f.finish({ kind: 'openShop', shop: 9, mode: 'sell' })
-  })
   test('giveItem selects a named item but commits its opaque ID and explicit count', async () => {
     const f = await commandForm({ kind: 'giveItem', itemId: 'trial-herb' })
     await choose('物品', 'trial.sword')
@@ -65,5 +77,13 @@ describe('Current command data references', () => {
     expect(row('变量名').textContent).toContain('未登记')
     await choose('变量名', '分数')
     await f.finish({ kind: 'setVar', var: 'score', value: 2 })
+  })
+  test('习得仙术按现行作者指令提交数字槽位', async () => {
+    const form = await commandForm({ kind: 'learnSkill', role: 0, skill: 'trial-spark' })
+    expect(row('仙术').textContent).toContain('试炼术')
+    expect(document.querySelector('.cf-warn')?.textContent).toContain('原版数字槽位')
+    expect(row('原版角色槽位').querySelector('input')?.value).toBe('0')
+    await input('原版角色槽位', 2)
+    await form.finish({ kind: 'learnSkill', role: 2, skill: 'trial-spark' })
   })
 })

@@ -10,6 +10,7 @@
         "EntityPageAnimationEditor.tsx",
         "ScriptEditor.tsx",
         "CommandForm.tsx",
+        "actor-condition-command-fields.tsx",
         "command-form-actor.tsx",
         "command-form-control.tsx",
         "command-form-controls.tsx",
@@ -50,6 +51,7 @@
           "files": [
             "ScriptEditor.tsx",
             "CommandForm.tsx",
+            "actor-condition-command-fields.tsx",
             "command-form-actor.tsx",
             "command-form-control.tsx",
             "command-form-controls.tsx",
@@ -59,6 +61,7 @@
           "controlOwners": [
             "CanonicalCommandForm",
             "CommandForm",
+            "ActorConditionCommandFields",
             "ActorCommandForm",
             "ControlCommandForm",
             "DialogueCommandForm",
@@ -202,6 +205,7 @@
         "SharedScriptTab.tsx",
         "ScriptEditor.tsx",
         "CommandForm.tsx",
+        "actor-condition-command-fields.tsx",
         "command-form-actor.tsx",
         "command-form-control.tsx",
         "command-form-controls.tsx",
@@ -222,6 +226,7 @@
           "files": [
             "ScriptEditor.tsx",
             "CommandForm.tsx",
+            "actor-condition-command-fields.tsx",
             "command-form-actor.tsx",
             "command-form-control.tsx",
             "command-form-controls.tsx",
@@ -231,6 +236,7 @@
           "controlOwners": [
             "CanonicalCommandForm",
             "CommandForm",
+            "ActorConditionCommandFields",
             "ActorCommandForm",
             "ControlCommandForm",
             "DialogueCommandForm",
@@ -294,7 +300,7 @@
             "actor.battler.casualty.*.effects.*.percent",
             "actor.portraits.expressions.*.name"
           ],
-          "verification": "ActorMode.test.tsx + CasualtyEditor.test.tsx + LevelCurveEditor.field-commit.test.tsx + LevelingEditor.test.tsx + PortraitEditor.test.tsx"
+          "verification": "ActorMode.catalog.test.tsx + ActorMode.battler-setup.test.tsx + CasualtyEditor.test.tsx + LevelCurveEditor.field-commit.test.tsx + LevelingEditor.test.tsx + PortraitEditor.test.tsx"
         },
         {
           "id": "level-curve-generator",
@@ -316,6 +322,7 @@
         "SkillAnimationEditor.tsx",
         "ScriptEditor.tsx",
         "CommandForm.tsx",
+        "actor-condition-command-fields.tsx",
         "command-form-actor.tsx",
         "command-form-control.tsx",
         "command-form-controls.tsx",
@@ -345,6 +352,7 @@
           "files": [
             "ScriptEditor.tsx",
             "CommandForm.tsx",
+            "actor-condition-command-fields.tsx",
             "command-form-actor.tsx",
             "command-form-control.tsx",
             "command-form-controls.tsx",
@@ -354,6 +362,7 @@
           "controlOwners": [
             "CanonicalCommandForm",
             "CommandForm",
+            "ActorConditionCommandFields",
             "ActorCommandForm",
             "ControlCommandForm",
             "DialogueCommandForm",

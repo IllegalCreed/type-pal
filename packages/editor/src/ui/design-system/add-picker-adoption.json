@@ -151,7 +151,7 @@
       "actionFingerprint": "614e7077f9617e3e",
       "reason": "角色初始仙术仍按首个未使用技能直接追加，留待角色编辑器专属迁移切片。",
       "removalCondition": "初始仙术新增改用 DsAddPickerDialog 并补齐确认、撤销与焦点集成测试后删除。",
-      "verification": ["ui/ActorMode.test.tsx"]
+      "verification": ["ui/ActorMode.battler-setup.test.tsx"]
     },
     {
       "adoptionId": "story/set-party-members-append-default",
@@ -163,7 +163,7 @@
       "actionFingerprint": "694c175b4b3c3eeb",
       "reason": "脚本命令表单仍直接挑选首个未使用战斗角色，需结合脚本草稿 owner 单独迁移。",
       "removalCondition": "setParty 成员新增改用 DsAddPickerDialog 且脚本草稿提交边界测试通过后删除。",
-      "verification": ["ui/CommandForm.current-characterization.test.tsx"]
+      "verification": ["ui/CommandForm.party-composition.test.tsx"]
     },
     {
       "adoptionId": "skill/cost-items-append-default",

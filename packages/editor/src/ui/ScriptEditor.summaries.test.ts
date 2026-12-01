@@ -123,7 +123,6 @@ test.each([
         kind: 'loop',
         mode: 'while',
         cond: condition,
-
         body: [],
       },
       conditionContext,
@@ -366,4 +365,38 @@ test('dialogue keeps content and presentation flags, not the long asset identifi
   expect(result.label).toBe('吃饭啦')
   expect(result.detail).toBe('顶部 · 显示立绘')
   expect(JSON.stringify(result)).not.toContain('portrait.pal')
+})
+
+test('开战与传送保留各自异常续接的标题、键和值', () => {
+  const loss = { kind: 'wait', ms: 40 } as const
+  const flee = { kind: 'wait', ms: 80 } as const
+  const noExit = { kind: 'wait', ms: 120 } as const
+  const battle = describeCanonicalCommand(
+    {
+      kind: 'startBattle',
+      enemyTeamId: 'practice',
+      onLose: [loss],
+      onFlee: [flee],
+    },
+    context,
+  )
+  const teleport = describeCanonicalCommand({ kind: 'teleportOut', onFail: [noExit] }, context)
+  expect(battle.label).toBe('战斗 敌队 practice')
+  expect(battle.children).toEqual([
+    { key: 'onLose', label: '战败', body: [loss] },
+    { key: 'onFlee', label: '逃跑', body: [flee] },
+  ])
+  expect(teleport.label).toBe('传送出口(引路蜂)')
+  expect(teleport.children).toEqual([{ key: 'onFail', label: '无法传送', body: [noExit] }])
+})
+
+test('挂载与走一步的摘要按指令各自显示实际目标和方向', () => {
+  const mount = describeCanonicalCommand(
+    { kind: 'mountParty', target, dx: 1, dy: -1 },
+    conditionContext,
+  )
+  const step = describeCanonicalCommand({ kind: 'stepEntity', target, dir: 'up' }, conditionContext)
+  expect(mount.label).toBe('挂载 → 大厅李大娘 · e56')
+  expect(step.label).toBe('大厅李大娘 · e56 走一步')
+  expect(step.detail).toMatch(/上/)
 })

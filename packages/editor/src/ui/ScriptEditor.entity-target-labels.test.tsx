@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import type { AuthorCommand, AuthorSceneDef } from '@type-pal/content'
+import { type AuthorCommand, type AuthorSceneDef, checkAuthorCommands } from '@type-pal/content'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import { CanonicalScriptBodyEditor, type CanonicalScriptEditorContext } from './ScriptEditor.js'
 
@@ -50,20 +51,24 @@ const context: CanonicalScriptEditorContext = {
 }
 let host: HTMLDivElement
 let root: Root
+let restoreAct: () => void
 beforeEach(() => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  restoreAct = installReactActEnvironment()
   host = document.createElement('div')
   document.body.append(host)
   root = createRoot(host)
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  vi.unstubAllGlobals()
+  try {
+    await act(async () => root.unmount())
+  } finally {
+    host.remove()
+    restoreAct()
+  }
 })
 
 test('unsaved equal names remain separately selectable and commit the stable target ID', async () => {
-  const changed = vi.fn()
+  const changed = vi.fn<(next: AuthorCommand[]) => void>()
   const body: AuthorCommand[] = [
     {
       kind: 'moveEntity',
@@ -72,6 +77,8 @@ test('unsaved equal names remain separately selectable and commit the stable tar
       speed: 'normal',
     },
   ]
+  checkAuthorCommands(body, 'entity target picker input')
+  const before = structuredClone(body)
   await act(async () =>
     root.render(<CanonicalScriptBodyEditor body={body} context={context} onChange={changed} />),
   )
@@ -93,10 +100,10 @@ test('unsaved equal names remain separately selectable and commit the stable tar
       .find((button) => button.textContent === '完成')!
       .click(),
   )
-  expect(changed).toHaveBeenCalledOnce()
-  expect(changed.mock.calls[0]![0][0]).toEqual({
-    ...body[0],
-    target: { scene: 's003', entity: 'e60' },
-  })
-  expect(body[0]).toMatchObject({ target: { scene: 's003', entity: 'e59' } })
+  expect(changed).toHaveBeenCalledExactlyOnceWith([
+    { ...before[0], target: { scene: 's003', entity: 'e60' } },
+  ])
+  checkAuthorCommands(changed.mock.calls[0]?.[0], 'entity target picker output')
+  expect(body).toEqual(before)
+  expect(document.querySelector('[role="dialog"]')).toBeNull()
 })
