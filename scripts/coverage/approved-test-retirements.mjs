@@ -384,6 +384,16 @@ export const approvedTestRetirements = Object.freeze(
       currentIdentityDigest: '463a581dcc33233d9b8f0bca333dd57146ee3a332602e239b5b66fc5647c0661',
       fileSha256: 'ba1fc1bb4509f768f8a80cb227ca98ee0faf1c3a7afe058223304a3f87fea6aa',
     },
+    // 011 and 014 moved four deterministic auto routines into the foreground.
+    // Sixteen seed/environment runs and three auto-tail checks have four actor-specific successors.
+    {
+      file: 'packages/reforge/src/pal-unified-steps-content.test.ts',
+      previous: 5163,
+      current: 5148,
+      previousIdentityDigest: '0cd30adcfb9a363f04465ca2c0b77716b56b903041c0c99b8b71eb284faeb9c4',
+      currentIdentityDigest: 'ded5231aa84380bc5711d3b4775e8e41072a7f53ce658138488f96c3201795a3',
+      fileSha256: 'f32c3c7f28165e7bc4499b419be54e5879f807bd2407a15a9edf1d750892e7f0',
+    },
     // User-approved retirement of the redundant handkerchief auto scheme. Its
     // four historical traces remain in the oracle and the live trigger is covered.
     {
