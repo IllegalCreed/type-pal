@@ -23,6 +23,7 @@ import {
   reviewStorageGuardIssues,
   reviewStorageMarker,
 } from './review-record-storage-guards.mjs'
+import { checkOrdinaryPath } from './review-record-storage-io.mjs'
 
 const repoRoot = resolve(fileURLToPath(new URL('../..', import.meta.url)))
 const here = fileURLToPath(new URL('.', import.meta.url))
@@ -114,11 +115,40 @@ test('storage lock, missing entries, non-array entries, shard path and duplicate
   rmSync(dir, { recursive: true, force: true })
 })
 
-test('guard selection rejects empty or non-review paths without touching the filesystem', () => {
-  const issues = reviewStorageGuardIssues([], { readBuffer: () => Buffer.alloc(0) })
+test('guard selection rejects empty or non-review paths without reading selected files', (t) => {
+  const dir = tempTree()
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  const reads = []
+  const context = {
+    ...ctx(dir),
+    readBuffer(path) {
+      reads.push(path)
+      return Buffer.from(JSON.stringify(flat))
+    },
+  }
+  const issues = reviewStorageGuardIssues([], context)
   assert.match(issues.join('\n'), /non-empty array/)
-  const bad = reviewStorageGuardIssues(['docs/other/x.json'], { readBuffer: () => Buffer.alloc(0) })
-  assert.match(bad.join('\n'), /not a review path/)
+  const invalid = ['docs/other/x.json', rel('../b.json'), rel('./a.json'), rel('shards/x/y.json')]
+  const bad = reviewStorageGuardIssues([rel('a.json'), ...invalid], context)
+  assert.deepEqual(reads, [rel('a.json')])
+  for (const path of invalid)
+    assert.ok(
+      bad.some((issue) => issue.endsWith(path)),
+      path,
+    )
+})
+
+test('review writer path scope rejects an ordinary directory with a matching lexical prefix', (t) => {
+  const root = tempTree()
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const realReviewDirectory = 'docs/phase-governance/reviews'
+  const adjacentDirectory = `${realReviewDirectory}-archive`
+  mkdirSync(join(root, adjacentDirectory))
+  assert.ok(checkOrdinaryPath(root, realReviewDirectory, 'directory')?.isDirectory())
+  assert.throws(() => checkOrdinaryPath(root, adjacentDirectory, 'directory'), /unsafe target path/)
+  assert.ok(
+    checkOrdinaryPath(root, adjacentDirectory, 'directory', new Map(), 'docs/')?.isDirectory(),
+  )
 })
 
 test('real CLI guard: refresh/remap/enrich refuse a manifest-shaped tree with zero writes (process-level)', () => {

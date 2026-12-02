@@ -1,12 +1,23 @@
 // Small, dependency-free parser for file destinations, not a Markdown renderer.
+function codeSpanEnd(text, start) {
+  let runEnd = start + 1
+  while (text[runEnd] === '`') runEnd++
+  const run = text.slice(start, runEnd)
+  let end = text.indexOf(run, runEnd)
+  while (end >= 0 && (text[end - 1] === '`' || text[end + run.length] === '`'))
+    end = text.indexOf(run, end + run.length)
+  return end < 0 ? runEnd : end + run.length
+}
+
 // Keep offsets intact when hiding code so diagnostics retain original line numbers.
 export function withoutFences(markdown) {
   let fence
+  let inComment = false
   return markdown
-    .replace(/<!--[\s\S]*?-->/g, (value) => value.replace(/[^\n]/g, ' '))
     .split('\n')
     .map((line) => {
-      const match = /^(?: {0,3}> ?)* {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
+      // Delimiters in one opaque region must not open or close the other.
+      const match = inComment ? null : /^(?: {0,3}> ?)* {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
       if (fence) {
         if (
           match &&
@@ -22,7 +33,27 @@ export function withoutFences(markdown) {
         fence = match[1]
         return ' '.repeat(line.length)
       }
-      return line
+      let offset = 0
+      let visible = ''
+      const markers = /<!--|`+|\\./g
+      while (offset < line.length) {
+        markers.lastIndex = offset
+        const marker = inComment ? null : markers.exec(line)
+        if (!inComment && !marker) return visible + line.slice(offset)
+        if (marker && marker[0] !== '<!--') {
+          const end = marker[0][0] === '`' ? codeSpanEnd(line, marker.index) : markers.lastIndex
+          visible += line.slice(offset, end)
+          offset = end
+          continue
+        }
+        const start = marker?.index ?? offset
+        const end = line.indexOf('-->', inComment ? start : start + 4)
+        const limit = end < 0 ? line.length : end + 3
+        visible += line.slice(offset, start) + ' '.repeat(limit - start)
+        inComment = end < 0
+        offset = limit
+      }
+      return visible
     })
     .join('\n')
 }
@@ -122,13 +153,7 @@ export function markdownLinks(markdown, { positions = false } = {}) {
       continue
     }
     if (text[i] === '`') {
-      const run = /^`+/.exec(text.slice(i))[0]
-      let end = text.indexOf(run, i + run.length)
-      while (end >= 0 && (text[end - 1] === '`' || text[end + run.length] === '`')) {
-        end = text.indexOf(run, end + run.length)
-      }
-      if (end >= 0) i = end + run.length - 1
-      else i += run.length - 1
+      i = codeSpanEnd(text, i) - 1
       continue
     }
     if (text[i] !== '[' || definitionLines.has(lineAt(i))) continue

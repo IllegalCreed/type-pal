@@ -1,5 +1,6 @@
 import { historicalHtmlExpansionAdmissions } from './historical-html-expansion-admission.mjs'
-// Three owned pilots only. Format and content acceptance remain distinct.
+// The original three admissions define the shared contracts. Later sources
+// have separate content receipts and use the same fixed carrier revision.
 export const historicalHtmlCarrierRevision = 'c801f5fd5f9a59e1db4bac0babe8a6a1403bfcff'
 export const historicalHtmlContracts = Object.freeze({
   mockup: {
@@ -8,7 +9,7 @@ export const historicalHtmlContracts = Object.freeze({
     format: 'html-native',
     templateVersion: '1.0.0',
     metadataLocation: 'existing-current-review',
-    sourceCarrierRevision: 'c801f5fd5f9a59e1db4bac0babe8a6a1403bfcff',
+    sourceCarrierRevision: historicalHtmlCarrierRevision,
     lifecycle: 'historical',
   },
   host: {
@@ -17,7 +18,7 @@ export const historicalHtmlContracts = Object.freeze({
     format: 'html-native',
     templateVersion: '1.0.0',
     metadataLocation: 'existing-current-review',
-    sourceCarrierRevision: 'c801f5fd5f9a59e1db4bac0babe8a6a1403bfcff',
+    sourceCarrierRevision: historicalHtmlCarrierRevision,
     lifecycle: 'historical',
   },
 })

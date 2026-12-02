@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto'
 const digest = (b) => createHash('sha256').update(b).digest('hex')
 const CONTRACT = 'review-record-storage/1.0.0'
 
-export function buildSmallShardedRecord(entryCount, stem = 'test-small-record') {
+export function buildSmallShardedRecord(entryCount, stem = 'test-small-record', headers = {}) {
   const logicalPath = `docs/phase-governance/reviews/${stem}.json`
   const entries = Array.from({ length: entryCount }, (_, i) => ({
     path: `docs/example-${i}.md`,
@@ -20,6 +20,7 @@ export function buildSmallShardedRecord(entryCount, stem = 'test-small-record') 
     reviewer: 'test-fixture',
     reviewDate: '2026-01-01',
     policy: 'synthetic fixture',
+    ...headers,
     entries,
   }
   const logicalKeys = Object.keys(logical)
@@ -53,8 +54,7 @@ export function buildSmallShardedRecord(entryCount, stem = 'test-small-record') 
     shards[i].sha256 = digest(Buffer.from(shardJson))
     files.push([`docs/phase-governance/reviews/${shards[i].path}`, Buffer.from(shardJson)])
   })
-  const manifestValue = {}
-  for (const key of logicalKeys) if (key !== 'entries') manifestValue[key] = logical[key]
+  const { entries: _entries, ...manifestValue } = logical
   manifestValue._reviewStorage = {
     schemaVersion: 1,
     producer: CONTRACT,

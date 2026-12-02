@@ -52,13 +52,18 @@ export function cacheGitSnapshots(readSnapshot, maxBytes = 32 * 1024 * 1024) {
 
 /** Narrow JSON snapshot reader: original bytes from a regular file in a real commit. */
 export function readGitDocumentSnapshot(root, pin) {
-  return readSnapshot(root, pin)
+  return readJsonSnapshot(root, pin)
 }
 
 /** Only immutable commit metadata is indexed; each uncached blob is still read from Git. */
 export function createGitDocumentSnapshotReader(root) {
   const state = { trees: new Map(), bytes: 0, entries: 0 }
-  return (pin) => readSnapshot(root, pin, state)
+  return (pin) => readJsonSnapshot(root, pin, state)
+}
+
+/** Shared physical read. Format-specific callers own their path and revision admission. */
+export function readOrdinaryGitBlobSnapshot(root, pin, maxBuffer) {
+  return readSnapshot(root, pin, undefined, maxBuffer)
 }
 
 function indexCommit(run, revision, state) {
@@ -79,20 +84,23 @@ function indexCommit(run, revision, state) {
   return tree
 }
 
-function readSnapshot(root, pin, state) {
+function readJsonSnapshot(root, pin, state) {
   if (
-    typeof pin?.revision !== 'string' ||
-    !/^[a-f\d]{40}$/.test(pin.revision) ||
-    typeof pin.path !== 'string' ||
+    typeof pin?.path !== 'string' ||
     !/^docs\/[^:\\\0\r\n\u2028\u2029]+\.json$/.test(pin.path) ||
     pin.path.split('/').some((part) => !part || part === '.' || part === '..')
   )
     return undefined
+  return readSnapshot(root, pin, state, 16 * 1024 * 1024)
+}
+
+function readSnapshot(root, pin, state, maxBuffer) {
+  if (typeof pin.revision !== 'string' || !/^[a-f\d]{40}$/.test(pin.revision)) return undefined
   const run = (args, encoding) =>
     execFileSync('git', args, {
       cwd: root,
       encoding,
-      maxBuffer: 16 * 1024 * 1024,
+      maxBuffer,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
   try {
