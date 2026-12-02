@@ -1,8 +1,8 @@
-import type { ActorDef, EntityDef, SceneDef, WalkSpeed } from '@type-pal/content'
+import type { ActorDef } from '@type-pal/content'
 import type { ScriptReferenceCatalog } from '../core/script-reference-catalog.js'
 import { ActorConditionCommandFields } from './actor-condition-command-fields.js'
-import type { CommandFormCommand } from './command-form-contract.js'
-import { EntitySel, JsonForm, Num, Row, Sel } from './command-form-controls.js'
+import type { AuthorFormCommand } from './command-form-contract.js'
+import { Row } from './command-form-controls.js'
 import {
   DsActionGroup,
   DsButton,
@@ -17,31 +17,17 @@ import {
   useDsReorderKeys,
 } from './design-system/index.js'
 
-const SPEEDS: WalkSpeed[] = ['slow', 'normal', 'fast', 'run']
-
-type ActorCommandKind =
-  | 'applyActorCondition'
-  | 'clearActorCondition'
-  | 'setParty'
-  | 'mountParty'
-  | 'ride'
-
-type ActorCommand = Extract<CommandFormCommand, { kind: ActorCommandKind }>
-
-export interface ActorCommandFormProps {
-  command: ActorCommand
-  scene: SceneDef
+interface ActorCommandFormProps {
+  command: AuthorFormCommand<'actor'>
   actors?: Record<string, ActorDef>
-  entityLabel?: (entity: EntityDef) => string
   references: ScriptReferenceCatalog
-  showRawJson: boolean
   reorderScopeKey: string
-  onChange: (next: CommandFormCommand) => void
+  onChange: (next: AuthorFormCommand<'actor'>) => void
 }
 
-/** Owns actor condition, party composition and party mount command forms. */
+/** Owns actor condition, party composition command forms. */
 export function ActorCommandForm(props: ActorCommandFormProps) {
-  const { command: cmd, scene, actors, references, showRawJson, reorderScopeKey, onChange } = props
+  const { command: cmd, actors, references, reorderScopeKey, onChange } = props
   const partyMemberReorderKeys = useDsReorderKeys(cmd.kind === 'setParty' ? cmd.members : [])
 
   switch (cmd.kind) {
@@ -57,7 +43,7 @@ export function ActorCommandForm(props: ActorCommandFormProps) {
       )
     case 'setParty': {
       const battlers = actors ? Object.values(actors).filter((a) => a.battler) : []
-      if (!battlers.length) break // 无角色表 → 走底部 JSON 兜底
+      if (!battlers.length) return <p className="hint">此指令请使用新版结构化属性表单编辑。</p>
       const members = cmd.members
       const selectedMembers = new Set(members)
       const battlersNotInParty = battlers.filter((actor) => !selectedMembers.has(actor.id))
@@ -140,61 +126,5 @@ export function ActorCommandForm(props: ActorCommandFormProps) {
         </>
       )
     }
-    case 'mountParty':
-      return (
-        <>
-          <Row label="载具实体">
-            <EntitySel
-              value={cmd.entity}
-              scene={scene}
-              entityLabel={props.entityLabel}
-              onChange={(entity) => onChange({ ...cmd, entity })}
-            />
-          </Row>
-          <Row label="偏移 dx/dy">
-            <Num value={cmd.dx ?? 0} onChange={(dx) => onChange({ ...cmd, dx: dx || undefined })} />
-            <Num value={cmd.dy ?? 0} onChange={(dy) => onChange({ ...cmd, dy: dy || undefined })} />
-          </Row>
-        </>
-      )
-    case 'ride':
-      return (
-        <>
-          <Row label="载具实体">
-            <EntitySel
-              value={cmd.entity}
-              scene={scene}
-              entityLabel={props.entityLabel}
-              onChange={(entity) => onChange({ ...cmd, entity })}
-            />
-          </Row>
-          <Row label="col / row">
-            <Num
-              value={cmd.to.col}
-              onChange={(col) => onChange({ ...cmd, to: { ...cmd.to, col } })}
-            />
-            <Num
-              value={cmd.to.row}
-              onChange={(row) => onChange({ ...cmd, to: { ...cmd.to, row } })}
-            />
-          </Row>
-          <Row label="速度">
-            <Sel
-              value={cmd.speed}
-              options={SPEEDS}
-              onChange={(value) => {
-                const speed = SPEEDS.find((choice) => choice === value)
-                if (speed) onChange({ ...cmd, speed })
-              }}
-            />
-          </Row>
-        </>
-      )
   }
-
-  return showRawJson ? (
-    <JsonForm cmd={cmd} onChange={onChange} />
-  ) : (
-    <p className="hint">此指令请使用新版结构化属性表单编辑。</p>
-  )
 }

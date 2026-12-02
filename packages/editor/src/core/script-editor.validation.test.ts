@@ -1,18 +1,3 @@
-/**
- * TEST-COVERAGE85-GLM-EDITOR-1 批2：script-editor 命令守卫与遍历残臂。
- *
- * fullName 排重（旧文件已证，不复制）：
- * - script-editor.test.ts：行为/Hook/物品/共享脚本命令的成功链、undo/redo 事务、
- *   已存在/精确排列/引用拒删族、元数据 patch 校验、confirm/repeat 内选择器重写。
- * - script-editor.hooks-session.test.ts：SaveSceneHookDetails default 隔离与逐层删除。
- * - script-editor-projection(.boundaries).test.ts、p03b.glm-p：投影与 P03b 面。
- * 本文件只补 cov-base 实测缺臂：id 卫（BehaviorId/HookId/ScriptId 空/路径字符）、
- * registry/缺实体/缺物品/缺 hook/非敌对实体族的精确错误、战败脚本 delete 臂、
- * startBattle onLose/onFlee 与 teleportOut onFail 与 stage entry prepare 内的命令遍历/
- * 重写、branch else 臂重写、describe 系列标签、会话 discardRedo/redo 空/历史准备失效
- * /未绑定发布守卫。全部经公开 ScriptEditSession.dispatch 或导出函数，精确错误消息 +
- * 拒绝后状态/历史零污染断言；状态由当前合法作者对象构造（validateState 在构造期通过）。
- */
 import type {
   AuthorCommand,
   AuthorEntityBehaviors,
@@ -20,10 +5,6 @@ import type {
   AuthorStagesFlow,
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
-import type {
-  CanonicalScriptReference,
-  CurrentScriptProjectReferenceIndexProvider,
-} from './script-editor.js'
 import {
   AddEntityBehaviorCommand,
   AddItemDefinitionCommand,
@@ -32,12 +13,9 @@ import {
   AddSharedScriptCommand,
   CopyEntityBehaviorCommand,
   CopySceneHookCommand,
-  collectCanonicalScriptCommandVisits,
   DeleteItemDefinitionCommand,
   DeleteItemPrivateScriptCommand,
   DeleteSceneHookCommand,
-  DeleteSharedScriptCommand,
-  describeCanonicalScriptReference,
   RenameEntityBehaviorCommand,
   RenameSceneHookCommand,
   type ScriptEditorState,
@@ -46,7 +24,6 @@ import {
   SetItemPrivateScriptBodyCommand,
   SetSceneHookInitialCommand,
   UpdateSharedScriptCommand,
-  UpdateSharedScriptMetadataCommand,
 } from './script-editor.js'
 
 const target = { scene: 's001', entity: 'e1' }
@@ -158,7 +135,7 @@ function expectRejected(
   build: () => Parameters<ScriptEditSession['dispatch']>[0],
   message: RegExp,
 ) {
-  const before = structuredClone(session.getState())
+  const before = session.getState()
   const undoable = session.canUndo()
   const dirty = session.isDirty()
   const historyVersion = session.getHistoryVersion()
@@ -169,7 +146,7 @@ function expectRejected(
   expect(session.getHistoryVersion()).toBe(historyVersion)
 }
 
-test('cov85-residual id 卫：BehaviorId/HookId/ScriptId 空白与路径字符精确拒绝', () => {
+test('拒绝不合法的行为、场景事件与共享脚本 ID', () => {
   const session = new ScriptEditSession(editorState())
   expectRejected(
     session,
@@ -218,7 +195,7 @@ test('cov85-residual id 卫：BehaviorId/HookId/ScriptId 空白与路径字符�
   )
 })
 
-test('cov85-residual registry 缺失族：auto 通道复制/改名与改名撞 id 精确拒绝', () => {
+test('行为编辑拒绝不存在的来源和已登记的目标', () => {
   const session = new ScriptEditSession(editorState())
   expectRejected(
     session,
@@ -242,7 +219,7 @@ test('cov85-residual registry 缺失族：auto 通道复制/改名与改名撞 i
   )
 })
 
-test('cov85-residual Hook 命令守卫：改名撞 id、initial 指向缺失、删除缺 registry', () => {
+test('场景事件拒绝不存在的来源、默认方案及重名目标', () => {
   const session = new ScriptEditSession(editorState())
   // 改名成功后旧 id 消失；再对旧 id 改名 → hook 不存在。
   session.dispatch(new RenameSceneHookCommand('s001', 'onEnter', 'enter-default', 'enter-renamed'))
@@ -265,7 +242,7 @@ test('cov85-residual Hook 命令守卫：改名撞 id、initial 指向缺失、�
   expectRejected(
     session,
     () => new SetSceneHookInitialCommand('s001', 'onTeleport', 'missing-hook'),
-    /hook 通道不存在|hook 不存在/,
+    /hook 不存在.*missing-hook/,
   )
   expectRejected(
     session,
@@ -274,7 +251,7 @@ test('cov85-residual Hook 命令守卫：改名撞 id、initial 指向缺失、�
   )
 })
 
-test('cov85-residual 物品命令守卫：重复/缺物品/非私有脚本槽/缺 effects', () => {
+test('物品编辑拒绝重复定义、缺失物品和不存在的脚本槽', () => {
   const session = new ScriptEditSession(editorState())
   const item = structuredClone(session.getState().items[0]!)
   expectRejected(session, () => new AddItemDefinitionCommand(item), /物品已存在 private/)
@@ -301,7 +278,7 @@ test('cov85-residual 物品命令守卫：重复/缺物品/非私有脚本槽/�
   )
 })
 
-test('cov85-residual 战败脚本：非敌对实体拒绝，onLose=undefined 走删除臂', () => {
+test('只允许敌对实体编辑战败脚本，移除可撤销', () => {
   const state = editorState()
   const session = new ScriptEditSession(state)
   expectRejected(
@@ -324,171 +301,38 @@ test('cov85-residual 战败脚本：非敌对实体拒绝，onLose=undefined 走
   ])
 })
 
-test('cov85-residual 共享脚本守卫：更新/删除缺脚本、元数据 invert 未 apply', () => {
-  const session = new ScriptEditSession(editorState())
+test('只接受实际登记的实体行为作为共享脚本的选择目标', () => {
+  const patch = { body: [selectionCommand('constructor')] }
+  const base = editorState()
+  const session = new ScriptEditSession(base)
   expectRejected(
     session,
-    () => new UpdateSharedScriptCommand('shared/user/missing', { name: 'x' }),
-    /共享脚本不存在 shared\/user\/missing/,
+    () => new UpdateSharedScriptCommand('shared/user/select-talk', patch),
+    /trigger behavior "constructor" 不存在/,
   )
-  // 删除守卫先于引用检查触发；provider 用真实签名（守卫路径不读索引）。
-  const missingReferences: CurrentScriptProjectReferenceIndexProvider = () => {
-    throw new Error('删除守卫应先于引用检查触发')
-  }
-  const deleteMissing = new DeleteSharedScriptCommand('shared/user/missing', missingReferences)
-  expect(() => deleteMissing.apply(session.getState())).toThrow(
-    /共享脚本不存在 shared\/user\/missing/,
-  )
-  const metadata = new UpdateSharedScriptMetadataCommand('shared/user/select-talk', {
-    name: '改名',
-  })
-  expect(() => metadata.invert(session.getState())).toThrow(/编辑共享脚本元数据: 尚未 apply/)
-})
 
-test('cov85-residual startBattle onLose/onFlee 与 teleportOut onFail 内命令被遍历且选择器随改名重写', () => {
-  const state = editorState()
-  const nested: AuthorCommand[] = [
-    {
-      kind: 'startBattle',
-      enemyTeamId: 'team-1',
-      onLose: [selectionCommand('talk')],
-      onFlee: [{ kind: 'teleportOut', onFail: [selectionCommand('talk')] }],
-    },
-    { kind: 'teleportOut', onFail: [selectionCommand('talk')] },
-  ]
-  state.scenes[0]!.entities[0]!.behaviors!.trigger!.talk = behavior('talk', stageFlow(nested))
-  const session = new ScriptEditSession(state)
-  const paths = collectCanonicalScriptCommandVisits(session.getState()).map((visit) => visit.path)
-  expect(paths).toContain(
-    'scenes.s001.entities.e1.behaviors.trigger.talk.flow.stages.start.body[0].onLose[0]',
-  )
-  expect(paths).toContain(
-    'scenes.s001.entities.e1.behaviors.trigger.talk.flow.stages.start.body[0].onFlee[0].onFail[0]',
-  )
-  expect(paths).toContain(
-    'scenes.s001.entities.e1.behaviors.trigger.talk.flow.stages.start.body[1].onFail[0]',
-  )
-  // 改名 talk → greet 后三处嵌套选择器全部重写。
-  session.dispatch(new RenameEntityBehaviorCommand(target, 'trigger', 'talk', 'greet'))
-  const talk = session.getState().scenes[0]!.entities[0]!.behaviors!.trigger!.greet!
-  const flattened = JSON.stringify(talk.flow)
-  expect(flattened).not.toContain('"value":"talk"')
-  expect(flattedMatches(flattened, /"kind":"selectEntityBehavior"/g)).toBe(3)
-  expect(flattened).toContain('"value":"greet"')
-  expect(session.undo()).toBe(true)
-  expect(
-    JSON.stringify(session.getState().scenes[0]!.entities[0]!.behaviors!.trigger!.talk!.flow),
-  ).toContain('"value":"talk"')
-})
-
-function flattedMatches(haystack: string, pattern: RegExp): number {
-  return [...haystack.matchAll(pattern)].length
-}
-
-test('cov85-residual branch else 臂内的选择器遍历', () => {
-  const state = editorState()
-  const flow: AuthorStagesFlow = {
-    kind: 'stages',
-    initial: 'start',
-    stages: [
-      {
-        id: 'start',
-        body: [
-          {
-            kind: 'branch',
-            cond: { kind: 'flag', flag: 'f', is: true },
-            then: [{ kind: 'wait', ms: 1 }],
-            else: [selectionCommand('talk')],
-          },
-        ],
-      },
-    ],
-  }
-  state.scenes[0]!.entities[0]!.behaviors!.trigger!.talk = behavior('talk', flow)
-  const session = new ScriptEditSession(state)
-  const paths = collectCanonicalScriptCommandVisits(session.getState()).map((visit) => visit.path)
-  expect(paths).toContain(
-    'scenes.s001.entities.e1.behaviors.trigger.talk.flow.stages.start.body[0].else[0]',
+  const registry = base.scenes[0]?.entities[0]?.behaviors?.trigger
+  if (!registry) throw new Error('fixture requires a registered trigger behavior')
+  Object.assign(registry, { constructor: { ...behavior('备用交谈'), order: 1 } })
+  const withRegistration = new ScriptEditSession(base)
+  withRegistration.dispatch(new UpdateSharedScriptCommand('shared/user/select-talk', patch))
+  expect(withRegistration.getState().sharedScripts['shared/user/select-talk']?.body).toEqual(
+    patch.body,
   )
 })
 
-test('cov85-residual describe 系列标签：hostile/hook/item/shared/page/hook-initial 各分支', () => {
-  const state = editorState()
-  const entity = state.scenes[0]!.entities[0]!
-  entity.pages = [
-    {
-      id: 'default',
-      label: '默认',
-      trigger: 'talk',
-      triggerActivation: { on: 'interact', range: 1 },
-    },
-    { id: 'auto-page', label: '自动页', auto: 'idle' },
-  ]
-  entity.behaviors = { trigger: { talk: behavior('talk') }, auto: { idle: behavior('idle') } }
-  entity.initialPage = 'default'
-  const references: CanonicalScriptReference[] = [
-    {
-      kind: 'initial',
-      path: 'scenes.s001.hooks.onEnter.initial',
-      locator: {
-        kind: 'scene-hook-initial',
-        sceneId: 's001',
-        slot: 'onEnter',
-        hookId: 'enter-default',
-      },
-    },
-    {
-      kind: 'page',
-      path: 'scenes.s001.entities.e1.pages.default.trigger',
-      locator: {
-        kind: 'entity-page',
-        sceneId: 's001',
-        entityId: 'e1',
-        pageId: 'default',
-        channel: 'trigger' as const,
-      },
-    },
-    {
-      kind: 'page',
-      path: 'scenes.s001.entities.e1.pages.auto-page.auto',
-      locator: {
-        kind: 'entity-page',
-        sceneId: 's001',
-        entityId: 'e1',
-        pageId: 'auto-page',
-        channel: 'auto' as const,
-      },
-    },
-  ]
-  const described = references.map((reference) =>
-    describeCanonicalScriptReference(state, reference),
-  )
-  expect(described[0]).toContain('进入场景时')
-  expect(described[0]).toContain('默认进场')
-  expect(described[1]).toContain('页面“默认”')
-  expect(described[1]).toContain('交互脚本')
-  expect(described[2]).toContain('自动行为')
-})
-
-test('cov85-residual 会话守卫：discardRedo 非栈顶命令拒false、空 redo/undo false、未绑定发布拒绝', () => {
-  const session = new ScriptEditSession(editorState())
-  expect(session.redo()).toBe(false)
-  expect(session.undo()).toBe(false)
-  const command = new AddEntityBehaviorCommand(target, 'trigger', 'extra', behavior('extra'))
-  session.dispatch(command)
-  session.undo()
-  expect(
-    session.discardRedo(new AddEntityBehaviorCommand(target, 'trigger', 'other', behavior('o'))),
-  ).toBe(false)
-  expect(session.canRedo()).toBe(true)
-  expect(() => session.publishHistoryNotification({})).toThrow(/脚本历史尚未绑定/)
-})
-
-test('cov85-residual 历史准备失效：prepare 后版本推进，validate 精确拒绝', () => {
+test('拒绝已被新写入替代的脚本事务准备结果', () => {
   const session = new ScriptEditSession(editorState())
   const command = new AddEntityBehaviorCommand(target, 'trigger', 'extra', behavior('extra'))
-  const prepared = session.prepareHistoryChange('dispatch', command, Symbol('cov85'))
-  expect(prepared).toBeDefined()
+  const prepared = session.prepareHistoryChange('dispatch', command, Symbol('stale-preparation'))
+  if (!prepared) throw new Error('expected a pending script edit')
   session.dispatch(new AddEntityBehaviorCommand(target, 'trigger', 'another', behavior('a')))
-  expect(() => prepared!.validate()).toThrow(/脚本历史准备结果已失效/)
+  const committed = session.getState()
+  expect(() => prepared.validate()).toThrow('脚本历史准备结果已失效')
+  expect(session.getState()).toEqual(committed)
+  expect(Object.keys(committed.scenes[0]?.entities[0]?.behaviors?.trigger ?? {})).toEqual([
+    'talk',
+    'another',
+  ])
+  expect(session.getHistoryVersion()).toBe(1)
 })

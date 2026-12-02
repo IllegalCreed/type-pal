@@ -1,15 +1,14 @@
 import type {
   AssetCatalogV1,
   AuthorDialogueCue,
-  DialogueCue,
   DialogueIdentity,
   DialogueRow,
   Locale,
 } from '@type-pal/content'
 import { type ActorDef, lookupText, resolveDialogueRowText } from '@type-pal/content'
 import type { EditorAssetReader } from '../core/editor-asset-reader.js'
-import type { CommandFormCommand } from './command-form-contract.js'
-import { JsonForm, Num, Row, Sel, Txt } from './command-form-controls.js'
+import type { AuthorFormCommand } from './command-form-contract.js'
+import { Num, Row, Sel, Txt } from './command-form-controls.js'
 import {
   DsActionGroup,
   DsButton,
@@ -30,22 +29,20 @@ import {
 } from './design-system/index.js'
 import { ImageAssetPicker } from './ImageAssetPicker.js'
 
-type DialogueCommand = Extract<CommandFormCommand, { kind: 'dialog' }>
+type DialogueCommand = AuthorFormCommand<'dialogue'>
 
-export interface DialogueCommandFormProps {
+interface DialogueCommandFormProps {
   command: DialogueCommand
   locale: Locale
   assetCatalog: AssetCatalogV1
   assetReader: EditorAssetReader
   actors?: Record<string, ActorDef>
   onOpenImage?: (id: string) => void
-  onDialogueSpeakerOverrideChange?: (text: string) => void
-  showRawJson: boolean
   reorderScopeKey: string
-  onChange: (next: CommandFormCommand) => void
+  onChange: (next: DialogueCommand) => void
 }
 
-/** Owns the complete dialog command family without receiving unrelated command-form context. */
+/** Edits authored cue fields. Each caller controls when its draft becomes a project edit. */
 export function DialogueCommandForm(props: DialogueCommandFormProps) {
   const {
     command,
@@ -54,29 +51,30 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
     assetReader,
     actors,
     onOpenImage,
-    onDialogueSpeakerOverrideChange,
-    showRawJson,
     reorderScopeKey,
     onChange,
   } = props
-  const dialogueRowReorderKeys = useDsReorderKeys(command.cue.rows)
-  const cue = command.cue as DialogueCue | AuthorDialogueCue
-  const authorCue = 'identity' in cue ? cue : undefined
-  const runtimeCue = authorCue ? undefined : (cue as DialogueCue)
-  const identity = authorCue?.identity
-  const firstPortrait = Object.entries(assetCatalog.assets).find(
-    ([, record]) => record.kind === 'portrait',
-  )?.[0]
-  const setCue = (patch: object): void =>
-    onChange({ ...command, cue: { ...cue, ...patch } } as DialogueCommand)
+  const { cue } = command
+  const { identity } = cue
+  const dialogueRowReorderKeys = useDsReorderKeys(cue.rows)
+  const actor =
+    identity.kind === 'actor' && actors && Object.hasOwn(actors, identity.actor)
+      ? actors[identity.actor]
+      : undefined
+  const actorPortrait = identity.kind === 'actor' ? identity.portrait : undefined
+  const unboundPortrait = identity.kind === 'unbound' ? identity.portrait : undefined
+  const firstPortrait =
+    identity.kind === 'unbound'
+      ? Object.entries(assetCatalog.assets).find(([, asset]) => asset.kind === 'portrait')?.[0]
+      : undefined
+  const setCue = (patch: Partial<AuthorDialogueCue>): void =>
+    onChange({ ...command, cue: { ...cue, ...patch } })
   const setUnboundIdentity = (next: Extract<DialogueIdentity, { kind: 'unbound' }>): void =>
     setCue({ identity: next.speaker || next.portrait ? next : { kind: 'narration' } })
-  const setRow = (index: number, patch: object): void =>
+  const replaceRow = (index: number, replacement: DialogueRow): void =>
     setCue({
-      rows: cue.rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)),
+      rows: cue.rows.map((row, rowIndex) => (rowIndex === index ? replacement : row)),
     })
-  const setReward = (index: number, reward: Extract<DialogueRow, { reward: unknown }>['reward']) =>
-    setRow(index, { reward })
   const reorderRows = (intent: DsReorderIntent): boolean => {
     const rows = reorderDsItems(cue.rows, intent, 'insert', sameDsSerializableValue)
     if (rows === cue.rows) return false
@@ -87,95 +85,70 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
 
   return (
     <>
-      {authorCue && identity ? (
+      <Row label="身份">
+        <Sel
+          value={identity.kind}
+          options={['narration', 'actor', 'unbound'] as const}
+          labels={['旁白 / 无人物', '预制人物', '未绑定称谓 / 旧内容']}
+          onChange={(kind) => {
+            const next: DialogueIdentity =
+              kind === 'narration'
+                ? { kind: 'narration' }
+                : kind === 'actor'
+                  ? {
+                      kind: 'actor',
+                      actor: Object.keys(actors ?? {})[0] ?? '',
+                    }
+                  : { kind: 'unbound', speaker: '(说话人)' }
+            if (next.kind === 'actor' && !next.actor) return
+            setCue({ identity: next })
+          }}
+        />
+      </Row>
+      {identity.kind === 'actor' ? (
         <>
-          <Row label="身份">
-            <Sel
-              value={identity.kind}
-              options={['narration', 'actor', 'unbound'] as const}
-              labels={['旁白 / 无人物', '预制人物', '未绑定称谓 / 旧内容']}
-              onChange={(kind) => {
-                const next: DialogueIdentity =
-                  kind === 'narration'
-                    ? { kind: 'narration' }
-                    : kind === 'actor'
-                      ? {
-                          kind: 'actor',
-                          actor: Object.keys(actors ?? {})[0] ?? '',
-                        }
-                      : { kind: 'unbound', speaker: '(说话人)' }
-                if (next.kind === 'actor' && !next.actor) return
-                setCue({ identity: next })
-              }}
+          <Row label="人物">
+            <DsSelect
+              size="compact"
+              value={identity.actor}
+              options={Object.values(actors ?? {}).map((actor) => ({
+                value: actor.id,
+                label: `${lookupText(actor.name, locale)} (${actor.id})`,
+              }))}
+              onValueChange={(actor) =>
+                setCue({
+                  identity: {
+                    kind: 'actor',
+                    actor,
+                    ...(identity.speakerOverride
+                      ? { speakerOverride: identity.speakerOverride }
+                      : {}),
+                  },
+                })
+              }
             />
           </Row>
-          {identity.kind === 'actor' ? (
-            <>
-              <Row label="人物">
-                <DsSelect
-                  size="compact"
-                  value={identity.actor}
-                  options={Object.values(actors ?? {}).map((actor) => ({
-                    value: actor.id,
-                    label: `${lookupText(actor.name, locale)} (${actor.id})`,
-                  }))}
-                  onValueChange={(actor) =>
-                    setCue({
-                      identity: {
-                        kind: 'actor',
-                        actor,
-                        ...(identity.speakerOverride
-                          ? { speakerOverride: identity.speakerOverride }
-                          : {}),
-                      },
-                    })
-                  }
-                />
-              </Row>
-              <Row label="显示称谓">
-                <Txt
-                  value={
-                    identity.speakerOverride ? lookupText(identity.speakerOverride, locale) : ''
-                  }
-                  onChange={(text) => {
-                    if (onDialogueSpeakerOverrideChange) onDialogueSpeakerOverrideChange(text)
-                    else
-                      setCue({
-                        identity: {
-                          ...identity,
-                          speakerOverride: text || undefined,
-                        },
-                      })
-                  }}
-                  placeholder={
-                    actors?.[identity.actor]
-                      ? lookupText(actors[identity.actor]!.name, locale)
-                      : '(使用人物姓名)'
-                  }
-                />
-              </Row>
-            </>
-          ) : identity.kind === 'unbound' ? (
-            <Row label="说话人">
-              <Txt
-                value={identity.speaker ? lookupText(identity.speaker, locale) : ''}
-                onChange={(speaker) =>
-                  setUnboundIdentity({ ...identity, speaker: speaker || undefined })
-                }
-                placeholder="(可只用立绘)"
-              />
-            </Row>
-          ) : null}
+          <Row label="显示称谓">
+            <Txt
+              value={identity.speakerOverride ? lookupText(identity.speakerOverride, locale) : ''}
+              onChange={(speakerOverride) =>
+                setCue({ identity: { ...identity, speakerOverride: speakerOverride || undefined } })
+              }
+              placeholder={actor ? lookupText(actor.name, locale) : '(使用人物姓名)'}
+            />
+          </Row>
         </>
-      ) : (
+      ) : identity.kind === 'unbound' ? (
         <Row label="说话人">
           <Txt
-            value={runtimeCue?.speaker ? lookupText(runtimeCue.speaker, locale) : ''}
-            onChange={(speaker) => setCue({ speaker: speaker || undefined })}
-            placeholder="(旁白)"
+            value={identity.speaker ? lookupText(identity.speaker, locale) : ''}
+            onChange={(speaker) =>
+              setUnboundIdentity({ ...identity, speaker: speaker || undefined })
+            }
+            placeholder="(可只用立绘)"
           />
         </Row>
-      )}
+      ) : null}
       <DsReorderCollection
         adoptionId="story/dialogue-cue-rows"
         scopeKey={`${reorderScopeKey}:dialogue-rows`}
@@ -198,7 +171,9 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
                     <Row label={`第 ${index + 1} 行`}>
                       <DsTextArea
                         value={lookupText(row.text, locale)}
-                        onChange={(event) => setRow(index, { text: event.target.value })}
+                        onChange={(event) =>
+                          replaceRow(index, { ...row, text: event.target.value })
+                        }
                         spellCheck={false}
                       />
                     </Row>
@@ -211,7 +186,10 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
                           value={lookupText(row.reward.itemName, locale)}
                           onChange={(event) => {
                             if (row.reward.kind === 'item')
-                              setReward(index, { ...row.reward, itemName: event.target.value })
+                              replaceRow(index, {
+                                ...row,
+                                reward: { ...row.reward, itemName: event.target.value },
+                              })
                           }}
                         />
                       ) : null}
@@ -231,12 +209,13 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
                         onCommit={(amount) =>
                           amount === undefined
                             ? false
-                            : setReward(
-                                index,
-                                row.reward.kind === 'item'
-                                  ? { ...row.reward, count: amount }
-                                  : { ...row.reward, amount },
-                              )
+                            : replaceRow(index, {
+                                ...row,
+                                reward:
+                                  row.reward.kind === 'item'
+                                    ? { ...row.reward, count: amount }
+                                    : { ...row.reward, amount },
+                              })
                         }
                       />
                     </div>
@@ -248,13 +227,16 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
                         label="自定速度"
                         checked={row.speed !== undefined}
                         onChange={(event) =>
-                          setRow(index, { speed: event.target.checked ? 24 : undefined })
+                          replaceRow(index, {
+                            ...row,
+                            speed: event.target.checked ? 24 : undefined,
+                          })
                         }
                       />
                       {row.speed !== undefined ? (
                         <Num
                           value={row.speed}
-                          onChange={(speed) => setRow(index, { speed })}
+                          onChange={(speed) => replaceRow(index, { ...row, speed })}
                           step={8}
                           aria-label={`对话第 ${index + 1} 行每字间隔（毫秒）`}
                           name={`dialogue-row-${index + 1}-character-delay-ms`}
@@ -330,22 +312,21 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
       </Row>
       <Row label="光标">
         <Sel
-          value={String(cue.cursorFrame ?? 0) as '0' | '1' | '2'}
+          value={`${cue.cursorFrame ?? 0}`}
           options={['0', '1', '2'] as const}
           labels={['默认', '样式 1', '样式 2']}
-          onChange={(value) => {
-            const cursorFrame = Number(value) as 0 | 1 | 2
-            setCue({ cursorFrame: cursorFrame === 0 ? undefined : cursorFrame })
-          }}
+          onChange={(value) =>
+            setCue({ cursorFrame: value === '0' ? undefined : value === '1' ? 1 : 2 })
+          }
         />
       </Row>
-      {authorCue && identity?.kind === 'actor' ? (
+      {identity.kind === 'actor' ? (
         <Row label="人物立绘">
           <DsCheckbox
             size="compact"
             label="启用"
             checked={identity.portrait !== undefined}
-            disabled={!actors?.[identity.actor]?.portraits?.default}
+            disabled={!actor?.portraits?.default}
             onChange={(event) =>
               setCue({
                 identity: {
@@ -357,23 +338,21 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
               })
             }
           />
-          {identity.portrait ? (
+          {actorPortrait ? (
             <>
               <DsSelect
                 size="compact"
                 value={
-                  identity.portrait.kind === 'default'
+                  actorPortrait.kind === 'default'
                     ? 'default'
-                    : `expression:${identity.portrait.expression}`
+                    : `expression:${actorPortrait.expression}`
                 }
                 options={[
                   { value: 'default', label: '主立绘' },
-                  ...Object.keys(actors?.[identity.actor]?.portraits?.expressions ?? {}).map(
-                    (expression) => ({
-                      value: `expression:${expression}`,
-                      label: expression,
-                    }),
-                  ),
+                  ...Object.keys(actor?.portraits?.expressions ?? {}).map((expression) => ({
+                    value: `expression:${expression}`,
+                    label: expression,
+                  })),
                 ]}
                 onValueChange={(value) => {
                   setCue({
@@ -381,67 +360,48 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
                       ...identity,
                       portrait:
                         value === 'default'
-                          ? { kind: 'default', side: identity.portrait?.side ?? 'right' }
+                          ? { kind: 'default', side: actorPortrait.side }
                           : {
                               kind: 'expression',
                               expression: value.slice('expression:'.length),
-                              side: identity.portrait?.side ?? 'right',
+                              side: actorPortrait.side,
                             },
                     },
                   })
                 }}
               />
               <Sel
-                value={identity.portrait.side}
+                value={actorPortrait.side}
                 options={['left', 'right'] as const}
                 labels={['左', '右']}
                 onChange={(side) =>
-                  setCue({ identity: { ...identity, portrait: { ...identity.portrait!, side } } })
+                  setCue({ identity: { ...identity, portrait: { ...actorPortrait, side } } })
                 }
               />
             </>
           ) : null}
         </Row>
-      ) : cue && identity?.kind === 'narration' ? null : (
+      ) : identity.kind === 'unbound' ? (
         <Row label="立绘">
           <DsCheckbox
             size="compact"
             label="启用"
-            checked={
-              cue
-                ? identity?.kind === 'unbound' && !!identity.portrait
-                : runtimeCue?.portrait !== undefined
+            checked={unboundPortrait !== undefined}
+            disabled={!unboundPortrait && !firstPortrait}
+            onChange={(event) =>
+              setUnboundIdentity({
+                ...identity,
+                portrait:
+                  event.target.checked && firstPortrait
+                    ? { asset: firstPortrait, side: 'right' }
+                    : undefined,
+              })
             }
-            disabled={
-              cue
-                ? identity?.kind !== 'unbound' || (!identity.portrait && !firstPortrait)
-                : !runtimeCue?.portrait && !firstPortrait
-            }
-            onChange={(event) => {
-              if (cue && identity?.kind === 'unbound')
-                setUnboundIdentity({
-                  ...identity,
-                  portrait:
-                    event.target.checked && firstPortrait
-                      ? { asset: firstPortrait, side: 'right' }
-                      : undefined,
-                })
-              else
-                setCue({
-                  portrait:
-                    event.target.checked && firstPortrait
-                      ? { asset: firstPortrait, side: 'right' as const }
-                      : undefined,
-                })
-            }}
           />
-          {(cue && identity?.kind === 'unbound' ? identity.portrait : runtimeCue?.portrait) ? (
+          {unboundPortrait ? (
             <>
               <ImageAssetPicker
-                value={
-                  (cue && identity?.kind === 'unbound' ? identity.portrait : runtimeCue?.portrait)!
-                    .asset
-                }
+                value={unboundPortrait.asset}
                 kind="portrait"
                 catalog={assetCatalog}
                 reader={assetReader}
@@ -449,49 +409,22 @@ export function DialogueCommandForm(props: DialogueCommandFormProps) {
                 ariaLabel="对话立绘"
                 onOpenAsset={onOpenImage}
                 onChange={(asset) => {
-                  if (!asset) return
-                  if (cue && identity?.kind === 'unbound')
-                    setCue({
-                      identity: {
-                        ...identity,
-                        portrait: { asset, side: identity.portrait?.side ?? 'right' },
-                      },
-                    })
-                  else setCue({ portrait: { asset, side: runtimeCue?.portrait?.side ?? 'right' } })
+                  if (asset)
+                    setCue({ identity: { ...identity, portrait: { ...unboundPortrait, asset } } })
                 }}
               />
               <Sel
-                value={
-                  (cue && identity?.kind === 'unbound' ? identity.portrait : runtimeCue?.portrait)!
-                    .side
-                }
+                value={unboundPortrait.side}
                 options={['left', 'right'] as const}
                 labels={['左', '右']}
-                onChange={(side) => {
-                  if (cue && identity?.kind === 'unbound')
-                    setCue({
-                      identity: {
-                        ...identity,
-                        portrait: {
-                          asset: identity.portrait?.asset ?? firstPortrait ?? '',
-                          side,
-                        },
-                      },
-                    })
-                  else
-                    setCue({
-                      portrait: {
-                        asset: runtimeCue?.portrait?.asset ?? firstPortrait ?? '',
-                        side,
-                      },
-                    })
-                }}
+                onChange={(side) =>
+                  setCue({ identity: { ...identity, portrait: { ...unboundPortrait, side } } })
+                }
               />
             </>
           ) : null}
         </Row>
-      )}
-      {showRawJson ? <JsonForm cmd={command} onChange={onChange} /> : null}
+      ) : null}
     </>
   )
 }

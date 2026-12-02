@@ -1,115 +1,78 @@
 import type { AuthorCommand, Command } from '@type-pal/content'
 
-/**
- * Author commands with a shape or editing policy that belongs to CanonicalCommandForm.
- * Every other author command may cross the shared CommandForm bridge without losing
- * author-only dialogue identity.
- */
-export const AUTHOR_CUSTOM_COMMAND_KINDS = [
-  'grantReward',
-  'cameraSnap',
-  'chasePlayer',
-  'endBattle',
-  'fleeBattle',
-  'gameOver',
-  'halveMoney',
-  'increaseHpMp',
-  'loadLastSave',
-  'playFrameAnimation',
-  'clearFrameAnimation',
-  'playVideo',
-  'quitToTitle',
-  'revivePartyAll',
-  'setFollowers',
-  'setSceneMapOverride',
-  'setScreenWave',
-  'shakeScreen',
-  'stopMusic',
-  'finishStep',
-  'returnScript',
-  'breakLoop',
-  'continueLoop',
-  'repeat',
-  'toggleDayNight',
-  'unequip',
-  'unmountParty',
-  'suspendEntity',
-  'hideEntity',
-  'restoreEntity',
-  'removeEntity',
-  'setEntityState',
-  'setMultiEntityState',
-  'setEntityPos',
-  'setEntityPosRelParty',
-  'setEntityLayer',
-  'setEntityFacing',
-  'faceEntityToParty',
-  'setEntityFrame',
-  'playEntityAction',
-  'stopEntityAction',
-  'moveEntity',
-  'stepEntity',
-  'animEntity',
-  'nudgeEntity',
-  'takeEntity',
-  'releaseEntity',
-  'mountParty',
-  'ride',
-  'startBattle',
-  'teleportOut',
-  'confirm',
-  'branch',
-  'loop',
-  'selectEntityBehavior',
-  'selectEntityPage',
-  'setEntityTriggerActivation',
-  'selectSceneHooks',
-  'callScript',
-  'runEntityTrigger',
-] as const satisfies readonly AuthorCommand['kind'][]
+const formFamilyByKind = {
+  dialog: 'dialogue',
+  wait: 'world',
+  fade: 'world',
+  holdScreen: 'world',
+  revealScreen: 'world',
+  ditherScreen: 'world',
+  teleportParty: 'world',
+  setPartyFacing: 'world',
+  moveParty: 'world',
+  nudgeParty: 'world',
+  setActorSprite: 'world',
+  setActorAppearance: 'world',
+  loadScene: 'world',
+  applyActorCondition: 'actor',
+  clearActorCondition: 'actor',
+  setParty: 'actor',
+  setFlag: 'control',
+  setVar: 'control',
+  addVar: 'control',
+  playSound: 'control',
+  playMusic: 'control',
+  openShop: 'control',
+  setAmbience: 'control',
+  giveMoney: 'control',
+  learnSkill: 'control',
+  giveItem: 'control',
+  loseItem: 'control',
+  cameraPan: 'control',
+  clearDialog: 'control',
+} as const satisfies Partial<Record<AuthorCommand['kind'], string>>
 
-export type AuthorCustomCommandKind = (typeof AUTHOR_CUSTOM_COMMAND_KINDS)[number]
-export type SharedAuthorCommand = Exclude<AuthorCommand, { kind: AuthorCustomCommandKind }>
+type FamilyByKind = typeof formFamilyByKind
+type FormCommandKind = keyof FamilyByKind
+type FormFamily = FamilyByKind[FormCommandKind]
+type FamilyCommandKind<Family extends FormFamily> = {
+  [Kind in FormCommandKind]: FamilyByKind[Kind] extends Family ? Kind : never
+}[FormCommandKind]
 
-/** Public form dialect: legacy/runtime commands plus the shared canonical-author subset. */
-export type CommandFormCommand = Command | SharedAuthorCommand
+export type AuthorFormCommand<Family extends FormFamily = FormFamily> = Extract<
+  AuthorCommand,
+  { kind: FamilyCommandKind<Family> }
+>
 
-const authorCustomCommandKinds: ReadonlySet<AuthorCommand['kind']> = new Set(
-  AUTHOR_CUSTOM_COMMAND_KINDS,
-)
+/** The world command fields still declare their runtime command shape at this boundary. */
+export type CommandFormCommand = Command | AuthorFormCommand
 
-function isAuthorCustomCommand(
-  command: AuthorCommand,
-): command is Extract<AuthorCommand, { kind: AuthorCustomCommandKind }> {
-  return authorCustomCommandKinds.has(command.kind)
+export function isAuthorFormFamily<Family extends FormFamily>(
+  command: AuthorFormCommand,
+  family: Family,
+): command is AuthorFormCommand<Family> {
+  return formFamilyByKind[command.kind] === family
 }
 
-export interface AuthorCommandFormBridge {
-  command: SharedAuthorCommand
-  commit(next: CommandFormCommand): SharedAuthorCommand
+function hasAuthoredForm(
+  command: AuthorCommand | CommandFormCommand,
+): command is AuthorFormCommand {
+  return (
+    Object.hasOwn(formFamilyByKind, command.kind) &&
+    (command.kind !== 'dialog' || 'identity' in command.cue)
+  )
 }
 
-function hasAuthorDialogueIdentity(command: CommandFormCommand): boolean {
-  return command.kind !== 'dialog' || 'identity' in command.cue
-}
-
-/**
- * Admits only the author subset owned by CommandForm. Commit rejects command-kind drift
- * and loss of canonical dialogue identity before returning to the author tree.
- */
-export function createAuthorCommandFormBridge(
-  command: AuthorCommand,
-): AuthorCommandFormBridge | undefined {
-  if (isAuthorCustomCommand(command)) return undefined
-  const shared = command
+/** Commit a form edit into its original authored command kind. */
+export function createAuthorCommandFormBridge(command: AuthorCommand) {
+  if (!hasAuthoredForm(command)) return undefined
   return {
-    command: shared,
-    commit(next) {
-      if (next.kind !== shared.kind)
-        throw new Error(`CommandForm changed command kind: ${shared.kind} -> ${next.kind}`)
-      if (!hasAuthorDialogueIdentity(next))
-        throw new Error('CommandForm removed canonical dialogue identity')
-      return next as SharedAuthorCommand
+    command,
+    commit(next: CommandFormCommand): AuthorFormCommand {
+      if (next.kind !== command.kind)
+        throw new Error(`CommandForm changed command kind: ${command.kind} -> ${next.kind}`)
+      if (!hasAuthoredForm(next)) throw new Error('CommandForm removed canonical dialogue identity')
+      return next
     },
   }
 }

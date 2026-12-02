@@ -1,9 +1,6 @@
 import type { AuthorCommand } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import {
-  AUTHOR_CUSTOM_COMMAND_KINDS,
-  createAuthorCommandFormBridge,
-} from './command-form-contract.js'
+import { createAuthorCommandFormBridge } from './command-form-contract.js'
 
 describe('author command form bridge', () => {
   test('keeps canonical-only command kinds in CanonicalCommandForm', () => {
@@ -13,7 +10,6 @@ describe('author command form bridge', () => {
       then: [],
     } satisfies AuthorCommand
 
-    expect(AUTHOR_CUSTOM_COMMAND_KINDS).toContain('branch')
     expect(createAuthorCommandFormBridge(branch)).toBeUndefined()
   })
 

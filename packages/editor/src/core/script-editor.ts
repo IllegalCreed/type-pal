@@ -722,16 +722,18 @@ export function buildCanonicalSchemeReferenceIndexesFromVisits(
   const sceneHook = new Map<string, CanonicalScriptReference[]>()
   const behaviorEntries: CanonicalBehaviorReferenceEntry[] = []
   const sceneHookEntries: CanonicalSceneHookReferenceEntry[] = []
-  const push = (
+  const appendReference = (
     index: Map<string, CanonicalScriptReference[]>,
     key: string,
     reference: CanonicalScriptReference,
   ): void => {
-    index.set(key, [...(index.get(key) ?? []), reference])
+    const references = index.get(key)
+    if (references) references.push(reference)
+    else index.set(key, [reference])
   }
   const pushBehavior = (entry: CanonicalBehaviorReferenceEntry): void => {
     behaviorEntries.push(entry)
-    push(
+    appendReference(
       behavior,
       canonicalBehaviorReferenceKey(entry.target, entry.channel, entry.behaviorId),
       entry.reference,
@@ -739,7 +741,7 @@ export function buildCanonicalSchemeReferenceIndexesFromVisits(
   }
   const pushSceneHook = (entry: CanonicalSceneHookReferenceEntry): void => {
     sceneHookEntries.push(entry)
-    push(
+    appendReference(
       sceneHook,
       canonicalSceneHookReferenceKey(entry.sceneId, entry.slot, entry.hookId),
       entry.reference,

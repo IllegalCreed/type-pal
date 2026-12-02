@@ -55,9 +55,10 @@ import type { ScriptCommandLocator, ScriptEditorState } from '../core/script-edi
 import { previewFlowCursor, previewStepLabel } from '../core/script-flow-preview.js'
 import type { ScriptReferenceCatalog } from '../core/script-reference-catalog.js'
 import { BattleFieldPicker } from './BattleFieldPicker.js'
-import { CommandForm, WorldVariablePicker } from './CommandForm.js'
+import { CommandForm } from './CommandForm.js'
 import { createAuthorCommandFormBridge } from './command-form-contract.js'
 import { TeleportArrivalFields } from './command-form-control.js'
+import { WorldVariablePicker } from './command-form-controls.js'
 import {
   DsButton,
   DsCheckbox,
@@ -2161,7 +2162,6 @@ function CanonicalCommandForm(props: {
           audioResolver={context.audioResolver}
           assetReader={context.assetReader}
           scenes={context.shellScenes}
-          assetBase={context.assetBase}
           actors={context.actors}
           battleSprites={context.battleSprites}
           sprites={context.sprites}
@@ -2170,8 +2170,6 @@ function CanonicalCommandForm(props: {
           references={context.references}
           worldVariables={context.worldVariables}
           onOpenWorldVariable={context.onOpenWorldVariable}
-          hasImplicitSelf={context.hasImplicitSelf}
-          showRawJson={false}
           onOpenSound={context.onOpenSound}
           onOpenImage={context.onOpenImage}
           onOpenBattleSprite={context.onOpenBattleSprite}

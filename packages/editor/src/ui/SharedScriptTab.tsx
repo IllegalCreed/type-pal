@@ -1,5 +1,4 @@
-import type { AuthorScriptLibrary, MapIndexV1 } from '@type-pal/content'
-import type { ProjectMap, TilesetDef } from '@type-pal/reforge'
+import type { AuthorScriptLibrary } from '@type-pal/content'
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
 import type { EditorDerivedStatus } from '../core/editor-derived-contract.js'
 import type { ProjectReferenceEdge, ProjectReferenceIndex } from '../core/project-reference.js'
@@ -7,7 +6,6 @@ import {
   AddSharedScriptCommand,
   type CurrentScriptProjectReferenceIndexProvider,
   DeleteSharedScriptCommand,
-  type ScriptEditorState,
   type ScriptEditSession,
   type SharedScriptMetadataPatch,
   UpdateSharedScriptCommand,
@@ -40,7 +38,13 @@ import {
 
 type AuthorSharedScript = AuthorScriptLibrary[string]
 
-function nextScriptId(name: string, state: ScriptEditorState): string {
+const selfOptions = [
+  { value: 'none', label: '不使用' },
+  { value: 'optional', label: '可选' },
+  { value: 'required', label: '必须提供' },
+] satisfies Array<{ value: AuthorSharedScript['self']; label: string }>
+
+function nextScriptId(name: string, library: AuthorScriptLibrary): string {
   const slug =
     name
       .trim()
@@ -49,20 +53,15 @@ function nextScriptId(name: string, state: ScriptEditorState): string {
       .replace(/^-+|-+$/g, '') || 'script'
   let id = `shared/user/${slug}`
   let index = 2
-  while (Object.hasOwn(state.sharedScripts, id)) id = `shared/user/${slug}-${index++}`
+  while (Object.hasOwn(library, id)) id = `shared/user/${slug}-${index++}`
   return id
 }
 
 export function CanonicalSharedScriptTab(props: {
   tabBar: React.ReactNode
-  state: ScriptEditorState
+  library: AuthorScriptLibrary
   session: ScriptEditSession
   context: CanonicalScriptEditorContext
-  projectId: string
-  projectMaps: Record<string, ProjectMap>
-  mapIndex: MapIndexV1
-  tilesets: readonly TilesetDef[]
-  leaderSpriteId?: string
   focusScriptId?: string
   focusCommandPath?: string
   focusRevision?: number
@@ -73,16 +72,12 @@ export function CanonicalSharedScriptTab(props: {
   getCurrentReferenceIndex: CurrentScriptProjectReferenceIndexProvider
   onOpenReference?: (reference: ProjectReferenceEdge) => void
 }) {
-  const ids = useMemo(
-    () => Object.keys(props.state.sharedScripts).sort(),
-    [props.state.sharedScripts],
-  )
+  const { library, focusScriptId } = props
+  const ids = useMemo(() => Object.keys(library).sort(), [library])
+  const requestedId =
+    focusScriptId && Object.hasOwn(library, focusScriptId) ? focusScriptId : undefined
   const [filter, setFilter] = useState('')
-  const [selectedId, setSelectedId] = useState(
-    props.focusScriptId && Object.hasOwn(props.state.sharedScripts, props.focusScriptId)
-      ? props.focusScriptId
-      : (ids[0] ?? ''),
-  )
+  const [selectedId, setSelectedId] = useState(() => requestedId ?? ids[0] ?? '')
   const [newName, setNewName] = useState('')
   const [newId, setNewId] = useState('')
   const [newIdEdited, setNewIdEdited] = useState(false)
@@ -96,9 +91,7 @@ export function CanonicalSharedScriptTab(props: {
   const createNameInputRef = useRef<HTMLInputElement>(null)
   const createScriptIdInputRef = useRef<HTMLInputElement>(null)
   const createWasOpenRef = useRef(false)
-  const selected = Object.hasOwn(props.state.sharedScripts, selectedId)
-    ? props.state.sharedScripts[selectedId]
-    : undefined
+  const selected = Object.hasOwn(library, selectedId) ? library[selectedId] : undefined
   const referenceReady = props.referenceStatus === 'current' && props.referenceIndex !== undefined
   const selectedReferences = (() => {
     if (!selected || !props.referenceIndex) return []
@@ -108,22 +101,21 @@ export function CanonicalSharedScriptTab(props: {
       props.referenceIndex.deletionScopeFor([target]),
     ).blockers
   })()
-  const shown = ids.filter((id) => {
-    const script = props.state.sharedScripts[id]
-    const needle = filter.trim().toLowerCase()
-    return (
-      !needle || id.toLowerCase().includes(needle) || script?.name.toLowerCase().includes(needle)
-    )
-  })
+  const needle = filter.trim().toLowerCase()
+  const shown = ids.filter(
+    (id) =>
+      !needle ||
+      id.toLowerCase().includes(needle) ||
+      library[id]?.name.toLowerCase().includes(needle),
+  )
 
   useEffect(() => {
-    if (props.focusScriptId && Object.hasOwn(props.state.sharedScripts, props.focusScriptId)) {
-      setSelectedId(props.focusScriptId)
+    if (requestedId) {
+      setSelectedId(requestedId)
       return
     }
-    if (!selectedId || !Object.hasOwn(props.state.sharedScripts, selectedId))
-      setSelectedId(ids[0] ?? '')
-  }, [ids, props.focusScriptId, props.state.sharedScripts, selectedId])
+    if (!selected) setSelectedId(ids[0] ?? '')
+  }, [ids, requestedId, selected])
 
   useEffect(() => {
     if (createOpen) {
@@ -190,7 +182,7 @@ export function CanonicalSharedScriptTab(props: {
       setCreateError('请输入脚本名称。')
       return
     }
-    const id = newId.trim() || nextScriptId(name, props.state)
+    const id = newId.trim() || nextScriptId(name, library)
     setCreateError('')
     if (
       dispatch(
@@ -252,7 +244,7 @@ export function CanonicalSharedScriptTab(props: {
         }
       >
         {shown.map((id) => {
-          const script = props.state.sharedScripts[id]!
+          const script = library[id]!
           return (
             <DsCatalogRow
               key={id}
@@ -374,14 +366,11 @@ export function CanonicalSharedScriptTab(props: {
                   {...field}
                   aria-label="self 契约"
                   value={selected.self}
-                  options={[
-                    { value: 'none', label: '不使用' },
-                    { value: 'optional', label: '可选' },
-                    { value: 'required', label: '必须提供' },
-                  ]}
-                  onValueChange={(value) =>
-                    updateMetadata({ self: value as AuthorSharedScript['self'] })
-                  }
+                  options={selfOptions}
+                  onValueChange={(value) => {
+                    const self = selfOptions.find((option) => option.value === value)?.value
+                    if (self) updateMetadata({ self })
+                  }}
                 />
               )}
             </DsField>
@@ -476,7 +465,7 @@ export function CanonicalSharedScriptTab(props: {
                   const value = event.target.value
                   setNewName(value)
                   setCreateError('')
-                  if (!newIdEdited) setNewId(value.trim() ? nextScriptId(value, props.state) : '')
+                  if (!newIdEdited) setNewId(value.trim() ? nextScriptId(value, library) : '')
                 }}
               />
             </label>
