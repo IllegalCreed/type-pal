@@ -67,6 +67,10 @@ function clone<T>(value: T): T {
   return structuredClone(value)
 }
 
+function registeredValue<T>(registry: Readonly<Record<string, T>> | undefined, id: string) {
+  return registry && Object.hasOwn(registry, id) ? registry[id] : undefined
+}
+
 function sameAddress(left: EntityAddress, right: EntityAddress): boolean {
   return left.scene === right.scene && left.entity === right.entity
 }
@@ -156,7 +160,7 @@ function behavior(
   channel: 'trigger' | 'auto',
   behaviorId: string,
 ): AuthorEntityBehavior {
-  const value = behaviorRegistry(state, target, channel)?.[behaviorId]
+  const value = registeredValue(behaviorRegistry(state, target, channel), behaviorId)
   if (!value)
     throw new Error(`behavior 不存在 ${target.scene}/${target.entity}/${channel}/${behaviorId}`)
   return value
@@ -642,7 +646,7 @@ function sceneHook(
   slot: SceneHookSlot,
   hookId: string,
 ): AuthorSceneHook {
-  const value = sceneById(state, sceneId).hooks?.[slot]?.variants[hookId]
+  const value = registeredValue(sceneById(state, sceneId).hooks?.[slot]?.variants, hookId)
   if (!value) throw new Error(`hook 不存在 ${sceneId}/${slot}/${hookId}`)
   return value
 }
@@ -837,7 +841,7 @@ function commandPositionLabel(commandPath: string): string {
       const index = Number(segment)
       return Number.isInteger(index)
         ? `第 ${index + 1} 条指令`
-        : (COMMAND_PATH_LABELS[segment] ?? segment)
+        : (registeredValue(COMMAND_PATH_LABELS, segment) ?? segment)
     })
     .join(' / ')
 }
@@ -846,16 +850,17 @@ function commandOwnerFlow(
   state: ScriptEditorState,
   owner: ScriptCommandOwner,
 ): AuthorScriptFlow | undefined {
-  if (owner.kind === 'entity-behavior')
-    return state.scenes
+  if (owner.kind === 'entity-behavior') {
+    const registry = state.scenes
       .find((scene) => scene.id === owner.sceneId)
-      ?.entities.find((entity) => entity.id === owner.entityId)?.behaviors?.[owner.channel]?.[
-      owner.behaviorId
-    ]?.flow
-  if (owner.kind === 'scene-hook')
-    return state.scenes.find((scene) => scene.id === owner.sceneId)?.hooks?.[owner.slot]?.variants[
-      owner.hookId
-    ]?.flow
+      ?.entities.find((entity) => entity.id === owner.entityId)?.behaviors?.[owner.channel]
+    return registeredValue(registry, owner.behaviorId)?.flow
+  }
+  if (owner.kind === 'scene-hook') {
+    const variants = state.scenes.find((scene) => scene.id === owner.sceneId)?.hooks?.[owner.slot]
+      ?.variants
+    return registeredValue(variants, owner.hookId)?.flow
+  }
   return undefined
 }
 
@@ -865,7 +870,9 @@ function commandLocatorBody(
 ): readonly AuthorCommand[] | undefined {
   const { owner, container } = locator
   if (owner.kind === 'shared-script')
-    return container.kind === 'body' ? state.sharedScripts[owner.scriptId]?.body : undefined
+    return container.kind === 'body'
+      ? registeredValue(state.sharedScripts, owner.scriptId)?.body
+      : undefined
   if (owner.kind === 'item-private-script') {
     if (container.kind !== 'body') return undefined
     const item = state.items.find((candidate) => candidate.id === owner.itemId)
@@ -925,11 +932,10 @@ export function describeScriptCommandOwner(
   owner: ScriptCommandOwner,
 ): string {
   if (owner.kind === 'entity-behavior') {
-    const behavior = state.scenes
+    const registry = state.scenes
       .find((scene) => scene.id === owner.sceneId)
-      ?.entities.find((entity) => entity.id === owner.entityId)?.behaviors?.[owner.channel]?.[
-      owner.behaviorId
-    ]
+      ?.entities.find((entity) => entity.id === owner.entityId)?.behaviors?.[owner.channel]
+    const behavior = registeredValue(registry, owner.behaviorId)
     return [
       `场景 ${owner.sceneId}`,
       `实体 ${owner.entityId}`,
@@ -937,8 +943,9 @@ export function describeScriptCommandOwner(
     ].join(' / ')
   }
   if (owner.kind === 'scene-hook') {
-    const hook = state.scenes.find((scene) => scene.id === owner.sceneId)?.hooks?.[owner.slot]
-      ?.variants[owner.hookId]
+    const variants = state.scenes.find((scene) => scene.id === owner.sceneId)?.hooks?.[owner.slot]
+      ?.variants
+    const hook = registeredValue(variants, owner.hookId)
     return [
       `场景 ${owner.sceneId}`,
       `${owner.slot === 'onEnter' ? '进场脚本' : '传送出口脚本'}“${hook?.label ?? owner.hookId}”`,
@@ -953,7 +960,7 @@ export function describeScriptCommandOwner(
       `${owner.ability === 'use' ? '使用' : '投掷'}脚本`,
     ].join(' / ')
   }
-  const script = state.sharedScripts[owner.scriptId]
+  const script = registeredValue(state.sharedScripts, owner.scriptId)
   return `可复用脚本“${script?.name ?? owner.scriptId}”`
 }
 
@@ -990,8 +997,10 @@ export function describeCanonicalScriptReference(
     ].join(' / ')
   }
   if (locator.kind === 'scene-hook-initial') {
-    const hook = state.scenes.find((scene) => scene.id === locator.sceneId)?.hooks?.[locator.slot]
-      ?.variants[locator.hookId]
+    const variants = state.scenes.find((scene) => scene.id === locator.sceneId)?.hooks?.[
+      locator.slot
+    ]?.variants
+    const hook = registeredValue(variants, locator.hookId)
     return [
       `场景 ${locator.sceneId}`,
       `${locator.slot === 'onEnter' ? '进入场景时' : '使用传送道具时'}默认使用“${hook?.label ?? locator.hookId}”`,
@@ -1423,7 +1432,8 @@ export class AddEntityBehaviorCommand extends SnapshotCommand {
     const { entity } = sceneAndEntity(state, this.target)
     entity.behaviors ??= {}
     const registry = entity.behaviors[this.channel] ?? {}
-    if (registry[this.behaviorId]) throw new Error(`BehaviorId 已存在 ${this.behaviorId}`)
+    if (Object.hasOwn(registry, this.behaviorId))
+      throw new Error(`BehaviorId 已存在 ${this.behaviorId}`)
     const value = {
       ...clone(this.value),
       order: Math.max(-1, ...Object.values(registry).map((candidate) => candidate.order)) + 1,
@@ -1620,11 +1630,15 @@ export class AddSceneHookCommand extends SnapshotCommand {
       }
       return
     }
-    if (existing.variants[this.hookId]) throw new Error(`HookId 已存在 ${this.hookId}`)
-    existing.variants[this.hookId] = {
-      ...clone(this.value),
-      order:
-        Math.max(-1, ...Object.values(existing.variants).map((candidate) => candidate.order)) + 1,
+    if (Object.hasOwn(existing.variants, this.hookId))
+      throw new Error(`HookId 已存在 ${this.hookId}`)
+    existing.variants = {
+      ...existing.variants,
+      [this.hookId]: {
+        ...clone(this.value),
+        order:
+          Math.max(-1, ...Object.values(existing.variants).map((candidate) => candidate.order)) + 1,
+      },
     }
   }
 }
@@ -1772,7 +1786,7 @@ export class SaveSceneHookDetailsCommand extends SnapshotCommand {
   protected transform(state: ScriptEditorState): void {
     const scene = sceneById(state, this.sceneId)
     const channel = scene.hooks?.[this.slot]
-    const source = channel?.variants[this.hookId]
+    const source = registeredValue(channel?.variants, this.hookId)
     if (!channel || !source)
       throw new Error(`hook 不存在 ${this.sceneId}/${this.slot}/${this.hookId}`)
     source.label = this.schemeLabel
@@ -2016,7 +2030,7 @@ export class AddSharedScriptCommand extends SnapshotCommand {
 }
 
 function requireSharedScript(library: AuthorScriptLibrary, id: string): AuthorSharedScript {
-  const script = Object.hasOwn(library, id) ? library[id] : undefined
+  const script = registeredValue(library, id)
   if (!script) throw new Error(`共享脚本不存在 ${id}`)
   return script
 }
@@ -2156,7 +2170,10 @@ export class SetEntityPageBehaviorCommand extends SnapshotCommand {
     const page = entity.pages?.find((candidate) => candidate.id === this.pageId)
     if (!page)
       throw new Error(`实体页不存在 ${this.target.scene}/${this.target.entity}/${this.pageId}`)
-    if (this.behaviorId !== undefined && !entity.behaviors?.[this.channel]?.[this.behaviorId])
+    if (
+      this.behaviorId !== undefined &&
+      !registeredValue(entity.behaviors?.[this.channel], this.behaviorId)
+    )
       throw new Error(
         `${this.channel} behavior 不存在 ${this.target.scene}/${this.target.entity}/${this.behaviorId}`,
       )
