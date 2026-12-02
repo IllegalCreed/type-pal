@@ -573,9 +573,10 @@ export function collectScriptReferenceIssuesFromVisits(
       continue
     }
     const registry = entity.behaviors?.[command.channel]
-    const selected =
-      command.selection.kind === 'use' ? registry?.[command.selection.value] : undefined
-    if (command.selection.kind === 'use' && !selected)
+    if (
+      command.selection.kind === 'use' &&
+      (!registry || !Object.hasOwn(registry, command.selection.value))
+    )
       issues.push({
         severity: 'error',
         path: `${path}.selection.value`,
@@ -2006,9 +2007,16 @@ export class AddSharedScriptCommand extends SnapshotCommand {
 
   protected transform(state: ScriptEditorState): void {
     checkScriptId(this.scriptId)
-    if (state.sharedScripts[this.scriptId]) throw new Error(`ScriptId 已存在 ${this.scriptId}`)
-    state.sharedScripts[this.scriptId] = clone(this.value)
+    if (Object.hasOwn(state.sharedScripts, this.scriptId))
+      throw new Error(`ScriptId 已存在 ${this.scriptId}`)
+    state.sharedScripts = { ...state.sharedScripts, [this.scriptId]: clone(this.value) }
   }
+}
+
+function requireSharedScript(library: AuthorScriptLibrary, id: string): AuthorSharedScript {
+  const script = Object.hasOwn(library, id) ? library[id] : undefined
+  if (!script) throw new Error(`共享脚本不存在 ${id}`)
+  return script
 }
 
 export class UpdateSharedScriptCommand extends SnapshotCommand {
@@ -2025,8 +2033,7 @@ export class UpdateSharedScriptCommand extends SnapshotCommand {
   }
 
   protected transform(state: ScriptEditorState): void {
-    const source = state.sharedScripts[this.scriptId]
-    if (!source) throw new Error(`共享脚本不存在 ${this.scriptId}`)
+    const source = requireSharedScript(state.sharedScripts, this.scriptId)
     state.sharedScripts[this.scriptId] = { ...clone(source), ...clone(this.patch) }
   }
 }
@@ -2078,8 +2085,7 @@ export class UpdateSharedScriptMetadataCommand implements ScriptEditorCommand {
 
   apply(state: ScriptEditorState): ScriptEditorState {
     if (this.after) return this.after
-    const source = state.sharedScripts[this.scriptId]
-    if (!source) throw new Error(`共享脚本不存在 ${this.scriptId}`)
+    const source = requireSharedScript(state.sharedScripts, this.scriptId)
     const updated = { ...source, ...this.patch }
     if (updated.self !== source.self) checkAuthorScriptLibrary({ [this.scriptId]: updated })
     this.before = state
@@ -2109,7 +2115,7 @@ export class DeleteSharedScriptCommand implements ScriptEditorCommand {
   ) {}
 
   apply(state: ScriptEditorState): ScriptEditorState {
-    if (!state.sharedScripts[this.scriptId]) throw new Error(`共享脚本不存在 ${this.scriptId}`)
+    requireSharedScript(state.sharedScripts, this.scriptId)
     const target = { kind: 'shared-script' as const, id: this.scriptId }
     const index = this.currentReferences(state)
     const references = index.deletionImpact(target, index.deletionScopeFor([target])).blockers

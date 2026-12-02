@@ -411,7 +411,9 @@ export function collectScriptMovementPreview(options: {
           notes.add('传送结果不确定，后续轨迹不在当前地图继续绘制。')
           break
         case 'callScript': {
-          const shared = sharedScripts[command.script]
+          const shared = Object.hasOwn(sharedScripts, command.script)
+            ? sharedScripts[command.script]
+            : undefined
           if (!shared || calls.has(command.script) || calls.size >= 32) {
             notes.add(
               !shared

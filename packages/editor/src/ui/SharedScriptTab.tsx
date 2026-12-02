@@ -49,7 +49,7 @@ function nextScriptId(name: string, state: ScriptEditorState): string {
       .replace(/^-+|-+$/g, '') || 'script'
   let id = `shared/user/${slug}`
   let index = 2
-  while (state.sharedScripts[id]) id = `shared/user/${slug}-${index++}`
+  while (Object.hasOwn(state.sharedScripts, id)) id = `shared/user/${slug}-${index++}`
   return id
 }
 
@@ -79,7 +79,7 @@ export function CanonicalSharedScriptTab(props: {
   )
   const [filter, setFilter] = useState('')
   const [selectedId, setSelectedId] = useState(
-    props.focusScriptId && props.state.sharedScripts[props.focusScriptId]
+    props.focusScriptId && Object.hasOwn(props.state.sharedScripts, props.focusScriptId)
       ? props.focusScriptId
       : (ids[0] ?? ''),
   )
@@ -96,7 +96,9 @@ export function CanonicalSharedScriptTab(props: {
   const createNameInputRef = useRef<HTMLInputElement>(null)
   const createScriptIdInputRef = useRef<HTMLInputElement>(null)
   const createWasOpenRef = useRef(false)
-  const selected = props.state.sharedScripts[selectedId]
+  const selected = Object.hasOwn(props.state.sharedScripts, selectedId)
+    ? props.state.sharedScripts[selectedId]
+    : undefined
   const referenceReady = props.referenceStatus === 'current' && props.referenceIndex !== undefined
   const selectedReferences = (() => {
     if (!selected || !props.referenceIndex) return []
@@ -115,11 +117,12 @@ export function CanonicalSharedScriptTab(props: {
   })
 
   useEffect(() => {
-    if (props.focusScriptId && props.state.sharedScripts[props.focusScriptId]) {
+    if (props.focusScriptId && Object.hasOwn(props.state.sharedScripts, props.focusScriptId)) {
       setSelectedId(props.focusScriptId)
       return
     }
-    if (!selectedId || !props.state.sharedScripts[selectedId]) setSelectedId(ids[0] ?? '')
+    if (!selectedId || !Object.hasOwn(props.state.sharedScripts, selectedId))
+      setSelectedId(ids[0] ?? '')
   }, [ids, props.focusScriptId, props.state.sharedScripts, selectedId])
 
   useEffect(() => {
