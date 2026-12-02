@@ -26,6 +26,14 @@ export function decodeTerminalUtf8(buffer) {
   }
 }
 
+const jsonLiterals = new Map(
+  [
+    ['true', true],
+    ['false', false],
+    ['null', null],
+  ].map(([token, value]) => [token.charCodeAt(0), { bytes: Buffer.from(token), value }]),
+)
+
 /** Parse original bytes before constructing unbounded subtrees or decoded key sets. */
 export function parseTerminalJson(buffer) {
   if (!Buffer.isBuffer(buffer) || buffer.length > terminalLimits.decodedBytes)
@@ -112,15 +120,10 @@ export function parseTerminalJson(buffer) {
       fail('unterminated container')
     }
     if (byte === 0x22) return string()
-    for (const [token, decoded] of [
-      ['true', true],
-      ['false', false],
-      ['null', null],
-    ]) {
-      if (buffer.subarray(offset, offset + token.length).equals(Buffer.from(token))) {
-        offset += token.length
-        return decoded
-      }
+    const literal = jsonLiterals.get(byte)
+    if (literal?.bytes.equals(buffer.subarray(offset, offset + literal.bytes.length))) {
+      offset += literal.bytes.length
+      return literal.value
     }
     const start = offset
     if (buffer[offset] === 0x2d) offset++
