@@ -243,7 +243,12 @@ export function authorizedSaveScope(mutation: AuthorizedWorkspaceMutation) {
     authorBaseline: state.target.authorBaseline,
     firstSave: state.target.firstSave,
     ownerNonce,
-    signatures: state.author.snapshot(),
+    // Capture after the target paths have been planned. A per-input liveness
+    // check during staging must not copy the entire signature map.
+    snapshotSignatures: () => state.author.snapshot(),
+    assertPreparing: () => {
+      if (!state.active || state.dataFinalized) throw new Error('保存恢复缺少有效的原始写入授权')
+    },
     registrationName: state.pendingRegistration?.name ?? null,
     assertRecoveryReady: () => {
       if (state.active) throw new Error('不能在尚未结束的保存操作中重入恢复')
@@ -612,17 +617,23 @@ async function palDevelopmentTargetFingerprint(
 ): Promise<string> {
   if (context.mode !== 'pal-development' || !context.palProof)
     throw new Error('当前会话没有 PAL 开发基线目标证明')
-  return fingerprintJsonFiles(context.palProof.paths, async (path) => {
-    const text = await readTextFile(dir, path)
-    if (text === undefined) throw new Error(`PAL 开发基线指纹文件缺失：${path}`)
-    try {
-      return JSON.parse(text) as unknown
-    } catch (error) {
-      throw new Error(
-        `PAL 开发基线指纹文件无效：${path}（${error instanceof Error ? error.message : String(error)}）`,
-      )
-    }
-  })
+  return fingerprintJsonFiles(context.palProof.paths, (path) => readPalFingerprintFile(dir, path))
+}
+
+async function readPalFingerprintFile(
+  dir: FileSystemDirectoryHandle,
+  path: string,
+): Promise<unknown> {
+  const text = await readTextFile(dir, path)
+  if (text === undefined) throw new Error(`PAL 开发基线指纹文件缺失：${path}`)
+  try {
+    return JSON.parse(text) as unknown
+  } catch (cause) {
+    throw new Error(
+      `PAL 开发基线指纹文件无效：${path}（${cause instanceof Error ? cause.message : String(cause)}）`,
+      { cause },
+    )
+  }
 }
 
 async function readPalDevelopmentTargetValues(
@@ -632,17 +643,8 @@ async function readPalDevelopmentTargetValues(
   if (context.mode !== 'pal-development' || !context.palProof)
     throw new Error('当前会话没有 PAL 开发基线目标证明')
   const values = new Map<string, unknown>()
-  for (const path of context.palProof.paths) {
-    const text = await readTextFile(dir, path)
-    if (text === undefined) throw new Error(`PAL 开发基线指纹文件缺失：${path}`)
-    try {
-      values.set(path, JSON.parse(text) as unknown)
-    } catch (error) {
-      throw new Error(
-        `PAL 开发基线指纹文件无效：${path}（${error instanceof Error ? error.message : String(error)}）`,
-      )
-    }
-  }
+  for (const path of context.palProof.paths)
+    values.set(path, await readPalFingerprintFile(dir, path))
   const expected = palExpectedFingerprints.get(context) ?? context.palProof.expectedFingerprint
   const actual = await fingerprintJsonFiles(context.palProof.paths, async (path) => {
     if (!values.has(path)) throw new Error(`PAL 开发基线指纹文件缺失：${path}`)

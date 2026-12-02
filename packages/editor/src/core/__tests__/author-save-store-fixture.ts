@@ -5,7 +5,10 @@ export const authorSaveStorage = {
   receipts: new Map<string, Store.AuthorSaveReceipt>(),
 }
 
-export function memoryAuthorSaveStore(actual: typeof Store): typeof Store {
+export function memoryAuthorSaveStore(
+  actual: typeof Store,
+  beforeStore?: (receipt: Store.AuthorSaveReceipt) => void,
+): typeof Store {
   const copy = (value: Store.AuthorSaveReceipt) =>
     actual.parseAuthorSaveReceipt({
       ...structuredClone({ ...value, handle: undefined }),
@@ -28,7 +31,9 @@ export function memoryAuthorSaveStore(actual: typeof Store): typeof Store {
       return receipt ? copy(receipt) : null
     },
     async storeAuthorSaveReceipt(receipt) {
-      authorSaveStorage.receipts.set(receipt.workspaceId, copy(receipt))
+      const saved = copy(receipt)
+      beforeStore?.(saved)
+      authorSaveStorage.receipts.set(saved.workspaceId, saved)
     },
     async deleteStagingAuthorSaveReceipt(receipt) {
       const current = authorSaveStorage.receipts.get(receipt.workspaceId)

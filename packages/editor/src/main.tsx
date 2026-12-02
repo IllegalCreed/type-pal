@@ -25,7 +25,7 @@ import { EditSession } from './core/edit-session.js'
 import { EditorHistoryCoordinator } from './core/editor-history-coordinator.js'
 import type { Opened } from './core/open-actions.js'
 import { toEditorState } from './core/project-io.js'
-import { type ScriptEditorState, ScriptEditSession } from './core/script-editor.js'
+import { ScriptEditSession } from './core/script-editor.js'
 import { projectEditorItemShells } from './core/script-editor-projection.js'
 import {
   assertScriptPreviewPathAvailable,
@@ -45,7 +45,7 @@ import './ui/design-system/index.css'
 import './ui/editor.css'
 import './ui/design-system/form-scope.css'
 
-const PROJECT_ID = import.meta.env.VITE_PROJECT_ID as string | undefined
+const PROJECT_ID = import.meta.env.VITE_PROJECT_ID
 const SEARCH_PARAMS = new URLSearchParams(window.location.search)
 const FORCE_PICKER = SEARCH_PARAMS.has('picker')
 const UI_REVIEW_SAMPLES = import.meta.env.DEV && SEARCH_PARAMS.has('ui_samples')
@@ -64,20 +64,32 @@ interface Booted {
   saveWarning?: string
 }
 
-function currentCanonicalScriptState(
+function createEditorSessions(
   project: LoadedCurrentProject,
   scenes: AuthorSceneDef[],
-  sharedScripts = project.authorContent.sharedScripts,
-): ScriptEditorState {
+  resources: Pick<Opened, 'stamps' | 'battleSimulator' | 'scriptPreview'>,
+): Pick<Booted, 'session' | 'history' | 'script'> {
+  const { stamps, battleSimulator, scriptPreview } = resources
+  const session = new EditSession(
+    {
+      ...toEditorState(project, scenes, {}, {}, stamps, battleSimulator, scriptPreview),
+      items: projectEditorItemShells(project),
+    },
+    { loadMap: (_mapId, path) => loadProjectMap(project.assetBase, path) },
+  )
+  const scriptSession = new ScriptEditSession({
+    scenes,
+    items: project.authorContent.items,
+    sharedScripts: project.authorContent.sharedScripts,
+  })
   return {
-    scenes: structuredClone(scenes),
-    items: structuredClone(project.authorContent.items) as unknown as ScriptEditorState['items'],
-    sharedScripts: structuredClone(sharedScripts) as unknown as ScriptEditorState['sharedScripts'],
+    session,
+    history: new EditorHistoryCoordinator(session, scriptSession),
+    script: { session: scriptSession },
   }
 }
-/** 四态摊开:loading 只属于 dev 首次自动载入;picker 在任何模式下都是真启动屏。
- *  ⚠ 曾用 null 一态两义(dev=载入占位/生产=启动屏)→ dev 下「新建项目」回 null 永远卡
- *  「载入项目…」(自动载入 effect 只跑一次,没人再载入;用户 FSA 烟测第一步撞死)。 */
+
+/** 开发模式仅在首次启动时加载默认项目，返回项目选择页时保留选择界面。 */
 type Boot = Booted | { error: string } | 'loading' | 'picker'
 
 function Root() {
@@ -139,34 +151,13 @@ function Root() {
               worldVariables: reviewData.worldVariables,
             }
           : project
-        const canonical = currentCanonicalScriptState(
-          reviewProject,
-          reviewData.scenes,
-          reviewData.sharedScripts,
-        )
-        const session = new EditSession(
-          {
-            ...toEditorState(
-              reviewProject,
-              reviewData.scenes,
-              {},
-              {},
-              reviewData.stamps,
-              battleSimulator,
-              scriptPreview,
-            ),
-            items: projectEditorItemShells(reviewProject),
-          },
-          { loadMap: (_mapId, path) => loadProjectMap(reviewProject.assetBase, path) },
-        )
-        const scriptSession = new ScriptEditSession(canonical)
         return {
-          session,
-          history: new EditorHistoryCoordinator(session, scriptSession),
+          ...createEditorSessions(reviewProject, reviewData.scenes, {
+            stamps: reviewData.stamps,
+            battleSimulator,
+            scriptPreview,
+          }),
           project: reviewProject,
-          script: {
-            session: scriptSession,
-          },
           workspace,
           authorBaseline,
         }
@@ -185,31 +176,15 @@ function Root() {
     }
   }, [])
 
-  const onOpened = (o: Opened): void => {
+  const onOpened = (opened: Opened): void => {
     openedInstanceRef.current += 1
-    const project = o.project
-    const canonical = currentCanonicalScriptState(project, o.scenes)
-    const session = new EditSession(
-      {
-        ...toEditorState(project, o.scenes, {}, {}, o.stamps, o.battleSimulator, o.scriptPreview),
-        items: projectEditorItemShells(project),
-      },
-      {
-        loadMap: (_mapId, path) => loadProjectMap(project.assetBase, path),
-      },
-    )
-    const scriptSession = new ScriptEditSession(canonical)
     setBoot({
-      session,
-      history: new EditorHistoryCoordinator(session, scriptSession),
-      project,
-      script: {
-        session: scriptSession,
-      },
-      dir: o.dir,
-      workspace: o.workspace,
-      authorBaseline: o.authorBaseline,
-      saveWarning: o.recoveryWarning,
+      ...createEditorSessions(opened.project, opened.scenes, opened),
+      project: opened.project,
+      dir: opened.dir,
+      workspace: opened.workspace,
+      authorBaseline: opened.authorBaseline,
+      saveWarning: opened.recoveryWarning,
     })
   }
 

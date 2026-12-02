@@ -6,6 +6,7 @@ import { fsaSource } from '@type-pal/reforge'
 import { act, StrictMode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, expect, test, vi } from 'vitest'
+import { installReactActEnvironment, waitForReact } from '../__tests__/react-io-wait.js'
 import { deferred, memoryAuthorDirectory } from '../core/__tests__/author-save-fixture.js'
 import {
   authorSaveStorage,
@@ -72,6 +73,8 @@ let picker: ReturnType<typeof vi.fn<() => Promise<FileSystemDirectoryHandle>>>
 let onOpened: ReturnType<typeof vi.fn<(opened: Opened) => void>>
 let onBack: ReturnType<typeof vi.fn<() => void>>
 let nodeBlob: typeof Blob
+let restoreAct: () => void
+const pendingIO = new Set<() => void>()
 
 beforeAll(async () => {
   nodeBlob = (await vi.importActual<{ Blob: typeof Blob }>('node:buffer')).Blob
@@ -80,7 +83,7 @@ beforeAll(async () => {
   seed = await buildBlankProject('leave-ui')
 })
 beforeEach(async () => {
-  ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  restoreAct = installReactActEnvironment()
   authorSaveStorage.receipts.clear()
   bindings.clear()
   localStorage.clear()
@@ -131,12 +134,20 @@ beforeEach(async () => {
   onBack = vi.fn()
 })
 afterEach(async () => {
-  await act(async () => root.unmount())
-  host.remove()
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
-  Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
-  vi.unstubAllGlobals()
-  vi.restoreAllMocks()
+  try {
+    await act(async () => {
+      for (const release of pendingIO) release()
+      root.unmount()
+    })
+  } finally {
+    pendingIO.clear()
+    host.remove()
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'showModal')
+    Reflect.deleteProperty(HTMLDialogElement.prototype, 'close')
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+    restoreAct()
+  }
 })
 async function mount(initialDir: FileSystemDirectoryHandle | null = disk.dir) {
   await act(async () =>
@@ -171,10 +182,24 @@ async function menu(text: string) {
   await click('文件')
   await click(text)
 }
-async function until(assertion: () => void) {
-  await act(async () => {
-    await vi.waitFor(assertion, { timeout: 3000, interval: 10 })
-  })
+const until = (assertion: () => void) => waitForReact(assertion, { timeout: 3000, interval: 10 })
+function holdIO() {
+  const held = deferred()
+  let entered = false
+  const release = () => {
+    pendingIO.delete(release)
+    held.resolve()
+  }
+  pendingIO.add(release)
+  return {
+    async pause() {
+      entered = true
+      await held.promise
+    },
+    waitUntilPaused: () =>
+      until(() => expect(entered, 'expected the operation to reach IO').toBe(true)),
+    release,
+  }
 }
 async function edit(axis = 'main') {
   await act(async () => {
@@ -211,13 +236,16 @@ test('quick trial detail cannot silently replace edited temporary configuration;
   window.history.replaceState({}, '', '/?module=battle&page=skills')
   const before = structuredClone(main.getState())
   await mount()
-  const skill = async () => {
-    await click('战斗')
-    await click('技能')
+  const openTrialDetails = async () => {
     await click('战斗中试放')
     await click('到模拟器详细配置')
   }
-  await skill()
+  const returnToSkill = async () => {
+    await click('战斗')
+    await click('技能')
+    await openTrialDetails()
+  }
+  await openTrialDetails()
   expect(decision()).toBeNull()
   const money =
     host.querySelector<HTMLInputElement>('input[aria-label="测试金钱"]') ??
@@ -231,7 +259,7 @@ test('quick trial detail cannot silently replace edited temporary configuration;
     money.dispatchEvent(new Event('input', { bubbles: true }))
   })
   await act(async () => money.blur())
-  await skill()
+  await returnToSkill()
   expect(decision().textContent).toContain('放弃本场临时配置')
   await click('取消', decision())
   await click('战斗模拟器')
@@ -244,7 +272,7 @@ test('quick trial detail cannot silently replace edited temporary configuration;
       ) as HTMLInputElement
     ).value
   expect(amount()).toBe('72')
-  await skill()
+  await returnToSkill()
   await click('放弃本场并继续', decision())
   expect(amount()).toBe('100')
   expect(main.getState()).toEqual(before)
@@ -524,19 +552,17 @@ test.each([
   'main',
   'script',
 ])('late %s edit during native picker wait refuses replacing the current project', async (axis) => {
-  const held = deferred(),
-    entered = deferred()
+  const pickerResponse = holdIO()
   const target = memoryAuthorDirectory(structuredClone(seed))
   picker.mockImplementation(async () => {
-    entered.resolve()
-    await held.promise
+    await pickerResponse.pause()
     return target.dir
   })
   await mount()
   await menu('打开项目')
-  await entered.promise
+  await pickerResponse.waitUntilPaused()
   await edit(axis)
-  await act(async () => held.resolve())
+  await act(async () => pickerResponse.release())
   await until(() => expect(button('保存').disabled).toBe(false))
   expect(onOpened).not.toHaveBeenCalled()
   expect(host.textContent).toContain('已保留当前编辑内容')
@@ -564,7 +590,7 @@ test('real save commits both sessions and reopens; opening needs a fresh continu
   expect(onOpened).not.toHaveBeenCalled()
 })
 
-test('committed cleanup warning remains visible and does not masquerade as a failed save', async () => {
+test('a committed save shows the cleanup warning and allows continuing from the saved dialog', async () => {
   disk.hooks.beforeRemove = async (path) => {
     if (path.includes('/blobs/')) throw new Error('cleanup denied')
   }
@@ -573,7 +599,9 @@ test('committed cleanup warning remains visible and does not masquerade as a fai
   await menu('新建项目')
   await click('先保存')
   await until(() => expect(decision()?.getAttribute('aria-label')).toBe('已保存'))
-  expect(decision().querySelector('[role="alert"]')?.textContent).toContain('已保存')
+  expect(decision().querySelector('[role="alert"]')?.textContent).toContain(
+    '内容已保存，恢复临时文件待清理：cleanup denied',
+  )
   expect(disk.json('manifest.json').name).toBe('未保存项目')
   await click('继续新建')
   expect(onBack).toHaveBeenCalledTimes(1)
@@ -602,25 +630,23 @@ test('a command arriving during the saved-continue click cannot turn it into dis
 
 test('export wait blocks new/open/save-as and releases on its actual read failure', async () => {
   await mount()
-  const held = deferred(),
-    entered = deferred()
+  const exportRead = holdIO()
   let once = false
   disk.hooks.afterRead = async (path) => {
     if (!once && path === 'manifest.json') {
       once = true
-      entered.resolve()
-      await held.promise
+      await exportRead.pause()
       throw new Error('export read denied')
     }
   }
   await menu('导出 ZIP')
-  await entered.promise
+  await exportRead.waitUntilPaused()
   await menu('新建项目')
   expect(onBack).not.toHaveBeenCalled()
   // Disabled menu selection need not dismiss the menu.
   expect(button('打开项目').getAttribute('aria-disabled')).toBe('true')
   expect(picker).not.toHaveBeenCalled()
-  await act(async () => held.resolve())
+  await act(async () => exportRead.release())
   await until(() => expect(host.textContent).toContain('export read denied'))
   await click('新建项目')
   expect(onBack).toHaveBeenCalledTimes(1)
@@ -650,21 +676,19 @@ test.each([
 })
 
 test('save held at real IO cannot be replaced by other commands and a new command prevents ready', async () => {
-  const held = deferred(),
-    entered = deferred()
+  const saveWrite = holdIO()
   let once = false
   disk.hooks.beforeClose = async () => {
     if (!once) {
       once = true
-      entered.resolve()
-      await held.promise
+      await saveWrite.pause()
     }
   }
   await mount()
   await edit()
   await menu('打开项目')
   await click('先保存')
-  await act(async () => entered.promise)
+  await saveWrite.waitUntilPaused()
   expect(unload()).toBe(true)
   await act(async () => {
     window.dispatchEvent(
@@ -674,7 +698,7 @@ test('save held at real IO cannot be replaced by other commands and a new comman
   })
   expect(picker).not.toHaveBeenCalled()
   expect(onOpened).not.toHaveBeenCalled()
-  await act(async () => held.resolve())
+  await act(async () => saveWrite.release())
   await until(() => expect(decision()?.getAttribute('aria-label')).toBe('有未保存的修改'))
   expect(main.getState().manifest.name).toBe('newer')
   expect(main.isDirty()).toBe(true)
@@ -710,30 +734,31 @@ test.each([
   'script',
 ])('save-as %s uses the real writer and only replaces an unchanged session', async (axis) => {
   const target = memoryAuthorDirectory()
-  const held = deferred(),
-    entered = deferred()
-  let once = false
-  target.hooks.beforeClose = async () => {
-    if (!once) {
-      once = true
-      entered.resolve()
-      await held.promise
-    }
+  const copyWrite = holdIO()
+  target.hooks.beforeClose = async (path) => {
+    if (path === 'manifest.json') await copyWrite.pause()
   }
+  const copyProject = vi.spyOn(await import('../core/open-actions.js'), 'saveProjectAs')
   picker.mockResolvedValue(target.dir)
   await mount()
   await menu('另存为')
-  await act(async () => entered.promise)
+  await copyWrite.waitUntilPaused()
   if (axis !== 'unchanged') await edit(axis)
-  await act(async () => held.resolve())
-  if (axis === 'unchanged') await until(() => expect(onOpened).toHaveBeenCalledTimes(1))
+  const completion = copyProject.mock.results[0]
+  if (completion?.type !== 'return') throw new Error('另存为没有返回本次保存操作')
+  let copy: Opened | null = null
+  await act(async () => {
+    copyWrite.release()
+    copy = await completion.value
+  })
+  expect(copy).toMatchObject({ project: { manifest: { name: opened.project.manifest.name } } })
+  if (axis === 'unchanged') expect(onOpened).toHaveBeenCalledExactlyOnceWith(copy)
   else {
-    await until(() => expect(button('保存').disabled).toBe(false))
+    expect(button('保存').disabled).toBe(false)
     expect(onOpened).not.toHaveBeenCalled()
     expect(host.textContent).toContain('副本已保存')
   }
-  const copy = await finishOpen(target.dir)
-  expect(copy.project.manifest.name).toBe(opened.project.manifest.name)
+  expect(target.json('.type-pal/save-state.json').phase).toBe('committed')
   if (axis !== 'unchanged') {
     expect(onOpened).not.toHaveBeenCalled()
     expect(main.isDirty() || script.isDirty()).toBe(true)
