@@ -1,7 +1,7 @@
 import type { EditSession } from '../core/edit-session.js'
-import type { EditorDerivedStoreSnapshot } from '../core/editor-derived-store.js'
 import {
   type EditorDerivedStore,
+  editorDerivedDisplayData,
   effectiveEditorDerivedStatus,
 } from '../core/editor-derived-store.js'
 import type { ScriptEditSession } from '../core/script-editor.js'
@@ -11,14 +11,6 @@ import {
   useEditSessionSelector,
   useScriptEditSessionSelector,
 } from './session-selector.js'
-
-function lastKnownDerivedData(snapshot: EditorDerivedStoreSnapshot) {
-  return snapshot.status === 'current'
-    ? snapshot.data
-    : snapshot.status === 'stale' || snapshot.status === 'failed'
-      ? snapshot.lastKnown?.data
-      : undefined
-}
 
 export function EditorDiagnosticsBar(props: {
   session: EditSession
@@ -34,7 +26,7 @@ export function EditorDiagnosticsBar(props: {
   const mainDirty = useEditSessionSelector(session, (snapshot) => snapshot.dirty)
   const scriptDirty = useScriptEditSessionSelector(scriptSession, (snapshot) => snapshot.dirty)
   const derivedSnapshot = useEditorDerivedSelector(derivedStore, (snapshot) => snapshot)
-  const derivedData = lastKnownDerivedData(derivedSnapshot)
+  const derivedData = editorDerivedDisplayData(derivedSnapshot)
   const derivedStatus = effectiveEditorDerivedStatus(derivedSnapshot, {
     mainHistoryVersion: session.getHistoryVersion(),
     scriptHistoryVersion: scriptSession.getHistoryVersion(),

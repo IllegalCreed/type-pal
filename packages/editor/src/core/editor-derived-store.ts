@@ -39,6 +39,14 @@ export type EditorDerivedStoreSnapshot =
       lastKnown?: EditorDerivedPublishedSnapshot
     }
 
+/** Data that may be displayed with its status. Authorization still requires a current revision. */
+export function editorDerivedDisplayData(
+  snapshot: EditorDerivedStoreSnapshot,
+): EditorDerivedData | undefined {
+  if (snapshot.status === 'current') return snapshot.data
+  return 'lastKnown' in snapshot ? snapshot.lastKnown?.data : undefined
+}
+
 export function isEditorDerivedSnapshotCurrent(
   snapshot: EditorDerivedStoreSnapshot,
   currentRevision: EditorDerivedRevision,
