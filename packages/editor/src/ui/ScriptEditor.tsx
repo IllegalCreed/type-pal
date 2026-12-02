@@ -2722,6 +2722,39 @@ function CanonicalCommandForm(props: {
   )
     return <p className="hint">这条指令没有需要设置的参数。</p>
 
+  if (command.kind === 'releaseEntity') {
+    const { target } = command
+    const selectableTarget = target ?? firstSelectableEntityAddress(context, () => true)
+    return (
+      <div className="canonical-command-form-fields">
+        <CanonicalField label="释放范围">
+          <DsSelect
+            size="compact"
+            value={target ? 'entity' : 'all'}
+            options={[
+              { value: 'entity', label: '指定实体', disabled: !selectableTarget },
+              { value: 'all', label: '全部已接管实体' },
+            ]}
+            onValueChange={(scope) => {
+              if (scope === 'all') props.onChange({ ...command, target: undefined })
+              if (scope === 'entity' && selectableTarget)
+                props.onChange({ ...command, target: selectableTarget })
+            }}
+          />
+        </CanonicalField>
+        {target ? (
+          <EntityAddressEditor
+            value={target}
+            state={context?.state}
+            sceneIndex={context?.sceneIndex}
+            displayContext={context}
+            onChange={(next) => props.onChange({ ...command, target: next })}
+          />
+        ) : null}
+      </div>
+    )
+  }
+
   if (
     command.kind === 'setEntityState' ||
     command.kind === 'setEntityPos' ||
