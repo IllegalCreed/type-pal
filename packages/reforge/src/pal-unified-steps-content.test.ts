@@ -48,7 +48,26 @@ const duetCallers = ['s006/e168/auto/default', 's007/e173/auto/default']
 const retiredQ2Autos = new Set(oracle.q2.retired)
 const changedQ2Autos = new Map(oracle.q2.changed.map((row) => [row.key, row]))
 const q2SceneMetadata = new Map(Object.entries(oracle.q2.nonScript))
+const miaoDepartures = [
+  { entity: 'e59', auto: 'c8-9013d2e11d8c', firstMoveMs: 300, steps: [5, 9, 1] },
+  { entity: 'e60', auto: 'c8-460397709cd4', firstMoveMs: 200, steps: [5, 13] },
+  { entity: 'e61', auto: 'c8-714c2db7894a', firstMoveMs: 500, steps: [4, 9, 1, 2] },
+]
+const weddingXiaoyao = 's020/e344/auto/default'
+const openingForegroundAutos = [
+  's020/e344/auto/legacy-001',
+  ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
+]
+const openingLakeAutos = new Map<
+  string,
+  { entity: string; program: (typeof oracle.openingLake.programs)[number] }
+>(
+  oracle.openingLake.programs.flatMap((program) =>
+    program.entities.map((entity) => [`s019/${entity}/auto/default`, { entity, program }] as const),
+  ),
+)
 const governedAutoKeys = new Set([
+  ...openingForegroundAutos,
   ...motionTransitionLedger.rows.map((row) => row.key),
   // E2E006: the boat's retired auto is now exercised by main.ride-presentation.test.ts.
   's005/e116/auto/default',
@@ -170,6 +189,8 @@ const mazeAshuraStatues = new Map([
   ['e242', { label: '阿修罗石像 06', facing: 'left' }],
 ])
 const islandEntityLabels = new Map([
+  ['s011/e195', '酒剑仙（山神庙）'],
+  ['s020/e348', '水月宫宫门·姥姥'],
   ['s015/e204', '仙灵岛迷宫入口'],
   ['s015/e206', '草妖（靠码头）'],
   ['s015/e207', '草妖（入口中段）'],
@@ -263,7 +284,13 @@ async function observe(
     cursor: FlowCursor | undefined,
     bounded = false
   const controller = new AbortController()
-  const trace: Record<string, unknown>[] = []
+  const trace: {
+    at: number
+    command?: RuntimeCommand
+    condition?: AuthorCondition
+    chance?: number
+    result?: boolean
+  }[] = []
   let rollIndex = 0
   const stop = () => {
     bounded = true
@@ -343,7 +370,7 @@ test('all current scene scripts project to steps; automatic phases are inside on
     items: validateAuthorItems(itemsJson),
   })
   expect(scenes).toHaveLength(294)
-  expect(autos.size).toBe(oracle.q2.autoCount)
+  expect(autos.size).toBe(oracle.q2.autoCount - openingForegroundAutos.length)
   let flows = 0
   for (const scene of runtimeScenes) {
     for (const entity of scene.entities)
@@ -363,7 +390,7 @@ test('all current scene scripts project to steps; automatic phases are inside on
     .filter((entity) => entity.behaviors?.trigger?.['break-with-hammer'])
     .map((entity) => entity.id)
   expect(hammerTargets).toEqual([...mazeAshuraStatues.keys()])
-  expect(flows).toBe(oracle.q2.flowCount)
+  expect(flows).toBe(oracle.q2.flowCount - openingForegroundAutos.length)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -389,6 +416,18 @@ test('non-script definitions preserve the source except for explicitly asserted 
           victoryFades.push(`${address}|${hostile.enemyTeamId}|${hostile.onVictory.ticks}`)
         }
         const statue = scene.id === 's017' ? mazeAshuraStatues.get(entity.id) : undefined
+        if (scene.id === 's003' && ['e69', 'e72'].includes(entity.id)) {
+          expect(entity.initialPage, address).toBe('open')
+          expect(entity.pages, address).toEqual([
+            {
+              id: 'open',
+              label: '常开',
+              animation: { sprite: 'sprite-54', action: 'open', loop: false },
+            },
+          ])
+          const { initialPage: _page, pages: _pages, ...original } = entity
+          return original
+        }
         const label = statue?.label ?? islandEntityLabels.get(address)
         if (!label) return entity
 
@@ -532,8 +571,31 @@ test('non-script definitions preserve the source except for explicitly asserted 
       )
     }
     const expected = q2SceneMetadata.get(scene.id)
-    if (expected !== undefined || !governedSceneIds.has(scene.id))
+    if (scene.id === 's004') {
+      // The early village entry scripts play track 49. On 012 the returning party retains track 8.
+      expect(scene.music).toBeUndefined()
+      const tracks = Object.fromEntries(
+        Object.entries(scene.hooks?.onEnter?.variants ?? {}).map(([id, hook]) => [
+          id,
+          hook.flow.stages.flatMap((stage) =>
+            stage.body.flatMap((command) => (command.kind === 'playMusic' ? [command.asset] : [])),
+          ),
+        ]),
+      )
+      expect(tracks).toEqual({
+        default: ['music.pal.049'],
+        'legacy-001': ['music.pal.049'],
+        'legacy-002': [],
+        'legacy-003': [],
+      })
+      // Restore the sole historical field at its source position for the full-scene digest.
+      const { id, mapId, ...rest } = withoutScripts
+      expect(await hash({ id, mapId, music: 'music.pal.049', ...rest }), scene.id).toBe(
+        expected ?? sourceHashes.get(scene.id),
+      )
+    } else if (expected !== undefined || !governedSceneIds.has(scene.id)) {
       expect(await hash(withoutScripts), scene.id).toBe(expected ?? sourceHashes.get(scene.id))
+    }
   }
   // Original event-object trigger joins the team and hide ticks in victory tails 41127/41176/41180.
   expect(victoryFades).toHaveLength(828)
@@ -615,6 +677,77 @@ const cases = oracle.cases
       !retiredQ2Autos.has(entry.key) &&
       !duetCallers.includes(entry.key),
   )
+
+test.each(
+  miaoDepartures,
+)('014 stages the departure of $entity in the inn conversation', (departure) => {
+  const { entity, auto, firstMoveMs, steps } = departure
+  const key = `s003/${entity}/auto/${auto}`
+  expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(4)
+  expect(autos.has(key)).toBe(false)
+  const owner = scenes.find(({ id }) => id === 's003')?.entities.find(({ id }) => id === 'e59')
+  const flow = owner?.behaviors?.trigger?.['c8-ed1d621e396b']?.flow
+  const body = flow?.kind === 'stages' ? flow.stages[0]?.body : undefined
+  if (!body) throw new Error('missing nighttime inn trigger L_1838')
+  expect(body.slice(0, 3)).toContainEqual({ kind: 'takeEntity', target: { scene: 's003', entity } })
+  const movement = body.flatMap((command) =>
+    command.kind === 'sceneTimeline'
+      ? command.tracks
+          .filter((track) => track.target?.entity === entity)
+          .map((track) =>
+            track.cues.filter((cue) => cue.body.some((effect) => effect.kind === 'nudgeEntity')),
+          )
+      : [],
+  )
+  expect(movement.map((section) => section.length)).toEqual(steps)
+  expect(movement[0]?.[0]?.atMs).toBe(firstMoveMs)
+  expect(
+    body.flatMap((command) =>
+      command.kind === 'setEntityState' && command.state === 0 ? [command.target.entity] : [],
+    ),
+  ).toEqual(['e60', 'e59', 'e61'])
+})
+
+test('011 hands Xiaoyao’s wedding-room pose from e344 to e345 after Ling’er cries', () => {
+  const key = 's020/e344/auto/legacy-001'
+  expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(4)
+  expect(autos.has(key)).toBe(false)
+  const owner = scenes.find(({ id }) => id === 's020')?.entities.find(({ id }) => id === 'e348')
+  const flow = owner?.behaviors?.trigger?.default?.flow
+  const body = flow?.kind === 'stages' ? flow.stages[0]?.body : undefined
+  if (!body) throw new Error('missing palace gate trigger L_4415')
+  const crying = body.findIndex(
+    (c) =>
+      c.kind === 'dialog' && c.cue.rows.some((row) => 'text' in row && row.text === 'dlg.1764'),
+  )
+  expect(crying).toBeGreaterThanOrEqual(0)
+  const target = { scene: 's020', entity: 'e344' }
+  expect(body.slice(crying + 1, crying + 16)).toEqual([
+    { kind: 'selectEntityBehavior', target, channel: 'auto', selection: { kind: 'disabled' } },
+    { kind: 'clearDialog' },
+    { kind: 'setEntityFrame', target, frame: 0 },
+    {
+      kind: 'repeat',
+      count: 4,
+      body: [
+        { kind: 'nudgeEntity', target, dx: -6, dy: -3 },
+        { kind: 'animEntity', target },
+        { kind: 'wait', ms: 100 },
+      ],
+    },
+    { kind: 'nudgeEntity', target, dx: -8, dy: -4 },
+    { kind: 'setEntityFrame', target, frame: 0 },
+    { kind: 'wait', ms: 280 },
+    { kind: 'nudgeEntity', target, dx: 4, dy: -2 },
+    { kind: 'wait', ms: 100 },
+    { kind: 'setEntityFacing', target, facing: 'down' },
+    { kind: 'wait', ms: 100 },
+    { kind: 'setEntityFrame', target, frame: 0 },
+    { kind: 'wait', ms: 100 },
+    { kind: 'setEntityState', target, state: 0 },
+    { kind: 'setEntityState', target: { scene: 's020', entity: 'e345' }, state: 1 },
+  ])
+})
 
 test('Q2 keeps one-time choreography out of recurring behavior registrations', async () => {
   expect(retiredQ2Autos.size).toBe(oracle.q2.retired.length)
@@ -746,6 +879,44 @@ test.each(
   const flow = autos.get(entry.key)
   if (!flow || !entry.expected) throw new Error(`missing oracle case ${entry.key}`)
 
+  if (entry.key === weddingXiaoyao) {
+    // The wedding-room reveal precedes L_5604's slow walk by 160 ms in the 011 capture.
+    expect(flow.stages[0]?.body[0]).toEqual({ kind: 'wait', ms: 160 })
+    const actual = await observe(flow, { ...entry, milliseconds: 30_160 })
+    expect(actual.trace[0]?.at).toBe(160)
+    expect(await hash(actual.trace.map((row) => ({ ...row, at: row.at - 160 })))).toBe(
+      entry.expected,
+    )
+    return
+  }
+  const lake = openingLakeAutos.get(entry.key)
+  if (lake) {
+    const actual = await observe(flow, entry)
+    const committed = actual.trace.map(({ at, command, chance, result }) => {
+      if (!command) return [at, 'chance', chance, result]
+      if (!('target' in command)) throw new Error(`unexpected lake command ${command.kind}`)
+      expect(command.target).toEqual({ scene: 's019', entity: lake.entity })
+      switch (command.kind) {
+        // The host logs dispatch before advancing its 100ms motion slot. Original SSS logs the committed step.
+        case 'stepEntity':
+          return [at + 100, command.kind, command.dir]
+        case 'nudgeEntity':
+          return [at, command.kind, command.dx, command.dy]
+        case 'animEntity':
+          return [at, command.kind]
+        case 'setEntityFacing':
+          return [at, command.kind, command.facing]
+        case 'setEntityFrame':
+          return [at, command.kind, command.frame]
+        default:
+          throw new Error(`unexpected lake command ${command.kind}`)
+      }
+    })
+    const scenario = oracle.openingLake.seeds.indexOf(entry.seed)
+    expect(scenario).toBeGreaterThanOrEqual(0)
+    expect(await hash(committed)).toBe(lake.program.scenarioHashes[scenario])
+    return
+  }
   const pose = pondAutoPoses.get(entry.key)
   const actual = await observe(flow, { ...entry, ...(pose ? { milliseconds: pose.windowMs } : {}) })
   if (!pose) {

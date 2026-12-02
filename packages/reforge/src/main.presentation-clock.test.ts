@@ -401,6 +401,65 @@ test('normal dither keeps its forced zero frame and all 72 time-derived steps be
   r.fixture.assertInputUnchanged()
 })
 
+test('a held black screen reveals the world through submitted dither frames before the script continues', async () => {
+  const r = await harness([
+    { kind: 'holdScreen', color: 'black', token: 'night' },
+    { kind: 'wait', ms: 100 },
+    { kind: 'revealScreen', token: 'night', ditherMs: 720 },
+    tail,
+  ])
+  const ctx = document.querySelector('canvas')?.getContext('2d')
+  if (!ctx) throw new Error('missing game canvas')
+  ctx.canvas.width = 4
+  ctx.canvas.height = 4
+  // The shell's Canvas adapter has no rasterizer. Give its world image a visible gray
+  // palette sample, then let the real full-screen curtain and dither writes replace it.
+  const world = 15
+  let shown = -1
+  vi.spyOn(ctx, 'drawImage').mockImplementation(() => {
+    shown = world
+  })
+  vi.spyOn(ctx, 'fillRect').mockImplementation((x, y, w, h) => {
+    if (
+      x === 0 &&
+      y === 0 &&
+      w === ctx.canvas.width &&
+      h === ctx.canvas.height &&
+      ctx.fillStyle === 'rgba(0,0,0,1.000)'
+    )
+      shown = 0
+  })
+  vi.spyOn(ctx, 'getImageData').mockImplementation((_x, _y, w, h) => {
+    const image = ctx.createImageData(w, h)
+    image.data.set([shown, shown, shown, 255])
+    return image
+  })
+  vi.spyOn(ctx, 'putImageData').mockImplementation((image) => {
+    shown = image.data[0] ?? -1
+  })
+  await r.frame(0)
+  expect(shown).toBe(world)
+  await r.start()
+  await r.frame(0)
+  expect(shown).toBe(0)
+  await r.frame(100)
+  await r.frame(0)
+  expect(dither()).toMatchObject({ active: true, step: 0 })
+  expect(shown).toBe(0)
+  await r.frame(360)
+  expect(r.steps.mock.lastCall?.[3]).toBe(36)
+  expect(shown).toBeGreaterThan(0)
+  expect(shown).toBeLessThan(world)
+  expect(state().script.running).toBe(true)
+  expect(state().world.money).toBe(50)
+  await r.frame(360)
+  expect(r.steps.mock.lastCall?.[3]).toBe(72)
+  expect(shown).toBe(world)
+  expect(state().script.running).toBe(false)
+  expect(state().world.money).toBe(57)
+  r.fixture.assertInputUnchanged()
+})
+
 test.each([
   false,
   true,

@@ -11,6 +11,18 @@ interface RecoveryRow {
 }
 const rows: RecoveryRow[] = []
 for (const file of receipts.receipts) for (const row of file.rows) rows.push(row)
+
+// A second fade-out supersedes the first curtain before the eventual reveal.
+function matchesRecovery(body: RuntimeCommand[], out: number, anchor: unknown): boolean {
+  const next = body.findIndex((cmd, index) => index > out && cmd.kind === 'fade')
+  const fade = body[next]
+  return (
+    fade?.kind === 'fade' &&
+    fade.dir === 'in' &&
+    JSON.stringify(body[next + 1]) === JSON.stringify(anchor)
+  )
+}
+
 function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryRow) {
   try {
     return gov3SubBody(body, row.beforePath)
@@ -21,13 +33,7 @@ function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryRow) {
     function visit(commands: RuntimeCommand[]) {
       for (const [index, command] of commands.entries()) {
         if (command.kind === 'fade' && command.dir === 'out') {
-          const incoming = commands.findIndex(
-            (next, nextIndex) => nextIndex > index && next.kind === 'fade' && next.dir === 'in',
-          )
-          if (
-            incoming >= 0 &&
-            JSON.stringify(commands[incoming + 1]) === JSON.stringify(row.anchor)
-          )
+          if (matchesRecovery(commands, index, row.anchor))
             candidates.push({ body: commands, index })
         }
         if (command.kind === 'branch') {
@@ -71,12 +77,7 @@ function segment(row: (typeof rows)[number]) {
   if (located?.kind !== 'fade' || located.dir !== 'out') {
     const candidates = parent.flatMap((command, index) => {
       if (command.kind !== 'fade' || command.dir !== 'out') return []
-      const incoming = parent.findIndex(
-        (next, nextIndex) => nextIndex > index && next.kind === 'fade' && next.dir === 'in',
-      )
-      return incoming >= 0 && JSON.stringify(parent[incoming + 1]) === JSON.stringify(row.anchor)
-        ? [index]
-        : []
+      return matchesRecovery(parent, index, row.anchor) ? [index] : []
     })
     expect(candidates, `unique recorded recovery anchor ${row.key}`).toHaveLength(1)
     start = candidates[0]!

@@ -101,7 +101,7 @@ async function boot(body: AuthorCommand[] = [], second?: AuthorSceneDef) {
 
 test('explicit initial reveal owns black from alpha0, presents first frame, completes600 before normal62.5ms and holds until clear', async () => {
   const { h, unchanged } = await boot()
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   const { FrameAnimationPresentationState } = await import('./frame-animation-presentation.js')
   const frames = vi.spyOn(FrameAnimationPresentationState.prototype, 'present')
   const playing = movie().play('movie-a', { initialFadeInMs: 600, holdLastFrame: true })
@@ -196,7 +196,7 @@ test('clear during slow first decode releases its owned black and prevents resur
 
 test('superseding during first-frame fade cannot let the old fade callback or finally cancel the new fade', async () => {
   const { h, unchanged } = await boot()
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   const { FrameAnimationPresentationState } = await import('./frame-animation-presentation.js')
   const frames = vi.spyOn(FrameAnimationPresentationState.prototype, 'present')
   const old = movie().play('movie-a', { initialFadeInMs: 600, holdLastFrame: true })

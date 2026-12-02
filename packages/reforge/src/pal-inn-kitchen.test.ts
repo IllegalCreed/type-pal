@@ -21,7 +21,7 @@ function flow(sceneId: string, id: string, channel: 'trigger' | 'auto', behavior
   if (!found) throw new Error(`missing canonical ${sceneId}/${id}/${channel}/${behavior}`)
   return resolveAuthorDialogueTree(found, actors)
 }
-async function run(source: RuntimeScriptFlow, stage?: string) {
+async function run(source: RuntimeScriptFlow, stage?: string, stairLanding?: 0 | 1) {
   const commands: RuntimeCommand[] = []
   const cursors: unknown[] = []
   const unexpected = (): never => {
@@ -36,7 +36,15 @@ async function run(source: RuntimeScriptFlow, stage?: string) {
     },
     waitWorldTick: async () => unexpected(),
     yieldMacroTask: async () => unexpected(),
-    evalCondition: unexpected,
+    evalCondition: (condition) => {
+      if (stairLanding === undefined) return unexpected()
+      expect(condition).toEqual({
+        kind: 'entityState',
+        target: { scene: 's003', entity: 'e48' },
+        is: 1,
+      })
+      return stairLanding === 1
+    },
     confirm: async () => unexpected(),
     startBattle: async () => unexpected(),
     teleportOut: async () => unexpected(),
@@ -125,14 +133,19 @@ test('first-day greeting dispatches independent kitchen movement and first begga
 })
 
 test.each([
-  { id: 'e46', sign: -1, facing: 'left' },
-  { id: 'e47', sign: 1, facing: 'right' },
-])('inn stair $id preserves twelve fragments at the actual first-phase 100ms world cadence', async ({
+  { id: 'e46', sign: -1, facing: 'left', landing: undefined },
+  { id: 'e47', sign: 1, facing: 'right', landing: 0 as const },
+  { id: 'e47', sign: 1, facing: 'right', landing: 1 as const },
+])('inn stair $id with landing $landing preserves twelve fragments at the actual first-phase 100ms world cadence', async ({
   id,
   sign,
   facing,
+  landing,
 }) => {
-  const result = await run(flow('s003', id, 'trigger', 'default'))
+  const result = await run(flow('s003', id, 'trigger', 'default'), undefined, landing)
+  expect(result.commands.filter((c) => c.kind === 'runEntityTrigger')).toEqual(
+    landing === 1 ? [{ kind: 'runEntityTrigger', target: { scene: 's003', entity: 'e48' } }] : [],
+  )
   expect(result.commands.filter((c) => c.kind === 'nudgeParty')).toEqual(
     Array.from({ length: 12 }, (_, i) => ({
       kind: 'nudgeParty',
