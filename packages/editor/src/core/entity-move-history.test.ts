@@ -32,9 +32,13 @@ test('moving a registered entity keeps its neighbors and restores its position o
   session.dispatch(new AddEntityCommand('start', neighbor))
 
   const destination = { col: 6, row: 0, height: 0 }
+  const committed = { col: 6, row: 0, height: 0 }
   const positions = () => session.getState().scenes[0]?.entities.map(({ pos }) => pos)
   expect(session.dispatch(new MoveEntityCommand('start', 'counter', destination))).toBe(true)
-  expect(positions()).toEqual([destination, neighbor.pos])
+  destination.col = 7
+  expect(positions()).toEqual([committed, neighbor.pos])
   expect(session.undo()).toBe(true)
   expect(positions()).toEqual([former, neighbor.pos])
+  expect(session.redo()).toBe(true)
+  expect(positions()).toEqual([committed, neighbor.pos])
 })

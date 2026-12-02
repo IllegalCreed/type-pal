@@ -83,7 +83,11 @@ test('saving an unchanged layer name leaves edit history and dirtiness intact', 
   expect(
     session.dispatch(new UpdateProjectMapLayerCommand('start', floor.id, { name: '新地面' })),
   ).toBe(true)
+  expect(session.getState().maps.start?.layers.find((layer) => layer.id === floor.id)?.name).toBe(
+    '新地面',
+  )
   expect(session.undo()).toBe(true)
+  expect(session.getState().maps.start).toEqual(map)
   session.markSaved()
 
   expect(

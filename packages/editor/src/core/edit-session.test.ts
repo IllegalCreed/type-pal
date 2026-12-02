@@ -1,57 +1,40 @@
-import type { ProjectMap } from '@type-pal/content'
+import { type ProjectMap, validateProjectMap } from '@type-pal/content'
 import {
   buildBlankProjectMap,
   paintProjectMapCollision,
   paintProjectMapTiles,
 } from '@type-pal/reforge'
-import { expect, test, vi } from 'vitest'
+import { beforeAll, expect, test, vi } from 'vitest'
+import { loadBlankCommandProject } from './__tests__/blank-command-project.js'
 import type { Command } from './commands.js'
-import { ApplyProjectMapPatchCommand } from './commands.js'
-import { type EditorState, EditSession, MoveEntityCommand } from './edit-session.js'
+import {
+  AddEntityCommand,
+  ApplyProjectMapPatchCommand,
+  MoveEntityCommand,
+  RenameMapAssetCommand,
+} from './commands.js'
+import { type EditorState, EditSession } from './edit-session.js'
 import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
 import { AddSharedScriptCommand, ScriptEditSession } from './script-editor.js'
 import { stampPlacementReferences, tilesetUsageReferences } from './tileset-references.js'
 
-// 最小 EditorState fixture(字段不全,as 断言 —— 测的是 command/undo 引擎,不是数据形状)。
-function mkState(): EditorState {
-  return {
-    manifest: {} as never,
-    scenes: [
-      {
-        id: 's',
-        mapId: 'map-s',
-        entry: {} as never,
-        entities: [{ id: 'e', pos: { col: 1, row: 1, height: 0 }, sprite: 'ghost' }],
-      },
-    ],
-    sceneIndex: {
-      version: 1,
-      scenes: [{ id: 's', name: '场景', path: 'content/scenes/s.json' }],
-    },
-    actors: [],
-    skills: [],
-    levelUp: {},
-    items: [],
-    locale: {},
-    sprites: [],
-    battleSprites: [],
-    maps: {},
-    mapIndex: { version: 1, maps: [] },
-    tilesets: [],
-    tilesetBlobs: {},
-    assetCatalog: { version: 1, assets: {} },
-    assetBlobs: {},
-    stamps: [],
-    scriptChunks: {},
-  } as EditorState
+let projectState: EditorState
+
+beforeAll(async () => {
+  const { state } = await loadBlankCommandProject('edit-session')
+  projectState = new AddEntityCommand('start', {
+    id: 'e',
+    pos: { col: 1, row: 1, height: 0 },
+    sprite: 'hero',
+  }).apply(state)
+})
+
+function freshState(): EditorState {
+  return structuredClone(projectState)
 }
-const entPos = (s: {
-  scenes: { entities: { pos: { col: number; row: number; height: number } }[] }[]
-}): {
-  col: number
-  row: number
-  height: number
-} => s.scenes[0]!.entities[0]!.pos
+
+const entityPosition = (state: EditorState) =>
+  state.scenes.find(({ id }) => id === 'start')?.entities.find(({ id }) => id === 'e')?.pos
 
 function paintFloor(mapId: string, row: number, tileId: number): ApplyProjectMapPatchCommand {
   const ref = { layerId: 'floor', col: 0, row }
@@ -60,7 +43,7 @@ function paintFloor(mapId: string, row: number, tileId: number): ApplyProjectMap
     {
       visual: [
         { channel: 'tileId', ref, value: tileId },
-        { channel: 'tilesetId', ref, value: 'tileset-001' },
+        { channel: 'tilesetId', ref, value: 'starter' },
       ],
       collision: [],
     },
@@ -69,46 +52,48 @@ function paintFloor(mapId: string, row: number, tileId: number): ApplyProjectMap
 }
 
 test('dispatch 改状态;原状态不被 mutate(不可变)', () => {
-  const s0 = mkState()
+  const s0 = freshState()
   const sess = new EditSession(s0)
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
-  expect(entPos(sess.getState())).toEqual({ col: 5, row: 6, height: 0 })
-  expect(entPos(s0)).toEqual({ col: 1, row: 1, height: 0 }) // 源不变
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
+  expect(entityPosition(sess.getState())).toEqual({ col: 5, row: 6, height: 0 })
+  expect(entityPosition(s0)).toEqual({ col: 1, row: 1, height: 0 }) // 源不变
 })
 
 test('undo 回退、redo 重做', () => {
-  const sess = new EditSession(mkState())
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
+  const sess = new EditSession(freshState())
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
   sess.undo()
-  expect(entPos(sess.getState())).toEqual({ col: 1, row: 1, height: 0 })
+  expect(entityPosition(sess.getState())).toEqual({ col: 1, row: 1, height: 0 })
   sess.redo()
-  expect(entPos(sess.getState())).toEqual({ col: 5, row: 6, height: 0 })
+  expect(entityPosition(sess.getState())).toEqual({ col: 5, row: 6, height: 0 })
 })
 
 test('undo 后 dispatch 清空 redo 分支', () => {
-  const sess = new EditSession(mkState())
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
+  const sess = new EditSession(freshState())
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
   sess.undo()
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 9, row: 9, height: 0 }))
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 9, row: 9, height: 0 }))
   expect(sess.canUndo()).toBe(true)
   expect(sess.canRedo()).toBe(false)
-  expect(entPos(sess.getState())).toEqual({ col: 9, row: 9, height: 0 })
+  expect(entityPosition(sess.getState())).toEqual({ col: 9, row: 9, height: 0 })
 })
 
 test('空栈 undo/redo 安全(noop,不改状态)', () => {
-  const sess = new EditSession(mkState())
+  const sess = new EditSession(freshState())
+  const before = sess.getState()
   expect(sess.canUndo()).toBe(false)
   expect(sess.canRedo()).toBe(false)
-  sess.undo() // 不应崩
-  sess.redo()
-  expect(entPos(sess.getState())).toEqual({ col: 1, row: 1, height: 0 })
+  expect(sess.undo()).toBe(false)
+  expect(sess.redo()).toBe(false)
+  expect(sess.getState()).toBe(before)
+  expect(sess.isDirty()).toBe(false)
 })
 
 test('subscribe 在每次状态变化时触发,退订后不再触发', () => {
-  const sess = new EditSession(mkState())
+  const sess = new EditSession(freshState())
   const fn = vi.fn()
   const off = sess.subscribe(fn)
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
   sess.undo()
   expect(fn).toHaveBeenCalledTimes(2)
   off()
@@ -117,8 +102,8 @@ test('subscribe 在每次状态变化时触发,退订后不再触发', () => {
 })
 
 test('map revision 只随该地图内容变化且覆盖 dispatch/undo/redo，过期派发零写', () => {
-  const state = mkState()
-  state.maps = { 'map-a': buildBlankProjectMap(2, 1, 'tileset-001') }
+  const state = withMapIndex('map-a', 'map-b')
+  state.maps = { 'map-a': buildBlankProjectMap(2, 1, 'starter') }
   const sess = new EditSession(state)
   const beforeVersion = sess.getVersion()
   expect(sess.getMapRevision('map-a')).toBe(0)
@@ -132,12 +117,12 @@ test('map revision 只随该地图内容变化且覆盖 dispatch/undo/redo，过
   expect(sess.getMapRevision('map-a')).toBe(3)
   sess.markSaved()
   expect(sess.getMapRevision('map-a')).toBe(3)
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 7, row: 8, height: 0 }))
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 7, row: 8, height: 0 }))
   expect(sess.getMapRevision('map-a')).toBe(3)
 
   const stateBeforeStale = sess.getState()
   const versionBeforeStale = sess.getVersion()
-  expect(() => sess.dispatchAtMapRevision('map-a', 2, paintFloor('map-a', 1, 2))).toThrow('已变化')
+  expect(() => sess.dispatchAtMapRevision('map-a', 2, paintFloor('map-a', 1, 0))).toThrow('已变化')
   expect(sess.getState()).toBe(stateBeforeStale)
   expect(sess.getVersion()).toBe(versionBeforeStale)
   expect(sess.getVersion()).toBeGreaterThan(beforeVersion)
@@ -145,7 +130,7 @@ test('map revision 只随该地图内容变化且覆盖 dispatch/undo/redo，过
 
 test('非地图命令不读取地图内容或重建组合来源索引', () => {
   const state = withMapIndex('map-a')
-  const map = buildBlankProjectMap(2, 1, 'tileset-001')
+  const map = buildBlankProjectMap(2, 1, 'starter')
   let authoringReads = 0
   Object.defineProperty(map, 'authoring', {
     configurable: true,
@@ -162,12 +147,12 @@ test('非地图命令不读取地图内容或重建组合来源索引', () => {
     new ScriptEditSession({ scenes: [], items: [], sharedScripts: {} }),
   )
 
-  session.dispatch(new MoveEntityCommand('s', 'e', { col: 2, row: 3, height: 0 }))
+  session.dispatch(new MoveEntityCommand('start', 'e', { col: 2, row: 3, height: 0 }))
   session.undo()
   session.redo()
   history.dispatch(
     new AddSharedScriptCommand('metadata-test', { name: '测试', self: 'none', body: [] }),
-    new MoveEntityCommand('s', 'e', { col: 4, row: 5, height: 0 }),
+    new MoveEntityCommand('start', 'e', { col: 4, row: 5, height: 0 }),
   )
   history.undo()
 
@@ -215,26 +200,14 @@ test('地图变化只失效 identity，异步补事实时才读取变化地图�
   expect(mapBReads).toBe(0)
 
   afterAReads = 0
-  const renameIndex: Command = {
-    label: '只改地图显示名',
-    apply: (current) => ({
-      ...current,
-      mapIndex: {
-        ...current.mapIndex,
-        maps: current.mapIndex.maps.map((asset) =>
-          asset.id === 'a' ? { ...asset, name: 'A renamed' } : asset,
-        ),
-      },
-    }),
-    invert: (current) => current,
-  }
-  session.dispatch(renameIndex)
+  session.dispatch(new RenameMapAssetCommand('a', 'A renamed'))
+  expect(session.getState().mapIndex.maps.find(({ id }) => id === 'a')?.name).toBe('A renamed')
   expect(afterAReads).toBe(0)
   expect(mapBReads).toBe(0)
 })
 
 test('noop command 不入历史、不置脏、不通知，也不清 redo', () => {
-  const sess = new EditSession(mkState())
+  const sess = new EditSession(freshState())
   const fn = vi.fn()
   sess.subscribe(fn)
   const noop: Command = {
@@ -247,7 +220,7 @@ test('noop command 不入历史、不置脏、不通知，也不清 redo', () =>
   expect(sess.isDirty()).toBe(false)
   expect(fn).not.toHaveBeenCalled()
 
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
   sess.undo()
   expect(sess.canRedo()).toBe(true)
   expect(sess.dispatch(noop)).toBe(false)
@@ -255,8 +228,8 @@ test('noop command 不入历史、不置脏、不通知，也不清 redo', () =>
 })
 
 test('dispatch/undo/redo 抛错时不丢失原历史分支', () => {
-  const sess = new EditSession(mkState())
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
+  const sess = new EditSession(freshState())
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
   sess.undo()
   const failedDispatch: Command = {
     label: 'failed dispatch',
@@ -279,13 +252,35 @@ test('dispatch/undo/redo 抛错时不丢失原历史分支', () => {
   sess.dispatch(badUndo)
   expect(() => sess.undo()).toThrow('invert failed')
   expect(sess.canUndo()).toBe(true)
+
+  const retryable = new EditSession(freshState())
+  let canApply = true
+  const move = new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 })
+  retryable.dispatch({
+    label: move.label,
+    apply: (state) => {
+      if (!canApply) throw new Error('redo failed')
+      return move.apply(state)
+    },
+    invert: (state) => move.invert(state),
+  })
+  retryable.undo()
+  canApply = false
+  const beforeRedo = retryable.getState()
+  const beforeVersion = retryable.getHistoryVersion()
+  expect(() => retryable.redo()).toThrow('redo failed')
+  expect(retryable.getState()).toBe(beforeRedo)
+  expect(retryable.getHistoryVersion()).toBe(beforeVersion)
+  canApply = true
+  expect(retryable.redo()).toBe(true)
+  expect(entityPosition(retryable.getState())).toEqual({ col: 5, row: 6, height: 0 })
 })
 
 test('原子地图 patch 经 EditSession 一次 dispatch/undo/redo 恢复视觉与碰撞双 prev', () => {
-  const state = mkState()
-  let map = buildBlankProjectMap(2, 1, 'tileset-001')
+  const state = withMapIndex('a')
+  let map = buildBlankProjectMap(2, 1, 'starter')
   map = paintProjectMapTiles(map, [
-    { layerId: 'floor', row: 0, col: 0, tileId: 2, tilesetId: 'tiles', height: 0 },
+    { layerId: 'floor', row: 0, col: 0, tileId: 0, tilesetId: 'starter', height: 0 },
   ])
   map = paintProjectMapCollision(map, [{ row: 0, col: 0, value: 3 }])
   state.maps = { a: map }
@@ -297,7 +292,7 @@ test('原子地图 patch 经 EditSession 一次 dispatch/undo/redo 恢复视觉�
         {
           channel: 'tileId',
           ref: { layerId: 'floor', row: 0, col: 0 },
-          value: 9,
+          value: 1,
         },
       ],
       collision: [{ ref: { row: 0, col: 0 }, value: 0 }],
@@ -312,22 +307,22 @@ test('原子地图 patch 经 EditSession 一次 dispatch/undo/redo 恢复视觉�
   const session = new EditSession(state)
 
   expect(session.dispatch(command)).toBe(true)
-  expect(session.getState().maps.a?.layers[0]?.tiles[0]?.[0]).toBe(9)
+  expect(session.getState().maps.a?.layers[0]?.tiles[0]?.[0]).toBe(1)
   expect(session.getState().maps.a?.collision[0]?.[0]).toBe(0)
   expect(session.undo()).toBe(true)
   expect(session.getState().maps.a).toEqual(map)
   expect(session.redo()).toBe(true)
-  expect(session.getState().maps.a?.layers[0]?.tiles[0]?.[0]).toBe(9)
+  expect(session.getState().maps.a?.layers[0]?.tiles[0]?.[0]).toBe(1)
   expect(session.getState().maps.a?.collision[0]?.[0]).toBe(0)
   expect(session.canUndo()).toBe(true)
 })
 
 // ── 脏标记(L2)──────────────────────────────────────────────
 test('脏标记:初始干净;dispatch 置脏;markSaved 清脏且通知', () => {
-  const sess = new EditSession(mkState())
+  const sess = new EditSession(freshState())
   expect(sess.isDirty()).toBe(false)
   expect(sess.getHistoryVersion()).toBe(0)
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
   expect(sess.isDirty()).toBe(true)
   expect(sess.getHistoryVersion()).toBe(1)
   const fn = vi.fn()
@@ -339,8 +334,8 @@ test('脏标记:初始干净;dispatch 置脏;markSaved 清脏且通知', () => {
 })
 
 test('脏标记:undo/redo 也置脏(撤销到原点仍视为有未保存改动)', () => {
-  const sess = new EditSession(mkState())
-  sess.dispatch(new MoveEntityCommand('s', 'e', { col: 5, row: 6, height: 0 }))
+  const sess = new EditSession(freshState())
+  sess.dispatch(new MoveEntityCommand('start', 'e', { col: 5, row: 6, height: 0 }))
   sess.markSaved()
   expect(sess.isDirty()).toBe(false)
   sess.undo()
@@ -350,12 +345,13 @@ test('脏标记:undo/redo 也置脏(撤销到原点仍视为有未保存改动)'
   expect(sess.isDirty()).toBe(true)
 })
 
-function withMapIndex(...ids: string[]) {
-  const state = mkState()
+function withMapIndex(first: string, ...rest: string[]) {
+  const state = freshState()
   state.mapIndex = {
     version: 1,
-    maps: ids.map((id) => ({ id, name: id, path: `content/maps/${id}.json` })),
+    maps: [first, ...rest].map((id) => ({ id, name: id, path: `content/maps/${id}.json` })),
   }
+  state.scenes = state.scenes.map((scene) => ({ ...scene, mapId: first }))
   return state
 }
 
@@ -368,8 +364,13 @@ function deferred<T>() {
 }
 
 function mapWithStampSources(...sourceStampIds: string[]): ProjectMap {
-  const map = buildBlankProjectMap(2, 2, 'tileset-001')
-  return {
+  const layerId = 'floor'
+  const points = sourceStampIds.map((_, col) => ({ row: 0, col }))
+  const map = paintProjectMapTiles(
+    buildBlankProjectMap(2, 2, 'starter'),
+    points.map((point) => ({ ...point, layerId, tilesetId: 'starter', tileId: 1, height: 0 })),
+  )
+  return validateProjectMap({
     ...map,
     version: 4,
     authoring: {
@@ -377,12 +378,12 @@ function mapWithStampSources(...sourceStampIds: string[]): ProjectMap {
       stampPlacements: sourceStampIds.map((sourceStampId, index) => ({
         id: `placement-${index}`,
         sourceStampId,
-        anchor: { row: 0, col: 0 },
-        visualSlots: [],
+        anchor: points[index],
+        visualSlots: [{ ...points[index], layerId }],
         gridPoints: [],
       })),
     },
-  }
+  })
 }
 
 test('地图引用事实直接读取轻量快照、同会话复用，且不 hydrate 地图或刷新全局 session', async () => {
@@ -437,7 +438,7 @@ test('地图引用事实随地图命令、undo/redo 失效并按需异步更新'
 })
 
 test('地图按需加载去重；hydrate 不进 undo、也不置脏', async () => {
-  const loadMap = vi.fn(async () => buildBlankProjectMap(2, 2, 'tileset-001'))
+  const loadMap = vi.fn(async () => buildBlankProjectMap(2, 2, 'starter'))
   const sess = new EditSession(withMapIndex('a'), { loadMap })
 
   const [first, second] = await Promise.all([sess.ensureMapLoaded('a'), sess.ensureMapLoaded('a')])
@@ -477,12 +478,13 @@ test('地图按需加载绑定当前 path，旧路径的在途结果不能满足
     ['a', 'content/maps/a-new.json'],
   ])
 
-  oldRead.resolve(buildBlankProjectMap(1, 1, 'old'))
+  const map = buildBlankProjectMap(1, 1, 'starter')
+  oldRead.resolve(paintProjectMapCollision(map, [{ row: 0, col: 0, value: 1 }]))
   await expect(oldResult).rejects.toThrow(/已变化/)
   expect(sess.getState().maps.a).toBeUndefined()
-  newRead.resolve(buildBlankProjectMap(1, 1, 'new'))
+  newRead.resolve(paintProjectMapCollision(map, [{ row: 0, col: 0, value: 2 }]))
   await expect(newResult).resolves.toBeDefined()
-  expect(sess.getState().maps.a?.tilesetRefs).toEqual(['new'])
+  expect(sess.getState().maps.a?.collision[0]?.[0]).toBe(2)
 })
 
 test('同 path 的在途加载也不能覆盖更新的会话地图正文', async () => {
@@ -491,14 +493,15 @@ test('同 path 的在途加载也不能覆盖更新的会话地图正文', async
   const sess = new EditSession(withMapIndex('a'), { loadMap })
   const result = sess.ensureMapLoaded('a')
   await vi.waitFor(() => expect(loadMap).toHaveBeenCalledOnce())
-  const edited = buildBlankProjectMap(1, 1, 'edited')
+  const map = buildBlankProjectMap(1, 1, 'starter')
+  const edited = paintProjectMapCollision(map, [{ row: 0, col: 0, value: 2 }])
   sess.dispatch({
     label: '编辑同路径地图',
     apply: (state) => ({ ...state, maps: { ...state.maps, a: edited } }),
     invert: (state) => state,
   })
 
-  pending.resolve(buildBlankProjectMap(1, 1, 'stale'))
+  pending.resolve(map)
   await expect(result).rejects.toThrow(/已变化/)
   expect(sess.getState().maps.a).toBe(edited)
   expect(sess.getMapDocumentStatus('a')).toEqual({ state: 'ready', dirty: true })
@@ -510,7 +513,7 @@ test('加载失败可重试，并保留明确错误状态', async () => {
     loadMap: async () => {
       attempts++
       if (attempts === 1) throw new Error('读取失败')
-      return buildBlankProjectMap(2, 2, 'tileset-001')
+      return buildBlankProjectMap(2, 2, 'starter')
     },
   })
 
@@ -521,7 +524,7 @@ test('加载失败可重试，并保留明确错误状态', async () => {
 })
 
 test('干净地图可被 LRU 淘汰；撤销链触及的地图保存后仍 pin，切图后可 undo', async () => {
-  const cleanLoad = vi.fn(async () => buildBlankProjectMap(2, 2, 'tileset-001'))
+  const cleanLoad = vi.fn(async () => buildBlankProjectMap(2, 2, 'starter'))
   const clean = new EditSession(withMapIndex('a', 'b'), {
     maxLoadedMaps: 1,
     loadMap: cleanLoad,
@@ -530,20 +533,20 @@ test('干净地图可被 LRU 淘汰；撤销链触及的地图保存后仍 pin�
   await clean.ensureMapLoaded('b')
   expect(clean.getState().maps.a).toBeUndefined()
   expect(clean.getState().maps.b).toBeDefined()
-  expect(tilesetUsageReferences(clean.getMapReferenceBatch(), 'tileset-001')).toHaveLength(2)
+  expect(tilesetUsageReferences(clean.getMapReferenceBatch(), 'starter')).toHaveLength(2)
   await clean.ensureMapReferencesIndexed()
   expect(cleanLoad).toHaveBeenCalledTimes(2)
 
   const sess = new EditSession(withMapIndex('a', 'b'), {
     maxLoadedMaps: 1,
-    loadMap: async () => buildBlankProjectMap(2, 2, 'tileset-001'),
+    loadMap: async () => buildBlankProjectMap(2, 2, 'starter'),
   })
   await sess.ensureMapLoaded('a')
-  expect(sess.dispatch(paintFloor('a', 0, 7))).toBe(true)
+  expect(sess.dispatch(paintFloor('a', 0, 1))).toBe(true)
   sess.markSaved()
 
   await sess.ensureMapLoaded('b')
-  expect(sess.getState().maps.a?.layers[0]?.tiles[0]?.[0]).toBe(7)
+  expect(sess.getState().maps.a?.layers[0]?.tiles[0]?.[0]).toBe(1)
   expect(sess.getState().maps.b).toBeDefined()
 
   sess.undo()
