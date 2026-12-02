@@ -75,6 +75,7 @@ test('the fixed-main companion resolves Markdown bytes without broadening the JS
   assert.equal(readGitDocumentSnapshot(root, pin), undefined)
   for (const bad of [
     { ...pin, revision: '6995a8ec10598695e62df67e6f1d38da72bba38f' },
+    { ...pin, path: 7 },
     { ...pin, path: 'docs/../AGENTS.md' },
     { ...pin, path: 'docs/ops/absent.md' },
   ])

@@ -1,8 +1,8 @@
 import type { ComponentProps } from 'react'
 import { useMemo } from 'react'
-import type { EditorDerivedStoreSnapshot } from '../core/editor-derived-store.js'
 import {
   type EditorDerivedStore,
+  editorDerivedDisplayData,
   effectiveEditorDerivedStatus,
 } from '../core/editor-derived-store.js'
 import { createProjectReferenceIndex } from '../core/project-reference.js'
@@ -16,14 +16,6 @@ import {
   useEditSessionSelector,
   useScriptEditSessionSelector,
 } from './session-selector.js'
-
-function lastKnownDerivedData(snapshot: EditorDerivedStoreSnapshot) {
-  return snapshot.status === 'current'
-    ? snapshot.data
-    : snapshot.status === 'stale' || snapshot.status === 'failed'
-      ? snapshot.lastKnown?.data
-      : undefined
-}
 
 type ActorStateProps =
   | 'actors'
@@ -45,9 +37,12 @@ export type ConnectedActorModeProps = Omit<ComponentProps<typeof ActorMode>, Act
 export function ConnectedActorMode(props: ConnectedActorModeProps) {
   const { derivedStore, scriptSession, session, ...staticProps } = props
   const state = useEditSessionSelector(session, (snapshot) => snapshot.state)
-  useScriptEditSessionSelector(scriptSession, (snapshot) => snapshot.state)
+  const scriptRevision = useScriptEditSessionSelector(
+    scriptSession,
+    (snapshot) => snapshot.historyVersion,
+  )
   const derivedSnapshot = useEditorDerivedSnapshotAfterPaint(derivedStore)
-  const derivedData = lastKnownDerivedData(derivedSnapshot)
+  const derivedData = editorDerivedDisplayData(derivedSnapshot)
   const referenceIndex = useMemo(
     () =>
       derivedData?.projectReferences
@@ -57,7 +52,7 @@ export function ConnectedActorMode(props: ConnectedActorModeProps) {
   )
   const referenceStatus = effectiveEditorDerivedStatus(derivedSnapshot, {
     mainHistoryVersion: session.getHistoryVersion(),
-    scriptHistoryVersion: scriptSession.getHistoryVersion(),
+    scriptHistoryVersion: scriptRevision,
   })
   const items = useMemo(
     () => Object.fromEntries(state.items.map((item) => [item.id, item])),
@@ -109,12 +104,15 @@ export type ConnectedProjectWorkbenchProps = Omit<
 export function ConnectedProjectWorkbench(props: ConnectedProjectWorkbenchProps) {
   const { derivedStore, scriptSession, session, page, ...staticProps } = props
   const state = useEditSessionSelector(session, (snapshot) => snapshot.state)
-  useScriptEditSessionSelector(scriptSession, (snapshot) => snapshot.state)
+  const scriptRevision = useScriptEditSessionSelector(
+    scriptSession,
+    (snapshot) => snapshot.historyVersion,
+  )
   const derivedSnapshot = useEditorDerivedSnapshotAfterPaint(derivedStore)
-  const derivedData = lastKnownDerivedData(derivedSnapshot)
+  const derivedData = editorDerivedDisplayData(derivedSnapshot)
   const derivedStatus = effectiveEditorDerivedStatus(derivedSnapshot, {
     mainHistoryVersion: session.getHistoryVersion(),
-    scriptHistoryVersion: scriptSession.getHistoryVersion(),
+    scriptHistoryVersion: scriptRevision,
   })
 
   return (
@@ -172,7 +170,7 @@ export function ConnectedDataMode(props: ConnectedDataModeProps) {
   const state = useEditSessionSelector(session, (snapshot) => snapshot.state)
   const canonical = useScriptEditSessionSelector(scriptSession, (snapshot) => snapshot.state)
   const derivedSnapshot = useEditorDerivedSnapshotAfterPaint(derivedStore)
-  const derivedData = lastKnownDerivedData(derivedSnapshot)
+  const derivedData = editorDerivedDisplayData(derivedSnapshot)
   const projectReferenceIndex = useMemo(
     () =>
       derivedData?.projectReferences
@@ -189,13 +187,10 @@ export function ConnectedDataMode(props: ConnectedDataModeProps) {
     [state.skills],
   )
   const scriptState = useMemo(() => {
-    if (tab === 'scripts') return canonical
-    // ItemTab reads canonical private-script bodies directly. Projecting every shell item here
-    // cloned the full 234-item table for a description-only commit.
-    if (tab === 'item') return canonical
-    if (tab === 'crafting' || tab === 'spirit-gourd') return undefined
-    if (tab === 'poison') return undefined
-    return projectActiveScriptEditorState(canonical, state.items)
+    // The world sprite library shows script usages against the working item definitions.
+    if (tab === 'sprite') return projectActiveScriptEditorState(canonical, state.items)
+    // Item and shared-script pages consume canonical bodies. Shop uses the session dirty bit.
+    return tab === 'item' || tab === 'scripts' || tab === 'shop' ? canonical : undefined
   }, [canonical, state.items, tab])
 
   return (

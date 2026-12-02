@@ -6802,6 +6802,83 @@ const approvedAdjustments = [
       },
     },
   },
+  {
+    id: 'editor-project-lifecycle-and-script-ownership-20261202',
+    authority:
+      'User permits an exact recount after a justified refactor. Evidence compares the separate script reference and history owners, entry and save validation, and the real React startup now measured by fast coverage. Recount only those seven measured source deltas for Editor statements, functions and lines. Branch and other package floors stay strict. Scene asset navigation retains its own regression.',
+    evidence: 'docs/tasks/evidence/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.tar.gz',
+    baselineSha256: '62865211b525aa2445a18145549a383d9d084cc8c0af92b1f5b9b8d030916a4a',
+    sources: [
+      {
+        path: 'packages/editor/src/core/project-diagnostics.ts',
+        sha256: '1bafb28876a061b54c62dda8706dd01f5ae8c8905f771a874c58027f09224688',
+      },
+      {
+        path: 'packages/editor/src/core/project-entry-validation.ts',
+        sha256: 'd9ecf1b4de2055ebd7833aadfbfcaa1a56529e66d7546d9e37d331d122c82cfa',
+      },
+      {
+        path: 'packages/editor/src/core/project-save-validation.ts',
+        sha256: '83c0a1f33c1e5efbb1cd0001fbef168466487804ce25c565971a4b0009ddceb5',
+      },
+      {
+        path: 'packages/editor/src/core/script-editor-references.ts',
+        sha256: 'd8b9bc61ca5df37687845d9861a1e52b23f431a62874e47da1e4b760e3ff4882',
+      },
+      {
+        path: 'packages/editor/src/core/script-editor-state.ts',
+        sha256: '6995e8126536edb5172c425818090826e0576125e37f07e3e1ffc01185c165af',
+      },
+      {
+        path: 'packages/editor/src/core/script-editor.ts',
+        sha256: '374455c9d7caceebb6fb8ead4b6440e250645d73893bd11ab6b408d5d263f37e',
+      },
+      {
+        path: 'packages/editor/src/main.tsx',
+        sha256: '2746e163254e73bd7e1454e90b7156fe1e296bc531367ca1e0fb4d8b34cadadd',
+      },
+    ],
+    packages: {
+      editor: {
+        before: {
+          statements: {
+            covered: 31216,
+            total: 34331,
+          },
+          branches: {
+            covered: 25098,
+            total: 29823,
+          },
+          functions: {
+            covered: 7967,
+            total: 8772,
+          },
+          lines: {
+            covered: 27976,
+            total: 29993,
+          },
+        },
+        after: {
+          statements: {
+            covered: 31100,
+            total: 34243,
+          },
+          branches: {
+            covered: 25098,
+            total: 29823,
+          },
+          functions: {
+            covered: 7950,
+            total: 8764,
+          },
+          lines: {
+            covered: 27866,
+            total: 29913,
+          },
+        },
+      },
+    },
+  },
 ]
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')

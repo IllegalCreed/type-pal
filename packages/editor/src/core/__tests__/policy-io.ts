@@ -1,8 +1,6 @@
 /**
- * Test consumer of the public authorization protocol, not a product save implementation.
- * These policy fixtures intentionally contain partial/non-project JSON; they cannot be sent
- * through the canonical writer. Full writer/recovery contracts are tested separately.
- * No authorization, identity, conflict or snapshot guard is replaced here.
+ * Exercise the workspace write policy with purpose-built directory contents.
+ * The canonical writer and sealed recovery use complete author projects in separate tests.
  */
 import {
   type AuthorizedWorkspaceInput,

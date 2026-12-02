@@ -1,12 +1,13 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { renderPhaseGovernanceIndexes } from './build-phase-lore-governance.mjs'
 import { loadDocumentLocations, transformDocument } from './document-location.mjs'
 import { checkMigratedDocument } from './document-model.mjs'
 import { loadPhaseLoreCatalog } from './phase-lore-catalog.mjs'
 
-const repoRoot = resolve(new URL('../..', import.meta.url).pathname)
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const locations = loadDocumentLocations(repoRoot)
 const docsRoot = resolve(repoRoot, 'docs')
 const roots = ['lore', 'phase1', 'phase2', 'phase3']
@@ -15,45 +16,20 @@ const issues = []
 const catalog = loadPhaseLoreCatalog({
   manifestPath: resolve(docsRoot, 'phase-governance/catalog.json'),
 })
-const expected = []
+const expected = new Set()
 function walk(root) {
   for (const entry of readdirSync(root, { withFileTypes: true })) {
     const file = resolve(root, entry.name)
     if (entry.isDirectory()) walk(file)
     else if (entry.name.endsWith('.md'))
-      expected.push(`docs/${relative(docsRoot, file).replaceAll('\\', '/')}`)
+      expected.add(`docs/${relative(docsRoot, file).replaceAll('\\', '/')}`)
   }
 }
 for (const root of roots) walk(resolve(docsRoot, root))
 const seen = new Set()
-for (const entry of catalog.entries ?? []) {
-  if (seen.has(entry.path)) issues.push(`duplicate catalog path: ${entry.path}`)
+for (const entry of catalog.entries) {
+  // The loader owns field presence and membership uniqueness. Check live files here.
   seen.add(entry.path)
-  for (const field of [
-    'id',
-    'path',
-    'phase',
-    'module',
-    'capability',
-    'status',
-    'reviewStatus',
-    'owner',
-    'sourceSha256',
-    'afterSha256',
-    'sourceRefs',
-    'publicCallers',
-    'legalInputs',
-    'businessOracle',
-    'dedupe',
-    'revision',
-    'evidence',
-    'history',
-    'supersedes',
-    'stopLine',
-    'lastReviewed',
-  ])
-    if (entry[field] === undefined || entry[field] === null || entry[field] === '')
-      issues.push(`${entry.path}: missing ${field}`)
   const absolute = resolve(repoRoot, entry.path)
   if (!existsSync(absolute)) issues.push(`catalog path missing: ${entry.path}`)
   else if (locations) {
@@ -76,10 +52,13 @@ for (const path of expected)
   if (!seen.has(path) && !locations?.additions.has(path))
     issues.push(`document missing from phase/lore catalog: ${path}`)
 for (const path of seen)
-  if (!expected.includes(path)) issues.push(`catalog points outside phase/lore roots: ${path}`)
-const originalCount = expected.filter((path) => !locations?.additions.has(path)).length
+  if (!expected.has(path)) issues.push(`catalog points outside phase/lore roots: ${path}`)
+const originalCount = [...expected].filter((path) => !locations?.additions.has(path)).length
 if (catalog.summary?.total !== originalCount)
-  issues.push(`catalog summary total ${catalog.summary?.total} != ${expected.length}`)
+  issues.push(`catalog summary total ${catalog.summary?.total} != ${originalCount}`)
+const templates = JSON.parse(
+  readFileSync(resolve(docsRoot, 'phase-governance/templates/registry.json'), 'utf8'),
+)
 for (const [name, expectedText] of Object.entries(renderPhaseGovernanceIndexes(catalog))) {
   const path = resolve(docsRoot, 'phase-governance', name)
   const relativePath = `docs/phase-governance/${name}`
@@ -91,9 +70,6 @@ for (const [name, expectedText] of Object.entries(renderPhaseGovernanceIndexes(c
     issues.push(`phase/lore generated index drift: ${name}`)
   // Generated views belong to this producer's exact inventory. Validate their
   // actual bodies with the shared template contract as well as byte projection.
-  const templates = JSON.parse(
-    readFileSync(resolve(docsRoot, 'phase-governance/templates/registry.json'), 'utf8'),
-  )
   for (const issue of checkMigratedDocument(
     { path: relativePath, templateId: 'governance-index-v1', historyOverlay: false },
     templates,
@@ -103,7 +79,7 @@ for (const [name, expectedText] of Object.entries(renderPhaseGovernanceIndexes(c
     issues.push(`${relativePath}: ${issue}`)
 }
 console.log(
-  `phase/lore governance: ${issues.length ? 'FAIL' : 'PASS'} (${expected.length} documents)`,
+  `phase/lore governance: ${issues.length ? 'FAIL' : 'PASS'} (${expected.size} documents)`,
 )
 for (const issue of issues) console.error(`- ${issue}`)
 locations?.assertUnchanged()

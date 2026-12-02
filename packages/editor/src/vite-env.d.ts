@@ -1,6 +1,10 @@
 /// <reference types="vite/client" />
 
-// File System Access 目录选择器(TS lib.dom 尚未含)。
+interface ImportMetaEnv {
+  readonly VITE_PROJECT_ID?: string
+}
+
+// 选目录前，真实入口通过 file-system-access 检测浏览器支持。
 interface Window {
   showDirectoryPicker(options?: {
     mode?: 'read' | 'readwrite'

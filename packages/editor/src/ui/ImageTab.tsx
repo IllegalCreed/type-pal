@@ -1,4 +1,9 @@
-import type { AssetCatalogV1, AssetId } from '@type-pal/content'
+import {
+  type AssetCatalogV1,
+  type AssetId,
+  type AssetKind,
+  findAssetRecord,
+} from '@type-pal/content'
 import { type AssetBase, loadStandardPalette } from '@type-pal/reforge'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { type EditorAssetDiagnostic, editorAssetCatalogTitle } from '../core/asset-diagnostics.js'
@@ -47,6 +52,10 @@ const KIND_LABEL: Record<StaticImageKind, string> = {
 }
 
 type ImageInspectorTab = 'resource' | 'references' | 'diagnostics'
+
+function staticImageKind(kind: AssetKind | undefined): StaticImageKind | undefined {
+  return STATIC_IMAGE_KINDS.find((candidate) => candidate === kind)
+}
 
 function useBufferUrl(bytes: ArrayBuffer | undefined): string {
   const [url, setUrl] = useState('')
@@ -151,11 +160,9 @@ export function ImageTab(props: {
     focusedReference?.relation.kind === 'asset-use'
       ? focusedReference.relation.expectedKind
       : undefined
-  const focusedKind = focusObjectId
-    ? ((catalog.assets[focusObjectId]?.kind ?? focusedReferenceKind) as StaticImageKind | undefined)
-    : undefined
+  const focusedRecord = focusObjectId ? findAssetRecord(catalog, focusObjectId) : undefined
   const [kind, setKind] = useState<StaticImageKind>(
-    focusedKind && STATIC_IMAGE_KINDS.includes(focusedKind) ? focusedKind : 'portrait',
+    () => staticImageKind(focusedRecord?.kind ?? focusedReferenceKind) ?? 'portrait',
   )
   const [filter, setFilter] = useState('')
   const [inspectorTab, setInspectorTab] = useState<ImageInspectorTab>('resource')
@@ -178,9 +185,7 @@ export function ImageTab(props: {
       (entry.record.label ?? '').toLowerCase().includes(filter.toLowerCase()),
   )
   const missingFocusedId =
-    focusObjectId && selectedId === focusObjectId && !catalog.assets[focusObjectId]
-      ? focusObjectId
-      : undefined
+    focusObjectId && selectedId === focusObjectId && !focusedRecord ? focusObjectId : undefined
   const selected =
     entries.find((entry) => entry.id === selectedId) ??
     (missingFocusedId ? undefined : (shown[0] ?? entries[0]))
@@ -195,10 +200,10 @@ export function ImageTab(props: {
 
   useEffect(() => {
     if (!focusObjectId) return
-    const record = catalog.assets[focusObjectId]
-    const targetKind = record?.kind ?? focusedReferenceKind
-    if (targetKind && STATIC_IMAGE_KINDS.includes(targetKind as StaticImageKind))
-      setKind(targetKind as StaticImageKind)
+    const targetKind = staticImageKind(
+      findAssetRecord(catalog, focusObjectId)?.kind ?? focusedReferenceKind,
+    )
+    if (targetKind) setKind(targetKind)
     setSelectedId(focusObjectId)
   }, [catalog, focusObjectId, focusedReferenceKind])
   useEffect(() => {
@@ -248,7 +253,7 @@ export function ImageTab(props: {
   const importFile = async (file: File, targetId?: AssetId): Promise<void> => {
     try {
       setError('')
-      const previous = targetId ? catalog.assets[targetId] : undefined
+      const previous = targetId ? findAssetRecord(catalog, targetId) : undefined
       if (previous && previous.kind !== kind)
         throw new Error(`不能用 ${kind} 替换 ${previous.kind} 资源`)
       const previousBytes = targetId ? await reader.readBytes(targetId, kind) : undefined

@@ -629,6 +629,25 @@ function RoleBindings(props: {
   )
 }
 
+function readStartWorldEntry<T>(
+  entries: Readonly<Record<string, T>> | undefined,
+  key: string,
+): T | undefined {
+  return entries && Object.hasOwn(entries, key) ? entries[key] : undefined
+}
+
+function updateStartWorldEntry<T>(
+  entries: Readonly<Record<string, T>> | undefined,
+  key: string,
+  value: NoInfer<T> | undefined,
+): Record<string, T> | undefined {
+  // Author-defined IDs are ordinary data keys, including names on Object.prototype.
+  if (value !== undefined) return { ...entries, [key]: value }
+  const next = { ...entries }
+  delete next[key]
+  return Object.keys(next).length ? next : undefined
+}
+
 function normalizedConditionSeed(seed: ActorConditionSeed): ActorConditionSeed | undefined {
   const next: ActorConditionSeed = {}
   const poisonIds = [
@@ -1042,8 +1061,11 @@ export function StartWorldFields(props: {
   const conditionEditorActor = conditionEditorActorId
     ? actors.find((actor) => actor.id === conditionEditorActorId)
     : undefined
+  const conditionEditorSeed = conditionEditorActorId
+    ? readStartWorldEntry(value.seedConditions, conditionEditorActorId)
+    : undefined
   const conditionEditorHp = conditionEditorActorId
-    ? (value.seedStats?.[conditionEditorActorId]?.hp ??
+    ? (readStartWorldEntry(value.seedStats, conditionEditorActorId)?.hp ??
       conditionEditorActor?.battler?.baseStats.hp ??
       0)
     : 0
@@ -1075,17 +1097,13 @@ export function StartWorldFields(props: {
     const actor = actors.find((candidate) => candidate.id === id)
     const index = value.party.indexOf(id)
     const party = value.party.filter((candidate) => candidate !== id)
-    const seedStats = { ...(value.seedStats ?? {}) }
-    const seedConditions = { ...(value.seedConditions ?? {}) }
-    delete seedStats[id]
-    delete seedConditions[id]
     pendingPartyFocusRef.current = {
       actorId: party[Math.min(Math.max(index, 0), party.length - 1)],
     }
     patch({
       party,
-      seedStats: Object.keys(seedStats).length ? seedStats : undefined,
-      seedConditions: Object.keys(seedConditions).length ? seedConditions : undefined,
+      seedStats: updateStartWorldEntry(value.seedStats, id, undefined),
+      seedConditions: updateStartWorldEntry(value.seedConditions, id, undefined),
     })
     setAnnouncement(`已将${actor ? lookupText(actor.name, locale) : id}移出初始队伍。`)
   }
@@ -1110,41 +1128,35 @@ export function StartWorldFields(props: {
     return true
   }
   const patchSeed = (actorId: string, key: 'hp' | 'mp', next: number | undefined): void => {
-    const seedStats = { ...(value.seedStats ?? {}) }
-    const stats = { ...(seedStats[actorId] ?? {}) }
+    const stats = { ...readStartWorldEntry(value.seedStats, actorId) }
     if (next === undefined) delete stats[key]
     else stats[key] = Math.max(0, Math.floor(next))
-    if (Object.keys(stats).length) seedStats[actorId] = stats
-    else delete seedStats[actorId]
-    patch({ seedStats: Object.keys(seedStats).length ? seedStats : undefined })
+    patch({
+      seedStats: updateStartWorldEntry(
+        value.seedStats,
+        actorId,
+        Object.keys(stats).length ? stats : undefined,
+      ),
+    })
   }
   const patchConditionSeed = (actorId: string, condition: ActorConditionSeed | undefined): void => {
-    const seedConditions = { ...(value.seedConditions ?? {}) }
-    if (condition) seedConditions[actorId] = condition
-    else delete seedConditions[actorId]
     patch({
-      seedConditions: Object.keys(seedConditions).length ? seedConditions : undefined,
+      seedConditions: updateStartWorldEntry(value.seedConditions, actorId, condition),
     })
     setAnnouncement(
       condition ? `已更新 ${actorId} 的开局当前状态。` : `已清空 ${actorId} 的开局当前状态。`,
     )
   }
   const clearSeed = (actorId: string): void => {
-    const seedStats = { ...(value.seedStats ?? {}) }
-    const seedConditions = { ...(value.seedConditions ?? {}) }
-    delete seedStats[actorId]
-    delete seedConditions[actorId]
     patch({
-      seedStats: Object.keys(seedStats).length ? seedStats : undefined,
-      seedConditions: Object.keys(seedConditions).length ? seedConditions : undefined,
+      seedStats: updateStartWorldEntry(value.seedStats, actorId, undefined),
+      seedConditions: updateStartWorldEntry(value.seedConditions, actorId, undefined),
     })
     setAnnouncement(`已清理 ${actorId} 的未入队状态覆盖。`)
   }
   const patchResource = (key: string, nextValue: number | undefined): void => {
-    const resources = { ...(value.resources ?? {}) }
-    if (nextValue === undefined) delete resources[key]
-    else resources[key] = Math.max(0, Math.floor(nextValue))
-    patch({ resources: Object.keys(resources).length ? resources : undefined })
+    const initialValue = nextValue === undefined ? undefined : Math.max(0, Math.floor(nextValue))
+    patch({ resources: updateStartWorldEntry(value.resources, key, initialValue) })
   }
   const addInventoryItem = (itemId: string) => {
     const item = addableItems.find((candidate) => candidate.id === itemId)
@@ -1250,8 +1262,8 @@ export function StartWorldFields(props: {
             {value.party.map((actorId, index) => {
               const actor = actors.find((candidate) => candidate.id === actorId)
               const actorName = actor ? lookupText(actor.name, locale) : `${actorId}（缺失）`
-              const stats = value.seedStats?.[actorId] ?? {}
-              const conditionSeed = value.seedConditions?.[actorId]
+              const stats = readStartWorldEntry(value.seedStats, actorId) ?? {}
+              const conditionSeed = readStartWorldEntry(value.seedConditions, actorId)
               const conditionSummary = conditionSeedSummary(conditionSeed, poisons)
               const inheritedHp = actor?.battler?.baseStats.hp
               const inheritedMp = actor?.battler?.baseStats.mp
@@ -1367,9 +1379,9 @@ export function StartWorldFields(props: {
             <div className="project-orphan-seed-list">
               {orphanSeedActorIds.map((actorId) => {
                 const actor = actors.find((candidate) => candidate.id === actorId)
-                const stats = value.seedStats?.[actorId] ?? {}
+                const stats = readStartWorldEntry(value.seedStats, actorId) ?? {}
                 const conditionSummary = conditionSeedSummary(
-                  value.seedConditions?.[actorId],
+                  readStartWorldEntry(value.seedConditions, actorId),
                   poisons,
                 )
                 const state = !actor ? '角色缺失' : actor.battler ? '未入队' : '不可参战'
@@ -1417,15 +1429,14 @@ export function StartWorldFields(props: {
               : conditionEditorActorId
           }
           alive={conditionEditorHp > 0}
-          value={value.seedConditions?.[conditionEditorActorId]}
+          value={conditionEditorSeed}
           poisons={poisons}
           readOnly={readOnly}
           fallbackFocusRef={partySectionRef}
           onClose={() => setConditionEditorActorId(undefined)}
           onSave={(condition) => {
-            const rawCurrent = value.seedConditions?.[conditionEditorActorId]
-            const current = normalizedConditionSeed(rawCurrent ?? {})
-            const needsRepair = !sameDsSerializableValue(rawCurrent, current)
+            const current = normalizedConditionSeed(conditionEditorSeed ?? {})
+            const needsRepair = !sameDsSerializableValue(conditionEditorSeed, current)
             if (needsRepair || !sameDsSerializableValue(current, condition))
               patchConditionSeed(conditionEditorActorId, condition)
             setConditionEditorActorId(undefined)

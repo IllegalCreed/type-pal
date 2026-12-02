@@ -78,11 +78,9 @@ describe('current panel resize interactions', () => {
   let root: Root
   let captures: WeakMap<HTMLElement, Set<number>>
   let captureDescriptors: Array<[string, PropertyDescriptor | undefined]>
-  let actDescriptor: PropertyDescriptor | undefined
 
   beforeEach(() => {
-    actDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
     window.localStorage.clear()
     captures = new WeakMap()
     captureDescriptors = ['setPointerCapture', 'hasPointerCapture', 'releasePointerCapture'].map(
@@ -116,16 +114,18 @@ describe('current panel resize interactions', () => {
   })
 
   afterEach(async () => {
-    await act(async () => root.unmount())
-    host.remove()
-    for (const [name, descriptor] of captureDescriptors) {
-      if (descriptor) Object.defineProperty(HTMLElement.prototype, name, descriptor)
-      else Reflect.deleteProperty(HTMLElement.prototype, name)
+    try {
+      await act(async () => root.unmount())
+    } finally {
+      host.remove()
+      for (const [name, descriptor] of captureDescriptors) {
+        if (descriptor) Object.defineProperty(HTMLElement.prototype, name, descriptor)
+        else Reflect.deleteProperty(HTMLElement.prototype, name)
+      }
+      vi.restoreAllMocks()
+      vi.unstubAllGlobals()
+      document.documentElement.removeAttribute('data-panel-resize')
     }
-    vi.restoreAllMocks()
-    if (actDescriptor) Object.defineProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT', actDescriptor)
-    else Reflect.deleteProperty(globalThis, 'IS_REACT_ACT_ENVIRONMENT')
-    document.documentElement.removeAttribute('data-panel-resize')
   })
 
   const size = (separator: HTMLElement) => Number(separator.getAttribute('aria-valuenow'))
@@ -284,6 +284,9 @@ describe('current panel resize interactions', () => {
       { raw: '219.6', flag: 'true', expected: 220, collapsed: true },
       { raw: '999', flag: 'false', expected: limits.max, collapsed: false },
       { raw: 'not-a-number', flag: 'broken', expected: fallbackSize, collapsed: false },
+      { raw: 'Infinity', flag: 'false', expected: fallbackSize, collapsed: false },
+      { raw: '64', flag: 'false', expected: limits.min, collapsed: false },
+      { raw: '', flag: 'false', expected: limits.min, collapsed: false },
     ]
     for (const entry of cases) {
       window.localStorage.setItem('restore', entry.raw)
@@ -313,6 +316,18 @@ describe('current panel resize interactions', () => {
       expect(size(host.querySelector<HTMLElement>('hr')!)).toBe(fallbackSize)
       expect(host.querySelector('[data-collapsed]')?.textContent).toBe(String(!entry.collapsed))
     }
+  })
+
+  test('restoring a drawer keeps its stored fraction until the user changes the size', async () => {
+    window.localStorage.setItem('drawer', '194.5')
+    await act(async () =>
+      root.render(<PanelHarness layout={layouts[2]} storageKey="drawer" onResize={() => {}} />),
+    )
+    expect(window.localStorage.getItem('drawer')).toBe('194.5')
+    const handle = host.querySelector<HTMLElement>('hr')!
+    expect(size(handle)).toBe(195)
+    await key(handle, 'Home')
+    expect(window.localStorage.getItem('drawer')).toBe(String(fallbackSize))
   })
 
   test('privacy-mode storage failures preserve usable session resize and visibility controls', async () => {

@@ -71,6 +71,21 @@ test('a missing sprite rolls back the whole creation including its proposed text
   expect(session.canUndo()).toBe(false)
 })
 
+test('inserting an actor at the front restores the same order across undo and redo', async () => {
+  const session = await projectSession()
+  addLearning(session, 'hero')
+  const before = session.getState()
+
+  expect(session.dispatch(new AddActorCommand(resident, 0))).toBe(true)
+  expect(session.getState().actors).toEqual([resident, ...before.actors])
+  expect(session.getState().levelUp).toBe(before.levelUp)
+  expect(session.undo()).toBe(true)
+  expect(session.getState().actors).toEqual(before.actors)
+  expect(session.redo()).toBe(true)
+  expect(session.getState().actors).toEqual([resident, ...before.actors])
+  assertProjectSaveValid(session.getState())
+})
+
 test.each([
   { patch: { id: '' }, reason: '人物 id 必须' },
   { patch: { name: ' name.hero ' }, reason: '人物 name 必须' },
@@ -124,6 +139,20 @@ test('a duplicate copy rolls back a new locale key and its associated learning r
   expect(session.getHistoryVersion()).toBe(version)
 })
 
+test('copying a missing actor leaves its proposed text and history uncommitted', async () => {
+  const session = await projectSession()
+  const original = session.getState()
+  const copy = new CompositeCommand('复制人物', [
+    new UpdateLocaleCommand('name.replica', '副本'),
+    new CopyActorCommand('missing-source', 'replica', 'name.replica'),
+  ])
+
+  expect(() => session.dispatch(copy)).toThrow('复制来源人物不存在：missing-source')
+  expect(session.getState()).toBe(original)
+  expect(session.getState().locale).not.toHaveProperty('name.replica')
+  expect(session.canUndo()).toBe(false)
+})
+
 test('actor deletion removes owned rows and restores them in the original catalog slot', async () => {
   const session = await projectSession()
   session.dispatch(new AddActorCommand(resident))
@@ -139,6 +168,21 @@ test('actor deletion removes owned rows and restores them in the original catalo
   expect(session.getState().levelUp[resident.id]).toEqual([learning])
   expect(session.redo()).toBe(true)
   expect(session.getState().levelUp).not.toHaveProperty(resident.id)
+})
+
+test('the deletion inverse refuses to overwrite a replacement actor with the same ID', async () => {
+  const session = await projectSession()
+  session.dispatch(new AddActorCommand(resident))
+  const deletion = new DeleteActorCommand(resident.id, collectCurrentProjectReferenceIndex)
+  const removed = deletion.apply(session.getState())
+  const replacement = new AddActorCommand({ ...resident, name: 'name.replacement' }).apply(
+    new UpdateLocaleCommand('name.replacement', '接班人').apply(removed),
+  )
+  const snapshot = structuredClone(replacement)
+  assertProjectSaveValid(replacement)
+
+  expect(() => deletion.invert(replacement)).toThrow('无法撤销删除：人物 id 已被占用 resident')
+  expect(replacement).toEqual(snapshot)
 })
 
 test('deletion and redo reject a real incoming scene reference without modifying history', async () => {

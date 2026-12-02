@@ -10,8 +10,8 @@ import {
   AddItemPrivateScriptCommand,
   DeleteItemPrivateScriptCommand,
   DeleteSceneHookCommand,
+  SaveSceneHookDetailsCommand,
   ScriptEditSession,
-  SetSceneHookInitialCommand,
   UpdateSceneHookCommand,
 } from './script-editor.js'
 import { projectEditorItemShells } from './script-editor-projection.js'
@@ -134,7 +134,7 @@ describe('EditorHistoryCoordinator', () => {
     script.dispatch(new UpdateSceneHookCommand('start', 'onEnter', 'main', { flow }))
     expect(main.getState().scriptPreview!.bindings).toEqual([])
     expect(main.getState().scriptPreview!.states).toHaveLength(1)
-    script.dispatch(new SetSceneHookInitialCommand('start', 'onEnter', undefined))
+    script.dispatch(new SaveSceneHookDetailsCommand('start', 'onEnter', 'main', '入场', false))
     const beforeSchemeDelete = structuredClone(main.getState().scriptPreview)
     script.dispatch(new DeleteSceneHookCommand('start', 'onEnter', 'main'))
     expect(main.getState().scriptPreview!.schemeDefaults).toEqual([])

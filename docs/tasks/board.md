@@ -51,7 +51,17 @@ Template: governance-index-v1 / 1.0.0
 
 ### 代码治理：角色与指令表单
 
-七项旧作者表单留审已处置。后续优先核脚本会话的旧出口与静态轨迹的位置语义。活跃 E2E 的世界命令与预览归原 Owner。 [逐文件账本](audits/code-quality-file-ledger.md) [本窗复验归档](evidence/QUALITY-EDITOR-SCRIPT-FORMS-1.tar.gz)
+原两项脚本留审已闭合。静态路线和真实预览在两种屏宽均经过中间位置，脚本会话与诊断的集中门已完成。逐文件和画面原件见[会话与轨迹归档](evidence/QUALITY-EDITOR-SCRIPT-SESSIONS-1.tar.gz)。
+
+### 代码治理：作者工程生命周期
+
+作者工程生命周期窗口完成 100 个原路径的八维核验，开发素材读流已验收。逐文件结论和集中门见[复验归档](evidence/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.tar.gz)。以下留审继续保留当前 Owner。
+
+| 任务 | 原卡 | 状态 | 范围 | 下一步 |
+|---|---|---|---|---|
+| EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1 | [初态脚本引用](cards/EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md) | draft | 实体初态预览 | 保留现有 Owner，待移交时复用反例 |
+| EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1 | [另存结果提示](cards/EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1.md) | draft | 作者工程保存 | 核 App 接线的写入权并按正式另存反例收口 |
+| DOC-RELOCATION-PATH-OWNERSHIP-1 | [旧文档重定位](cards/DOC-RELOCATION-PATH-OWNERSHIP-1.md) | draft | 文档工具 | 核旧写入消费者与目标目录归属 |
 
 ### 代码治理：编辑器作者引用和物品工作台
 

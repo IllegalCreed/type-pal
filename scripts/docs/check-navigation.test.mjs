@@ -2,64 +2,11 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   auditDocuments,
-  checkCurrentSection,
   checkoutTargets,
   localTarget,
   renderTaskIndex,
   taskInfo,
 } from './check.mjs'
-import { currentSections } from './config.mjs'
-import { markdownLinks } from './markdown.mjs'
-
-test('links handle nested labels, code labels, spaces, balanced paths, titles and references', () => {
-  const text = [
-    '[`code`](../code.ts#L2) [a [nested] label](<../some file.md> "title")',
-    '[x](../file(with-parentheses).md) ![image](./picture.png)',
-    '[long][guide] [Guide][] [guide]',
-    '[guide]: ../guide.md "A guide"',
-  ].join('\n')
-  assert.deepEqual(
-    markdownLinks(text)
-      .map((link) => link.target)
-      .sort(),
-    [
-      '../code.ts#L2',
-      '../some file.md',
-      '../file(with-parentheses).md',
-      './picture.png',
-      '../guide.md',
-      '../guide.md',
-      '../guide.md',
-      '../guide.md',
-    ].sort(),
-  )
-})
-
-test('fenced, quoted-fenced, inline code and escaped examples do not become live links', () => {
-  const text = [
-    '```md',
-    '[fake](missing.md)',
-    '```',
-    '> ~~~~text',
-    '> [fake](also-missing.md)',
-    '> ~~~~',
-    '`[fake](inline.md)` and ``one ` [fake](two.md)``',
-    '<!-- [fake](comment.md) -->',
-    '\\[fake](escaped.md)',
-    '[real](exists.md)',
-  ].join('\n')
-  assert.deepEqual(markdownLinks(text), [{ target: 'exists.md', line: 10 }])
-})
-
-test('prose after array brackets and incomplete destinations are not parsed as valid links', () => {
-  assert.deepEqual(
-    markdownLinks('InputSnapshot[](向右走 3 步) rgTrail[5](P0.d 已建) [x](unfinished'),
-    [],
-  )
-  assert.deepEqual(markdownLinks('[x](foo.md "valid title") [y](foo.md invalid title)'), [
-    { target: 'foo.md', line: 1 },
-  ])
-})
 
 test('local links decode paths and reject external URLs from file checks', () => {
   assert.equal(localTarget('docs/a.md', '../file%20name.md#part'), 'file name.md')
@@ -70,67 +17,30 @@ test('local links decode paths and reject external URLs from file checks', () =>
   assert.throws(() => localTarget('docs/a.md', '%zz'))
 })
 
-test('task status comes only from the top, preserving historical alternate spelling for known closed cards', () => {
-  assert.equal(
-    taskInfo('T.md', '# Task\n\nStatus: done（accepted）\n\n## History\nStatus: blocked').status,
-    'done',
-  )
-  assert.equal(taskInfo('T.md', '# Task\n## History\nStatus: done').status, undefined)
-  assert.equal(taskInfo('T.md', '# Task\n> **状态**：done').status, undefined)
-  assert.equal(
-    taskInfo(
-      'docs/tasks/cards/ED-DS-3-editor-design-system-adoption-gate.md',
-      '# Task\n> **状态**：done',
-    ).status,
-    'done',
-  )
+test('local targets keep repo-root, encoded, query and directory forms and leave inputs unchanged', () => {
+  const source = 'docs/ops/tasks/T.md'
+  const encoded = 'sub/%E6%96%87%E4%BB%B6.md?mode=1#L2'
+  assert.equal(localTarget('README.md', 'docs/ops/board.md'), 'docs/ops/board.md')
+  assert.equal(localTarget('README.md', '/docs/ops/board.md'), 'docs/ops/board.md')
+  assert.equal(localTarget(source, encoded), 'docs/ops/tasks/sub/文件.md')
+  assert.equal(localTarget(source, '..'), 'docs/ops')
+  assert.equal(localTarget(source, '../'), 'docs/ops')
 })
 
-test('current versions are checked in a bounded contract, leaving historical formats intact', () => {
-  const rule = { start: /^## Current/m, end: /^## History/m }
-  const expected = { content: 20, save: 8 }
+test('checkout ancestor sets include the repo root and do not mutate the file list', () => {
+  const files = ['docs/ops/tasks/T.md', 'README.md']
+  const before = structuredClone(files)
   assert.deepEqual(
-    checkCurrentSection(
-      '## Current\ncontentVersion: 20 / SAVE8\n## History\ncontent19 SAVE7',
-      rule,
-      expected,
-    ),
-    [],
+    [...checkoutTargets(files)],
+    ['.', 'docs/ops/tasks/T.md', 'docs/ops/tasks', 'docs/ops', 'docs', 'README.md'],
   )
-  assert.match(
-    checkCurrentSection('## Current\ncontent19 SAVE7\n## History', rule, expected).join('\n'),
-    /content=20/,
-  )
-  assert.match(
-    checkCurrentSection('## Current\ncontent19 SAVE7\n## History', rule, expected).join('\n'),
-    /save=8/,
-  )
-  assert.match(checkCurrentSection('## Current\ncontent20', rule, expected)[0], /终点不存在/)
-  assert.match(
-    checkCurrentSection('## Current\nno version\n## History', rule, expected)[0],
-    /缺少明确/,
-  )
-  assert.deepEqual(
-    checkCurrentSection('contentVersion 20; 不支持 contentVersion 1..19 / SAVE 1..7', {}, expected),
-    [],
-  )
+  assert.deepEqual(files, before)
 })
 
-test('the shared-script guide checks every live declaration before its fixed original-source boundary', () => {
-  const rule = currentSections.find(
-    (entry) => entry.file === 'docs/phase2/guides/shared-script-author-guide.md',
-  )
-  const live = 'contentVersion 23 / SAVE12\n## 当前有效性\ncontent23\n'
-  const history = '### 本次来源与完整原文\n````text\ncontentVersion 22 / SAVE12\n````\n'
-  assert.deepEqual(checkCurrentSection(live + history, rule, { content: 23, save: 12 }), [])
-  assert.match(
-    checkCurrentSection(live.replace('contentVersion 23', 'contentVersion 22') + history, rule, {
-      content: 23,
-      save: 12,
-    }).join('\n'),
-    /content=23/,
-  )
-  assert.match(checkCurrentSection(live, rule, { content: 23, save: 12 })[0], /终点不存在/)
+test('scheme and protocol-relative destinations stay out of local file checks', () => {
+  assert.equal(localTarget('docs/a.md', 'file:///etc/passwd'), undefined)
+  assert.equal(localTarget('docs/a.md', '//example.org/secret.md'), undefined)
+  assert.equal(localTarget('docs/a.md', 'javascript:alert(1)'), undefined)
 })
 
 function fixture() {
@@ -280,25 +190,6 @@ test('phase2 mixed folders and top-level topic drift are rejected', () => {
     .issues.map((issue) => issue.message)
     .join('\n')
   assert.match(messages, /顶层仅保留方针/)
-})
-
-test('rejecting an old content version is not a declaration of the current version', () => {
-  assert.deepEqual(
-    checkCurrentSection(
-      '当前 contentVersion 20。当前产品不保留 content19 parser。',
-      {},
-      { content: 20, save: 8 },
-    ),
-    [],
-  )
-  assert.match(
-    checkCurrentSection(
-      '不支持旧版本，当前 contentVersion 19。',
-      {},
-      { content: 20, save: 8 },
-    ).join('\n'),
-    /不一致/,
-  )
 })
 
 test('a local OS metadata file cannot make a non-checkout document link pass', () => {

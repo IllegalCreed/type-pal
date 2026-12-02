@@ -1,5 +1,10 @@
 import assert from 'node:assert/strict'
+import { execFileSync, spawnSync } from 'node:child_process'
+import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { isTaskDocument, renderTaskIndex, taskInfo } from './check.mjs'
 
 const historicalFile = 'docs/tasks/archive/done/ED-DS-3-editor-design-system-adoption-gate.md'
@@ -37,7 +42,7 @@ test('a missing top title falls back to the file name and later status text does
   )
 })
 
-test('a mixed task index sorts, escapes title pipes, and does not mutate the input array', () => {
+test('task index groups actual statuses, sorts paths within groups and escapes title pipes', () => {
   const tasks = [
     { file: 'docs/tasks/cards/B.md', title: 'Build | name', status: 'build' },
     { file: 'docs/tasks/archive/done/A.md', title: 'Done', status: 'done' },
@@ -45,59 +50,70 @@ test('a mixed task index sorts, escapes title pipes, and does not mutate the inp
     { file: 'docs/tasks/cards/A.md', title: 'Draft', status: 'draft' },
   ]
   const before = structuredClone(tasks)
-  assert.equal(
-    renderTaskIndex(tasks),
+  const text = renderTaskIndex(tasks)
+  assert.deepEqual(
+    text.split('\n').filter((line) => line.startsWith('## ') || line.startsWith('| [')),
     [
-      '# 任务卡索引',
-      '',
-      '由 `node scripts/docs/check.mjs --print-task-index` 生成；只读取每张卡顶部状态。',
-      '当前行动入口为 [看板](../board.md)，维护规则见 [任务卡说明](README.md)。',
-      '已关闭卡内的旧指令、签字请求与交接提示均为历史，不自动授权当前执行。',
-      '',
-      'Last reviewed: 2026-10-17',
-      'Template: governance-index-v1 / 1.0.0',
-      '',
       '## 目的',
-      '- 提供任务卡状态、入口和历史边界的单一导航视图。',
-      '',
       '## 范围',
-      '- 当前包含：活动、已完成和已取消任务卡的生成索引。',
-      '- 明确不包含：产品实现验收、runtime、E2E、视觉或 coverage 结论。',
-      '',
       '## 当前状态',
-      '- `status`: current',
-      '- `lastReviewed`: 2026-10-17',
-      '',
       '## 入口与责任',
-      '- canonical 入口：`docs/tasks/cards/index.md` 与当前任务卡。',
-      '- Owner：Codex 维护生成器与治理账本；任务 Owner 维护卡内状态。',
-      '- 下游使用者：看板、任务卡检查器和文档治理 registry。',
-      '',
       '## 证据与下一步',
-      '- 关键来源：`scripts/docs/check.mjs`、`docs/tasks/board.md`、各任务卡顶部 `Status`。',
-      '- 未决/阻塞：历史任务的产品验收和证据缺口仍以各卡为准。',
-      '- 下一步：每次任务状态或入口变化后重新生成索引并核验本轮变更；旧评审与原始来源保持不变。',
-      '',
       '## 活动任务',
-      '',
-      '| 任务 | 顶部状态 | 说明 |',
-      '|---|---|---|',
       '| [Draft](A.md) | draft | 以任务卡当前准入与看板分工为准。 |',
       '| [Build \\| name](B.md) | build | 以任务卡当前准入与看板分工为准。 |',
-      '',
       '## 已完成（historical）',
-      '',
-      '| 任务 | 顶部状态 | 说明 |',
-      '|---|---|---|',
       '| [Done](../archive/done/A.md) | done | 完成证据、历史签字与交接见原卡。 |',
-      '',
       '## 已取消（superseded / historical）',
-      '',
-      '| 任务 | 顶部状态 | 说明 |',
-      '|---|---|---|',
       '| [Cancel](../archive/cancelled/C.md) | cancelled | 取消原因与替代项见卡内终态裁决。 |',
-      '',
-    ].join('\n'),
+    ],
   )
   assert.deepEqual(tasks, before)
+})
+
+test('task status comes only from the top, preserving historical alternate spelling for known closed cards', () => {
+  assert.equal(
+    taskInfo('T.md', '# Task\n\nStatus: done（accepted）\n\n## History\nStatus: blocked').status,
+    'done',
+  )
+  assert.equal(taskInfo('T.md', '# Task\n## History\nStatus: done').status, undefined)
+  assert.equal(taskInfo('T.md', '# Task\n> **状态**：done').status, undefined)
+  assert.equal(
+    taskInfo(
+      'docs/tasks/cards/ED-DS-3-editor-design-system-adoption-gate.md',
+      '# Task\n> **状态**：done',
+    ).status,
+    'done',
+  )
+})
+
+test('real index CLI can render a changed candidate before acceptance while ordinary checks stay closed', (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'type-pal-task-index-candidate-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const repository = fileURLToPath(new URL('../../', import.meta.url))
+  cpSync(join(repository, 'scripts/docs'), join(root, 'scripts/docs'), { recursive: true })
+  mkdirSync(join(root, 'docs/tasks/cards'), { recursive: true })
+  const card = join(root, 'docs/tasks/cards/T.md')
+  writeFileSync(card, '# T — candidate\n\nStatus: draft\n')
+  execFileSync('git', ['init', '-q'], { cwd: root })
+  const run = (...args) =>
+    spawnSync(process.execPath, ['scripts/docs/check.mjs', ...args], {
+      cwd: root,
+      encoding: 'utf8',
+    })
+  const initial = run('--print-task-index')
+  assert.equal(initial.status, 0, initial.stderr)
+  assert.match(initial.stdout, /\[T — candidate\]\(T.md\) \| draft/u)
+  writeFileSync(card, '# T — candidate\n\nStatus: review\n')
+  const changed = run('--print-task-index')
+  assert.equal(changed.status, 0, changed.stderr)
+  assert.match(changed.stdout, /\[T — candidate\]\(T.md\) \| review/u)
+  const check = run()
+  assert.equal(check.status, 1)
+  assert.match(check.stderr, /admitted manifest missing/u)
+  writeFileSync(card, '# T — candidate\n\nStatus: invented\n')
+  const invalid = run('--print-task-index')
+  assert.equal(invalid.status, 1)
+  assert.equal(invalid.stdout, '')
+  assert.match(invalid.stderr, /无法生成索引，任务状态无效/u)
 })

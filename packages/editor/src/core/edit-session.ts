@@ -1,12 +1,6 @@
-/**
- * EditSession + 撤销/重做核(D-B0 第二根地基,最大防返工点)。
- *
- * 持有项目的不可变工作副本;所有改动经 dispatch(Command) —— 统一驱动 undo/redo + 通知。
- * 铁律:命令不得原地 mutate 数据(命令返回新态)。React 经 subscribe + useSyncExternalStore
- * 订阅(B1 接),状态变 → 重渲染。
- *
- * 纯 TS + 无 React → 重度单测。见 docs/phase2/archive/designs/editor-design.md §4。
- */
+/** Holds author state and its history. Lazy map reads update the working copy
+ * without creating author edits. The project history coordinator owns ordering
+ * when the main and script sessions are attached together. */
 import type {
   AssetCatalogV1,
   ContentBundle,
@@ -21,7 +15,7 @@ import type {
   WorldVariableRegistryV1,
 } from '@type-pal/content'
 import type { BattleSimulatorLibrary } from './battle-simulator-library.js'
-import type { Command } from './commands.js'
+import type { Command } from './command-contract.js'
 import {
   type HistoryRecord,
   notifyEditorObservers,
@@ -41,9 +35,7 @@ import {
 } from './map-reference-facts.js'
 import type { ScriptPreviewLibrary } from './script-preview-library.js'
 
-export type { Command } from './commands.js'
-// commands.ts 引 EditorState(type),本文件引 Command(type) —— 仅类型,运行期无环。
-export { MoveEntityCommand } from './commands.js'
+export type { Command } from './command-contract.js'
 
 /** 被编辑的内容工作副本(ContentBundle + manifest)。命令 apply/invert 收/返它(不可变)。 */
 export interface EditorState extends Omit<ContentBundle, 'entryPoints' | 'items'> {
@@ -137,7 +129,6 @@ export class EditSession {
   /** 地图正文只读事实；与已加载地图/LRU 分离，不把全量正文 hydrate 进 EditorState。 */
   private mapReferenceFacts = new Map<string, ProjectMapReferenceFacts>()
   private mapReferenceFailures = new Map<string, MapReferenceScanFailure>()
-  private mapReferenceScanRunning = false
   private mapReferenceScanPromise?: Promise<void>
   private mapReferenceGeneration = 0
   private mapReferenceVersion = 0
@@ -403,7 +394,7 @@ export class EditSession {
     }
     this.mapReferenceBatchCache = buildMapReferenceEdgeBatch({
       generation: this.mapReferenceGeneration,
-      running: this.mapReferenceScanRunning || currentMapLoadRunning,
+      running: Boolean(this.mapReferenceScanPromise) || currentMapLoadRunning,
       mapIndex: this.state.mapIndex,
       facts,
       failures,
@@ -437,6 +428,7 @@ export class EditSession {
       }
       this.repairStampReferenceFacts()
       this.pruneMapReferenceFacts()
+      if (this.mapReferenceScanPromise) continue
       const targets = this.state.mapIndex.maps.filter((asset) => {
         const revision = this.getMapRevision(asset.id)
         const pending = this.mapLoads.get(asset.id)
@@ -455,8 +447,6 @@ export class EditSession {
         path: asset.path,
         mapRevision: this.getMapRevision(asset.id),
       }))
-      this.mapReferenceScanRunning = true
-      this.emitMapReferenceUpdate()
       const run = async (): Promise<void> => {
         let nextIndex = 0
         let completed = 0
@@ -469,7 +459,7 @@ export class EditSession {
               loaded ??
               (pending?.path === target.path && pending?.mapRevision === target.mapRevision
                 ? await pending.promise
-                : await this.readMapForReferences(target.mapId, target.path, target.mapRevision))
+                : await this.readMapSource(target.mapId, target.path, target.mapRevision))
             if (!this.mapReferenceTargetIsCurrent(target)) return
             const currentMap = mapDocumentById(this.state.maps, target.mapId) ?? map
             this.mapReferenceFacts.set(
@@ -513,12 +503,15 @@ export class EditSession {
           ),
         )
       }
-      const promise = run().finally(() => {
-        this.mapReferenceScanRunning = false
-        this.mapReferenceScanPromise = undefined
-        this.emitMapReferenceUpdate()
-      })
+      const promise = Promise.resolve()
+        .then(run)
+        .finally(() => {
+          this.mapReferenceScanPromise = undefined
+          this.emitMapReferenceUpdate()
+        })
+      // A subscriber may request this same scan during the start notification.
       this.mapReferenceScanPromise = promise
+      this.emitMapReferenceUpdate()
       await promise
     }
   }
@@ -814,14 +807,6 @@ export class EditSession {
   private bumpMapReferenceGeneration(): void {
     this.mapReferenceGeneration++
     this.mapReferenceBatchCache = undefined
-  }
-
-  private async readMapForReferences(
-    mapId: string,
-    path: string,
-    mapRevision: number,
-  ): Promise<ProjectMap> {
-    return this.readMapSource(mapId, path, mapRevision)
   }
 
   private readMapSource(mapId: string, path: string, mapRevision: number): Promise<ProjectMap> {

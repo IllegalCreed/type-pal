@@ -31,11 +31,16 @@ const REQUIRED_ENTRY_FIELDS = [
 ]
 const PHASES = ['lore', 'phase1', 'phase2', 'phase3']
 
-const digest = (path) => createHash('sha256').update(readFileSync(path)).digest('hex')
-const readJson = (path, label) => {
+const readJson = (path, label, descriptor) => {
   if (!existsSync(path)) throw new Error(`${label} missing: ${path}`)
+  const bytes = readFileSync(path)
+  // A publication can replace a shard between reads. Parse the exact bytes verified.
+  if (descriptor) {
+    const digest = createHash('sha256').update(bytes).digest('hex')
+    assert(digest === descriptor.sha256, `shard SHA drift: ${descriptor.path}`)
+  }
   try {
-    return JSON.parse(readFileSync(path, 'utf8'))
+    return JSON.parse(bytes.toString('utf8'))
   } catch (error) {
     throw new Error(`${label} invalid JSON: ${path}: ${error.message}`)
   }
@@ -84,8 +89,7 @@ export function loadPhaseLoreCatalog({ manifestPath = DEFAULT_MANIFEST } = {}) {
       typeof descriptor.sha256 === 'string' && /^[a-f\d]{64}$/.test(descriptor.sha256),
       `invalid shard SHA: ${descriptor.path}`,
     )
-    assert(digest(shardPath) === descriptor.sha256, `shard SHA drift: ${descriptor.path}`)
-    const shard = readJson(shardPath, 'phase/lore catalog shard')
+    const shard = readJson(shardPath, 'phase/lore catalog shard', descriptor)
     assert(shard.schemaVersion === 1, `unsupported shard schema: ${descriptor.path}`)
     assert(shard.phase === descriptor.phase, `shard phase mismatch: ${descriptor.path}`)
     assert(Array.isArray(shard.entries), `shard entries missing: ${descriptor.path}`)

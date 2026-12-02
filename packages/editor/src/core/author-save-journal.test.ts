@@ -1,44 +1,18 @@
 import type { AssetCatalogV1, CurrentManifest } from '@type-pal/content'
 import { beforeEach, expect, test, vi } from 'vitest'
+import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
 
 const storage = vi.hoisted(() => ({
-  receipts: new Map<string, import('./author-save-store.js').AuthorSaveReceipt>(),
   bindings: new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
   beforePut: undefined as
     | ((r: import('./author-save-store.js').AuthorSaveReceipt) => void)
     | undefined,
 }))
-vi.mock('./author-save-store.js', async (original) => {
-  const actual = await original<typeof import('./author-save-store.js')>()
-  const copy = (r: import('./author-save-store.js').AuthorSaveReceipt) => ({
-    ...structuredClone({ ...r, handle: undefined }),
-    handle: r.handle,
-  })
-  return {
-    ...actual,
-    storeAuthorSaveReceipt: async (r: import('./author-save-store.js').AuthorSaveReceipt) => {
-      actual.parseAuthorSaveReceipt(r)
-      storage.beforePut?.(r)
-      storage.receipts.set(r.workspaceId, copy(r))
-    },
-    loadAuthorSaveReceipt: async (id: string) => {
-      const r = storage.receipts.get(id)
-      return r ? actual.parseAuthorSaveReceipt(copy(r)) : null
-    },
-    findAuthorSaveReceipt: async (handle: FileSystemDirectoryHandle) => {
-      for (const r of storage.receipts.values())
-        if (await r.handle.isSameEntry(handle)) return actual.parseAuthorSaveReceipt(copy(r))
-      return null
-    },
-    deleteStagingAuthorSaveReceipt: async (
-      r: import('./author-save-store.js').AuthorSaveReceipt,
-    ) => {
-      if (storage.receipts.get(r.workspaceId)?.operationId !== r.operationId)
-        throw new Error('receipt changed')
-      storage.receipts.delete(r.workspaceId)
-    },
-  }
-})
+vi.mock('./author-save-store.js', async (original) =>
+  memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>(), (receipt) =>
+    storage.beforePut?.(receipt),
+  ),
+)
 vi.mock('./handle-store.js', async (original) => {
   const actual = await original<typeof import('./handle-store.js')>()
   const save = async (
@@ -56,8 +30,13 @@ vi.mock('./handle-store.js', async (original) => {
       return null
     },
     saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (_lock: unknown, ...args: Parameters<typeof save>) =>
-      save(...args),
+    saveWorkspaceHandleUnderLock: async (
+      lock: import('./handle-store.js').WorkspaceRegistrationLock,
+      ...args: Parameters<typeof save>
+    ) => {
+      actual.assertWorkspaceRegistrationLock(lock, args[0].workspaceId)
+      return save(...args)
+    },
   }
 })
 
@@ -102,7 +81,7 @@ import {
 } from './workspace-persistence.js'
 
 beforeEach(() => {
-  storage.receipts.clear()
+  authorSaveStorage.receipts.clear()
   storage.bindings.clear()
   storage.beforePut = undefined
 })
@@ -180,7 +159,7 @@ test('full target is staged before any author write, then published and reopened
   let witnessed = false
   f.disk.hooks.beforeClose = async (path) => {
     if (!path.startsWith('.type-pal/')) {
-      const receipt = storage.receipts.get(f.opened.workspace.workspaceId)!
+      const receipt = authorSaveStorage.receipts.get(f.opened.workspace.workspaceId)!
       expect(receipt.issued).toBe(true)
       expect(receipt.phase).toBe('applying')
       expect(f.disk.json(PROJECT_SAVE_STATE_PATH).phase).toBe('pending')
@@ -234,7 +213,7 @@ test('staging failure leaves author bytes unchanged and is safely cleaned withou
   expect(f.disk.changes.closes.filter((path) => !path.startsWith('.type-pal/'))).toEqual([])
   f.disk.hooks.beforeClose = undefined
   await recoverInterruptedAuthorSave(f.disk.dir)
-  expect(storage.receipts.size).toBe(0)
+  expect(authorSaveStorage.receipts.size).toBe(0)
   for (const [path, bytes] of old) expect(f.disk.files.get(path)).toEqual(bytes)
 })
 
@@ -257,7 +236,7 @@ test('first save stages privately without weakening the empty-target author gate
 })
 
 function receiptOf(f: Awaited<ReturnType<typeof fixture>>) {
-  return storage.receipts.get(f.opened.workspace.workspaceId)!
+  return authorSaveStorage.receipts.get(f.opened.workspace.workspaceId)!
 }
 function stopAtActors(f: Awaited<ReturnType<typeof fixture>>) {
   f.disk.hooks.beforeClose = (path) => {
@@ -300,7 +279,7 @@ test.each([
   await recoverInterruptedAuthorSave(f.disk.dir)
   if (phase === 'ready') {
     expect(authorChanges(f.disk)).toEqual({ creates: [], closes: [], removes: [] })
-    expect(storage.receipts.size).toBe(0)
+    expect(authorSaveStorage.receipts.size).toBe(0)
     expect(
       f.disk.json('content/actors.json').some((actor: { id: string }) => actor.id === 'new-npc'),
     ).toBe(false)
@@ -328,14 +307,14 @@ test.each([
 })
 
 test.each([
-  'plan',
-  'payload',
-  'missing-payload',
-  'marker',
-  'version',
-  'binding',
-  'forceSandbox',
-])('rejects %s corruption or authority drift before replay', async (fault) => {
+  ['plan', '恢复计划缺失或哈希不符'],
+  ['payload', '恢复数据缺失或损坏'],
+  ['missing-payload', '恢复数据缺失或损坏'],
+  ['marker', '项目保存状态无效或版本不符'],
+  ['version', '保存恢复凭据无效'],
+  ['binding', '已登记工作区冲突'],
+  ['forceSandbox', '评审模式不能恢复源项目'],
+] as const)('rejects %s corruption or authority drift before replay', async (fault, reason) => {
   const f = await fixture()
   stopAtActors(f)
   await expect(save(f)).rejects.toThrow('stop actors')
@@ -347,21 +326,23 @@ test.each([
   if (fault === 'payload') f.disk.set(payload, 'changed payload')
   if (fault === 'missing-payload') f.disk.files.delete(payload)
   if (fault === 'marker') f.disk.set(PROJECT_SAVE_STATE_PATH, '{}')
-  if (fault === 'version')
-    storage.receipts.set(receipt.workspaceId, {
-      ...receipt,
-      contentVersion: 19,
-    } as unknown as typeof receipt)
+  if (fault === 'version') {
+    const stored = { ...receipt }
+    Reflect.set(stored, 'contentVersion', 19)
+    authorSaveStorage.receipts.set(receipt.workspaceId, stored)
+  }
   if (fault === 'binding')
     storage.bindings.set(receipt.workspaceId, {
       ...storage.bindings.get(receipt.workspaceId)!,
       handle: memoryAuthorDirectory().dir,
     })
   f.disk.resetChanges()
+  const beforeRecovery = new Map(f.disk.files)
   await expect(
     recoverInterruptedAuthorSave(f.disk.dir, { forceSandbox: fault === 'forceSandbox' }),
-  ).rejects.toThrow()
-  expect(authorChanges(f.disk)).toEqual({ creates: [], closes: [], removes: [] })
+  ).rejects.toThrow(reason)
+  expect(f.disk.changes).toEqual({ creates: [], closes: [], removes: [] })
+  expect(f.disk.files).toEqual(beforeRecovery)
 })
 
 test('copied pending metadata cannot grant permission to a different directory', async () => {
@@ -376,7 +357,7 @@ test('copied pending metadata cannot grant permission to a different directory',
 test('all desired content is validated before ready, not just its hash', async () => {
   const f = await fixture()
   f.intended['content/actors.json'] = []
-  await expect(save(f)).rejects.toThrow()
+  await expect(save(f)).rejects.toThrow('不在 actors 表')
   expect(authorChanges(f.disk)).toEqual({ creates: [], closes: [], removes: [] })
   expect(receiptOf(f).phase).toBe('staging')
 })
@@ -679,21 +660,23 @@ test('a changed private payload is not erased while cleaning an unsealed attempt
   expect(new TextDecoder().decode(f.disk.files.get(path))).toBe(
     'external content in staging directory',
   )
-  expect(storage.receipts.has(f.opened.workspace.workspaceId)).toBe(true)
+  expect(authorSaveStorage.receipts.has(f.opened.workspace.workspaceId)).toBe(true)
 })
 
 test.each([
-  'premature-committed',
-  'unregistered-payload',
-  'short-data-complete',
-] as const)('typed but inconsistent recovery metadata is rejected: %s', async (fault) => {
+  ['premature-committed', '未经完成的保存不能采用 committed 状态'],
+  ['unregistered-payload', '恢复凭据未登记目标数据'],
+  ['short-data-complete', '恢复完成游标与计划不一致'],
+] as const)('typed but inconsistent recovery metadata is rejected: %s', async (fault, reason) => {
   const f = await fixture()
   if (fault === 'short-data-complete')
     storage.beforePut = (r) => {
       if (r.phase === 'applying' && r.issued) throw new Error('stop before author IO')
     }
   else stopAtActors(f)
-  await expect(save(f)).rejects.toThrow()
+  await expect(save(f)).rejects.toThrow(
+    fault === 'short-data-complete' ? 'stop before author IO' : 'stop actors',
+  )
   storage.beforePut = undefined
   f.disk.hooks.beforeClose = undefined
   const r = receiptOf(f)
@@ -705,17 +688,17 @@ test.each([
   if (fault === 'unregistered-payload') {
     const staged = { ...r.staged }
     delete staged[Object.keys(staged).find((path) => path.startsWith('blobs/'))!]
-    storage.receipts.set(r.workspaceId, { ...r, staged })
+    authorSaveStorage.receipts.set(r.workspaceId, { ...r, staged })
   }
   if (fault === 'short-data-complete')
-    storage.receipts.set(r.workspaceId, {
+    authorSaveStorage.receipts.set(r.workspaceId, {
       ...r,
       phase: 'data-complete',
       completed: 0,
       issued: false,
     })
   f.disk.resetChanges()
-  await expect(recoverInterruptedAuthorSave(f.disk.dir)).rejects.toThrow()
+  await expect(recoverInterruptedAuthorSave(f.disk.dir)).rejects.toThrow(reason)
   expect(authorChanges(f.disk)).toEqual({ creates: [], closes: [], removes: [] })
 })
 
@@ -760,8 +743,6 @@ test('an incremental staged view does not silently adopt a changed untouched aut
   ).rejects.toThrow('content/actors.json')
   expect(authorChanges(f.disk)).toEqual({ creates: [], closes: [], removes: [] })
 })
-
-// ─── GLM 并行测试分工（EDITOR-SAVE-RECOVERY-1）：身份/权限变化、重放再中断、提交后清理边界 ───
 
 test('recovery refuses a directory that has since been rebound to another workspace', async () => {
   const f = await fixture()
@@ -810,15 +791,28 @@ test('a foreign change to the durable receipt mid-replay stops the save before f
   stopAtActors(f)
   await expect(save(f)).rejects.toThrow('stop actors')
   f.disk.hooks.beforeClose = undefined
+  const receipt = receiptOf(f)
+  const plan = f.disk.json(`.type-pal/save-recovery/${receipt.operationId}/plan.json`)
+  expect(plan.steps[receipt.completed].path).toBe('content/actors.json')
+  expect(receipt.completed + 1).toBeLessThan(plan.steps.length)
+  const foreignOperationId = crypto.randomUUID()
   f.disk.resetChanges()
   f.disk.hooks.afterClose = (path) => {
-    // actors 之后才会重放的步骤：manifest 阶段外部改库（换合法 UUID），下一次持久化必须发现漂移。
-    if (path === 'manifest.json') receiptOf(f).operationId = crypto.randomUUID()
+    if (path === 'content/actors.json')
+      authorSaveStorage.receipts.set(receipt.workspaceId, {
+        ...receipt,
+        operationId: foreignOperationId,
+      })
   }
   await expect(recoverInterruptedAuthorSave(f.disk.dir)).rejects.toThrow('操作期间变化')
   f.disk.hooks.afterClose = undefined
   expect(f.disk.json(PROJECT_SAVE_STATE_PATH).phase).toBe('pending')
-  expect(authorChanges(f.disk).removes).toEqual([])
+  expect(authorChanges(f.disk)).toEqual({
+    creates: [],
+    closes: ['content/actors.json'],
+    removes: [],
+  })
+  expect(receiptOf(f).operationId).toBe(foreignOperationId)
 })
 
 test('a crash between a step IO and its cursor commit resumes exactly from the durable prefix', async () => {
@@ -960,7 +954,7 @@ test('a future un-issued step pre-written to its exact target bytes stops recove
   // 既有文件 locale 在计划中位于 issued 步骤（actors）之后：改其目标，制造
   // “真正未 issued 的未来步骤且 before ≠ after”——不是 issued 步骤，不用任意坏 JSON。
   const locale = f.intended['content/locale.json'] as Record<string, string>
-  const changed = { ...locale, 'glm.future-step': '未来目标' }
+  const changed = { ...locale, 'recovery.future-step': '未来目标' }
   f.intended['content/locale.json'] = changed
   const targetBytes = `${JSON.stringify(changed, null, 2)}\n`
   stopAtActors(f)
@@ -1513,7 +1507,7 @@ test.each([
   expect(receiptOf(f)).toMatchObject({ phase: 'staging', planHash: null })
   f.disk.hooks.beforeClose = undefined
   await expect(recoverInterruptedAuthorSave(f.disk.dir)).resolves.toBeNull()
-  expect(storage.receipts.size).toBe(0)
+  expect(authorSaveStorage.receipts.size).toBe(0)
   expect([...f.disk.files.keys()].some((path) => path.includes('/save-recovery/'))).toBe(false)
   if (foreignEdit) f.disk.set('content/locale.json', 'external edit after staging cleanup')
   const afterCleanup = new Map(f.disk.files)

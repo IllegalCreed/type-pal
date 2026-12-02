@@ -131,6 +131,12 @@ export function collectScriptMovementPreview(options: {
     ]),
   }
   let visitedCommands = 0
+  const consumeCommand = (route: RouteState): boolean => {
+    if (++visitedCommands <= 10000) return true
+    notes.add('脚本过长，轨迹仅显示前面的编排。')
+    route.stop = 'boundary'
+    return false
+  }
 
   const visibleTarget = (target: MovementPreviewTarget): boolean => {
     if (target.kind === 'party') return true
@@ -209,6 +215,30 @@ export function collectScriptMovementPreview(options: {
     )
   }
 
+  const walkTimeline = (
+    timeline: Extract<AuthorCommand, { kind: 'sceneTimeline' }>,
+    route: RouteState,
+    conditional: boolean,
+  ): void => {
+    // A validated entity has only one track. Its cues already follow time order,
+    // so independent actors do not need a shared clock to compute their static routes.
+    for (const track of timeline.tracks) {
+      if (!track.target) continue
+      const target = { kind: 'entity', address: track.target } as const
+      for (const cue of track.cues) {
+        const nudges = cue.body.filter((action) => action.kind === 'nudgeEntity')
+        if (nudges.length === 0) continue
+        const count = cue.repeat?.count ?? 1
+        for (let iteration = 0; iteration < count; iteration++) {
+          for (const { dx, dy } of nudges) {
+            if (!consumeCommand(route)) return
+            relativePoint(route, target, pixelDeltaToGridDelta(dx, dy), conditional, '时间线位移')
+          }
+        }
+      }
+    }
+  }
+
   const walk = (
     commands: readonly AuthorCommand[],
     route: RouteState,
@@ -227,12 +257,7 @@ export function collectScriptMovementPreview(options: {
       if (route.stop) notes.add('部分分支会提前结束，后续路线不作确定预测。')
     }
     for (const command of commands) {
-      if (route.stop) break
-      if (++visitedCommands > 10000) {
-        notes.add('脚本过长，轨迹仅显示前面的编排。')
-        route.stop = 'boundary'
-        break
-      }
+      if (route.stop || !consumeCommand(route)) break
       switch (command.kind) {
         case 'runEntityTrigger':
           notes.add(
@@ -292,6 +317,9 @@ export function collectScriptMovementPreview(options: {
             conditional,
             '队伍相对位移',
           )
+          break
+        case 'sceneTimeline':
+          walkTimeline(command, route, conditional)
           break
         case 'teleportParty':
           addPoint(route, { kind: 'party' }, command.pos, 'teleport', conditional, '队伍瞬移')

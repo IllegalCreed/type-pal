@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -19,7 +20,7 @@ const entry = (path) => ({
   reviewRecord: 'fixture.json',
 })
 function fixture(t, paths) {
-  const directory = realpathSync(mkdtempSync('/tmp/type-pal-registry-native-path-'))
+  const directory = realpathSync(mkdtempSync(join(tmpdir(), 'type-pal registry paths-')))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const manifestPath = saveDocumentRegistryFixture(directory, paths.map(entry))
   cpSync(join(root, 'scripts/docs'), join(directory, 'scripts/docs'), { recursive: true })
@@ -41,7 +42,6 @@ test('canonical native paths retain distinct basenames, Unicode and interior spa
     loadDocumentRegistry(f).registry.entries.map((value) => value.path),
     paths,
   )
-  for (const path of paths) assert.equal(Buffer.from(path, 'utf8').toString('utf8'), path)
 })
 
 const invalidPaths = [

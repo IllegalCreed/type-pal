@@ -19,6 +19,7 @@ import {
   reviewDirRelative,
 } from './review-record-storage.mjs'
 import { buildSmallShardedRecord } from './review-record-storage.test-support.mjs'
+import { packReviewStorageRecord } from './review-record-storage-packing.mjs'
 import {
   FROZEN_REVIEW_SOURCE_REVISION,
   FROZEN_REVIEW_STORAGE_SOURCES,
@@ -30,9 +31,9 @@ const git = (dir, ...args) =>
   execFileSync('git', ['-C', dir, ...args], { stdio: ['ignore', 'pipe', 'pipe'] })
     .toString()
     .trim()
-function fixture() {
+function fixture(headers) {
   const dir = fs.mkdtempSync(join(tmpdir(), 'rrs-owner-reader-')),
-    built = buildSmallShardedRecord(3)
+    built = buildSmallShardedRecord(3, undefined, headers)
   const write = (path, bytes) => {
     fs.mkdirSync(dirname(join(dir, path)), { recursive: true })
     fs.writeFileSync(join(dir, path), bytes)
@@ -96,6 +97,38 @@ test('pure materialization and protected real-Git fixture preserve object/order 
   } finally {
     f.close()
   }
+})
+
+const ownReviewHeaders = { ['__proto__']: { recorded: true }, constructor: 'author label' }
+
+test('review loader restores registered header fields unchanged in the manifest order', (t) => {
+  const f = fixture(ownReviewHeaders)
+  t.after(f.close)
+  const { record } = loadReviewRecord({ root: f.dir, logicalPath: f.built.logicalPath })
+  assert.equal(Object.getPrototypeOf(record), Object.prototype)
+  assert.equal(Object.hasOwn(record, '__proto__'), true)
+  assert.deepEqual(record.__proto__, { recorded: true })
+  assert.equal(record.constructor, 'author label')
+  assert.equal(JSON.stringify(record), JSON.stringify(f.built.logical))
+})
+
+test('review packing retains registered header data in the bytes written by the formatter', (t) => {
+  const f = fixture(ownReviewHeaders)
+  t.after(f.close)
+  const { logicalPath, logical } = f.built
+  const sourcePin = JSON.parse(f.readBuffer(logicalPath))._reviewStorage.source
+  const { outputs } = packReviewStorageRecord({
+    logicalPath,
+    record: logical,
+    sourcePin,
+    context: { repoRoot: root },
+  })
+  const bytes = outputs.find((output) => output.path === logicalPath).bytes
+  const manifest = JSON.parse(bytes)
+  assert.equal(Object.hasOwn(manifest, '__proto__'), true)
+  assert.deepEqual(manifest.__proto__, { recorded: true })
+  assert.equal(manifest.constructor, 'author label')
+  assert.deepEqual(manifest._reviewStorage.logicalKeys, Object.keys(logical))
 })
 
 test('saved original shard bytes cannot be substituted between materialization and final verification', () => {

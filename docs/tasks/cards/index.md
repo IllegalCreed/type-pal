@@ -34,6 +34,7 @@ Template: governance-index-v1 / 1.0.0
 |---|---|---|
 | [CODE-QUALITY-103 — editor 残余测试逐文件复核（ControlCommandForm / ItemUseEffectEditor）](CODE-QUALITY-103-editor-residual-tests-review.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [CONTENT-ASSET-RECORD-OWNERSHIP-1 — 资源引用诊断识别实际登记项](CONTENT-ASSET-RECORD-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [DOC-RELOCATION-PATH-OWNERSHIP-1 — 旧文档重定位的目标目录归属](DOC-RELOCATION-PATH-OWNERSHIP-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-1 买虾出门与香兰报信](E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
@@ -42,6 +43,8 @@ Template: governance-index-v1 / 1.0.0
 | [EDITOR-MAP-DOCUMENT-LOOKUP-1 — 作者地图查表与原字节复制](EDITOR-MAP-DOCUMENT-LOOKUP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-PATCH-VALUE-DOMAIN-1 — 地图选区修改的整数边界](EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-POINTER-OWNERSHIP-1 — 地图涂改的指针归属](EDITOR-MAP-POINTER-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1 — 编辑器保存结果提示归属](EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
+| [EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1 — 初态引用识别已登记的脚本方案](EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [GAME-ACTION-QUEUE-TIE-ORDER-1 — 第一阶段同速行动排序分叉](GAME-ACTION-QUEUE-TIE-ORDER-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-MAGIC-NUMERIC-ASSIGNMENT-1 — 第一阶段法术中间赋值与随机倍率数值差异](GAME-MAGIC-NUMERIC-ASSIGNMENT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-OUTSIDE-MAGIC-DISABLED-1 — 大世界已学法术的显示与禁用](GAME-OUTSIDE-MAGIC-DISABLED-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
@@ -519,6 +522,7 @@ Template: governance-index-v1 / 1.0.0
 | [EDITOR-RELEASE-ENTITY-TARGET-1 — 归还控制指令的实体选择](EDITOR-RELEASE-ENTITY-TARGET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1 — 场景画布拖动提交归属](EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SCENE-SAVE-MERGE-1 — 场景保存保持作者操作](EDITOR-SCENE-SAVE-MERGE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [EDITOR-SCRIPT-TIMELINE-ROUTE-1 — 静态路线承接时间线位移](EDITOR-SCRIPT-TIMELINE-ROUTE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SHARED-SCRIPT-ID-OWNERSHIP-1 — 共享脚本 ID 的登记判断](EDITOR-SHARED-SCRIPT-ID-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SPRITE-ACTION-EMPTY-DIRECTORY-1 — 删空预制动作后保持工作台可用](EDITOR-SPRITE-ACTION-EMPTY-DIRECTORY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SPRITE-ACTION-FOCUSED-DRAFT-1 — 新动作确认读取最新草稿](EDITOR-SPRITE-ACTION-FOCUSED-DRAFT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -576,6 +580,7 @@ Template: governance-index-v1 / 1.0.0
 | [MIGRATION-STORE-COMMAND-SCAN-RETIREMENT-1 — 旧商店指令计数退役](MIGRATION-STORE-COMMAND-SCAN-RETIREMENT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [N6B-ITEM-FLOWS-1 — 四类共享取物流程与参数表单](N6B-ITEM-FLOWS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [PAL-SHARED-CHEST-1 — 普通宝箱首次开盖](PAL-SHARED-CHEST-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [PHASE2-DEV-ASSET-STREAM-LIFECYCLE-1 — 二阶段本地素材读取与响应清理](PHASE2-DEV-ASSET-STREAM-LIFECYCLE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-BOOT-FAILURE-PROGRESS-1 — 启动失败后的进度所有权](QUALITY-BOOT-FAILURE-PROGRESS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-CONTENT-ASSET-CONTRACTS-1 — 内容资产登记与引用闭包专测](QUALITY-CONTENT-ASSET-CONTRACTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-CONTENT-REFERENCES-1 — 二阶段内容引用与场景复制治理](QUALITY-CONTENT-REFERENCES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -593,8 +598,10 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1 — 编辑器导航与地图留审收口](QUALITY-EDITOR-NAVIGATION-MAP-REVIEWS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1 — 编辑器成长编辑与素材预览质量审核](QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-PROJECT-AUTHORING-1 — 编辑器场景与项目作者边界治理](QUALITY-EDITOR-PROJECT-AUTHORING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-EDITOR-PROJECT-LIFECYCLE-1 — 作者工程生命周期与编辑器验收](QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-REFERENCE-INDEX-1 — 编辑器项目引用与作者数据治理](QUALITY-EDITOR-REFERENCE-INDEX-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-SCRIPT-FORMS-1 — 作者指令表单留审与脚本工作台](QUALITY-EDITOR-SCRIPT-FORMS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-EDITOR-SCRIPT-SESSIONS-1 — 脚本会话、引用与静态轨迹](QUALITY-EDITOR-SCRIPT-SESSIONS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-SPRITE-AUTHORING-1 — 编辑器精灵动作与编排质量审核](QUALITY-EDITOR-SPRITE-AUTHORING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1 — C03 查看器宿主、回调与迟到读取](QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-WORLD-SPRITE-DIAGNOSTICS-1 — 大世界精灵宿主与真实资源见证](QUALITY-EDITOR-WORLD-SPRITE-DIAGNOSTICS-1.md) | done | 完成证据、历史签字与交接见原卡。 |

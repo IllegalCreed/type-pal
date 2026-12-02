@@ -93,7 +93,6 @@ interface Prepared {
   mutation: AuthorizedWorkspaceMutation
   workspace: WorkspaceContext
   receipt: AuthorSaveReceipt
-  plan: AuthorSavePlan
   phase: 'ready' | 'committing' | 'spent'
 }
 const prepared = new WeakMap<object, Prepared>()
@@ -356,16 +355,18 @@ function viewOf(receipt: AuthorSaveReceipt, plan: AuthorSavePlan): FileSource {
   }
 }
 
-/** Freeze bytes under a genuine policy mutation; validate receives ONLY the staged read view. */
+interface PrepareAuthorSaveOptions {
+  catalogPath?: string
+  onStaged?: (bytes: number) => void
+  beforeSeal?: () => Promise<void>
+}
+
+/** Freeze destination bytes under the write authorization. Validation reads the staged view. */
 export function prepareAuthorSave(
   mutation: AuthorizedWorkspaceMutation,
   inputs: readonly AuthorSaveInput[],
   validate: (source: FileSource) => Promise<void>,
-  options: {
-    catalogPath?: string
-    onStaged?: (bytes: number) => void
-    beforeSeal?: () => Promise<void>
-  } = {},
+  options: PrepareAuthorSaveOptions = {},
 ): Promise<PreparedAuthorSave> {
   return withAuthorSaveStoreSession(() =>
     withAuthorizedSaveJob(mutation, () => prepareInsideScope(mutation, inputs, validate, options)),
@@ -376,11 +377,7 @@ async function prepareInsideScope(
   mutation: AuthorizedWorkspaceMutation,
   inputs: readonly AuthorSaveInput[],
   validate: (source: FileSource) => Promise<void>,
-  options: {
-    catalogPath?: string
-    onStaged?: (bytes: number) => void
-    beforeSeal?: () => Promise<void>
-  } = {},
+  options: PrepareAuthorSaveOptions,
 ): Promise<PreparedAuthorSave> {
   const finishMeasurement = beginSaveMeasurement('prepareInsideScope')
   try {
@@ -418,11 +415,9 @@ async function prepareInsideScope(
       mode: scope.workspace.mode,
       source: scope.workspace.source,
     }
+    scope.assertPreparing()
     const before = Object.fromEntries(
-      [...authorizedSaveScope(mutation).signatures].map(([path, digest]) => [
-        path,
-        parseSaveSignature(digest),
-      ]),
+      [...scope.snapshotSignatures()].map(([path, digest]) => [path, parseSaveSignature(digest)]),
     )
     const dirs: Record<string, boolean> = Object.create(null)
     const ensureKnown = async (path: string) => {
@@ -449,6 +444,19 @@ async function prepareInsideScope(
           steps.push({ kind: 'mkdir', path: parent })
           known.add(parent)
         }
+      }
+    }
+    // Write steps need the digest from their staging path. Directory and removal steps
+    // have the same order and authorization in both staging paths.
+    const planInput = (input: AuthorSaveInput) => {
+      scope.assertPreparing()
+      addDirectories(input.path)
+      if (input.kind === 'write') return input
+      if (input.kind === 'remove') {
+        steps.push(input)
+      } else if (!known.has(input.path)) {
+        steps.push(input)
+        known.add(input.path)
       }
     }
     const fileInputs = inputs.filter((input) => input.kind !== 'mkdir')
@@ -551,44 +559,28 @@ async function prepareInsideScope(
           read.set(input, { bytes, digest: (await signature(bytes))! })
         })
         for (const input of group) {
-          authorizedSaveScope(mutation)
-          addDirectories(input.path)
-          if (input.kind === 'mkdir') {
-            if (!known.has(input.path)) {
-              steps.push(input)
-              known.add(input.path)
-            }
-          } else if (input.kind === 'remove') steps.push(input)
-          else {
-            const { bytes, digest } = read.get(input)!
-            // Byte budget plus at most four freshly read inputs; no whole-project byte cache.
-            if (pendingBytes + bytes.byteLength > COPY_SAVE_MAX_BYTES) await flush()
-            pending.push({ rel: `blobs/${savePayloadHash(digest)}`, bytes, digest })
-            pendingBytes += bytes.byteLength
-            steps.push({ kind: 'write', path: input.path, signature: digest })
-            if (pending.length === COPY_SAVE_MAX_FILES || pendingBytes >= COPY_SAVE_MAX_BYTES)
-              await flush()
-          }
+          const write = planInput(input)
+          if (!write) continue
+          const { bytes, digest } = read.get(write)!
+          // The buffer holds one batch and at most four freshly read inputs.
+          if (pendingBytes + bytes.byteLength > COPY_SAVE_MAX_BYTES) await flush()
+          pending.push({ rel: `blobs/${savePayloadHash(digest)}`, bytes, digest })
+          pendingBytes += bytes.byteLength
+          steps.push({ kind: 'write', path: write.path, signature: digest })
+          if (pending.length === COPY_SAVE_MAX_FILES || pendingBytes >= COPY_SAVE_MAX_BYTES)
+            await flush()
         }
       }
       await flush()
     } else {
       for (const input of inputs) {
-        authorizedSaveScope(mutation)
-        addDirectories(input.path)
-        if (input.kind === 'mkdir') {
-          if (!known.has(input.path)) {
-            steps.push(input)
-            known.add(input.path)
-          }
-        } else if (input.kind === 'remove') steps.push(input)
-        else {
-          const bytes = await (await input.read()).arrayBuffer()
-          const digest = (await signature(bytes))!
-          await stage(`blobs/${savePayloadHash(digest)}`, bytes)
-          steps.push({ kind: 'write', path: input.path, signature: digest })
-          options.onStaged?.(bytes.byteLength)
-        }
+        const write = planInput(input)
+        if (!write) continue
+        const bytes = await (await write.read()).arrayBuffer()
+        const digest = (await signature(bytes))!
+        await stage(`blobs/${savePayloadHash(digest)}`, bytes)
+        steps.push({ kind: 'write', path: write.path, signature: digest })
+        options.onStaged?.(bytes.byteLength)
       }
     }
     const plan = parseAuthorSavePlan(
@@ -636,7 +628,7 @@ async function prepareInsideScope(
     owned.plan = plan
     owned.planHash = planHash
     const token = Object.freeze({}) as PreparedAuthorSave
-    prepared.set(token, { mutation, workspace: scope.workspace, receipt, plan, phase: 'ready' })
+    prepared.set(token, { mutation, workspace: scope.workspace, receipt, phase: 'ready' })
     return token
   } finally {
     finishMeasurement()

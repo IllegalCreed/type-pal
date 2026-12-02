@@ -1,7 +1,4 @@
-/**
- * 实体命令族：移动/新增/删除/修改实体，以及 prop 精灵引用切换。
- * 对 Command 仅 type import（commands.ts 反向 re-export），运行期无环。
- */
+/** Scene instance edits preserve the independent actor and sprite definitions. */
 import type { EntityDef, Facing, GridPos } from '@type-pal/content'
 import type { Command } from './command-contract.js'
 import {
@@ -14,10 +11,7 @@ import {
 import type { EditorState } from './edit-session.js'
 import type { CurrentProjectReferenceIndexProvider } from './project-reference-adapters.js'
 
-/**
- * 移动实体(布置模式核心操作)。apply 记下旧 pos → invert 用旧 pos 还原。
- * 旧 pos 在首次 apply 时捕获(此时 state 还是初始态);invert 用的也是它。
- */
+/** Own the requested position so edits to the caller's draft cannot change redo. */
 export class MoveEntityCommand implements Command {
   readonly label = '移动实体'
   private readonly sceneId: string
@@ -28,7 +22,7 @@ export class MoveEntityCommand implements Command {
   constructor(sceneId: string, entityId: string, to: GridPos) {
     this.sceneId = sceneId
     this.entityId = entityId
-    this.to = to
+    this.to = { ...to }
   }
 
   apply(state: EditorState): EditorState {
@@ -44,19 +38,15 @@ export class MoveEntityCommand implements Command {
   }
 }
 
-/**
- * 新增实体到场景(追加到 entities 末尾)。invert 移除该实体。
- * 不可变:新实体为深拷贝(独立于构造入参 entity,避免外部改动回写命令态)。
- */
+/** Copy the pending entity so its draft fields cannot change the history entry. */
 export class AddEntityCommand implements Command {
   readonly label = '新增实体'
   private readonly sceneId: string
   private readonly entity: EntityDef
-  private added: boolean = false
+  private added = false
 
   constructor(sceneId: string, entity: EntityDef) {
     this.sceneId = sceneId
-    // 深拷贝入参:命令持有自己的副本,外部再改原对象不影响 apply/invert。
     this.entity = structuredClone(entity)
   }
 
@@ -133,9 +123,7 @@ export class DeleteEntityCommand implements Command {
   }
 }
 
-/** UpdateEntity 的 patch 范围(collide / facing / hostile / hidden / pages)。
- *  C0:'sprite' 移出——实体引用(actor⊕sprite)切换是 C1 的专门命令/UI,patch 不表达联合切换。
- *  B9:hostile 整对象替换(非深合并);传 undefined = 撤销敌对。 */
+/** Appearance changes use the actor or sprite command. Optional fields can be cleared with undefined. */
 export type EntityPatch = Partial<{
   label: EntityDef['label']
   collide: EntityDef['collide']
@@ -145,11 +133,13 @@ export type EntityPatch = Partial<{
   pages: EntityDef['pages']
 }>
 
-/**
- * 改实体字段(collide/interact/facing/hostile)。apply 记下**被 patch 覆盖的旧值**,
- * invert 把那些字段还原成旧值(patch 里没出现的字段不动)。
- * 旧值在首次 apply 时捕获(整条 patch 的旧值快照一次记全)。
- */
+function patchEntity(entity: EntityDef, patch: EntityPatch): EntityDef {
+  if (!('zone' in entity)) return { ...entity, ...patch }
+  const { facing: _facing, ...zonePatch } = patch
+  return { ...entity, ...zonePatch }
+}
+
+/** The first application records exactly the changed fields for undo, including absent values. */
 export class UpdateEntityCommand implements Command {
   readonly label = '修改实体'
   private readonly sceneId: string
@@ -178,14 +168,7 @@ export class UpdateEntityCommand implements Command {
     return withEntities(
       state,
       this.sceneId,
-      scene.entities.map((e) => {
-        if (e.id !== this.entityId) return e
-        if ('zone' in e) {
-          const { facing: _facing, ...patch } = this.patch
-          return { ...e, ...patch }
-        }
-        return { ...e, ...this.patch }
-      }),
+      scene.entities.map((e) => (e.id === this.entityId ? patchEntity(e, this.patch) : e)),
     )
   }
 
@@ -203,21 +186,15 @@ export class UpdateEntityCommand implements Command {
   }
 
   invert(state: EditorState): EditorState {
-    if (!this.oldPatch) return state
+    const oldPatch = this.oldPatch
+    if (!oldPatch) return state
     const scene = findScene(state, this.sceneId)
     if (!scene) return state
     // 用旧 patch 覆盖回去(只动当初 patch 涉及的键)。
     return withEntities(
       state,
       this.sceneId,
-      scene.entities.map((e) => {
-        if (e.id !== this.entityId) return e
-        if ('zone' in e) {
-          const { facing: _facing, ...patch } = this.oldPatch!
-          return { ...e, ...patch }
-        }
-        return { ...e, ...this.oldPatch }
-      }),
+      scene.entities.map((e) => (e.id === this.entityId ? patchEntity(e, oldPatch) : e)),
     )
   }
 }
