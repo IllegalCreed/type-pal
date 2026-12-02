@@ -134,11 +134,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Author workspace governance transfers 12 diagnostic cases and consolidates two entity cases.
   // The old test-only recipe default retires after the dedicated workbench covers material eligibility.
   // Workbench case transfers and two exact surviving-file test inventories.
-  assert.equal(historical.length, 164)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 164)
+  // Project and script sessions add four snapshots and rebind an author-save snapshot to the current baseline.
+  assert.equal(historical.length, 168)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 168)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    844,
+    853,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {

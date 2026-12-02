@@ -7,6 +7,53 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // Current Editor project and script session windows apply the standing test-quality contract.
+    // Case transfers: QUALITY-EDITOR-PROJECT-LIFECYCLE-1 and QUALITY-EDITOR-SCRIPT-SESSIONS-1.
+    // The remount case moves to main.workspace-reopen.test.tsx with a real React root.
+    {
+      file: 'packages/editor/src/core/author-save-conflict.test.ts',
+      previous: 28,
+      current: 27,
+      previousIdentityDigest: '5daca5dff2cd4afd21f661180c0d32a053bfb0f17d578610fffaa37b1d595871',
+      currentIdentityDigest: '6c36009b5453a6c3ebcb7d920351a27b52ada144abf20f78ad1985692f3a1457',
+      fileSha256: 'e61f38fe1601039aeff15d697a3da86f9cabfcef94536a17a0fe37180ad9d525',
+    },
+    // Cross-owner ordering and failure cases move to the coordinator suite. Paired authoring stays here.
+    {
+      file: 'packages/editor/src/core/editor-history-paired-workflows.test.ts',
+      previous: 20,
+      current: 8,
+      previousIdentityDigest: '4a9c61d4185410464e0561826437f15f52ac69f6d3e50ae70c362e5b4b320914',
+      currentIdentityDigest: '27a3498ec0d41a1c3505ea095c043994babd87003685cbc859f186a39454c6b9',
+      fileSha256: '694d2ace995b872fb00bd601c8fe3ef1cab609b0c2de2447cfd8b43e89c82843',
+    },
+    // Unused copy and rename commands retire. Live deletion, undo and reference location oracles stay in the session suite.
+    {
+      file: 'packages/editor/src/core/script-editor.test.ts',
+      previous: 32,
+      current: 31,
+      previousIdentityDigest: 'd52ea58c3f1940f7e2e3feb21991d45d1a2c1c4ee22df5c1953226042b74cca2',
+      currentIdentityDigest: '70ac58065fcfecd9faf0893466114bc3447e091a2e5ed521c081b9546fc1b7f3',
+      fileSha256: '7d765f59e0f867efdc57840071c4dd206e1525541006af5878ec960e6b4ddc30',
+    },
+    // Two test-only command guards retire. The current registry and hook session still check conflicts and default selection.
+    {
+      file: 'packages/editor/src/core/script-editor.validation.test.ts',
+      previous: 7,
+      current: 5,
+      previousIdentityDigest: '78834e5dbe2bb94485f1d53bf1cb153c1961eb75f97f09d5964efa5e3d553f93',
+      currentIdentityDigest: 'be0933b55919d238cb3d73935254d9562ca38f498e8314ed4bbe57efc6e351b7',
+      fileSha256: '05b7ad1b6e040d75d1e0030f74b85885bd0da84eae15c040623c77c5ab514b0f',
+    },
+    // Publication moves to the save writer suite. Existing project identity cases retain the fingerprint oracle.
+    {
+      file: 'packages/editor/src/core/workspace-persistence.test.ts',
+      previous: 31,
+      current: 27,
+      previousIdentityDigest: '574213fbc936c4b3d2a2f060a77d7b1111c291d525944965bc450e6156bbcb37',
+      currentIdentityDigest: '7a1aefdd8193f9ce232c278e63c8b1632b7caa4489a28bb9d599fae75574abdf',
+      fileSha256: '99bb8b5e534435c2887430ad853a96275093d696a8e77f8f6794155174068337',
+    },
     // QUALITY-EDITOR-REFERENCE-INDEX-1 applies the standing test-quality contract.
     // The dedicated recipe workbench verifies material eligibility and undo.
     {
@@ -53,14 +100,6 @@ export const approvedTestRetirements = Object.freeze(
       fileSha256: '77a53e88e675f61cb842c84ff660f8408b9b25f35845c940fe0f0aacc566188c',
     },
     // Map and scene workspaces: exact transfers and supported merges in QUALITY-EDITOR-MAP-WORKSPACES-1.
-    {
-      file: 'packages/editor/src/core/author-save-conflict.test.ts',
-      previous: 39,
-      current: 28,
-      previousIdentityDigest: '2719e86384ae19867a7d758374806eb682676154ac95057ccc6812524270a7ba',
-      currentIdentityDigest: '5daca5dff2cd4afd21f661180c0d32a053bfb0f17d578610fffaa37b1d595871',
-      fileSha256: 'b459183cf3d7dcf80a35fb00c545b1fed888e11fc24c945a3032d465e2053d2d',
-    },
     {
       file: 'packages/editor/src/core/editor-history-foundations.test.ts',
       previous: 14,
