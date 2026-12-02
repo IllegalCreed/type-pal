@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "c0bf83e7def210ecdd2109f21eb4cf357ea78a141ba8659c041d4ab868f013bd",
+      "afterSha256": "2710353563d4d5c13ec120a0cdc81219cd362d965d08a2874ea475ca97d8076d",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "/root",
-        "reviewer": "/root/temple_return_source",
+        "author": "用户（017 验收结论）",
+        "reviewer": "Codex（验收和交接核对）",
         "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
+        "conclusion": "记录作者确认 017 分屏通过及各引擎续档入口。",
         "reviewedLines": 193,
-        "acceptanceScope": "核 017 最新卡状态及下一位验收者，其余看板行沿用前次独立准入。"
+        "acceptanceScope": "复核本次作者裁定、分屏和两份终档的身份与交接。此前正文和独立复核见 359b88c42693d944d1b055ff2167ac89314b10b8。"
       }
     },
     {
@@ -6704,14 +6704,14 @@
     {
       "path": "docs/tasks/cards/E2E-017-1-temple-return.md",
       "templateId": "task-card-v1",
-      "afterSha256": "e4a9df73f2159d12b11c68fbf24aac76c216963b622460909535ed32d026d93c",
+      "afterSha256": "425825723e3c00fe1942dee8b168ca23802cfe450a312123222fd3be6d523b14",
       "review": {
-        "author": "/root",
-        "reviewer": "/root/temple_return_editor_verify",
+        "author": "用户（017 验收结论）",
+        "reviewer": "Codex（验收和交接核对）",
         "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
+        "conclusion": "记录作者确认 017 分屏通过及各引擎续档入口。",
         "reviewedLines": 83,
-        "acceptanceScope": "核正式前驱和停止点、追击与切场根因、修后双端实测和用户验收状态。"
+        "acceptanceScope": "复核本次作者裁定、分屏和两份终档的身份与交接。此前正文和独立复核见 359b88c42693d944d1b055ff2167ac89314b10b8。"
       }
     },
     {
