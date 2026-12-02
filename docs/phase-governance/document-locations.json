@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "20496e4cff175323e8001f841b2c04b897e58df71e12d03d934b810841387999",
+      "afterSha256": "a85037f4f3ac01ed0409406381fb259546fa2607f45d2b581bc20ae9324ec89d",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
+        "reviewer": "/root/temple_return_source",
         "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "conclusion": "独立复核新增受管路径与台账计数。",
         "reviewedLines": 2715,
-        "acceptanceScope": "核现行清单净变化、实际验收路径、待审与历史登记的去向。"
+        "acceptanceScope": "011–016 引入 46 个工具和 1 个测试，逐文件表原样保留，新增路径均计入待核。"
       }
     },
     {
