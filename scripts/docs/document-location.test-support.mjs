@@ -29,6 +29,7 @@ export const docsCliModulePaths = Object.freeze([
   'scripts/docs/testing-acquisition-source-bridge.mjs',
   'scripts/docs/testing-battle-publication.mjs',
   'scripts/docs/testing-content-version-rebinding.mjs',
+  'scripts/docs/testing-editor-command-form-source.mjs',
   'scripts/docs/testing-source-bridge.mjs',
   'scripts/docs/testing-source-maintenance-admission.mjs',
   'scripts/docs/testing-source-maintenance.mjs',
@@ -45,6 +46,7 @@ export function installHistoricalLocationFixture(root) {
   const {
     testingAcquisitionSourceBaseRevision: _acquisitionBase,
     testingCatalogBattlePublicationBaseRevision: _battlePublicationBase,
+    testingEditorCommandFormSourceRevision: _editorCommandFormRevision,
     ...historicalAdmission
   } = documentLocationAdmission
   writeFileSync(

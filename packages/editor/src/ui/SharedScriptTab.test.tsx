@@ -1,12 +1,15 @@
 // @vitest-environment jsdom
 
-import type { AssetCatalogV1, SceneDef, SceneIndexV1 } from '@type-pal/content'
+import type { AssetCatalogV1, SceneIndexV1 } from '@type-pal/content'
 import { act, type ComponentProps, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { referenceProject } from '../__tests__/current-project-reference-fixture.js'
+import { installReactActEnvironment } from '../__tests__/react-io-wait.js'
 import { UpdateItemCommand } from '../core/commands.js'
-import { type EditorState, EditSession } from '../core/edit-session.js'
+import { EditSession } from '../core/edit-session.js'
+import type { EditorAssetReader } from '../core/editor-asset-reader.js'
 import {
   buildProjectReferenceSnapshot,
   createProjectReferenceIndex,
@@ -40,21 +43,24 @@ function currentSharedScriptReferences(candidate: ScriptEditorState) {
 function CanonicalSharedScriptTab(
   props: Omit<
     ComponentProps<typeof CanonicalSharedScriptTabContent>,
-    'referenceStatus' | 'getCurrentReferenceIndex'
+    'library' | 'referenceStatus' | 'getCurrentReferenceIndex'
   > & {
+    state: ScriptEditorState
     referenceStatus?: ComponentProps<typeof CanonicalSharedScriptTabContent>['referenceStatus']
     getCurrentReferenceIndex?: ComponentProps<
       typeof CanonicalSharedScriptTabContent
     >['getCurrentReferenceIndex']
   },
 ) {
-  const index = props.referenceIndex ?? currentSharedScriptReferences(props.state)
+  const { state, referenceStatus = 'current', getCurrentReferenceIndex, ...tab } = props
+  const index = props.referenceIndex ?? currentSharedScriptReferences(state)
   return (
     <CanonicalSharedScriptTabContent
-      {...props}
+      {...tab}
+      library={state.sharedScripts}
       referenceIndex={index}
-      referenceStatus={props.referenceStatus ?? 'current'}
-      getCurrentReferenceIndex={props.getCurrentReferenceIndex ?? currentSharedScriptReferences}
+      referenceStatus={referenceStatus}
+      getCurrentReferenceIndex={getCurrentReferenceIndex ?? currentSharedScriptReferences}
     />
   )
 }
@@ -72,7 +78,7 @@ const state: ScriptEditorState = {
           cue: {
             identity: { kind: 'narration' },
             rows: [{ text: '天书正文' }],
-          } as never,
+          },
         },
       ],
     },
@@ -80,26 +86,31 @@ const state: ScriptEditorState = {
 }
 
 const catalog: AssetCatalogV1 = { version: 1, assets: {} }
+const noMedia: EditorAssetReader = {
+  projectId: 'shared-script-form',
+  record: () => {
+    throw new Error('unexpected media record request')
+  },
+  readBytes: async () => {
+    throw new Error('unexpected media bytes request')
+  },
+  readRoleBytes: async () => {
+    throw new Error('unexpected media role request')
+  },
+}
 const context: CanonicalScriptEditorContext = {
   state,
-  shellScenes: [] as SceneDef[],
+  shellScenes: [],
   locale: {},
   assetCatalog: catalog,
-  audioResolver: {} as CanonicalScriptEditorContext['audioResolver'],
-  assetReader: {} as CanonicalScriptEditorContext['assetReader'],
+  audioResolver: noMedia,
+  assetReader: noMedia,
   references: {
     choices: () => [],
     has: () => false,
     label: (_kind, id) => id,
   },
   battleSprites: [],
-}
-const projectProps = {
-  projectId: 'test',
-  projectMaps: {},
-  sceneIndex: { version: 1, scenes: [] },
-  mapIndex: { version: 1 as const, maps: [] },
-  tilesets: [],
 }
 
 function buttonWithText(container: HTMLElement, text: string): HTMLButtonElement {
@@ -135,17 +146,25 @@ function optionWithText(listbox: HTMLElement, text: string): HTMLElement {
 describe('CanonicalSharedScriptTab', () => {
   let host: HTMLDivElement
   let root: Root
+  let restoreAct: () => void
 
-  beforeEach(() => {
-    ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
+  beforeEach(async () => {
+    restoreAct = installReactActEnvironment()
+    vi.stubGlobal('Blob', (await new Response().blob()).constructor)
     host = document.createElement('div')
     document.body.append(host)
     root = createRoot(host)
   })
 
   afterEach(async () => {
-    await act(async () => root.unmount())
-    host.remove()
+    try {
+      await act(async () => root.unmount())
+    } finally {
+      host.remove()
+      restoreAct()
+      vi.unstubAllGlobals()
+      vi.restoreAllMocks()
+    }
   })
 
   async function renderSession(
@@ -165,7 +184,6 @@ describe('CanonicalSharedScriptTab', () => {
           state={editorState}
           session={session}
           context={{ ...context, state: editorState, sceneIndex }}
-          {...projectProps}
           onError={onError}
         />
       )
@@ -180,7 +198,6 @@ describe('CanonicalSharedScriptTab', () => {
         state={state}
         session={new ScriptEditSession(state)}
         context={context}
-        {...projectProps}
       />,
     )
     expect(html).toContain('读天书')
@@ -212,7 +229,6 @@ describe('CanonicalSharedScriptTab', () => {
           state={searchState}
           session={session}
           context={{ ...context, state: searchState }}
-          {...projectProps}
         />,
       ),
     )
@@ -237,25 +253,7 @@ describe('CanonicalSharedScriptTab', () => {
 
   test('opens creation from the list header and creates through a dedicated dialog', async () => {
     const session = new ScriptEditSession(structuredClone(state))
-
-    function Harness() {
-      useSyncExternalStore(
-        (listener) => session.subscribe(listener),
-        () => session.getVersion(),
-      )
-      const editorState = session.getState()
-      return (
-        <CanonicalSharedScriptTab
-          tabBar={null}
-          state={editorState}
-          session={session}
-          context={{ ...context, state: editorState }}
-          {...projectProps}
-        />
-      )
-    }
-
-    await act(async () => root.render(<Harness />))
+    await renderSession(session)
     expect(host.querySelector('.canonical-shared-script-create-form')).toBeNull()
 
     const open = host.querySelector<HTMLButtonElement>('[aria-label="新建可复用脚本"]')!
@@ -298,27 +296,8 @@ describe('CanonicalSharedScriptTab', () => {
   })
 
   test('metadata uses field commits without a redundant local save action', async () => {
-    const metadataState = structuredClone(state)
-    const session = new ScriptEditSession(metadataState)
-
-    function Harness() {
-      useSyncExternalStore(
-        (listener) => session.subscribe(listener),
-        () => session.getVersion(),
-      )
-      const editorState = session.getState()
-      return (
-        <CanonicalSharedScriptTab
-          tabBar={null}
-          state={editorState}
-          session={session}
-          context={{ ...context, state: editorState }}
-          {...projectProps}
-        />
-      )
-    }
-
-    await act(async () => root.render(<Harness />))
+    const session = new ScriptEditSession(state)
+    await renderSession(session)
     const name = host.querySelector<HTMLInputElement>(
       '.shared-meta input[name="shared-script-display-name"]',
     )!
@@ -354,55 +333,114 @@ describe('CanonicalSharedScriptTab', () => {
     )!
     await act(async () => optional.click())
     expect(session.getState().sharedScripts['shared/user/book']?.self).toBe('optional')
+
+    const priorVersion = session.getHistoryVersion()
+    const choices = await openOptions(host, 'self 契约')
+    await act(async () => optionWithText(choices, '必须提供').click())
+    expect(session.getState().sharedScripts['shared/user/book']).toEqual({
+      ...state.sharedScripts['shared/user/book'],
+      name: '天书·改',
+      description: '逐键提交说明',
+      self: 'required',
+    })
+    expect(session.getHistoryVersion()).toBe(priorVersion + 1)
+  })
+
+  test('duplicate stable ID keeps the creation draft and history intact', async () => {
+    const session = new ScriptEditSession(state)
+    const onError = vi.fn<(message: string) => void>()
+    await renderSession(session, undefined, onError)
+    await act(async () =>
+      host.querySelector<HTMLButtonElement>('[aria-label="新建可复用脚本"]')!.click(),
+    )
+    const dialog = host.querySelector<HTMLElement>('dialog[open]')!
+    const name = dialog.querySelector<HTMLInputElement>('input[name="shared-script-name"]')!
+    const id = dialog.querySelector<HTMLInputElement>('input[name="shared-script-id"]')!
+    // Wait for the open dialog to apply its first-frame focus before sending author input.
+    await act(async () => new Promise<void>((resolve) => requestAnimationFrame(() => resolve())))
+    await setCatalogSearch(name, '新脚本')
+    await setCatalogSearch(id, 'shared/user/book')
+    await act(async () => buttonWithText(dialog, '创建脚本').click())
+
+    const reason = 'ScriptId 已存在 shared/user/book'
+    expect(dialog.querySelector('[role="alert"]')?.textContent).toBe(reason)
+    expect(onError).toHaveBeenCalledExactlyOnceWith(reason)
+    expect(document.activeElement).toBe(id)
+    expect(name.value).toBe('新脚本')
+    expect(id.value).toBe('shared/user/book')
+    expect(session.getState()).toEqual(state)
+    expect(session.getHistoryVersion()).toBe(0)
+  })
+
+  test('blocks deletion while checking references and opens the real calling command', async () => {
+    const callerId = 'shared/user/z-caller'
+    const targetId = 'shared/user/book'
+    const referencedState: ScriptEditorState = {
+      ...state,
+      sharedScripts: {
+        ...state.sharedScripts,
+        [callerId]: {
+          name: '剧情准备',
+          self: 'none',
+          body: [{ kind: 'callScript', script: targetId }],
+        },
+      },
+    }
+    const session = new ScriptEditSession(referencedState)
+    const onOpenReference =
+      vi.fn<
+        NonNullable<ComponentProps<typeof CanonicalSharedScriptTabContent>['onOpenReference']>
+      >()
+    const render = (referenceStatus: 'checking' | 'current') =>
+      act(async () =>
+        root.render(
+          <CanonicalSharedScriptTab
+            tabBar={null}
+            state={referencedState}
+            session={session}
+            context={{ ...context, state: referencedState }}
+            referenceStatus={referenceStatus}
+            onOpenReference={onOpenReference}
+          />,
+        ),
+      )
+
+    await render('checking')
+    const deleteButton = buttonWithText(host, '删除脚本')
+    expect(deleteButton.disabled).toBe(true)
+    expect(deleteButton.title).toBe('引用仍在检查，暂不能删除')
+    await act(async () => deleteButton.click())
+    expect(session.getHistoryVersion()).toBe(0)
+
+    await render('current')
+    expect(deleteButton.disabled).toBe(true)
+    expect(deleteButton.title).toBe('仍有 1 处引用，不能删除')
+    const link = host.querySelector<HTMLButtonElement>('button.ds-reference-row')!
+    expect(link.textContent).toContain(callerId)
+    await act(async () => link.click())
+    expect(onOpenReference).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({
+        target: { kind: 'shared-script', id: targetId },
+        where: expect.stringContaining(callerId),
+        locator: {
+          kind: 'canonical-script',
+          reference: expect.objectContaining({
+            kind: 'command',
+            locator: expect.objectContaining({
+              owner: { kind: 'shared-script', scriptId: callerId },
+              commandPath: '0',
+            }),
+          }),
+        },
+      }),
+    )
+    expect(session.getState()).toEqual(referencedState)
   })
 
   test('delete rechecks a main-session item binding that appeared after the derived snapshot', async () => {
     const canonical = structuredClone(state)
     const scriptSession = new ScriptEditSession(canonical)
-    const item = {
-      id: 'item-a',
-      name: '调用物品',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-    }
-    const mainState = {
-      manifest: {
-        id: 'test',
-        name: 'Test',
-        contentVersion: 23,
-        minimumSaveVersion: 12,
-        defaultEntryId: 'main',
-        content: {},
-        assets: { catalog: 'assets/index.json', roles: {} },
-        entryPoints: [],
-      },
-      scenes: [],
-      actors: [],
-      skills: [],
-      levelUp: {},
-      items: [item],
-      locale: {},
-      sprites: [],
-      battleSprites: [],
-      enemies: [],
-      enemyTeams: [],
-      battleFields: [],
-      maps: {},
-      sceneIndex: { version: 1, scenes: [] },
-      mapIndex: { version: 1, maps: [] },
-      tilesets: [],
-      tilesetBlobs: {},
-      assetCatalog: { version: 1, assets: {} },
-      assetBlobs: {},
-      scriptChunks: {},
-      sharedScripts: {},
-      stamps: [],
-      shops: [],
-      poisons: [],
-      ambiences: [],
-    } as unknown as EditorState
+    const { state: mainState } = await referenceProject()
     const mainSession = new EditSession(mainState)
     const staleIndex = currentSharedScriptReferences(canonical)
     const onError = vi.fn()
@@ -425,7 +463,6 @@ describe('CanonicalSharedScriptTab', () => {
             collectCurrentProjectReferenceIndex(mainSession.getState(), candidate)
           }
           onError={onError}
-          {...projectProps}
         />
       )
     }
@@ -435,7 +472,7 @@ describe('CanonicalSharedScriptTab', () => {
       host.querySelector<HTMLButtonElement>('button[title="删除当前可复用脚本"]')?.disabled,
     ).toBe(false)
     mainSession.dispatch(
-      new UpdateItemCommand('item-a', {
+      new UpdateItemCommand('trial-herb', {
         use: {
           target: 'scene',
           consuming: false,
@@ -465,7 +502,6 @@ describe('CanonicalSharedScriptTab', () => {
         state={state}
         session={new ScriptEditSession(state)}
         context={context}
-        {...projectProps}
       />,
     )
     expect(html).not.toContain('预览场景')
@@ -487,7 +523,6 @@ describe('CanonicalSharedScriptTab', () => {
         state={emptyState}
         session={new ScriptEditSession(emptyState)}
         context={{ ...context, state: emptyState }}
-        {...projectProps}
       />,
     )
 

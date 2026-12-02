@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-11-28
+Last reviewed: 2026-12-02
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -51,7 +51,7 @@ Template: governance-index-v1 / 1.0.0
 
 ### 代码治理：角色与指令表单
 
-`QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1` 完成角色工作台与指令表单的逐文件处置，七项旧运行态边界留审。活跃 E2E 的世界命令与预览 Owner 继续按原任务执行。 [本窗复验归档](evidence/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.tar.gz)
+七项旧作者表单留审已处置。后续优先核脚本会话的旧出口与静态轨迹的位置语义。活跃 E2E 的世界命令与预览归原 Owner。 [逐文件账本](audits/code-quality-file-ledger.md) [本窗复验归档](evidence/QUALITY-EDITOR-SCRIPT-FORMS-1.tar.gz)
 
 ### 代码治理：编辑器作者引用和物品工作台
 

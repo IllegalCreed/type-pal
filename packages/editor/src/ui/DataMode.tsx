@@ -29,7 +29,6 @@ import {
 } from '../core/project-reference-adapters.js'
 import type { ScriptEditorState, ScriptEditSession } from '../core/script-editor.js'
 import { createScriptReferenceCatalog } from '../core/script-reference-catalog.js'
-import { findDefaultEntry } from '../core/startup-entries.js'
 import type { SpriteAutomaticScriptInstanceSite } from '../core/world-sprite-behavior.js'
 import { AmbienceTab } from './AmbienceTab.js'
 import { BattleFieldTab } from './BattleFieldTab.js'
@@ -604,8 +603,7 @@ export function DataMode(props: {
 
   if (tab === 'scripts') {
     if (script) {
-      const state = session.getState()
-      const defaultEntry = findDefaultEntry(manifest)
+      const { worldVariables } = session.getState()
       const references = createScriptReferenceCatalog({
         locale,
         items: itemList,
@@ -625,15 +623,8 @@ export function DataMode(props: {
       return (
         <CanonicalSharedScriptTab
           tabBar={tabBar}
-          state={script.state}
+          library={script.state.sharedScripts}
           session={script.session}
-          projectId={manifest.id}
-          projectMaps={state.maps}
-          mapIndex={state.mapIndex}
-          tilesets={tilesets}
-          leaderSpriteId={
-            actors.find((actor) => actor.id === defaultEntry?.startWorld.party[0])?.spriteId
-          }
           focusScriptId={focusScriptId}
           focusCommandPath={focusScriptCommandPath}
           focusRevision={focusScriptRevision}
@@ -660,7 +651,7 @@ export function DataMode(props: {
             ambiences,
             shops,
             references,
-            worldVariables: state.worldVariables,
+            worldVariables,
             onOpenScript,
             onOpenEntity,
             onOpenWorldVariable,

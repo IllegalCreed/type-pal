@@ -5,33 +5,16 @@ import type {
   SceneDef,
 } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { collectScriptMovementPreview } from './script-movement-preview.js'
-
-const pos = (col: number, row = 0) => ({ col, row, height: 0 })
-const target = { scene: 'inn', entity: 'aunt' }
-const other = { scene: 'inn', entity: 'guest' }
-const scene: SceneDef = {
-  id: 'inn',
-  mapId: 'inn-map',
-  entry: { pos: pos(0), facing: 'down' },
-  entities: [
-    { id: 'aunt', sprite: 'aunt-sprite', pos: pos(1), facing: 'down' },
-    { id: 'guest', sprite: 'guest-sprite', pos: pos(9), facing: 'up' },
-  ],
-}
-const move = (col: number): AuthorCommand => ({
-  kind: 'moveEntity',
+import {
+  flowOf,
+  move,
+  other,
+  pos,
+  preview,
+  scene,
   target,
-  to: pos(col),
-  speed: 'normal',
-})
-const flowOf = (body: AuthorCommand[]): AuthorScriptFlow => ({
-  kind: 'stages',
-  initial: 'start',
-  stages: [{ id: 'start', body }],
-})
-const preview = (body: AuthorCommand[], sharedScripts?: AuthorScriptLibrary) =>
-  collectScriptMovementPreview({ scene, flow: flowOf(body), self: target, sharedScripts })
+} from './__tests__/movement-preview-fixture.js'
+import { collectScriptMovementPreview } from './script-movement-preview.js'
 
 describe('selected author movement preview', () => {
   test('fixed repeats preserve their exact route while named continue skips unreachable movement', () => {
@@ -132,19 +115,45 @@ describe('selected author movement preview', () => {
       },
     }
     expect(
-      preview([{ kind: 'callScript', script: 'local' }, move(8)], shared).tracks[0]?.segments.map(
-        (segment) => [segment.from.pos.col, segment.to.pos.col],
-      ),
+      preview([{ kind: 'callScript', script: 'local' }, move(8)], {
+        sharedScripts: shared,
+      }).tracks[0]?.segments.map((segment) => [segment.from.pos.col, segment.to.pos.col]),
     ).toEqual([
       [1, 2],
       [2, 8],
     ])
     expect(
-      preview(
-        [{ kind: 'callScript', script: 'boundary' }, move(8)],
-        shared,
-      ).tracks[0]?.segments.map((segment) => [segment.from.pos.col, segment.to.pos.col]),
+      preview([{ kind: 'callScript', script: 'boundary' }, move(8)], {
+        sharedScripts: shared,
+      }).tracks[0]?.segments.map((segment) => [segment.from.pos.col, segment.to.pos.col]),
     ).toEqual([[1, 3]])
+  })
+
+  test('only actual shared script definitions contribute preview movement', () => {
+    const call = { kind: 'callScript', script: 'constructor' } satisfies AuthorCommand
+    const body = [move(2), call, move(8), move(9)]
+
+    expect(() => preview(body)).not.toThrow()
+    const missing = preview(body)
+    expect(missing.notes).toContain('共享脚本 constructor 缺失，后续起点不确定。')
+    expect(missing.tracks[0]?.segments.map(({ from, to }) => [from.pos.col, to.pos.col])).toEqual([
+      [1, 2],
+      [8, 9],
+    ])
+
+    const definition: AuthorScriptLibrary[string] = {
+      name: '已登记的走位脚本',
+      self: 'none',
+      body: [move(3)],
+    }
+    const defined = preview(body, { sharedScripts: { constructor: definition } })
+    expect(defined.tracks[0]?.segments.map(({ from, to }) => [from.pos.col, to.pos.col])).toEqual([
+      [1, 2],
+      [2, 3],
+      [3, 8],
+      [8, 9],
+    ])
+    expect(defined.notes).toEqual([])
   })
 
   test('relative party placement uses the target entity height, not party height', () => {
@@ -372,15 +381,23 @@ describe('selected author movement preview', () => {
         body: [move(3), { kind: 'callScript', script: 'cycle' }],
       },
     }
-    const noSelf = preview([{ kind: 'callScript', script: 'none' }, move(5)], shared)
+    const noSelf = preview([{ kind: 'callScript', script: 'none' }, move(5)], {
+      sharedScripts: shared,
+    })
     expect(noSelf.tracks[0]?.segments[0]?.from.pos.col).toBe(1)
     expect(noSelf.tracks[0]?.nodes.some((node) => node.kind === 'dynamic')).toBe(false)
-    const inherited = preview([{ kind: 'callScript', script: 'nested' }, move(5)], shared)
+    const inherited = preview([{ kind: 'callScript', script: 'nested' }, move(5)], {
+      sharedScripts: shared,
+    })
     expect(inherited.tracks[0]?.nodes[0]?.kind).toBe('dynamic')
     expect(inherited.tracks[0]?.segments).toHaveLength(0)
-    const explicit = preview([{ kind: 'callScript', script: 'chase', self: other }], shared)
+    const explicit = preview([{ kind: 'callScript', script: 'chase', self: other }], {
+      sharedScripts: shared,
+    })
     expect(explicit.tracks[0]?.target).toEqual({ kind: 'entity', address: other })
-    const recursion = preview([{ kind: 'callScript', script: 'cycle' }, move(8)], shared)
+    const recursion = preview([{ kind: 'callScript', script: 'cycle' }, move(8)], {
+      sharedScripts: shared,
+    })
     expect(recursion.tracks[0]?.segments).toHaveLength(1)
     expect(recursion.notes.join(' ')).toContain('递归共享脚本未展开')
     expect(

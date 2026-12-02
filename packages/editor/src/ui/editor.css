@@ -6957,12 +6957,6 @@ button.sprite-frame-cell[draggable="true"]:active {
     justify-self: end;
   }
 }
-.cf-json {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 6px;
-}
 .cf-err {
   color: var(--err);
   font-size: 11px;
@@ -10900,15 +10894,6 @@ button.sprite-frame-cell[draggable="true"]:active {
 }
 .cf-ref-row .in {
   min-width: 0;
-}
-.cf-ref-target {
-  flex: 1;
-  overflow: hidden;
-  min-width: 0;
-  color: var(--dim);
-  font-size: 11px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (max-width: 1050px) {

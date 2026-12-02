@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "5ecbe1f15f6aaed05225c0090f08374b43ced7f698011e5c58c3e9f8a9d7b7ab",
+      "afterSha256": "20496e4cff175323e8001f841b2c04b897e58df71e12d03d934b810841387999",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-12-01",
-        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
-        "reviewedLines": 2703,
-        "acceptanceScope": "复算 3,853 tracked、2,520 closed、7 review、1,326 pending，与基点及实际路径处置吻合。"
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 2715,
+        "acceptanceScope": "核现行清单净变化、实际验收路径、待审与历史登记的去向。"
       }
     },
     {
@@ -730,32 +730,32 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "997842f6089ab54abd8af67bd790539deb167859888dc110d5def8653e3d7ae9",
+      "afterSha256": "c4916478d454892fd56461f9891a97e7611684d5e04a1841435d6c1c77547a3b",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-12-01",
-        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
         "reviewedLines": 186,
-        "acceptanceScope": "核本轮实际代码范围、七项留审和活跃 E2E Owner 的具体边界。"
+        "acceptanceScope": "关闭原表单留审，并保留实际 Owner 与当前两条后续边界。"
       }
     },
     {
       "path": "docs/ops/code-quality.md",
       "mode": "reviewed",
-      "afterSha256": "d8cc6311c3c8e6b98433d2f46bf49f15ade75a73958db923971f05c9b4419eef",
+      "afterSha256": "a2f840c823cc68f2cef330a320c99e649c8dae9a3bedade2312acb00935c8eef",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/reforge_audio_review",
-        "date": "2026-11-20",
-        "conclusion": "接受逐文件关闭门的输出、续体与快照补充。",
-        "reviewedLines": 189,
-        "acceptanceScope": "核第 153、154 行与实际本轮反控和分批质量门的对应。"
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 191,
+        "acceptanceScope": "用户对真实登记漏洞的持续授权，保留现行 ID、格式和决策边界。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "9aed1bdac3f2cf8ea6e6b642314044d9dcaa1ddcac6b45d41d876471bc0b6a40",
+      "afterSha256": "6cb37e4067dbf3c747e95d1a227bc2e7aabdb871d39be3e3f5df677280690fb8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-12-01",
-        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
-        "reviewedLines": 665,
-        "acceptanceScope": "核生成索引、任务路由与当前状态。"
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 668,
+        "acceptanceScope": "对照新任务卡顶部状态和生成器，确认活动、归档分类。"
       }
     },
     {
@@ -4344,14 +4344,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "1f9cf2c9a22dad6350479b37d99d5eaecbd9727884715656c6a762cd3d9a27a8",
+      "afterSha256": "ab4abae60ab05e1c787f584f4f11594429b39502a59c62c5c387f606277972dd",
       "review": {
         "author": "/root",
-        "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-12-01",
-        "conclusion": "独立核对确切作者合同、逐文件状态、重要失败和最终集中门原件。远端门以正式 CI 为准。",
-        "reviewedLines": 416,
-        "acceptanceScope": "核实际作者表单、编队和立绘合同、禁用条件及原历史引文逐字节恢复。"
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 418,
+        "acceptanceScope": "作者表单草稿权、归还目标、共享脚本登记及静态路径缺项行为。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4386,14 +4386,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "721c2d0000ab8272d59739145d1971e93aa8d1275e92ca49e45f276a3fb5da8a",
+      "afterSha256": "f1d9b85c7bdcb2984727eb00be37d1e874d94dfa53cd851e71cad971089d6caf",
       "review": {
         "author": "/root",
-        "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-30",
-        "conclusion": "独立核准本轮有限文档增量和本时点已落盘的执行原件。",
-        "reviewedLines": 11576,
-        "acceptanceScope": "核唯一 MapMode caller 移位与历史保全。"
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 11613,
+        "acceptanceScope": "仅命令表单出版条目的现行四处来源与一次保全 history。核旧条目、运行元数据和其它 E2E 原样。"
       }
     },
     {
@@ -4680,28 +4680,28 @@
     {
       "path": "docs/testing/domains/editor/commands/command-form-families/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "b2bf69abbc0c765b344d75d364753ff67a83b7c1fed159fecc47045356c80968",
+      "afterSha256": "bd1d6cca2cf65d731ca62e7ca61e50134c22be476d5101877209daebf939bc4b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/content_receipt_review",
-        "date": "2026-11-19",
-        "conclusion": "按实际增量、调用与执行原件独立接受当前正文。",
-        "reviewedLines": 197,
-        "acceptanceScope": "按固定已刊主线 778928d 逐值及原字节反解核验 editor-command-form-families 的原生 JSON：仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。原 execution、状态、主张、附件、其他引用和完整旧历史保持；不授予运行、E2E 或视觉信用。"
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 234,
+        "acceptanceScope": "同步现行来源和 claim 指针，原执行事实与出版范围固定保全。"
       }
     },
     {
       "path": "docs/testing/domains/editor/commands/command-form-families/report.md",
       "mode": "reviewed",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "c33e2e518e308889573a9c3c060b4287ee766eebf389ceb8ab29393c4e5ab9d4",
+      "afterSha256": "bf786bbbc19a9e754b2506906472986da8f338e2c611bb49c518d3a0f590efa7",
       "review": {
         "author": "/root",
-        "reviewer": "/root/content_receipt_review",
-        "date": "2026-11-19",
-        "conclusion": "按实际增量、调用与执行原件独立接受当前正文。",
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
         "reviewedLines": 82,
-        "acceptanceScope": "按固定已刊主线 778928d 批验 editor-command-form-families 的唯一 testing-meta，仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。元数据其余字段不变，元数据块外逐字节保留；不授予运行、E2E 或视觉信用。"
+        "acceptanceScope": "核作者表单真实入口、正式对白 oracle 和当前锚定范围。"
       }
     },
     {
@@ -6583,6 +6583,45 @@
         "reviewedLines": 33,
         "acceptanceScope": "核已登记战场、实际角色覆写与作者文件保存重开。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-RELEASE-ENTITY-TARGET-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "1075e3ceb0e4f890dcada1591b1e219defc3dcde7c535e21cb84bcf7df2aa0ff",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 34,
+        "acceptanceScope": "核用户已给的显式目标口径、失败回归和真实浏览器的作用域。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-SHARED-SCRIPT-ID-OWNERSHIP-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "9dce7455311e57c845bdc22e2a6607ce8854f6ed75fecf8553948e1ef6f3471c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 33,
+        "acceptanceScope": "核真实入口、已登记同名、错误排斥、保存重开及留审范围。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "b655968eaf4e7538d3fe9d81b59c2e3f83f1151f14fa4728ce8e1cef94c7305c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_forms_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "reviewedLines": 67,
+        "acceptanceScope": "核代码与后继测试处置、集中门事实和已有证据的边界。"
+      }
     }
   ],
   "retired": [
@@ -8407,6 +8446,12 @@
       "sha256": "2f5b82f11ffe91cbb67f75ea4ea96b11466c604aec6987b8139979490f490729",
       "bytes": 775800,
       "purpose": "编辑器数据工作台现场回归、逐文件依据、旧专测合同去向和集中执行。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-SCRIPT-FORMS-1.tar.gz",
+      "sha256": "9c29d991dc03465dd6b7fa1526fd609d22f735b634476f8fd3d0a465fd6d14ea",
+      "bytes": 1707921,
+      "purpose": "作者指令表单、共享脚本工作台和引用校验的逐文件证据、正式红绿和门禁执行。"
     }
   ],
   "artifactAliases": [],

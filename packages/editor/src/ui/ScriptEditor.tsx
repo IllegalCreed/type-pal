@@ -55,9 +55,10 @@ import type { ScriptCommandLocator, ScriptEditorState } from '../core/script-edi
 import { previewFlowCursor, previewStepLabel } from '../core/script-flow-preview.js'
 import type { ScriptReferenceCatalog } from '../core/script-reference-catalog.js'
 import { BattleFieldPicker } from './BattleFieldPicker.js'
-import { CommandForm, WorldVariablePicker } from './CommandForm.js'
+import { CommandForm } from './CommandForm.js'
 import { createAuthorCommandFormBridge } from './command-form-contract.js'
 import { TeleportArrivalFields } from './command-form-control.js'
+import { WorldVariablePicker } from './command-form-controls.js'
 import {
   DsButton,
   DsCheckbox,
@@ -2161,7 +2162,6 @@ function CanonicalCommandForm(props: {
           audioResolver={context.audioResolver}
           assetReader={context.assetReader}
           scenes={context.shellScenes}
-          assetBase={context.assetBase}
           actors={context.actors}
           battleSprites={context.battleSprites}
           sprites={context.sprites}
@@ -2170,8 +2170,6 @@ function CanonicalCommandForm(props: {
           references={context.references}
           worldVariables={context.worldVariables}
           onOpenWorldVariable={context.onOpenWorldVariable}
-          hasImplicitSelf={context.hasImplicitSelf}
-          showRawJson={false}
           onOpenSound={context.onOpenSound}
           onOpenImage={context.onOpenImage}
           onOpenBattleSprite={context.onOpenBattleSprite}
@@ -2721,6 +2719,39 @@ function CanonicalCommandForm(props: {
     command.kind === 'unmountParty'
   )
     return <p className="hint">这条指令没有需要设置的参数。</p>
+
+  if (command.kind === 'releaseEntity') {
+    const { target } = command
+    const selectableTarget = target ?? firstSelectableEntityAddress(context, () => true)
+    return (
+      <div className="canonical-command-form-fields">
+        <CanonicalField label="释放范围">
+          <DsSelect
+            size="compact"
+            value={target ? 'entity' : 'all'}
+            options={[
+              { value: 'entity', label: '指定实体', disabled: !selectableTarget },
+              { value: 'all', label: '全部已接管实体' },
+            ]}
+            onValueChange={(scope) => {
+              if (scope === 'all') props.onChange({ ...command, target: undefined })
+              if (scope === 'entity' && selectableTarget)
+                props.onChange({ ...command, target: selectableTarget })
+            }}
+          />
+        </CanonicalField>
+        {target ? (
+          <EntityAddressEditor
+            value={target}
+            state={context?.state}
+            sceneIndex={context?.sceneIndex}
+            displayContext={context}
+            onChange={(next) => props.onChange({ ...command, target: next })}
+          />
+        ) : null}
+      </div>
+    )
+  }
 
   if (
     command.kind === 'setEntityState' ||

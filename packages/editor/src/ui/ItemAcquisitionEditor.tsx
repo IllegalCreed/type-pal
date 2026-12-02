@@ -272,12 +272,8 @@ function NoticeTextButton(props: {
               assetReader={props.context.assetReader}
               actors={props.context.actors}
               onOpenImage={props.context.onOpenImage}
-              showRawJson={false}
               reorderScopeKey={`${props.scopeKey}:notice`}
-              onChange={(command) => {
-                if (command.kind === 'dialog' && 'identity' in command.cue)
-                  setDraft({ ...draft, cue: command.cue })
-              }}
+              onChange={(command) => setDraft({ ...draft, cue: command.cue })}
             />
           </div>
         </DsDialog>

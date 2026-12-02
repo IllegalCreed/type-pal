@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-01T07:43:42.209Z",
+  "generatedAt": "2026-12-02T01:36:37.615Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 892,
-  "testCount": 19744,
+  "testCount": 19736,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -7087,7 +7087,7 @@
       ],
       "scopeDigest": "5269b073fe596ddbe960f073328c7020cc9340353a5e1a3a94fb5c7297902698",
       "fastTests": {
-        "testCount": 4260,
+        "testCount": 4252,
         "testFileCount": 539,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
@@ -7258,10 +7258,11 @@
           "packages/editor/src/core/script-editor-projection.boundaries.test.ts",
           "packages/editor/src/core/script-editor-projection.save.test.ts",
           "packages/editor/src/core/script-editor-projection.test.ts",
-          "packages/editor/src/core/script-editor.cov85-residual.test.ts",
           "packages/editor/src/core/script-editor.hooks-session.test.ts",
-          "packages/editor/src/core/script-editor.p03b.glm-p.test.ts",
+          "packages/editor/src/core/script-editor.references.test.ts",
+          "packages/editor/src/core/script-editor.shared-script-commands.test.ts",
           "packages/editor/src/core/script-editor.test.ts",
+          "packages/editor/src/core/script-editor.validation.test.ts",
           "packages/editor/src/core/script-flow-preview.test.ts",
           "packages/editor/src/core/script-movement-preview.route-boundaries.test.ts",
           "packages/editor/src/core/script-movement-preview.selection.test.ts",
@@ -7360,7 +7361,6 @@
           "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx",
           "packages/editor/src/ui/CommandForm.dialogue-portraits.test.tsx",
           "packages/editor/src/ui/CommandForm.dialogue-rows.test.tsx",
-          "packages/editor/src/ui/CommandForm.entity-names.test.tsx",
           "packages/editor/src/ui/CommandForm.party-composition.test.tsx",
           "packages/editor/src/ui/CommandForm.resource-commands.test.tsx",
           "packages/editor/src/ui/CommandForm.scene-destination.test.tsx",
@@ -7486,6 +7486,7 @@
           "packages/editor/src/ui/ScriptEditor.entity-target-labels.test.tsx",
           "packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx",
           "packages/editor/src/ui/ScriptEditor.interaction-boundaries.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.release-target.test.tsx",
           "packages/editor/src/ui/ScriptEditor.scene-properties.test.tsx",
           "packages/editor/src/ui/ScriptEditor.script-self-binding.test.tsx",
           "packages/editor/src/ui/ScriptEditor.step-transitions.test.tsx",
@@ -7497,7 +7498,7 @@
           "packages/editor/src/ui/ScriptTree.coverage-batch.test.tsx",
           "packages/editor/src/ui/ScriptTree.test.ts",
           "packages/editor/src/ui/ScriptTree.workflow-coverage.test.tsx",
-          "packages/editor/src/ui/SharedScriptTab.glm-large-wave.test.tsx",
+          "packages/editor/src/ui/SharedScriptTab.script-id.test.tsx",
           "packages/editor/src/ui/SharedScriptTab.test.tsx",
           "packages/editor/src/ui/ShopTab.lifecycle.test.tsx",
           "packages/editor/src/ui/ShopTab.stock.test.tsx",
@@ -7558,7 +7559,6 @@
           "packages/editor/src/ui/audio-import-contract.test.ts",
           "packages/editor/src/ui/battle-sprite-action-preview.test.ts",
           "packages/editor/src/ui/command-form-contract.test.ts",
-          "packages/editor/src/ui/command-form-family-ownership.test.ts",
           "packages/editor/src/ui/command-form-world.scene-target.test.ts",
           "packages/editor/src/ui/design-system/add-picker.test.tsx",
           "packages/editor/src/ui/design-system/buttons.test.tsx",
@@ -8472,24 +8472,29 @@
             "identityDigest": "f08db780bfeea446bc54c76f656043543fdb40c4a6bc7d45815c3e1d032d7f1f"
           },
           {
-            "file": "packages/editor/src/core/script-editor.cov85-residual.test.ts",
-            "testCount": 11,
-            "identityDigest": "4c9541c58b1e8bbaeb656bda46f52c24e0810596fa645cffeb864b683957fe80"
-          },
-          {
             "file": "packages/editor/src/core/script-editor.hooks-session.test.ts",
             "testCount": 3,
             "identityDigest": "46c3a7b68a9cd57403ab9821fd24cb8e21a1810b58ce64ee2a4dd84da6064a54"
           },
           {
-            "file": "packages/editor/src/core/script-editor.p03b.glm-p.test.ts",
-            "testCount": 8,
-            "identityDigest": "4bdf6f7d2f03f8995c21e4d53aac9d23e7bfd0cbaad4ce7e6e0995a1bdea3f73"
+            "file": "packages/editor/src/core/script-editor.references.test.ts",
+            "testCount": 9,
+            "identityDigest": "e4a34e05958694499cd291516b0dee52c872e9b987750ee6089a51781f66dc84"
+          },
+          {
+            "file": "packages/editor/src/core/script-editor.shared-script-commands.test.ts",
+            "testCount": 4,
+            "identityDigest": "985e9929fe0b56b0142367f3ef4d093751279ed21d00fee5d8b6e405e200726f"
           },
           {
             "file": "packages/editor/src/core/script-editor.test.ts",
             "testCount": 32,
             "identityDigest": "d52ea58c3f1940f7e2e3feb21991d45d1a2c1c4ee22df5c1953226042b74cca2"
+          },
+          {
+            "file": "packages/editor/src/core/script-editor.validation.test.ts",
+            "testCount": 7,
+            "identityDigest": "78834e5dbe2bb94485f1d53bf1cb153c1961eb75f97f09d5964efa5e3d553f93"
           },
           {
             "file": "packages/editor/src/core/script-flow-preview.test.ts",
@@ -8508,8 +8513,8 @@
           },
           {
             "file": "packages/editor/src/core/script-movement-preview.test.ts",
-            "testCount": 15,
-            "identityDigest": "426eed5cce643dec46708f459d16a9877dc30d84229d375789090f8c87e095db"
+            "testCount": 16,
+            "identityDigest": "c4336dd7e6d51d025b0b7fbda5a45ffd197e60d53905d0bc9fec08979ac3231e"
           },
           {
             "file": "packages/editor/src/core/script-preview-library.test.ts",
@@ -8982,11 +8987,6 @@
             "identityDigest": "ea8cef1fd1ab9475f64483f3276c87f23f0e7d735cb6e25d8f6b10d5298d7012"
           },
           {
-            "file": "packages/editor/src/ui/CommandForm.entity-names.test.tsx",
-            "testCount": 5,
-            "identityDigest": "d79bc677af9c2d47926698246eb1aa818c0d3172a67b71247283b2f69f1cc503"
-          },
-          {
             "file": "packages/editor/src/ui/CommandForm.party-composition.test.tsx",
             "testCount": 8,
             "identityDigest": "b4a2f55916703a541bd3563dc3d5e0c837a46fb5e65e5df2efb09c92ed2a622d"
@@ -9059,7 +9059,7 @@
           {
             "file": "packages/editor/src/ui/DataMode.script-routing.test.tsx",
             "testCount": 3,
-            "identityDigest": "1a7953216b2971c674e7aa5cbf2026308c79d2ed566bbfd42d133eb68593b9b9"
+            "identityDigest": "0b635f9579c2f87adbb3d03f8ed8dee68077abb8ebd554ea64a706a5e8b8840b"
           },
           {
             "file": "packages/editor/src/ui/EffectEditorCard.test.tsx",
@@ -9598,8 +9598,8 @@
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.entity-target-labels.test.tsx",
-            "testCount": 1,
-            "identityDigest": "aa22b5b10ddebb662e7ded190eac7c3b7d437bd4128736c9d865f1afc8a6c047"
+            "testCount": 2,
+            "identityDigest": "bb1f0f295bcd4a767ced2747f28b5f5f66fcccd0e6405e003ea0c5dc6a2aba3f"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.frame-animation.test.tsx",
@@ -9610,6 +9610,11 @@
             "file": "packages/editor/src/ui/ScriptEditor.interaction-boundaries.test.tsx",
             "testCount": 7,
             "identityDigest": "fbe66425854ef161d4392e964c668e7edfb46b80180779cdf09ccbd70a636e3b"
+          },
+          {
+            "file": "packages/editor/src/ui/ScriptEditor.release-target.test.tsx",
+            "testCount": 3,
+            "identityDigest": "9268cd8a633391af9adaebec1a15b6f5f4e9f671a5cf8cd3a6050ae4a4e815e9"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.scene-properties.test.tsx",
@@ -9667,14 +9672,14 @@
             "identityDigest": "83a0527bfbf6c315166d8d85536528db936b224b19f09e7a1affe937267ccc0b"
           },
           {
-            "file": "packages/editor/src/ui/SharedScriptTab.glm-large-wave.test.tsx",
-            "testCount": 5,
-            "identityDigest": "d8c8f3c4afa371014861d11d9b675f02e27e4d5ce3f0086604e3a42f100d1578"
+            "file": "packages/editor/src/ui/SharedScriptTab.script-id.test.tsx",
+            "testCount": 1,
+            "identityDigest": "1e83f6329bc81b5f4863c5b5825a1a6946583ba3774d3e23e6b2789d05cba8f0"
           },
           {
             "file": "packages/editor/src/ui/SharedScriptTab.test.tsx",
-            "testCount": 11,
-            "identityDigest": "4e44758fd17f81635ef6577799618ac74f11ad84ca3bd2e7f965bf6731910ba5"
+            "testCount": 13,
+            "identityDigest": "eb9acb61400d69a4b6fcd9eefa2b07902a4088c6c32ee7b1447c960b5086e6d4"
           },
           {
             "file": "packages/editor/src/ui/ShopTab.lifecycle.test.tsx",
@@ -9970,11 +9975,6 @@
             "file": "packages/editor/src/ui/command-form-contract.test.ts",
             "testCount": 4,
             "identityDigest": "b7a3386d231fb91997dafc9fa4e17750ca2bd4841fb26ec6e9d21f8bb2262c82"
-          },
-          {
-            "file": "packages/editor/src/ui/command-form-family-ownership.test.ts",
-            "testCount": 7,
-            "identityDigest": "8045d639acc994a36ff386f687207558a0d3cc0a7b4dd5adc161cbac4a6409a8"
           },
           {
             "file": "packages/editor/src/ui/command-form-world.scene-target.test.ts",
@@ -10327,46 +10327,46 @@
             "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
           }
         ],
-        "identityDigest": "402103e58726c25758cc30049b4627308e45eb27a68b18991ef8c08b5523e329",
+        "identityDigest": "fd0e1441d2bd136451409644142087fd0193e0b8faf98739b7cd317b379abf6f",
         "duplicateIdentityCount": 7,
-        "executionDigest": "82c57e321d787d37097b24295632bcd9b853996fdc274b85705b7e9b0903e52b"
+        "executionDigest": "1d9ac35070aff87ad84bf3bb362d71f6eb8a0c4cd0f7bf3b1b80f5d40610be39"
       },
       "metrics": {
         "statements": {
-          "covered": 31225,
-          "total": 34400
+          "covered": 31216,
+          "total": 34331
         },
         "branches": {
-          "covered": 25144,
-          "total": 30013
+          "covered": 25098,
+          "total": 29823
         },
         "functions": {
-          "covered": 7972,
-          "total": 8804
+          "covered": 7967,
+          "total": 8772
         },
         "lines": {
-          "covered": 27986,
-          "total": 30058
+          "covered": 27976,
+          "total": 29993
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76465,
-      "total": 83687
+      "covered": 76456,
+      "total": 83618
     },
     "branches": {
-      "covered": 55848,
-      "total": 65852
+      "covered": 55802,
+      "total": 65662
     },
     "functions": {
-      "covered": 14408,
-      "total": 15858
+      "covered": 14403,
+      "total": 15826
     },
     "lines": {
-      "covered": 68360,
-      "total": 73236
+      "covered": 68350,
+      "total": 73171
     }
   }
 }

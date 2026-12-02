@@ -1,24 +1,12 @@
-// @vitest-environment node
-/**
- * TEST-GLM-WAVE-P-1 P03b（script-editor.p03b.glm-p）：canonical 脚本 scheme 索引与
- * 实体走访暗区合同（P03 续批）。
- * 去重（真实旧 fullName 锚）：
- * - script-editor.test.ts › collects state-machine transitions with stable owner and
- *   exact path（已证 transition visits 主链）；本文件 collectCanonicalScriptCommandVisits
- *   的 hostile.onLose/zone 页走访臂为不同来源轴。
- * - script-references.test.ts › 同一 walker 覆盖场景槽、实体页、共享 chunk、分支与战败
- *   命令（已证 walker 覆盖面）；本合同核 visitCanonicalScriptCommands 对 zone 实体与
- *   无 pages 实体的精确跳过/包含语义及 locator 容器字段。
- * - buildCanonicalSchemeReferenceIndexesFromVisits 的 page-binding/command/hook 三类
- *   entry 聚合（key 精确形态）无旧直测 fullName。
- * 合法输入：与 script-editor.test.ts 同构 typed fixture（zone 实体合法：无外观触发区）。
- */
 import type { AuthorCommand, AuthorSceneDef, AuthorStagesFlow } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   buildCanonicalSchemeReferenceIndexesFromVisits,
   type CanonicalScriptCommandVisit,
   collectCanonicalScriptCommandVisits,
+  describeCanonicalScriptReference,
+  RenameEntityBehaviorCommand,
+  resolveCanonicalScriptCommand,
   type ScriptEditorState,
   ScriptEditSession,
 } from './script-editor.js'
@@ -95,8 +83,7 @@ function sceneDef(entities: AuthorSceneDef['entities']): AuthorSceneDef {
 }
 
 function stateWith(entities: AuthorSceneDef['entities']): ScriptEditorState {
-  // 公开准入门：真实 ScriptEditSession 构造（作者校验+引用闭包），非法即测试失败。
-  const build = (): ScriptEditorState => ({
+  return new ScriptEditSession({
     scenes: [sceneDef(entities)],
     items: [],
     sharedScripts: {
@@ -112,14 +99,12 @@ function stateWith(entities: AuthorSceneDef['entities']): ScriptEditorState {
         ],
       },
     },
-  })
-  void new ScriptEditSession(structuredClone(build()))
-  return build()
+  }).getState()
 }
 
 const paths = (visits: readonly CanonicalScriptCommandVisit[]) => visits.map((v) => v.path)
 
-describe('P03-G15 visitCanonicalScriptCommands 走访臂', () => {
+describe('作者指令来源与定位', () => {
   test('实体 behavior flow 命令携带 entity-behavior owner 与完整 flow 路径', () => {
     const visits = collectCanonicalScriptCommandVisits(stateWith([npcEntity()]))
     const hit = paths(visits).filter((p) => p.includes('behaviors.trigger.talk.flow'))
@@ -146,9 +131,12 @@ describe('P03-G15 visitCanonicalScriptCommands 走访臂', () => {
     expect(hit).toEqual(['scenes.s001.entities.e2.hostile.onLose[0]'])
   })
 
-  test('zone 实体（无外观触发区）合法且不产出 behavior/hook 走访', () => {
-    const visits = collectCanonicalScriptCommandVisits(stateWith([zoneEntity()]))
-    expect(paths(visits).filter((p) => p.includes('zone-1'))).toEqual([])
+  test('保留已登记脚本的来源，同时跳过没有脚本的触发区', () => {
+    const visits = collectCanonicalScriptCommandVisits(stateWith([npcEntity(), zoneEntity()]))
+    expect(paths(visits)).toEqual([
+      'scenes.s001.entities.e1.behaviors.trigger.talk.flow.stages.start.body[0]',
+      'sharedScripts.shared/user/lib.body[0]',
+    ])
   })
 
   test('共享脚本命令走访携带 shared-script owner 与 body 容器', () => {
@@ -161,37 +149,13 @@ describe('P03-G15 visitCanonicalScriptCommands 走访臂', () => {
   })
 })
 
-describe('P03-G16 scheme 引用索引聚合', () => {
-  test('page-binding entry：按 canonicalBehaviorReferenceKey 聚合 page 引用', () => {
-    const state = stateWith([npcEntity()])
-    const visits = collectCanonicalScriptCommandVisits(state)
-    const indexes = buildCanonicalSchemeReferenceIndexesFromVisits(state, visits)
-    const key = JSON.stringify(['s001', 'e1', 'trigger', 'talk'])
-    const entry = indexes.behavior.get(key)
-    expect(entry).toBeDefined()
-    expect(
-      entry!.some(
-        (ref) =>
-          ref.kind === 'page' && ref.path === 'scenes.s001.entities.e1.pages.default.trigger',
-      ),
-    ).toBe(true)
-    expect(indexes.behaviorEntries.length).toBeGreaterThanOrEqual(1)
-    expect(indexes.behaviorEntries[0]).toMatchObject({
-      target: { scene: 's001', entity: 'e1' },
-      channel: 'trigger',
-      behaviorId: 'talk',
-      use: 'page-binding',
-    })
-  })
-
+describe('脚本方案引用索引', () => {
   test('同键引用按走访序精确追加：page-binding 在前、命令 selection 在后', () => {
     const state = stateWith([npcEntity()])
     const visits = collectCanonicalScriptCommandVisits(state)
     const indexes = buildCanonicalSchemeReferenceIndexesFromVisits(state, visits)
     const key = JSON.stringify(['s001', 'e1', 'trigger', 'talk'])
-    const entry = indexes.behavior.get(key)!
-    // 精确完整顺序：page-binding（页槽）→ 命令 selection（behavior body）。
-    expect(entry).toEqual([
+    const references = [
       {
         kind: 'page',
         path: 'scenes.s001.entities.e1.pages.default.trigger',
@@ -219,6 +183,31 @@ describe('P03-G16 scheme 引用索引聚合', () => {
           commandPath: '0',
         },
       },
+    ]
+    expect(indexes.behavior.get(key)).toEqual(references)
+    expect(indexes.behaviorEntries).toEqual([
+      {
+        target,
+        channel: 'trigger',
+        behaviorId: 'talk',
+        use: 'page-binding',
+        reference: references[0],
+      },
+      {
+        target,
+        channel: 'trigger',
+        behaviorId: 'talk',
+        use: 'select-behavior',
+        reference: references[1],
+      },
+    ])
+    expect(
+      indexes.behaviorEntries.map(({ reference }) =>
+        describeCanonicalScriptReference(state, reference),
+      ),
+    ).toEqual([
+      '场景 s001 / 实体 e1 / 页面“默认页” / 使用交互脚本',
+      '场景 s001 / 实体 e1 / 交互脚本“交谈” / 步骤 1 / 脚本正文 / 第 1 条指令「切换实体脚本方案」',
     ])
   })
 
@@ -232,7 +221,7 @@ describe('P03-G16 scheme 引用索引聚合', () => {
         },
       },
     }
-    const visits = collectCanonicalScriptCommandVisits(state)
+    const visits = collectCanonicalScriptCommandVisits(new ScriptEditSession(state).getState())
     const indexes = buildCanonicalSchemeReferenceIndexesFromVisits(state, visits)
     const key = JSON.stringify(['s001', 'onEnter', 'enter-a'])
     const entry = indexes.sceneHook.get(key)
@@ -246,11 +235,79 @@ describe('P03-G16 scheme 引用索引聚合', () => {
       slot: 'onEnter',
       hookId: 'enter-a',
     })
+    expect(
+      indexes.sceneHookEntries.map(({ reference }) =>
+        describeCanonicalScriptReference(state, reference),
+      ),
+    ).toEqual(['场景 s001 / 进入场景时默认使用“进场A”'])
   })
 
-  test('无任何引用来源 → 三索引与 entries 全空', () => {
+  test('页面绑定的自动行为显示对应的来源和通道', () => {
+    const entity: AuthorSceneDef['entities'][number] = {
+      ...npcEntity(),
+      behaviors: { auto: { idle: { label: '巡逻', order: 0, flow: stageFlow() } } },
+      pages: [{ id: 'default', label: '巡逻时', auto: 'idle' }],
+    }
+    const state = stateWith([entity])
+    const index = buildCanonicalSchemeReferenceIndexesFromVisits(
+      state,
+      collectCanonicalScriptCommandVisits(state),
+    )
+    expect(
+      index.behaviorEntries.map(({ reference }) =>
+        describeCanonicalScriptReference(state, reference),
+      ),
+    ).toEqual(['场景 s001 / 实体 e1 / 页面“巡逻时” / 使用自动行为'])
+  })
+
+  test('记录战败、逃跑和传送失败续段中的方案引用', () => {
+    const state = stateWith([npcEntity()])
+    state.sharedScripts['shared/user/lib'] = {
+      name: '续段',
+      self: 'none',
+      body: [
+        {
+          kind: 'startBattle',
+          enemyTeamId: 'team-1',
+          onLose: [selectionCommand('talk')],
+          onFlee: [{ kind: 'teleportOut', onFail: [selectionCommand('talk')] }],
+        },
+        { kind: 'teleportOut', onFail: [selectionCommand('talk')] },
+      ],
+    }
+    const session = new ScriptEditSession(state)
+    const valid = session.getState()
+    const indexes = buildCanonicalSchemeReferenceIndexesFromVisits(
+      valid,
+      collectCanonicalScriptCommandVisits(valid),
+    )
+    const calls = indexes.behaviorEntries.filter(
+      ({ reference }) =>
+        reference.locator.kind === 'command' && reference.locator.owner.kind === 'shared-script',
+    )
+    expect(calls.map(({ reference }) => reference.path)).toEqual([
+      'sharedScripts.shared/user/lib.body[0].onLose[0]',
+      'sharedScripts.shared/user/lib.body[0].onFlee[0].onFail[0]',
+      'sharedScripts.shared/user/lib.body[1].onFail[0]',
+    ])
+    session.dispatch(new RenameEntityBehaviorCommand(target, 'trigger', 'talk', 'greet'))
+    const renamed = session.getState()
+    for (const { reference } of calls) {
+      if (reference.locator.kind !== 'command') throw new Error('expected a command reference')
+      expect(resolveCanonicalScriptCommand(renamed, reference.locator)).toEqual(
+        selectionCommand('greet'),
+      )
+    }
+    expect(session.undo()).toBe(true)
+    expect(session.getState()).toEqual(valid)
+  })
+
+  test('不为无方案引用的正文创建空反向索引项', () => {
     const state = stateWith([])
-    const indexes = buildCanonicalSchemeReferenceIndexesFromVisits(state, [])
+    const indexes = buildCanonicalSchemeReferenceIndexesFromVisits(
+      state,
+      collectCanonicalScriptCommandVisits(state),
+    )
     expect(indexes.behavior.size).toBe(0)
     expect(indexes.sceneHook.size).toBe(0)
     expect(indexes.behaviorEntries).toEqual([])

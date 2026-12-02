@@ -44,6 +44,16 @@ function fixture(t, target) {
     }
   }
   const git = (...args) => execFileSync('git', args, { cwd: directory, encoding: 'utf8' }).trim()
+  const storeObject = (kind, bytes) => {
+    // Keep the exact Git input without buffering large objects through a synchronous child pipe.
+    const input = join(directory, '.git', 'fixture-object')
+    writeFileSync(input, bytes)
+    try {
+      return git('hash-object', '-t', kind, '-w', '--no-filters', input)
+    } finally {
+      rmSync(input, { force: true })
+    }
+  }
   const commitSource = () => {
     git('add', path)
     git(
@@ -65,11 +75,7 @@ function fixture(t, target) {
   const baselineText = readGitDocumentSource(root, frozenDocumentBaseline).text
   write(path, sourceText)
   git('init', '-q')
-  execFileSync('git', ['hash-object', '-w', '--stdin'], {
-    cwd: directory,
-    input: readFileSync(join(root, '.gitattributes')),
-    encoding: 'utf8',
-  })
+  storeObject('blob', readFileSync(join(root, '.gitattributes')))
   commitSource()
   // Copy only the frozen commit and trees/blobs on the two approved paths.
   // No repository checkout, parent history, or product files enter the fixture.
@@ -89,12 +95,7 @@ function fixture(t, target) {
       encoding: 'utf8',
     }).trim()
     const bytes = execFileSync('git', ['cat-file', kind, object], { cwd: root })
-    const stored = execFileSync('git', ['hash-object', '-t', kind, '-w', '--stdin'], {
-      cwd: directory,
-      input: bytes,
-      encoding: 'utf8',
-    }).trim()
-    assert.equal(stored, object)
+    assert.equal(storeObject(kind, bytes), object)
   }
   registry.historicalSourcePins = [pin]
   Object.assign(candidate._governance, {

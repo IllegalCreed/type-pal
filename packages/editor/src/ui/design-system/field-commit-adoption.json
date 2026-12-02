@@ -68,7 +68,6 @@
             "WorldCommandForm",
             "Num",
             "Txt",
-            "JsonForm",
             "EntityAddressEditor",
             "ConditionEditor",
             "primitiveField"
@@ -243,7 +242,6 @@
             "WorldCommandForm",
             "Num",
             "Txt",
-            "JsonForm",
             "EntityAddressEditor",
             "ConditionEditor",
             "primitiveField"
@@ -369,7 +367,6 @@
             "WorldCommandForm",
             "Num",
             "Txt",
-            "JsonForm",
             "EntityAddressEditor",
             "ConditionEditor",
             "primitiveField"

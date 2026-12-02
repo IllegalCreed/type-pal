@@ -11,31 +11,31 @@
   "sourceRefs": [
     {
       "path": "packages/editor/src/ui/CommandForm.tsx",
-      "lines": "82-93",
+      "lines": "50-135",
       "anchor": "export function CommandForm",
       "role": "caller",
-      "sha256": "be02bf5a67b18e9f92901ec25013f4c7e16b36a24aeadc608d0b057bb042c3bb"
+      "sha256": "b8b666140bad231e57c9aaf66f3a81485206af53620a8db152e8a0746128e93b"
     },
     {
       "path": "packages/editor/src/ui/command-form-contract.ts",
-      "lines": "99-114",
+      "lines": "66-78",
       "anchor": "export function createAuthorCommandFormBridge",
       "role": "contract",
-      "sha256": "e2c6e468eedec7aaeb6d9d15c07c49a971ce54eb2614fb3d0638564fdae82268"
+      "sha256": "5cdd39be9ade24a7066da172eef3aa5ff654c95a6626a80c06a05b762e36fc70"
     },
     {
-      "path": "packages/editor/src/ui/command-form-family-ownership.test.ts",
-      "lines": "11-34",
-      "anchor": "describe('command form family ownership'",
+      "path": "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx",
+      "lines": "34-52",
+      "anchor": "switching narration to a project actor uses an actual actor ID",
       "role": "oracle",
-      "sha256": "18047df99f35c1e630cf3849c1c8184d7739ba0fef5a23f866728463c3fcfc54"
+      "sha256": "f6b6f54620fa76d8254ff046376f08d471223f2ec8b15eceac5804d35cc0fdd6"
     },
     {
       "path": "packages/editor/src/ui/command-form-contract.test.ts",
-      "lines": "8-25",
+      "lines": "5-47",
       "anchor": "describe('author command form bridge'",
       "role": "oracle",
-      "sha256": "5843e284c33f455c9c7b0309e3e29e3a72dd3586f5c4989816ed9a493df2eda8"
+      "sha256": "975800a676b10f2b6885ed0285be47b06e32c1e271b70c665e0743dca9df2223"
     },
     {
       "path": "packages/content/src/character.ts",
@@ -50,7 +50,7 @@
     "CommandForm → dialogue/actor/world/control typed subforms"
   ],
   "legalInputs": [
-    "current typed AuthorCommand/SharedAuthorCommand",
+    "current typed AuthorCommand/AuthorFormCommand",
     "current editor project guards",
     "family-specific form props and author bridge"
   ],
@@ -75,10 +75,10 @@
       "id": "editor-command-form-families-source-contract",
       "result": "source-backed",
       "evidence": [
-        "packages/editor/src/ui/CommandForm.tsx:82-93",
-        "packages/editor/src/ui/command-form-contract.ts:99-114",
-        "packages/editor/src/ui/command-form-family-ownership.test.ts:11-34",
-        "packages/editor/src/ui/command-form-contract.test.ts:8-25",
+        "packages/editor/src/ui/CommandForm.tsx:50-135",
+        "packages/editor/src/ui/command-form-contract.ts:66-78",
+        "packages/editor/src/ui/CommandForm.dialogue-cue.test.tsx:34-52",
+        "packages/editor/src/ui/command-form-contract.test.ts:5-47",
         "packages/content/src/character.ts:169-171"
       ]
     }
@@ -154,6 +154,43 @@
         }
       ],
       "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+    },
+    {
+      "action": "editor-author-command-form-source-rebinding",
+      "base": "c3318a671d70e78b91bdabfbad6a8346a26de081",
+      "date": "2026-12-02",
+      "evidence": "docs/tasks/cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/editor/src/ui/CommandForm.tsx",
+          "lines": "82-93",
+          "anchor": "export function CommandForm",
+          "role": "caller",
+          "sha256": "be02bf5a67b18e9f92901ec25013f4c7e16b36a24aeadc608d0b057bb042c3bb"
+        },
+        {
+          "path": "packages/editor/src/ui/command-form-contract.ts",
+          "lines": "99-114",
+          "anchor": "export function createAuthorCommandFormBridge",
+          "role": "contract",
+          "sha256": "e2c6e468eedec7aaeb6d9d15c07c49a971ce54eb2614fb3d0638564fdae82268"
+        },
+        {
+          "path": "packages/editor/src/ui/command-form-family-ownership.test.ts",
+          "lines": "11-34",
+          "anchor": "describe('command form family ownership'",
+          "role": "oracle",
+          "sha256": "18047df99f35c1e630cf3849c1c8184d7739ba0fef5a23f866728463c3fcfc54"
+        },
+        {
+          "path": "packages/editor/src/ui/command-form-contract.test.ts",
+          "lines": "8-25",
+          "anchor": "describe('author command form bridge'",
+          "role": "oracle",
+          "sha256": "5843e284c33f455c9c7b0309e3e29e3a72dd3586f5c4989816ed9a493df2eda8"
+        }
+      ],
+      "scope": "更新作者表单类型名、调用来源和实际回归。原结构专测保留在固定基点，原执行和出版结论不变。"
     }
   ],
   "_governance": {

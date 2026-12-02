@@ -241,6 +241,12 @@ import {
 } from './testing-battle-publication.mjs'
 import { loadTestingContentVersionRebinding } from './testing-content-version-rebinding.mjs'
 import {
+  editorCommandFormSourceBase,
+  isEditorCommandFormSource,
+  restoreEditorCommandFormBindings,
+  retiredCommandFormOracle,
+} from './testing-editor-command-form-source.mjs'
+import {
   assertTestingChestSourceBridge,
   assertTestingPalaceStagePublication,
   assertTestingSourceBridge,
@@ -668,7 +674,14 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     preBattle && gitTree(root, testingBattleSessionSpecialStatusBase, [testingCatalogPath])
   const readCurrentSource = (sourcePath) => ordinaryBytes(root, sourcePath)
   // Apply source updates newest first for both document and metadata reads.
-  function sourceApplicability({ readCurrent, revision, baseRevision, restoreBindings, isSource }) {
+  function sourceApplicability({
+    readCurrent,
+    revision,
+    baseRevision,
+    restoreBindings,
+    isSource,
+    retiredSource,
+  }) {
     if (!revision) return { read: readCurrent, restore: (_path, bytes) => bytes }
     const fixed = gitTree(root, revision, [])
     const base = gitTree(root, baseRevision, [])
@@ -683,10 +696,15 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       read(path) {
         const live = readCurrent(path)
         if (!isSource(path)) return live && restore(path, live)
-        assert(
-          live?.equals(fixed.read(path)),
-          `source differs from its admitted candidate: ${path}`,
-        )
+        const pinned = fixed.read(path)
+        if (path === retiredSource) {
+          assert(
+            live === undefined && pinned === undefined,
+            `retired source must stay absent: ${path}`,
+          )
+        } else {
+          assert(live?.equals(pinned), `source differs from its admitted candidate: ${path}`)
+        }
         return base.read(path)
       },
     }
@@ -730,8 +748,19 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const editorMapPickingRevision = admission.testingEditorMapPickingSourceRevision
   if (editorMapPickingRevision)
     assert(editorMapPointerRevision && /^[a-f0-9]{40}$/u.test(editorMapPickingRevision))
-  const editorMapPicking = sourceApplicability({
+  const editorCommandFormRevision = admission.testingEditorCommandFormSourceRevision
+  if (editorCommandFormRevision)
+    assert(editorMapPickingRevision && /^[a-f0-9]{40}$/u.test(editorCommandFormRevision))
+  const editorCommandForm = sourceApplicability({
     readCurrent: readCurrentSource,
+    revision: editorCommandFormRevision,
+    baseRevision: editorCommandFormSourceBase,
+    restoreBindings: restoreEditorCommandFormBindings,
+    isSource: isEditorCommandFormSource,
+    retiredSource: retiredCommandFormOracle,
+  })
+  const editorMapPicking = sourceApplicability({
+    readCurrent: editorCommandForm.read,
     revision: editorMapPickingRevision,
     baseRevision: testingEditorMapPickingBase,
     restoreBindings: restoreTestingEditorMapPickingBindings,
@@ -2314,7 +2343,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
             path,
             editorMapWorkspace.restore(
               path,
-              editorMapPointer.restore(path, editorMapPicking.restore(path, current)),
+              editorMapPointer.restore(
+                path,
+                editorMapPicking.restore(path, editorCommandForm.restore(path, current)),
+              ),
             ),
           ),
         ),

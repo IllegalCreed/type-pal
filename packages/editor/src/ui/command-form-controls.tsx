@@ -4,15 +4,8 @@ import type {
   WorldVariableKindV1,
   WorldVariableRegistryV1,
 } from '@type-pal/content'
-import { useEffect, useState } from 'react'
 import { entityDisplayLabel } from '../core/entity-display.js'
-import {
-  DsButton,
-  DsNumberInput,
-  DsSelect,
-  DsTextArea,
-  DsTextInput,
-} from './design-system/index.js'
+import { DsButton, DsNumberInput, DsSelect, DsTextInput } from './design-system/index.js'
 
 export function Row(props: { label: string; children: React.ReactNode }) {
   return (
@@ -140,50 +133,5 @@ export function EntitySel(props: {
     options.push({ value: props.value, label: `${props.value}(不在场)` })
   return (
     <DsSelect size="compact" value={props.value} options={options} onValueChange={props.onChange} />
-  )
-}
-
-/** JSON 兜底编辑器。 */
-export function JsonForm<TCommand extends { kind: string }>(props: {
-  cmd: TCommand
-  onChange: (command: TCommand) => void
-}) {
-  const [text, setText] = useState(() => JSON.stringify(props.cmd, null, 2))
-  const [error, setError] = useState('')
-  useEffect(() => {
-    setText(JSON.stringify(props.cmd, null, 2))
-    setError('')
-  }, [props.cmd])
-  return (
-    <div className="cf-json">
-      <DsTextArea
-        size="compact"
-        monospace
-        value={text}
-        onChange={(event) => setText(event.target.value)}
-        spellCheck={false}
-      />
-      {error ? <div className="cf-err">{error}</div> : null}
-      <DsButton
-        size="compact"
-        onClick={() => {
-          try {
-            const parsed = JSON.parse(text) as TCommand
-            if (
-              typeof parsed !== 'object' ||
-              !parsed ||
-              typeof (parsed as { kind?: unknown }).kind !== 'string'
-            )
-              throw new Error('缺少 kind 字段')
-            setError('')
-            props.onChange(parsed)
-          } catch (cause) {
-            setError(cause instanceof Error ? cause.message : String(cause))
-          }
-        }}
-      >
-        应用 JSON
-      </DsButton>
-    </div>
   )
 }
