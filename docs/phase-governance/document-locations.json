@@ -6704,13 +6704,13 @@
     {
       "path": "docs/tasks/cards/E2E-017-1-temple-return.md",
       "templateId": "task-card-v1",
-      "afterSha256": "8cf7c27add4cd0e8866512ea6155d8cc84d4ba73a72f5fe296f7acd3a3d6c6d9",
+      "afterSha256": "e4a9df73f2159d12b11c68fbf24aac76c216963b622460909535ed32d026d93c",
       "review": {
         "author": "/root",
         "reviewer": "/root/temple_return_editor_verify",
         "date": "2026-12-02",
         "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 75,
+        "reviewedLines": 83,
         "acceptanceScope": "核正式前驱和停止点、追击与切场根因、修后双端实测和用户验收状态。"
       }
     },
