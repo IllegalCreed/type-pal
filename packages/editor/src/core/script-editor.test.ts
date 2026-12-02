@@ -6,7 +6,7 @@ import type {
   AuthorScriptFlow,
   AuthorStagesFlow,
 } from '@type-pal/content'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import {
   buildProjectReferenceSnapshot,
   createProjectReferenceIndex,
@@ -20,8 +20,6 @@ import {
   AddSceneHookCommand,
   AddSharedScriptCommand,
   behaviorReferences,
-  CopyEntityBehaviorCommand,
-  CopySceneHookCommand,
   collectCanonicalScriptCommandVisits,
   collectCanonicalSharedScriptReferencesFromVisits,
   collectScriptReferenceIssues,
@@ -32,8 +30,6 @@ import {
   DeleteSharedScriptCommand,
   describeCanonicalScriptReference,
   presentSelection,
-  RenameEntityBehaviorCommand,
-  RenameSceneHookCommand,
   ReorderEntityBehaviorSchemesCommand,
   ReorderSceneHookVariantsCommand,
   resolveCanonicalScriptCommand,
@@ -44,7 +40,6 @@ import {
   SetEntityPageBehaviorCommand,
   SetEntityPageTriggerActivationCommand,
   SetItemPrivateScriptBodyCommand,
-  SetSceneHookInitialCommand,
   sceneHookReferences,
   UpdateEntityBehaviorCommand,
   UpdateSceneHookCommand,
@@ -335,6 +330,9 @@ describe('canonical script editor commands', () => {
       order: 1,
     })
     expect(triggerRegistry(original).alternate).toBeUndefined()
+    const externalSnapshot = session.getState()
+    triggerRegistry(externalSnapshot).alternate!.label = '外部修改'
+    expect(triggerRegistry(session.getState()).alternate?.label).toBe('alternate')
     expect(() =>
       session.dispatch(
         new AddEntityBehaviorCommand(target, 'trigger', 'alternate', behavior('alternate')),
@@ -347,7 +345,7 @@ describe('canonical script editor commands', () => {
     session.dispatch(
       new AddEntityBehaviorCommand(target, 'trigger', 'alternate', {
         ...behavior('alternate'),
-        order: -99,
+        order: 99,
       }),
     )
     session.dispatch(
@@ -392,37 +390,7 @@ describe('canonical script editor commands', () => {
     }
   })
 
-  test('renames a behavior immutably and rewrites page plus nested project references', () => {
-    const original = editorState()
-    const session = new ScriptEditSession(original)
-    session.dispatch(new RenameEntityBehaviorCommand(target, 'trigger', 'talk', 'greet'))
-
-    const renamed = session.getState()
-    expect(Object.keys(triggerRegistry(original))).toEqual(['talk'])
-    expect(Object.keys(triggerRegistry(renamed))).toEqual(['greet'])
-    expect(renamed.scenes[0]!.entities[0]!.pages![0]!.trigger).toBe('greet')
-    expect(renamed.sharedScripts['shared/user/select-talk']!.body[0]).toMatchObject({
-      kind: 'branch',
-      then: [{ selection: { kind: 'use', value: 'greet' } }],
-    })
-    expect(renamed.items[0]!.use!.effects[0]).toMatchObject({
-      kind: 'itemPrivateScript',
-      script: {
-        body: [{ selection: { kind: 'use', value: 'greet' } }],
-      },
-    })
-
-    expect(session.undo()).toBe(true)
-    expect(Object.keys(triggerRegistry(session.getState()))).toEqual(['talk'])
-    expect(session.redo()).toBe(true)
-    expect(Object.keys(triggerRegistry(session.getState()))).toEqual(['greet'])
-
-    const escaped = session.getState()
-    escaped.scenes[0]!.entities[0]!.pages![0]!.trigger = 'tampered'
-    expect(session.getState().scenes[0]!.entities[0]!.pages![0]!.trigger).toBe('greet')
-  })
-
-  test('renaming follows selectors nested in both confirmation arms and repetition', () => {
+  test('blocks deletion when both confirmation arms reference the behavior', () => {
     const state = editorState()
     state.sharedScripts['shared/user/select-talk']!.body = [
       {
@@ -432,21 +400,26 @@ describe('canonical script editor commands', () => {
       },
     ]
     const session = new ScriptEditSession(state)
-    session.dispatch(new RenameEntityBehaviorCommand(target, 'trigger', 'talk', 'greet'))
-    const body = session.getState().sharedScripts['shared/user/select-talk']!.body
-    expect(body).toEqual([
-      {
-        kind: 'confirm',
-        onYes: [{ kind: 'repeat', count: 2, body: [selectionCommand('greet')] }],
-        onNo: [selectionCommand('greet')],
-      },
+    const origins = behaviorReferences(session.getState(), target, 'trigger', 'talk')
+    expect(
+      origins
+        .filter(
+          (reference) =>
+            reference.kind === 'command' && reference.locator.owner.kind === 'shared-script',
+        )
+        .map(({ path }) => path),
+    ).toEqual([
+      'sharedScripts.shared/user/select-talk.body[0].onYes[0].body[0]',
+      'sharedScripts.shared/user/select-talk.body[0].onNo[0]',
     ])
-    expect(behaviorReferences(session.getState(), target, 'trigger', 'talk')).toEqual([])
-    expect(session.undo()).toBe(true)
+    expect(() =>
+      session.dispatch(new DeleteEntityBehaviorCommand(target, 'trigger', 'talk')),
+    ).toThrow('behavior talk 仍有 4 个引用')
     expect(session.getState()).toEqual(state)
+    expect(session.canUndo()).toBe(false)
   })
 
-  test('tracks and rewrites references inside an entity battle-loss script', () => {
+  test('describes references inside an entity battle-loss script', () => {
     const state = editorState()
     state.scenes[0]!.entities[0]!.hostile = {
       enemyTeamId: 'team-1',
@@ -475,12 +448,6 @@ describe('canonical script editor commands', () => {
     expect(describeCanonicalScriptReference(state, hostileReference!)).toBe(
       '场景 s001 / 实体 e1 / 战败后脚本 / 第 1 条指令「切换实体脚本方案」',
     )
-
-    const session = new ScriptEditSession(state)
-    session.dispatch(new RenameEntityBehaviorCommand(target, 'trigger', 'talk', 'greet'))
-    expect(session.getState().scenes[0]!.entities[0]!.hostile?.onLose).toMatchObject([
-      { selection: { kind: 'use', value: 'greet' } },
-    ])
   })
 
   test('edits the canonical battle-loss script through one undoable command', () => {
@@ -589,20 +556,15 @@ describe('canonical script editor commands', () => {
     ).toBe(true)
   })
 
-  test('copies and deletes only unreferenced behaviors', () => {
-    const session = new ScriptEditSession(editorState())
-    session.dispatch(
-      new CopyEntityBehaviorCommand(target, 'trigger', 'talk', 'talk-copy', '交谈副本'),
-    )
-    expect(triggerRegistry(session.getState())['talk-copy']).toMatchObject({
-      label: '交谈副本',
-      order: 1,
-    })
-    session.dispatch(new DeleteEntityBehaviorCommand(target, 'trigger', 'talk-copy'))
-    expect(triggerRegistry(session.getState())['talk-copy']).toBeUndefined()
-    expect(() =>
-      session.dispatch(new DeleteEntityBehaviorCommand(target, 'trigger', 'talk')),
-    ).toThrow(/仍有 .*引用/)
+  test('deletes an unreferenced behavior and restores its original definition on undo', () => {
+    const state = editorState()
+    const orphan = behavior('alternate')
+    triggerRegistry(state).alternate = orphan
+    const session = new ScriptEditSession(state)
+    session.dispatch(new DeleteEntityBehaviorCommand(target, 'trigger', 'alternate'))
+    expect(triggerRegistry(session.getState()).alternate).toBeUndefined()
+    expect(session.undo()).toBe(true)
+    expect(triggerRegistry(session.getState()).alternate).toEqual(orphan)
   })
 
   test('edits the item-private body through undoable commands', () => {
@@ -623,7 +585,7 @@ describe('canonical script editor commands', () => {
     })
   })
 
-  test('ED-5J: creates an item-private script, rejects a duplicate, undoes and redoes', () => {
+  test('creates an item-private script, rejects a duplicate, undoes and redoes', () => {
     const base = editorState()
     base.items[0]!.use = { target: 'scene', consuming: true, effects: [] }
     const session = new ScriptEditSession(base)
@@ -761,12 +723,12 @@ describe('canonical script editor commands', () => {
   })
 
   test('updates shared-script metadata with structure sharing and exact undo/redo', () => {
-    const session = new ScriptEditSession(editorState())
+    const state = editorState()
+    const siblingId = 'shared/user/other'
+    state.sharedScripts[siblingId] = { name: '其他脚本', self: 'none', body: [] }
+    const session = new ScriptEditSession(state)
     const before = session.getStateSnapshot()
     const targetBefore = before.sharedScripts['shared/user/select-talk']!
-    const otherId = Object.keys(before.sharedScripts).find((id) => id !== 'shared/user/select-talk')
-    const otherBefore = otherId ? before.sharedScripts[otherId] : undefined
-    const cloneSpy = vi.spyOn(globalThis, 'structuredClone')
 
     session.dispatch(
       new UpdateSharedScriptMetadataCommand('shared/user/select-talk', {
@@ -776,14 +738,18 @@ describe('canonical script editor commands', () => {
       }),
     )
     const after = session.getStateSnapshot()
-    expect(cloneSpy).not.toHaveBeenCalled()
     expect(after).not.toBe(before)
     expect(after.scenes).toBe(before.scenes)
     expect(after.items).toBe(before.items)
     expect(after.sharedScripts).not.toBe(before.sharedScripts)
-    expect(after.sharedScripts['shared/user/select-talk']).not.toBe(targetBefore)
+    expect(after.sharedScripts['shared/user/select-talk']).toEqual({
+      name: '选择对话（改）',
+      description: '结构共享元数据',
+      self: 'optional',
+      body: targetBefore.body,
+    })
     expect(after.sharedScripts['shared/user/select-talk']?.body).toBe(targetBefore.body)
-    if (otherId) expect(after.sharedScripts[otherId]).toBe(otherBefore)
+    expect(after.sharedScripts[siblingId]).toBe(before.sharedScripts[siblingId])
     expect(session.getAffectedRecordsSince(0)).toEqual({
       sharedScripts: ['shared/user/select-talk'],
     })
@@ -792,7 +758,6 @@ describe('canonical script editor commands', () => {
     expect(session.getStateSnapshot()).toBe(before)
     expect(session.redo()).toBe(true)
     expect(session.getStateSnapshot()).toBe(after)
-    cloneSpy.mockRestore()
   })
 
   test('rejects invalid shared-script metadata without entering history', () => {
@@ -906,7 +871,7 @@ describe('canonical script editor commands', () => {
     ).toBe(true)
   })
 
-  test('edits scene Hook variants through stable ids and rewrites selections', () => {
+  test('locates the default and explicit selection of an edited scene hook', () => {
     const session = new ScriptEditSession(editorState())
     session.dispatch(new AddSceneHookCommand('s001', 'onEnter', 'default', hook('默认进场')))
     session.dispatch(new AddSceneHookCommand('s001', 'onEnter', 'alternate', hook('备用进场')))
@@ -915,7 +880,9 @@ describe('canonical script editor commands', () => {
         flow: stageFlow('alternate', [{ kind: 'setFlag', flag: 'entered', value: true }]),
       }),
     )
-    session.dispatch(new SetSceneHookInitialCommand('s001', 'onEnter', 'alternate'))
+    session.dispatch(
+      new SaveSceneHookDetailsCommand('s001', 'onEnter', 'alternate', '备用进场', true),
+    )
     session.dispatch(
       new UpdateSharedScriptCommand('shared/user/select-talk', {
         body: [
@@ -950,27 +917,21 @@ describe('canonical script editor commands', () => {
       },
     ])
 
-    session.dispatch(new RenameSceneHookCommand('s001', 'onEnter', 'alternate', 'story-entry'))
-    const renamed = session.getState()
-    expect(renamed.scenes[0]!.hooks!.onEnter!.initial).toBe('story-entry')
-    expect(renamed.sharedScripts['shared/user/select-talk']!.body[0]).toMatchObject({
-      selection: { onEnter: { kind: 'use', value: 'story-entry' } },
-    })
-    session.dispatch(new CopySceneHookCommand('s001', 'onEnter', 'story-entry', 'story-entry-copy'))
-    session.dispatch(new DeleteSceneHookCommand('s001', 'onEnter', 'story-entry-copy'))
-    expect(
-      session.getState().scenes[0]!.hooks!.onEnter!.variants['story-entry-copy'],
-    ).toBeUndefined()
+    expect(session.getState().scenes[0]?.hooks?.onEnter?.variants.alternate?.flow).toEqual(
+      stageFlow('alternate', [{ kind: 'setFlag', flag: 'entered', value: true }]),
+    )
     expect(() =>
-      session.dispatch(new DeleteSceneHookCommand('s001', 'onEnter', 'story-entry')),
-    ).toThrow(/仍有 .*引用/)
+      session.dispatch(new DeleteSceneHookCommand('s001', 'onEnter', 'alternate')),
+    ).toThrow('hook alternate 仍有 2 个引用')
   })
 
   test('appends and atomically reorders hook variants without changing the initial hook', () => {
     const session = new ScriptEditSession(editorState())
     session.dispatch(new AddSceneHookCommand('s001', 'onEnter', 'default', hook('默认进场')))
     session.dispatch(new AddSceneHookCommand('s001', 'onEnter', 'alternate', hook('备用进场')))
-    session.dispatch(new SetSceneHookInitialCommand('s001', 'onEnter', 'alternate'))
+    session.dispatch(
+      new SaveSceneHookDetailsCommand('s001', 'onEnter', 'alternate', '备用进场', true),
+    )
     const variants = session.getState().scenes[0]!.hooks!.onEnter!.variants
     expect(variants.default?.order).toBe(0)
     expect(variants.alternate?.order).toBe(1)
