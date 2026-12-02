@@ -42,6 +42,7 @@ Template: governance-index-v1 / 1.0.0
 | [EDITOR-MAP-DOCUMENT-LOOKUP-1 — 作者地图查表与原字节复制](EDITOR-MAP-DOCUMENT-LOOKUP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-PATCH-VALUE-DOMAIN-1 — 地图选区修改的整数边界](EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-POINTER-OWNERSHIP-1 — 地图涂改的指针归属](EDITOR-MAP-POINTER-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [EDITOR-SCRIPT-TIMELINE-ROUTE-1 — 静态路线承接时间线位移](EDITOR-SCRIPT-TIMELINE-ROUTE-1.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [GAME-ACTION-QUEUE-TIE-ORDER-1 — 第一阶段同速行动排序分叉](GAME-ACTION-QUEUE-TIE-ORDER-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-MAGIC-NUMERIC-ASSIGNMENT-1 — 第一阶段法术中间赋值与随机倍率数值差异](GAME-MAGIC-NUMERIC-ASSIGNMENT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-OUTSIDE-MAGIC-DISABLED-1 — 大世界已学法术的显示与禁用](GAME-OUTSIDE-MAGIC-DISABLED-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
@@ -53,6 +54,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-DIAGNOSTICS-2 — C02 宿主与删除生命周期](QUALITY-EDITOR-DIAGNOSTICS-2.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-3 — C02 导入、迟到操作者与历史回流](QUALITY-EDITOR-DIAGNOSTICS-3.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-4 — Kimi 战斗精灵真实工作流](QUALITY-EDITOR-DIAGNOSTICS-4.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [QUALITY-EDITOR-SCRIPT-SESSIONS-1 — 脚本会话、引用与静态轨迹](QUALITY-EDITOR-SCRIPT-SESSIONS-1.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1 — C03上传向导真实IO与测试精简](QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1 — Game 收口后历次关闭复核](QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-REFORGE-PRESENTATION-1 — Reforge 资源与呈现代码治理](QUALITY-REFORGE-PRESENTATION-1.md) | review | 以任务卡当前准入与看板分工为准。 |

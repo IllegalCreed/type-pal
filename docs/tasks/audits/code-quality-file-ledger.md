@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,855。
-当前已闭合核验：2,535；已读但待审：2；尚未逐文件核验：1,318；合计未闭合：1,320。
+起始基点机器清单：2,962。当前 tracked 清单：3,861。
+当前已闭合核验：2,549；已读但待审：0；尚未逐文件核验：1,312；合计未闭合：1,312。
+
+2026-12-02，在治理分支完成原两项留审、五个原 pending 和七个承接文件的逐文件验收。一份原 pending 旧诊断专测按职责迁移后退出。集中质量门与主线合并留待同一窗口收尾。见[当前逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收)。
 
 2026-12-02，闭合原七项留审。另完成六个原 pending，其中三个保留、三个按职责退役。一份历史 closed 专测退出，五个后继和两份来源绑定工具路径独立登记，两份实现按未解决边界留审。见[本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收)。
 
@@ -2702,13 +2704,25 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/command-form-world.scene-target.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/SharedScriptTab.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/ui/SharedScriptTab.test.tsx` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
-| `packages/editor/src/core/script-editor.ts` | product | review | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 共享脚本与反向索引局部已验，旧行为/钩子命令消费和状态归属待收口。 |
-| `packages/editor/src/core/script-movement-preview.ts` | product | review | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 共享脚本查表已验，连续位置和时间线的静态路线边界待复核。 |
+| `packages/editor/src/core/script-editor.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 作者命令写入、真实登记、引用保护及撤销。五个无生产调用命令退役。 |
+| `packages/editor/src/core/script-movement-preview.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 按实际像素转换采集确定时间线位移。Chrome 核两种宽度与实际播放。 |
 | `packages/editor/src/core/script-movement-preview.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/core/script-editor.validation.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/core/script-editor.references.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/core/script-editor.shared-script-commands.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/ui/ScriptEditor.release-target.test.tsx` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/ui/SharedScriptTab.script-id.test.tsx` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
+| `packages/editor/src/core/script-editor-state.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 作者快照、影响域和完整地址归属。查询只读。 |
+| `packages/editor/src/core/script-editor-references.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 引用收集、稳定定位、标签和删除保护沿真实调用核验。 |
+| `packages/editor/src/core/script-editor.scheme-registry.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实会话核合法同名、缺登记与历史隔离。 |
+| `packages/editor/src/core/script-movement-preview.timeline.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实作者校验、连续位移、纯定姿轨和共用预算。 |
+| `packages/editor/src/core/script-editor.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 当前会话操作、嵌套引用、独立初态和历史判别。 |
+| `packages/editor/src/core/project-diagnostics.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 统一工作台输出与保存准入职责分离，实际 PAL 与 Worker 消费。 |
+| `packages/editor/src/core/project-entry-validation.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 保存与诊断共用入口及开局约束，稳定目标和失败顺序。 |
+| `packages/editor/src/core/project-save-validation.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 序列化准入复用 Content 校验器的已核类型与现行阶段顺序。 |
+| `packages/editor/src/core/project-diagnostics.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 实际诊断结构化路径、正反例和登记扫描。 |
+| `packages/editor/src/core/project-save-validation.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 从现行作者加载器到序列化的合法及失败合同。 |
+| `packages/editor/src/core/editor-history-paired-workflows.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实场景、实体与物品配对。独立快照、撤销和保存重开。 |
+| `packages/editor/src/core/editor-history-timeline.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 事务顺序、双侧发布、重入、失败与重试的实际行为。 |
 | `scripts/docs/testing-editor-command-form-source.test.mjs` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `scripts/docs/testing-editor-command-form-source.mjs` | tool | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |

@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "20496e4cff175323e8001f841b2c04b897e58df71e12d03d934b810841387999",
+      "afterSha256": "58b63081f5fd99af1435870562d38efc040ebe0d9a9f1f00116dcb4b2daaf789",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
+        "reviewer": "/root/script_sessions_doc_review",
         "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
-        "reviewedLines": 2715,
-        "acceptanceScope": "核现行清单净变化、实际验收路径、待审与历史登记的去向。"
+        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
+        "reviewedLines": 2729,
+        "acceptanceScope": "机器核 3,861 路径与 2,549 闭合。逐条对实际归档的新增、接续和退出。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "c4916478d454892fd56461f9891a97e7611684d5e04a1841435d6c1c77547a3b",
+      "afterSha256": "36b3a12c871616618a9f080bcd12dcaa2a4fdc39b0a41c63366e9502f4bef9fe",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
+        "reviewer": "/root/script_sessions_doc_review",
         "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
+        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
         "reviewedLines": 186,
-        "acceptanceScope": "关闭原表单留审，并保留实际 Owner 与当前两条后续边界。"
+        "acceptanceScope": "仅治理段增量。复核真实状态和活动 E2E 的写入 Owner。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "6cb37e4067dbf3c747e95d1a227bc2e7aabdb871d39be3e3f5df677280690fb8",
+      "afterSha256": "2b8287e9ca17f7eae1f3414c49884abff92caa4a3526473afd54e8c59ce6fab2",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
+        "reviewer": "/root/script_sessions_doc_review",
         "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
-        "reviewedLines": 668,
-        "acceptanceScope": "对照新任务卡顶部状态和生成器，确认活动、归档分类。"
+        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
+        "reviewedLines": 670,
+        "acceptanceScope": "同生成输出逐字节一致，含两项实际 build 卡。"
       }
     },
     {
@@ -4344,14 +4344,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "ab4abae60ab05e1c787f584f4f11594429b39502a59c62c5c387f606277972dd",
+      "afterSha256": "b3bf0044a118adca65ddd8ddece1e8d25eee42c743f821f56d231c932b8b51ec",
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
+        "reviewer": "/root/script_sessions_doc_review",
         "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
-        "reviewedLines": 418,
-        "acceptanceScope": "作者表单草稿权、归还目标、共享脚本登记及静态路径缺项行为。"
+        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
+        "reviewedLines": 422,
+        "acceptanceScope": "核现行保存校验入口、实际登记与静态轨迹的文案增量。"
       },
       "templateId": "design-spec-v1"
     },
@@ -6622,6 +6622,32 @@
         "reviewedLines": 67,
         "acceptanceScope": "核代码与后继测试处置、集中门事实和已有证据的边界。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "1b543b5f81ac55f080bbf308a04bb7570416f61eba8ed4cb9ed5cacce7e102c3",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_sessions_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
+        "reviewedLines": 55,
+        "acceptanceScope": "技术范围、Owner、14 项闭合与 1 项退役、相邻接线、红绿原件及未执行集中门边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-SCRIPT-TIMELINE-ROUTE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "ecf7855a1d63b4a97f5eba9ecc983f2bd6aa26004dab9dc71170e6a4c9ed8946",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_sessions_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
+        "reviewedLines": 33,
+        "acceptanceScope": "用户批准、正式红例、确定微步及两种宽度的实际播放与画布。"
+      }
     }
   ],
   "retired": [
@@ -8452,6 +8478,12 @@
       "sha256": "9c29d991dc03465dd6b7fa1526fd609d22f735b634476f8fd3d0a465fd6d14ea",
       "bytes": 1707921,
       "purpose": "作者指令表单、共享脚本工作台和引用校验的逐文件证据、正式红绿和门禁执行。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-SCRIPT-SESSIONS-1.tar.gz",
+      "sha256": "3c1200f63c254c81f5e5bf60edd615e01c8947506220e2e8ad3dfb42b9f1c237",
+      "bytes": 140871,
+      "purpose": "脚本会话、静态路线、诊断和编辑历史的逐文件八维、正式回归、用例映射及定向门原件。"
     }
   ],
   "artifactAliases": [],

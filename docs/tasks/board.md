@@ -51,7 +51,7 @@ Template: governance-index-v1 / 1.0.0
 
 ### 代码治理：角色与指令表单
 
-七项旧作者表单留审已处置。后续优先核脚本会话的旧出口与静态轨迹的位置语义。活跃 E2E 的世界命令与预览归原 Owner。 [逐文件账本](audits/code-quality-file-ledger.md) [本窗复验归档](evidence/QUALITY-EDITOR-SCRIPT-FORMS-1.tar.gz)
+[会话与静态轨迹](cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md)原两项留审已有本地逐文件验收。接续完成项目诊断、保存校验和历史专测的结构整改。[时间线位移路线](cards/EDITOR-SCRIPT-TIMELINE-ROUTE-1.md)双宽度复验通过。活跃 E2E 的世界命令与预览归原 Owner。集中质量门随本窗口收尾。
 
 ### 代码治理：编辑器作者引用和物品工作台
 
