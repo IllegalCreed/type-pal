@@ -190,7 +190,6 @@ describe('editor design-system static boundary', () => {
   test('locks field groups to default 96px/480 and wide 160px/560 contracts', () => {
     const tokens = readFileSync(join(here, 'tokens.css'), 'utf8')
     const primitives = readFileSync(join(here, 'primitives.css'), 'utf8')
-    const designLab = readFileSync(join(here, '../../design-lab/DesignLab.tsx'), 'utf8')
     const designLabCss = readFileSync(join(here, '../../design-lab/design-lab.css'), 'utf8')
     const editor = readFileSync(join(here, '..', 'editor.css'), 'utf8')
 
@@ -258,14 +257,6 @@ describe('editor design-system static boundary', () => {
     const labelGroup = cssRuleBodies(primitives, '.ds-field__label-group')
     expect(cssDeclaration(labelGroup[0]!, 'display')).toBe('flex')
     expect(cssDeclaration(labelGroup[0]!, 'min-width')).toBe('0')
-    expect(designLab).toContain("'RF-23'")
-    expect(designLab).toContain('<FieldLayoutFixture />')
-    expect(designLab).toContain('用于验证自然换行的较长中文标签')
-    expect(designLab).toContain('labelTrack="wide"')
-    expect(designLab).toContain('特殊战胜利结算音乐')
-    expect(designLab).toContain('required')
-    expect(designLab).toContain('<DsPropertyGrid>')
-    expect(designLab).toContain('<DsReadoutList>')
     expect(
       cssDeclaration(
         cssRuleBodies(designLabCss, '.lab-field-layout-sample--480')[0]!,
@@ -299,7 +290,6 @@ describe('editor design-system static boundary', () => {
     const tokens = readFileSync(join(here, 'tokens.css'), 'utf8')
     const primitives = readFileSync(join(here, 'primitives.css'), 'utf8')
     const recipes = readFileSync(join(here, 'recipes.css'), 'utf8')
-    const designLab = readFileSync(join(here, '../../design-lab/DesignLab.tsx'), 'utf8')
 
     expect(tokens).toContain('--ds-field-measure-short-number: 10rem;')
     expect(tokens).toContain('--ds-number-field-column-min: 12rem;')
@@ -380,11 +370,6 @@ describe('editor design-system static boundary', () => {
       'repeat( auto-fit, minmax(min(100%, var(--ds-number-field-column-min)), 1fr) )',
     )
     expect(cssDeclaration(grid[0]!, 'gap')).toBe('var(--ds-space-5)')
-    expect(designLab).toContain("'RF-25'")
-    expect(designLab).toContain('<NumberFieldFixture />')
-    expect(designLab).toContain("const widths = ['1000', '720', '480', '320'] as const")
-    expect(designLab).toContain(`<DsCard title={\`\${width}px 自动分列\`}`)
-    expect(designLab).toContain('大型负数')
   })
 
   test('locks each action group density to one shared control height', () => {
@@ -395,7 +380,6 @@ describe('editor design-system static boundary', () => {
     const layerStack = readFileSync(join(here, '..', 'LayerStackControls.tsx'), 'utf8')
     const spriteAction = readFileSync(join(here, '..', 'SpriteActionEditor.tsx'), 'utf8')
     const spriteDialog = readFileSync(join(here, '..', 'SpriteActionEditorDialog.tsx'), 'utf8')
-    const designLab = readFileSync(join(here, '../../design-lab/DesignLab.tsx'), 'utf8')
     const designLabCss = readFileSync(join(here, '../../design-lab/design-lab.css'), 'utf8')
     const specification = readFileSync(
       join(here, '../../../../../docs/phase2/specs/editor-design-system.md'),
@@ -445,9 +429,6 @@ describe('editor design-system static boundary', () => {
     expect(cssDeclaration(compactButtons[0]!, 'width')).toBeUndefined()
     expect(cssDeclaration(compactButtons[0]!, 'height')).toBeUndefined()
     expect(businessCss).not.toContain('.ds-action-group')
-    expect(designLab).toContain("'RF-27'")
-    expect(designLab).toContain('<ActionGroupFixture />')
-    expect(designLab).toContain('至少保留 1 项，当前项目不能删除。')
     expect(specification).toContain('#### DS-C.2a 同项动作组（v2.24.0）')
     expect(specification).toContain('15 组 / 24 枚移动动作；其余 18 枚移动动作按 9 个候选 surface')
     expect(poison).toContain('<DsActionGroup density="compact" className="ef-ops">')

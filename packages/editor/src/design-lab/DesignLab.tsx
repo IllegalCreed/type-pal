@@ -63,15 +63,7 @@ import {
   reorderDsItems,
 } from '../ui/design-system/index.js'
 
-const FIXTURES = [
-  ...Array.from({ length: 17 }, (_, index) => `RF-${String(index + 1).padStart(2, '0')}`),
-  'RF-21',
-  'RF-22',
-  'RF-23',
-  'RF-25',
-  'RF-27',
-  'RF-28',
-]
+const DEFAULT_FIXTURE_ID = 'RF-01'
 const FORM_OPTIONS: DsOption[] = [
   { value: 'li-xiaoyao', label: '李逍遥', description: 'li-xiaoyao' },
   { value: 'zhao-linger', label: '赵灵儿', description: 'zhao-linger' },
@@ -170,15 +162,10 @@ const MODULE_MENUS: DsMenuDefinition[] = [
   },
 ]
 
-function fixtureFromLocation(): string | undefined {
-  const value = new URLSearchParams(window.location.search).get('fixture') ?? 'RF-01'
-  return FIXTURES.includes(value) ? value : undefined
-}
-
 function FixtureNav(props: { fixture: string }) {
   return (
     <nav className="lab-fixture-nav" aria-label="Reference fixtures">
-      {FIXTURES.map((fixture) => (
+      {[...fixtureViews.keys()].map((fixture) => (
         <a
           key={fixture}
           href={`?fixture=${fixture}`}
@@ -1382,77 +1369,63 @@ function AddPickerFixture() {
   )
 }
 
-function FixtureBody(props: { fixture: string }) {
-  switch (props.fixture) {
-    case 'RF-01':
-      return <ShellFixture kind="object" />
-    case 'RF-02':
-      return <ShellFixture kind="object" />
-    case 'RF-03':
-      return <ShellFixture kind="object" />
-    case 'RF-04':
-      return <ShellFixture kind="object" />
-    case 'RF-05':
-      return <ShellFixture kind="media" />
-    case 'RF-06':
-      return <OverflowTextFixture />
-    case 'RF-07':
-      return (
-        <div className="lab-card-grid">
-          <DsEmptyState
-            title="没有对象"
-            description="创建第一个对象以开始编辑。"
-            action={<DsButton variant="primary">创建对象</DsButton>}
-          />
-          <DsStatus tone="warning">过滤后无匹配项。清除过滤可恢复全部 52 项。</DsStatus>
-          <DsStatus tone="error">资源加载失败：asset.missing。可重试或替换资源。</DsStatus>
-        </div>
-      )
-    case 'RF-08':
-      return <ButtonMatrix />
-    case 'RF-09':
-      return <MediaMatrix />
-    case 'RF-10':
-      return <LargeList />
-    case 'RF-11':
-      return <ShellFixture kind="script" />
-    case 'RF-12':
-      return <ShellFixture kind="table" />
-    case 'RF-13':
-      return <OverlayFixture />
-    case 'RF-14':
-      return <FormMatrix />
-    case 'RF-15':
-      return (
-        <>
-          <HeaderFixture />
-          <ShellFixture kind="object" />
-        </>
-      )
-    case 'RF-16':
-      return <ReferenceFixture />
-    case 'RF-17':
-      return <DiagnosticFixture />
-    case 'RF-21':
-      return <ReorderFixture />
-    case 'RF-22':
-      return <AddPickerFixture />
-    case 'RF-23':
-      return <FieldLayoutFixture />
-    case 'RF-25':
-      return <NumberFieldFixture />
-    case 'RF-27':
-      return <ActionGroupFixture />
-    case 'RF-28':
-      return <LongEditorModalFixture />
-    default:
-      return null
-  }
+function ObjectWorkbenchFixture() {
+  return <ShellFixture kind="object" />
 }
 
+function StatusFixture() {
+  return (
+    <div className="lab-card-grid">
+      <DsEmptyState
+        title="没有对象"
+        description="创建第一个对象以开始编辑。"
+        action={<DsButton variant="primary">创建对象</DsButton>}
+      />
+      <DsStatus tone="warning">过滤后无匹配项。清除过滤可恢复全部 52 项。</DsStatus>
+      <DsStatus tone="error">资源加载失败：asset.missing。可重试或替换资源。</DsStatus>
+    </div>
+  )
+}
+
+function WorkspaceHeaderFixture() {
+  return (
+    <>
+      <HeaderFixture />
+      <ObjectWorkbenchFixture />
+    </>
+  )
+}
+
+const fixtureViews = new Map([
+  ['RF-01', ObjectWorkbenchFixture],
+  ['RF-02', ObjectWorkbenchFixture],
+  ['RF-03', ObjectWorkbenchFixture],
+  ['RF-04', ObjectWorkbenchFixture],
+  ['RF-05', () => <ShellFixture kind="media" />],
+  ['RF-06', OverflowTextFixture],
+  ['RF-07', StatusFixture],
+  ['RF-08', ButtonMatrix],
+  ['RF-09', MediaMatrix],
+  ['RF-10', () => <LargeList />],
+  ['RF-11', () => <ShellFixture kind="script" />],
+  ['RF-12', () => <ShellFixture kind="table" />],
+  ['RF-13', OverlayFixture],
+  ['RF-14', FormMatrix],
+  ['RF-15', WorkspaceHeaderFixture],
+  ['RF-16', ReferenceFixture],
+  ['RF-17', DiagnosticFixture],
+  ['RF-21', ReorderFixture],
+  ['RF-22', AddPickerFixture],
+  ['RF-23', FieldLayoutFixture],
+  ['RF-25', NumberFieldFixture],
+  ['RF-27', ActionGroupFixture],
+  ['RF-28', LongEditorModalFixture],
+])
+
 export function DesignLab() {
-  const fixture = fixtureFromLocation()
-  if (!fixture) {
+  const fixture = new URLSearchParams(window.location.search).get('fixture') ?? DEFAULT_FIXTURE_ID
+  const Fixture = fixtureViews.get(fixture)
+  if (!Fixture) {
     return (
       <main className="lab-error">
         <DsStatus tone="error" action={<a href="?fixture=RF-01">返回 RF-01</a>}>
@@ -1471,7 +1444,7 @@ export function DesignLab() {
         <FixtureNav fixture={fixture} />
       </header>
       <main className="lab-stage" data-fixture={fixture}>
-        <FixtureBody fixture={fixture} />
+        <Fixture />
       </main>
     </div>
   )
