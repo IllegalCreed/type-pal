@@ -516,8 +516,10 @@ Template: governance-index-v1 / 1.0.0
 | [EDITOR-PLAY-PERMISSION-ERROR-1 — 本地试玩授权异常归属](EDITOR-PLAY-PERMISSION-ERROR-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-PROJECT-FILE-OWNERSHIP-1 — 项目文件集与作者表顺序](EDITOR-PROJECT-FILE-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-REFERENCE-LARGE-BUCKET-1 — 作者引用索引的大型分桶](EDITOR-REFERENCE-LARGE-BUCKET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [EDITOR-RELEASE-ENTITY-TARGET-1 — 归还控制指令的实体选择](EDITOR-RELEASE-ENTITY-TARGET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1 — 场景画布拖动提交归属](EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SCENE-SAVE-MERGE-1 — 场景保存保持作者操作](EDITOR-SCENE-SAVE-MERGE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [EDITOR-SHARED-SCRIPT-ID-OWNERSHIP-1 — 共享脚本 ID 的登记判断](EDITOR-SHARED-SCRIPT-ID-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SPRITE-ACTION-EMPTY-DIRECTORY-1 — 删空预制动作后保持工作台可用](EDITOR-SPRITE-ACTION-EMPTY-DIRECTORY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SPRITE-ACTION-FOCUSED-DRAFT-1 — 新动作确认读取最新草稿](EDITOR-SPRITE-ACTION-FOCUSED-DRAFT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SPRITE-AUTO-PREVIEW-ADDRESS-1 — 精灵库自动行为预览保留完整场景地址](EDITOR-SPRITE-AUTO-PREVIEW-ADDRESS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -592,6 +594,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-EDITOR-PREVIEW-LIFECYCLES-1 — 编辑器成长编辑与素材预览质量审核](QUALITY-EDITOR-PREVIEW-LIFECYCLES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-PROJECT-AUTHORING-1 — 编辑器场景与项目作者边界治理](QUALITY-EDITOR-PROJECT-AUTHORING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-REFERENCE-INDEX-1 — 编辑器项目引用与作者数据治理](QUALITY-EDITOR-REFERENCE-INDEX-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-EDITOR-SCRIPT-FORMS-1 — 作者指令表单留审与脚本工作台](QUALITY-EDITOR-SCRIPT-FORMS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-SPRITE-AUTHORING-1 — 编辑器精灵动作与编排质量审核](QUALITY-EDITOR-SPRITE-AUTHORING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1 — C03 查看器宿主、回调与迟到读取](QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-WORLD-SPRITE-DIAGNOSTICS-1 — 大世界精灵宿主与真实资源见证](QUALITY-EDITOR-WORLD-SPRITE-DIAGNOSTICS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
