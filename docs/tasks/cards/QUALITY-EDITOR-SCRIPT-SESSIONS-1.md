@@ -1,6 +1,6 @@
 # QUALITY-EDITOR-SCRIPT-SESSIONS-1 — 脚本会话、引用与静态轨迹
 
-Status: build
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -52,3 +52,5 @@ Template: task-card-v1 / 1.0.0
 2026-12-02 Codex build allowed。先核脚本会话与作者引用的既有职责，已证同类查表按长期工程规则处理。出现新的显示合同单独收口。 [静态轨迹差异](EDITOR-SCRIPT-TIMELINE-ROUTE-1.md)
 
 2026-12-02 原两项留审本地有直接闭合证据。阶段集成随下一批集中验证。缺一项重型门或主线 CI 的候选仍以各自执行回执判定。
+
+2026-12-02 本卡原两项留审及相邻脚本会话、保存校验和历史专测通过集中门。原路径已在本卡计数。 [集中门回执](QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#集中门与下一步)

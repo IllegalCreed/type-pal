@@ -1,6 +1,6 @@
 # EDITOR-SCRIPT-TIMELINE-ROUTE-1 — 静态路线承接时间线位移
 
-Status: build
+Status: done
 Phase: phase2
 Owner: Codex
 Coding Owner: Codex
@@ -30,3 +30,5 @@ Template: task-card-v1 / 1.0.0
 2026-12-02 用户批准静态路线显示时间线里能确定的位移。Codex build allowed。按各实体轨道验证位移，并沿当前场景、静态路线与走访预算接续后续指令。
 
 2026-12-02 在 Chrome 158 复验 1,440 px 和 430 px。真实播放先到第 3 格，实际画布通过第 3 格再连向第 5 格，两种宽度的中间路径像素均已读取。定向核重复位移、纯定姿轨及共享预算。
+
+2026-12-02 静态路线修复已通过集中门。实际 Chrome 在两种宽度下均绘出 1→3、3→5 两段路线，原件在本卡所引归档。 [集中门回执](QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#集中门与下一步)
