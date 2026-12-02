@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-02T01:36:37.615Z",
+  "generatedAt": "2026-12-02T09:31:11.516Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 892,
-  "testCount": 19736,
+  "testCount": 19730,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -215,7 +215,7 @@
       ],
       "scopeDigest": "2b7e31a36efd1e3ef45b0f6062b2963ba4e431baea41884078709b666e98ca01",
       "fastTests": {
-        "testCount": 1608,
+        "testCount": 1609,
         "testFileCount": 121,
         "files": [
           "packages/content/src/acquisition-reference-validation.test.ts",
@@ -448,8 +448,8 @@
           },
           {
             "file": "packages/content/src/author-script-core.test.ts",
-            "testCount": 36,
-            "identityDigest": "1cea43478e13b09469b4ecc05a084644e8c3c777d9dab62a612cf086b8b85e4a"
+            "testCount": 37,
+            "identityDigest": "e4bad871df6877e125428f6d28c0daf0b198a657738d4c8aae26d56d44cf00c0"
           },
           {
             "file": "packages/content/src/author-script-projection.test.ts",
@@ -947,26 +947,26 @@
             "identityDigest": "ab550285fabf73032d71c68bc310ae5aa39d42b869c5ed34ee9ecb6000e43707"
           }
         ],
-        "identityDigest": "720d91bb3881fd6e02cc09bae0e5d48b57d44e9781b785e863cbc1d1f04dc9bf",
+        "identityDigest": "48a217173590e7d0bf535e5b8317eb4e5e90de757630d0757fa76d6deee4f279",
         "duplicateIdentityCount": 0,
-        "executionDigest": "983355404214459beceaa70439937bc535bf5ef161b1656dfa8acf6cbb9d79c2"
+        "executionDigest": "cee3114e6ab9db33471f60b058748f0e63ade874bee66b5cbebf2de080e605fd"
       },
       "metrics": {
         "statements": {
-          "covered": 6009,
-          "total": 6258
+          "covered": 6014,
+          "total": 6263
         },
         "branches": {
-          "covered": 5309,
-          "total": 5631
+          "covered": 5321,
+          "total": 5643
         },
         "functions": {
           "covered": 847,
           "total": 870
         },
         "lines": {
-          "covered": 5368,
-          "total": 5541
+          "covered": 5373,
+          "total": 5546
         }
       }
     },
@@ -2158,7 +2158,7 @@
       ],
       "scopeDigest": "7c0d09c4de29a277e46e5972033e5d9c54897622400ee2334fb0eee5feec2023",
       "fastTests": {
-        "testCount": 8857,
+        "testCount": 8848,
         "testFileCount": 368,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
@@ -3333,8 +3333,8 @@
           },
           {
             "file": "packages/reforge/src/frame-animation-player.test.ts",
-            "testCount": 9,
-            "identityDigest": "dd8fd97d7fe65ebb79d1b26f1dff16f50662e1cffc62834435b4f32bd91170bb"
+            "testCount": 10,
+            "identityDigest": "196dd0d445f7e94d8f114cadb65c625602b6de82215e461a91e6b1592338da4b"
           },
           {
             "file": "packages/reforge/src/frame-animation-presentation.test.ts",
@@ -3513,8 +3513,8 @@
           },
           {
             "file": "packages/reforge/src/main.party-nudge-flows.test.ts",
-            "testCount": 6,
-            "identityDigest": "65d4702f7a5e205d1f5e9005e5d563e2145b2ea3014accba2b6e026d2f66c386"
+            "testCount": 8,
+            "identityDigest": "c2ef4405cfcde100ece1c70fa7dbfe880e0e4d1db101d9334930830a253039df"
           },
           {
             "file": "packages/reforge/src/main.party-pose.test.ts",
@@ -3528,8 +3528,8 @@
           },
           {
             "file": "packages/reforge/src/main.presentation-clock.test.ts",
-            "testCount": 14,
-            "identityDigest": "69a7e2c372c441ccefe8aadd7c365a08484a6feb828c18e19fa9138aca9059c4"
+            "testCount": 16,
+            "identityDigest": "f22e7b6296a763fcc178eb741559af50aa6c324f7094b5223207cb05c34dcc16"
           },
           {
             "file": "packages/reforge/src/main.ride-presentation.test.ts",
@@ -3793,8 +3793,8 @@
           },
           {
             "file": "packages/reforge/src/pal-inn-kitchen.test.ts",
-            "testCount": 7,
-            "identityDigest": "44e792e5e1d3ea5c358889029ff5716fe42b859124bff6ba479390af93479485"
+            "testCount": 8,
+            "identityDigest": "29a41e23bc55ea845af7bb9ee9c95701c4191b8225849cac354dfcb7cff29d75"
           },
           {
             "file": "packages/reforge/src/pal-inn-stairs-target.test.ts",
@@ -3853,8 +3853,8 @@
           },
           {
             "file": "packages/reforge/src/pal-unified-steps-content.test.ts",
-            "testCount": 5163,
-            "identityDigest": "0cd30adcfb9a363f04465ca2c0b77716b56b903041c0c99b8b71eb284faeb9c4"
+            "testCount": 5148,
+            "identityDigest": "ded5231aa84380bc5711d3b4775e8e41072a7f53ce658138488f96c3201795a3"
           },
           {
             "file": "packages/reforge/src/project-image-cache.test.ts",
@@ -4372,26 +4372,26 @@
             "identityDigest": "14e0e6f81e430946d92db7b3801b33ffdf2a5abe6ae5d689a97479e20a32ce4d"
           }
         ],
-        "identityDigest": "ecded2ee70ebccaeb2a7757c64b59e0cc84aff9367c4e9298910231a016030a8",
+        "identityDigest": "4951fe3443ff25f1678c04c687934e930ef1e50a50db32d2e92e7a681f10d775",
         "duplicateIdentityCount": 1,
-        "executionDigest": "f1c7d884654b1b70a7da2a559f292e658c6254431ce9296b79a6990d17b52d90"
+        "executionDigest": "746a2d64526c27a40a8e0725fc193fbe792bc07f4cabd47b0839abd487965dc0"
       },
       "metrics": {
         "statements": {
-          "covered": 18720,
-          "total": 20452
+          "covered": 18762,
+          "total": 20477
         },
         "branches": {
-          "covered": 12250,
-          "total": 14443
+          "covered": 12284,
+          "total": 14468
         },
         "functions": {
-          "covered": 3041,
-          "total": 3314
+          "covered": 3044,
+          "total": 3315
         },
         "lines": {
-          "covered": 16760,
-          "total": 17851
+          "covered": 16796,
+          "total": 17873
         }
       }
     },
@@ -7087,7 +7087,7 @@
       ],
       "scopeDigest": "5269b073fe596ddbe960f073328c7020cc9340353a5e1a3a94fb5c7297902698",
       "fastTests": {
-        "testCount": 4252,
+        "testCount": 4254,
         "testFileCount": 539,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
@@ -8288,8 +8288,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.test.ts",
-            "testCount": 12,
-            "identityDigest": "0852da5a8ca96ffbbe432b867dedfed6d9cefb0267e06dc5157be56c5b8d6477"
+            "testCount": 13,
+            "identityDigest": "25f64246ccbe0c35dca45a7937e5578f783e306ee35c548e71a987725492d78e"
           },
           {
             "file": "packages/editor/src/core/playback.unified-steps.test.ts",
@@ -9003,8 +9003,8 @@
           },
           {
             "file": "packages/editor/src/ui/CommandForm.scene-motion.test.tsx",
-            "testCount": 22,
-            "identityDigest": "c57226859cbbfc904fcd2a563e45075ce8698adc57a2ddfa11a4ecddeaf8bef3"
+            "testCount": 23,
+            "identityDigest": "4b30ffa0896819e04443cd1e5d60bd83f6c9d80440f09b0f6693c2c75274595f"
           },
           {
             "file": "packages/editor/src/ui/CommandForm.scene-orchestration.test.tsx",
@@ -10327,46 +10327,46 @@
             "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
           }
         ],
-        "identityDigest": "fd0e1441d2bd136451409644142087fd0193e0b8faf98739b7cd317b379abf6f",
+        "identityDigest": "5f0e70de741d0c4c2697bb3fac2171e90cfb9add438313a9265808c87ef4b14f",
         "duplicateIdentityCount": 7,
-        "executionDigest": "1d9ac35070aff87ad84bf3bb362d71f6eb8a0c4cd0f7bf3b1b80f5d40610be39"
+        "executionDigest": "0b786a8075ba51387e30b752ad9783f5d71b16983c0ed4b1c8debbf0fd01e100"
       },
       "metrics": {
         "statements": {
-          "covered": 31216,
-          "total": 34331
+          "covered": 31221,
+          "total": 34336
         },
         "branches": {
-          "covered": 25098,
-          "total": 29823
+          "covered": 25104,
+          "total": 29829
         },
         "functions": {
           "covered": 7967,
           "total": 8772
         },
         "lines": {
-          "covered": 27976,
-          "total": 29993
+          "covered": 27981,
+          "total": 29998
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76456,
-      "total": 83618
+      "covered": 76508,
+      "total": 83653
     },
     "branches": {
-      "covered": 55802,
-      "total": 65662
+      "covered": 55854,
+      "total": 65705
     },
     "functions": {
-      "covered": 14403,
-      "total": 15826
+      "covered": 14406,
+      "total": 15827
     },
     "lines": {
-      "covered": 68350,
-      "total": 73171
+      "covered": 68396,
+      "total": 73203
     }
   }
 }
