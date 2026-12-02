@@ -75,7 +75,7 @@ export const documentLocationAdmission = Object.freeze({
   testingEditorMapPickingSourceRevision: '84fa7749e0e8d8b7cb5a4b1d25e8aa934d1442f0',
   testingEditorMapPointerSourceRevision: 'cb1e537056e2d069ed6e5ab9db0ada1a202783dd',
   testingEditorCommandFormSourceRevision: '2581af9ef259c19f8ba51400b46159dbc419327d',
-  testingE2EStorySourceRevision: '7c04361c1c10a21bddf26b6d474ee2cf96ee187e',
+  testingE2EStorySourceRevision: '0745a2cc232efea4da585746ca027b84ad485a99',
   testingQ2QuestReportRevision: '0443a023ce59e8c18910244c54ed34e5d392870d',
   // The next publication reads the same version declarations from a changed character module.
   testingContentVersionRebinding: Object.freeze({
