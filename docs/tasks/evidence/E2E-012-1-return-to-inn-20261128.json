@@ -1,0 +1,77 @@
+{
+  "fragment": "012",
+  "status": "review",
+  "bothNativeVerifications": "passed",
+  "bothNativeCaptures": "passed",
+  "scope": {
+    "from": "s020 [111,78,0]",
+    "to": "s002 [86,9,0]",
+    "moves": 547,
+    "sceneHandoffs": 9,
+    "ferryPages": 4
+  },
+  "playedMusic": [24, 77, 8],
+  "videoDurationSeconds": 102.13719999980927,
+  "artifacts": [
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/011-acceptance.md",
+      "sha256": "f21a6b3ac9c9f1cd7200b2421038acd75b7dcf464f239b925940da07e91b4d28",
+      "byteLength": 698
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/012-game-reforge.mp4",
+      "sha256": "426ae29cd5a68c8b14c9cb1a763366b8c8e0d82216d008f795337e7142592aa3",
+      "byteLength": 47631114
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/012-split-receipt.json",
+      "sha256": "afc041d1e1bbe9206dc077b2c8336075b4685d1b1b0fc0e625153af0419a2ba1",
+      "byteLength": 40597
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/012-verify-comparison.json",
+      "sha256": "918a456279634d235d9cc9a05a4a2e01a0086943e6e0f1373a9f064fc0d56b6d",
+      "byteLength": 28647
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/012-capture-comparison.json",
+      "sha256": "1ffae84cbe6aadb88b37afb96c8b330bcf629b2b1e2436ae4006f5320d0b1f7d",
+      "byteLength": 28637
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/formal/game/report.json",
+      "sha256": "3854150b0b86535e0ac483d56a951079208b38564a724646903933e4350fffb5",
+      "byteLength": 534751
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/formal/reforge/report.json",
+      "sha256": "15d174f734e5b334e077f23a143585e4d13ee4495f315e965ca0bd031788988f",
+      "byteLength": 578954
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/formal/reforge-011-final/report.json",
+      "sha256": "a5089028fac66840636e23c0a47e0eacb29f403ca5f88ad610e1ab5d9fa899ab",
+      "byteLength": 224869
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/editor/012-editor-native-save-ferry.json",
+      "sha256": "8df6b56391031326d674b8a3955c680ac4174467219da4c1200549f8e8a124e7",
+      "byteLength": 511
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/counters/012-ferry-and-door-counter.json",
+      "sha256": "56a22ecf717b4dd81476c1a6ad804787809726032e3128bbb605bda255c25865",
+      "byteLength": 33080
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/counters/012-frame-counterexamples.json",
+      "sha256": "a82ee2f32b3a82b1d3abd43642c854750f1e70e5d3966d7e99999b8c6b2f2f5d",
+      "byteLength": 606
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/counters/012-old-lake-proof.json",
+      "sha256": "48828a3fd758524c9b7379c31f3ca1aab2ac0ff24811599fd95a4bf4590bfd8f",
+      "byteLength": 4517
+    }
+  ]
+}

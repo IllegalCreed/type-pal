@@ -1140,7 +1140,8 @@ test('shared validators still reject missing execution, unbound artifacts and so
 
 test('scene ownership restores the prior source metadata while guarding the moved caller and oracle', () => {
   const path = 'docs/testing/domains/runtime/world/world-runtime/report.md'
-  const readSource = (source) => readFileSync(join(repository, source))
+  const publication = '61290ba492dc5d63c5e361f2a80907903bcfc1a6'
+  const readSource = (source) => readFixed(publication, source)
   const readBase = (source) => readFixed(testingReforgeSceneOwnershipBase, source)
   const inputs = {
     readSource,

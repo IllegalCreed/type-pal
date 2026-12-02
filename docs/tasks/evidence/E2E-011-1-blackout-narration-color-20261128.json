@@ -1,0 +1,268 @@
+{
+  "fragment": "011",
+  "status": "review",
+  "previous": "E2E-011-1-palace-overnight-20261128.json",
+  "originalDifference": {
+    "issue": "wrong-blackout-narration-color",
+    "engine": "reforge",
+    "color": {
+      "status": "wrong-blackout-narration-color",
+      "start": 158.21830000019074,
+      "end": 158.659,
+      "frames": 26,
+      "expected": [255, 223, 134],
+      "firstFrame": [
+        {
+          "ink": 14,
+          "rgb": [121, 199, 138],
+          "error": 54.19047619047619
+        },
+        {
+          "ink": 66,
+          "rgb": [141, 191, 150],
+          "error": 54.57070707070707
+        },
+        {
+          "ink": 52,
+          "rgb": [125, 197, 139],
+          "error": 54.44871794871795
+        },
+        {
+          "ink": 54,
+          "rgb": [128, 195, 143],
+          "error": 54.60493827160494
+        }
+      ],
+      "firstWrong": {
+        "frame": 0,
+        "glyphs": [
+          {
+            "ink": 14,
+            "rgb": [121, 199, 138],
+            "error": 54.19047619047619
+          },
+          {
+            "ink": 66,
+            "rgb": [141, 191, 150],
+            "error": 54.57070707070707
+          },
+          {
+            "ink": 52,
+            "rgb": [125, 197, 139],
+            "error": 54.44871794871795
+          },
+          {
+            "ink": 54,
+            "rgb": [128, 195, 143],
+            "error": 54.60493827160494
+          }
+        ]
+      }
+    }
+  },
+  "currentRecording": [
+    {
+      "engine": "game",
+      "window": {
+        "x": 80,
+        "y": 40,
+        "start": 175.7055,
+        "end": 176.26559999990462
+      },
+      "color": {
+        "status": "passed",
+        "start": 175.7055,
+        "end": 176.26559999990462,
+        "frames": 34,
+        "expected": [255, 223, 134],
+        "firstFrame": [
+          {
+            "ink": 14,
+            "rgb": [252, 221, 137],
+            "error": 4.904761904761905
+          },
+          {
+            "ink": 66,
+            "rgb": [242, 222, 167],
+            "error": 16.161616161616163
+          },
+          {
+            "ink": 52,
+            "rgb": [250, 222, 145],
+            "error": 6.705128205128205
+          },
+          {
+            "ink": 54,
+            "rgb": [249, 222, 150],
+            "error": 8.58641975308642
+          }
+        ]
+      },
+      "palette": {
+        "path": "data/extracted/data/palette/0.json",
+        "sha256": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9"
+      }
+    },
+    {
+      "engine": "reforge",
+      "window": {
+        "x": 80,
+        "y": 40,
+        "start": 158.64309999990465,
+        "end": 159.07390000009536
+      },
+      "color": {
+        "status": "passed",
+        "start": 158.64309999990465,
+        "end": 159.07390000009536,
+        "frames": 18,
+        "expected": [255, 223, 134],
+        "firstFrame": [
+          {
+            "ink": 14,
+            "rgb": [249, 223, 138],
+            "error": 5.0476190476190474
+          },
+          {
+            "ink": 66,
+            "rgb": [241, 222, 167],
+            "error": 16.31313131313131
+          },
+          {
+            "ink": 52,
+            "rgb": [250, 222, 146],
+            "error": 6.7756410256410255
+          },
+          {
+            "ink": 54,
+            "rgb": [248, 222, 151],
+            "error": 8.864197530864198
+          }
+        ]
+      },
+      "palette": {
+        "path": "data/extracted/data/palette/0.json",
+        "sha256": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9"
+      }
+    }
+  ],
+  "clip": {
+    "file": "build/e2e/011-palace-overnight-20261128/color-fix/011-game-reforge-color-fixed.mp4",
+    "sha256": "abfe22fd4c75c5484ecc4c9e6678adf33957cfdd26ee524e7fbd451b6f3059f3",
+    "seconds": 188.8074329997139,
+    "decoded": [
+      {
+        "engine": "game",
+        "span": {
+          "status": "passed",
+          "decodedFrames": 11307,
+          "start": 0.33999999999999986,
+          "end": 188.8312999997139,
+          "maximumError": 4.016015625
+        },
+        "heldTerminalFrames": 0,
+        "terminalStable": true
+      },
+      {
+        "engine": "reforge",
+        "span": {
+          "status": "passed",
+          "decodedFrames": 10132,
+          "start": 0.33999999999999986,
+          "end": 169.21510000038148,
+          "maximumError": 5.63046875
+        },
+        "heldTerminalFrames": 1169,
+        "terminalStable": true
+      }
+    ],
+    "colors": [
+      {
+        "engine": "game",
+        "phase": "blackout-narration-color",
+        "status": "passed",
+        "start": 168.8507999997139,
+        "end": 169.41089999961852,
+        "frames": 33,
+        "expected": [255, 223, 134],
+        "firstFrame": [
+          {
+            "ink": 14,
+            "rgb": [252, 220, 139],
+            "error": 4.9523809523809526
+          },
+          {
+            "ink": 66,
+            "rgb": [241, 223, 167],
+            "error": 17.62121212121212
+          },
+          {
+            "ink": 52,
+            "rgb": [248, 222, 147],
+            "error": 8.224358974358974
+          },
+          {
+            "ink": 54,
+            "rgb": [246, 222, 149],
+            "error": 9.907407407407407
+          }
+        ]
+      },
+      {
+        "engine": "reforge",
+        "phase": "blackout-narration-color",
+        "status": "passed",
+        "start": 151.9164000000954,
+        "end": 152.3472000002861,
+        "frames": 26,
+        "expected": [255, 223, 134],
+        "firstFrame": [
+          {
+            "ink": 14,
+            "rgb": [249, 222, 137],
+            "error": 5.428571428571429
+          },
+          {
+            "ink": 66,
+            "rgb": [241, 223, 169],
+            "error": 17.68686868686869
+          },
+          {
+            "ink": 52,
+            "rgb": [248, 223, 146],
+            "error": 7.961538461538462
+          },
+          {
+            "ink": 54,
+            "rgb": [247, 222, 150],
+            "error": 9.604938271604938
+          }
+        ]
+      }
+    ]
+  },
+  "formalReforge": {
+    "position": [111, 78, 0],
+    "predecessor": {
+      "report": "/private/tmp/type-pal-e2e011.bZHzxB/snapshot/build/e2e/reforge-010-2026-11-28T08-30-36-871Z/report.json",
+      "reportSha256": "c9bd9be165391dbb71c8729b37f7af76954bfb71e90e2f114d11200c59aeddf4",
+      "sha256": "bb0dc3a0848545c767827fbc3850f4bd9bb1f9a33a6d9ec478b94b4bf8a00f0f"
+    },
+    "checkpoint": {
+      "path": "011.end.save.json",
+      "sha256": "621b5c61731cf4d44bbead0144743c8780772345553a4160d804561622c5a994",
+      "byteLength": 97427
+    },
+    "fresh": {
+      "path": "011-fresh-trace.json",
+      "sha256": "5ccb2819cffbc41afba056f11cb32fb7061af083cfb3d6e7b743f9ca5ac91908",
+      "byteLength": 779596
+    },
+    "reportSha256": "6aab0c29e6a6db6c55e031d157ab48fbc887d89df0c9f1336c1174df6076d0a8"
+  },
+  "originals": {
+    "reforgeArchive": "011-color-originals.tar.gz",
+    "sha256": "effb4db90ce4303d6c8cac74c740bd700c45e0cee2d125811a17d8982a3bb52b",
+    "retainedGameAndPredecessors": "../011-originals.tar.gz"
+  }
+}

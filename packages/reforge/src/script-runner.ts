@@ -56,7 +56,7 @@ export interface ScriptHost {
   quitToTitle?(videos?: readonly AssetId[], signal?: AbortSignal): void | Promise<void>
   fade(dir: 'in' | 'out', ms: number, color?: FadeColor, signal?: AbortSignal): Promise<void>
   holdScreen?(color: 'black', token: string, signal?: AbortSignal): Promise<void>
-  revealScreen?(token: string, signal?: AbortSignal): Promise<void>
+  revealScreen?(token: string, signal?: AbortSignal, ditherMs?: number): Promise<void>
   /** 0x73 RGBA 逐像素渐变；host 持有帧快照与生命周期。 */
   ditherScreen(ms: number, signal?: AbortSignal): Promise<void>
   /** scene onEnter entry 的显式提交边界；普通脚本不得调用。 */
@@ -547,7 +547,9 @@ export class ScriptRunner {
         return h.holdScreen(cmd.color, cmd.token, this.signal)
       case 'revealScreen':
         if (!h.revealScreen) throw new Error('ScriptRunner: 宿主未实现 revealScreen')
-        return h.revealScreen(cmd.token, this.signal)
+        return cmd.ditherMs === undefined
+          ? h.revealScreen(cmd.token, this.signal)
+          : h.revealScreen(cmd.token, this.signal, cmd.ditherMs)
       case 'ditherScreen':
         return h.ditherScreen(cmd.ms ?? 720, this.signal)
       case 'chasePlayer':

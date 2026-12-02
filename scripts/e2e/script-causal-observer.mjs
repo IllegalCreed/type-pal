@@ -1,5 +1,12 @@
 /** Read-only causal receipts shared by story collectors; caller owns the single event order. */
-export function createScriptCausalObserver({ append, context, snapshotGame, fail, scenes }) {
+export function createScriptCausalObserver({
+  append,
+  context,
+  snapshotGame,
+  fail,
+  scenes,
+  includeFullReforgeSnapshot = () => true,
+}) {
   const causes = [],
     ownerIds = new WeakMap(),
     steps = new Map(),
@@ -54,7 +61,7 @@ export function createScriptCausalObserver({ append, context, snapshotGame, fail
     observedWorld = null
     causalSnapshotDepth++
     try {
-      globalThis.__openingCauseSnapshot?.()
+      if (includeFullReforgeSnapshot()) globalThis.__openingCauseSnapshot?.()
     } finally {
       causalSnapshotDepth--
     }
@@ -99,7 +106,9 @@ export function createScriptCausalObserver({ append, context, snapshotGame, fail
     return ownerIds.get(owner)
   }
   const cause = (engine, phase, data, owner, scope = 'scene') => {
-    const { scene, sceneVisit, tick, poses } = context()
+    const { scene, sceneVisit, tick, poses } = context(
+      engine === 'game' || includeFullReforgeSnapshot(),
+    )
     if (scope === 'scene' && !scenes.includes(scene)) return
     const runId = engine === 'game' ? ownerId(owner) : (owner?.runId ?? null)
     append(
@@ -580,7 +589,7 @@ export function createScriptCausalObserver({ append, context, snapshotGame, fail
     }))
   globalThis.__openingCauseActionInstall = (player, entities, reason, data) => {
     snapshotReforge()
-    const { scene } = context()
+    const { scene } = context(false)
     cause('reforge', 'action-installed', {
       playerId: ownerId(player),
       reason,
@@ -858,7 +867,7 @@ export function createScriptCausalObserver({ append, context, snapshotGame, fail
     )
   }
   globalThis.__openingCauseDialogueDraw = (engine, value, assets) => {
-    const renderId = context().renderId ?? null
+    const renderId = context(false).renderId ?? null
     let slots
     if (engine === 'reforge') {
       snapshotReforge()

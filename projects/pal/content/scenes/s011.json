@@ -64,6 +64,7 @@
     },
     {
       "id": "e195",
+      "label": "酒剑仙（山神庙）",
       "pos": {
         "col": 46,
         "row": 0,
@@ -87,7 +88,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "夜间赴约：授艺",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -95,7 +96,15 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "传授剑招，天明辞别",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s011",
+                        "entity": "e195"
+                      }
+                    },
                     {
                       "kind": "stopMusic"
                     },
@@ -540,7 +549,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
                       "actor": "li-xiaoyao",
@@ -553,7 +562,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "facing": "right",
@@ -561,7 +570,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "facing": "left",
@@ -569,7 +578,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "facing": "down",

@@ -95,6 +95,27 @@ test('a foreign frame in the encoded handoff fails despite a correct draw journa
   assert.equal(bad.firstUnmatchedSeconds, encoded[index].seconds)
 })
 
+test('an encoded frame may retain its last actual sample through a long submission interval', () => {
+  const pale = luma(96, 120)
+  const dark = luma(12, 24)
+  const recording = [
+    { atMs: 0, captureFrame: 0, luma: pale.toString('base64') },
+    { atMs: 500, captureFrame: 1, luma: dark.toString('base64') },
+    { atMs: 800, captureFrame: 2, luma: dark.toString('base64') },
+  ]
+  const proof = { source: { atMs: 200 }, firstTargetDialogue: { atMs: 750 } }
+  const encoded = Array.from({ length: 33 }, (_, index) => {
+    const seconds = 0.2 + index / 60
+    return { seconds, luma: seconds < 0.5 ? pale : dark }
+  })
+  assert.equal(bindSceneHandoffVideo(encoded, recording, proof, 0).status, 'passed')
+  const stale = encoded.find(({ seconds }) => seconds > 0.6)
+  stale.luma = pale
+  const result = bindSceneHandoffVideo(encoded, recording, proof, 0)
+  assert.equal(result.status, 'encoded-handoff-mismatch')
+  assert.equal(result.firstUnmatchedSeconds, stale.seconds)
+})
+
 test('an extra scene cannot bypass review by returning to the expected route', () => {
   const frames = example()
   assert.equal(requireSceneTransferCoverage(frames, ['s002', 's001']), null)

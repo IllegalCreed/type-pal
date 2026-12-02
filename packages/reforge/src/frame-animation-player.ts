@@ -216,6 +216,7 @@ export async function playFrameAnimation(
   const wait = options.wait ?? sleep
   let skipped = false
   let last: FrameAnimationFrameSnapshot | undefined
+  let frameDeadline: number | undefined
   const onKey = (event: Event): void => {
     const keyboard = event as KeyboardEvent
     if (!skipKeys.has(keyboard.code)) return
@@ -237,10 +238,16 @@ export async function playFrameAnimation(
       if (!last && options.onFirstFrameReady) await awaitActive(options.onFirstFrameReady(frame))
       last = frame
       if (frameIndex < range.endFrame) options.reader.prefetch(options.asset, frameIndex + 1)
+      const duration = frameSequenceFrameDurationMs(sequence.index, frameIndex, range.frameRate)
+      let hold = duration
+      if (!options.wait) {
+        const now = performance.now()
+        // Carry timer and decode latency forward without squeezing a late frame out of the display.
+        frameDeadline = Math.max((frameDeadline ?? now) + duration, now + duration / 2)
+        hold = frameDeadline - now
+      }
       await scriptWorkWait<void>(options.signal, (resolve, reject) => {
-        void awaitActive(
-          wait(frameSequenceFrameDurationMs(sequence.index, frameIndex, range.frameRate)),
-        ).then(resolve, reject)
+        void awaitActive(wait(hold)).then(resolve, reject)
       })
     }
   } finally {

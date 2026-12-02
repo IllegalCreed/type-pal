@@ -3,7 +3,7 @@
 Status: active
 Validity: current
 Owner: Codex
-Last reviewed: 2026-11-19
+Last reviewed: 2026-11-28
 Template: plan-status-v1 / 1.0.0
 
 ## 目标与时间范围
@@ -27,6 +27,11 @@ Template: plan-status-v1 / 1.0.0
 | 008 仙灵岛迷宫到桃花林 | Codex | 双轨与逐步初态复验 | 记录实际机关、取物和跨图入口，普通筏及变轨筏分别落到每次调用。五灵符箱首开另有普通宝箱抽取的定向复验。 [008 任务卡](../../../tasks/cards/E2E-008-1-fairy-island-maze.md) |
 | 009 桃花林采药与池塘初遇 | Codex | 双轨和作者分屏已验 | 双轨核对两段池塘演出，九个步骤的初态在编辑器复验，八处雷击逐现场记录。 [009 任务卡](../../../tasks/cards/E2E-009-1-fairy-island-pool.md) |
 | 010 水月宫取药 | Codex | 双轨和作者分屏已验 | 核对 10 个实际入口和 21 处静态前态。苗刀箱第 2–4 次单独预览的开启帧保留待核。 [010 正式报告](../stages/010-water-moon-palace/report.md) |
+| 011 水月宫宫门到次晨 | Codex | 双端实录与本地预览复验 | 宫门触碰及婚房起步的已保存初态各自记录，原速分屏从宫门触发覆盖到还权。 [011 任务卡](../../../tasks/cards/E2E-011-1-palace-overnight.md) |
+| 013 服紫金丹至卧房醒来 | Codex | 双端实跑与本地预览复验 | 道具私有入口验证李大娘后进入前景治疗方案。场景转交到卧房的入场方案，黑幕后定位并选好床上姿态再亮屏。编辑器保存并重开治疗方案初态。 [013 任务卡](../../../tasks/cards/E2E-013-1-inn-recovery.md) |
+| 014 客栈夜间出门 | Codex | 主线与楼梯分支均已双端实跑和复核 | 卧房开盖和爬下为相连步骤。门口三人离场由前景分段编排。正常楼梯折返单独验证及录像。 [014 任务卡](../../../tasks/cards/E2E-014-1-night-exit-to-hillside.md) |
+| 015 十里坡至山神庙 | Codex | 双端实跑和原速分屏复核通过 | `e149` 与 `e170` 两次实际转场，`e168/e173` 环境声，结束时 `e195` 仍待触发。预览入口使用已核场景摆放。 [015 任务卡](../../../tasks/cards/E2E-015-1-hillside-to-mountain-temple.md) |
+| 016 酒剑仙山神庙授艺 | Codex | 双端正式复验及编辑器重开已完成 | `s011/e195/default/initial` 接管一次性授艺。输入仅一步触发及 13 次对白确认。核影片与音效、天明换装、两次跪姿、师徒朝向、离场及技能学习。 [016 任务卡](../../../tasks/cards/E2E-016-1-jiu-jianxian-teaching.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -223450,6 +223455,847 @@ node scripts/script-governance/progress-report.mjs --pending --json
           "selector": "accepted.json: comparison.sage and media.sageDecode"
         }
       ]
+    },
+    {
+      "at": "2026-11-28T08:52:32.662Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e348",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-door",
+        "description": "两端从正式 010 终档实走 70 步。Reforge 的 s020/e348 宫门触碰接到婚房、过夜、晨起和宫内还权。"
+      },
+      "sourceFingerprint": "09b1558ace94afccd96cd3e87f3ebe3f1b854bf4c71a5ee83881b06792004a73",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "c631d7913bddce6e53a3e7320e53d9f921babe4f488845bcba3299afaf235bea"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "cfc9c0ed10e921fff4f71fdb129146701fa3c55ef4e7db1e8ca8c4da64ef59f7"
+        }
+      ],
+      "id": "e2e011-20261128-door:review",
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "note": "核 4415–4777 对应的宫门触发、对白、入房、渐变、晨起和最后释放。原速实录的可比段落已核，保留不同停留时钟的速验证据。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture and timing"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T08:52:32.662Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e348",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-door",
+        "description": "两端从正式 010 终档实走 70 步。Reforge 的 s020/e348 宫门触碰接到婚房、过夜、晨起和宫内还权。"
+      },
+      "sourceFingerprint": "09b1558ace94afccd96cd3e87f3ebe3f1b854bf4c71a5ee83881b06792004a73",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "c631d7913bddce6e53a3e7320e53d9f921babe4f488845bcba3299afaf235bea"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "cfc9c0ed10e921fff4f71fdb129146701fa3c55ef4e7db1e8ca8c4da64ef59f7"
+        }
+      ],
+      "id": "e2e011-20261128-door:initial",
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "note": "在 Chromium 原生本地项目目录保存，关闭页面并用编辑器打开该项目。原方案默认再次生效，单步和重置复验。",
+      "preview": {
+        "stateId": "e2e011-s020-e348-palace-door",
+        "selection": "default"
+      },
+      "previewFingerprint": "76a6423a9a434b16a9b2fdf47c3a0f36276e33593f66a6e04acc9ea561fa0853",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "editor.door runtime and native save"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T08:52:32.662Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e348",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-door",
+        "description": "两端从正式 010 终档实走 70 步。Reforge 的 s020/e348 宫门触碰接到婚房、过夜、晨起和宫内还权。"
+      },
+      "sourceFingerprint": "09b1558ace94afccd96cd3e87f3ebe3f1b854bf4c71a5ee83881b06792004a73",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "c631d7913bddce6e53a3e7320e53d9f921babe4f488845bcba3299afaf235bea"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "cfc9c0ed10e921fff4f71fdb129146701fa3c55ef4e7db1e8ca8c4da64ef59f7"
+        }
+      ],
+      "id": "e2e011-20261128-door:optimization",
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "note": "把宫门入场动作、哭后靠近及换人按该次前景演出编排，校正旧槽清除、夜色渐变和晨起揭幕。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture, timing and negatives"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T08:52:32.662Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e344",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-wedding",
+        "description": "s020/e348 完成交谈后平移至婚房。记录婚房第一次变亮、逍遥仍面右、即将开始与淡入重叠的走动。"
+      },
+      "sourceFingerprint": "8dcb735c6e187d51b6c965f46d4ea4158c1e041c093bfcf988a8b1605a964409",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "c631d7913bddce6e53a3e7320e53d9f921babe4f488845bcba3299afaf235bea"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "cfc9c0ed10e921fff4f71fdb129146701fa3c55ef4e7db1e8ca8c4da64ef59f7"
+        }
+      ],
+      "id": "e2e011-20261128-wedding:review",
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "note": "核淡入期间完整走动的资源帧、坐标、朝向、进入前姿态和对白开始前停住。最后一次靠近由宫门前景脚本接管。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture and timing"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T08:52:32.662Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e344",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-wedding",
+        "description": "s020/e348 完成交谈后平移至婚房。记录婚房第一次变亮、逍遥仍面右、即将开始与淡入重叠的走动。"
+      },
+      "sourceFingerprint": "8dcb735c6e187d51b6c965f46d4ea4158c1e041c093bfcf988a8b1605a964409",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "c631d7913bddce6e53a3e7320e53d9f921babe4f488845bcba3299afaf235bea"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "cfc9c0ed10e921fff4f71fdb129146701fa3c55ef4e7db1e8ca8c4da64ef59f7"
+        }
+      ],
+      "id": "e2e011-20261128-wedding:initial",
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "note": "在 Chromium 原生本地项目目录保存，关闭页面并用编辑器打开该项目。原方案默认再次生效，单步和重置复验。",
+      "preview": {
+        "stateId": "e2e011-s020-e344-wedding-entry",
+        "selection": "default"
+      },
+      "previewFingerprint": "a4badecbdad079702b73e22300a40cc2b33ab044581d2886556aed93c4fcdac6",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "editor.wedding runtime and native save"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T08:52:32.662Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e344",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-wedding",
+        "description": "s020/e348 完成交谈后平移至婚房。记录婚房第一次变亮、逍遥仍面右、即将开始与淡入重叠的走动。"
+      },
+      "sourceFingerprint": "8dcb735c6e187d51b6c965f46d4ea4158c1e041c093bfcf988a8b1605a964409",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "c631d7913bddce6e53a3e7320e53d9f921babe4f488845bcba3299afaf235bea"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "cfc9c0ed10e921fff4f71fdb129146701fa3c55ef4e7db1e8ca8c4da64ef59f7"
+        }
+      ],
+      "id": "e2e011-20261128-wedding:optimization",
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "note": "为婚房淡入保留可见的初姿，自动来回走动随后开始。前景接管完成转身、停帧和换人。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture, timing and negatives"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T10:12:37.037Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e348",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-door",
+        "description": "两端从正式 010 终档实走 70 步。Reforge 的 s020/e348 宫门触碰接到婚房、过夜、晨起和宫内还权。"
+      },
+      "sourceFingerprint": "09b1558ace94afccd96cd3e87f3ebe3f1b854bf4c71a5ee83881b06792004a73",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "7572cdb629d4903d4e0680a5d98173b239093ab695e691723f336de0ff1d6607"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "bfd8e631bae7a9c76e49c1b48ef10aea9e4a57eb722cc4f38106f51343efad1d"
+        }
+      ],
+      "id": "e2e011-20261128-door:review-blackout-color",
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "note": "本轮修正持黑旁白字色。旧片偏绿反例和修后双端实录均已核。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture and timing"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
+          "sha256": "a5342d7b9631fa7355655ea8b231d5f3855aa1579a13f06ae1937967efc06523",
+          "selector": "currentRecording, clip.colors, formalReforge"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T10:12:37.037Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e348",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-door",
+        "description": "两端从正式 010 终档实走 70 步。Reforge 的 s020/e348 宫门触碰接到婚房、过夜、晨起和宫内还权。"
+      },
+      "sourceFingerprint": "09b1558ace94afccd96cd3e87f3ebe3f1b854bf4c71a5ee83881b06792004a73",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "7572cdb629d4903d4e0680a5d98173b239093ab695e691723f336de0ff1d6607"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "bfd8e631bae7a9c76e49c1b48ef10aea9e4a57eb722cc4f38106f51343efad1d"
+        }
+      ],
+      "id": "e2e011-20261128-door:initial-blackout-color",
+      "axis": "initialState",
+      "from": "saved",
+      "to": "saved",
+      "note": "场景实体、方案引用与编辑器预览依赖保持同一内容。继续引用已保存重开、单步和重置的原回执。",
+      "preview": {
+        "stateId": "e2e011-s020-e348-palace-door",
+        "selection": "default"
+      },
+      "previewFingerprint": "76a6423a9a434b16a9b2fdf47c3a0f36276e33593f66a6e04acc9ea561fa0853",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "editor.door runtime and native save"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
+          "sha256": "a5342d7b9631fa7355655ea8b231d5f3855aa1579a13f06ae1937967efc06523",
+          "selector": "currentRecording, clip.colors, formalReforge"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T10:12:37.037Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e348",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-door",
+        "description": "两端从正式 010 终档实走 70 步。Reforge 的 s020/e348 宫门触碰接到婚房、过夜、晨起和宫内还权。"
+      },
+      "sourceFingerprint": "09b1558ace94afccd96cd3e87f3ebe3f1b854bf4c71a5ee83881b06792004a73",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "7572cdb629d4903d4e0680a5d98173b239093ab695e691723f336de0ff1d6607"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "bfd8e631bae7a9c76e49c1b48ef10aea9e4a57eb722cc4f38106f51343efad1d"
+        }
+      ],
+      "id": "e2e011-20261128-door:optimization-blackout-color",
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "note": "本轮修正持黑旁白字色。旧片偏绿反例和修后双端实录均已核。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture, timing and negatives"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
+          "sha256": "a5342d7b9631fa7355655ea8b231d5f3855aa1579a13f06ae1937967efc06523",
+          "selector": "currentRecording, clip.colors, formalReforge"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T10:12:37.037Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e344",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-wedding",
+        "description": "s020/e348 完成交谈后平移至婚房。记录婚房第一次变亮、逍遥仍面右、即将开始与淡入重叠的走动。"
+      },
+      "sourceFingerprint": "8dcb735c6e187d51b6c965f46d4ea4158c1e041c093bfcf988a8b1605a964409",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "7572cdb629d4903d4e0680a5d98173b239093ab695e691723f336de0ff1d6607"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "bfd8e631bae7a9c76e49c1b48ef10aea9e4a57eb722cc4f38106f51343efad1d"
+        }
+      ],
+      "id": "e2e011-20261128-wedding:review-blackout-color",
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "note": "婚房起步和首个亮帧随本轮全段重新配对，结果一致。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture and timing"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
+          "sha256": "a5342d7b9631fa7355655ea8b231d5f3855aa1579a13f06ae1937967efc06523",
+          "selector": "currentRecording, clip.colors, formalReforge"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T10:12:37.037Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e344",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-wedding",
+        "description": "s020/e348 完成交谈后平移至婚房。记录婚房第一次变亮、逍遥仍面右、即将开始与淡入重叠的走动。"
+      },
+      "sourceFingerprint": "8dcb735c6e187d51b6c965f46d4ea4158c1e041c093bfcf988a8b1605a964409",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "7572cdb629d4903d4e0680a5d98173b239093ab695e691723f336de0ff1d6607"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "bfd8e631bae7a9c76e49c1b48ef10aea9e4a57eb722cc4f38106f51343efad1d"
+        }
+      ],
+      "id": "e2e011-20261128-wedding:initial-blackout-color",
+      "axis": "initialState",
+      "from": "saved",
+      "to": "saved",
+      "note": "场景实体、方案引用与编辑器预览依赖保持同一内容。继续引用已保存重开、单步和重置的原回执。",
+      "preview": {
+        "stateId": "e2e011-s020-e344-wedding-entry",
+        "selection": "default"
+      },
+      "previewFingerprint": "a4badecbdad079702b73e22300a40cc2b33ab044581d2886556aed93c4fcdac6",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "editor.wedding runtime and native save"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
+          "sha256": "a5342d7b9631fa7355655ea8b231d5f3855aa1579a13f06ae1937967efc06523",
+          "selector": "currentRecording, clip.colors, formalReforge"
+        }
+      ]
+    },
+    {
+      "at": "2026-11-28T10:12:37.037Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e344",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e011-20261128-wedding",
+        "description": "s020/e348 完成交谈后平移至婚房。记录婚房第一次变亮、逍遥仍面右、即将开始与淡入重叠的走动。"
+      },
+      "sourceFingerprint": "8dcb735c6e187d51b6c965f46d4ea4158c1e041c093bfcf988a8b1605a964409",
+      "dependencies": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "projects/pal/content/locale.json",
+          "sha256": "7222200b490b2677a24fe07390a6753a3e0faeeb76327a9c6a32b1667ce83ace"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight.mjs",
+          "sha256": "7572cdb629d4903d4e0680a5d98173b239093ab695e691723f336de0ff1d6607"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-presentation.mjs",
+          "sha256": "1b7ed6ddcf9a13921488c10ccb27c12c3576ea64af1f2abcb96fff1ee2d544a5"
+        },
+        {
+          "path": "scripts/e2e/palace-overnight-compare.mjs",
+          "sha256": "bfd8e631bae7a9c76e49c1b48ef10aea9e4a57eb722cc4f38106f51343efad1d"
+        }
+      ],
+      "id": "e2e011-20261128-wedding:optimization-blackout-color",
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "note": "婚房起步和首个亮帧随本轮全段重新配对，结果一致。",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-palace-overnight-20261128.json",
+          "sha256": "1e1171c55421255925c2edecd41359cd6aa4c0ab6f9add49394fa474636e046e",
+          "selector": "capture, timing and negatives"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
+          "sha256": "a5342d7b9631fa7355655ea8b231d5f3855aa1579a13f06ae1937967efc06523",
+          "selector": "currentRecording, clip.colors, formalReforge"
+        }
+      ]
+    },
+    {
+      "at": "2026-12-02T03:50:14.768Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e195",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e016-20261202-mountain-temple-contact",
+        "description": "从正式 015 终档向上一步，逍遥在庙内 [46,2] 触发前景授艺。酒剑仙脚点 [46,0,0]。"
+      },
+      "sourceFingerprint": "0a64164ea35ab1c44551d8068452c6d2c92e69916ec663be65488413b67a0d78",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "4a3889bcfa93d2b2fb5397552858a96b0bb7a0194eed4dc1bef34f2eed56652b"
+        },
+        {
+          "path": "packages/reforge/src/frame-animation-player.ts",
+          "sha256": "2faf7266453d82e1f6c81d82194b4939d20901a5f7fb3426410f60d25780b4a9"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "scripts/e2e/jiu-jianxian-compare.mjs",
+          "sha256": "8e2831c98535888823d38be64d130587b4573070ae8158bc84f181c6e37db96f"
+        }
+      ],
+      "id": "e2e016-20261202-mountain-temple-contact:review",
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-016-1-jiu-jianxian-teaching-20261202.json",
+          "sha256": "3a287cd3513e18ad29bd272a36bd1be5cacd9188ad98fb293d0b3f5ec157cc47",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "原盘及双端前景 caller、段间音效和后续入场条件已实跑；供作者复核演出。"
+    },
+    {
+      "at": "2026-12-02T03:50:14.768Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e195",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e016-20261202-mountain-temple-contact",
+        "description": "从正式 015 终档向上一步，逍遥在庙内 [46,2] 触发前景授艺。酒剑仙脚点 [46,0,0]。"
+      },
+      "sourceFingerprint": "0a64164ea35ab1c44551d8068452c6d2c92e69916ec663be65488413b67a0d78",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "4a3889bcfa93d2b2fb5397552858a96b0bb7a0194eed4dc1bef34f2eed56652b"
+        },
+        {
+          "path": "packages/reforge/src/frame-animation-player.ts",
+          "sha256": "2faf7266453d82e1f6c81d82194b4939d20901a5f7fb3426410f60d25780b4a9"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "scripts/e2e/jiu-jianxian-compare.mjs",
+          "sha256": "8e2831c98535888823d38be64d130587b4573070ae8158bc84f181c6e37db96f"
+        }
+      ],
+      "id": "e2e016-20261202-mountain-temple-contact:initial-state",
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-016-1-jiu-jianxian-teaching-20261202.json",
+          "sha256": "3a287cd3513e18ad29bd272a36bd1be5cacd9188ad98fb293d0b3f5ec157cc47",
+          "selector": "editor.proof"
+        }
+      ],
+      "note": "酒剑仙默认场景布置与实跑前态相同，本地已保存工程重开后实测单步与重置。"
+    },
+    {
+      "at": "2026-12-02T03:50:14.768Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e195",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e016-20261202-mountain-temple-contact",
+        "description": "从正式 015 终档向上一步，逍遥在庙内 [46,2] 触发前景授艺。酒剑仙脚点 [46,0,0]。"
+      },
+      "sourceFingerprint": "0a64164ea35ab1c44551d8068452c6d2c92e69916ec663be65488413b67a0d78",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "4a3889bcfa93d2b2fb5397552858a96b0bb7a0194eed4dc1bef34f2eed56652b"
+        },
+        {
+          "path": "packages/reforge/src/frame-animation-player.ts",
+          "sha256": "2faf7266453d82e1f6c81d82194b4939d20901a5f7fb3426410f60d25780b4a9"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "scripts/e2e/jiu-jianxian-compare.mjs",
+          "sha256": "8e2831c98535888823d38be64d130587b4573070ae8158bc84f181c6e37db96f"
+        }
+      ],
+      "id": "e2e016-20261202-mountain-temple-contact:optimization",
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-016-1-jiu-jianxian-teaching-20261202.json",
+          "sha256": "3a287cd3513e18ad29bd272a36bd1be5cacd9188ad98fb293d0b3f5ec157cc47",
+          "selector": "runtime.film, runtime.comparison"
+        }
+      ],
+      "note": "前景显式转向和恢复回望等待。播放计时回收累积延迟。双端技术复验已完成。"
     }
   ]
 }

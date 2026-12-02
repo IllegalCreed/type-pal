@@ -938,13 +938,19 @@ export class Playback {
       this.view.fadeDirection = 'out'
       this.log(`⬛ 保持${color === 'black' ? '黑屏' : color}（${token}）`)
     },
-    revealScreen: (token, signal) => {
+    revealScreen: (token, signal, ditherMs) => {
       if (signal?.aborted) return Promise.reject(new DOMException('preview aborted', 'AbortError'))
       if (this.screenHoldToken !== token)
         return Promise.reject(new Error(`黑屏恢复 token 不匹配: ${token}`))
       this.screenHoldToken = null
       return new Promise<void>((resolve) => {
         this.fadeJob?.resolve()
+        if (ditherMs !== undefined) {
+          this.view.fadeBlack = 0
+          this.timers.push({ left: ditherMs, resolve })
+          this.log(`逐像素恢复画面 ${ditherMs}ms（${token}）`)
+          return
+        }
         this.fadeJob = { dir: 'in', ms: 260, done: 0, resolve }
         this.log(`🌅 恢复画面（${token}）`)
       })

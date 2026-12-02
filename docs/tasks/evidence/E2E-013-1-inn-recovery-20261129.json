@@ -1,0 +1,122 @@
+{
+  "fragment": "013",
+  "status": "review",
+  "scope": "从正式 012 终档至紫金丹治疗、夜谈及卧房还权",
+  "revision": "6fabcb219562079129ababae68e8def6bbe54d99",
+  "runtime": {
+    "status": "passed",
+    "pageCount": 14,
+    "committedRouteSteps": 14,
+    "freshRestoreProofSteps": 1,
+    "findings": []
+  },
+  "publication": {
+    "durationSeconds": 45.909,
+    "speed": 1,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    },
+    "reforgeCadence": [
+      {
+        "scene": "s002",
+        "intervals": 1692,
+        "effectiveFps": 58.69,
+        "p90GapMs": 18.5,
+        "largestGapMs": 63.19999980926514
+      },
+      {
+        "scene": "s001",
+        "intervals": 824,
+        "effectiveFps": 59.79,
+        "p90GapMs": 17.699999809265137,
+        "largestGapMs": 30.90000009536743
+      }
+    ]
+  },
+  "artifacts": [
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/013-formal-comparison.json",
+      "byteLength": 69182,
+      "sha256": "9b999dc2edda505151076a83a7f92dd73311552226cacc49bc48daf4bb42ebb7"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/013-publication.json",
+      "byteLength": 89235,
+      "sha256": "3e17e8e516c25a583fbc41ad707e74507297b0e441bccf23c60a4888ab7e935f"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/013-original-speed-stereo.mp4",
+      "byteLength": 5739932,
+      "sha256": "971884ef6d84a3fb602453ab039eee8c9f83bf1d485e71d5d299ffd412b0e308"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/capture/game/report.json",
+      "byteLength": 184251,
+      "sha256": "a22e69fc988ab7c3d6e4454693dc253242efcceed325ce175d54b1280394e63e"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/capture/reforge/report.json",
+      "byteLength": 205374,
+      "sha256": "2eadde40d8081096b24efad4ad89c1a94109936ae4ae15193cb67aa78a9425c7"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/proof/013-counterexamples.json",
+      "byteLength": 2257,
+      "sha256": "f71dd4091e9fce1b86d2cf3157165a3d0a3b4c409906c0b8fa7dc372cdf0b863"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/proof/013-editor-native-save-treatment.json",
+      "byteLength": 507,
+      "sha256": "203b552f994cde7e1fb082441ec6ab2c453b997dc17244686014835a6a5fd3ee"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/proof/013-sound-and-streams.json",
+      "byteLength": 807,
+      "sha256": "69d80193ac8796356ed9b97fee721df7df98e7cfc6e196371ddb587a97203c79"
+    },
+    {
+      "path": "build/e2e/013-purple-pill-wake-20261129/proof/interrupted-fresh-proof/report.json",
+      "byteLength": 214565,
+      "sha256": "6bcc36a5f1f24a4d7693c790447bb7052debd7279b56342fc1aea730d26fa5aa"
+    }
+  ],
+  "continuation": {
+    "game": {
+      "report": "build/e2e/013-purple-pill-wake-20261129/formal/game/report.json",
+      "reportSha256": "d3a9c87dfc89667216d337deeaeee5c37cb3db4d0ed8d45b5c401ebe150bc80a",
+      "save": "build/e2e/013-purple-pill-wake-20261129/formal/game/013.end.save.json",
+      "sha256": "2b3aa77fd85a37fccb41cfb1316f75e5ac26d36456ecd915678cbf99a70b3209"
+    },
+    "reforge": {
+      "report": "build/e2e/013-purple-pill-wake-20261129/formal/reforge/report.json",
+      "reportSha256": "67f5409d181b00ef9a430c52d0107d825825c3e213e1c1a3bb9ee2c4040f430a",
+      "save": "build/e2e/013-purple-pill-wake-20261129/formal/reforge/013.end.save.json",
+      "sha256": "00ff422e8f67abbf6634c99f61e2205a18f1ae12babc3ef23b9b8e6fe8a28d40"
+    }
+  },
+  "authorAcceptance": {
+    "status": "awaiting-review"
+  },
+  "quality": {
+    "e2eTools": {
+      "passed": 490,
+      "failed": 0
+    },
+    "reforgeTypecheck": "passed",
+    "reforgeFocused": {
+      "passed": 34,
+      "failed": 0
+    },
+    "lint": {
+      "errors": 0,
+      "warnings": 0,
+      "infos": 0
+    },
+    "testingDocIssues": 0,
+    "repositoryDocCheck": {
+      "status": "blocked",
+      "firstDiagnostic": "current body drift: docs/ops/board.md"
+    }
+  }
+}

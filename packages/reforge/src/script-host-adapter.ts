@@ -360,7 +360,8 @@ export async function executeScriptHostEffect(
       return
     case 'revealScreen':
       if (!host.revealScreen) throw new Error('ScriptProjectRuntime: 宿主未实现 revealScreen')
-      await host.revealScreen(command.token, signal)
+      if (command.ditherMs === undefined) await host.revealScreen(command.token, signal)
+      else await host.revealScreen(command.token, signal, command.ditherMs)
       return
     default: {
       const unhandled: never = command

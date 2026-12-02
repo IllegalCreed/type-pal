@@ -411,7 +411,7 @@
                         "kind": "use",
                         "value": {
                           "on": "touch",
-                          "range": 3
+                          "range": 3.25
                         }
                       }
                     },
@@ -471,8 +471,8 @@
                     {
                       "kind": "setEntityPos",
                       "pos": {
-                        "col": 137,
-                        "row": 72,
+                        "col": 136.75,
+                        "row": 72.25,
                         "height": 0
                       },
                       "target": {

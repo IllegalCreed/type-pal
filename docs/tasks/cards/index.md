@@ -35,6 +35,12 @@ Template: governance-index-v1 / 1.0.0
 | [CODE-QUALITY-103 — editor 残余测试逐文件复核（ControlCommandForm / ItemUseEffectEditor）](CODE-QUALITY-103-editor-residual-tests-review.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [CONTENT-ASSET-RECORD-OWNERSHIP-1 — 资源引用诊断识别实际登记项](CONTENT-ASSET-RECORD-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-1 买虾出门与香兰报信](E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-011-1 — 水月宫宫门至次晨还权](E2E-011-1-palace-overnight.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-012-1 — 水月宫返回客栈至李大娘房间](E2E-012-1-return-to-inn.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-013-1 — 给李大娘服紫金丹至卧房醒来](E2E-013-1-inn-recovery.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-014-1 — 客栈夜间出门至十里坡](E2E-014-1-night-exit-to-hillside.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-015-1 — 十里坡至山神庙](E2E-015-1-hillside-to-mountain-temple.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-016-1 — 酒剑仙山神庙授艺](E2E-016-1-jiu-jianxian-teaching.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |

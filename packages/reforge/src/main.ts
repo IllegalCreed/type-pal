@@ -1160,6 +1160,7 @@ export async function bootGame(
   let presentedBattleFrame = false
   let presentedWorldDialogue = false
   let touchLandingNeedsPaint = false
+  let scriptedPartyLandingNeedsPaint = false
   // ── 商店/当铺(openShop 阻塞脚本至关店;UI 态 + 关店 resolve)──
   let shop: { ui: ShopUiState; resolve: () => void } | null = null
   // ── R13-4 脚本二选一：独立于系统菜单业务的中央 FIFO + dedicated held-frame。──
@@ -1662,10 +1663,30 @@ export async function bootGame(
     }
   }
 
-  async function hostRevealScreen(token: string, signal?: AbortSignal): Promise<void> {
+  async function hostRevealScreen(
+    token: string,
+    signal?: AbortSignal,
+    ditherMs?: number,
+  ): Promise<void> {
     assertRunnerActive(signal, '黑屏恢复所属 runner 已取消')
-    screenHold.takeForReveal(token)
-    await hostFade('in', 260, 'black', signal)
+    const hold = screenHold.takeForReveal(token)
+    if (ditherMs === undefined) {
+      await hostFade('in', 260, 'black', signal)
+    } else {
+      // Prepare from the last submitted black frame before the curtain releases its owner.
+      // Setting up the dither synchronously keeps the first new world paint covered.
+      const source = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      dialogBox.close()
+      preserveClosedDialogFrame = false
+      if (!fadeDriver.cancelOwned(hold.owner, 0)) throw new Error(`黑屏恢复幕布已被接管: ${token}`)
+      ditherZeroFrameMatchesBackup = null
+      ditherZeroFrameDiffersFromTarget = null
+      await awaitOwnedDither(
+        () => ditherTransition.beginEntry(source, ditherMs, hold.owner, signal),
+        signal,
+        '黑屏逐像素恢复所属 runner 已取消',
+      )
+    }
     assertRunnerActive(signal, '黑屏恢复所属 runner 已取消')
   }
 
@@ -2314,8 +2335,10 @@ export async function bootGame(
     fade: async (dir, ms, color, signal) => {
       if (dir !== 'out') return hostFade(dir, ms, color, signal)
       assertRunnerActive(signal, '淡出所属 runner 已取消')
+      // A center box closes on confirmation, but its last rendered pixels still belong
+      // to the outgoing frame when the very next command fades it.
       const source =
-        dialogBox.visible || presentedBattleFrame
+        preserveClosedDialogFrame || dialogBox.visible || presentedBattleFrame
           ? ctx.getImageData(0, 0, canvas.width, canvas.height)
           : undefined
       if (source) {
@@ -2544,15 +2567,13 @@ export async function bootGame(
         if (world !== worldView)
           throw asyncIntentAbortError(`脚本切场景 ${sceneId} 时活动世界已替换`)
       }
-      // 只消费“紧随自动对话收尾”的旧帧；其他 entry 从当前 presented canvas 取 source。
-      const closedDialogFrame = preserveClosedDialogFrame
-        ? ctx.getImageData(0, 0, canvas.width, canvas.height)
-        : null
-      // A direct scene handoff after battle retains its last real draw during resource loading.
-      const battleSourceFrame = presentedBattleFrame
-        ? ctx.getImageData(0, 0, canvas.width, canvas.height)
-        : undefined
-      if (battleSourceFrame) fadingSourceFrame = battleSourceFrame
+      // A confirmed script box may survive off-scene setup. Keep its actual pixels
+      // on the outgoing scene until the curtain covers them, including plain transfers.
+      const sourceFrame =
+        preserveClosedDialogFrame || dialogBox.visible || presentedBattleFrame
+          ? ctx.getImageData(0, 0, canvas.width, canvas.height)
+          : undefined
+      if (sourceFrame) fadingSourceFrame = sourceFrame
       const fromSceneId = activeScene.scene.id
       const plan = await prepareAndCommitSceneSwitch({
         prepare: () =>
@@ -2583,9 +2604,7 @@ export async function bootGame(
             sceneEntrySession.begin(
               fromSceneId,
               sceneId,
-              closedDialogFrame ??
-                battleSourceFrame ??
-                ctx.getImageData(0, 0, canvas.width, canvas.height),
+              sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),
               entry.reveal,
             )
             if (entry.reveal.kind === 'fade') {
@@ -2621,8 +2640,7 @@ export async function bootGame(
           markSceneLoad(fromSceneId, sceneId, 'error')
         },
       }).finally(() => {
-        if (battleSourceFrame && fadingSourceFrame === battleSourceFrame)
-          fadingSourceFrame = undefined
+        if (sourceFrame && fadingSourceFrame === sourceFrame) fadingSourceFrame = undefined
       })
       const targetBinding = plan.onEnterBinding
       const entry = plan.onEnterEntry
@@ -3757,6 +3775,13 @@ export async function bootGame(
       }
       return
     }
+    if (
+      command.kind === 'nudgeParty' &&
+      (touchLandingNeedsPaint || scriptedPartyLandingNeedsPaint)
+    ) {
+      // Present the completed walk before the script starts its distinct movement.
+      await frames.waitForWorldPaint(signal)
+    }
     const automaticPoseAddress =
       context.timing === 'auto' &&
       (command.kind === 'setEntityFacing' ||
@@ -4254,6 +4279,7 @@ export async function bootGame(
       }
       if (result.done) {
         walking = false
+        scriptedPartyLandingNeedsPaint = moved
         motionContinuations.push(() => motion.completePartyMove(mv))
       } else {
         walking = true
@@ -5522,6 +5548,7 @@ export async function bootGame(
     presentedBattleFrame = false
     presentedWorldDialogue = false
     touchLandingNeedsPaint = false
+    scriptedPartyLandingNeedsPaint = false
     ditherTransition.cancel()
     sceneEntrySession.cancel()
     worldPresentation.clearEntityFrames()
@@ -6200,6 +6227,8 @@ export async function bootGame(
   }
 
   function render(frameAt: number): void {
+    // The next actual paint supersedes a just-confirmed dialogue's canvas.
+    preserveClosedDialogFrame = false
     const scriptConfirm = scriptConfirmModal.view
     if (scriptConfirm) {
       ctx.putImageData(scriptConfirm.frame, 0, 0)
@@ -6222,10 +6251,10 @@ export async function bootGame(
       return
     }
     const showingGameOver = gameOverPresentation.draw(ctx, frames.now)
+    const hold = screenHold.active
+    const onBlackMatte = hold !== null && fadeDriver.value === 1 && fadeDriver.ownsValue(hold.owner)
     let cinematicLayerDrawn = false
     if (!showingGameOver) {
-      // 对话状态已结束，但持久屏幕的最后文字像素须留给紧随的 loadScene 快照。
-      if (preserveClosedDialogFrame) return
       // SceneEntry Prepare 从 preflight 起冻结上一张完整 presented frame。fade-out 也在这张
       // 冻结帧上加幕布；目标世界可在背后切换/准备，直到 reveal 原子提交。
       const heldFrame = sceneEntrySession.heldFrame ?? fadingSourceFrame
@@ -6316,6 +6345,8 @@ export async function bootGame(
       cinematicLayerDrawn = drawCinematicLayer()
       // Presentation Pass 3:fade 遮罩；Presentation Pass 4 的对话/菜单仍在它之上。
       drawFadeCurtain()
+      // A held black matte isolates the narration from the hidden world's ambient color.
+      if (onBlackMatte && !cinematicLayerDrawn) applyAmbienceTint()
       // 商店/当铺(openShop;320 逻辑坐标 ×WORLD_SCALE,同菜单)
       if (shop) {
         ctx.save()
@@ -6428,9 +6459,8 @@ export async function bootGame(
       })
       ctx.restore()
     }
-    // W6 氛围滤镜:一切画完之后全帧 multiply(原版夜盘是全局调色板 —— UI 也染,数据实证)
-    // RNG 已按其专用 palette 烘成 RGBA，不再套用大世界 ambience；普通世界/UI 保持原有全帧染色。
-    if (!cinematicLayerDrawn) applyAmbienceTint()
+    // 普通场景沿用环境全帧配色。RNG 和持黑期间的 UI 有独立呈现色。
+    if (!onBlackMatte && !cinematicLayerDrawn) applyAmbienceTint()
     // 0x73 是壳层整屏输出特效，必须放在氛围滤镜之后：backup 来自上一张最终 canvas，
     // target 也取本帧最终 canvas，避免夜景旧像素被重复 multiply。首帧强制 pr=0。
     const dither = ditherTransition.active
@@ -6768,10 +6798,8 @@ export async function bootGame(
         scriptDialogResolve = null
         preserveClosedDialogFrame = true
         r()
-        // Promise 续执行优先消费；下一条不是 loadScene 时当即失效，不泄漏到后续切场。
-        queueMicrotask(() => {
-          preserveClosedDialogFrame = false
-        })
+        // A fade or scene transfer can consume the last paint during this script
+        // continuation. The next actual paint or explicit clear invalidates it.
       }
     },
     consumePressed: () => keyboard.consumePressed(),
@@ -6821,6 +6849,7 @@ export async function bootGame(
       motion.clearScriptGaitHandoffs()
       runWithPresentationFinalizer(() => render(frameAt), abortScript)
       touchLandingNeedsPaint = false
+      scriptedPartyLandingNeedsPaint = false
     },
   }
   async function tick(t: number): Promise<void> {

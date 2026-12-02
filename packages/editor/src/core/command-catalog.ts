@@ -81,7 +81,10 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     icon: '🌅',
     name: '恢复画面',
     group: '演出/对话',
-    params: [['token', '要结束的黑屏事务标识']],
+    params: [
+      ['token', '要结束的黑屏事务标识'],
+      ['ditherMs', '逐像素揭幕时长（可选）'],
+    ],
     desc: '结束配对的黑屏事务；token 不匹配时拒绝执行。',
     origin: '0x76 收尾语义',
   },

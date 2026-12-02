@@ -1,0 +1,547 @@
+import assert from 'node:assert/strict'
+import { readFile, writeFile } from 'node:fs/promises'
+import { basename, dirname, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
+import { repoRoot, sha256 } from './browser-journey.mjs'
+import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import {
+  blackoutNarrationIp,
+  blackoutNarrationWindow,
+  checkBlackoutNarrationColor,
+} from './palace-overnight-color.mjs'
+import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+
+const scene = 's020'
+const map = 'map-009'
+const audioOpcodes = { 0x43: 'playMusic', 0x47: 'playSound', 0x77: 'stopMusic' }
+const normalize = (text) => text.replace(/\s/gu, '')
+const rowsText = (rows) => normalize(rows.map(({ text }) => text).join(''))
+const slotText = ({ lines }) => normalize(lines.join(''))
+function drawChanges(rows, project) {
+  const observations = rows.map((row) => ({ value: project(row), frame: row.id }))
+  return observations.filter(
+    (row, i) => !i || !isDeepStrictEqual(row.value, observations[i - 1].value),
+  )
+}
+
+export async function readPalacePresentation(path, engine) {
+  const directory = dirname(path)
+  const journey = await readEvidenceArtifact(directory, { path: basename(path) })
+  const report = journey.value
+  assert.equal(report.engine, engine)
+  assert.equal(report.fragment, '011')
+  assert.equal(report.persistence.freshContext, true)
+  assert.equal(report.contextTraces.length, 2)
+  assert(report.presentation, `${engine} did not publish native presentation observations`)
+  const [
+    {
+      artifacts: [predecessor, input],
+    },
+    presentation,
+    terminal,
+    ...traces
+  ] = await Promise.all([
+    readCheckpointInput(report.predecessor, engine, '010'),
+    ...[report.presentation, report.checkpoint, ...report.contextTraces].map((reference) =>
+      readEvidenceArtifact(directory, reference),
+    ),
+  ])
+  assert.equal(predecessor.sha256, report.predecessor.reportSha256)
+  const bound = [input, presentation, terminal, ...traces]
+  for (const artifact of bound) assert.equal(artifact.binding.status, 'verified')
+  assert.equal(presentation.value.engine, engine)
+  return {
+    report,
+    presentation: presentation.value,
+    audio: observedAudio(engine, traces[0].value),
+    originals: [journey, predecessor, ...bound].map(({ path, sha256, byteLength }) => ({
+      path,
+      sha256,
+      byteLength,
+    })),
+  }
+}
+
+function assetOrdinal(value) {
+  if (typeof value === 'number') return value
+  const match = /\.(\d+)$/u.exec(value ?? '')
+  return match ? Number(match[1]) : value
+}
+
+function observedAudio(engine, trace) {
+  if (engine === 'game') {
+    // A PAL command can be observed before and after its blocking dialogue clear.
+    const commands = new Map(
+      trace.events
+        .filter(
+          ({ kind, channel, actor, command }) =>
+            kind === 'command' &&
+            channel === 'trigger' &&
+            actor === 348 &&
+            audioOpcodes[command?.opcode],
+        )
+        .map((event) => [event.ip, event]),
+    )
+    return Array.from(commands.values(), ({ command, order, atMs }) => ({
+      kind: audioOpcodes[command.opcode],
+      asset: command.opcode === 0x77 ? null : command.operands[0],
+      order,
+      atMs,
+    }))
+  }
+  return trace.causes.flatMap(({ phase, occurrence, order, atMs }) => {
+    const command = occurrence?.command?.command
+    if (
+      phase !== 'leaf-completed' ||
+      occurrence?.self?.entity !== 'e348' ||
+      !Object.values(audioOpcodes).includes(command?.kind)
+    )
+      return []
+    return [{ kind: command.kind, asset: assetOrdinal(command.asset) ?? null, order, atMs }]
+  })
+}
+
+function castView(frame) {
+  const view = frame.world
+  if (!view || frame.intentionalMatte || frame.image?.black) return null
+  const cast = view.cast.map(({ id, asset, frame: resourceFrame, position, facing, rect }) => {
+    const isParty = id === 'party' || id.startsWith('party-member-') || id.startsWith('follower-')
+    const [x, y, width, height] = rect
+    // Game uses +4 for party blit. Reforge's existing asset contract uses +7.
+    const blitY = frame.engine === 'reforge' && isParty ? y - 3 : y
+    return {
+      id,
+      asset: assetOrdinal(asset),
+      frame: id === 'e391' ? null : resourceFrame,
+      position,
+      facing,
+      rect: [x, blitY, width, height],
+    }
+  })
+  const [cameraX, cameraY] = view.camera
+  const cover = view.cover.filter(({ rect: [x, y, width, height] }) =>
+    cast.some(
+      ({ rect: [left, top, spriteWidth, spriteHeight] }) =>
+        left < cameraX + x + width &&
+        left + spriteWidth > cameraX + x &&
+        top < cameraY + y + height &&
+        top + spriteHeight > cameraY + y,
+    ),
+  )
+  return {
+    scene: view.scene,
+    map: view.map,
+    camera: view.camera,
+    ambience: view.ambience,
+    cast,
+    // Game can submit the same opaque tile from more than one sprite's scan.
+    cover: [
+      ...new Set(cover.map(({ tile, rect, depth }) => JSON.stringify([tile, ...rect, depth]))),
+    ].sort(),
+  }
+}
+
+function layoutInk(ink) {
+  return ink
+    .filter(([kind]) => kind !== 'cursor')
+    .map(([kind, content, ...coords]) => ({
+      kind,
+      content:
+        kind === 'portrait' ? assetOrdinal(content) : normalize(content).replace(/[∶：:]$/u, ''),
+      coords:
+        kind === 'portrait'
+          ? [Math.round(coords[0]), Math.round(coords[1]), ...coords.slice(2)]
+          : coords,
+    }))
+    .sort(
+      (left, right) =>
+        left.coords[1] - right.coords[1] ||
+        left.coords[0] - right.coords[0] ||
+        left.kind.localeCompare(right.kind),
+    )
+}
+
+export function inspectPalacePresentation(archive, groups, locale) {
+  const { frames, worlds, dialogues, ink, media, pixels, errors, width, height } = archive
+  const issues = [...errors]
+  const add = (issue, details = {}) => issues.push({ issue, ...details })
+  if (archive.overflow) add('native-frame-overflow')
+  if (!frames.length) add('missing-native-output')
+  const palette = pixels.map((bytes) => {
+    const data = Buffer.from(bytes, 'base64')
+    assert.equal(data.length, width * height, 'invalid sampled image shape')
+    return {
+      black: data.every((value) => value <= 2),
+      textured: data.some((value) => value !== data[0]),
+      luminance: data.reduce((sum, value) => sum + value, 0) / data.length,
+    }
+  })
+  const blackoutText = rowsText(
+    groups.find(({ rows }) => rows.some(({ ip }) => ip === blackoutNarrationIp)).rows,
+  )
+  const rows = frames.map((row, i) => {
+    const previous = frames[i - 1]
+    assert(row.id === i && Number.isFinite(row.atMs) && (!previous || row.atMs >= previous.atMs))
+    const world = worlds[row.world] ?? null
+    const slots = dialogues[row.dialogue] ?? []
+    const image = palette[row.pixels]
+    const backdrop = palette[row.backdrop]
+    assert(image, 'no composite pixels for native submission')
+    const intentionalMatte =
+      row.effects.blackHold &&
+      !!backdrop?.black &&
+      slots.every((slot) => slot.slot === 'center' && blackoutText.startsWith(slotText(slot)))
+    return {
+      ...row,
+      engine: archive.engine,
+      world,
+      slots,
+      ink: ink?.[row.ink] ?? [],
+      image,
+      backdrop,
+      intentionalMatte,
+    }
+  })
+  const firstWrongMap = rows.find(
+    ({ world }) => world && (world.scene !== scene || world.map !== map),
+  )
+  if (firstWrongMap)
+    add('wrong-native-map', { frame: firstWrongMap.id, actual: firstWrongMap.world })
+  const missing = rows.find((row) => !row.image.black && !row.world && !row.intentionalMatte)
+  if (missing) add('visible-frame-without-world-proof', { frame: missing.id, atMs: missing.atMs })
+  const dialogue = rows.find((row) => row.painted && row.dialogue === null)
+  if (dialogue) add('unobserved-dialogue-layer', { frame: dialogue.id, atMs: dialogue.atMs })
+  const missingSprite = rows.find(
+    (row) =>
+      row.painted &&
+      row.world.cast.some(
+        ({ asset, frame, frameResourceId, facing, rect }) =>
+          asset === undefined ||
+          frame === null ||
+          frameResourceId == null ||
+          !facing ||
+          rect.length !== 4 ||
+          !rect.every(Number.isFinite),
+      ),
+  )
+  if (missingSprite)
+    add('unobserved-sprite-pose', { frame: missingSprite.id, view: castView(missingSprite) })
+  const cueDraws = rows.map(({ atMs, id, slots }) => ({ scene, atMs, id, slots }))
+  const cueProof = compareRenderedDialogue(cueDraws, groups, locale)
+  const cues = (cueProof.checked ?? []).map((group) => {
+    const expected = rowsText(group.rows)
+    const start = rows.findIndex(({ atMs }) => atMs === group.firstComplete?.atMs)
+    let end = start
+    while (end >= 0 && rows[end]?.slots.some((slot) => slotText(slot) === expected)) end++
+    // A retained slot can span the typing of the following cue. Coordinate
+    // comparison uses each drawn hold of the same actual text composition.
+    const sameText = ({ slots }) => isDeepStrictEqual(slots, rows[start].slots)
+    const layoutDraws =
+      start < 0
+        ? []
+        : drawChanges(rows.slice(start, end).filter(sameText), ({ ink }) => layoutInk(ink))
+    return {
+      ...group,
+      start,
+      end,
+      layout: layoutDraws.map(({ value }) => value),
+      layoutFrames: layoutDraws.map(({ frame }) => frame),
+    }
+  })
+  issues.push(...cueProof.findings)
+  for (const {
+    start,
+    end,
+    rows: [cue],
+  } of cues) {
+    if (start < 0) continue
+    if (ink && !rows[start].ink.some(([kind]) => kind === 'text'))
+      add('missing-native-dialogue-geometry', { cue: cue.id, frame: start })
+    const blank = rows.slice(start, end).find(({ backdrop, world, effects, intentionalMatte }) => {
+      if (intentionalMatte) return false
+      if (effects.held && effects.paletteFade !== null && world) return false
+      return !backdrop?.textured || backdrop.black || !world
+    })
+    if (blank)
+      add('dialogue-background-missing', { cue: cue.id, frame: blank.id, atMs: blank.atMs })
+  }
+  const lastEvening = cues.find(({ rows }) => rows[0].ip === 4722)
+  const overnight = cues.find(({ rows }) => rows[0].ip === blackoutNarrationIp)
+  const nightFrames = rows
+    .slice(lastEvening.start, overnight.start)
+    .filter(
+      ({ painted, world, effects, backdrop }) =>
+        painted &&
+        world.ambience === 'night' &&
+        !effects.held &&
+        !effects.blackHold &&
+        backdrop?.textured,
+    )
+  const nightStart = nightFrames[0]
+  const nightEnd = nightFrames.at(-1)
+  const evening = nightStart && {
+    firstFrame: nightStart.id,
+    lastFrame: nightEnd.id,
+    lengthMs: nightEnd.atMs - nightStart.atMs,
+    initialLight: nightStart.backdrop.luminance,
+    finalLight: nightEnd.backdrop.luminance,
+  }
+  if (!evening || evening.lengthMs < 2900 || evening.initialLight - evening.finalLight < 5)
+    add('night-palette-ramp-missing', { actual: evening ?? null })
+  const lingering = nightFrames.find((row) => row.slots.length || row.ink.length)
+  if (lingering)
+    add('evening-dialogue-left-on-palette-ramp', { frame: lingering.id, slots: lingering.slots })
+  const obscured = (row) => row.image.black || row.intentionalMatte
+  const reveals = rows.flatMap((row, i) => {
+    if (!i || obscured(row) || !obscured(rows[i - 1])) return []
+    let previous = i - 1
+    while (previous >= 0 && obscured(rows[previous])) previous--
+    return [
+      {
+        from: rows[previous]?.id ?? null,
+        through: row.id,
+        atMs: row.atMs,
+        view: castView(row),
+        effect: row.effects,
+        blackForMs: row.atMs - (rows[previous + 1]?.atMs ?? row.atMs),
+      },
+    ]
+  })
+  const flameFrames = [
+    ...new Set(
+      rows.flatMap(
+        ({ world }) =>
+          world?.cast.filter(({ id }) => id === 'e391').map(({ frame }) => frame) ?? [],
+      ),
+    ),
+  ].sort()
+  if (!isDeepStrictEqual(flameFrames, [0, 1, 2, 3]))
+    add('unproved-palace-flame-animation', { actual: flameFrames })
+  const dawn = reveals[1]
+  if (reveals.length !== 3) add('unaccounted-palace-reveal', { actual: reveals.length })
+  else if (dawn.effect.dither === null || dawn.effect.dither <= 0)
+    add('world-revealed-before-morning-dither', { frame: dawn.through, effect: dawn.effect })
+  const end = rows.at(-1)
+  if (!end?.painted || end?.slots.length || end?.image.black)
+    add('morning-control-visible-output-missing', { last: end })
+  if (media.length) {
+    const gap = media.find(
+      (row, i) =>
+        !rows[row.native] ||
+        !palette[row.pixels] ||
+        (i > 0 &&
+          (row.captureFrame !== media[i - 1].captureFrame + 1 || row.native < media[i - 1].native)),
+    )
+    if (gap) add('capture-submissions-out-of-order', { frame: gap.captureFrame })
+  }
+  return { issues, cues, rows, reveals, evening, mediaFrames: media.length }
+}
+
+function compareViews(game, reforge, label) {
+  const expected = drawChanges(game, castView)
+  const actual = drawChanges(reforge, castView)
+  const difference = expected.findIndex(
+    ({ value }, i) => !isDeepStrictEqual(value, actual[i]?.value),
+  )
+  if (difference < 0 && expected.length === actual.length) return null
+  const at = difference < 0 ? expected.length : difference
+  return {
+    issue: 'different-drawn-world-sequence',
+    cue: label,
+    index: at,
+    expectedViews: expected.length,
+    actualViews: actual.length,
+    game: expected[at]?.value ?? null,
+    reforge: actual[at]?.value ?? null,
+    gameFrame: expected[at]?.frame,
+    reforgeFrame: actual[at]?.frame,
+  }
+}
+
+export function comparePalaceWorld(game, reforge, begins = [0, 0]) {
+  const issues = []
+  if (game.reveals.length !== reforge.reveals.length)
+    issues.push({
+      issue: 'different-number-of-visible-reveals',
+      game: game.reveals,
+      reforge: reforge.reveals,
+    })
+  else
+    for (const [index, before] of game.reveals.entries()) {
+      const after = reforge.reveals[index]
+      if (!isDeepStrictEqual(before.view, after.view))
+        issues.push({ issue: 'different-first-visible-frame', index, game: before, reforge: after })
+    }
+
+  // Between successive matching lines, compare the actual order of world states.
+  // Render cadence may repeat a pose. Repeating frames does not hide an extra pose.
+  let gameStart = game.rows.findIndex(({ atMs }) => atMs >= begins[0])
+  let reforgeStart = reforge.rows.findIndex(({ atMs }) => atMs >= begins[1])
+  assert(gameStart >= 0 && reforgeStart >= 0, 'native trigger must precede the first complete page')
+  for (const [index, expected] of game.cues.entries()) {
+    const actual = reforge.cues[index]
+    const cue = expected.rows[0].id
+    if (expected.start >= 0 && actual?.start >= 0) {
+      if (!isDeepStrictEqual(expected.layout, actual.layout)) {
+        const firstDifferent = expected.layout.findIndex(
+          (draw, i) => !isDeepStrictEqual(draw, actual.layout[i]),
+        )
+        const at = firstDifferent < 0 ? expected.layout.length : firstDifferent
+        issues.push({
+          issue: 'different-actual-dialogue-layout',
+          cue,
+          game: expected.layout,
+          reforge: actual.layout,
+          gameFrame: expected.layoutFrames[at],
+          reforgeFrame: actual.layoutFrames[at],
+        })
+      }
+      const difference = compareViews(
+        game.rows.slice(gameStart, expected.start + 1),
+        reforge.rows.slice(reforgeStart, actual.start + 1),
+        cue,
+      )
+      if (difference) issues.push(difference)
+      gameStart = expected.start
+      reforgeStart = actual.start
+    }
+  }
+  const ending = compareViews(
+    game.rows.slice(gameStart),
+    reforge.rows.slice(reforgeStart),
+    'morning-control',
+  )
+  if (ending) issues.push(ending)
+  return issues
+}
+
+function routePositions({ route: { legs }, engine }) {
+  const pixel = ([x, y]) => (engine === 'game' ? [x, y] : [16 * (x - y), 8 * (x + y)])
+  return legs.map(({ replay }) => ({
+    id: replay.id,
+    moves: replay.steps.map(({ key, from, to }) => [key, pixel(from), pixel(to)]),
+    end: {
+      scene: replay.completion.scene,
+      where: pixel(replay.completion.position),
+      mode: replay.completion.mode,
+    },
+  }))
+}
+
+export async function comparePalaceOvernight(gamePath, reforgePath) {
+  const [original, locale, game, reforge] = await Promise.all([
+    readFile(resolve(repoRoot, 'data/extracted/events/all.json'), 'utf8').then(JSON.parse),
+    readFile(resolve(repoRoot, 'projects/pal/content/locale.json'), 'utf8').then(JSON.parse),
+    readPalacePresentation(gamePath, 'game'),
+    readPalacePresentation(reforgePath, 'reforge'),
+  ])
+  assert.equal(
+    game.report.revision,
+    reforge.report.revision,
+    '011 sides need the same candidate base',
+  )
+  const groups = sourceDialogueGroups(original.segments[0].commands, [
+    { scene, first: 4415, last: 4777, initialSlot: 'top' },
+  ])
+  const sides = [
+    inspectPalacePresentation(game.presentation, groups, {}),
+    inspectPalacePresentation(reforge.presentation, groups, locale),
+  ]
+  const findings = [
+    ...sides[0].issues.map((issue) => ({ engine: 'game', ...issue })),
+    ...sides[1].issues.map((issue) => ({ engine: 'reforge', ...issue })),
+    ...comparePalaceWorld(
+      ...sides,
+      [game.report, reforge.report].map(({ storyBounds }) => storyBounds?.startAtMs ?? 0),
+    ),
+  ]
+  for (const { report } of [game, reforge]) {
+    if (
+      report.status !== 'passed' ||
+      report.route.status !== 'passed' ||
+      report.checks.terminalRestore !== 'passed'
+    ) {
+      findings.push({
+        issue: 'native-journey-not-passed',
+        engine: report.engine,
+        status: report.status,
+      })
+    }
+  }
+  if (!isDeepStrictEqual(routePositions(game.report), routePositions(reforge.report))) {
+    findings.push({
+      issue: 'different-committed-route',
+      game: routePositions(game.report),
+      reforge: routePositions(reforge.report),
+    })
+  }
+  const audioCues = ({ audio }) => audio.map(({ kind, asset }) => [kind, asset])
+  if (!game.audio.length || !isDeepStrictEqual(audioCues(game), audioCues(reforge)))
+    findings.push({
+      issue: 'different-scripted-audio-cues',
+      game: game.audio,
+      reforge: reforge.audio,
+    })
+  const recordings = [game, reforge].map(({ report, originals, audio }, index) => ({
+    engine: report.engine,
+    originals,
+    frames: sides[index].rows.length,
+    mediaFrames: sides[index].mediaFrames,
+    reveals: sides[index].reveals,
+    evening: sides[index].evening,
+    audio,
+    cues: sides[index].cues,
+  }))
+  if (
+    !findings.length &&
+    [game.report, reforge.report].every(({ profile }) => profile === 'capture')
+  ) {
+    const palettePath = 'data/extracted/data/palette/0.json'
+    const bytes = await readFile(resolve(repoRoot, palettePath))
+    const expected = JSON.parse(bytes).colors[0x2d]
+    await Promise.all(
+      [game, reforge].map(async ({ report, presentation }, index) => {
+        const video = resolve(
+          dirname(recordings[index].originals[0].path),
+          basename(report.media.video.path),
+        )
+        assert.equal(sha256(await readFile(video)), report.media.video.sha256)
+        const window = blackoutNarrationWindow(
+          sides[index].cues,
+          presentation,
+          report.media.browser.startedAt,
+        )
+        const color = await checkBlackoutNarrationColor(video, window, expected)
+        recordings[index].blackoutNarration = {
+          window,
+          color,
+          palette: { path: palettePath, sha256: sha256(bytes) },
+        }
+      }),
+    )
+    for (const side of recordings) {
+      const { color } = side.blackoutNarration
+      if (color.status !== 'passed')
+        findings.push({ issue: color.status, engine: side.engine, color })
+    }
+  }
+  return {
+    status: findings.length ? 'needs-review' : 'passed',
+    source: { scene, script: [4415, 4777], dialogueGroups: groups.length },
+    recordings,
+    findings,
+  }
+}
+
+if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {
+  const [game, reforge, output] = process.argv.slice(2).map((name) => resolve(name))
+  assert(
+    game && reforge && output,
+    'usage: palace-overnight-compare GAME_REPORT REFORGE_REPORT OUTPUT',
+  )
+  const result = await comparePalaceOvernight(game, reforge)
+  await writeFile(output, `${JSON.stringify(result, null, 2)}\n`, { flag: 'wx' })
+  console.log(`011 ${result.status} with ${result.findings.length} findings`)
+  if (result.status !== 'passed') process.exitCode = 1
+}

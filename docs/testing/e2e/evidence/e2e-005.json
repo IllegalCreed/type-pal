@@ -53,10 +53,10 @@
     },
     {
       "path": "scripts/e2e/errand-observer.mjs",
-      "lines": "1-126",
+      "lines": "1-132",
       "anchor": "const worldRenderLimit = 60_000",
       "role": "collector",
-      "sha256": "803318d912c65830fc48b960d4948f32c82db1f51136a5efd10fc39f68bcf0aa"
+      "sha256": "64a595246534203391ac2964fb4ad2fc41ab74103853e63bec1e8a0c423189c1"
     },
     {
       "path": "scripts/e2e/evidence-recorder.mjs",
@@ -96,7 +96,7 @@
         "scripts/e2e/errand-contract.mjs:346-376",
         "packages/content/src/character.ts:169-171",
         "scripts/e2e/errand-contract.mjs:266-298",
-        "scripts/e2e/errand-observer.mjs:1-126",
+        "scripts/e2e/errand-observer.mjs:1-132",
         "scripts/e2e/evidence-recorder.mjs:1-18"
       ]
     }
@@ -185,6 +185,22 @@
         }
       ],
       "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+    },
+    {
+      "action": "inn-recovery-source-rebinding",
+      "date": "2026-11-29",
+      "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+      "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/errand-observer.mjs",
+          "lines": "1-126",
+          "anchor": "const worldRenderLimit = 60_000",
+          "role": "collector",
+          "sha256": "803318d912c65830fc48b960d4948f32c82db1f51136a5efd10fc39f68bcf0aa"
+        }
+      ],
+      "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
     }
   ],
   "_governance": {

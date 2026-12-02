@@ -356,6 +356,7 @@ test('real motion queues retain invocation identity through commit, acknowledgem
       `
         const {${Object.keys(deps)}} = deps
         let walking = false, facing = 'down', stepFrame = 0
+        let scriptedPartyLandingNeedsPaint = false
         let authoredPartyFacing = { owner: { running: true }, facing: 'left' }
         return () => {
           const partyMove = motion.partyMove

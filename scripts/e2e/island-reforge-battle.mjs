@@ -138,7 +138,7 @@ function instrumentHostile(code) {
 function instrumentHost(code) {
   const bound = insertAfter(
     code,
-    '    this.#active = session\n',
+    '    if (!presentation) this.#active = session\n',
     '    trackBattle(session, signal, team, options, assertCurrent)\n',
   )
   return (
@@ -148,34 +148,14 @@ function instrumentHost(code) {
 }
 
 function instrumentCore(code) {
-  const start = uniqueIndex(code, '      // B7a 战果累计:本步新死敌')
-  const end = uniqueIndex(
-    code,
-    '\n      return\n    }\n    default:\n      return // won/lost/fled = 终态',
-  )
-  assert(start < end, '007 Reforge action outcome anchors changed order')
-  const outcome = code
-    .slice(start, end)
-    .split('\n')
-    .map((line) => line.slice(4))
-    .join('\n')
-  // Both the ordinary action and the isolated request call the same native outcome body.
-  return (
-    code.slice(0, start) +
-    '      recordIslandActionOutcome(s)' +
-    code.slice(end) +
-    `
-function recordIslandActionOutcome(s: BattleState): void {
-${outcome}
-}
-
+  uniqueIndex(code, 'function updateBattleOutcome(s: BattleState): boolean {')
+  return `${code}
 export function resolveIslandVictory(s: BattleState): void {
   if (globalThis.__islandVerify !== true) throw new Error('007 Reforge verify is inactive')
   for (const enemy of s.enemies) if (enemy) enemy.hp = 0
-  recordIslandActionOutcome(s)
+  updateBattleOutcome(s)
 }
 `
-  )
 }
 
 function instrumentSession(code) {

@@ -22,14 +22,19 @@ export function assertBoatGameRestore(saved, restored) {
     expected.needToFadeIn === undefined || typeof expected.needToFadeIn === 'boolean',
     '006 Game saved fade flag must be boolean when present',
   )
-  // loadGameFromSlot (bootstrap.ts) sets this true after loading scene assets. This is the
-  // sole admitted reset, not permission to drop other transient-looking or future fields.
+  // loadGameFromSlot (bootstrap.ts) explicitly resets these two fields. Keep checking
+  // every other populated field against the saved input.
+  assert(
+    Number.isSafeInteger(expected.iCurInvMenuItem) && expected.iCurInvMenuItem >= 0,
+    'Game saved item cursor must be a nonnegative integer',
+  )
   expected.needToFadeIn = true
+  expected.iCurInvMenuItem = 0
   assert.deepEqual(actual, expected, '006 Game restore lost complete GameState fields')
   return {
-    contract: '006-game-complete-save-domain/1',
+    contract: '006-game-complete-save-domain/2',
     fields: Object.keys(expected).length,
-    normalizedFields: ['needToFadeIn'],
+    normalizedFields: ['needToFadeIn', 'iCurInvMenuItem'],
     stateSHA256: createHash('sha256').update(JSON.stringify(expected)).digest('hex'),
   }
 }

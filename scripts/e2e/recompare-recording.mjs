@@ -51,7 +51,27 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
     const { recompareWaterMoonPalace } = await import('./water-moon-palace-comparison.mjs')
     return recompareWaterMoonPalace(root, resolve(gamePath), resolve(reforgePath))
   }
-  assert(Object.hasOwn(STORY_PRODUCERS, fragment), 'offline acceptance scope is 001–010')
+  if (fragment === '013') {
+    const { compareInnRecovery } = await import('./inn-recovery-compare.mjs')
+    return compareInnRecovery(resolve(gamePath), resolve(reforgePath))
+  }
+  if (fragment === '014' || fragment === '014-stairs') {
+    const { compareNightExit } = await import('./night-exit-compare.mjs')
+    return compareNightExit(
+      resolve(gamePath),
+      resolve(reforgePath),
+      fragment === '014' ? 'story' : 'stairs',
+    )
+  }
+  if (fragment === '015') {
+    const { compareMountainTemple } = await import('./mountain-temple-compare.mjs')
+    return compareMountainTemple(resolve(gamePath), resolve(reforgePath))
+  }
+  if (fragment === '016') {
+    const { compareJiuJianxianTeaching } = await import('./jiu-jianxian-compare.mjs')
+    return compareJiuJianxianTeaching(resolve(gamePath), resolve(reforgePath))
+  }
+  assert(Object.hasOwn(STORY_PRODUCERS, fragment), 'unknown offline acceptance fragment')
   const contract = await readStoryContract(fragment, root)
   const loaded = await Promise.all([gamePath, reforgePath].map(readNpcTrace))
   const recordings = [],

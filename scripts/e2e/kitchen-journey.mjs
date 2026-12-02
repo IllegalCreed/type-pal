@@ -10,6 +10,7 @@ import {
   replayCommittedRoute,
 } from './committed-route.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArchive } from './evidence-transport.mjs'
 import { readWorld } from './game-observer.mjs'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
@@ -102,7 +103,7 @@ export async function runKitchenJourney(engine) {
           record: (action) => appendBounded(report.actions, action, 320),
         })
       }
-      const evidence = () => page.evaluate(() => window.__readKitchenEvidence())
+      const evidence = () => readEvidenceArchive(page, '__readKitchenEvidence')
       const progress = () => page.evaluate(() => window.__readKitchenProgress())
       const evidenceOrder = () => page.evaluate(() => window.__readKitchenProgress().order)
       const ready = (s) => kitchenReady(s, engine)

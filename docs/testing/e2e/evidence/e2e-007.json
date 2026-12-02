@@ -75,7 +75,7 @@
       "lines": "33-41",
       "anchor": "return recompareIslandEntrance",
       "role": "offline public caller",
-      "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+      "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
     },
     {
       "path": "scripts/e2e/island-entrance-comparison.mjs",
@@ -505,6 +505,38 @@
         }
       ],
       "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+    },
+    {
+      "action": "inn-recovery-source-rebinding",
+      "date": "2026-11-29",
+      "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+      "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/recompare-recording.mjs",
+          "lines": "33-41",
+          "anchor": "return recompareIslandEntrance",
+          "role": "offline public caller",
+          "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+        }
+      ],
+      "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+    },
+    {
+      "action": "night-exit-add-comparison-entry",
+      "date": "2026-12-02",
+      "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+      "evidence": "docs/tasks/cards/E2E-014-1-night-exit-to-hillside.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/recompare-recording.mjs",
+          "lines": "33-41",
+          "anchor": "return recompareIslandEntrance",
+          "role": "offline public caller",
+          "sha256": "edf0b07210d2497cd230ee6d4f8f61307fbdaf407304e75467f5066e5f4ee1a1"
+        }
+      ],
+      "scope": "原各片段入口及其实际证据原样，当前公共路由新增 014 主线和楼梯分支。"
     }
   ],
   "runtimeExecution": {

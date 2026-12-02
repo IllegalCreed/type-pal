@@ -10,6 +10,7 @@ import {
   replayCommittedRoute,
 } from './committed-route.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArchive } from './evidence-transport.mjs'
 import { readWorld } from './game-observer.mjs'
 import {
   assertInnChoreography,
@@ -223,10 +224,10 @@ export async function runInnJourney(engine) {
         await capture.arm(page, { event: '001-predecessor-restored', state: s, frame })
       }
       report.storyScope = {
-        start: npcStoryBoundary(await page.evaluate(() => window.__readInnEvidence())),
+        start: npcStoryBoundary(await readEvidenceArchive(page, '__readInnEvidence')),
       }
       const evidenceOrder = async () =>
-        (await page.evaluate(() => window.__readInnEvidence())).events.at(-1)?.order ?? -1
+        (await readEvidenceArchive(page, '__readInnEvidence')).events.at(-1)?.order ?? -1
       report.route = {
         status: 'running',
         steps: [],
@@ -262,7 +263,7 @@ export async function runInnJourney(engine) {
             inputCount: report.route.inputs.filter((input) => input.routeId === routeId).length,
             id: routeId,
             engine,
-            trace: await page.evaluate(() => window.__readInnEvidence()),
+            trace: await readEvidenceArchive(page, '__readInnEvidence'),
             startOrder,
             endOrder,
             scene: sid,
@@ -284,7 +285,7 @@ export async function runInnJourney(engine) {
       report.route.status = 'passed'
       report.route.coreEntry = (await snapshot()).position
       report.route.committedMoves = committedInnMoves(
-        await page.evaluate(() => window.__readInnEvidence()),
+        await readEvidenceArchive(page, '__readInnEvidence'),
         report.route.startOrder,
       )
       const routeMoves = partitionInnMoves(report.route.committedMoves, report.route.legs)
@@ -411,7 +412,7 @@ export async function runInnJourney(engine) {
         innEndPresented,
         'actual final render control and all three participants hidden',
       )
-      const trace = await page.evaluate(() => window.__readInnEvidence())
+      const trace = await readEvidenceArchive(page, '__readInnEvidence')
       assert(
         innEndPresented(trace),
         'exported final presentation differs from the progress boundary',
@@ -494,7 +495,6 @@ export async function runInnJourney(engine) {
             coordinator: window.__innReadSaveBarrier?.(),
             runtime: window.__tpObserve?.readRuntime?.(),
             motion: window.__tpE2e?.dumpMotionState?.(),
-            trace: window.__readInnEvidence?.(),
           }))
           report.saveBarrierFailure = {
             label,
@@ -503,7 +503,11 @@ export async function runInnJourney(engine) {
           }
           await writeFile(
             resolve(out, '002-save-barrier-failure.json'),
-            JSON.stringify(diagnostic, null, 2),
+            JSON.stringify(
+              { ...diagnostic, trace: await readEvidenceArchive(page, '__readInnEvidence') },
+              null,
+              2,
+            ),
           )
           throw error
         }
@@ -547,7 +551,7 @@ export async function runInnJourney(engine) {
       assert.equal(s.cash, 500)
       assert(s.trio.every((e) => !e.visible))
       assert(s.roomActors.every((e) => e.visible))
-      const restoredTrace = await page.evaluate(() => window.__readInnEvidence())
+      const restoredTrace = await readEvidenceArchive(page, '__readInnEvidence')
       await writeFile(
         resolve(out, '002-restored-trace.json'),
         JSON.stringify(restoredTrace, null, 2),

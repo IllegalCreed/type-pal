@@ -333,10 +333,10 @@
         },
         {
           "path": "scripts/e2e/opening-trace.test.mjs",
-          "lines": "566-681",
+          "lines": "565-680",
           "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
           "role": "real transformed caller oracle",
-          "sha256": "7af691dc1ccf12b3092284053468a6df4a2608fb53781789fd5fe22762f0e167"
+          "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
         }
       ],
       "publicCallers": [
@@ -503,6 +503,38 @@
                 "sha256": "4741e36ba14966effee05e966f319c4c1081781dfac60f9ed8e112c2a747ae81"
               }
             ]
+          },
+          {
+            "date": "2026-11-28",
+            "action": "reforge-blackout-recorder-fixture-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "早退出录制夹具提供无黑屏持有的上下文。两处既有 Game 实绘断言片段逐字节相同。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/opening-trace.test.mjs",
+                "lines": "566-681",
+                "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
+                "role": "real transformed caller oracle",
+                "sha256": "7af691dc1ccf12b3092284053468a6df4a2608fb53781789fd5fe22762f0e167"
+              }
+            ]
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/opening-trace.test.mjs",
+                "lines": "567-682",
+                "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
+                "role": "real transformed caller oracle",
+                "sha256": "d4596ea80c8179d24b252b4585603ba95dee0017e8c12199eef029d5f5c86b25"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       },
@@ -579,10 +611,10 @@
         },
         {
           "path": "scripts/e2e/opening-trace.test.mjs",
-          "lines": "566-681",
+          "lines": "565-680",
           "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
           "role": "real transformed caller oracle",
-          "sha256": "7af691dc1ccf12b3092284053468a6df4a2608fb53781789fd5fe22762f0e167"
+          "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
         }
       ],
       "publicCallers": ["pnpm e2e:001", "pnpm e2e:001:reforge", "pnpm e2e:001:both"],
@@ -770,6 +802,38 @@
                 "sha256": "4741e36ba14966effee05e966f319c4c1081781dfac60f9ed8e112c2a747ae81"
               }
             ]
+          },
+          {
+            "date": "2026-11-28",
+            "action": "reforge-blackout-recorder-fixture-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "早退出录制夹具提供无黑屏持有的上下文。两处既有 Game 实绘断言片段逐字节相同。",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/opening-trace.test.mjs",
+                "lines": "566-681",
+                "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
+                "role": "real transformed caller oracle",
+                "sha256": "7af691dc1ccf12b3092284053468a6df4a2608fb53781789fd5fe22762f0e167"
+              }
+            ]
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/opening-trace.test.mjs",
+                "lines": "567-682",
+                "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
+                "role": "real transformed caller oracle",
+                "sha256": "d4596ea80c8179d24b252b4585603ba95dee0017e8c12199eef029d5f5c86b25"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       },
@@ -1409,10 +1473,10 @@
         },
         {
           "path": "scripts/e2e/errand-observer.mjs",
-          "lines": "1-126",
+          "lines": "1-132",
           "anchor": "const worldRenderLimit = 60_000",
           "role": "collector",
-          "sha256": "803318d912c65830fc48b960d4948f32c82db1f51136a5efd10fc39f68bcf0aa"
+          "sha256": "64a595246534203391ac2964fb4ad2fc41ab74103853e63bec1e8a0c423189c1"
         },
         {
           "path": "scripts/e2e/evidence-recorder.mjs",
@@ -1515,6 +1579,22 @@
               }
             ],
             "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/errand-observer.mjs",
+                "lines": "1-126",
+                "anchor": "const worldRenderLimit = 60_000",
+                "role": "collector",
+                "sha256": "803318d912c65830fc48b960d4948f32c82db1f51136a5efd10fc39f68bcf0aa"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       },
@@ -1587,7 +1667,7 @@
           "lines": "18-18",
           "anchor": "export function assertBoatGameRestore(",
           "role": "oracle",
-          "sha256": "b248d03140c6107b53f83c146dade96b3d9b79d581ae009e5df3bf479bcf4b0f"
+          "sha256": "ab92c7b87cb6e7321564824e7e4faa05a6fe46a50bff170b75e939caee1ad24e"
         },
         {
           "path": "packages/content/src/character.ts",
@@ -1713,6 +1793,22 @@
               }
             ],
             "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/boat-game-save-domain.mjs",
+                "lines": "18-18",
+                "anchor": "export function assertBoatGameRestore(",
+                "role": "oracle",
+                "sha256": "b248d03140c6107b53f83c146dade96b3d9b79d581ae009e5df3bf479bcf4b0f"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       },
@@ -1792,14 +1888,14 @@
           "lines": "409-416",
           "anchor": "const activeScene = new ActiveScene",
           "role": "caller",
-          "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+          "sha256": "2479c69d7df32022a41e918e084ed6be61923f54318f1324062605faa54d5663"
         },
         {
           "path": "packages/reforge/src/main.ts",
           "lines": "448-455",
           "anchor": "const cameraSession = new WorldCamera",
           "role": "caller",
-          "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+          "sha256": "2479c69d7df32022a41e918e084ed6be61923f54318f1324062605faa54d5663"
         },
         {
           "path": "packages/reforge/src/active-scene.ts",
@@ -2677,6 +2773,75 @@
                 "sha256": "f4425aeed4a9c2ee82ae05305f13ec159eaf73ce5c135f3aa52aaa61adee27b3"
               }
             ]
+          },
+          {
+            "action": "reforge-palace-overnight-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "date": "2026-11-28",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "配对代码位置按原锚点逐字节核对。记录原有执行、候选、判据和附件。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "409-416",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "448-455",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+              }
+            ]
+          },
+          {
+            "date": "2026-11-28",
+            "action": "reforge-blackout-narration-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "持黑旁白保留独立颜色。声明范围逐字节相同。旧结论与执行证据沿用原候选。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "409-416",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "448-455",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+              }
+            ]
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "409-416",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "448-455",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       },
@@ -2745,10 +2910,10 @@
       "sourceRefs": [
         {
           "path": "packages/reforge/src/main.ts",
-          "lines": "1294-1392",
+          "lines": "1295-1393",
           "anchor": "const battleHost = new BattleHost",
           "role": "caller",
-          "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+          "sha256": "2479c69d7df32022a41e918e084ed6be61923f54318f1324062605faa54d5663"
         },
         {
           "path": "packages/reforge/src/battle/battle-host.ts",
@@ -3502,6 +3667,54 @@
                 "sha256": "f4425aeed4a9c2ee82ae05305f13ec159eaf73ce5c135f3aa52aaa61adee27b3"
               }
             ]
+          },
+          {
+            "action": "reforge-palace-overnight-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "date": "2026-11-28",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "配对代码位置按原锚点逐字节核对。记录原有执行、候选、判据和附件。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1294-1392",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+              }
+            ]
+          },
+          {
+            "date": "2026-11-28",
+            "action": "reforge-blackout-narration-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "持黑旁白保留独立颜色。声明范围逐字节相同。旧结论与执行证据沿用原候选。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1294-1392",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+              }
+            ]
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1294-1392",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       },
@@ -5001,7 +5214,7 @@
           "lines": "433-445",
           "anchor": "const motion = new WorldMotionRuntime",
           "role": "caller",
-          "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+          "sha256": "2479c69d7df32022a41e918e084ed6be61923f54318f1324062605faa54d5663"
         },
         {
           "path": "packages/reforge/src/world-motion-runtime.ts",
@@ -5704,6 +5917,54 @@
                 "sha256": "2c8cf4c66b8e685b2a60abe43cf3bc55ce542f4e8dd8745987243cea26913559"
               }
             ]
+          },
+          {
+            "action": "reforge-palace-overnight-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "date": "2026-11-28",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "配对代码位置按原锚点逐字节核对。记录原有执行、候选、判据和附件。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "433-445",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+              }
+            ]
+          },
+          {
+            "date": "2026-11-28",
+            "action": "reforge-blackout-narration-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "持黑旁白保留独立颜色。声明范围逐字节相同。旧结论与执行证据沿用原候选。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "433-445",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+              }
+            ]
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "433-445",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       },
@@ -7844,7 +8105,7 @@
           "lines": "33-41",
           "anchor": "return recompareIslandEntrance",
           "role": "offline public caller",
-          "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+          "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
         },
         {
           "path": "scripts/e2e/island-entrance-comparison.mjs",
@@ -7996,6 +8257,38 @@
               }
             ],
             "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/recompare-recording.mjs",
+                "lines": "33-41",
+                "anchor": "return recompareIslandEntrance",
+                "role": "offline public caller",
+                "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+          },
+          {
+            "action": "night-exit-add-comparison-entry",
+            "date": "2026-12-02",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-014-1-night-exit-to-hillside.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/recompare-recording.mjs",
+                "lines": "33-41",
+                "anchor": "return recompareIslandEntrance",
+                "role": "offline public caller",
+                "sha256": "edf0b07210d2497cd230ee6d4f8f61307fbdaf407304e75467f5066e5f4ee1a1"
+              }
+            ],
+            "scope": "原各片段入口及其实际证据原样，当前公共路由新增 014 主线和楼梯分支。"
           }
         ]
       },
@@ -8219,7 +8512,7 @@
           "lines": "46-49",
           "anchor": "if (fragment === '009')",
           "role": "caller",
-          "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+          "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
         },
         {
           "path": "scripts/e2e/fairy-island-pool-comparison.mjs",
@@ -8417,6 +8710,38 @@
               }
             ],
             "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/recompare-recording.mjs",
+                "lines": "46-49",
+                "anchor": "if (fragment === '009')",
+                "role": "caller",
+                "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+          },
+          {
+            "action": "night-exit-add-comparison-entry",
+            "date": "2026-12-02",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-014-1-night-exit-to-hillside.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/recompare-recording.mjs",
+                "lines": "46-49",
+                "anchor": "if (fragment === '009')",
+                "role": "caller",
+                "sha256": "edf0b07210d2497cd230ee6d4f8f61307fbdaf407304e75467f5066e5f4ee1a1"
+              }
+            ],
+            "scope": "原各片段入口及其实际证据原样，当前公共路由新增 014 主线和楼梯分支。"
           }
         ]
       },
@@ -8459,7 +8784,7 @@
           "lines": "50-53",
           "anchor": "if (fragment === '010')",
           "role": "caller",
-          "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+          "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
         },
         {
           "path": "scripts/e2e/water-moon-palace-comparison.mjs",
@@ -8548,6 +8873,38 @@
               }
             ],
             "scope": "统一离线入口只新增末柱分片分发；既有场景分发、候选、终档与执行原件保持，未重跑历史片段。"
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/recompare-recording.mjs",
+                "lines": "50-53",
+                "anchor": "if (fragment === '010')",
+                "role": "caller",
+                "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+          },
+          {
+            "action": "night-exit-add-comparison-entry",
+            "date": "2026-12-02",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-014-1-night-exit-to-hillside.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/recompare-recording.mjs",
+                "lines": "50-53",
+                "anchor": "if (fragment === '010')",
+                "role": "caller",
+                "sha256": "edf0b07210d2497cd230ee6d4f8f61307fbdaf407304e75467f5066e5f4ee1a1"
+              }
+            ],
+            "scope": "原各片段入口及其实际证据原样，当前公共路由新增 014 主线和楼梯分支。"
           }
         ]
       },
@@ -8929,8 +9286,8 @@
           "path": "packages/reforge/src/main.ts",
           "anchor": "async function restorePayload(",
           "role": "save-restore-caller",
-          "lines": "6008",
-          "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+          "lines": "6035",
+          "sha256": "2479c69d7df32022a41e918e084ed6be61923f54318f1324062605faa54d5663"
         },
         {
           "path": "packages/reforge/src/menu/save-browser-box.ts",
@@ -11134,6 +11491,54 @@
                 "sha256": "f4425aeed4a9c2ee82ae05305f13ec159eaf73ce5c135f3aa52aaa61adee27b3"
               }
             ]
+          },
+          {
+            "action": "reforge-palace-overnight-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "date": "2026-11-28",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "配对代码位置按原锚点逐字节核对。记录原有执行、候选、判据和附件。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6008",
+                "sha256": "cf4975074d660d7239f36d102fd29b40bfab6f2be2ad5c7461a677aacbeb04e7"
+              }
+            ]
+          },
+          {
+            "date": "2026-11-28",
+            "action": "reforge-blackout-narration-source-rebinding",
+            "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+            "evidence": "docs/tasks/evidence/reforge-runtime-source-applicability.md",
+            "scope": "持黑旁白保留独立颜色。声明范围逐字节相同。旧结论与执行证据沿用原候选。",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6028",
+                "sha256": "9e5deabc1324bd7043ee63dbeeda6cc4dab159257b5e3a20a07d5fe5e5b013ef"
+              }
+            ]
+          },
+          {
+            "action": "inn-recovery-source-rebinding",
+            "date": "2026-11-29",
+            "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+            "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6028",
+                "sha256": "e2e6f01510d970a3fa637ca27c13aec82681b39e8a2f219b9045d3297a9a61db"
+              }
+            ],
+            "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
           }
         ]
       }

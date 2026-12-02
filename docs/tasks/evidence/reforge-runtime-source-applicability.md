@@ -54,3 +54,19 @@ Template: evidence-receipt-v1 / 1.0.0
 | `scripts/e2e/opening-trace.test.mjs` | 563–678 → 566–681 |
 
 七段逐字节相等。完整源码及切片 SHA 在[当前窗口归档](QUALITY-REFORGE-SCENE-OWNERSHIP-1.tar.gz)的 `window/save-and-motion/published-sources.json`。旧业务结论、执行记录与原始附件继续绑定各自原始候选。
+
+## 2026-11-28 宫门至次晨的来源回绑
+
+`main.ts` 新增持黑后的逐像素揭幕后，逐字节核对本轮受影响的断言入口。活动场景、镜头、原生战斗宿主和世界移动锚点的原片段相同，读档入口随前文移动。原执行及附件沿用各自记录。
+
+| 记录 | 原行范围 | 现行范围 |
+| --- | --- | --- |
+| `runtime-active-scene` · `const activeScene = new ActiveScene` | 409 | 409-416 |
+| `runtime-active-scene` · `const cameraSession = new WorldCamera` | 448 | 448-455 |
+| `runtime-battle-host` · `const battleHost = new BattleHost` | 1294 | 1294-1392 |
+| `runtime-world-owners` · `const motion = new WorldMotionRuntime` | 433 | 433-445 |
+| `q2-battle-foundation` · `async function restorePayload(` | 6008 | 6028 |
+
+## 2026-11-28 持黑旁白字色
+
+世界乘色与持黑后的旁白绘制分层。上表五处有效源码引用经逐字节核对保持相同位置和正文，本轮回绑完整文件摘要。历史实跑及适用结论保留其原候选。

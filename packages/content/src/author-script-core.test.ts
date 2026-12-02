@@ -414,6 +414,7 @@ describe('canonical author script schema', () => {
     [{ kind: 'holdScreen', color: 'red', token: 'night' }, /color: 只支持 black/],
     [{ kind: 'holdScreen', color: 'black', token: '' }, /token: 期望非空字符串/],
     [{ kind: 'revealScreen', token: 123 }, /token: 期望非空字符串/],
+    [{ kind: 'revealScreen', token: 'night', ditherMs: 0 }, /ditherMs: 期望正数毫秒/],
     [
       {
         kind: 'loadScene',
@@ -446,6 +447,7 @@ describe('canonical author script schema', () => {
         [
           { kind: 'holdScreen', color: 'black', token: 'night' },
           { kind: 'revealScreen', token: 'night' },
+          { kind: 'revealScreen', token: 'night', ditherMs: 2880 },
           {
             kind: 'loadScene',
             scene: 's002',

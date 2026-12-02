@@ -42,6 +42,12 @@ node scripts/e2e/recompare-recording.mjs FRAGMENT GAME_REPORT REFORGE_REPORT NEW
 
 带前置访场的正常剧情起战通过 [正式分屏入口](../../../scripts/e2e/battle-world-review-split.mjs) 从双端原件重算。判据须有原版实际路径的应验对白及实绘覆盖回执。缺项时拒绝发布。已接入的野店路线逐页核对白与演员，前厅对白的底图取渐变后、对白绘制前的画面，另核原录与成片。
 
+客栈服药至卧房醒来使用片段 ID `013`。从各自 012 正式终档验证道具使用、两次渐隐、夜晚实绘与卧房首次揭示。每次渐隐都检查上一页文字与场景一起变暗。分屏入口复核两个场景的实际录制提交节拍，并把整段及两次渐隐的解码画面绑定到原始画帧。 [013 任务卡](../../tasks/cards/E2E-013-1-inn-recovery.md)
+
+片段 014 沿用主线和独立分支各自取证的做法。离线入口 `014` 核密道、客栈门口和十里坡终档。入口 `014-stairs` 核楼梯折返和二楼终档。两案都从同引擎的正式 013 续档恢复。给后续主线使用的终档取自主线。 [014 任务卡](../../tasks/cards/E2E-014-1-night-exit-to-hillside.md)
+
+片段 `015` 复用两端 014 主线终档。离线核固定步行、两次转场首帧、夜色与实际环境声、路上敌人出画、庙内酒剑仙姿态，以及终档仍保有赴约触发条件。 [015 任务卡](../../tasks/cards/E2E-015-1-hillside-to-mountain-temple.md)
+
 逐段任务卡引用这条命令的原件和结果。独立 verify 跑完后，按比较回执裁定双轨状态。两端同候选且 `status: passed`、记录来源适用于本次范围时，交付分屏回放。若需用户决策，附同一语义点的原件、备选表现和影响。
 
 ### 1. 产品定位与前置关系
@@ -191,7 +197,8 @@ AI仅参与开发/路线校准/失败诊断；运行时不调用模型，不等A
    产品运行行为改变才复跑受影响片段。若变更改变后续起始状态，从最早受影响边界向后验证；
    从001整链重跑必须有具体依赖证据，禁止作为默认动作。保留无影响证明，不能只凭目录名单豁免。
 4. **离线入口**为 `node scripts/e2e/recompare-recording.mjs 001 GAME_REPORT REFORGE_REPORT NEW_OUTPUT_JSON`。
-   当前接入 001–009。007 检查遭遇和追逐实绘，008 检查每趟乘漂的站位与转向、石像实绘、用物和机关，009 检查池塘的平移和换镜对白。
+   逐片段接入。007 检查遭遇和追逐实绘，008 检查每趟乘漂的站位与转向、石像实绘、用物和机关，009 检查池塘的平移和换镜对白。
+   016 从同一入口复核真实逐页记录、六段动画、第一帧亮屏及庙内还权。
    各片段按实际接入的义务和回执判断。工具消费既有记录，输出采用排他创建防止覆盖。
    输出的`status`仅表示这些录制在当前比较器下的判定；`sourceChanges`必须逐项做影响分析，
    不自动认作当前运行时通过，也不自动要求重录。源码核读不能冒充新的实际演出。
@@ -498,6 +505,7 @@ Type Pal 只拥有上述项目事实和稳定 `fragmentId`。Content Studio 拥�
 - 007 的 verify 入口使用 `node scripts/e2e/island-entrance.mjs --engine game|reforge --from <006-report>`。专用 Vite 配置在实际岛口接敌及首轮开场处理完成后，核场景、事件、敌队和逍遥单人队伍，接受一次速胜请求。执行器在请求前释放方向键，按正式结算屏确认，核经验、隐藏策略和原格恢复。终点为迷宫首次入场并恢复操控。两引擎各自保存和读回正式终档。[007 任务卡](../../tasks/cards/E2E-007-1-island-entrance-to-maze.md)
 - 008 分别运行 `node scripts/e2e/fairy-island-maze-game.mjs --from <Game-007-report>` 和 `node scripts/e2e/fairy-island-maze-reforge.mjs --from <Reforge-007-report>`。核实实际踩漂与变轨、两处取物、六像与踏板，首次到桃花林恢复操控时保存终档。需要作者分屏时，两端加 `--visual-review`。[008 任务卡](../../tasks/cards/E2E-008-1-fairy-island-maze.md)
 - 009 分别运行 `node scripts/e2e/fairy-island-pool-game.mjs --from <Game-008-report>` 和 `node scripts/e2e/fairy-island-pool-reforge.mjs --from <Reforge-008-report>`。核实可见止血草只领取一次、两次独立的池塘触发、实际雷击与灵儿离场。在桃花林留存正式终档并读回；作者分屏用 `--visual-review`。[009 任务卡](../../tasks/cards/E2E-009-1-fairy-island-pool.md)
+- 011 运行 `node scripts/e2e/palace-overnight.mjs --engine game|reforge --from <同引擎的010报告>`。用各自的正式终档步行触发宫门，完整执行婚房、过夜、晨起和告别。两端在恢复操控时保存，另开会话读回后实际走一步。录制用 `--capture`，分屏入口从两侧实录重新计算判据。[011 任务卡](../../tasks/cards/E2E-011-1-palace-overnight.md)
 - `capture` 与 `verify` 最终必须落到等价的剧情结束契约;若录像档会改变剧情结果,应拆成另一个碎片。
 - verify允许正常确认键使文字瞬显/翻页，但以状态变化驱动，不写死回车次数；capture使用可读停留和正常节奏。
   两profile的关键剧情结束契约一致，不要求实际战斗造成的HP/MP等非合同字段相同；capture产物不回写verify检查点链。

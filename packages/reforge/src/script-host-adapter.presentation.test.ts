@@ -91,6 +91,7 @@ test('darkness, palette fades and screen shake dispatch through their visual own
     [
       { kind: 'holdScreen', color: 'black', token: 'arrival' },
       { kind: 'revealScreen', token: 'arrival' },
+      { kind: 'revealScreen', token: 'dawn', ditherMs: 2880 },
       { kind: 'fade', dir: 'out', ms: 1600 },
       { kind: 'fade', dir: 'in', ms: 600 },
       { kind: 'fade', dir: 'out' },
@@ -104,6 +105,7 @@ test('darkness, palette fades and screen shake dispatch through their visual own
   expect(calls).toStrictEqual([
     { method: 'holdScreen', args: ['black', 'arrival', signal] },
     { method: 'revealScreen', args: ['arrival', signal] },
+    { method: 'revealScreen', args: ['dawn', signal, 2880] },
     { method: 'fade', args: ['out', 1600, undefined, signal] },
     { method: 'fade', args: ['in', 600, undefined, signal] },
     { method: 'fade', args: ['out', 300, undefined, signal] },
