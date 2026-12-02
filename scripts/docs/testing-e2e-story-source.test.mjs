@@ -13,8 +13,6 @@ const catalog = 'docs/testing/catalog.json'
 const contract = 'docs/testing/e2e/contract.md'
 const evidence = 'docs/testing/e2e/evidence/e2e-001.json'
 const source = 'scripts/e2e/opening-trace.test.mjs'
-const receipt = 'docs/tasks/evidence/E2E-016-1-jiu-jianxian-teaching-20261202.json'
-const card = 'docs/tasks/cards/E2E-016-1-jiu-jianxian-teaching.md'
 const git = (args) => execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024 })
 const fixed = documentLocationAdmission.testingE2EStorySourceRevision
 const snapshots = new Map()
@@ -30,7 +28,7 @@ const inputs = {
   readFixed: readSource,
 }
 
-test('011–016 source maintenance can replay the eleven accepted catalog entries, paired records and contract', () => {
+test('011–017 source maintenance can replay the eleven accepted catalog entries, paired records and contract', () => {
   const files = git(['diff', '--name-only', testingE2EStorySourceBase, fixed, '--', 'docs/testing'])
     .toString()
     .trim()
@@ -78,15 +76,36 @@ test('a different opening caller or a changed past result cannot pass story sour
   )
 })
 
-test('a native task receipt retains its accepted bytes and the owner card must still reference it', () => {
-  const bytes = readSource(receipt)
-  assert.equal(restoreTestingE2EStoryBindings(receipt, bytes, inputs), bytes)
+test('007 keeps the independently reviewed chase oracle when replaying its original publication', () => {
+  const helper = 'scripts/e2e/island-hostile-animation.mjs'
   assert.throws(
     () =>
-      restoreTestingE2EStoryBindings(receipt, bytes, {
+      restoreTestingE2EStoryBindings(catalog, readSource(catalog), {
         ...inputs,
-        readSource: (path) => (path === card ? Buffer.from('# Owner card\n') : readSource(path)),
+        readSource: (path) => (path === helper ? Buffer.from('changed') : readSource(path)),
       }),
-    /story receipt owner link missing/,
+    /007 chase oracle drift/,
   )
+})
+
+test('a native task receipt retains its accepted bytes and the owner card must still reference it', () => {
+  for (const story of ['016-1-jiu-jianxian-teaching', '017-1-temple-return']) {
+    const receipt = `docs/tasks/evidence/E2E-${story}-20261202.json`
+    const card = `docs/tasks/cards/E2E-${story}.md`
+    const bytes = readSource(receipt)
+    assert.equal(restoreTestingE2EStoryBindings(receipt, bytes, inputs), bytes)
+    assert.throws(
+      () =>
+        restoreTestingE2EStoryBindings(receipt, Buffer.concat([bytes, Buffer.from('\n')]), inputs),
+      /story receipt differs from its reviewed Git source/,
+    )
+    assert.throws(
+      () =>
+        restoreTestingE2EStoryBindings(receipt, bytes, {
+          ...inputs,
+          readSource: (path) => (path === card ? Buffer.from('# Owner card\n') : readSource(path)),
+        }),
+      /story receipt owner link missing/,
+    )
+  }
 })

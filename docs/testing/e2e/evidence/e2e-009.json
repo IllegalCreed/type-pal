@@ -49,7 +49,7 @@
       "lines": "46-49",
       "anchor": "if (fragment === '009')",
       "role": "caller",
-      "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
+      "sha256": "006b62c5650c6a223f8e88886b1c7c710ef4593f214abd790c9e8e81a2dbbd7b"
     },
     {
       "path": "scripts/e2e/fairy-island-pool-comparison.mjs",
@@ -751,6 +751,22 @@
         }
       ],
       "scope": "原各片段入口及其实际证据原样，当前公共路由新增 014 主线和楼梯分支。"
+    },
+    {
+      "action": "temple-return-comparison-registry",
+      "date": "2026-12-02",
+      "base": "c1c69c912bff8b3ad9ab54fddaa77c2d04fcf00a",
+      "evidence": "docs/tasks/cards/E2E-017-1-temple-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/recompare-recording.mjs",
+          "lines": "46-49",
+          "anchor": "if (fragment === '009')",
+          "role": "caller",
+          "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
+        }
+      ],
+      "scope": "复核新增的分片比较入口。原片段的分派顺序、来源行和执行回执均与前版一致。"
     }
   ],
   "_governance": {

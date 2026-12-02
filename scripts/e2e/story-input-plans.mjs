@@ -56,6 +56,7 @@ const meal = {
     ],
     's001',
     [108, 30],
+    'dialogue',
   ),
   'guest-room-exit': route('s001', [108, 26], [['D', 6]], 's003', [133, 45]),
   'stairs-down': route(
@@ -283,14 +284,6 @@ const boat = {
 export function storyInputPlan(fragment, engine, id, caseName = 'story') {
   assert(['story', 'items', 'saves', 'guards'].includes(caseName), 'unknown input-plan case')
   let plan = { '004': meal, '005': errand, '006': boat }[fragment]?.[id]
-  if (fragment === '004' && id === 'serve') {
-    // Explicitly retained input discrepancy, NOT an accepted equivalence: Game's idle
-    // touch already starts e15 on entry; RF currently requires moving into its range.
-    plan =
-      engine === 'game'
-        ? route('s001', [108, 30], [], 's001', [108, 30], 'dialogue')
-        : route('s001', [108, 30], [['U', 1]], 's001', [108, 29], 'dialogue')
-  }
   if (fragment === '005' && id === 'news') {
     const guards = caseName === 'guards'
     plan = route(

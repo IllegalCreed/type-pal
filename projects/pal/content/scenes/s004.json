@@ -9523,7 +9523,7 @@
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "授艺归来进村",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -9531,6 +9531,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "恢复盛渔村配乐",
                 "body": [
                   {
                     "asset": "music.pal.049",

@@ -10,6 +10,8 @@ const contractPath = 'docs/testing/e2e/contract.md'
 const openingOracle = 'scripts/e2e/opening-trace.test.mjs'
 const errandObserver = 'scripts/e2e/errand-observer.mjs'
 const recompare = 'scripts/e2e/recompare-recording.mjs'
+const islandComparison = 'scripts/e2e/island-entrance-comparison.mjs'
+const islandAnimation = 'scripts/e2e/island-hostile-animation.mjs'
 const bootstrap = 'packages/reforge/src/main.ts'
 const bindings = new Map([
   ['e2e-001', openingOracle],
@@ -24,7 +26,15 @@ const bindings = new Map([
   ['runtime-world-owners', bootstrap],
   ['q2-battle-foundation', bootstrap],
 ])
-const successors = new Set(bindings.values())
+const worldPresentation = [
+  'packages/reforge/src/world-scene-presentation.ts',
+  'packages/reforge/src/world-scene-presentation.test.ts',
+]
+const secondaryBindings = new Map([
+  ['runtime-world-owners', worldPresentation],
+  ['e2e-007', [islandComparison]],
+])
+const successors = new Set([...bindings.values(), ...worldPresentation, islandComparison])
 const receipts = new Map([
   [
     'reforge-blackout-recorder-fixture-source-rebinding',
@@ -37,6 +47,10 @@ const receipts = new Map([
   ],
   ['inn-recovery-source-rebinding', 'cards/E2E-013-1-inn-recovery.md'],
   ['night-exit-add-comparison-entry', 'cards/E2E-014-1-night-exit-to-hillside.md'],
+  ['temple-return-comparison-registry', 'cards/E2E-017-1-temple-return.md'],
+  ['temple-return-arrival-touch', 'cards/E2E-017-1-temple-return.md'],
+  ['temple-return-chase-frames', 'cards/E2E-017-1-temple-return.md'],
+  ['island-chase-world-clock', 'cards/E2E-017-1-temple-return.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
@@ -57,6 +71,7 @@ const taskReceipts = new Map([
     ['015', 'hillside-to-mountain-temple', 'artifacts'],
   ],
   ['E2E-016-1-jiu-jianxian-teaching-20261202.json', ['016', 'jiu-jianxian-teaching', 'runtime']],
+  ['E2E-017-1-temple-return-20261202.json', ['017', 'temple-return', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
@@ -99,13 +114,12 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
   assert.equal(current.sourceRefs.length, before.sourceRefs.length)
   const oldSources = testingBridgeSources(readBase)
   const liveSources = testingBridgeSources(readSource)
-  assert(
-    liveSources.read(sourcePath)?.equals(readFixed(sourcePath)),
-    `story source drift: ${sourcePath}`,
-  )
+  const paths = [sourcePath, ...(secondaryBindings.get(before.id) ?? [])]
+  for (const path of paths)
+    assert(liveSources.read(path)?.equals(readFixed(path)), `story source drift: ${path}`)
   const previousRefs = before.sourceRefs.filter((old, index) => {
     const next = current.sourceRefs[index]
-    if (old.path !== sourcePath) {
+    if (!paths.includes(old.path)) {
       assert.deepEqual(next, old, 'source reference outside story bindings')
       return false
     }
@@ -114,9 +128,22 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
     assertTestingBridgeReference(old, oldSources)
     assertTestingBridgeReference(next, liveSources)
     // The opt-in compact observer adds six lines before the end of the 005 range.
-    if (sourcePath === errandObserver)
+    if (old.path === errandObserver)
       assert.equal(next.lines, '1-132', '005 must retain its complete render observer range')
-    else
+    else if (old.path === islandComparison) {
+      assert(
+        readSource(islandAnimation)?.equals(readFixed(islandAnimation)),
+        '007 chase oracle drift',
+      )
+      const previous = sourceSlice(old, oldSources)
+      const expected = previous
+        .replace('[eventPath, scriptPath]', '[eventPath, scriptPath, assetsPath]')
+        .replace(
+          'compareChase(game, reforge, left[1], right[1], originals)',
+          'await compareChase(\n        root,\n        game,\n        reforge,\n        left[1],\n        right[1],\n        originals,\n        semanticSources,\n      )',
+        )
+      assert.equal(sourceSlice(next, liveSources), expected, '007 route and encounter caller drift')
+    } else
       assert.equal(
         sourceSlice(next, liveSources),
         sourceSlice(old, oldSources),
@@ -130,14 +157,37 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
   const updatedHistory = current.revision.history
   assert.deepEqual(updatedHistory.slice(0, history.length), history, 'story history was rewritten')
   const appended = updatedHistory.slice(history.length)
-  assert.deepEqual(appended[0]?.previousSourceRefs, previousRefs, 'story predecessor refs changed')
+  for (const path of paths) {
+    const original = previousRefs.filter((ref) => ref.path === path)
+    const first = appended.find((entry) =>
+      entry.previousSourceRefs.some((ref) => ref.path === path),
+    )
+    assert(original.length > 0)
+    assert.deepEqual(
+      first?.previousSourceRefs.filter((ref) => ref.path === path),
+      original,
+      'story predecessor refs changed',
+    )
+  }
   for (const entry of appended) {
     const receipt = receipts.get(entry.action)
     assert(
       receipt && entry.evidence === `docs/tasks/${receipt}` && readSource(entry.evidence)?.length,
     )
     assert(/^[a-f0-9]{40}$/u.test(entry.base) && /^\d{4}-\d{2}-\d{2}$/u.test(entry.date))
-    assert(entry.scope.trim() && entry.previousSourceRefs.every((ref) => ref.path === sourcePath))
+    const allowed =
+      entry.action === 'temple-return-chase-frames'
+        ? worldPresentation
+        : entry.action === 'island-chase-world-clock'
+          ? [islandComparison]
+          : [sourcePath]
+    assert(
+      entry.scope.trim() &&
+        entry.previousSourceRefs.length > 0 &&
+        entry.previousSourceRefs.every(
+          (ref) => paths.includes(ref.path) && allowed.includes(ref.path),
+        ),
+    )
   }
   assert.deepEqual(
     { ...current, sourceRefs: before.sourceRefs, revision: { ...current.revision, history } },
@@ -166,7 +216,7 @@ function checkEvidence(before, bytes, entry, appended) {
   )
 }
 
-/** Validate the finite 011–016 source successors before replaying earlier publication checks. */
+/** Verify admitted story sources before replaying their earlier publication checks. */
 export function restoreTestingE2EStoryBindings(path, bytes, inputs) {
   if (isTestingE2EStoryReceipt(path)) {
     assertStoryReceipt(path, bytes, inputs)

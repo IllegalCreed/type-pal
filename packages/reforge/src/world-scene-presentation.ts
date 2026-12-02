@@ -144,7 +144,7 @@ export class WorldScenePresentation {
       const hasOverride = this.entityFrames.has(entity.id)
       const actionFrame = input.entityActionFrame(entity.id)
       const idleWalk = input.entityIdleWalkPhase?.(entity)
-      // Movement phases start at one. Non-directional hostile walks start with resource frame zero.
+      // A non-directional chase uses the whole decoded strip and retains its phase while paused.
       const frameIndex = definition
         ? hasOverride
           ? actualFrameIndex(
@@ -155,7 +155,7 @@ export class WorldScenePresentation {
           : gait !== undefined
             ? definition.layout.kind === 'static' &&
               input.entityGaitSource?.(entity.id) === 'hostile'
-              ? animFrameIndex(definition.layout, facing, Math.max(0, gait - 1), frameCount ?? 1)
+              ? animFrameIndex(definition.layout, facing, gait, frameCount ?? 1)
               : walkFrameIndex(definition.layout, facing, gait, frameCount)
             : explicitAnimation !== undefined
               ? animFrameIndex(definition.layout, facing, explicitAnimation, frameCount ?? 1)

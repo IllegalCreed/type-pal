@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开山神庙",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +41,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "从庙内走到庙外",
                   "body": [
                     {
                       "entryId": "pal-entry-896f641f",
@@ -60,7 +61,8 @@
             }
           }
         }
-      }
+      },
+      "label": "山神庙门（出庙）"
     },
     {
       "id": "e195",

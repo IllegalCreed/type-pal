@@ -53,6 +53,11 @@ const miaoDepartures = [
   { entity: 'e60', auto: 'c8-460397709cd4', firstMoveMs: 200, steps: [5, 13] },
   { entity: 'e61', auto: 'c8-714c2db7894a', firstMoveMs: 500, steps: [4, 9, 1, 2] },
 ]
+// The original L_3969 slow walk advances a quarter grid cell every other eligible tick.
+const envoyDepartures = [
+  { entity: 'e171', startCol: 103.5 },
+  { entity: 'e172', startCol: 105.75 },
+]
 const weddingXiaoyao = 's020/e344/auto/default'
 const openingForegroundAutos = [
   's020/e344/auto/legacy-001',
@@ -188,7 +193,12 @@ const mazeAshuraStatues = new Map([
   ['e241', { label: '阿修罗石像 05', facing: 'up' }],
   ['e242', { label: '阿修罗石像 06', facing: 'left' }],
 ])
-const islandEntityLabels = new Map([
+const storyEntityLabels = new Map([
+  ['s006/e148', '十里坡出口（盛渔村）'],
+  ['s007/e169', '庙外出口（十里坡）'],
+  ['s007/e171', '白苗使者（问路）'],
+  ['s007/e172', '白苗使者（同行）'],
+  ['s011/e194', '山神庙门（出庙）'],
   ['s011/e195', '酒剑仙（山神庙）'],
   ['s020/e348', '水月宫宫门·姥姥'],
   ['s015/e204', '仙灵岛迷宫入口'],
@@ -370,7 +380,9 @@ test('all current scene scripts project to steps; automatic phases are inside on
     items: validateAuthorItems(itemsJson),
   })
   expect(scenes).toHaveLength(294)
-  expect(autos.size).toBe(oracle.q2.autoCount - openingForegroundAutos.length)
+  expect(autos.size).toBe(
+    oracle.q2.autoCount - openingForegroundAutos.length + envoyDepartures.length,
+  )
   let flows = 0
   for (const scene of runtimeScenes) {
     for (const entity of scene.entities)
@@ -390,7 +402,7 @@ test('all current scene scripts project to steps; automatic phases are inside on
     .filter((entity) => entity.behaviors?.trigger?.['break-with-hammer'])
     .map((entity) => entity.id)
   expect(hammerTargets).toEqual([...mazeAshuraStatues.keys()])
-  expect(flows).toBe(oracle.q2.flowCount - openingForegroundAutos.length)
+  expect(flows).toBe(oracle.q2.flowCount - openingForegroundAutos.length + envoyDepartures.length)
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -428,7 +440,7 @@ test('non-script definitions preserve the source except for explicitly asserted 
           const { initialPage: _page, pages: _pages, ...original } = entity
           return original
         }
-        const label = statue?.label ?? islandEntityLabels.get(address)
+        const label = statue?.label ?? storyEntityLabels.get(address)
         if (!label) return entity
 
         // Verify the author fields before projecting the entity back to the historical snapshot.
@@ -706,6 +718,50 @@ test.each(
       command.kind === 'setEntityState' && command.state === 0 ? [command.target.entity] : [],
     ),
   ).toEqual(['e60', 'e59', 'e61'])
+})
+
+test('017 continues both envoys after their own handoff during the four-beat wait and retains the saved legacy entries', async () => {
+  const owner = scenes.find(({ id }) => id === 's007')?.entities.find(({ id }) => id === 'e171')
+  const foreground = owner?.behaviors?.trigger?.default?.flow
+  if (foreground?.kind !== 'stages') throw new Error('missing envoy question trigger L_3930')
+  const selections = foreground.stages.flatMap((stage) =>
+    stage.body.flatMap((command) =>
+      command.kind === 'selectEntityBehavior' &&
+      command.channel === 'auto' &&
+      command.selection.kind === 'use' &&
+      command.selection.value === 'after-inn-question'
+        ? [command.target]
+        : [],
+    ),
+  )
+  expect(selections).toEqual([
+    { scene: 's007', entity: 'e172' },
+    { scene: 's007', entity: 'e171' },
+  ])
+  for (const { entity, startCol } of envoyDepartures) {
+    const target = { scene: 's007', entity }
+    const prefix = `s007/${entity}/auto/`
+    // Old saves select legacy-001 at "initial"; the original bounded cases still execute that flow.
+    expect(autos.get(`${prefix}legacy-001`)?.initial).toBe('initial')
+    const flow = autos.get(`${prefix}after-inn-question`)
+    if (!flow) throw new Error(`missing new envoy departure for ${entity}`)
+    const actual = await observe(flow, { seed: 1, environment: false })
+    const steps = (112 - startCol) * 4
+    const arrival = steps * 200
+    expect(actual.trace).toEqual([
+      ...Array.from({ length: steps - 1 }, (_, index) => [
+        { at: (index + 1) * 200, command: { kind: 'nudgeEntity', target, dx: 4, dy: 2 } },
+        { at: (index + 1) * 200, command: { kind: 'animEntity', target } },
+      ]).flat(),
+      {
+        at: arrival,
+        command: { kind: 'setEntityPos', target, pos: { col: 112, row: 12, height: 0 } },
+      },
+      { at: arrival, command: { kind: 'setEntityFrame', target, frame: 0 } },
+      { at: arrival + 100, command: { kind: 'setEntityState', target, state: 0 } },
+    ])
+    expect(actual.cursor?.kind).toBe('completed')
+  }
 })
 
 test('011 hands Xiaoyao’s wedding-room pose from e344 to e345 after Ling’er cries', () => {

@@ -14,7 +14,7 @@
       "lines": "1295-1393",
       "anchor": "const battleHost = new BattleHost",
       "role": "caller",
-      "sha256": "2479c69d7df32022a41e918e084ed6be61923f54318f1324062605faa54d5663"
+      "sha256": "b97949df1d6f6a3fc29a51d9ee2f61005fa26aaa0aa9740aeae91a2c88f60ca9"
     },
     {
       "path": "packages/reforge/src/battle/battle-host.ts",
@@ -863,6 +863,22 @@
         }
       ],
       "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+    },
+    {
+      "action": "temple-return-arrival-touch",
+      "date": "2026-12-02",
+      "base": "c1c69c912bff8b3ad9ab54fddaa77c2d04fcf00a",
+      "evidence": "docs/tasks/cards/E2E-017-1-temple-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "1295-1393",
+          "anchor": "const battleHost = new BattleHost",
+          "role": "caller",
+          "sha256": "2479c69d7df32022a41e918e084ed6be61923f54318f1324062605faa54d5663"
+        }
+      ],
+      "scope": "核本次改动在脚本切场并完成目标入场后检查落点触碰。原记录所引运行时装配、恢复入口及其范围与前版逐字节一致。"
     }
   ],
   "_governance": {

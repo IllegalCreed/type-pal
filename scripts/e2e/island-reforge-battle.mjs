@@ -3,16 +3,21 @@ import assert from 'node:assert/strict'
 const runtimeId = 'virtual:island-reforge-battle'
 const resolvedRuntimeId = `\0${runtimeId}`
 
-// Vite evaluates this closure in the 007 page. Signals and sessions never leave it.
-function createBattleProtocol() {
-  const verify = globalThis.__islandVerify === true
-  const hostiles = new WeakMap()
-  const encounters = new Map([
+const islandAdmission = {
+  scene: 's015',
+  teams: [
     ['e206', ['team-16', 'enemy-499', 'enemy-499']],
     ['e207', ['team-15', 'enemy-499']],
     ['e208', ['team-40', 'enemy-499', 'enemy-530']],
     ['e209', ['team-17', 'enemy-499', 'enemy-530', 'enemy-499']],
-  ])
+  ],
+}
+
+// Signals and sessions never leave this context; each caller supplies its own allowable encounters.
+function createBattleProtocol(admission) {
+  const verify = globalThis.__islandVerify === true
+  const hostiles = new WeakMap()
+  const encounters = new Map(admission.teams)
   let serial = 0
   let active = null
 
@@ -40,6 +45,8 @@ function createBattleProtocol() {
           allowed,
           ready: allowed && !active.requested && active.isReady?.() === true,
           requested: active.requested,
+          field: active.field,
+          enemies: active.session.islandEnemyRoster(),
           settlement: screen === null ? null : `${active.serial}:${screen}`,
         }
       },
@@ -63,7 +70,7 @@ function createBattleProtocol() {
       const [expectedTeam, ...expectedSlots] = encounters.get(hostile?.entityId) ?? []
       const slots = session.enemySlotDefs()
       const admitted =
-        hostile?.sceneId === 's015' &&
+        hostile?.sceneId === admission.scene &&
         hostile.teamId === teamId &&
         expectedTeam === teamId &&
         !options?.auto &&
@@ -76,6 +83,7 @@ function createBattleProtocol() {
         session,
         signal,
         teamId,
+        field: options?.fieldId ?? hostile?.sceneField,
         hostile,
         admitted,
         assertCurrent,
@@ -124,6 +132,7 @@ function instrumentHostile(code) {
     const islandEncounterWorld = world
     trackHostile(encounterSignal, {
       sceneId: islandEncounterScene.id,
+      sceneField: islandEncounterScene.battleFieldId,
       entityId: e.id,
       teamId: h.enemyTeamId,
       isCurrent: () => hostileBusy && activeScene.scene === islandEncounterScene &&
@@ -181,6 +190,10 @@ import { offerVictory } from '${runtimeId}'
       tick,
       'export class BattleSession {\n',
       `
+  islandEnemyRoster(): { id: string; hp: number }[] {
+    return this.state.enemies.flatMap((enemy, slot) => enemy
+      ? [{ id: this.enemySlotDefs()[slot].id, hp: enemy.hp }] : [])
+  }
   islandSettlementScreen(): number | null {
     if (this.closed || this.sessionUi !== 'over') return null
     return this.settlementPresentation.islandConfirmableIndex
@@ -212,7 +225,7 @@ const sources = new Map([
   ['battle/battle-settlement-presentation.ts', instrumentSettlement],
 ])
 
-export function islandReforgeBattlePlugin() {
+export function islandReforgeBattlePlugin(admission = islandAdmission) {
   return {
     name: 'island-reforge-battle',
     apply: 'serve',
@@ -223,7 +236,7 @@ export function islandReforgeBattlePlugin() {
     load(id) {
       if (id !== resolvedRuntimeId) return null
       return `export const { trackHostile, trackBattle, releaseBattle, offerVictory } =
-        (${createBattleProtocol.toString()})();`
+        (${createBattleProtocol.toString()})(${JSON.stringify(admission)});`
     },
     transform(code, id) {
       for (const [file, instrument] of sources) {

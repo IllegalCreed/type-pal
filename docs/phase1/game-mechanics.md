@@ -3,10 +3,16 @@
 Status: historical
 Validity: historical
 Owner: Codex（文档治理；不代签原执行）
-Last reviewed: 2026-11-15
+Last reviewed: 2026-12-02
 Template: reference-canon-v1 / 1.0.0
 
 本页把 phase1 历史材料接入 `reference-canon-v1`，并追加 `archive-record-v1` 历史边界。原始日期、阶段词、数字、冲突、未知和链接在 quote 中保全；本页不授当前实现、runtime、E2E、视觉或 coverage 信用。
+
+## 2026-12-02 十里坡切图时的追击与触碰
+
+上山的出口先在 `L_1639` 设置队伍位置，接着在 `L_1640` 切场。两条指令同步执行，旧场景在这拍结束，留在十里坡的明雷保持上一拍的位置。回程重新进入十里坡时，目标入场脚本先执行，然后检查队伍落点周围的触碰对象。模式 5 的蜜蜂用严格小于 48 的像素距离 `|dx| + 2 × |dy|` 判定接敌，这等于菱形网格的 1.5 格。触碰成立就进入战斗，当拍的方向键还没移动队伍。 [原版切图与触碰顺序](../../reference/sdlpal/play.c#L54-L183) · [更新队伍的位置](../../reference/sdlpal/play.c#L534-L543) · [017 实跑](../tasks/cards/E2E-017-1-temple-return.md)
+
+每次实际执行追击指令 `0x004C` 都会推进明雷的动作帧，包括本拍速度为零、脚点没动的情况。带方向的精灵按自己的方向帧组循环，连续帧素材按实际帧数循环。十里坡的蜜蜂每个方向有两帧，蝙蝠使用十一帧。读档、授艺和离开十里坡期间保留当地明雷上次的动作帧。 [追击末尾调用走步](../../reference/sdlpal/script.c#L500) · [原盘推进精灵帧](../../reference/sdlpal/scene.c#L889-L904)
 
 ## 2026-11-21 野店赤血毒的进帧与红幕
 

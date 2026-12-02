@@ -18,6 +18,8 @@ const hash = (value: unknown): Promise<string> =>
   sha256Bytes(new TextEncoder().encode(JSON.stringify(value)))
 
 const palaceGuideWaitPath = 's019/e270/trigger/default/initial/body/17'
+const envoyStage = 's007/e171/trigger/default/initial'
+const envoyFirstWait = `${envoyStage}/body/8`
 const palaceGuideTarget = { scene: 's019', entity: 'e270' }
 const palaceGuideMove = {
   kind: 'moveEntity',
@@ -60,6 +62,19 @@ test('OP_WAIT_FRAMES accounts for all 389 source sites and explicitly reauthored
   expect(receipt.counts).toMatchObject({ appliedSites: 389, appliedStages: 81, appliedScenes: 66 })
   const sites = new Set<string>()
   const authored = new Map(receipt.q2.stages.map((stage) => [stage.originalFirstPath, stage]))
+  // L3946/L3948 belong to the earlier two-actor timeline. L3967 starts a new 100 ms
+  // deadline after each actual update. Each due beat moves one of the two actors.
+  authored.set(envoyFirstWait, {
+    originalFirstPath: envoyFirstWait,
+    stagePath: envoyStage,
+    afterBodyHash: '9ff59bada1d3281319ee6438b66703305351b4dd63c3ffc34753c8158082112f',
+    waits: [
+      [19, 100],
+      [23, 100],
+      [27, 100],
+      [31, 100],
+    ],
+  })
   for (const stage of receipt.stages) {
     const first = stage.paths[0]
     if (!first) throw new Error(`empty receipt stage ${stage.owner}`)
@@ -71,6 +86,36 @@ test('OP_WAIT_FRAMES accounts for all 389 source sites and explicitly reauthored
     if (replacement) {
       const { stage: current } = stageFor(`${replacement.stagePath}/body/0`)
       expect(await hash(current.body), replacement.stagePath).toBe(replacement.afterBodyHash)
+      if (first.path === envoyFirstWait) {
+        expect(stage.paths.map(({ source, afterMs }) => [source, afterMs])).toEqual([
+          [[3946], 200],
+          [[3948], 800],
+          [[3967], 400],
+        ])
+        expect(current.body[10]).toMatchObject({
+          kind: 'sceneTimeline',
+          tracks: [{ target: { entity: 'e172' } }, { target: { entity: 'e171' } }],
+        })
+        expect(current.body[16]).toEqual({ kind: 'clearDialog' })
+        for (const [i, entity] of ['e172', 'e171'].entries())
+          expect(current.body[17 + i]).toEqual({
+            kind: 'selectEntityBehavior',
+            target: { scene: 's007', entity },
+            channel: 'auto',
+            selection: { kind: 'use', value: 'after-inn-question' },
+          })
+        const updates = ['e172', 'e171', 'e172', 'e171'].flatMap((entity, i) => {
+          const target = { scene: 's007', entity }
+          return [
+            { kind: 'wait', ms: 100 },
+            ...(i < 2 ? [{ kind: 'setEntityFacing', target, facing: 'right' }] : []),
+            { kind: 'nudgeEntity', target, dx: 4, dy: 2 },
+            { kind: 'animEntity', target },
+            ...(i >= 2 ? [{ kind: 'releaseEntity', target }] : []),
+          ]
+        })
+        expect(current.body.slice(19)).toEqual(updates)
+      }
       const waits = current.body.flatMap((command, index) => {
         if (command && typeof command === 'object' && 'kind' in command && command.kind === 'wait')
           return [[index, Reflect.get(command, 'ms')]]

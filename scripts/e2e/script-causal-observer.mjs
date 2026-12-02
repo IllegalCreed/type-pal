@@ -861,7 +861,14 @@ export function createScriptCausalObserver({
         after: observedAfter,
         beforeSlots,
         afterSlots,
-        lifetime,
+        lifetime: lifetime?.battleVictory
+          ? {
+              battleVictory: {
+                activityId: ownerId(lifetime.battleVictory),
+                aborted: lifetime.battleVictory.aborted,
+              },
+            }
+          : lifetime,
       },
       dialogOwner,
     )

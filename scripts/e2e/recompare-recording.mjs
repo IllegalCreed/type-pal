@@ -71,6 +71,9 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
     const { compareJiuJianxianTeaching } = await import('./jiu-jianxian-compare.mjs')
     return compareJiuJianxianTeaching(resolve(gamePath), resolve(reforgePath))
   }
+  const { storyComparators } = await import('./story-comparison-registry.mjs')
+  const compareStory = storyComparators.get(fragment)
+  if (compareStory) return compareStory(resolve(gamePath), resolve(reforgePath))
   assert(Object.hasOwn(STORY_PRODUCERS, fragment), 'unknown offline acceptance fragment')
   const contract = await readStoryContract(fragment, root)
   const loaded = await Promise.all([gamePath, reforgePath].map(readNpcTrace))

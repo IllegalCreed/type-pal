@@ -5173,6 +5173,284 @@
           ]
         }
       ]
+    },
+    {
+      "id": "temple-return-dawn",
+      "name": "授艺天明 · 庙内辞别后的两位白苗使者",
+      "scenes": [
+        {
+          "sceneId": "s011",
+          "entities": [
+            {
+              "entityId": "e195",
+              "pos": {
+                "col": 46,
+                "row": 0,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        },
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 102,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 104,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-envoys-depart",
+      "name": "问完客栈 · 同行使者继续离场",
+      "scenes": [
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 103.25,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 105.75,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-envoy-follows",
+      "name": "问完客栈 · 问路使者继续离场",
+      "scenes": [
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 103.5,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 105.75,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-grounds-exit",
+      "name": "庙外出口 · 白苗使者退场前",
+      "scenes": [
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 104,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 106.5,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-inn-reception",
+      "name": "清晨回店 · 李大娘在大厅等候",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e54",
+              "pos": {
+                "col": 123,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e55",
+              "pos": {
+                "col": 124,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 137,
+                "row": 76,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 142,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 143,
+                "row": 46,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e63",
+              "pos": {
+                "col": 138,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e64",
+              "pos": {
+                "col": 136,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e70",
+              "pos": {
+                "col": 131,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e71",
+              "pos": {
+                "col": 132,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -5995,6 +6273,68 @@
         "schemeId": "c8-ed1d621e396b"
       },
       "stateId": "e2e014-inn-by-night"
+    },
+    {
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e194",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "temple-return-dawn"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "channel": "onEnter",
+        "schemeId": "legacy-001"
+      },
+      "stateId": "temple-return-dawn"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "temple-return-dawn"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e172",
+        "channel": "auto",
+        "schemeId": "after-inn-question"
+      },
+      "stateId": "temple-return-envoys-depart"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "auto",
+        "schemeId": "after-inn-question"
+      },
+      "stateId": "temple-return-envoy-follows"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e169",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "temple-return-grounds-exit"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001"
+      },
+      "stateId": "temple-return-inn-reception"
     }
   ]
 }

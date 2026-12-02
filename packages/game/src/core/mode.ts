@@ -89,12 +89,21 @@ export function tickByMode(
   // PAL_GameUpdate 每次调用都跑自动脚本和追逐计时（play.c:169-238）。探索模式由 scene-system
   // 按 trigger→autoScript→party 的顺序处理；相对滚屏在解释器移动镜头后推进世界。
   // 对话、delay、fadeScreen、paletteFade 和场景重载是阻塞操作，不能偷跑 NPC 或消耗追逐周期。
-  // 自动接敌的同步 trigger 也先于世界自动脚本（play.c:153–183）。
+  // Newly claimed triggers run synchronously up to their first yield (play.c:153–183).
+  // A door can leave this scene before its automatic scripts ever get another world beat.
+  const prevMode = gs.mode
   const cursor = gs.eventCursor
-  const waiting = cursor?.waiting
+  const firstTrigger =
+    prevMode === 'event' &&
+    cursor?.triggerOwnerId !== undefined &&
+    !cursor.startedExecution &&
+    cursor.waiting === undefined
+  if (firstTrigger) tickEventSystem(gs, input, beganAutoFade)
+  const waiting = gs.eventCursor?.waiting
   const shouldRunAutoScripts =
     !gs.sceneLoading &&
     gs.mode === 'event' &&
+    (!firstTrigger || (gs.eventCursor === cursor && waiting === undefined)) &&
     !isBattleContact(cursor) &&
     !(waiting === 'frame-wait' && (paletteWasFading || cursor?.waitFramesRemaining === 0)) &&
     (waiting === undefined || waiting === 'frame-wait' || waiting === 'scene-fade')
@@ -103,7 +112,7 @@ export function tickByMode(
     tickChaseTimer(gs)
   }
 
-  const prevMode = gs.mode
+  if (firstTrigger) return
   switch (gs.mode) {
     case 'explore':
       tickSceneSystem(gs, input)

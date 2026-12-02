@@ -3,7 +3,7 @@
 Status: active
 Validity: current
 Owner: Codex
-Last reviewed: 2026-11-28
+Last reviewed: 2026-12-02
 Template: plan-status-v1 / 1.0.0
 
 ## 目标与时间范围
@@ -32,6 +32,7 @@ Template: plan-status-v1 / 1.0.0
 | 014 客栈夜间出门 | Codex | 主线与楼梯分支均已双端实跑和复核 | 卧房开盖和爬下为相连步骤。门口三人离场由前景分段编排。正常楼梯折返单独验证及录像。 [014 任务卡](../../../tasks/cards/E2E-014-1-night-exit-to-hillside.md) |
 | 015 十里坡至山神庙 | Codex | 双端实跑和原速分屏复核通过 | `e149` 与 `e170` 两次实际转场，`e168/e173` 环境声，结束时 `e195` 仍待触发。预览入口使用已核场景摆放。 [015 任务卡](../../../tasks/cards/E2E-015-1-hillside-to-mountain-temple.md) |
 | 016 酒剑仙山神庙授艺 | Codex | 双端正式复验及编辑器重开已完成 | `s011/e195/default/initial` 接管一次性授艺。输入仅一步触发及 13 次对白确认。核影片与音效、天明换装、两次跪姿、师徒朝向、离场及技能学习。 [016 任务卡](../../../tasks/cards/E2E-016-1-jiu-jianxian-teaching.md) |
+| 017 山神庙返回余杭客栈 | Codex | 双端实跑与编辑器重开复核 | 记录庙外天明、白苗使者问路与离场、回村及入店。客栈止于李大娘 824–826 首句，门外终档另开浏览器重走末步复现。 [017 任务卡](../../../tasks/cards/E2E-017-1-temple-return.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -224296,6 +224297,4039 @@ node scripts/script-governance/progress-report.mjs --pending --json
         }
       ],
       "note": "前景显式转向和恢复回望等待。播放计时回收累积延迟。双端技术复验已完成。"
+    },
+    {
+      "id": "e2e017-20261202-story-s011-e194-trigger-default-initial-v4:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e194",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s011-e194-trigger-default-initial-v4",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。授艺结束后从山神庙内南门出庙，庙外落在 [76,12]。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "4942c4d3c6d980bcd87be34d479df45102ee4ef527734c45c48c9467777b26f8",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "8b67c7923fa65e194ff843158e26294b37463cc5ca599977543632c17a4ccdcd"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s011/e194/trigger/default/initial，sceneVisit=4，runId=2"
+        }
+      ],
+      "note": "原盘 L2201 与正式 Reforge 入口对应。授艺结束后从山神庙内南门出庙，庙外落在 [76,12]。"
+    },
+    {
+      "id": "e2e017-20261202-story-s011-e194-trigger-default-initial-v4:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e194",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s011-e194-trigger-default-initial-v4",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。授艺结束后从山神庙内南门出庙，庙外落在 [76,12]。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "4942c4d3c6d980bcd87be34d479df45102ee4ef527734c45c48c9467777b26f8",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "8b67c7923fa65e194ff843158e26294b37463cc5ca599977543632c17a4ccdcd"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s011-e194-trigger-default]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s011/e194/trigger/default/initial，sceneVisit=4，runId=2"
+        }
+      ],
+      "note": "采用已保存方案 temple-return-dawn。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": "temple-return-dawn",
+        "selection": "default"
+      },
+      "previewFingerprint": "00ba5310b0dfd191a4d1ae27b64e098ef7be572cd13aafee96cac7a193ec6551"
+    },
+    {
+      "id": "e2e017-20261202-story-s011-e194-trigger-default-initial-v4:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e194",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s011-e194-trigger-default-initial-v4",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。授艺结束后从山神庙内南门出庙，庙外落在 [76,12]。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "4942c4d3c6d980bcd87be34d479df45102ee4ef527734c45c48c9467777b26f8",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "8b67c7923fa65e194ff843158e26294b37463cc5ca599977543632c17a4ccdcd"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s011/e194/trigger/default/initial，sceneVisit=4，runId=2"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "出口实体、方案和步骤补写具体目的地。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e173-auto-default-ambient-v6:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e173",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "ambient"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e173-auto-default-ambient-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s007 的“e173 / 双段环境声序列 / 持续播放环境声”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "019c3a7c1348ab0126b4e33643316556ea5b223edf870f8725c2671779684636",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e173/auto/default/ambient，sceneVisit=6，runId=8"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e173-auto-default-ambient-v6:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e173",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "ambient"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e173-auto-default-ambient-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s007 的“e173 / 双段环境声序列 / 持续播放环境声”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "019c3a7c1348ab0126b4e33643316556ea5b223edf870f8725c2671779684636",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e173/auto/default/ambient，sceneVisit=6，runId=8"
+        }
+      ],
+      "note": "队伍坐标 [76,12,0]，朝向 down。实体脚点 [0,0,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-scene-onEnter-legacy-001-initial-v6:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-scene-onEnter-legacy-001-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。清晨出庙，自言自语 821、822 同页，确认后切换乐曲 70。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "57f371f4f86414a92f870fff666c0c8947d2feb567c330f0fe3337fa9f0a8599",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/scene/onEnter/legacy-001/initial，sceneVisit=6，runId=10"
+        }
+      ],
+      "note": "原盘 L2360 与正式 Reforge 入口对应。清晨出庙，自言自语 821、822 同页，确认后切换乐曲 70。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-scene-onEnter-legacy-001-initial-v6:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-scene-onEnter-legacy-001-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。清晨出庙，自言自语 821、822 同页，确认后切换乐曲 70。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "57f371f4f86414a92f870fff666c0c8947d2feb567c330f0fe3337fa9f0a8599",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s007-scene-onEnter-legacy-001]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/scene/onEnter/legacy-001/initial，sceneVisit=6，runId=10"
+        }
+      ],
+      "note": "采用已保存方案 temple-return-dawn。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": "temple-return-dawn",
+        "selection": "default"
+      },
+      "previewFingerprint": "00ba5310b0dfd191a4d1ae27b64e098ef7be572cd13aafee96cac7a193ec6551"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-scene-onEnter-legacy-001-initial-v6:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-scene-onEnter-legacy-001-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。清晨出庙，自言自语 821、822 同页，确认后切换乐曲 70。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "57f371f4f86414a92f870fff666c0c8947d2feb567c330f0fe3337fa9f0a8599",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/scene/onEnter/legacy-001/initial，sceneVisit=6，runId=10"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "补写本次清晨进场的方案和步骤名称。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e171-trigger-default-initial-v6:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e171-trigger-default-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。白苗使者问路，前景先后安排两人起步、转身、停下，六页对白逐次确认。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "053fa9d151bc5a2f7a97aacb154dee83c94e7c2e0b272da097fa1d66cb9f3aca",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e171/trigger/default/initial，sceneVisit=6，runId=13"
+        }
+      ],
+      "note": "原盘 L3930 与正式 Reforge 入口对应。白苗使者问路，前景先后安排两人起步、转身、停下，六页对白逐次确认。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e171-trigger-default-initial-v6:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e171-trigger-default-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。白苗使者问路，前景先后安排两人起步、转身、停下，六页对白逐次确认。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "053fa9d151bc5a2f7a97aacb154dee83c94e7c2e0b272da097fa1d66cb9f3aca",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s007-e171-trigger-default]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e171/trigger/default/initial，sceneVisit=6，runId=13"
+        }
+      ],
+      "note": "采用已保存方案 temple-return-dawn。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": "temple-return-dawn",
+        "selection": "default"
+      },
+      "previewFingerprint": "00ba5310b0dfd191a4d1ae27b64e098ef7be572cd13aafee96cac7a193ec6551"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e171-trigger-default-initial-v6:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e171-trigger-default-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。白苗使者问路，前景先后安排两人起步、转身、停下，六页对白逐次确认。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "053fa9d151bc5a2f7a97aacb154dee83c94e7c2e0b272da097fa1d66cb9f3aca",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e171/trigger/default/initial，sceneVisit=6，runId=13"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "将问路中的一次性走位与回头编入前景时间线，末页按四个独立世界拍交替移步，在第三、第四拍分别交还各自的离场路线。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e172-auto-after-inn-question-initial-v6:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e172",
+        "channel": "auto",
+        "schemeId": "after-inn-question",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e172-auto-after-inn-question-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。同行使者得到离场指令后沿固定路线离开。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "a319f86c25694ece45bb5bdafea8b7beff4b1210fbf36783268884f2ba7d54a6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e172/auto/after-inn-question/initial，sceneVisit=6，runId=17"
+        }
+      ],
+      "note": "原盘 L3969 与正式 Reforge 入口对应。同行使者得到离场指令后沿固定路线离开。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e172-auto-after-inn-question-initial-v6:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e172",
+        "channel": "auto",
+        "schemeId": "after-inn-question",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e172-auto-after-inn-question-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。同行使者得到离场指令后沿固定路线离开。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "a319f86c25694ece45bb5bdafea8b7beff4b1210fbf36783268884f2ba7d54a6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s007-e172-auto-after-inn-question]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e172/auto/after-inn-question/initial，sceneVisit=6，runId=17"
+        }
+      ],
+      "note": "采用已保存方案 temple-return-envoys-depart。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": "temple-return-envoys-depart",
+        "selection": "default"
+      },
+      "previewFingerprint": "96841f3dca9c84c4595b4757335029d7962cf5cde7e271092db9443d4ae43641"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e172-auto-after-inn-question-initial-v6:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e172",
+        "channel": "auto",
+        "schemeId": "after-inn-question",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e172-auto-after-inn-question-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。同行使者得到离场指令后沿固定路线离开。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "a319f86c25694ece45bb5bdafea8b7beff4b1210fbf36783268884f2ba7d54a6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e172/auto/after-inn-question/initial，sceneVisit=6，runId=17"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "每次动作后等两个世界拍，沿固定路径续走到原终点 [112,12]。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e171-auto-after-inn-question-initial-v6:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "auto",
+        "schemeId": "after-inn-question",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e171-auto-after-inn-question-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。问路使者答话完毕，接回自己的离场路线。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ac10656d0c383590bcc49f880b06128e63ed461d17babd5c41c5d9624c8fb134",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e171/auto/after-inn-question/initial，sceneVisit=6，runId=20"
+        }
+      ],
+      "note": "原盘 L3969 与正式 Reforge 入口对应。问路使者答话完毕，接回自己的离场路线。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e171-auto-after-inn-question-initial-v6:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "auto",
+        "schemeId": "after-inn-question",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e171-auto-after-inn-question-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。问路使者答话完毕，接回自己的离场路线。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "ac10656d0c383590bcc49f880b06128e63ed461d17babd5c41c5d9624c8fb134",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s007-e171-auto-after-inn-question]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e171/auto/after-inn-question/initial，sceneVisit=6，runId=20"
+        }
+      ],
+      "note": "采用已保存方案 temple-return-envoy-follows。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": "temple-return-envoy-follows",
+        "selection": "default"
+      },
+      "previewFingerprint": "6a905e663a2363bc2560296970b6f2f8da19cd2ea76f91b43b0a2e02f3cf9ca3"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e171-auto-after-inn-question-initial-v6:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "auto",
+        "schemeId": "after-inn-question",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e171-auto-after-inn-question-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。问路使者答话完毕，接回自己的离场路线。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "ac10656d0c383590bcc49f880b06128e63ed461d17babd5c41c5d9624c8fb134",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e171/auto/after-inn-question/initial，sceneVisit=6，runId=20"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "每次动作后等两个世界拍，沿固定路径续走到原终点 [112,12]。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e169-trigger-default-initial-v6:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e169",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e169-trigger-default-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。从庙外出口下十里坡，原盘先撤走两位使者。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "fbe3269fd61bd10e345513fa33a04ed4e9f398a2c28a31ac7f0d84642434f62c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e169/trigger/default/initial，sceneVisit=6，runId=22"
+        }
+      ],
+      "note": "原盘 L1643 与正式 Reforge 入口对应。从庙外出口下十里坡，原盘先撤走两位使者。"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e169-trigger-default-initial-v6:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e169",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e169-trigger-default-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。从庙外出口下十里坡，原盘先撤走两位使者。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "fbe3269fd61bd10e345513fa33a04ed4e9f398a2c28a31ac7f0d84642434f62c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s007-e169-trigger-default]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e169/trigger/default/initial，sceneVisit=6，runId=22"
+        }
+      ],
+      "note": "采用已保存方案 temple-return-grounds-exit。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": "temple-return-grounds-exit",
+        "selection": "default"
+      },
+      "previewFingerprint": "fdac872e39b0b2138c89134248d4510054ae4f9aa50dc68a9d8bd23afabae581"
+    },
+    {
+      "id": "e2e017-20261202-story-s007-e169-trigger-default-initial-v6:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e169",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s007-e169-trigger-default-initial-v6",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。从庙外出口下十里坡，原盘先撤走两位使者。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "fbe3269fd61bd10e345513fa33a04ed4e9f398a2c28a31ac7f0d84642434f62c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s007.json",
+          "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s007/e169/trigger/default/initial，sceneVisit=6，runId=22"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "标明出口地点及转场方向。"
+    },
+    {
+      "id": "e2e017-20261202-story-s006-e168-auto-default-ambient-v8:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s006",
+        "entityId": "e168",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "ambient"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s006-e168-auto-default-ambient-v8",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s006 的“e168 / 双段环境声序列 / 持续播放环境声”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ca72d1fd7e04c090e08bb7ae0f8091beb02baa7360dee2cc0c7fada8aed4d9b0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s006.json",
+          "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s006/e168/auto/default/ambient，sceneVisit=8，runId=28"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s006-e168-auto-default-ambient-v8:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s006",
+        "entityId": "e168",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "ambient"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s006-e168-auto-default-ambient-v8",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s006 的“e168 / 双段环境声序列 / 持续播放环境声”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "ca72d1fd7e04c090e08bb7ae0f8091beb02baa7360dee2cc0c7fada8aed4d9b0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s006.json",
+          "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s006/e168/auto/default/ambient，sceneVisit=8，runId=28"
+        }
+      ],
+      "note": "队伍坐标 [18,5,0]，朝向 right。实体脚点 [0,0,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s006-scene-onEnter-default-initial-v8:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s006",
+        "channel": "onEnter",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s006-scene-onEnter-default-initial-v8",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s006 的“onEnter / 默认进场行为 / initial”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ada1fab30cb9226050e9b9500acd33ec8f2ee283211f3d463ba8e6a60105f2b7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s006.json",
+          "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s006/scene/onEnter/default/initial，sceneVisit=8，runId=30"
+        }
+      ],
+      "note": "本场启动 1 次，入场正文为空。记录了回程落点。"
+    },
+    {
+      "id": "e2e017-20261202-story-s006-scene-onEnter-default-initial-v8:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s006",
+        "channel": "onEnter",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s006-scene-onEnter-default-initial-v8",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s006 的“onEnter / 默认进场行为 / initial”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "ada1fab30cb9226050e9b9500acd33ec8f2ee283211f3d463ba8e6a60105f2b7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s006.json",
+          "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s006/scene/onEnter/default/initial，sceneVisit=8，runId=30"
+        }
+      ],
+      "note": "队伍坐标 [18,5,0]，朝向 right。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s006-e148-trigger-default-initial-v8:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s006",
+        "entityId": "e148",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s006-e148-trigger-default-initial-v8",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。走完十里坡，由出口回到盛渔村 [93,79]。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "37a761c52f36117221cb10844fffc23c2042a755715a808a375d80fd9b6fb8ef",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s006.json",
+          "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s006/e148/trigger/default/initial，sceneVisit=8，runId=40"
+        }
+      ],
+      "note": "原盘 L1635 与正式 Reforge 入口对应。走完十里坡，由出口回到盛渔村 [93,79]。"
+    },
+    {
+      "id": "e2e017-20261202-story-s006-e148-trigger-default-initial-v8:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s006",
+        "entityId": "e148",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s006-e148-trigger-default-initial-v8",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。走完十里坡，由出口回到盛渔村 [93,79]。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "37a761c52f36117221cb10844fffc23c2042a755715a808a375d80fd9b6fb8ef",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s006.json",
+          "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s006-e148-trigger-default]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s006/e148/trigger/default/initial，sceneVisit=8，runId=40"
+        }
+      ],
+      "note": "沿用场景默认布置。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3"
+    },
+    {
+      "id": "e2e017-20261202-story-s006-e148-trigger-default-initial-v8:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s006",
+        "entityId": "e148",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s006-e148-trigger-default-initial-v8",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。走完十里坡，由出口回到盛渔村 [93,79]。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "37a761c52f36117221cb10844fffc23c2042a755715a808a375d80fd9b6fb8ef",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s006.json",
+          "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s006/e148/trigger/default/initial，sceneVisit=8，runId=40"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "标明从十里坡回村的出口。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e77-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e77",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e77-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e77 / 循环播放实体动画 / 持续播放循环动画”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "5f61566cebd45d75e9ab45b07a24da12db7b5db8e1f8ba1845de3f2313d2ecb5",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e77/auto/default/initial，sceneVisit=9，runId=63"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e77-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e77",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e77-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e77 / 循环播放实体动画 / 持续播放循环动画”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "5f61566cebd45d75e9ab45b07a24da12db7b5db8e1f8ba1845de3f2313d2ecb5",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e77/auto/default/initial，sceneVisit=9，runId=63"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [136,74,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e82-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e82",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e82-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e82 / 朝下循环切换四帧动作 / 朝下依次切换四种姿态”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "4115ad5331ff481df9d5481c3b72bb982cbe7a8ee957ecc2a101f41ae1a2b9e6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e82/auto/default/initial，sceneVisit=9，runId=65"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e82-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e82",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e82-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e82 / 朝下循环切换四帧动作 / 朝下依次切换四种姿态”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "4115ad5331ff481df9d5481c3b72bb982cbe7a8ee957ecc2a101f41ae1a2b9e6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e82/auto/default/initial，sceneVisit=9，runId=65"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [157,63,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e84-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e84",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e84-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e84 / 村中往返：路口停留与回应 / 往返走动，在路口停留”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "2a233a2bef1251fa235f491b28eebc84d64159d63785b01074ef058ee10fbf02",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e84/auto/default/initial，sceneVisit=9，runId=67"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e84-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e84",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e84-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e84 / 村中往返：路口停留与回应 / 往返走动，在路口停留”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "2a233a2bef1251fa235f491b28eebc84d64159d63785b01074ef058ee10fbf02",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e84/auto/default/initial，sceneVisit=9，runId=67"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [142.25,58,0]，朝向 right，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e85-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e85",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e85-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e85 / 日常姿态：偶尔播放完整动作 / 交替进行短动作与偶发完整动作”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "09909b2668ffaf8269c228280e0b56c7eb16a7dc98ff11873412fa9c8e8128d7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e85/auto/default/initial，sceneVisit=9，runId=69"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e85-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e85",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e85-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e85 / 日常姿态：偶尔播放完整动作 / 交替进行短动作与偶发完整动作”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "09909b2668ffaf8269c228280e0b56c7eb16a7dc98ff11873412fa9c8e8128d7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e85/auto/default/initial，sceneVisit=9，runId=69"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [97,30,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e86-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e86",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e86-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e86 / 日常姿态：偶尔播放完整动作 / 交替进行短动作与偶发完整动作”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "a5e09c40e2dffe394d6ab70b1ba9bf7616ae865931e26cf67e5924c959349a3c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e86/auto/default/initial，sceneVisit=9，runId=71"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e86-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e86",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e86-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e86 / 日常姿态：偶尔播放完整动作 / 交替进行短动作与偶发完整动作”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "a5e09c40e2dffe394d6ab70b1ba9bf7616ae865931e26cf67e5924c959349a3c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e86/auto/default/initial，sceneVisit=9，runId=71"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [99,27,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e87-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e87",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e87-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e87 / 日常动作：招呼旁边实体回应 / 随机动作后触发旁边实体回应”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ef2d079fcc8f6b44ecbb720d4df0d40e7458030b9d77f3448fa7c6e698ff5bd4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e87/auto/default/initial，sceneVisit=9，runId=73"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e87-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e87",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e87-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e87 / 日常动作：招呼旁边实体回应 / 随机动作后触发旁边实体回应”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "ef2d079fcc8f6b44ecbb720d4df0d40e7458030b9d77f3448fa7c6e698ff5bd4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e87/auto/default/initial，sceneVisit=9，runId=73"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [90,28,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e88-auto-legacy-001-routine-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e88",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "routine"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e88-auto-legacy-001-routine-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e88 / 被招呼后：播放一次回应动作 / 播放一次回应动作后结束”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "53746d323f0d6a71570fa6446e3bd835fe2c5f386d7a95b8340d7e8f60ba416b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e88/auto/legacy-001/routine，sceneVisit=9，runId=75,103,106"
+        }
+      ],
+      "note": "记录本场实际启动 3 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e88-auto-legacy-001-routine-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e88",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "routine"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e88-auto-legacy-001-routine-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e88 / 被招呼后：播放一次回应动作 / 播放一次回应动作后结束”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "53746d323f0d6a71570fa6446e3bd835fe2c5f386d7a95b8340d7e8f60ba416b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e88/auto/legacy-001/routine，sceneVisit=9，runId=75,103,106"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [91,27,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e89-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e89",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e89-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e89 / 日常姿态：随机短动作与驻足 / 随机短动作后驻足”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "70b542427011a18dbd39d333788846a719b1f469eaa42829280f2ca49e47d690",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e89/auto/default/initial，sceneVisit=9，runId=77"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e89-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e89",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e89-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e89 / 日常姿态：随机短动作与驻足 / 随机短动作后驻足”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "70b542427011a18dbd39d333788846a719b1f469eaa42829280f2ca49e47d690",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e89/auto/default/initial，sceneVisit=9，runId=77"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [91,26,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e90-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e90",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e90-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e90 / 循环动画：随机延长停顿 / 推进动画并偶尔停顿”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "a2b6c25a9e2184cc0dfa6e8f96ba0b0d9ad064968b88281c006149463ef173a9",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e90/auto/default/initial，sceneVisit=9，runId=79"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e90-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e90",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e90-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e90 / 循环动画：随机延长停顿 / 推进动画并偶尔停顿”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "a2b6c25a9e2184cc0dfa6e8f96ba0b0d9ad064968b88281c006149463ef173a9",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e90/auto/default/initial，sceneVisit=9，runId=79"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [93,26,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e91-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e91",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e91-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e91 / 日常走动：随机驻足与四向往返 / 随机驻足，四向绕行后返回”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "b9bf6f15e77bff1cb399049c3db315f1db83ef39f5e2fa35ee8a7888ea7e686f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e91/auto/default/initial，sceneVisit=9，runId=81"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e91-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e91",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e91-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e91 / 日常走动：随机驻足与四向往返 / 随机驻足，四向绕行后返回”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "b9bf6f15e77bff1cb399049c3db315f1db83ef39f5e2fa35ee8a7888ea7e686f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e91/auto/default/initial，sceneVisit=9，runId=81"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [94,27.5,0]，朝向 left，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e92-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e92",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e92-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e92 / 日常走动：绕行与随机驻足 / 随机驻足，沿邻近路径绕行”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "2d446a7cfdd122f9cabe749bba1268ecfbd30191d4740487e6d44a857992c575",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e92/auto/default/initial，sceneVisit=9，runId=83"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e92-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e92",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e92-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e92 / 日常走动：绕行与随机驻足 / 随机驻足，沿邻近路径绕行”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "2d446a7cfdd122f9cabe749bba1268ecfbd30191d4740487e6d44a857992c575",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e92/auto/default/initial，sceneVisit=9，runId=83"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [92,28,0]，朝向 left，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e93-auto-default-patrol-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e93",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "patrol"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e93-auto-default-patrol-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e93 / 日常活动：姿态变化与往返巡游 / 活动姿态、驻足与往返巡游”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "c88159328b7968c455ff1ba82a42492a5465e95e7def3952695be6ac5df13357",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e93/auto/default/patrol，sceneVisit=9，runId=85"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e93-auto-default-patrol-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e93",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "patrol"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e93-auto-default-patrol-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e93 / 日常活动：姿态变化与往返巡游 / 活动姿态、驻足与往返巡游”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "c88159328b7968c455ff1ba82a42492a5465e95e7def3952695be6ac5df13357",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e93/auto/default/patrol，sceneVisit=9，runId=85"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [94,25,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e101-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e101",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e101-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e101 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "6db99df024fa9742fdea2b11293101fc8940232787b727abe6bcc674a97d2520",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e101/auto/default/initial，sceneVisit=9，runId=87"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e101-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e101",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e101-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e101 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "6db99df024fa9742fdea2b11293101fc8940232787b727abe6bcc674a97d2520",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e101/auto/default/initial，sceneVisit=9，runId=87"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [117,38,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e102-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e102",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e102-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e102 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "3bc249ead4e3248ca9e53370740289f97755ae63e7fc0b31f1586ddf7baf983c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e102/auto/default/initial，sceneVisit=9，runId=89"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e102-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e102",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e102-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e102 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "3bc249ead4e3248ca9e53370740289f97755ae63e7fc0b31f1586ddf7baf983c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e102/auto/default/initial，sceneVisit=9，runId=89"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [118,38,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e103-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e103",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e103-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e103 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "36d2a8ca4892923d64658bbd2ed9a6a9db48e00dbe63160f9c22c1f02db2e23d",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e103/auto/default/initial，sceneVisit=9，runId=91"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e103-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e103",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e103-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e103 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "36d2a8ca4892923d64658bbd2ed9a6a9db48e00dbe63160f9c22c1f02db2e23d",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e103/auto/default/initial，sceneVisit=9，runId=91"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [136,60,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e104-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e104",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e104-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e104 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "d8e9d7ae761a9525996007b70bc7f517c4ba46fe80a70240746ae2070a79ce43",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e104/auto/default/initial，sceneVisit=9，runId=93"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e104-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e104",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e104-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e104 / 关联实体消失：同步隐藏 / 另一关联实体离场时隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "d8e9d7ae761a9525996007b70bc7f517c4ba46fe80a70240746ae2070a79ce43",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e104/auto/default/initial，sceneVisit=9，runId=93"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [136,59,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e112-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e112",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e112-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e112 / 朝下站姿：随机驻足与动作切换 / 朝下站立，随机切换两种姿态”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "9617e6caa2c6f99345d16bcb8e45bc9433e620a9b3f943da50f83b73dcf0c9fc",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e112/auto/default/initial，sceneVisit=9，runId=95"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e112-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e112",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e112-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e112 / 朝下站姿：随机驻足与动作切换 / 朝下站立，随机切换两种姿态”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "9617e6caa2c6f99345d16bcb8e45bc9433e620a9b3f943da50f83b73dcf0c9fc",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e112/auto/default/initial，sceneVisit=9，runId=95"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [101,79,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e114-auto-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e114",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e114-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e114 / 环境声：两组背景声音交替循环 / 按节奏交替播放两组背景声音”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "30595f0c0f6397a8a9f1dcfad26ccc82addeae60197e053d7c84ea256b8d0195",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e114/auto/default/initial，sceneVisit=9，runId=97"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e114-auto-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e114",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e114-auto-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s004 的“e114 / 环境声：两组背景声音交替循环 / 按节奏交替播放两组背景声音”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "30595f0c0f6397a8a9f1dcfad26ccc82addeae60197e053d7c84ea256b8d0195",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e114/auto/default/initial，sceneVisit=9，runId=97"
+        }
+      ],
+      "note": "队伍坐标 [93,79,0]，朝向 right。实体脚点 [0,0,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-scene-onEnter-legacy-001-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-scene-onEnter-legacy-001-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。授艺后下山进入盛渔村，切换到乐曲 49。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "dc3655e635652a4d7767f7c011643c96b1a0b22994def1eb9ce526e7db92cd57",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/scene/onEnter/legacy-001/initial，sceneVisit=9，runId=99"
+        }
+      ],
+      "note": "原盘 L1 与正式 Reforge 入口对应。授艺后下山进入盛渔村，切换到乐曲 49。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-scene-onEnter-legacy-001-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-scene-onEnter-legacy-001-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。授艺后下山进入盛渔村，切换到乐曲 49。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "dc3655e635652a4d7767f7c011643c96b1a0b22994def1eb9ce526e7db92cd57",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s004-scene-onEnter-legacy-001]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/scene/onEnter/legacy-001/initial，sceneVisit=9，runId=99"
+        }
+      ],
+      "note": "沿用场景默认布置。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-scene-onEnter-legacy-001-initial-v9:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-scene-onEnter-legacy-001-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。授艺后下山进入盛渔村，切换到乐曲 49。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "dc3655e635652a4d7767f7c011643c96b1a0b22994def1eb9ce526e7db92cd57",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/scene/onEnter/legacy-001/initial，sceneVisit=9，runId=99"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "补写回村入场和配乐步骤用途。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e94-trigger-default-initial-v9:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e94-trigger-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。从村中客栈门前走最后一步，室内落在 [137,71]。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "558e22f616ec33d7f7e106c3324449e2432bb7e9ec39cba531a302a9424991ec",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e94/trigger/default/initial，sceneVisit=9，runId=108"
+        }
+      ],
+      "note": "原盘 L43 与正式 Reforge 入口对应。从村中客栈门前走最后一步，室内落在 [137,71]。"
+    },
+    {
+      "id": "e2e017-20261202-story-s004-e94-trigger-default-initial-v9:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s004-e94-trigger-default-initial-v9",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。从村中客栈门前走最后一步，室内落在 [137,71]。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "558e22f616ec33d7f7e106c3324449e2432bb7e9ec39cba531a302a9424991ec",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s004-e94-trigger-default]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s004/e94/trigger/default/initial，sceneVisit=9，runId=108"
+        }
+      ],
+      "note": "沿用场景默认布置。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e60-auto-legacy-001-initial-v10:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e60",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e60-auto-legacy-001-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“苗人随从（开门） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "93c1f51580bf2fdc2d1bfa16e3b440fd15b510cf335c1d09fb8c25a608e30a0a",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e60/auto/legacy-001/initial，sceneVisit=10，runId=114"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e60-auto-legacy-001-initial-v10:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e60",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e60-auto-legacy-001-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“苗人随从（开门） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "93c1f51580bf2fdc2d1bfa16e3b440fd15b510cf335c1d09fb8c25a608e30a0a",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e60/auto/legacy-001/initial，sceneVisit=10，runId=114"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [142,45,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e61-auto-legacy-001-initial-v10:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e61",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e61-auto-legacy-001-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“苗人随从（随行） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "30ee501b2bffd0d1b2ed1f01723cfe1f298b480a3070dca338c5beed83dd8546",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e61/auto/legacy-001/initial，sceneVisit=10，runId=117"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e61-auto-legacy-001-initial-v10:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e61",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e61-auto-legacy-001-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“苗人随从（随行） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "30ee501b2bffd0d1b2ed1f01723cfe1f298b480a3070dca338c5beed83dd8546",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e61/auto/legacy-001/initial，sceneVisit=10，runId=117"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [143,46,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e63-auto-default-initial-v10:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e63",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e63-auto-default-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“e63 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "9c7a593dc36f7cadec77ce2f8b5e9bfc0aacfad0f7fa904c17f223f641bc8761",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e63/auto/default/initial，sceneVisit=10，runId=122"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e63-auto-default-initial-v10:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e63",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e63-auto-default-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“e63 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "9c7a593dc36f7cadec77ce2f8b5e9bfc0aacfad0f7fa904c17f223f641bc8761",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e63/auto/default/initial，sceneVisit=10，runId=122"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [138,73,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e64-auto-default-initial-v10:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e64",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e64-auto-default-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“e64 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "01f7aa1dd0909ebef856c602f770b462b77016081a8e400ce6e57a084452eb77",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e64/auto/default/initial，sceneVisit=10，runId=124"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e64-auto-default-initial-v10:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e64",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e64-auto-default-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“e64 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "01f7aa1dd0909ebef856c602f770b462b77016081a8e400ce6e57a084452eb77",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e64/auto/default/initial，sceneVisit=10，runId=124"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [136,73,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e75-auto-default-initial-v10:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e75",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e75-auto-default-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“e75 / 环境声：两组背景声音交替循环 / 按节奏交替播放两组背景声音”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "fec0848d52ac3a20c21ba3d104aebd0dd6e1601765228b1c21373af1618b426f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e75/auto/default/initial，sceneVisit=10，runId=126"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e75-auto-default-initial-v10:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e75",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e75-auto-default-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。s003 的“e75 / 环境声：两组背景声音交替循环 / 按节奏交替播放两组背景声音”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "fec0848d52ac3a20c21ba3d104aebd0dd6e1601765228b1c21373af1618b426f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e75/auto/default/initial，sceneVisit=10，runId=126"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [0,0,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e56-trigger-legacy-001-initial-v10:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e56-trigger-legacy-001-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。李大娘在 [137,69] 看向门口，触碰后朝下。完整显示 824–826 首句，尚未确认。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "e4b58987bc5ff86ab1c51bf4a065b080d1477fc71763c30ae8e1a8bb7f957cc6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e56/trigger/legacy-001/initial，sceneVisit=10，runId=128"
+        }
+      ],
+      "note": "原盘 L2369 与正式 Reforge 入口对应。李大娘在 [137,69] 看向门口，触碰后朝下。完整显示 824–826 首句，尚未确认。"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e56-trigger-legacy-001-initial-v10:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e56-trigger-legacy-001-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。李大娘在 [137,69] 看向门口，触碰后朝下。完整显示 824–826 首句，尚未确认。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "saved",
+      "sourceFingerprint": "e4b58987bc5ff86ab1c51bf4a065b080d1477fc71763c30ae8e1a8bb7f957cc6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "editor.proof → visits[target=s003-e56-trigger-legacy-001]"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e56/trigger/legacy-001/initial，sceneVisit=10，runId=128"
+        }
+      ],
+      "note": "采用已保存方案 temple-return-inn-reception。已在本地编辑器重开该入口、单步和重置。",
+      "preview": {
+        "stateId": "temple-return-inn-reception",
+        "selection": "default"
+      },
+      "previewFingerprint": "87a5d0604623d5db3a28571f3cfcc6610e4ed041a95c9b9c3a74753d07ca9fc1"
+    },
+    {
+      "id": "e2e017-20261202-story-s003-e56-trigger-legacy-001-initial-v10:optimization",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-story-s003-e56-trigger-legacy-001-initial-v10",
+        "description": "承接正式 016 原生终档，从山神庙返回客栈。李大娘在 [137,69] 看向门口，触碰后朝下。完整显示 824–826 首句，尚未确认。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "e4b58987bc5ff86ab1c51bf4a065b080d1477fc71763c30ae8e1a8bb7f957cc6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/temple-return-compare.mjs",
+          "sha256": "ea4488c397632a97bd80a1956efd396b4271262e360da6fd76a0508d3fa5b03d"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.story，s003/e56/trigger/legacy-001/initial，sceneVisit=10，runId=128"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.comparison"
+        }
+      ],
+      "note": "补入接触时面对逍遥并收步，本次只核到责问首句。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s004-e94-trigger-default-initial-v4:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s004-e94-trigger-default-initial-v4",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。从村中客栈门前走最后一步，室内落在 [137,71]。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "558e22f616ec33d7f7e106c3324449e2432bb7e9ec39cba531a302a9424991ec",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s004/e94/trigger/default/initial，sceneVisit=4，runId=56"
+        }
+      ],
+      "note": "原盘 L43 与正式 Reforge 入口对应。从村中客栈门前走最后一步，室内落在 [137,71]。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s004-e94-trigger-default-initial-v4:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s004-e94-trigger-default-initial-v4",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。从村中客栈门前走最后一步，室内落在 [137,71]。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "558e22f616ec33d7f7e106c3324449e2432bb7e9ec39cba531a302a9424991ec",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s004/e94/trigger/default/initial，sceneVisit=4，runId=56"
+        }
+      ],
+      "note": "队伍坐标 [95,15,0]，朝向 up。实体脚点 [95,14,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e60-auto-legacy-001-initial-v5:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e60",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e60-auto-legacy-001-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“苗人随从（开门） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "93c1f51580bf2fdc2d1bfa16e3b440fd15b510cf335c1d09fb8c25a608e30a0a",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e60/auto/legacy-001/initial，sceneVisit=5，runId=62"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e60-auto-legacy-001-initial-v5:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e60",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e60-auto-legacy-001-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“苗人随从（开门） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "93c1f51580bf2fdc2d1bfa16e3b440fd15b510cf335c1d09fb8c25a608e30a0a",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e60/auto/legacy-001/initial，sceneVisit=5，runId=62"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [142,45,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e61-auto-legacy-001-initial-v5:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e61",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e61-auto-legacy-001-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“苗人随从（随行） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "30ee501b2bffd0d1b2ed1f01723cfe1f298b480a3070dca338c5beed83dd8546",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e61/auto/legacy-001/initial，sceneVisit=5，runId=65"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e61-auto-legacy-001-initial-v5:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e61",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e61-auto-legacy-001-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“苗人随从（随行） / 自动行为 1 / 持续自动动作”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "30ee501b2bffd0d1b2ed1f01723cfe1f298b480a3070dca338c5beed83dd8546",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e61/auto/legacy-001/initial，sceneVisit=5，runId=65"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [143,46,0]，朝向 down，可见。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e63-auto-default-initial-v5:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e63",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e63-auto-default-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“e63 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "9c7a593dc36f7cadec77ce2f8b5e9bfc0aacfad0f7fa904c17f223f641bc8761",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e63/auto/default/initial，sceneVisit=5，runId=70"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e63-auto-default-initial-v5:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e63",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e63-auto-default-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“e63 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "9c7a593dc36f7cadec77ce2f8b5e9bfc0aacfad0f7fa904c17f223f641bc8761",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e63/auto/default/initial，sceneVisit=5，runId=70"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [138,73,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e64-auto-default-initial-v5:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e64",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e64-auto-default-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“e64 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "01f7aa1dd0909ebef856c602f770b462b77016081a8e400ce6e57a084452eb77",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e64/auto/default/initial，sceneVisit=5，runId=72"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e64-auto-default-initial-v5:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e64",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e64-auto-default-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“e64 / 道士离场：同步隐藏关联物件 / 道士离场后隐藏自身”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "01f7aa1dd0909ebef856c602f770b462b77016081a8e400ce6e57a084452eb77",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e64/auto/default/initial，sceneVisit=5，runId=72"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [136,73,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e75-auto-default-initial-v5:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e75",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e75-auto-default-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“e75 / 环境声：两组背景声音交替循环 / 按节奏交替播放两组背景声音”随本次到场启动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "fec0848d52ac3a20c21ba3d104aebd0dd6e1601765228b1c21373af1618b426f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e75/auto/default/initial，sceneVisit=5，runId=74"
+        }
+      ],
+      "note": "记录本场实际启动 1 次及首次指令位置。环境行为的其他路径仍待逐项核读。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e75-auto-default-initial-v5:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e75",
+        "channel": "auto",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e75-auto-default-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。s003 的“e75 / 环境声：两组背景声音交替循环 / 按节奏交替播放两组背景声音”随本次到场启动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "fec0848d52ac3a20c21ba3d104aebd0dd6e1601765228b1c21373af1618b426f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e75/auto/default/initial，sceneVisit=5，runId=74"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [0,0,0]，朝向 down，隐藏。证据限本次入口的前态。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e56-trigger-legacy-001-initial-v5:review",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e56-trigger-legacy-001-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。李大娘在 [137,69] 看向门口，触碰后朝下。完整显示 824–826 首句，尚未确认。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "e4b58987bc5ff86ab1c51bf4a065b080d1477fc71763c30ae8e1a8bb7f957cc6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e56/trigger/legacy-001/initial，sceneVisit=5，runId=76"
+        }
+      ],
+      "note": "原盘 L2369 与正式 Reforge 入口对应。李大娘在 [137,69] 看向门口，触碰后朝下。完整显示 824–826 首句，尚未确认。"
+    },
+    {
+      "id": "e2e017-20261202-fresh-s003-e56-trigger-legacy-001-initial-v5:initialState",
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e017-20261202-fresh-s003-e56-trigger-legacy-001-initial-v5",
+        "description": "另开浏览器恢复村中门前终档，向上一步进店。李大娘在 [137,69] 看向门口，触碰后朝下。完整显示 824–826 首句，尚未确认。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "evidence-collected",
+      "sourceFingerprint": "e4b58987bc5ff86ab1c51bf4a065b080d1477fc71763c30ae8e1a8bb7f957cc6",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d"
+        },
+        {
+          "path": "scripts/e2e/temple-return.mjs",
+          "sha256": "1e7b7dc4d7150dd8c9588d24dd1663e118dd2af12ab4c40e1823059a49fd1d42"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "runtime.scriptEntries → contexts.terminal-restore，s003/e56/trigger/legacy-001/initial，sceneVisit=5，runId=76"
+        }
+      ],
+      "note": "队伍坐标 [137,71,0]，朝向 up。实体脚点 [137,69,0]，朝向 left，可见。证据限本次入口的前态。"
+    },
+    {
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e195",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e016-20261202-mountain-temple-contact",
+        "description": "从正式 015 终档向上一步，逍遥在庙内 [46,2] 触发前景授艺。酒剑仙脚点 [46,0,0]。"
+      },
+      "sourceFingerprint": "25310215b8abc37e1516a9c7e28259a4d4740a79b8e15140f7b478ca573d447b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "8b67c7923fa65e194ff843158e26294b37463cc5ca599977543632c17a4ccdcd"
+        },
+        {
+          "path": "packages/reforge/src/frame-animation-player.ts",
+          "sha256": "2faf7266453d82e1f6c81d82194b4939d20901a5f7fb3426410f60d25780b4a9"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "scripts/e2e/jiu-jianxian-compare.mjs",
+          "sha256": "8e2831c98535888823d38be64d130587b4573070ae8158bc84f181c6e37db96f"
+        }
+      ],
+      "id": "e2e017-20261202-rebind-016:review",
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-016-1-jiu-jianxian-teaching-20261202.json",
+          "sha256": "3a287cd3513e18ad29bd272a36bd1be5cacd9188ad98fb293d0b3f5ec157cc47",
+          "selector": "runtime.comparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "source.applicability"
+        }
+      ],
+      "note": "沿用 016 原调用现场和原状态。e195 正文 36,684 字节相同，同场 e194 仅三处命名变化。当前原生 016 从各自 015 终档重放。"
+    },
+    {
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e195",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e016-20261202-mountain-temple-contact",
+        "description": "从正式 015 终档向上一步，逍遥在庙内 [46,2] 触发前景授艺。酒剑仙脚点 [46,0,0]。"
+      },
+      "sourceFingerprint": "25310215b8abc37e1516a9c7e28259a4d4740a79b8e15140f7b478ca573d447b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "8b67c7923fa65e194ff843158e26294b37463cc5ca599977543632c17a4ccdcd"
+        },
+        {
+          "path": "packages/reforge/src/frame-animation-player.ts",
+          "sha256": "2faf7266453d82e1f6c81d82194b4939d20901a5f7fb3426410f60d25780b4a9"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "scripts/e2e/jiu-jianxian-compare.mjs",
+          "sha256": "8e2831c98535888823d38be64d130587b4573070ae8158bc84f181c6e37db96f"
+        }
+      ],
+      "id": "e2e017-20261202-rebind-016:initialState",
+      "axis": "initialState",
+      "from": "saved",
+      "to": "saved",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-016-1-jiu-jianxian-teaching-20261202.json",
+          "sha256": "3a287cd3513e18ad29bd272a36bd1be5cacd9188ad98fb293d0b3f5ec157cc47",
+          "selector": "editor.proof"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "source.applicability"
+        }
+      ],
+      "note": "沿用 016 原调用现场和原状态。e195 正文 36,684 字节相同，同场 e194 仅三处命名变化。当前原生 016 从各自 015 终档重放。"
+    },
+    {
+      "at": "2026-12-02T09:54:19.720Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e195",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e016-20261202-mountain-temple-contact",
+        "description": "从正式 015 终档向上一步，逍遥在庙内 [46,2] 触发前景授艺。酒剑仙脚点 [46,0,0]。"
+      },
+      "sourceFingerprint": "25310215b8abc37e1516a9c7e28259a4d4740a79b8e15140f7b478ca573d447b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s011.json",
+          "sha256": "8b67c7923fa65e194ff843158e26294b37463cc5ca599977543632c17a4ccdcd"
+        },
+        {
+          "path": "packages/reforge/src/frame-animation-player.ts",
+          "sha256": "2faf7266453d82e1f6c81d82194b4939d20901a5f7fb3426410f60d25780b4a9"
+        },
+        {
+          "path": "packages/editor/src/core/playback.ts",
+          "sha256": "6bb294f007983faae42b7aa4934bb63aa9a32030ceb75639fd51cfc5db565a55"
+        },
+        {
+          "path": "scripts/e2e/jiu-jianxian-compare.mjs",
+          "sha256": "8e2831c98535888823d38be64d130587b4573070ae8158bc84f181c6e37db96f"
+        }
+      ],
+      "id": "e2e017-20261202-rebind-016:optimization",
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-016-1-jiu-jianxian-teaching-20261202.json",
+          "sha256": "3a287cd3513e18ad29bd272a36bd1be5cacd9188ad98fb293d0b3f5ec157cc47",
+          "selector": "runtime.film, runtime.comparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-017-1-temple-return-20261202.json",
+          "sha256": "4897e8b02f56bb2ce0b38b5966c2e3209131c3c8bceb15a65bc6a6ce2d83dc79",
+          "selector": "source.applicability"
+        }
+      ],
+      "note": "沿用 016 原调用现场和原状态。e195 正文 36,684 字节相同，同场 e194 仅三处命名变化。当前原生 016 从各自 015 终档重放。"
     }
   ]
 }

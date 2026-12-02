@@ -1557,6 +1557,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "责问夜归，交代客房",
                   "body": [
                     {
                       "kind": "clearDialog"
@@ -1574,6 +1575,21 @@
                           "range": 2
                         }
                       }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      },
+                      "frame": 0
                     },
                     {
                       "kind": "dialog",

@@ -232,9 +232,9 @@ describe('WorldScenePresentation sprite ownership', () => {
           now: () => 0,
         })
         .map((sprite) => sprite.frame)
-    expect(draw(1)).toEqual([frames.frames[0], frames.frames[0]])
-    expect(draw(2)).toEqual([frames.frames[1], frames.frames[0]])
-    expect(draw(3)).toEqual([frames.frames[0], frames.frames[0]])
+    expect(draw(1)).toEqual([frames.frames[1], frames.frames[0]])
+    expect(draw(2)).toEqual([frames.frames[0], frames.frames[0]])
+    expect(draw(3)).toEqual([frames.frames[1], frames.frames[0]])
     expect(draw()).toEqual([frames.frames[0], frames.frames[0]])
   })
 

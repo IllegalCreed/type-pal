@@ -418,14 +418,14 @@ export async function runMealJourney(engine) {
         report.core.status = 'passed'
         report.core.sourceHashes = contract.hashes
       }
-      const navigate = async (sid, finished) =>
+      const navigate = async (sid, finished, routePhase = phase) =>
         executeFixedRoute({
           page,
           engine,
-          plan: storyInputPlan('004', engine, phase, options.case),
+          plan: storyInputPlan('004', engine, routePhase, options.case),
           scene: sid,
           id: report.route.legs.length,
-          phase,
+          phase: routePhase,
           context: contextLabel,
           report,
           snapshot,
@@ -786,12 +786,14 @@ export async function runMealJourney(engine) {
         )
         await beginPhase('guest-room')
         const servingStartOrder = phaseOrder
-        await navigate('s003', (s) => inScene(s, 's001') && ready(s))
         await beginPhase('serve')
-        // First-stage idle touch can start e15 immediately after entering its true footprint.
-        // Keep its first hide/95 even if they preceded the next ready-state observation.
+        // Both engines claim e15 at the doorway. Arm the serving observations before entering.
+        await navigate(
+          's003',
+          (s) => inScene(s, 's001') && Boolean(engine === 'game' ? s.dialog : s.runtime?.dialogue),
+          'guest-room',
+        )
         if (engine === 'game') phaseOrder = servingStartOrder
-        let servingStarted = false
         if (engine === 'game') {
           const entry = await mealGameServingEntry(
             () =>
@@ -819,17 +821,14 @@ export async function runMealJourney(engine) {
             evidence,
             servingStartOrder,
           )
-          servingStarted = entry.kind === 'started'
-          if (servingStarted)
-            report.servingEntryHandoff = {
-              context: contextLabel,
-              startOrder: servingStartOrder,
-              cursor: entry.cursor,
-              source: 'actual e15 hide commit and original serving-body cursor',
-            }
+          assert.equal(entry.kind, 'started', 'original e15 serving body must own the entry page')
+          report.servingEntryHandoff = {
+            context: contextLabel,
+            startOrder: servingStartOrder,
+            cursor: entry.cursor,
+            source: 'actual e15 hide commit and original serving-body cursor',
+          }
         }
-        if (!servingStarted)
-          await navigate('s001', (s) => !!(engine === 'game' ? s.dialog : s.runtime?.dialogue))
         const serveShown = await finishDialogue('s001', MEAL_ROWS.slice(2, 15))
         assert.equal(await inventory(), 1, 'serving did not give exactly one wine')
         assert.equal((await snapshot()).actors.e15.visible, false)

@@ -93,7 +93,8 @@ test('a world hostile takes quarter-steps and only claims near contact at the ne
     await drain()
     expect(enemyCol()).toBe(col)
     expect(hostileEncounterClaimed()).toBe(false)
-    expect(drawnFrame()).toBe(phase)
+    // The authored animEntity left frame one. The first chase tick continues that register.
+    expect(drawnFrame()).toBe(2 + phase)
   }
   await host.frame(100)
   await drain()
@@ -1233,4 +1234,155 @@ test('H9 delayed battle sprite cannot commit a battle after the scene owner has 
     if (state().renderDebug.inBattle) session().cancel()
     await outcome
   }
+})
+
+test('a stationary chase advances each live world tick across a static frame strip or a directional group', async () => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const first = shellScene('a')
+  const pos = { col: 7, row: 7, height: 0 }
+  first.entities = ['strip', 'directions'].map((id) => ({
+    id,
+    sprite: id,
+    pos: { ...pos },
+    facing: 'left',
+    hostile: {
+      enemyTeamId: 'encounter',
+      chase: { range: 2, speed: 2 },
+      onVictory: { kind: 'remain' },
+      onPlayerFlee: { kind: 'remain' },
+    },
+  }))
+  const fixture = await bootScenario(host, {
+    first,
+    sprites: [
+      { id: 'walker', label: 'Walker', asset: 'sprite', layout: { kind: 'static' } },
+      { id: 'strip', label: 'Strip', asset: 'sprite', layout: { kind: 'static' } },
+      {
+        id: 'directions',
+        label: 'Four directions',
+        asset: 'sprite',
+        layout: { kind: 'directional', framesPerDir: 2 },
+      },
+    ],
+  })
+  const drawn = () => {
+    const world = sprites.mock.contexts.at(-1)
+    if (!(world instanceof WorldScenePresentation)) throw new Error('world has not painted')
+    return [world.renderedEntityFrame('strip'), world.renderedEntityFrame('directions')]
+  }
+  await host.frame(100)
+  await drain()
+  const [strip, direction] = drawn()
+  if (strip === undefined || direction === undefined) throw new Error('missing enemy draw')
+  for (let n = 1; n <= 12; n++) {
+    await host.frame(100)
+    await drain()
+    expect(drawn()).toEqual([(strip + n) % 11, 2 + ((direction - 2 + n) % 2)])
+  }
+  for (const entity of state().entities) expect(entity.pos).toEqual(pos)
+  fixture.assertInputUnchanged()
+})
+
+test('a directional hostile keeps its departing stride and paints its contact turn before battle capture', async () => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const drawWorld = WorldScenePresentation.prototype.renderWorld
+  const visits: { scene: string; frames: (number | undefined)[]; party: string[] }[] = []
+  vi.spyOn(WorldScenePresentation.prototype, 'renderWorld').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const camera = drawWorld.call(this, input)
+    const scene = state().sceneId
+    if (visits.at(-1)?.scene !== scene) visits.push({ scene, frames: [], party: [] })
+    visits.at(-1)?.frames.push(this.renderedEntityFrame('chaser'))
+    const world = sprites.mock.lastCall?.[0]
+    if (world) visits.at(-1)?.party.push(world.player.facing)
+    return camera
+  })
+  const first = shellScene('a')
+  first.entities = [
+    {
+      id: 'chaser',
+      sprite: 'walker',
+      pos: { col: 5, row: 2, height: 0 },
+      hostile: {
+        enemyTeamId: 'encounter',
+        chase: { range: 3, speed: 2 },
+        onVictory: { kind: 'remain' },
+        onPlayerFlee: { kind: 'remain' },
+      },
+    },
+    {
+      id: 'exit',
+      zone: true,
+      pos: { col: 3, row: 3, height: 0 },
+      initialPage: 'door',
+      pages: [
+        {
+          id: 'door',
+          label: 'Door',
+          trigger: 'exit',
+          triggerActivation: { on: 'touch', range: 0 },
+        },
+      ],
+      behaviors: {
+        trigger: {
+          exit: {
+            label: 'Exit',
+            order: 0,
+            flow: {
+              kind: 'stages',
+              initial: 'exit',
+              stages: [{ id: 'exit', body: [{ kind: 'loadScene', scene: 'b' }] }],
+            },
+          },
+        },
+      },
+    },
+  ]
+  const fixture = await bootScenario(host, {
+    first,
+    second: sceneWithCommands('b', [
+      { kind: 'wait', ms: 200 },
+      { kind: 'loadScene', scene: 'a', pos: { col: 4, row: 3, height: 0 }, facing: 'right' },
+    ]),
+    sprites: [
+      {
+        id: 'walker',
+        label: 'Walker',
+        asset: 'sprite',
+        layout: { kind: 'directional', framesPerDir: 2 },
+      },
+    ],
+  })
+  const ctx = document.querySelector('canvas')?.getContext('2d')
+  if (!ctx) throw new Error('game canvas is missing')
+  const read = ctx.getImageData.bind(ctx)
+  const contact: (number | undefined)[] = []
+  vi.spyOn(ctx, 'getImageData').mockImplementation((...args) => {
+    if (hostileEncounterClaimed()) contact.push(visits.at(-1)?.frames.at(-1))
+    return read(...args)
+  })
+  // One stationary chase tick makes the departing stride visibly different from standing.
+  await host.frame(100)
+  await drain()
+  await key(host, 'ArrowRight')
+  await key(host, 'ArrowDown')
+  host.key('ArrowUp')
+  try {
+    await advance(host, () => state().renderDebug.inBattle)
+  } finally {
+    host.release('ArrowUp')
+  }
+  expect(visits.map((v) => v.scene)).toEqual(['a', 'b', 'a'])
+  expect(visits[0]?.frames.at(-1)).toBe(3)
+  expect(visits[2]?.frames[0]).toBe(3)
+  expect(state().entities.find((e) => e.id === 'chaser')?.facing).toBe('down')
+  expect(contact[0]).toBe(0)
+  expect([...new Set(visits[2]?.party)]).toEqual(['right'])
+  fixture.assertInputUnchanged()
 })

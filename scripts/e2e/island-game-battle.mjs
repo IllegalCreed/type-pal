@@ -8,14 +8,19 @@ const phaseSwitch = `  switch (state.phase) {
     case 'preBattle':
       tickPreBattle(state)`
 
-// Serialized into the Game battle module by the 007 verification configuration.
-function islandBattleVerification(getGlobalCommands, tickMs) {
-  const teamByEvent = new Map([
+const islandAdmission = {
+  scene: 16,
+  teams: [
     [206, 16],
     [207, 15],
     [208, 40],
     [209, 17],
-  ])
+  ],
+}
+
+// Serialize the caller's narrow encounter allowlist into its verification-only Vite build.
+function islandBattleVerification(getGlobalCommands, tickMs, admission) {
+  const teamByEvent = new Map(admission.teams)
   const observations = new WeakMap()
   let game
   let battleNumber = 0
@@ -35,7 +40,7 @@ function islandBattleVerification(getGlobalCommands, tickMs) {
       entityId: Number.isInteger(event) ? `e${event}` : null,
       teamId: Number.isInteger(team) ? `team-${team}` : null,
       allowed:
-        gs.wNumScene === 16 &&
+        gs.wNumScene === admission.scene &&
         battle.isBoss === false &&
         soloHero &&
         teamByEvent.has(event) &&
@@ -92,6 +97,8 @@ function islandBattleVerification(getGlobalCommands, tickMs) {
       ...identity,
       ready: identity.allowed && !requested && firstCommandReady(game, battle),
       requested,
+      field: game.wNumBattleField,
+      enemies: battle.enemies.map(({ objectId, e }) => ({ id: `enemy-${objectId}`, hp: e.health })),
       settlement: confirmable ? `${observation.number}:${settlement.index}:${screen.kind}` : null,
     }
   }
@@ -130,7 +137,7 @@ function islandBattleVerification(getGlobalCommands, tickMs) {
   }
 }
 
-export function islandGameBattlePlugin() {
+export function islandGameBattlePlugin(admission = islandAdmission) {
   return {
     name: 'island-game-battle-verification',
     apply: 'serve',
@@ -148,7 +155,7 @@ export function islandGameBattlePlugin() {
         code: code
           .replace(
             tickStart,
-            `const __islandBattleVerification = (${islandBattleVerification.toString()})(getGlobalCommands, BATTLE_DT)\n\n${tickStart}\n  __islandBattleVerification.observe(gs, state)`,
+            `const __islandBattleVerification = (${islandBattleVerification.toString()})(getGlobalCommands, BATTLE_DT, ${JSON.stringify(admission)})\n\n${tickStart}\n  __islandBattleVerification.observe(gs, state)`,
           )
           .replace(phaseSwitch, `  __islandBattleVerification.apply(gs, state)\n${phaseSwitch}`),
         map: null,

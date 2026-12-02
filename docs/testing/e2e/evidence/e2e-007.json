@@ -75,14 +75,14 @@
       "lines": "33-41",
       "anchor": "return recompareIslandEntrance",
       "role": "offline public caller",
-      "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
+      "sha256": "006b62c5650c6a223f8e88886b1c7c710ef4593f214abd790c9e8e81a2dbbd7b"
     },
     {
       "path": "scripts/e2e/island-entrance-comparison.mjs",
-      "lines": "328-368",
+      "lines": "362-410",
       "anchor": "export async function recompareIslandEntrance",
       "role": "committed route, encounters and sprite draws",
-      "sha256": "ee4ff2b630355eea5be90f1fa33b4a77ba4a429b94319c95624e730803268d7e"
+      "sha256": "01d98f06ea5e0926adf8ff28773ea9b5978382e67f3d0711de1632c9e20943e3"
     },
     {
       "path": "packages/content/src/character.ts",
@@ -537,6 +537,38 @@
         }
       ],
       "scope": "原各片段入口及其实际证据原样，当前公共路由新增 014 主线和楼梯分支。"
+    },
+    {
+      "action": "temple-return-comparison-registry",
+      "date": "2026-12-02",
+      "base": "c1c69c912bff8b3ad9ab54fddaa77c2d04fcf00a",
+      "evidence": "docs/tasks/cards/E2E-017-1-temple-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/recompare-recording.mjs",
+          "lines": "33-41",
+          "anchor": "return recompareIslandEntrance",
+          "role": "offline public caller",
+          "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
+        }
+      ],
+      "scope": "复核新增的分片比较入口。原片段的分派顺序、来源行和执行回执均与前版一致。"
+    },
+    {
+      "action": "island-chase-world-clock",
+      "date": "2026-12-02",
+      "base": "c1c69c912bff8b3ad9ab54fddaa77c2d04fcf00a",
+      "evidence": "docs/tasks/cards/E2E-017-1-temple-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/island-entrance-comparison.mjs",
+          "lines": "328-368",
+          "anchor": "export async function recompareIslandEntrance",
+          "role": "committed route, encounters and sprite draws",
+          "sha256": "ee4ff2b630355eea5be90f1fa33b4a77ba4a429b94319c95624e730803268d7e"
+        }
+      ],
+      "scope": "四只普通明雷的实际追击拍、脚点、朝向、素材帧和绘制像素在本次 007 双端复跑中校核。历史报告和验收范围保留原执行身份。"
     }
   ],
   "runtimeExecution": {
