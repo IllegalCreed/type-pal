@@ -1,40 +1,28 @@
-import { createReadStream, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
-import type { Plugin } from 'vite'
+import type { Connect, Plugin } from 'vite'
+import { pipeFileResponse } from '../../scripts/pipe-file-response.ts'
 
 /**
- * editor vite 配置(抄 reforge/vite.config.ts 的 serveDir)。
+ * 编辑器和同源试玩从仓库根读取工程与原盘提取资源。映射无需为包创建额外链接。
  *
- * 映射(跨平台,无 symlink,macOS/Linux/Windows 一致):
  *   /projects/*  → <repo-root>/projects/*     (工程 JSON + assets;loader fetch)
  *   /extracted/* → <repo-root>/data/extracted/* (原版提取资源;tilemap/sprite/palette)
- *
- * editor 复用 reforge 的 loadProject → 同样需要这两条映射。
  */
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 const lanHttps = process.env.EDITOR_LAN_HTTPS === '1'
 
 function serveDir(urlPrefix: string, fsDir: string): Plugin {
-  // dev + preview 同款中间件(见 reforge/vite.config.ts;⚠ 去前导斜杠 bug 已修,照抄)。
-  const mw = (
-    req: { url?: string },
-    res: NodeJS.WritableStream & {
-      setHeader?: (k: string, v: string) => void
-      removeHeader?: (k: string) => void
-      statusCode?: number
-      end?: (body?: string) => void
-    },
-    next: () => void,
-  ): void => {
+  const middleware: Connect.NextHandleFunction = (req, res, next) => {
     const url = req.url ?? ''
     if (!url.startsWith(urlPrefix)) {
       next()
       return
     }
-    // 去前缀 + query + 前导斜杠;防路径穿越(../)。
+    // 将路由内的路径交给文件系统。查询字符串不属于文件名。
     const rel = decodeURIComponent(url.slice(urlPrefix.length).split('?')[0] ?? '').replace(
       /^\/+/,
       '',
@@ -48,7 +36,7 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
       next()
       return
     }
-    const saveState =
+    const projectMetadata =
       urlPrefix === '/projects' &&
       /^[^/]+\/(?:\.type-pal\/save-state|editor\/(?:battle-simulator|script-preview))\.json$/.test(
         rel,
@@ -56,10 +44,10 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
     try {
       const stat = statSync(file)
       if (!stat.isFile()) {
-        if (saveState) {
+        if (projectMetadata) {
           res.statusCode = 500
-          res.setHeader?.('Cache-Control', 'no-store')
-          res.end?.()
+          res.setHeader('Cache-Control', 'no-store')
+          res.end()
           return
         }
         next()
@@ -67,41 +55,41 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
       }
     } catch (error) {
       // Optional recovery/editor metadata must not fall through to the SPA's 200 HTML response.
-      if (saveState) {
-        res.statusCode = (error as { code?: string }).code === 'ENOENT' ? 404 : 500
-        res.setHeader?.('Cache-Control', 'no-store')
-        res.end?.()
+      if (projectMetadata) {
+        res.statusCode =
+          error instanceof Error && 'code' in error && error.code === 'ENOENT' ? 404 : 500
+        res.setHeader('Cache-Control', 'no-store')
+        res.end()
         return
       }
       next()
       return
     }
     // canonical .rle 的 gzip 是文件内容，不是 HTTP Content-Encoding；代理也不得 transform。
-    res.setHeader?.('Cache-Control', 'no-cache, no-transform')
-    if (saveState) {
-      res.setHeader?.('Cache-Control', 'no-store')
-      res.setHeader?.('Content-Type', 'application/json; charset=utf-8')
+    res.setHeader('Cache-Control', projectMetadata ? 'no-store' : 'no-cache, no-transform')
+    if (projectMetadata) {
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
     }
-    res.removeHeader?.('Content-Encoding')
+    res.removeHeader('Content-Encoding')
     if (file.endsWith('.rle')) {
-      res.setHeader?.('Content-Type', 'application/vnd.type-pal.rle')
-      res.setHeader?.('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Content-Type', 'application/vnd.type-pal.rle')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
     } else if (file.endsWith('.gz')) {
-      res.setHeader?.('Content-Type', 'application/gzip')
-      res.setHeader?.('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Content-Type', 'application/gzip')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
     }
     // .js 必须带 JS MIME:audioWorklet.addModule 严格校验 Content-Type(fetch 不挑,worklet 挑)
     if (file.endsWith('.js') || file.endsWith('.mjs'))
-      res.setHeader?.('Content-Type', 'text/javascript')
-    createReadStream(file).pipe(res)
+      res.setHeader('Content-Type', 'text/javascript')
+    pipeFileResponse(file, res, next)
   }
   return {
     name: `serve-${urlPrefix.replace(/\//g, '')}`,
     configureServer(server) {
-      server.middlewares.use(mw)
+      server.middlewares.use(middleware)
     },
     configurePreviewServer(server) {
-      server.middlewares.use(mw)
+      server.middlewares.use(middleware)
     },
   }
 }

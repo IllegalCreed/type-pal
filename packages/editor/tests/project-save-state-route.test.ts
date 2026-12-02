@@ -1,4 +1,8 @@
+import { once } from 'node:events'
+import { createServer } from 'node:http'
 import { join } from 'node:path'
+import { Readable } from 'node:stream'
+import type { Connect } from 'vite'
 import { afterEach, expect, test, vi } from 'vitest'
 import reforgeConfig from '../../reforge/vite.config.js'
 import editorConfig from '../vite.config.js'
@@ -24,13 +28,6 @@ vi.mock('node:fs', async (importOriginal) => {
 
 afterEach(() => vi.resetAllMocks())
 
-type Response = {
-  statusCode: number
-  setHeader: (name: string, value: string) => void
-  removeHeader: (name: string) => void
-  end: () => void
-}
-type Middleware = (request: { url: string }, response: Response, next: () => void) => void
 const cases = [
   { config: 'Editor', plugins: editorConfig.plugins, path: '.type-pal/save-state.json' },
   { config: 'Reforge', plugins: reforgeConfig.plugins, path: '.type-pal/save-state.json' },
@@ -40,7 +37,7 @@ const cases = [
 
 for (const { config, plugins, path } of cases) {
   for (const phase of ['configureServer', 'configurePreviewServer'] as const) {
-    const run = () => {
+    const run = async (initialHeaders: Record<string, string> = {}) => {
       const plugin = plugins
         .flat()
         .find((entry) => entry && 'name' in entry && entry.name === 'serve-projects')
@@ -48,58 +45,70 @@ for (const { config, plugins, path } of cases) {
         throw new Error(`Missing ${config} projects route ${phase}`)
       const install = plugin[phase]
       if (typeof install !== 'function') throw new Error(`Missing ${config} route hook`)
-      let handle: Middleware | undefined
+      let handle: Connect.NextHandleFunction | undefined
       Reflect.apply(install, undefined, [
         {
           middlewares: {
-            use: (middleware: Middleware) => {
+            use: (middleware: Connect.NextHandleFunction) => {
               handle = middleware
             },
           },
         },
       ])
       if (!handle) throw new Error(`${config} did not register its project middleware`)
-      const headers = new Map<string, string>([['Content-Encoding', 'gzip']])
-      const response = {
-        statusCode: 200,
-        setHeader: (name: string, value: string) => {
-          headers.set(name, value)
-        },
-        removeHeader: (name: string) => {
-          headers.delete(name)
-        },
-        end: vi.fn(),
+      const middleware = handle
+      const fallthrough = vi.fn()
+      const server = createServer((request, response) => {
+        for (const [name, value] of Object.entries(initialHeaders)) response.setHeader(name, value)
+        middleware(request, response, (error) => {
+          fallthrough(error)
+          response.statusCode = error ? 500 : 404
+          response.end('unexpected fallback')
+        })
+      })
+      try {
+        server.listen(0, '127.0.0.1')
+        await once(server, 'listening')
+        const address = server.address()
+        if (!address || typeof address === 'string') throw new Error('Missing fixture listener')
+        const response = await fetch(
+          `http://127.0.0.1:${address.port}/projects/${fileBoundary.projectDirectory}/${path}?probe=1`,
+        )
+        const body = await response.text()
+        expect(fileBoundary.stat).toHaveBeenCalledExactlyOnceWith(
+          expect.stringContaining(join('projects', fileBoundary.projectDirectory, path)),
+        )
+        expect(fallthrough).not.toHaveBeenCalled()
+        return { headers: response.headers, status: response.status, body }
+      } finally {
+        server.closeAllConnections()
+        await new Promise<void>((resolve, reject) =>
+          server.close((error) => (error ? reject(error) : resolve())),
+        )
       }
-      const next = vi.fn()
-      handle({ url: `/projects/${fileBoundary.projectDirectory}/${path}?probe=1` }, response, next)
-      expect(fileBoundary.stat).toHaveBeenCalledExactlyOnceWith(
-        expect.stringContaining(join('projects', fileBoundary.projectDirectory, path)),
-      )
-      expect(next).not.toHaveBeenCalled()
-      return { headers, response }
     }
 
-    test(`${config} ${phase} ${path}: missing metadata returns a noncached 404`, () => {
+    test(`${config} ${phase} ${path}: missing metadata returns a noncached 404`, async () => {
       fileBoundary.stat.mockImplementation(() => {
         throw Object.assign(new Error('missing'), { code: 'ENOENT' })
       })
-      const { headers, response } = run()
-      expect(response.statusCode).toBe(404)
+      const { headers, status, body } = await run()
+      expect(status).toBe(404)
       expect(headers.get('Cache-Control')).toBe('no-store')
-      expect(response.end).toHaveBeenCalledOnce()
+      expect(body).toBe('')
       expect(fileBoundary.read).not.toHaveBeenCalled()
     })
 
-    test(`${config} ${phase} ${path}: present metadata uses JSON with no caching`, () => {
-      const pipe = vi.fn()
+    test(`${config} ${phase} ${path}: present metadata uses JSON with no caching`, async () => {
+      const bytes = '{"fixture":"exact UTF-8 素材"}\n'
       fileBoundary.stat.mockReturnValue({ isFile: () => true })
-      fileBoundary.read.mockReturnValue({ pipe })
-      const { headers, response } = run()
-      expect(response.statusCode).toBe(200)
+      fileBoundary.read.mockImplementation(() => Readable.from([Buffer.from(bytes)]))
+      const { headers, status, body } = await run({ 'Content-Encoding': 'gzip' })
+      expect(status).toBe(200)
       expect(headers.get('Cache-Control')).toBe('no-store')
       expect(headers.get('Content-Type')).toBe('application/json; charset=utf-8')
       expect(headers.has('Content-Encoding')).toBe(false)
-      expect(pipe).toHaveBeenCalledExactlyOnceWith(response)
+      expect(body).toBe(bytes)
     })
 
     test.each([
@@ -107,15 +116,15 @@ for (const { config, plugins, path } of cases) {
       'EIO',
       'ENOTDIR',
       'directory',
-    ])(`${config} ${phase} ${path}: %s returns a noncached 500`, (code) => {
+    ])(`${config} ${phase} ${path}: %s returns a noncached 500`, async (code) => {
       fileBoundary.stat.mockImplementation(() => {
         if (code === 'directory') return { isFile: () => false }
         throw Object.assign(new Error('failed'), { code })
       })
-      const { headers, response } = run()
-      expect(response.statusCode).toBe(500)
+      const { headers, status, body } = await run()
+      expect(status).toBe(500)
       expect(headers.get('Cache-Control')).toBe('no-store')
-      expect(response.end).toHaveBeenCalledOnce()
+      expect(body).toBe('')
       expect(fileBoundary.read).not.toHaveBeenCalled()
     })
   }
