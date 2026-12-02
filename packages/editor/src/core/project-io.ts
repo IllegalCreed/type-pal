@@ -64,7 +64,7 @@ import {
 import { binarySnapshotSignature, sha256Hex } from './binary-signature.js'
 import type { EditorState } from './edit-session.js'
 import { mapDocumentById, mapDocumentLookup } from './map-documents.js'
-import { assertProjectSaveValid } from './project-diagnostics.js'
+import { assertProjectSaveValid } from './project-save-validation.js'
 import {
   assertScriptPreviewPathAvailable,
   isScriptPreviewLibraryEmpty,
