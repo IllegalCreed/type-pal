@@ -241,6 +241,14 @@ import {
 } from './testing-battle-publication.mjs'
 import { loadTestingContentVersionRebinding } from './testing-content-version-rebinding.mjs'
 import {
+  isTestingE2EStoryReceipt,
+  isTestingE2EStorySource,
+  restoreTestingE2EStoryBindings,
+  storyReceiptTemplateId,
+  storyReceiptVariant,
+  testingE2EStorySourceBase,
+} from './testing-e2e-story-source.mjs'
+import {
   editorCommandFormSourceBase,
   isEditorCommandFormSource,
   restoreEditorCommandFormBindings,
@@ -751,8 +759,18 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const editorCommandFormRevision = admission.testingEditorCommandFormSourceRevision
   if (editorCommandFormRevision)
     assert(editorMapPickingRevision && /^[a-f0-9]{40}$/u.test(editorCommandFormRevision))
-  const editorCommandForm = sourceApplicability({
+  const e2eStoryRevision = admission.testingE2EStorySourceRevision
+  if (e2eStoryRevision)
+    assert(editorCommandFormRevision && /^[a-f0-9]{40}$/u.test(e2eStoryRevision))
+  const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
+    revision: e2eStoryRevision,
+    baseRevision: testingE2EStorySourceBase,
+    restoreBindings: restoreTestingE2EStoryBindings,
+    isSource: isTestingE2EStorySource,
+  })
+  const editorCommandForm = sourceApplicability({
+    readCurrent: e2eStory.read,
     revision: editorCommandFormRevision,
     baseRevision: editorCommandFormSourceBase,
     restoreBindings: restoreEditorCommandFormBindings,
@@ -2222,12 +2240,17 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
         palacePublicationRevision !== undefined)
     const nativeBattle =
       battlePublicationRevision !== undefined && isTestingBattleEvidencePath(row.path)
+    const nativeStory = e2eStoryRevision !== undefined && isTestingE2EStoryReceipt(row.path)
     assert(
       row.path.startsWith('docs/') &&
         (row.path.endsWith('.md') ||
           ((nativeStage || nativeBattle) &&
             row.templateId === 'test-machine-evidence-v1' &&
             row.variant === undefined &&
+            row.historyOverlay === undefined) ||
+          (nativeStory &&
+            row.templateId === storyReceiptTemplateId &&
+            row.variant === storyReceiptVariant &&
             row.historyOverlay === undefined)) &&
         !identities.has(row.path) &&
         !additions.has(row.path) &&
@@ -2345,7 +2368,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
               path,
               editorMapPointer.restore(
                 path,
-                editorMapPicking.restore(path, editorCommandForm.restore(path, current)),
+                editorMapPicking.restore(
+                  path,
+                  editorCommandForm.restore(path, e2eStory.restore(path, current)),
+                ),
               ),
             ),
           ),

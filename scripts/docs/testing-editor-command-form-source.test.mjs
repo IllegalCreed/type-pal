@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { existsSync, readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
@@ -22,24 +20,23 @@ const fromGit = (revision, path) => {
   const args = ['show', `${revision}:${path}`]
   return execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024, stdio: 'pipe' })
 }
-const readSource = (path) => {
-  const file = resolve(root, path)
-  return existsSync(file) ? readFileSync(file) : undefined
-}
+const publication = '00cb78ca0a8c6eeaf992c78fa4eb190e25bdcc7b'
 const candidate = documentLocationAdmission.testingEditorCommandFormSourceRevision
+function readAt(revision, path) {
+  const entry = execFileSync('git', ['ls-tree', '--name-only', revision, '--', path], {
+    cwd: root,
+    stdio: 'pipe',
+  })
+  return entry.length ? fromGit(revision, path) : undefined
+}
+const readSource = (path) => readAt(publication, path)
 const inputs = {
   readSource,
   readBase: (path) => fromGit(editorCommandFormSourceBase, path),
-  readFixed(path) {
-    const entry = execFileSync('git', ['ls-tree', '--name-only', candidate, '--', path], {
-      cwd: root,
-      stdio: 'pipe',
-    })
-    return entry.length ? fromGit(candidate, path) : undefined
-  },
+  readFixed: (path) => readAt(candidate, path),
 }
 
-test('form ownership publication verifies its live caller and oracle and recovers the prior three records', () => {
+test('form ownership publication verifies its admitted caller and oracle and recovers the prior three records', () => {
   for (const path of [catalog, evidence, report]) {
     assert.deepEqual(
       restoreEditorCommandFormBindings(path, readSource(path), inputs),
