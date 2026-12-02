@@ -10,13 +10,14 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
 import { loadArtifactContentAliases } from './artifact-content-alias.mjs'
 
 const sha = (bytes) => createHash('sha256').update(bytes).digest('hex')
 function fixture(t) {
-  const root = mkdtempSync('/tmp/type-pal-content-alias-')
+  const root = mkdtempSync(join(tmpdir(), 'type-pal-content-alias-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const prefix = 'docs/ops/evidence/CASE'
   const physicalPath = (path) => path.replace(/^docs\/ops\/evidence\//u, 'docs/tasks/evidence/')
@@ -152,7 +153,9 @@ test('missing or changed retained bytes and changed receipts fail both initial a
   const f = fixture(t),
     aliases = f.load()
   const retained = f.physicalPath(f.row.retained)
-  f.write(retained, 'wrong')
+  const changed = Buffer.from(f.body)
+  changed[changed.length - 1] ^= 1
+  f.write(retained, changed)
   assert.throws(() => aliases.assertUnchanged(), /retained content/u)
   assert.throws(() => f.load(), /retained content/u)
   rmSync(join(f.root, retained))
