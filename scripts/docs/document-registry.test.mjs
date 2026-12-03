@@ -321,6 +321,27 @@ test('oversized output fails before publication and releases only its own lock',
   assert.equal(existsSync(`${f.manifestPath}.lock`), false)
 })
 
+test('a named pipe presented as a registry shard is rejected without waiting for a writer', (t) => {
+  const f = fixture(t)
+  rmSync(f.shardPath)
+  execFileSync('mkfifo', [f.shardPath])
+  const loader = `
+    const { loadDocumentRegistry } = await import(process.argv[1])
+    console.log('enter registry loader')
+    loadDocumentRegistry({ manifestPath: process.argv[2] })
+  `
+  const result = spawnSync(
+    process.execPath,
+    ['--input-type=module', '-e', loader, modulePath, f.manifestPath],
+    { encoding: 'utf8', timeout: 5000 },
+  )
+  assert.equal(result.stdout, 'enter registry loader\n')
+  assert.equal(result.error, undefined)
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /ordinary file required: .*document-registry\.ops\.json/)
+  assert.equal(existsSync(`${f.manifestPath}.lock`), false)
+})
+
 const worker = `
 const fs = await import('node:fs');
 const { createRequire, syncBuiltinESMExports } = await import('node:module');

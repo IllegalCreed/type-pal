@@ -7,7 +7,7 @@ import {
   lstatSync,
   mkdirSync,
   openSync,
-  readFileSync,
+  readSync,
   renameSync,
   rmSync,
   writeFileSync,
@@ -58,10 +58,21 @@ const present = (path) => {
   }
 }
 function ordinaryBytes(path) {
-  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW)
+  // Opening an unexpected named pipe must return so fstat can reject it.
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK)
   try {
-    demand(fstatSync(fd).isFile(), `ordinary file required: ${path}`)
-    return readFileSync(fd)
+    const stat = fstatSync(fd)
+    demand(stat.isFile(), `ordinary file required: ${path}`)
+    demand(stat.size < documentRegistryLimit, `physical file reaches 1 MiB: ${path}`)
+    const buffer = Buffer.allocUnsafe(stat.size + 1)
+    let bytes = 0
+    while (bytes < buffer.length) {
+      const count = readSync(fd, buffer, bytes, buffer.length - bytes, null)
+      if (count === 0) break
+      bytes += count
+    }
+    demand(bytes === stat.size, `source changed size during read: ${path}`)
+    return buffer.subarray(0, bytes)
   } finally {
     closeSync(fd)
   }

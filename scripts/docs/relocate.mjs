@@ -1,10 +1,21 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, posix, resolve } from 'node:path'
+import {
+  existsSync,
+  lstatSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, join, posix, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { markdownLinks } from './markdown.mjs'
 
 export const digest = (value) => createHash('sha256').update(value).digest('hex')
+
+// A plan may be authored on a case-sensitive checkout and run on a case-insensitive one.
+const portablePathKey = (path) => path.normalize('NFC').toLowerCase()
 
 export function validateMoves(entries) {
   const from = new Set()
@@ -12,18 +23,23 @@ export function validateMoves(entries) {
   for (const entry of entries) {
     for (const path of [entry.from, entry.to]) {
       if (
+        typeof path !== 'string' ||
         !path ||
         path.startsWith('/') ||
+        /^[a-z]:/i.test(path) ||
         path.includes('\\') ||
-        path.split('/').some((part) => ['', '.', '..', '.git'].includes(part))
+        path.includes('\0') ||
+        path.split('/').some((part) => ['', '.', '..', '.git'].includes(part.toLowerCase()))
       ) {
         throw new Error(`Unsafe document path: ${path}`)
       }
     }
-    if (from.has(entry.from) || to.has(entry.to))
+    const source = portablePathKey(entry.from)
+    const destination = portablePathKey(entry.to)
+    if (from.has(source) || to.has(destination))
       throw new Error(`Duplicate document move: ${entry.from} -> ${entry.to}`)
-    from.add(entry.from)
-    to.add(entry.to)
+    from.add(source)
+    to.add(destination)
   }
 }
 
@@ -79,19 +95,51 @@ export function rewriteRepositoryPaths(text, mapping) {
   })
 }
 
+function existingRelocationFile(root, relativePath) {
+  const segments = relativePath.split('/')
+  const parts = []
+  for (const segment of segments) {
+    parts.push(segment)
+    const stat = lstatSync(join(root, ...parts), { throwIfNoEntry: false })
+    if (!stat) return undefined
+    if (parts.length === segments.length) {
+      if (!stat.isFile()) throw new Error(`Expected ordinary file: ${relativePath}`)
+      return stat
+    }
+    if (!stat.isDirectory()) throw new Error(`Expected ordinary directory: ${parts.join('/')}`)
+  }
+}
+
+function validateDestinationLayout(entries) {
+  const sources = new Map(entries.map(({ from }) => [portablePathKey(from), from]))
+  const destinations = new Set(entries.map(({ to }) => portablePathKey(to)))
+  for (const { from, to } of entries) {
+    // Swaps need a separate staged plan to keep the original input available.
+    const previousSource = sources.get(portablePathKey(to))
+    if (previousSource && previousSource !== from)
+      throw new Error('Overlapping moves require a separate staging plan')
+    for (let parent = posix.dirname(to); parent !== '.'; parent = posix.dirname(parent)) {
+      if (destinations.has(portablePathKey(parent)))
+        throw new Error(`Destination is also a parent: ${parent}`)
+    }
+  }
+}
+
 export function applyRelocation(root, entries, mapping, { write = false } = {}) {
   validateMoves(entries)
-  const sources = new Set(entries.map((entry) => entry.from))
+  validateDestinationLayout(entries)
   const prepared = []
-  // Read and validate everything before the first mutation. Mapping collisions
-  // and edits since planning must never become a partially applied move.
+  // Worktree ownership is exclusive. Check filesystem and planned paths before
+  // the first mkdir, rename or rewrite.
   for (const entry of entries) {
     const source = resolve(root, entry.from)
+    const sourceStat = existingRelocationFile(root, entry.from)
+    if (!sourceStat) throw new Error(`Source missing: ${entry.from}`)
+    if (entry.to !== entry.from && existingRelocationFile(root, entry.to))
+      throw new Error(`Destination exists: ${entry.to}`)
     const bytes = readFileSync(source)
     if (entry.sha256 !== digest(bytes))
       throw new Error(`Document changed since planning: ${entry.from}`)
-    if (entry.to !== entry.from && existsSync(resolve(root, entry.to)) && !sources.has(entry.to))
-      throw new Error(`Destination exists: ${entry.to}`)
     let next = bytes
     if (/\.(?:md|html|ts|tsx|mjs|mts|json|sh)$/i.test(entry.from)) {
       const original = bytes.toString('utf8')
@@ -100,23 +148,27 @@ export function applyRelocation(root, entries, mapping, { write = false } = {}) 
         : original
       next = Buffer.from(rewriteRepositoryPaths(linked, mapping))
     }
-    prepared.push({ ...entry, bytes: next })
+    const rewrite = !next.equals(bytes)
+    if (rewrite && sourceStat.nlink > 1)
+      throw new Error(`Cannot rewrite a file with other hard links: ${entry.from}`)
+    prepared.push({ entry, bytes: next, rewrite })
   }
-  // Cyclic swaps are deliberately rejected rather than overwriting their input.
-  if (entries.some((entry) => entry.from !== entry.to && sources.has(entry.to)))
-    throw new Error('Overlapping moves require a separate staging plan')
   if (write) {
-    for (const entry of prepared) {
+    for (const { entry, bytes, rewrite } of prepared) {
       const destination = resolve(root, entry.to)
       mkdirSync(dirname(destination), { recursive: true })
       if (entry.from !== entry.to) renameSync(resolve(root, entry.from), destination)
-      if (!readFileSync(destination).equals(entry.bytes)) writeFileSync(destination, entry.bytes)
+      if (rewrite) writeFileSync(destination, bytes)
     }
   }
-  return prepared.map(({ bytes, ...entry }) => ({ ...entry, afterSha256: digest(bytes) }))
+  return prepared.map(({ entry, bytes }) => ({ ...entry, afterSha256: digest(bytes) }))
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   const [planPath, flag] = process.argv.slice(2)
   if (!planPath || (flag && flag !== '--write'))
     throw new Error('Usage: node scripts/docs/relocate.mjs PLAN.json [--write]')
