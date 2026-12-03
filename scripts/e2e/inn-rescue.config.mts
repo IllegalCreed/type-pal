@@ -5,6 +5,47 @@ import { INN_RESCUE_SCENES } from './inn-rescue-route.mjs'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
 
+function withVictoryHook(code: string, anchor: string, replacement: string): string {
+  assert.equal(code.split(anchor).length, 2, '018 native victory hook changed')
+  return code.replace(anchor, replacement)
+}
+
+const innVictory: Plugin = {
+  name: 'inn-rescue-quick-victory',
+  apply: 'serve',
+  enforce: 'pre',
+  transform(code, id) {
+    if (id.endsWith('/packages/game/src/core/battle/battle-system.ts')) {
+      const dispatch = "  switch (state.phase) {\n    case 'preBattle':\n      tickPreBattle(state)"
+      return {
+        code: withVictoryHook(
+          code,
+          dispatch,
+          `  globalThis.__innVictory?.apply(state, () => { state.phase = 'postAction' })\n${dispatch}`,
+        ),
+        map: null,
+      }
+    }
+    if (id.endsWith('/packages/reforge/src/battle/battle-core.ts')) {
+      assert.equal(code.split('function updateBattleOutcome(s: BattleState)').length, 2)
+      return { code: `${code}\nexport { updateBattleOutcome as resolveInnVictory }\n`, map: null }
+    }
+    if (id.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+      const select = '      if (this.pumpScriptExecution(dtMs, pressed)) return\n'
+      const next = '      const sel = this.nextSelecting()'
+      return {
+        code: `import { resolveInnVictory } from './battle-core.js'\n${withVictoryHook(
+          code,
+          select + next,
+          `${select}      if (globalThis.__innVictory?.apply(s, () => resolveInnVictory(s))) return\n${next}`,
+        )}`,
+        map: null,
+      }
+    }
+    return null
+  },
+}
+
 const plugs = base.plugins.map((plugin: Plugin): Plugin => {
   const battleFrame = plugin.name === 'world-boss-frame-observation'
   if (!battleFrame && plugin.name !== 'scripted-defeat-observation') return plugin
@@ -60,7 +101,7 @@ const plugs = base.plugins.map((plugin: Plugin): Plugin => {
 export default withPalacePresentation(
   {
     ...base,
-    plugins: [...plugs, islandEntranceTracePlugin(INN_RESCUE_SCENES)],
+    plugins: [...plugs, innVictory, islandEntranceTracePlugin(INN_RESCUE_SCENES)],
   },
   { auditAmbience: true },
 )

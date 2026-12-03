@@ -8,7 +8,7 @@ import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
-import { innBattleObserver, playInnBattle } from './inn-rescue-battle.mjs'
+import { innBattleObserver, winInnBattle } from './inn-rescue-battle.mjs'
 import {
   INN_RESCUE_END,
   INN_RESCUE_FRESH,
@@ -298,10 +298,11 @@ await runBrowserJourney({
         await controlAt({ scene, position: [60, -24] })
         await walk(fourth)
         phase = 'interact-with-sack'
+        assert.equal(await page.evaluate(() => window.__innVictory.request()), false)
         await press('Enter', 'interact with the sack from the adjacent tile')
         await advance('sack', 9, 27)
         phase = 'guard-battle'
-        report.battle = await playInnBattle({ page, engine, press, until, health })
+        report.battle = await winInnBattle({ page, engine, press, until, health })
         await advance('after-battle', 6, 27)
       } else {
         await advance('guard', 1, 60)

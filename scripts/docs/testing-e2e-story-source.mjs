@@ -77,6 +77,10 @@ const taskReceipts = new Map([
   ['E2E-017-1-temple-return-20261202.json', ['017', 'temple-return', 'runtime']],
   ['E2E-018-1-inn-bedroom-rescue-20261203.json', ['018', 'inn-bedroom-rescue', 'runtime']],
   ['E2E-018-1-inn-bedroom-rescue-tempo-20261203.json', ['018', 'inn-bedroom-rescue', 'runtime']],
+  [
+    'E2E-018-1-inn-bedroom-rescue-quick-win-20261203.json',
+    ['018', 'inn-bedroom-rescue', 'runtime'],
+  ],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'

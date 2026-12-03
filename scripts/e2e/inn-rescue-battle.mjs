@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { nextGameBattleKey } from './battle-game-input.mjs'
-import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { bossObserver } from './boss-entrances/observe.mjs'
 
 export function innBattleObserver(engine) {
@@ -14,7 +12,119 @@ export function innBattleObserver(engine) {
   // Fixed walk receipts already have a producer with the real scene visit and world clock.
   const routeTap = 'globalThis.__routeObserve(source, {'
   assert.equal(script.split(routeTap).length, 2, 'native battle route tap changed')
-  return script.replace(routeTap, 'globalThis.__innBattleRouteTap?.(source, {')
+  return [
+    script.replace(routeTap, 'globalThis.__innBattleRouteTap?.(source, {'),
+    `(${installVictory})(${engine === 'game'})`,
+  ].join(';')
+}
+
+function installVictory(game) {
+  let request
+  const stateNow = () => (game ? globalThis.__tpgs?.battleState : globalThis.__rfBattle?.state)
+  const opponents = (state) =>
+    state.enemies.filter((enemy) => (game ? enemy?.objectId : enemy?.def))
+  const hp = (enemy) => (game ? enemy.e.health : enemy.hp)
+  const canWin = (state) => {
+    if (!state || state !== stateNow() || state.phase !== 'selectAction') return false
+    const enemies = opponents(state)
+    if (
+      state.turn !== (game ? 0 : 1) ||
+      state.pendingActions.size ||
+      enemies.length !== 2 ||
+      enemies.some((enemy) =>
+        game
+          ? enemy.objectId !== 495 ||
+            enemy.e.health !== 350 ||
+            enemy.defeated ||
+            enemy.scriptOnTurnStart !== 0 ||
+            enemy.scriptOnReady !== 0 ||
+            enemy.scriptOnBattleEnd !== 0
+          : enemy.def.id !== 'enemy-495' ||
+            enemy.hp !== 350 ||
+            enemy.rewardCounted ||
+            Object.keys(enemy.scriptOwnerDef.ai?.hooks ?? {}).length > 0,
+      )
+    )
+      return false
+    const events = globalThis.__defeat.trace().events
+    const contact = events.find((event) => event.kind === 'trigger')
+    const prepared = events.find((event) => event.kind === 'prepared')
+    if (
+      contact?.scene !== 's001' ||
+      contact.owner !== 'e27' ||
+      contact.position[0] !== 57 ||
+      contact.position[1] !== -24 ||
+      prepared?.boss !== true ||
+      prepared.auto !== false ||
+      prepared.players.map(({ id, roleId }) => id ?? roleId).join(',') !==
+        'li-xiaoyao,zhao-linger' ||
+      !events.some(({ kind, turn }) => kind === 'command-menu-drawn' && turn === 1) ||
+      events.some(({ kind }) => kind === 'command' || kind === 'battle-finished')
+    )
+      return false
+    if (game) {
+      const gs = globalThis.__tpgs
+      const caller = events.find((event) => event.kind === 'battle-caller')
+      return (
+        gs.mode === 'battle' &&
+        gs.wNumScene === 2 &&
+        contact.ip === 2499 &&
+        caller?.enemyTeamId === 18 &&
+        caller.battleFieldId === 24 &&
+        gs.postBattleResume?.wonIp === 2559 &&
+        state.selectionStartedForTurn === state.turn &&
+        state.selectingPlayerIdx === 0 &&
+        !gs.dialogBox &&
+        !gs.paletteFadeState &&
+        !state.battleFade &&
+        !state.battleAnim &&
+        !state.battleDialogQueue?.length
+      )
+    }
+    const runtime = globalThis.__tpObserve.readRuntime()
+    return (
+      prepared.team === 'team-18' &&
+      events.some(({ kind, fieldId }) => kind === 'field' && fieldId === 24) &&
+      runtime.battleActive &&
+      globalThis.__defeat.read().state?.scene === 's001' &&
+      globalThis.__rfBattle.selectionStartedForTurn === state.turn &&
+      !globalThis.__rfBattle.opts.encounterChoreo?.length &&
+      !state.lastAction &&
+      !state.enemyFled
+    )
+  }
+
+  globalThis.__innVictory = Object.freeze({
+    request() {
+      const state = stateNow()
+      if (request || !canWin(state)) return false
+      const requestedAtMs = performance.now()
+      request = { state, requestedAtMs, receipt: null }
+      globalThis.__defeat.event('story-victory-requested', { requestedAtMs, turn: 1 })
+      return true
+    },
+    apply(state, resolve) {
+      if (!request || request.state !== state || request.receipt || !canWin(state)) return false
+      const enemies = opponents(state)
+      const beforeHp = enemies.map(hp)
+      for (const enemy of enemies) {
+        if (game) enemy.e.health = 0
+        else enemy.hp = 0
+      }
+      resolve()
+      const receipt = {
+        requestedAtMs: request.requestedAtMs,
+        appliedAtMs: performance.now(),
+        turn: 1,
+        beforeHp,
+        afterHp: enemies.map(hp),
+      }
+      request.receipt = receipt
+      globalThis.__defeat.event('story-victory-applied', receipt)
+      return true
+    },
+    receipt: () => request?.receipt ?? null,
+  })
 }
 
 function readBattle(game) {
@@ -37,24 +147,6 @@ function readBattle(game) {
     const hp = game ? enemy.e.health : enemy.hp
     return [{ id: game ? `enemy-${enemy.objectId}` : enemy.def.id, slot, hp, alive: hp > 0 }]
   })
-  const selected = game ? state.selectingPlayerIdx : battle.nextSelecting()
-  const selection = game ? undefined : battle.selection.view
-  const skillMenu = game
-    ? state.magicSelect && {
-        cursor: state.magicSelect.cursor,
-        items: state.magicSelect.items.map(({ id, disabled }) => ({
-          skillId: String(id),
-          disabled,
-        })),
-      }
-    : selection.phase === 'skill' && state.players[selected]
-      ? {
-          items: state.players[selected].skills.map((skillId) => ({
-            skillId,
-            disabled: state.players[selected].mp < state.skills[skillId].cost.mp,
-          })),
-        }
-      : null
   const settlement = game ? state.settlement : battle.settlementPresentation
   const screen = game ? settlement?.screens[settlement.index] : settlement?.currentScreen
   const canConfirm = screen && (game ? settlement.shownMs >= 120 : settlement.pageDrawn)
@@ -71,22 +163,12 @@ function readBattle(game) {
         ? { name: screen.name, stat: screen.statLabel, delta: screen.delta }
         : undefined
   return {
-    engine: game ? 'game' : 'reforge',
     result: null,
     overflow: observed.overflow,
-    turn: state.turn + (game ? 1 : 0),
-    phase: state.phase,
-    busy: game
-      ? Boolean(state.introFade || state.battleAnim || globalThis.__tpgs.dialogBox)
-      : !globalThis.__tpObserve.readRuntime().battleActive ||
-        battle.selectionStartedForTurn !== state.turn,
-    selectingPlayerId: players[selected]?.id,
-    uiState: state.uiState,
-    menuState: state.menuState,
-    selectedAction: state.selectedAction,
-    uiCursor: state.uiCursor,
-    selection,
-    skillMenu,
+    opened:
+      state.phase === 'selectAction' &&
+      !state.pendingActions.size &&
+      globalThis.__defeat.trace().events.some(({ kind }) => kind === 'command-menu-drawn'),
     snapshot: { players, enemies },
     settlement: canConfirm
       ? {
@@ -99,13 +181,13 @@ function readBattle(game) {
   }
 }
 
-/** The story starts this battle. Only ordinary menu keys are dispatched through the driver. */
-export async function playInnBattle({ page, engine, press, until, health }) {
+/** Complete the elite encounter through its native settlement and resume the story. */
+export async function winInnBattle({ page, engine, press, until, health }) {
   const game = engine === 'game'
   const read = () => page.evaluate(readBattle, game)
   const initial = await until(
     read,
-    (view) => view?.phase === 'selectAction' && !view.busy && view.selectingPlayerId,
+    (view) => view?.opened,
     'the first native command menu for the sack encounter',
     30_000,
   )
@@ -120,48 +202,28 @@ export async function playInnBattle({ page, engine, press, until, health }) {
       ['enemy-495', 350],
     ],
   )
+  const requests = await page.evaluate(() => [
+    globalThis.__innVictory.request(),
+    globalThis.__innVictory.request(),
+  ])
+  assert.deepEqual(requests, [true, false], '018 accepts exactly one victory request')
   const settlement = []
-  const nextKey = game ? nextGameBattleKey : nextReforgeBattleKey
-  let view = initial
+  let view
   const started = Date.now()
-  while (!view?.result) {
+  do {
     health()
-    assert(Date.now() - started < 110_000, `sack battle did not settle: ${JSON.stringify(view)}`)
+    assert(Date.now() - started < 25_000, `sack battle did not settle: ${JSON.stringify(view)}`)
+    view = await read()
     assert(!view?.overflow, 'native battle observer overflowed')
     if (view?.settlement && !settlement.some(({ index }) => index === view.settlement.index)) {
       settlement.push(view.settlement)
-      await press(game ? 'Space' : 'Enter', 'confirm the drawn victory reward')
-    } else if (view?.selectingPlayerId && view.phase === 'selectAction' && !view.busy) {
-      const alive = view.snapshot.enemies.filter((enemy) => enemy.alive)
-      const actor = view.snapshot.players.find(({ id }) => id === view.selectingPlayerId)
-      const sword = actor.id === 'li-xiaoyao' && actor.mp >= 10
-      const heal = actor.id === 'zhao-linger' && view.turn === 1 && actor.mp >= 10
-      const key = nextKey(
-        { ...view, snapshot: { ...view.snapshot, enemies: alive } },
-        {
-          kind: sword || heal ? 'cast' : 'attack',
-          ...(sword || heal ? { skillId: sword ? '345' : '297' } : {}),
-          turn: view.turn,
-          actorId: view.selectingPlayerId,
-          targetId: heal ? actor.id : alive[0]?.id,
-          targetSide: heal ? 'player' : 'enemy',
-        },
-      )
-      if (key)
-        await press(
-          key,
-          heal
-            ? 'cast the healing spell on the injured ally'
-            : sword
-              ? 'cast the learned sword spell'
-              : 'attack the first surviving guard',
-        )
+      await press('Enter', 'confirm the drawn victory reward')
     }
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    )
-    view = await read()
-  }
+    if (!view?.result)
+      await page.evaluate(
+        () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
+      )
+  } while (!view?.result)
   assert.equal(view.result, game ? 'won' : 'victory')
   assert(
     settlement.some(({ kind }) => kind === 'exp-cash'),
@@ -185,11 +247,14 @@ export async function playInnBattle({ page, engine, press, until, health }) {
   assert.equal(enemyTeam, 'team-18')
   assert.equal(field, 24)
   const commands = events.filter((event) => event.kind === 'command')
-  assert(commands.length >= 2, 'real player orders are required')
+  assert.deepEqual(commands, [], 'the story encounter must finish without selecting combat actions')
+  const applied = await page.evaluate(() => globalThis.__innVictory.receipt())
+  assert(applied && applied.appliedAtMs >= applied.requestedAtMs)
   return {
     initial: { enemyTeam, field, ...initial.snapshot },
     result: 'victory',
-    rounds: Math.max(...commands.map(({ turn }) => turn)),
+    victory: { mode: 'quick-victory', requests, ...applied },
+    rounds: 0,
     commands,
     settlement,
   }

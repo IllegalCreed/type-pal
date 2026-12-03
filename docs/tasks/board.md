@@ -162,7 +162,7 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 | E2E-015-1 | [十里坡至山神庙](cards/E2E-015-1-hillside-to-mountain-temple.md) | review | 双端分片 E2E | 作者确认原速有声分屏，双端终档交接 016 | Codex / 作者已验收，015 终档交接 016 |
 | E2E-016-1 | [酒剑仙山神庙授艺](cards/E2E-016-1-jiu-jianxian-teaching.md) | review | 双端分片 E2E | 双端授艺至庙内还权，终档和原速有声分屏已复验 | Codex / 作者已验收分屏，011–016 整批合入复核 |
 | E2E-017-1 | [山神庙回客栈](cards/E2E-017-1-temple-return.md) | review | 双端分片 E2E | 复验使者四拍、十里坡接敌、门外续档与原速带声分屏 | Codex / 作者已验收分屏，门外终档交接下一段 |
-| E2E-018-1 | [客栈守门与卧房救人](cards/E2E-018-1-inn-bedroom-rescue.md) | review | 双端分片 E2E | 从各自 017 终档验证楼梯守卫、柴房密道、麻袋、战斗与还权 | Codex / 柴房节拍与公开楼梯分支复验通过，新版主线原速带声分屏供作者验收 |
+| E2E-018-1 | [客栈守门与卧房救人](cards/E2E-018-1-inn-bedroom-rescue.md) | review | 双端分片 E2E | 从各自 017 终档验证楼梯守卫、柴房密道、麻袋、战斗与还权 | Codex / 速胜、原生结算与战后还权已双端复验，新版分屏供作者验收 |
 | E2E-R4-1 | [路线驱动与合法检查点薄基线](cards/E2E-R4-1-route-and-checkpoint-foundation.md) | build | 第二阶段与双阶段对照 | 同引擎真实前驱与检查点，完整战斗专项后置 | Codex / 001–010 已分段验收，N6b 同基线复验与用户视觉已收口；010 正式终档为 011 前驱 |
 | E2E-005-1 | [买虾出门与香兰报信](cards/E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 第二阶段；双阶段对照 | 原卡技术接收与用户观感分开；005 也是 006 前驱 | Codex / 核后继连续链和用户裁决覆盖范围，回写原卡；后继跑通不自动接收未覆盖专项 |
 | ED-ENTITY-STATE-PLAN-1 | [实体状态方案与编辑器预览](cards/ED-ENTITY-STATE-PLAN-1.md) | review | 第二阶段 | 初态编排UI已获用户接受；跨场景预览已接入，006船入口到仙灵岛对白/暂停/返回实页通过 | /root/ui_affordances / Codex；编辑选择与起播视角保持，载具/音乐等预览桩限制保留；001–006当前场景静态前态与保存已在R4有限收尾，完整现场恢复不外推 |

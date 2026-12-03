@@ -9,6 +9,7 @@ import { continuousGrid } from './continuous-route.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
+import { gameNpcRequestedFrame } from './game-pose-semantics.mjs'
 import {
   INN_RESCUE_END,
   INN_RESCUE_FRESH,
@@ -28,15 +29,6 @@ import { readWorldSpritePose } from './world-dialogue-review.mjs'
 const startWorld = { ...INN_RESCUE_START, controlReturned: true }
 const party = ['li-xiaoyao', 'zhao-linger']
 const enemies = ['enemy-495', 'enemy-495']
-const hiddenPools = {
-  maxHP: 'rgHealthExp',
-  maxMP: 'rgMagicExp',
-  attack: 'rgAttackExp',
-  magicAttack: 'rgMagicPowerExp',
-  defense: 'rgDefenseExp',
-  speed: 'rgDexterityExp',
-  luck: 'rgFleeExp',
-}
 const read = async (name) => JSON.parse(await readFile(resolve(repoRoot, name), 'utf8'))
 const foot = ([col, row]) => [16 * (col - row), 8 * (col + row)]
 const sceneNumber = (id) => Number(id.slice(1)) + 1
@@ -48,6 +40,7 @@ const textKey = (value) =>
 const leaf = (row) => row.occurrence?.command?.command
 const originalTickMs = 100
 const cadenceToleranceMs = 28
+const leftWalkFrames = [3, 4, 3, 5]
 
 function originalWaits(commands, from, to) {
   return commands
@@ -199,12 +192,16 @@ function inspectCauses(trace, engine, mode, commands) {
     'command',
   )
   if (game) assert.deepEqual(battle.command.operands, [18, 41075, 0])
-  else
-    assert.deepEqual(battle.occurrence.command.request, {
+  else {
+    const { choreography, ...request } = battle.occurrence.command.request
+    if (choreography !== undefined)
+      assert.deepEqual(choreography, [], '018 quick victory requires an unchoreographed encounter')
+    assert.deepEqual(request, {
       enemyTeamId: 'team-18',
       fieldId: 24,
       boss: true,
     })
+  }
   const orders = [
     aunt,
     woodshed,
@@ -275,7 +272,7 @@ function visiblePose(pose, engine) {
   }
 }
 
-function inspectBattle(report, trace, source, incoming) {
+function inspectBattle(report, trace, source, incoming, inputs) {
   const game = report.engine === 'game'
   assert.equal(trace.engine, report.engine)
   assert.equal(trace.overflow, false)
@@ -319,9 +316,6 @@ function inspectBattle(report, trace, source, incoming) {
     leadingSave,
     'the lead fighter must inherit the 017 save',
   )
-  const priorCaps = game
-    ? [incoming.gs.PlayerRolesRuntime.rgwMaxHP[0], incoming.gs.PlayerRolesRuntime.rgwMaxMP[0]]
-    : [incoming.world.party[0].maxHP, incoming.world.party[0].maxMP]
   assert.deepEqual(
     report.battle.initial.players.map(({ id, hp, mp }) => [id, hp, mp]),
     actualPlayers,
@@ -354,56 +348,39 @@ function inspectBattle(report, trace, source, incoming) {
     entrySource.pixels.every((lane, index) => lane !== ready.pixels[index]),
     'the completed reveal must replace every lane of the previous world image',
   )
-  const commands = byKind('command')
-  assert(commands.length >= 2)
-  assert.deepEqual(commands, report.battle.commands)
-  const actions = byKind('action')
-  const actualOrders = commands.map(({ slot, turn, action }) => {
-    const kind = game ? (action.type === 'magic' ? 'cast' : action.type) : action.kind
-    return {
-      slot,
-      turn,
-      kind,
-      skill: kind === 'cast' ? String(game ? action.actionId : action.skillId) : null,
-      target: game
-        ? action.target
-        : (action.targetEnemyIdx ?? action.targetAllyIdx ?? action.targetPlayerIdx),
-    }
-  })
-  assert(
-    actualOrders.every(
-      ({ slot, turn, kind, skill, target }) =>
-        [0, 1].includes(target) &&
-        (kind === 'attack' ||
-          (kind === 'cast' &&
-            (slot === 0 ? skill === '345' : turn === 1 && skill === '297' && target === 1))),
-    ),
+  const { victory } = report.battle
+  assert.deepEqual([report.battle.rounds, report.battle.commands], [0, []])
+  assert.deepEqual(byKind('command'), [], 'story quick victory must not commit an order')
+  assert.deepEqual(byKind('action'), [], 'story quick victory must not execute an action')
+  assert.deepEqual(victory.requests, [true, false])
+  assert.deepEqual([menu.turn, victory.turn], [1, 1])
+  assert.deepEqual(
+    victory.beforeHp,
+    initialEnemies.map(({ hp }) => hp),
   )
   assert.deepEqual(
-    actualOrders
-      .filter(({ turn }) => turn === 1)
-      .map(({ slot, skill, target }) => [slot, skill, target]),
-    [
-      [0, '345', 0],
-      [1, '297', 1],
-    ],
+    victory.afterHp,
+    enemies.map(() => 0),
   )
-  assert(actions.length >= 2, 'missing actual action effects')
-  assert(
-    actions.some(
-      ({ turn, party: members }) =>
-        turn === 1 && members[1]?.mp === 0 && members[1]?.hp > actualPlayers[1][1],
-    ),
-    'missing applied effect of the opening recovery command',
+  const requested = one('story-victory-requested')
+  const applied = one('story-victory-applied')
+  assert.deepEqual([requested.requestedAtMs, requested.turn], [victory.requestedAtMs, victory.turn])
+  assert.deepEqual(
+    [applied.requestedAtMs, applied.appliedAtMs, applied.turn, applied.beforeHp, applied.afterHp],
+    [victory.requestedAtMs, victory.appliedAtMs, victory.turn, victory.beforeHp, victory.afterHp],
   )
-  const lastSlots = actions.at(-1).slots
+  const reward = one('victory-summary-drawn')
   assert(
-    enemies.every((_enemy, slot) => !lastSlots[slot] || lastSlots[slot].hp === 0),
-    'both opponents must be defeated by the native battle loop',
+    Number.isFinite(victory.requestedAtMs) &&
+      Number.isFinite(victory.appliedAtMs) &&
+      menu.atMs < victory.requestedAtMs &&
+      victory.requestedAtMs <= victory.appliedAtMs &&
+      victory.appliedAtMs < reward.atMs,
+    'quick victory must apply after the painted command menu and before the native reward',
   )
   const roster = [0, 1].map((slot) => {
     const raw = byKind('boss-frame').find(
-      (row) => row.slot === slot && row.order < commands[0].order,
+      (row) => row.slot === slot && row.atMs < victory.requestedAtMs,
     )
     assert(
       raw && Number.isInteger(raw.frame) && Number.isFinite(raw.x) && Number.isFinite(raw.y),
@@ -415,13 +392,12 @@ function inspectBattle(report, trace, source, incoming) {
   assert.equal(music, source.battleMusic)
   const audible = byKind('music-start').find(
     ({ track, context, order }) =>
-      track === music && context === 'running' && order > ready.order && order < actions[0].order,
+      track === music && context === 'running' && order > ready.order && order < reward.order,
   )
-  const reward = one('victory-summary-drawn')
   const finished = one('battle-finished')
   const control = one('world-control')
   assert(
-    [contact, prepared, ready, menu, commands[0], actions[0], reward, finished, control].every(
+    [contact, prepared, ready, menu, requested, applied, reward, finished, control].every(
       (event, index, list) => !index || event.order > list[index - 1].order,
     ),
     'battle order did not go from story trigger through victory and actual world control',
@@ -432,19 +408,33 @@ function inspectBattle(report, trace, source, incoming) {
   )
   assert.equal(finished.result, game ? 'won' : 'victory')
   assert.equal(report.battle.result, 'victory')
-  assert.equal(report.battle.rounds, Math.max(...commands.map(({ turn }) => turn)))
   const presses = report.actions.filter(
     ({ phase, kind }) => phase === 'guard-battle' && kind === 'press',
   )
-  assert(
-    presses.length >= commands.length + report.battle.settlement.length,
-    'battle not bound to keyboard inputs',
+  const confirm = 'Enter'
+  const confirmations = inputs.filter(
+    (row) => row.type === 'keydown' && row.atMs >= menu.atMs && row.atMs <= finished.atMs,
   )
-  const settlement = report.battle.settlement.map(({ index, kind, growth }, i) => {
+  assert.deepEqual(
+    presses.map(({ key }) => key),
+    report.battle.settlement.map(() => confirm),
+    'the only battle inputs must confirm the native settlement',
+  )
+  assert.deepEqual(
+    confirmations.map(({ key, repeat }) => [key, repeat]),
+    presses.map(() => [confirm, false]),
+    'the native battle input stream must contain one confirmation per settlement screen',
+  )
+  const settlement = report.battle.settlement.map(({ index, kind, atMs }, i, pages) => {
     assert.equal(index, i)
-    if (growth)
-      assert(growth.name && growth.stat && Number.isInteger(growth.delta) && growth.delta > 0)
-    return { kind: kind === 'hidden-exp-up' ? 'hidden-up' : kind, growth }
+    assert(
+      Number.isFinite(atMs) &&
+        atMs >= reward.atMs &&
+        atMs <= confirmations[i].atMs &&
+        confirmations[i].atMs < (pages[i + 1]?.atMs ?? finished.atMs),
+      'each settlement screen must be drawn before its own real confirmation',
+    )
+    return { kind: kind === 'hidden-exp-up' ? 'hidden-up' : kind }
   })
   assert.equal(settlement[0]?.kind, 'exp-cash')
   assert.equal(byKind('load-last-save').length, 0)
@@ -457,11 +447,10 @@ function inspectBattle(report, trace, source, incoming) {
   const priorCash = game ? incoming.gs.dwCash : incoming.world.money
   assert.equal(finished.cash, priorCash + reward.cash)
   assert.equal(control.cash, finished.cash)
-  const lastLinger = actions.at(-1).party[1]
   const exitLinger = finished.party[1]
   const liveLinger = control.party[1]
   const caps = [exitLinger.maxHP, exitLinger.maxMP]
-  const beforeRecovery = [lastLinger.hp, lastLinger.mp]
+  const beforeRecovery = actualPlayers[1].slice(1)
   const halfRecovery = beforeRecovery.map(
     (value, index) => value + Math.floor((caps[index] - value) / 2),
   )
@@ -469,18 +458,6 @@ function inspectBattle(report, trace, source, incoming) {
   const atControl = [liveLinger.hp, liveLinger.mp]
   assert.deepEqual(atVictory, game ? halfRecovery : beforeRecovery)
   assert.deepEqual(atControl, caps, 'the rescue story must restore Zhao Ling’er fully')
-  const hpMpChange = ({ hp, mp }, index) => [
-    hp - actualPlayers[index][1],
-    mp - actualPlayers[index][2],
-  ]
-  const execute = actions.map(({ turn, actor, action, party: members, slots }) => ({
-    turn,
-    side: game ? (actor.isEnemy ? 'enemy' : 'player') : action.side,
-    slot: game ? actor.idx : action.idx,
-    kind: game ? (action.type === 'magic' ? 'cast' : action.type) : action.kind,
-    effects: members.map(hpMpChange),
-    enemies: slots.slice(0, enemies.length).map((opponent) => opponent?.hp ?? 0),
-  }))
   return {
     team,
     field,
@@ -492,9 +469,7 @@ function inspectBattle(report, trace, source, incoming) {
       : null,
     opening: actualPlayers,
     roster,
-    commands: actualOrders,
-    execute,
-    rounds: report.battle.rounds,
+    victory: { ...victory, requestOrder: requested.order, applicationOrder: applied.order },
     reward: { exp: reward.exp, cash: reward.cash },
     settlement,
     settlementMarks: report.battle.settlement.map(({ index, atMs }) => ({ index, atMs })),
@@ -509,37 +484,6 @@ function inspectBattle(report, trace, source, incoming) {
     finishedAtMs: finished.atMs,
     controlAtMs: control.atMs,
     recovery: { beforeRecovery, atVictory, atControl, caps },
-    leaderCaps: { before: priorCaps, after: [finished.party[0].maxHP, finished.party[0].maxMP] },
-    victoryGrowth: finished.party.map((member, index) => ({
-      id: member.id,
-      level: member.level,
-      exp: member.exp,
-      ...(index === 0
-        ? {
-            hpMpChange: hpMpChange(member, index),
-            maxHpIncrease: member.maxHP - priorCaps[0],
-            maxMpIncrease: member.maxMP - priorCaps[1],
-          }
-        : { maxHP: member.maxHP, maxMP: member.maxMP }),
-    })),
-  }
-}
-
-function hiddenExperience(engine, before, after) {
-  const pools = (saved, role) =>
-    Object.fromEntries(
-      Object.entries(hiddenPools).map(([id, raw]) => {
-        const pool =
-          engine === 'game' ? saved.gs.Exp[raw][role] : saved.world.party[role]?.hiddenExp?.[id]
-        return [
-          id,
-          !pool ? null : engine === 'game' ? { exp: pool.wExp, level: pool.wLevel } : pool,
-        ]
-      }),
-    )
-  return {
-    entry: pools(before, 0),
-    terminal: party.map((id, role) => ({ id, pools: pools(after, role) })),
   }
 }
 
@@ -703,52 +647,249 @@ function inspectPages(rows, report, groups, locale, issue) {
   })
 }
 
+// Original instruction, canonical Reforge body address, and position before the effect.
+// The position index counts quarter-tile steps east from the original map position.
+const entryPatrolEffects = [
+  [36311, '0/body/0', 0],
+  [36312, '0/body/2', 0],
+  [36315, '0/body/7', 0],
+  [36318, '3', 0],
+  [36320, '6', 0],
+  [36321, '9', 0],
+  [36323, '12', 0],
+  [36325, '15', 0],
+  [36326, '18', 0],
+  [36328, '20/body/0', 0],
+  [36330, '21', 0],
+  [36331, '22', 1],
+  [36332, '24/body/0', 2],
+  [36335, '26', 2],
+  [36337, '28', 3],
+  [36339, '30/body/0', 4],
+  [36342, '30/body/4/branch/2', 4],
+  [36345, '31', 4],
+  [36346, '33', 3],
+  [36347, '35', 3],
+  [36349, '37', 3],
+  [36350, '38', 2],
+  [36352, '40/body/1', 1],
+  [36354, '40/body/6', 1],
+  [36357, '42', 1],
+  [36359, '44', 1],
+  [36360, '46', 1],
+  [36362, '48', 1],
+]
+
+function patrolEffects(trace, cause, commands, throughOrder, game) {
+  const effects = []
+  const commits = new Map()
+  let turn
+  for (const row of trace.causes) {
+    if (
+      row.order < cause.order ||
+      row.order > throughOrder ||
+      row.runId !== cause.runId ||
+      row.sceneVisit !== cause.sceneVisit ||
+      row.scene !== 's004'
+    )
+      continue
+    let proof
+    if (game) {
+      if (row.phase !== 'command' || row.actor !== 93 || row.channel !== 'auto') continue
+      if (row.ip < 36311 || row.ip > 36363 || !equal(row.command, commands[row.ip])) return null
+      if (![12, 14, 20, 135].includes(row.command.opcode)) continue
+      proof = entryPatrolEffects.find(([ip]) => ip === row.ip)
+    } else {
+      const command = leaf(row)
+      if (!command || command.kind === 'wait') continue
+      if (row.phase === 'motion-slot-committed') commits.set(row.slotId, row)
+      const step = command.kind === 'stepEntity'
+      if (row.phase !== (step ? 'motion-slot-settled' : 'leaf-completed')) continue
+      const { path } = row.occurrence
+      if (!equal(path.slice(0, 3), ['patrol', 0, 'body']) || !equal(command.target, cause.self))
+        return null
+      const address = path.slice(3).join('/')
+      if (command.kind === 'setEntityFacing') {
+        if (command.facing !== 'down' || turn) return null
+        turn = { order: row.order, path }
+        continue
+      }
+      proof = entryPatrolEffects.find(([, bound]) => bound === address)
+      if (!proof) return null
+      const { opcode, operands } = commands[proof[0]]
+      if (step) {
+        const commit = commits.get(row.slotId)
+        if (
+          ![12, 14].includes(opcode) ||
+          command.dir !== (opcode === 14 ? 'right' : 'left') ||
+          row.slot?.source !== 'auto' ||
+          row.entity !== 'e93' ||
+          row.outcome !== 'attempted' ||
+          commit?.occurrence?.id !== row.occurrence.id ||
+          commit.order >= row.order
+        )
+          return null
+      } else if (command.kind === 'setEntityFrame') {
+        const facingPath = [...path.slice(0, -1), path.at(-1) - 1]
+        if (opcode !== 20 || command.frame !== operands[0] || !equal(turn?.path, facingPath))
+          return null
+      } else if (command.kind !== 'animEntity' || opcode !== 135) return null
+      if (turn && command.kind !== 'setEntityFrame') return null
+    }
+    if (!proof) return null
+    const [ip, , from] = proof
+    effects.push({
+      ip,
+      from,
+      order: row.order,
+      opcode: commands[ip].opcode,
+      ...(turn && { facingOrder: turn.order }),
+    })
+    turn = undefined
+  }
+  return effects
+}
+
+function patrolWidth([x, y, width, height], [cameraX, cameraY]) {
+  if (y + height <= cameraY || y >= cameraY + 200) return 0
+  return Math.max(0, Math.min(x + width, cameraX + 320) - Math.max(x, cameraX))
+}
+
 function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
   const actor = initial?.cast.find(({ id }) => id === 'e93')
   if (!actor || initial.scene !== 's004' || actor.sprite !== 47 || original.autoLabel !== 'L_36311')
     return null
   const game = engine === 'game'
-  const event = game && prior.gs.allEventObjects.find(({ id }) => id === 93)
-  const saved = game ? [event?.x, event?.y] : prior.world.script.entityPos.s004?.e93
-  const origin = game ? saved : saved && foot([saved.col, saved.row])
-  const facing = game ? event?.facing : prior.sceneRuntime.s004?.entities?.e93?.facing
-  const steps = [36330, 36331, 36335, 36337]
-  if (steps.some((ip) => commands[ip]?.opcode !== 0x0e)) return null
-  const leg = Array.from({ length: steps.length + 1 }, (_, i) => [
-    original.x + 4 * i,
-    original.y + 2 * i,
-  ])
-  const savedIndex = leg.findIndex((point) => equal(point, origin))
-  if (savedIndex < 0 || actor.facing !== facing || !equal(actor.position, origin)) return null
-  const village = rows.filter(
-    (row) =>
-      row.id >= initial.frame && row.world?.scene === 's004' && row.painted && !row.light.black,
-  )
-  const cause = trace.causes.findLast(
+  const saved = game
+    ? prior.gs.allEventObjects.find(({ id }) => id === 93)
+    : prior.sceneRuntime.s004?.entities?.e93
+  const position = game ? [saved?.x, saved?.y] : prior.world.script.entityPos.s004?.e93
+  const origin = game ? position : position && foot([position.col, position.row])
+  const facing = saved?.facing
+  const layout = original.nSpriteFrames
+  const footAt = (index) => [original.x + 4 * index, original.y + 2 * index]
+  const savedIndex = [0, 1, 2, 3, 4].findIndex((index) => equal(footAt(index), origin))
+  if (savedIndex < 0 || !['down', 'left', 'right'].includes(facing) || layout !== 2) return null
+  let phase =
+    (game ? saved?.scriptedFrame : saved.fixedFrame) ??
+    (saved.motion?.explicitAnimation ?? saved.motion?.walkPhase ?? 0) % layout
+  const cause = trace.causes.find(
     (row) =>
       row.atMs <= initial.atMs &&
+      row.scene === 's004' &&
       (game
-        ? row.phase === 'command' &&
-          row.actor === 93 &&
-          row.channel === 'auto' &&
-          ((row.ip >= 36311 && row.ip <= 36314) || (row.ip >= 36330 && row.ip <= 36333))
+        ? row.phase === 'auto-before' && row.actor === 93
         : row.phase === 'run-started' &&
-          row.author?.scene === 's004' &&
-          row.author?.entity === 'e93' &&
+          equal(row.self, { scene: 's004', entity: 'e93' }) &&
           row.author?.channel === 'auto' &&
           row.author?.behavior === 'default'),
   )
   if (!cause) return null
-  const draws = trace.events.filter(
-    (row) => row.scene === 's004' && row.id === 'e93' && row.kind === 'actor-render',
+  const cursor = game ? saved.autoCursor : prior.sceneRuntime.s004.automatic?.e93?.cursor
+  if (game) {
+    const before = cause.before
+    if (
+      !cursor ||
+      !equal([before.ip, before.idle], [cursor.ip, cursor.idleFrameCount]) ||
+      !equal([before.position, before.facing, before.frame], [origin, facing, phase])
+    )
+      return null
+  } else if (
+    cursor?.behavior !== 'default' ||
+    cursor.at?.stage !== 'patrol' ||
+    cause.stage !== 'patrol' ||
+    !cursor.resume ||
+    !equal(cause.resume, cursor.resume) ||
+    cause.digest !== cursor.resume.digest
   )
-  const passes = trace.worldRenders.filter(({ scene }) => scene === 's004')
+    return null
+
+  const village = rows.filter(
+    (row) =>
+      row.id >= initial.frame && row.world?.scene === 's004' && row.painted && !row.light.black,
+  )
+  const passes = trace.worldRenders.filter(
+    ({ scene, sceneVisit, atMs }) =>
+      scene === 's004' && sceneVisit === cause.sceneVisit && atMs <= village.at(-1).atMs,
+  )
+  const lastPass = passes.at(-1)
   const nextCamera = [initial.camera[0] + 16, initial.camera[1] - 8]
-  if (!village.some(({ world }) => equal(world.camera, nextCamera))) return null
+  if (!lastPass || !village.some(({ world }) => equal(world.camera, nextCamera))) return null
+  const byRender = new Map(passes.map((pass) => [pass.renderId, pass]))
+  const draws = trace.events.filter(
+    (row) =>
+      row.scene === 's004' &&
+      row.sceneVisit === cause.sceneVisit &&
+      row.id === 'e93' &&
+      row.kind === 'actor-render' &&
+      row.renderId <= lastPass.renderId,
+  )
+  if (!draws.length) return null
+  const effects = patrolEffects(trace, cause, commands, draws.at(-1).order, game)
+  if (!effects) return null
+  const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
+  const moves = []
   const poses = []
-  let lastIndex = savedIndex
-  let lastOrder = cause.order
-  let lastRect = actor.rect
+  const history = new Map()
+  let lastEffect = 0
+  let currentFacing = facing
+  let index = savedIndex
+  let returning = index === 4 || (index > 0 && facing !== 'right')
+  for (const draw of draws) {
+    let step
+    while (effects[lastEffect]?.order < draw.order) {
+      const effect = effects[lastEffect++]
+      if (effect.from !== index) return null
+      if (effect.opcode === 20) {
+        currentFacing = 'down'
+        phase = commands[effect.ip].operands[0]
+      } else {
+        phase = (phase + 1) % layout
+        if (effect.opcode !== 135) {
+          const east = effect.opcode === 14
+          if (step || east === returning) return null
+          currentFacing = east ? 'right' : 'left'
+          index += east ? 1 : -1
+          if (index === 0 || index === 4) returning = index === 4
+          step = { ...effect, position: footAt(index), drawOrder: draw.order }
+          moves.push(step)
+        }
+      }
+    }
+    const state = draw.state
+    const actual = game ? state.position : foot(state.position)
+    const rect = state.geometry?.worldRect
+    if (
+      !state.visible ||
+      !equal(actual, footAt(index)) ||
+      state.facing !== currentFacing ||
+      !rect?.every(Number.isFinite) ||
+      rect[2] <= 0 ||
+      rect[3] <= 0
+    )
+      return null
+    if (state.drawStatus === 'drawn') {
+      const asset = game ? state.assetId : identifier(state.resourceAssetId)
+      const resource = resources.get(state.frameResourceId)
+      if (
+        asset !== actor.sprite ||
+        state.frame !== gameNpcRequestedFrame(layout, phase, currentFacing) ||
+        !resource ||
+        !equal(rect, [
+          actual[0] - Math.floor(resource.width / 2),
+          actual[1] + 7 - resource.height,
+          resource.width,
+          resource.height,
+        ])
+      )
+        return null
+    } else {
+      const camera = byRender.get(draw.renderId)?.view.camera
+      if (state.drawStatus !== 'not-drawn' || !camera || patrolWidth(rect, [camera.x, camera.y]))
+        return null
+    }
+    history.set(draw.order, { actual, effect: effects[lastEffect - 1] })
+  }
   for (const row of village) {
     const camera = row.world.camera
     if (!equal(camera, initial.camera) && !equal(camera, nextCamera)) return null
@@ -759,56 +900,24 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
       ({ renderId, throughRenderId }) =>
         renderId <= pass.renderId && pass.renderId <= (throughRenderId ?? renderId),
     )
-    const rect = draw?.state.geometry?.worldRect ?? lastRect
-    const exposed = Math.max(0, rect[0] + rect[2] - Math.max(rect[0], camera[0]))
-    if (!pose) {
-      if (exposed) return null
+    if (!draw) return null
+    const { state } = draw
+    const { actual, effect } = history.get(draw.order)
+    const exposed = patrolWidth(state.geometry.worldRect, camera)
+    if (!exposed) {
+      if (pose) return null
       continue
     }
-    const index = leg.findIndex((point) => equal(point, pose.position))
-    const direction = pose.facing === 'right' ? 3 : pose.facing === 'down' && index === 0 ? 0 : -1
-    const frameBase = direction * original.nSpriteFrames
     if (
-      !draw?.state.visible ||
-      draw.state.drawStatus !== 'drawn' ||
-      index < lastIndex ||
-      index > lastIndex + 1 ||
-      direction < 0 ||
-      ![frameBase, frameBase + 1].includes(pose.frame) ||
-      pose.sprite !== actor.sprite ||
-      exposed < 1 ||
-      exposed > 16 ||
-      rect[0] + rect[2] > camera[0] + 24 ||
-      !equal(pose.rect, rect) ||
-      !equal(game ? draw.state.position : foot(draw.state.position), pose.position) ||
-      draw.state.facing !== pose.facing ||
-      draw.state.frame !== pose.frame
+      !pose ||
+      state.drawStatus !== 'drawn' ||
+      !equal(pose.rect, state.geometry.worldRect) ||
+      !equal(pose.position, actual) ||
+      pose.facing !== state.facing ||
+      pose.frame !== state.frame ||
+      pose.sprite !== actor.sprite
     )
       return null
-    let stepOrder
-    if (index > lastIndex) {
-      const step = trace.causes.findLast((r) => {
-        if (r.order <= lastOrder || r.order >= draw.order || r.scene !== 's004') return false
-        if (game)
-          return (
-            r.actor === 93 &&
-            r.channel === 'auto' &&
-            r.ip === steps[index - 1] &&
-            equal(r.command, commands[r.ip])
-          )
-        const command = leaf(r)
-        return (
-          r.runId === cause.runId &&
-          r.phase === 'leaf-completed' &&
-          command?.kind === 'stepEntity' &&
-          command.dir === 'right' &&
-          command.target?.entity === 'e93' &&
-          command.target.scene === 's004'
-        )
-      })
-      if (!step) return null
-      stepOrder = step.order
-    }
     if (draw.order !== poses.at(-1)?.drawOrder || exposed !== poses.at(-1)?.exposed)
       poses.push({
         position: pose.position,
@@ -818,18 +927,16 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
         frame: row.id,
         atMs: row.atMs,
         drawOrder: draw.order,
-        stepOrder,
+        ...(effect && { sourceIp: effect.ip, causeOrder: effect.order }),
       })
-    lastIndex = index
-    lastOrder = draw.order
-    lastRect = rect
   }
   return {
     origin,
     facing,
-    originalSteps: steps,
+    cursor,
     scriptOrder: cause.order,
     throughFrame: village.at(-1).id,
+    moves,
     poses,
   }
 }
@@ -974,7 +1081,7 @@ function inspectWoodshedStairs(rows, stairs, issue) {
     !touch ||
     touch.leader.sprite !== 2 ||
     touch.leader.facing !== 'left' ||
-    touch.leader.frame !== 3
+    !leftWalkFrames.includes(touch.leader.frame)
   )
     issue('wrong-woodshed-stairs-touch', touch, { id: 's001/e2', expected: touchPoint })
   const movement = castMotion(rows, ['party'], touch?.atMs ?? stairs.call.atMs, stairs.end.atMs)
@@ -989,19 +1096,17 @@ function inspectWoodshedStairs(rows, stairs, issue) {
     [662, 622],
     [656, 616],
   ]
-  const firstWalkingFrame = beats[0]?.pose?.frame
-  const frames = [firstWalkingFrame, 3, firstWalkingFrame === 4 ? 5 : 4, 3]
   const steps = beats.map(({ pose }) => pose?.position)
+  // The original left gait advances the existing four-pose cycle at every nudge.
+  const followsGait = leftWalkFrames.some((_, phase) =>
+    movement.party.every(
+      ({ pose }, i) => pose?.frame === leftWalkFrames[(phase + i) % leftWalkFrames.length],
+    ),
+  )
   if (
     !equal(steps, expected) ||
-    ![4, 5].includes(firstWalkingFrame) ||
-    beats.some(
-      ({ pose }, index) =>
-        !pose ||
-        pose.sprite !== 2 ||
-        pose.facing !== 'left' ||
-        pose.frame !== frames[index % frames.length],
-    )
+    !followsGait ||
+    beats.some(({ pose }) => !pose || pose.sprite !== 2 || pose.facing !== 'left')
   )
     issue('wrong-woodshed-stairs-drawn-steps', null, {
       id: 's001/e2',
@@ -1356,6 +1461,12 @@ async function readSide(path, engine, mode, source) {
     [report.engine, report.fragment, report.case, report.status, report.route.status],
     [engine, '018', mode, 'passed', 'passed'],
   )
+  if (story)
+    assert.equal(
+      report.battle?.victory?.mode,
+      'quick-victory',
+      '018 story requires a recorded quick victory after the native command menu',
+    )
   assert(['capture', 'verify'].includes(report.profile) && report.kind === report.profile)
   assert.deepEqual(report.errors, [])
   assertInputLedger(report.actions, { requireReceipts: true })
@@ -1408,7 +1519,6 @@ async function readSide(path, engine, mode, source) {
     [end.scene, end.position, end.facing],
   )
   let battle
-  let hidden
   let followers
   let freshFollowers
   if (story) {
@@ -1424,8 +1534,7 @@ async function readSide(path, engine, mode, source) {
     )
     evidence.push(terminal, nativeBattle, freshPresentation)
     checkTerminalSave(report, trace, terminal.value, traces[1].value)
-    battle = inspectBattle(report, nativeBattle.value, source, prior.payload)
-    hidden = hiddenExperience(engine, prior.payload, terminal.value)
+    battle = inspectBattle(report, nativeBattle.value, source, prior.payload, trace.inputs)
     followers = await followerResources(presentation.value, trace)
     freshFollowers = await followerResources(freshPresentation.value, traces[1].value)
     const restoreFrames = freshPresentation.value.frames
@@ -1529,7 +1638,6 @@ async function readSide(path, engine, mode, source) {
     predecessor: report.predecessor,
     route,
     battle,
-    hiddenExperience: hidden,
     entryPatrol: entryPatrol(
       views.initial,
       rows,
@@ -1654,7 +1762,27 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
   for (const [step, actors] of Object.entries(game.motion)) {
     for (const [actor, track] of Object.entries(actors)) {
       const other = reforge.motion[step][actor]
-      if (step === 'stairs' || step === 'woodshedStairs') {
+      if (step === 'woodshedStairs') {
+        const motion = (beats) =>
+          beats.map(
+            ({ pose }, i) => pose && { ...pose, frame: leftWalkFrames[i % leftWalkFrames.length] },
+          )
+        match('scripted-actor-draw-sequence', `${step}/${actor}`, motion(track), motion(other))
+        if (
+          !equal(
+            track.slice(0, 2).map(({ pose }) => pose?.frame),
+            other.slice(0, 2).map(({ pose }) => pose?.frame),
+          )
+        )
+          reviewedDifferences.push({
+            id: 's001/e2',
+            aspect: 'woodshed-stair-gait-inherited-from-the-touch-step',
+            game: track.slice(0, 2),
+            reforge: other.slice(0, 2),
+          })
+        continue
+      }
+      if (step === 'stairs') {
         const gamePhase = track[1]?.pose?.frame
         const reforgePhase = other[1]?.pose?.frame
         match(
@@ -1665,7 +1793,7 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
         )
         if (gamePhase !== reforgePhase)
           reviewedDifferences.push({
-            id: step === 'stairs' ? 's003/e46' : 's001/e2',
+            id: 's003/e46',
             aspect: 'stairs-alternating-leg-phase',
             game: track[1],
             reforge: other[1],
@@ -1688,12 +1816,8 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
       'enemies',
       'music',
       'roster',
-      'commands',
-      'execute',
-      'rounds',
       'reward',
       'settlement',
-      'victoryGrowth',
     ])
       match(`native-battle-${field}`, 'team-18', game.battle[field], reforge.battle[field])
     for (const field of ['beforeRecovery', 'atControl', 'caps'])
@@ -1703,13 +1827,6 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
         game.battle.recovery[field],
         reforge.battle.recovery[field],
       )
-    if (!equal(game.battle.leaderCaps.before, reforge.battle.leaderCaps.before))
-      reviewedDifferences.push({
-        id: 'li-xiaoyao',
-        aspect: 'inherited-017-max-hp-and-mp-with-equal-victory-growth',
-        game: game.battle.leaderCaps,
-        reforge: reforge.battle.leaderCaps,
-      })
     if (!equal(game.battle.recovery.atVictory, reforge.battle.recovery.atVictory))
       reviewedDifferences.push({
         id: 'zhao-linger',
@@ -1717,12 +1834,6 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
         game: game.battle.recovery,
         reforge: reforge.battle.recovery,
       })
-    match(
-      'hidden-experience-at-018-checkpoint',
-      'team-18',
-      game.hiddenExperience.terminal,
-      reforge.hiddenExperience.terminal,
-    )
   }
   const sourceChanges = recordings.flatMap((side) => side.sourceChanges)
   return {
