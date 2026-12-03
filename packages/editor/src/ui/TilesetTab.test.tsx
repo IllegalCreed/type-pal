@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import type { ProjectMap, StampTemplate } from '@type-pal/content'
-import { buildBlankProjectMap, compressGzip, encodeSpriteChunk } from '@type-pal/reforge'
+import * as reforge from '@type-pal/reforge'
 import { act, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
@@ -26,6 +26,8 @@ import {
 import { setCatalogSearch } from './catalog-controls-test-utils.js'
 import { verifyInspectorTabs } from './inspector-tabs-test-utils.js'
 import { TilesetTab } from './TilesetTab.js'
+
+const { buildBlankProjectMap, compressGzip, encodeSpriteChunk } = reforge
 
 const ASSET_A = 'tileset.a'
 const TILESET_A = 'tiles-a'
@@ -127,12 +129,12 @@ async function changeMetadata(label: string, value: string): Promise<void> {
   await act(async () => field.blur())
 }
 
-async function replacementBytes(): Promise<ArrayBuffer> {
+async function replacementBytes(width = 2): Promise<ArrayBuffer> {
   const frame = {
-    width: 2,
+    width,
     height: 2,
-    pixels: Uint8Array.of(3, 3, 5, 5),
-    opaque: Uint8Array.of(1, 1, 1, 1),
+    pixels: Uint8Array.from({ length: 2 * width }, (_, index) => (index < width ? 3 : 5)),
+    opaque: new Uint8Array(2 * width).fill(1),
   }
   return Uint8Array.from(await compressGzip(encodeSpriteChunk([frame]))).buffer
 }
@@ -196,22 +198,45 @@ describe('瓦片集登记与预览', () => {
     expect(host.querySelector('.tileset-preview-range')?.textContent).toBe('1–4 / 4 块')
     const record = reader.record(ASSET_A, 'tileset')
     const previous = await reader.readBytes(ASSET_A, 'tileset')
-    const bytes = await replacementBytes()
-    const sha256 = await sha256Hex(bytes)
+    const middle = await replacementBytes()
+    const newest = await replacementBytes(3)
+    const middleRecord = { ...record, bytes: middle.byteLength, sha256: await sha256Hex(middle) }
+    const newestRecord = { ...record, bytes: newest.byteLength, sha256: await sha256Hex(newest) }
+    const lateBytes = deferred<ArrayBuffer>()
+    const staleLoad = deferred<{ done: ReturnType<typeof reforge.loadTilesetAsset> }>()
+    const loadTileset = reforge.loadTilesetAsset
+    vi.spyOn(reader, 'readBytes').mockImplementationOnce(() => lateBytes.promise)
+    vi.spyOn(reforge, 'loadTilesetAsset').mockImplementationOnce((owner, asset) => {
+      const done = loadTileset(owner, asset)
+      staleLoad.resolve({ done })
+      return done
+    })
     await act(async () => {
-      session.dispatch(
-        new UpsertAssetCommand(
-          ASSET_A,
-          { ...record, bytes: bytes.byteLength, sha256 },
-          bytes,
-          previous,
-        ),
+      session.dispatch(new UpsertAssetCommand(ASSET_A, middleRecord, middle, previous))
+    })
+    const older = await staleLoad.promise
+    try {
+      expect(host.querySelector('.tileset-preview-loading')).not.toBeNull()
+      await act(async () => {
+        session.dispatch(new UpsertAssetCommand(ASSET_A, newestRecord, newest, middle))
+      })
+      await waitForReact(() =>
+        expect(host.querySelector('.tileset-frame')?.getAttribute('title')).toBe('#0 · 3×2'),
       )
-    })
-    await waitForReact(() => {
+
+      // The older load can finish its own decode, but after cleanup it no longer owns live catalog access.
+      const catalogAccess = vi.spyOn(reader, 'record')
+      await act(async () => {
+        lateBytes.resolve(middle)
+        const frames = await older.done
+        expect(frames.get(0)?.width).toBe(2)
+      })
+      expect(catalogAccess).not.toHaveBeenCalled()
       expect(host.querySelector('.tileset-preview-range')?.textContent).toBe('1–1 / 1 块')
-    })
-    expect(host.querySelector('.tileset-frame')?.getAttribute('title')).toBe('#0 · 2×2')
+      expect(host.querySelector('.tileset-frame')?.getAttribute('title')).toBe('#0 · 3×2')
+    } finally {
+      lateBytes.resolve(middle)
+    }
   })
 })
 
