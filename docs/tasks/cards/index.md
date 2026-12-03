@@ -34,7 +34,6 @@ Template: governance-index-v1 / 1.0.0
 |---|---|---|
 | [CODE-QUALITY-103 — editor 残余测试逐文件复核（ControlCommandForm / ItemUseEffectEditor）](CODE-QUALITY-103-editor-residual-tests-review.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [CONTENT-ASSET-RECORD-OWNERSHIP-1 — 资源引用诊断识别实际登记项](CONTENT-ASSET-RECORD-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [DOC-RELOCATION-PATH-OWNERSHIP-1 — 旧文档重定位的目标目录归属](DOC-RELOCATION-PATH-OWNERSHIP-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-1 买虾出门与香兰报信](E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
@@ -43,8 +42,6 @@ Template: governance-index-v1 / 1.0.0
 | [EDITOR-MAP-DOCUMENT-LOOKUP-1 — 作者地图查表与原字节复制](EDITOR-MAP-DOCUMENT-LOOKUP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-PATCH-VALUE-DOMAIN-1 — 地图选区修改的整数边界](EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [EDITOR-MAP-POINTER-OWNERSHIP-1 — 地图涂改的指针归属](EDITOR-MAP-POINTER-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1 — 编辑器保存结果提示归属](EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
-| [EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1 — 初态引用识别已登记的脚本方案](EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [GAME-ACTION-QUEUE-TIE-ORDER-1 — 第一阶段同速行动排序分叉](GAME-ACTION-QUEUE-TIE-ORDER-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-MAGIC-NUMERIC-ASSIGNMENT-1 — 第一阶段法术中间赋值与随机倍率数值差异](GAME-MAGIC-NUMERIC-ASSIGNMENT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [GAME-OUTSIDE-MAGIC-DISABLED-1 — 大世界已学法术的显示与禁用](GAME-OUTSIDE-MAGIC-DISABLED-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
@@ -495,6 +492,7 @@ Template: governance-index-v1 / 1.0.0
 | [CONTENT-SCENE-REFERENCE-OWN-KEY-1 — 命名落点与入口方案存在性](CONTENT-SCENE-REFERENCE-OWN-KEY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-SHARD-RETIREMENT-BOUNDARY-1 — 旧脚本分片出口与在用测试分界](CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-SPRITE-FRAME-BOUNDARY-1 — 精灵声明与实际帧容量](CONTENT-SPRITE-FRAME-BOUNDARY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [DOC-RELOCATION-PATH-OWNERSHIP-1 — 旧文档重定位的目标目录归属](DOC-RELOCATION-PATH-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [DOCS-CATALOG-SPLIT-1 — phase/lore catalog 分片与统一 loader 迁移](DOCS-CATALOG-SPLIT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [DOCS-FULL-TEMPLATE-1 — 全 docs 深度治理与模板化改写](DOCS-FULL-TEMPLATE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [DOCS-NATIVE-JSON-1 — 原生JSON历史证据逐篇治理](DOCS-NATIVE-JSON-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -520,8 +518,10 @@ Template: governance-index-v1 / 1.0.0
 | [EDITOR-PROJECT-FILE-OWNERSHIP-1 — 项目文件集与作者表顺序](EDITOR-PROJECT-FILE-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-REFERENCE-LARGE-BUCKET-1 — 作者引用索引的大型分桶](EDITOR-REFERENCE-LARGE-BUCKET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-RELEASE-ENTITY-TARGET-1 — 归还控制指令的实体选择](EDITOR-RELEASE-ENTITY-TARGET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1 — 编辑器保存结果提示归属](EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1 — 场景画布拖动提交归属](EDITOR-SCENE-CANVAS-POINTER-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SCENE-SAVE-MERGE-1 — 场景保存保持作者操作](EDITOR-SCENE-SAVE-MERGE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1 — 初态引用识别已登记的脚本方案](EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SCRIPT-TIMELINE-ROUTE-1 — 静态路线承接时间线位移](EDITOR-SCRIPT-TIMELINE-ROUTE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SHARED-SCRIPT-ID-OWNERSHIP-1 — 共享脚本 ID 的登记判断](EDITOR-SHARED-SCRIPT-ID-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-SPRITE-ACTION-EMPTY-DIRECTORY-1 — 删空预制动作后保持工作台可用](EDITOR-SPRITE-ACTION-EMPTY-DIRECTORY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -586,6 +586,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-CONTENT-REFERENCES-1 — 二阶段内容引用与场景复制治理](QUALITY-CONTENT-REFERENCES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-COVERAGE-PREFLIGHT-PROBES-1 — 工具预检与原生合并探针](QUALITY-COVERAGE-PREFLIGHT-PROBES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DIALOGUE-REFERENCE-OWNERSHIP-1 — 二阶段对话引用的定义归属](QUALITY-DIALOGUE-REFERENCE-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-DOC-GOVERNANCE-TOOLS-1 — 文档登记与发布工具代码质量](QUALITY-DOC-GOVERNANCE-TOOLS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DOCS-GIT-PATH-ENUMERATION-1 — Git路径枚举缓冲区边界](QUALITY-DOCS-GIT-PATH-ENUMERATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1 — 编辑器作者数据命令质量审核](QUALITY-EDITOR-AUTHOR-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |

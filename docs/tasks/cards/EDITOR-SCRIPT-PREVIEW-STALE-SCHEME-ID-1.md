@@ -1,9 +1,10 @@
 # EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1 — 初态引用识别已登记的脚本方案
 
-Status: draft
+Status: done
 Phase: phase2
 Owner: Codex
-Last reviewed: 2026-12-02
+Coding Owner: Codex
+Last reviewed: 2026-12-03
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -25,3 +26,11 @@ Template: task-card-v1 / 1.0.0
 ## 状态与交接
 
 初态和预览实现维持 [ED-ENTITY-STATE-PLAN-1](ED-ENTITY-STATE-PLAN-1.md) 的 Owner 边界。当前治理只取证，该文件维持留审。 [治理窗口](QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md)
+
+2026-12-03 build allowed。以 PR #94 合入提交 `4a7d985064d8fcc064de7b1045a8091f4edc1c14` 接续。原跨场景隔离分支已退出，现行 E2E 推送、活动工作树及未提交路径与本卡白名单无交集。Codex 接管初态引用标签及其脚本来源查询和定向工作区专测。场景运行、作者数据及初态侧车归原任务。依据上轮有效反例，先走正式初态引用面，再核未登记和实际登记的同名方案及跳转地址。
+
+引用名与可定位性现在通过同一作者来源读取已登记方案。工作区专测使用真实加载器及版本 3 初态库。首跑常规失效及合法同名均通过，缺失同名一项因挂载报错失败。修复后，实际引用页保留失效来源和说明，合法同名可提交完整跳转地址。相邻五文件 31 项和 Editor typecheck 通过。
+
+Chrome 在 1280 和 720 两种宽度的初态实页均呈现可辨认的失效静态行，直接步骤仍提供打开入口。沿用[编辑器架构的既有失效引用合同](../../phase2/specs/editor-architecture.md#脚本步骤与预览初态)。集中门随同批工程工具复审交付。
+
+最终本地集中门和逐文件依据见[窗口回执](QUALITY-DOC-GOVERNANCE-TOOLS-1.md#集中门与下一步)。
