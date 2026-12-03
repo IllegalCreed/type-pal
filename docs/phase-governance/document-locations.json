@@ -6717,14 +6717,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "8edb20dbfeeae3e2f5b7d82d119512625acceea602ad6d1f73d7cd68d50e2880",
+      "afterSha256": "d4df5380dba6f49ac9962a3b39e18ac717367d8464082f2a600a00d212e44474",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-03",
         "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
-        "reviewedLines": 57,
-        "acceptanceScope": "复用前次逐文件裁定。独立核全仓 1586 文件/20099 项、官方覆盖 1521 测试文件/19734 项/896 生产文件、lint 6900 零诊断、最终归档及远端执行边界。"
+        "reviewedLines": 65,
+        "acceptanceScope": "在既有整卡独立验收后核本次追加段、同一测试身份的在途读取补强和 follow-up 归档。原 110 个历史载荷逐字节保留，原生 GitHub 覆盖片段、最终候选单点反控唯一红、同命令恢复绿、相邻 17 例及定向覆盖均与回执相符。"
       }
     }
   ],
@@ -8571,8 +8571,8 @@
     },
     {
       "path": "docs/tasks/evidence/QUALITY-DOC-GOVERNANCE-TOOLS-1.tar.gz",
-      "sha256": "3c02222d58934458d661ef5348e99459ce7cb451d565ceb9c479215eef8ec1c3",
-      "bytes": 1688711,
+      "sha256": "2364b46877141f402f1f645212be1f267aae4acaefc874e7000a60451a7ed9ff",
+      "bytes": 1785752,
       "purpose": "三个留审和文档登记、退役及历史回执逐文件八维、正式失败和集中验证归档。"
     }
   ],

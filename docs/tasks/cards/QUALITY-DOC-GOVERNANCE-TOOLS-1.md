@@ -54,3 +54,11 @@ Template: task-card-v1 / 1.0.0
 归档保留代码冻结时的集中门。收口文档和归档地址更新后另核现行检查入口，GitHub 的 Documentation 与 protected fast 对最终 PR 候选独立执行。
 
 后继范围为隔离的 rollforward 计划、回执和出版链。先核 `rehearseRollforwardStorage` 的 `priorPlanRestoredExactly`：规划路径执行逆推比较，实际出版分支当前也返回真值。该工具仍为 pending，下一片应先明确该回执所证明的精确条件，分别核计划和出版的真实调用。
+
+## 合并后覆盖率复核
+
+合并提交 `e834f6aec96d7abe9676e074804b2d5abdcab072` 的首次主线覆盖率运行完整通过 19,734 项测试，随后因 Editor 少命中一个分支拒绝。合并前后被测源码及三个瓦片集相关文件的 Git 字节一致。对比两个 Ubuntu 原生 LCOV，唯一覆盖状态变化在 `TilesetTab.tsx:1183` 的预览清理后返回分支，PR 命中两次，首次主线命中零次。此前主线也依赖这条分支的命中。原失败保留于[首次主线日志](https://github.com/IllegalCreed/type-pal/actions/runs/47025475952/job/143977191248)。
+
+后继限定为原 `TilesetTab.test.tsx` 中同路径更新用例。先明确旧版读入在途，实时登记新版并看到其 3×2 预览，再放行旧版的真正解码。旧版实际解出 2×2 后，核退役请求未访问当前资源目录，新版帧仍显示。反控只删除清理标记保护，旧版确实再读取当前目录，导致唯一所选用例失败。恢复后相邻 17 项、Editor typecheck 及定向覆盖通过。单独选中该用例命中这条分支一次。
+
+原测试身份、生产实现和现行覆盖门槛保持。只完成此次在途读取的证据补强，账本计数无变化。旧记录、GitHub 首次失败、反控、恢复及覆盖对照均可从[复验归档](../evidence/QUALITY-DOC-GOVERNANCE-TOOLS-1.tar.gz)恢复。原合并提交发起官方复跑，修复候选另以保护检查复验。
