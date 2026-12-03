@@ -92,7 +92,7 @@ test('an opened directory has a matching clean local play identity', async () =>
     workspaceId: workspace.workspaceId,
   })
   expect(session().playWorkspaceId).toBe(workspace.workspaceId)
-  expect(session().error).toBe('')
+  expect(session().notice).toBeUndefined()
 })
 
 test('rename updates the display name in one undoable edit and leaves disk identity alone', async () => {

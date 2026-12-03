@@ -36,8 +36,14 @@ import {
 } from '../core/workspace-persistence.js'
 import type { ProjectSaveActivity } from './ProjectSaveDialog.js'
 
+type ProjectOperationFailure = '保存失败' | '打开失败' | '导出失败'
+
+export type ProjectOperationNotice =
+  | { kind: 'error'; title: ProjectOperationFailure; message: string }
+  | { kind: 'warning' | 'info'; message: string }
+
 export interface EditorProjectSession {
-  error: string
+  notice: ProjectOperationNotice | undefined
   activity: ProjectSaveActivity | null
   dirty: boolean
   hasDirectory: boolean
@@ -51,6 +57,14 @@ export interface EditorProjectSession {
   continueLeave(choice: ProjectLeaveChoice): void
   rename(): void
   exportZip(): void
+}
+
+function operationFailed(title: ProjectOperationFailure, cause: unknown): ProjectOperationNotice {
+  return {
+    kind: 'error',
+    title,
+    message: cause instanceof Error ? cause.message : String(cause),
+  }
 }
 
 function collectRemovedAuthorPaths(main: EditSession, state: EditorState): string[] {
@@ -90,7 +104,9 @@ export function useEditorProjectSession(input: {
   )
   const authorBaselineRef = useRef(input.authorBaseline)
   const firstSaveAuthorRef = useRef<AuthorDiskBaseline | undefined>(undefined)
-  const [error, setError] = useState(input.initialWarning ?? '')
+  const [notice, setNotice] = useState<ProjectOperationNotice | undefined>(() =>
+    input.initialWarning ? { kind: 'warning', message: input.initialWarning } : undefined,
+  )
   const [activity, setActivity] = useState<ProjectSaveActivity | null>(null)
 
   const getLocalDirectory = useCallback(() => directoryRef.current, [])
@@ -138,7 +154,7 @@ export function useEditorProjectSession(input: {
         const authorBaseline = rememberDirectory
           ? firstSaveAuthorRef.current!
           : authorBaselineRef.current
-        setError('')
+        setNotice(undefined)
         updateActivity({ phase: 'preparing' })
         const recovered = await resumeOwnProjectSave(workspace, directory, authorBaseline, () =>
           updateActivity({ phase: 'recovering' }),
@@ -155,7 +171,6 @@ export function useEditorProjectSession(input: {
         const saved = captureEditorSaveSnapshot(main, script)
         const savedState = saved.state
         const removePaths = collectRemovedAuthorPaths(main, savedState)
-        setError('')
         updateActivity({ phase: 'preparing' })
         // Yield after the synchronous directory picker so the native modal can enter the top layer.
         await new Promise<void>((resolve) => window.setTimeout(resolve, 0))
@@ -208,7 +223,7 @@ export function useEditorProjectSession(input: {
         })
         if (!projectGuard.isCurrent(lease)) return outcome
         snapshotRef.current = result.snapshot
-        setError(result.cleanupWarning ?? '')
+        if (result.cleanupWarning) setNotice({ kind: 'warning', message: result.cleanupWarning })
         if (main.getState() === savedState) main.markSaved()
         if (script.getVersion() === saved.scriptVersion) script.markSaved()
         if (rememberDirectory) {
@@ -219,8 +234,7 @@ export function useEditorProjectSession(input: {
         outcome = 'committed'
         return outcome
       } catch (caught) {
-        if (projectGuard.isCurrent(lease))
-          setError(caught instanceof Error ? caught.message : String(caught))
+        if (projectGuard.isCurrent(lease)) setNotice(operationFailed('保存失败', caught))
         outcome = 'failed'
         return outcome
       } finally {
@@ -237,7 +251,7 @@ export function useEditorProjectSession(input: {
     const lease = projectGuard.begin('open')
     if (!lease) return
     setActivity({ phase: 'choosing-directory' })
-    setError('')
+    setNotice(undefined)
     try {
       const opened = await openExistingProject({
         forceSandbox: current.forceSandbox,
@@ -249,10 +263,13 @@ export function useEditorProjectSession(input: {
       })
       if (!opened || !projectGuard.isCurrent(lease)) return
       if (projectGuard.canReplace(lease)) current.onOpened?.(opened)
-      else setError('打开期间当前项目又有修改，已保留当前编辑内容。请重新打开。')
+      else
+        setNotice({
+          kind: 'warning',
+          message: '打开期间当前项目又有修改，已保留当前编辑内容。请重新打开。',
+        })
     } catch (caught) {
-      if (projectGuard.isCurrent(lease))
-        setError(caught instanceof Error ? caught.message : String(caught))
+      if (projectGuard.isCurrent(lease)) setNotice(operationFailed('打开失败', caught))
     } finally {
       if (projectGuard.isCurrent(lease)) setActivity(null)
       projectGuard.finish(lease)
@@ -313,11 +330,18 @@ export function useEditorProjectSession(input: {
         },
       )
       if (!opened || !projectGuard.isCurrent(lease)) return
-      if (projectGuard.canReplace(lease)) current.onOpened?.(opened)
-      else setError('副本已保存；当前项目又有新修改，仍未保存，已保留在当前页面。')
+      if (projectGuard.canReplace(lease)) {
+        current.onOpened?.(opened)
+      } else {
+        const message = '副本已保存；当前项目又有新修改，仍未保存，已保留在当前页面。'
+        setNotice(
+          opened.recoveryWarning
+            ? { kind: 'warning', message: `${message} ${opened.recoveryWarning}` }
+            : { kind: 'info', message },
+        )
+      }
     } catch (caught) {
-      if (projectGuard.isCurrent(lease))
-        setError(caught instanceof Error ? caught.message : String(caught))
+      if (projectGuard.isCurrent(lease)) setNotice(operationFailed('保存失败', caught))
     } finally {
       if (projectGuard.isCurrent(lease)) setActivity(null)
       projectGuard.finish(lease)
@@ -342,11 +366,10 @@ export function useEditorProjectSession(input: {
       return
     const lease = current.projectGuard.begin('export')
     if (!lease) return
-    setError('')
+    setNotice(undefined)
     void exportProjectZip(directory, current.main.getState().manifest.id)
       .catch((caught: unknown) => {
-        if (current.projectGuard.isCurrent(lease))
-          setError(caught instanceof Error ? caught.message : String(caught))
+        if (current.projectGuard.isCurrent(lease)) setNotice(operationFailed('导出失败', caught))
       })
       .finally(() => current.projectGuard.finish(lease))
   }, [])
@@ -354,7 +377,7 @@ export function useEditorProjectSession(input: {
   const hasDirectory = directoryRef.current !== null
   const manifestId = input.main.getState().manifest.id
   return {
-    error,
+    notice,
     activity,
     dirty: input.main.isDirty() || input.script.isDirty(),
     hasDirectory,

@@ -540,6 +540,10 @@ test.each([
   await until(() => expect(button('保存').disabled).toBe(false))
   expect(picker).toHaveBeenCalledTimes(1)
   expect(onOpened).toHaveBeenCalledTimes(mode === 'success' ? 1 : 0)
+  if (mode === 'error')
+    expect(host.querySelector('.valbar [role="alert"]')?.textContent).toBe(
+      '打开失败: NotAllowedError: permission lost',
+    )
   if (mode !== 'success') {
     expect(main.getState()).toBe(a)
     expect(script.getStateSnapshot()).toBe(b)
@@ -603,6 +607,10 @@ test('a committed save shows the cleanup warning and allows continuing from the 
     '内容已保存，恢复临时文件待清理：cleanup denied',
   )
   expect(disk.json('manifest.json').name).toBe('未保存项目')
+  expect(host.querySelector('.valbar [role="alert"]')).toBeNull()
+  expect(host.querySelector('.valbar [role="status"]')?.textContent).toContain(
+    '内容已保存，恢复临时文件待清理：cleanup denied',
+  )
   await click('继续新建')
   expect(onBack).toHaveBeenCalledTimes(1)
 })
@@ -647,7 +655,11 @@ test('export wait blocks new/open/save-as and releases on its actual read failur
   expect(button('打开项目').getAttribute('aria-disabled')).toBe('true')
   expect(picker).not.toHaveBeenCalled()
   await act(async () => exportRead.release())
-  await until(() => expect(host.textContent).toContain('export read denied'))
+  await until(() =>
+    expect(host.querySelector('.valbar [role="alert"]')?.textContent).toBe(
+      '导出失败: export read denied',
+    ),
+  )
   await click('新建项目')
   expect(onBack).toHaveBeenCalledTimes(1)
 })
@@ -756,7 +768,8 @@ test.each([
   else {
     expect(button('保存').disabled).toBe(false)
     expect(onOpened).not.toHaveBeenCalled()
-    expect(host.textContent).toContain('副本已保存')
+    expect(host.querySelector('.valbar [role="alert"]')).toBeNull()
+    expect(host.querySelector('.valbar [role="status"]')?.textContent).toContain('副本已保存')
   }
   expect(target.json('.type-pal/save-state.json').phase).toBe('committed')
   if (axis !== 'unchanged') {

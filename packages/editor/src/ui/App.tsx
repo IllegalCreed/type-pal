@@ -446,7 +446,7 @@ export function App(props: {
   const [initialStateReturn, setInitialStateReturn] = useState<InitialStateReturn>()
   const [initialStateDetails, setInitialStateDetails] = useState<InitialStateDetailsNavigation>()
   const {
-    error: saveErr,
+    notice: projectNotice,
     activity: saveActivity,
     dirty: editorDirty,
     hasDirectory,
@@ -3260,7 +3260,7 @@ export function App(props: {
         activePageLabel={activeSubpage.label}
         workspaceLabel={workspaceModeLabel(props.workspace)}
         workspaceNotice={workspaceNotice}
-        saveError={saveErr}
+        projectNotice={projectNotice}
         busy={saveActivity !== null}
       />
       {trialSubject && (
@@ -3400,7 +3400,7 @@ export function App(props: {
       {leaveDecision && leaveDecision.phase !== 'saving' ? (
         <ProjectLeaveDialog
           decision={leaveDecision}
-          error={saveErr}
+          error={projectNotice?.kind === 'info' ? '' : (projectNotice?.message ?? '')}
           fallbackFocusRef={bodyRef}
           onCancel={() => projectGuard.cancel()}
           onContinue={continueLeave}

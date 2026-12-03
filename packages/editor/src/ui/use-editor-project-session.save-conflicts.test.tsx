@@ -175,7 +175,7 @@ test.each([
 
   editor.dispatch(new SetScriptPreviewLibraryCommand(library))
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect(disk.json('content/scenes/start.json')).toEqual(before)
   expect(disk.json('content/scenes/outside.json')).toEqual(outsideBefore)
   const reopened = await finishOpen(disk.dir)
@@ -184,12 +184,12 @@ test.each([
   const nextApp = await mountProjectSession(reopened, next)
   next.dispatch(new SetScriptPreviewLibraryCommand(emptyScriptPreviewLibrary()))
   await nextApp.run()
-  expect(nextApp.current().error).toEqual('')
+  expect(nextApp.current().notice).toBeUndefined()
   expect(disk.files.has(SCRIPT_PREVIEW_PATH)).toBe(false)
   expect((await finishOpen(disk.dir)).scriptPreview).toBeUndefined()
   next.undo()
   await nextApp.run()
-  expect(nextApp.current().error).toEqual('')
+  expect(nextApp.current().notice).toBeUndefined()
   expect((await finishOpen(disk.dir)).scriptPreview).toEqual(library)
 })
 
@@ -202,12 +202,12 @@ test('actual project session save deletes the last simulator record after reopen
   expect(editor.getState().battleSimulator).toEqual(simulatorLibrary())
   editor.dispatch(new SetBattleSimulatorLibraryCommand(emptyBattleSimulatorLibrary()))
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect(disk.files.has(BATTLE_SIMULATOR_PATH)).toBe(false)
   expect((await finishOpen(disk.dir)).battleSimulator).toBeUndefined()
   expect(editor.undo()).toBe(true)
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect((await finishOpen(disk.dir)).battleSimulator).toEqual(simulatorLibrary())
 })
 
@@ -222,11 +222,15 @@ test('actual project session save keeps conflict visible, both sessions usable, 
   left.dispatch(new UpdateLocaleCommand('name.hero', 'Saved by A'))
   right.dispatch(new RenameProjectCommand('Unsaved B'))
   await leftApp.run()
-  expect(leftApp.current().error).toEqual('')
+  expect(leftApp.current().notice).toBeUndefined()
   expect(left.isDirty()).toBe(false)
   disk.resetChanges()
   await rightApp.run()
-  expect(rightApp.current().error).toEqual(expect.stringContaining('本次未写入'))
+  expect(rightApp.current().notice).toEqual({
+    kind: 'error',
+    title: '保存失败',
+    message: expect.stringContaining('本次未写入'),
+  })
   expect(rightApp.current().activity).toEqual(null)
   expect(right.isDirty()).toBe(true)
   expect(disk.json('content/locale.json')['name.hero']).toBe('Saved by A')
@@ -252,11 +256,11 @@ test('actual project session first-save uses an empty target baseline then reuse
   })
   editor.dispatch(new RenameProjectCommand('first'))
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect(target.json('manifest.json').name).toBe('first')
   editor.dispatch(new RenameProjectCommand('second'))
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect(target.json('manifest.json').name).toBe('second')
   expect(source.json('manifest.json').name).not.toBe('second')
   const readAgain = await finishOpen(target.dir)
@@ -277,7 +281,7 @@ test('actual project session does not clear newer author edits made while saving
     }
   }
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect(disk.json('manifest.json').name).toBe('snapshot')
   expect(editor.getState().manifest.name).toBe('newer')
   expect(editor.isDirty()).toBe(true)
@@ -295,7 +299,7 @@ test('actual project session cancel-first-picker neither writes nor clears dirty
   const app = await mountProjectSession(opened, editor, { initialDir: null })
   expect(await app.run()).toBe('cancelled')
   expect(editor.isDirty()).toBe(true)
-  expect(app.current().error).toBe('')
+  expect(app.current().notice).toBeUndefined()
   expect(app.current().activity).toEqual(null)
   expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
 })
@@ -333,7 +337,11 @@ test('actual project session save and ordinary reopen complete a new actor and i
     if (path === 'content/actors.json') throw new Error('workflow interrupted')
   }
   await app.run()
-  expect(app.current().error).toEqual('workflow interrupted')
+  expect(app.current().notice).toEqual({
+    kind: 'error',
+    title: '保存失败',
+    message: 'workflow interrupted',
+  })
   expect(editor.isDirty()).toBe(true)
   expect(disk.json('content/actors.json').some((a: { id: string }) => a.id === actor.id)).toBe(
     false,
@@ -370,11 +378,15 @@ test('actual project session first-save retry uses its recovered binding even wh
     if (!path.startsWith('.type-pal/')) throw new Error('first author close failed')
   }
   await app.run()
-  expect(app.current().error).toEqual('first author close failed')
+  expect(app.current().notice).toEqual({
+    kind: 'error',
+    title: '保存失败',
+    message: 'first author close failed',
+  })
   target.hooks.beforeClose = undefined
   editor.dispatch(new RenameProjectCommand('new edit while interrupted'))
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect(target.json('manifest.json').name).toBe('new edit while interrupted')
   expect(picker).toHaveBeenCalledTimes(2)
   expect(editor.isDirty()).toBe(false)
@@ -400,13 +412,17 @@ test('actual project session own retry finishes its prior intent then removes a 
     if (p === path) throw new Error('stopped before new scene close')
   }
   await app.run()
-  expect(app.current().error).toEqual('stopped before new scene close')
+  expect(app.current().notice).toEqual({
+    kind: 'error',
+    title: '保存失败',
+    message: 'stopped before new scene close',
+  })
   expect(disk.files.get(path)?.byteLength).toBe(0)
   expect(editor.undo()).toBe(true)
   expect(app.scriptSession.undo()).toBe(true)
   disk.hooks.beforeClose = undefined
   await app.run()
-  expect(app.current().error).toEqual('')
+  expect(app.current().notice).toBeUndefined()
   expect(disk.files.has(path)).toBe(false)
   expect((await finishOpen(disk.dir)).scenes.map((s) => s.id)).toEqual(['start'])
 })
@@ -421,7 +437,10 @@ test('actual project session reports cleanup as saved with warning and IO AbortE
     if (path.includes('/blobs/')) throw new Error('cleanup denied')
   }
   expect(await app.run()).toBe('committed')
-  expect(app.current().error).toEqual(expect.stringContaining('内容已保存'))
+  expect(app.current().notice).toEqual({
+    kind: 'warning',
+    message: expect.stringContaining('内容已保存'),
+  })
   expect(editor.isDirty()).toBe(false)
   disk.hooks.beforeRemove = undefined
   editor.dispatch(new RenameProjectCommand('unsaved after abort'))
@@ -429,6 +448,10 @@ test('actual project session reports cleanup as saved with warning and IO AbortE
     if (path === 'manifest.json') throw new DOMException('author write aborted', 'AbortError')
   }
   expect(await app.run()).toBe('failed')
-  expect(app.current().error).toBe('AbortError: author write aborted')
+  expect(app.current().notice).toEqual({
+    kind: 'error',
+    title: '保存失败',
+    message: 'AbortError: author write aborted',
+  })
   expect(editor.isDirty()).toBe(true)
 })
