@@ -1,7 +1,8 @@
-// Storage-only rehearsal in a caller-owned new directory. No production publish path.
+// Storage rehearsal for planning and publication preparation. Only the caller's new tree is written.
 import assert from 'node:assert/strict'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { inspectCurrentNativeControl } from './current-native-control.mjs'
 import { currentNativeControlAdmissions } from './current-native-control-admission.mjs'
 import { loadDocumentRegistry, writeDocumentRegistry } from './document-registry.mjs'
@@ -28,13 +29,14 @@ export function rehearseRollforwardStorage({
     ['rollforward-storage-planning-pin', 'rollforward-publication-after-pin'].includes(pinKind),
     'unknown storage pin event',
   )
-  // wx ownership must be acquired before any copy. Never overlay a prior red run.
+  // Reserve the directory before copying so a previous rehearsal stays intact.
   mkdirSync(directory)
   const put = (path, bytes) => {
     mkdirSync(dirname(join(directory, path)), { recursive: true })
     writeFileSync(join(directory, path), bytes, { flag: 'wx' })
   }
-  const next = new Map([...plan.records].map(([owner, record]) => [owner, structuredClone(record)]))
+  const publishing = pinKind === 'rollforward-publication-after-pin'
+  const recordsBeforePacking = publishing ? structuredClone(plan.records) : plan.records
   const registryRoot = 'docs/phase-governance/document-registry.json'
   const original = loadDocumentRegistry({ manifestPath: join(root, registryRoot) })
   const routingPath = 'docs/phase-governance/routing.json'
@@ -73,9 +75,9 @@ export function rehearseRollforwardStorage({
     ]),
   )
   controlBytes.set(routingPath, routeBytes)
-  if (pinKind === 'rollforward-publication-after-pin') {
+  if (publishing) {
     assert(
-      next.get('docs/phase-governance/reviews/20261018-semantic-rework.json')
+      recordsBeforePacking.get('docs/phase-governance/reviews/20261018-semantic-rework.json')
         .rollforwardPublication,
       'accepted publication required',
     )
@@ -87,7 +89,7 @@ export function rehearseRollforwardStorage({
           root,
           readBuffer,
           readSourceBuffer: (pin) => readGitDocumentSnapshot(root, pin),
-          reviewGroupReader: () => ({ ...group, records: next }),
+          reviewGroupReader: () => ({ ...group, records: recordsBeforePacking }),
         },
         inspectCurrentNativeControl,
       )
@@ -95,7 +97,7 @@ export function rehearseRollforwardStorage({
       const actual = inspectCurrentNativeControl(binding.path, readBuffer)
       assert.equal(actual.structureSha256, expected.structureSha256)
       assert.equal(actual.membershipSha256, expected.membershipSha256)
-      const row = next.get(binding.reviewRecord).entries[binding.index]
+      const row = recordsBeforePacking.get(binding.reviewRecord).entries[binding.index]
       assert(
         !(row.maintenanceDeltas ?? []).some((event) => event.kind === expected.kind),
         'publication observation already exists',
@@ -108,7 +110,7 @@ export function rehearseRollforwardStorage({
     root,
     baseRevision,
     group,
-    records: next,
+    records: recordsBeforePacking,
     dependencies: controlBytes,
     pinKind,
   })
@@ -135,19 +137,19 @@ export function rehearseRollforwardStorage({
     [...loaded.records.values()].reduce((n, record) => n + record.entries.length, 0),
     4530,
   )
-  // Reverse only the physical dependency observations and compare with the
-  // pre-packing plan. The pure planner separately proves full old4351 recovery.
-  const reversed = new Map(
-    [...loaded.records].map(([owner, record]) => [owner, structuredClone(record)]),
-  )
+  // Undo physical dependency pins while preserving observations admitted before packing.
+  // The pure planner separately proves recovery of the original review generation.
+  const reversed = structuredClone(loaded.records)
   for (const delta of pinDeltas) {
     const row = reversed.get(delta.owner).entries[delta.index]
     row.afterSha256 = delta.beforeSha256
     if (delta.priorMaintenanceLength === null) delete row.maintenanceDeltas
     else row.maintenanceDeltas.length = delta.priorMaintenanceLength
   }
-  if (pinKind === 'rollforward-storage-planning-pin')
-    assert.deepEqual(reversed, plan.records, 'packing altered semantics beyond explicit pin deltas')
+  assert(
+    isDeepStrictEqual(reversed, recordsBeforePacking),
+    'packing altered semantics beyond explicit pin deltas',
+  )
   assertReviewRecordSourceUnchanged(group.loadedSource)
   assertReviewRecordSourceUnchanged(loaded.loadedSource)
   return {

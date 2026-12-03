@@ -92,7 +92,7 @@ export function repairRollforwardPublicationHistory(records) {
   inspectRollforwardCohort(next)
   return { records: next, repaired, alreadyRecorded: cohort.byPath.size - repaired }
 }
-export function rollforwardSignature(row) {
+function rollforwardSignature(row) {
   return {
     protocol: 'document-delivery-acceptance/1.0.0',
     kind: rollforwardPublication.kind,

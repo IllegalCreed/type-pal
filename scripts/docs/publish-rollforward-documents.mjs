@@ -119,7 +119,10 @@ export function runRollforwardPublication(argv) {
     closeSync(fd)
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   try {
     runRollforwardPublication(process.argv.slice(2))
   } catch (error) {

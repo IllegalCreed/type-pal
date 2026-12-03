@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "dfb6a235aa904c979f18ff14ee357266adeed49a11d23c670a186fb9dec3fcd6",
+      "afterSha256": "8bc009b4a513391fba188c213fbc0fc32806868c5ae46304890b7ea29b291d2b",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -682,9 +682,9 @@
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-03",
-        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
-        "reviewedLines": 2860,
-        "acceptanceScope": "固定旧账本确认三个 review，新增 21 个原待核及五个承接路径，复算 3864/2676/0/1188。"
+        "conclusion": "独立按候选差异、原件及适用范围验收。",
+        "reviewedLines": 2880,
+        "acceptanceScope": "核旧2676行保全、新增18行对应八维原件及3865/2694/0/1171复算。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "64ed28ba99d766c696cc32cc95ae55cca3827a56ba06407dd513ea32f8b7fec7",
+      "afterSha256": "ba851e4f1bcb8c975275e22f4686f2d904358635eb1505aa6f6d2df5abffff2b",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-03",
-        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
-        "reviewedLines": 676,
-        "acceptanceScope": "核生成结果与四卡完成状态一致。"
+        "conclusion": "独立按候选差异、原件及适用范围验收。",
+        "reviewedLines": 677,
+        "acceptanceScope": "精确核与当前卡片状态对应的唯一终态新增行。"
       }
     },
     {
@@ -6726,6 +6726,19 @@
         "reviewedLines": 65,
         "acceptanceScope": "在既有整卡独立验收后核本次追加段、同一测试身份的在途读取补强和 follow-up 归档。原 110 个历史载荷逐字节保留，原生 GitHub 覆盖片段、最终候选单点反控唯一红、同命令恢复绿、相邻 17 例及定向覆盖均与回执相符。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "1fbdc0202000eef40665c20f0d113c2dd260f449b9a00d9ad5d1af1afce88709",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立按候选差异、原件及适用范围验收。",
+        "reviewedLines": 55,
+        "acceptanceScope": "独立核17原待核和1承接、正式准备的反控及96件历史对照、本地各组成门的原始失败和接续、候选身份与终态回执。"
+      }
     }
   ],
   "retired": [
@@ -8574,6 +8587,12 @@
       "sha256": "2364b46877141f402f1f645212be1f267aae4acaefc874e7000a60451a7ed9ff",
       "bytes": 1785752,
       "purpose": "三个留审和文档登记、退役及历史回执逐文件八维、正式失败和集中验证归档。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-ROLLFORWARD-PUBLICATION-1.tar.gz",
+      "sha256": "f5d8af856c43b3264ed9c756d723c6af13c10fd45a69e6efdf37ccfcc5f8f70f",
+      "bytes": 252158,
+      "purpose": "文档滚动发布的逐文件审查、固定历史输入演练、失败与恢复和集中质量门。"
     }
   ],
   "artifactAliases": [],
