@@ -18,7 +18,7 @@ export const rollforwardAdministrativePaths = Object.freeze([
   'docs/testing/catalog.json',
 ])
 const hash = (b) => createHash('sha256').update(b).digest('hex')
-export function rollforwardRegistry(readBuffer) {
+function rollforwardRegistry(readBuffer) {
   const root = parseTerminalJson(readBuffer('docs/phase-governance/document-registry.json')),
     entries = []
   for (const d of root.shards) {

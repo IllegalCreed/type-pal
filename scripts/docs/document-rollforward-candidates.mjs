@@ -150,14 +150,6 @@ export function assertVisiblePolicy(path, prefix, source) {
   )
 }
 
-/** The builder retains live metadata. Existing historical spans stay in the draft. */
-export function rollforwardDraftPrefix(source) {
-  const original = source.toString('utf8')
-  const front = /^---\s*\n[\s\S]*?\n---\s*\n/u.exec(original)?.[0] ?? ''
-  const testing = /<!-- testing-meta\s*\n[\s\S]*?\n-->/u.exec(original)?.[0] ?? ''
-  return original.slice(front.length).replace(testing, '')
-}
-
 export function prepareRollforwardCandidate({ draft, admission, source, registry, read }) {
   assert(
     !Object.hasOwn(draft.review ?? {}, 'currentIndependentAcceptance'),
@@ -268,7 +260,11 @@ export function prepareRollforwardCandidate({ draft, admission, source, registry
   return result
 }
 
-/** One comparator for seed reuse and its equal/tail-mutation counterexamples. */
-export function rollforwardSeedMatches(expected, actual) {
-  return isDeepStrictEqual(expected, actual)
+export function assertRollforwardOwnerPilot(seed, candidate, currentBytes) {
+  assert(
+    seed && isDeepStrictEqual(seed.row, candidate.row),
+    `Owner pilot semantic row changed: ${candidate.row.path}`,
+  )
+  assert.equal(incrementalDigest(currentBytes), seed.afterSha256, 'Owner pilot body changed')
+  assert(currentBytes.equals(candidate.body), 'Owner pilot rendering changed')
 }
