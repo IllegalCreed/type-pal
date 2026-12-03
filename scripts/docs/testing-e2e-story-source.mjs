@@ -13,6 +13,7 @@ const recompare = 'scripts/e2e/recompare-recording.mjs'
 const islandComparison = 'scripts/e2e/island-entrance-comparison.mjs'
 const islandAnimation = 'scripts/e2e/island-hostile-animation.mjs'
 const bootstrap = 'packages/reforge/src/main.ts'
+const rewards = 'packages/content/src/rewards.ts'
 const bindings = new Map([
   ['e2e-001', openingOracle],
   ['e2e-common-issues', openingOracle],
@@ -33,8 +34,9 @@ const worldPresentation = [
 const secondaryBindings = new Map([
   ['runtime-world-owners', worldPresentation],
   ['e2e-007', [islandComparison]],
+  ['q2-battle-foundation', [rewards]],
 ])
-const successors = new Set([...bindings.values(), ...worldPresentation, islandComparison])
+const successors = new Set([...bindings.values(), ...worldPresentation, islandComparison, rewards])
 const receipts = new Map([
   [
     'reforge-blackout-recorder-fixture-source-rebinding',
@@ -51,6 +53,7 @@ const receipts = new Map([
   ['temple-return-arrival-touch', 'cards/E2E-017-1-temple-return.md'],
   ['temple-return-chase-frames', 'cards/E2E-017-1-temple-return.md'],
   ['island-chase-world-clock', 'cards/E2E-017-1-temple-return.md'],
+  ['inn-rescue-hidden-exp-source', 'cards/E2E-018-1-inn-bedroom-rescue.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
@@ -72,6 +75,7 @@ const taskReceipts = new Map([
   ],
   ['E2E-016-1-jiu-jianxian-teaching-20261202.json', ['016', 'jiu-jianxian-teaching', 'runtime']],
   ['E2E-017-1-temple-return-20261202.json', ['017', 'temple-return', 'runtime']],
+  ['E2E-018-1-inn-bedroom-rescue-20261203.json', ['018', 'inn-bedroom-rescue', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
@@ -114,7 +118,10 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
   assert.equal(current.sourceRefs.length, before.sourceRefs.length)
   const oldSources = testingBridgeSources(readBase)
   const liveSources = testingBridgeSources(readSource)
-  const paths = [sourcePath, ...(secondaryBindings.get(before.id) ?? [])]
+  const secondary = (secondaryBindings.get(before.id) ?? []).filter(
+    (path) => path !== rewards || !readFixed(path).equals(readBase(path)),
+  )
+  const paths = [sourcePath, ...secondary]
   for (const path of paths)
     assert(liveSources.read(path)?.equals(readFixed(path)), `story source drift: ${path}`)
   const previousRefs = before.sourceRefs.filter((old, index) => {
@@ -180,7 +187,9 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
         ? worldPresentation
         : entry.action === 'island-chase-world-clock'
           ? [islandComparison]
-          : [sourcePath]
+          : entry.action === 'inn-rescue-hidden-exp-source'
+            ? [rewards]
+            : [sourcePath]
     assert(
       entry.scope.trim() &&
         entry.previousSourceRefs.length > 0 &&

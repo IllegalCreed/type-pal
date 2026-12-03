@@ -260,7 +260,8 @@ export function installLocalCapture() {
     const mimeType = 'video/webm;codecs=vp9,opus'
     if (!MediaRecorder.isTypeSupported(mimeType))
       throw new Error('VP9/Opus MediaRecorder unavailable')
-    recordedStream = output.captureStream(60)
+    // A newly painted transition can fall between two fixed-rate capture slots.
+    recordedStream = output.captureStream()
     recordedStream.addTrack(mixed.stream.getAudioTracks()[0])
     recorder = new MediaRecorder(recordedStream, {
       mimeType,

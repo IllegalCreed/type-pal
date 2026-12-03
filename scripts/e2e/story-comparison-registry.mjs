@@ -7,4 +7,18 @@ export const storyComparators = new Map([
       return compareTempleReturn(game, reforge)
     },
   ],
+  [
+    '018',
+    async (game, reforge) => {
+      const { compareInnRescue } = await import('./inn-rescue-compare.mjs')
+      return compareInnRescue(game, reforge, 'story')
+    },
+  ],
+  [
+    '018-stairs',
+    async (game, reforge) => {
+      const { compareInnRescue } = await import('./inn-rescue-compare.mjs')
+      return compareInnRescue(game, reforge, 'stairs')
+    },
+  ],
 ])

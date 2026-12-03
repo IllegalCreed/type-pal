@@ -258,8 +258,8 @@
       "path": "packages/content/src/rewards.ts",
       "anchor": "export function recoverBattleParty(",
       "role": "post-world-script-half-recovery",
-      "lines": "268",
-      "sha256": "3d7b878bebc001942c654e9253e9243eff935dfd83372d7639045dd62a116073"
+      "lines": "272",
+      "sha256": "f25d3f77cd4aedb17a84da7164161eaca8e2b39ecb6974a969a6a6e3a5f4dbf7"
     },
     {
       "path": "scripts/e2e/battle-world-bee-game.config.mts",
@@ -14220,6 +14220,22 @@
         }
       ],
       "scope": "核本次改动在脚本切场并完成目标入场后检查落点触碰。原记录所引运行时装配、恢复入口及其范围与前版逐字节一致。"
+    },
+    {
+      "base": "b6f701d681a3ba1d210dee7fe58df10122ec2ece",
+      "date": "2026-12-03",
+      "action": "inn-rescue-hidden-exp-source",
+      "scope": "按角色初始等级建立缺失的隐藏池。原半恢复代码切片与已有经验池规则保留，旧战斗运行证据维持原样。",
+      "evidence": "docs/tasks/cards/E2E-018-1-inn-bedroom-rescue.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/content/src/rewards.ts",
+          "anchor": "export function recoverBattleParty(",
+          "role": "post-world-script-half-recovery",
+          "lines": "268",
+          "sha256": "3d7b878bebc001942c654e9253e9243eff935dfd83372d7639045dd62a116073"
+        }
+      ]
     }
   ],
   "_governance": {

@@ -12,7 +12,7 @@ evidence: e2e/evidence/e2e-contract.json
 
 Owner: Codex
 Status: current（验收合同；不表示片段或完整链已通过）
-Last reviewed: 2026-11-20
+Last reviewed: 2026-12-03
 Template: test-contract-v1 / 1.0.0
 
 ## Contract question
@@ -47,6 +47,8 @@ node scripts/e2e/recompare-recording.mjs FRAGMENT GAME_REPORT REFORGE_REPORT NEW
 片段 014 沿用主线和独立分支各自取证的做法。离线入口 `014` 核密道、客栈门口和十里坡终档。入口 `014-stairs` 核楼梯折返和二楼终档。两案都从同引擎的正式 013 续档恢复。给后续主线使用的终档取自主线。 [014 任务卡](../../tasks/cards/E2E-014-1-night-exit-to-hillside.md)
 
 片段 `015` 复用两端 014 主线终档。离线核固定步行、两次转场首帧、夜色与实际环境声、路上敌人出画、庙内酒剑仙姿态，以及终档仍保有赴约触发条件。 [015 任务卡](../../tasks/cards/E2E-015-1-hillside-to-mountain-temple.md)
+
+片段 018 的两个离线入口是 `018` 和 `018-stairs`。各案独立读入同引擎的 017 终档。楼梯分支核守门对白的实际呈现及关页后无法走过的格点。主线核柴房密道、麻袋互动、实际战斗结算和战后还权，以主线新上下文读回的终档接续。 [018 任务卡](../../tasks/cards/E2E-018-1-inn-bedroom-rescue.md)
 
 逐段任务卡引用这条命令的原件和结果。独立 verify 跑完后，按比较回执裁定双轨状态。两端同候选且 `status: passed`、记录来源适用于本次范围时，交付分屏回放。若需用户决策，附同一语义点的原件、备选表现和影响。
 

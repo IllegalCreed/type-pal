@@ -6186,6 +6186,7 @@
                     },
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.880"

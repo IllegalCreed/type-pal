@@ -59,9 +59,16 @@ const envoyDepartures = [
   { entity: 'e172', startCol: 105.75 },
 ]
 const weddingXiaoyao = 's020/e344/auto/default'
+const innRescueRetiredAutos = [
+  's001/e25/auto/legacy-001',
+  's001/e26/auto/legacy-001',
+  's001/e25/auto/legacy-002',
+  's001/e26/auto/legacy-002',
+]
 const openingForegroundAutos = [
   's020/e344/auto/legacy-001',
   ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
+  ...innRescueRetiredAutos,
 ]
 const openingLakeAutos = new Map<
   string,
@@ -830,7 +837,7 @@ test('governed auto transitions retain their original oracle evidence while usin
     expect(row.oldOracleHashes.length).toBe(4)
     expect(row.oldOracleHashes.every((hash) => /^[a-f0-9]{64}$/.test(hash))).toBe(true)
   }
-  for (const key of [retiredPalaceGuideAuto, retiredYangzhouThiefAuto]) {
+  for (const key of [retiredPalaceGuideAuto, retiredYangzhouThiefAuto, ...innRescueRetiredAutos]) {
     expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(
       oracle.scenarios.length,
     )

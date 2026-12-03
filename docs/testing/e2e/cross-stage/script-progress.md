@@ -3,7 +3,7 @@
 Status: active
 Validity: current
 Owner: Codex
-Last reviewed: 2026-12-02
+Last reviewed: 2026-12-03
 Template: plan-status-v1 / 1.0.0
 
 ## 目标与时间范围
@@ -33,6 +33,7 @@ Template: plan-status-v1 / 1.0.0
 | 015 十里坡至山神庙 | Codex | 双端实跑和原速分屏复核通过 | `e149` 与 `e170` 两次实际转场，`e168/e173` 环境声，结束时 `e195` 仍待触发。预览入口使用已核场景摆放。 [015 任务卡](../../../tasks/cards/E2E-015-1-hillside-to-mountain-temple.md) |
 | 016 酒剑仙山神庙授艺 | Codex | 双端正式复验及编辑器重开已完成 | `s011/e195/default/initial` 接管一次性授艺。输入仅一步触发及 13 次对白确认。核影片与音效、天明换装、两次跪姿、师徒朝向、离场及技能学习。 [016 任务卡](../../../tasks/cards/E2E-016-1-jiu-jianxian-teaching.md) |
 | 017 山神庙返回余杭客栈 | Codex | 双端实跑与编辑器重开复核 | 记录庙外天明、白苗使者问路与离场、回村及入店。客栈止于李大娘 824–826 首句，门外终档另开浏览器重走末步复现。 [017 任务卡](../../../tasks/cards/E2E-017-1-temple-return.md) |
+| 018 客栈守门与卧房救人 | Codex | 双端实跑及分屏复核 | 两条路线各自读回 017 终档。守卫拒绝与麻袋实际触发单独取证，两个一次性随从动作由前景负责。 [018 任务卡](../../../tasks/cards/E2E-018-1-inn-bedroom-rescue.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -228330,6 +228331,552 @@ node scripts/script-governance/progress-report.mjs --pending --json
         }
       ],
       "note": "沿用 016 原调用现场和原状态。e195 正文 36,684 字节相同，同场 e194 仅三处命名变化。当前原生 016 从各自 015 终档重放。"
+    },
+    {
+      "id": "e2e018-20261203-stairs-s004-e94-4-56:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-stairs-s004-e94-4-56",
+        "description": "独立楼梯分支。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "558e22f616ec33d7f7e106c3324449e2432bb7e9ec39cba531a302a9424991ec",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.stairs.reforge.trace → causes order 852 runId 56"
+        }
+      ],
+      "note": "从余杭客栈外前驱进入前厅，首亮时已经在正确入口。"
+    },
+    {
+      "id": "e2e018-20261203-stairs-s003-e56-5-76:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-stairs-s003-e56-5-76",
+        "description": "独立楼梯分支。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "596de48e4de65b5b1d864af5ccce34ea9d8fbf0233af1dd99c77ee7128d8a430",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "7035a17669d79d615195db88ae008de3f4faf7a8d3e093a293487c43915e1686"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.stairs.reforge.trace → causes order 2374 runId 76"
+        }
+      ],
+      "note": "李大娘十一页对白结束，逍遥留在前厅获得自由控制。"
+    },
+    {
+      "id": "e2e018-20261203-stairs-s003-e46-5-79:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e46",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-stairs-s003-e46-5-79",
+        "description": "独立楼梯分支。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "2a816fdd9ab28773065a68049dfa4e3d8204dd515708b97227bed897becb38e0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "7035a17669d79d615195db88ae008de3f4faf7a8d3e093a293487c43915e1686"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.stairs.reforge.trace → causes order 8439 runId 79"
+        }
+      ],
+      "note": "沿公开楼梯走到二楼，原动作十二拍结束后在二楼自由走。"
+    },
+    {
+      "id": "e2e018-20261203-stairs-s003-e60-5-82:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e60",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-stairs-s003-e60-5-82",
+        "description": "独立楼梯分支。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "a371c06a6cf6e548403fb7905c48e04dceca018417ec8f055233cab1cc75a377",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "7035a17669d79d615195db88ae008de3f4faf7a8d3e093a293487c43915e1686"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.stairs.reforge.trace → causes order 10775 runId 82"
+        }
+      ],
+      "note": "两位守卫在所见位置拒绝进入，关页实际再按方向键仍被挡。"
+    },
+    {
+      "id": "e2e018-20261203-stairs-s003-e60-5-82:optimization",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e60",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-stairs-s003-e60-5-82",
+        "description": "独立楼梯分支。同引擎正式 017 终档另起。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "a371c06a6cf6e548403fb7905c48e04dceca018417ec8f055233cab1cc75a377",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "7035a17669d79d615195db88ae008de3f4faf7a8d3e093a293487c43915e1686"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.stairs.reforge.trace → causes order 10775 runId 82"
+        }
+      ],
+      "note": "拒绝页恢复上方槽位。"
+    },
+    {
+      "id": "e2e018-20261203-story-s004-e94-4-56:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s004-e94-4-56",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "558e22f616ec33d7f7e106c3324449e2432bb7e9ec39cba531a302a9424991ec",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 849 runId 56"
+        }
+      ],
+      "note": "从余杭客栈外前驱进入前厅，首亮时已经在正确入口。"
+    },
+    {
+      "id": "e2e018-20261203-story-s003-e56-5-76:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s003-e56-5-76",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "596de48e4de65b5b1d864af5ccce34ea9d8fbf0233af1dd99c77ee7128d8a430",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "7035a17669d79d615195db88ae008de3f4faf7a8d3e093a293487c43915e1686"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 2348 runId 76"
+        }
+      ],
+      "note": "李大娘十一页对白结束，逍遥留在前厅获得自由控制。"
+    },
+    {
+      "id": "e2e018-20261203-story-s003-e45-5-79:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e45",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s003-e45-5-79",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ab21dec9acc793c490ca34d0ea206aab6731095253ea7f41d0992673679fcb18",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "7035a17669d79d615195db88ae008de3f4faf7a8d3e093a293487c43915e1686"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 8373 runId 79"
+        }
+      ],
+      "note": "由前厅进入柴房，转场首亮钉住实际角色和相机。"
+    },
+    {
+      "id": "e2e018-20261203-story-s001-e2-6-87:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e2",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s001-e2-6-87",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "856967f3e7db825ec551b84f7195ce4046daf3d3f1c7e782080e482e32e309bd",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ebb14117f006b2c9eb3b2428504789918e327843d623e9a81a09b53775327e3a"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 9581 runId 87"
+        }
+      ],
+      "note": "柴房通向暗梯的短楼梯走位完成。"
+    },
+    {
+      "id": "e2e018-20261203-story-s001-e7-6-90:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e7",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s001-e7-6-90",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "32bd90ecdd1805909ad7e64c54f7935ee6145f5bbe9dc34a798258ad945e4c05",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ebb14117f006b2c9eb3b2428504789918e327843d623e9a81a09b53775327e3a"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 9812 runId 90"
+        }
+      ],
+      "note": "爬上密道并在卧房亮屏，盖板四次实际滑动后恢复普通姿态。"
+    },
+    {
+      "id": "e2e018-20261203-story-s001-e7-6-90:optimization",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e7",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s001-e7-6-90",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "32bd90ecdd1805909ad7e64c54f7935ee6145f5bbe9dc34a798258ad945e4c05",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ebb14117f006b2c9eb3b2428504789918e327843d623e9a81a09b53775327e3a"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 9812 runId 90"
+        }
+      ],
+      "note": "把四次盖板移动各自提交成可实绘的世界拍。"
+    },
+    {
+      "id": "e2e018-20261203-story-s001-e27-6-95:review",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e27",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s001-e27-6-95",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "9ccc31fdc2545e2aad43a410d54737ba2c71dfff890d414d1ba4775b4faa089c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ebb14117f006b2c9eb3b2428504789918e327843d623e9a81a09b53775327e3a"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 11029 runId 95"
+        }
+      ],
+      "note": "开启麻袋，完成入场、战斗、退场和战后对白，在卧房还权。"
+    },
+    {
+      "id": "e2e018-20261203-story-s001-e27-6-95:optimization",
+      "at": "2026-12-03T02:39:05.881Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e27",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-20261203-story-s001-e27-6-95",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "9ccc31fdc2545e2aad43a410d54737ba2c71dfff890d414d1ba4775b4faa089c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ebb14117f006b2c9eb3b2428504789918e327843d623e9a81a09b53775327e3a"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "84a5fb6eb6a0e5da4ed1911013360752e4cc9debcdf72f65d8ab3957b5625beb"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+          "sha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+          "selector": "runtime.cases.story.reforge.trace → causes order 11029 runId 95"
+        }
+      ],
+      "note": "两名随从在前景共同入场和退场，先实绘净场再组队起战。"
     }
   ]
 }

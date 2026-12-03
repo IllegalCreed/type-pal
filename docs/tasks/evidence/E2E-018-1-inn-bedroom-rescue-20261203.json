@@ -1,0 +1,363 @@
+{
+  "fragment": "018",
+  "status": "review",
+  "scope": "从同引擎017终档验证楼梯守门分支及密道、卧房麻袋、精英遭遇和战后还权主线。",
+  "revision": "b6f701d681a3ba1d210dee7fe58df10122ec2ece",
+  "candidateIdentity": "原生报告固定 Git 开工版本和各次实跑的内容、执行器与依赖哈希。",
+  "runtime": {
+    "status": "passed",
+    "cases": {
+      "stairs": {
+        "comparison": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/stairs-comparison.json",
+          "sha256": "01de2e9ad4f62f727cf7c96905230bcff1e1a07ff1cb78d9b205717b6313efd9",
+          "byteLength": 109622
+        },
+        "game": {
+          "report": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/stairs-game/report.json",
+            "sha256": "41f95466e83edeae3893e4d376e7383c6d2923139daa32320b3b8240e709c6d0",
+            "byteLength": 168054
+          },
+          "trace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/stairs-game/018-trace.json",
+            "sha256": "a7da4b2342bcfb59c2558900c2b9a5e3927259d3573805e2b7e6a9ae0f746b61",
+            "byteLength": 5558582
+          },
+          "presentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/stairs-game/018-presentation.json",
+            "sha256": "e158e07f823f68e319ba2716f93b800facc6be50153f2f2fcd56e84936cff344",
+            "byteLength": 1097887
+          },
+          "comparedCanvasFrames": 281,
+          "predecessor": {
+            "path": "build/e2e/017-temple-return-20261202/verified/formal/game_timeline/report.json",
+            "sha256": "a4ebe4907227f6ec2177a24fa8fb025796b7095b37d19fb142e7789df8eadd29",
+            "byteLength": 426717
+          },
+          "predecessorCheckpointSha256": "f624045ca03e4ff54bd278ea625bbdcebb402dcc061b7b6d41e82ec931d79b12",
+          "captureReport": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/stairs-game/report.json",
+            "sha256": "e9d52d055f45cd23cb07467241a993858a75a3ef26bf85e9a16948f1ce46117d",
+            "byteLength": 210382
+          },
+          "nativeRecording": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/stairs-game/story.mp4",
+            "sha256": "1bb8e74a4e06969da033028ac5c7dad75a984462728b0672a07e1a4337597a46",
+            "byteLength": 6724779
+          },
+          "rawWebM": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/stairs-game/story.webm",
+            "sha256": "199fd1fa1ecf31b479c12f762223b1918fd3aa07d317aa7b6e82197e5cab04f8",
+            "byteLength": 20409232
+          }
+        },
+        "reforge": {
+          "report": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/stairs-reforge/report.json",
+            "sha256": "5cf142093de00c2d8ce8f61c59be19dfcfb242ed689ecde5cff3b35d220c2826",
+            "byteLength": 187460
+          },
+          "trace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/stairs-reforge/018-trace.json",
+            "sha256": "18afc3f3a38fe7003b555ee5b61eb61db7bad2213dcc635a76efbd56202c0ae9",
+            "byteLength": 11840204
+          },
+          "presentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/stairs-reforge/018-presentation.json",
+            "sha256": "e0ca05674f65945bf807b9f53fb4b7f266e2765992d2745e33ff726fab9780d9",
+            "byteLength": 2249244
+          },
+          "comparedCanvasFrames": 981,
+          "predecessor": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/replay-final/017/report.json",
+            "sha256": "29a26ba61dddf27775a676694b6e82b85a8439b7d01f70560aba76bdb9bdbf36",
+            "byteLength": 465015
+          },
+          "predecessorCheckpointSha256": "1336748d48e2795898b7463ece2312a8d98e08aa558937d3b7ee3dc5f301cdf3",
+          "captureReport": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/stairs-reforge/report.json",
+            "sha256": "f74eb2ae1026a207749ab0df8da8a27fa106f31da985ce9c9c281459b8fa68b2",
+            "byteLength": 238424
+          },
+          "nativeRecording": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/stairs-reforge/story.mp4",
+            "sha256": "d9c54d3364e520e59b4a7936e0da0e58085fa4cc6c07d7038d5f746509f2fb87",
+            "byteLength": 8788641
+          },
+          "rawWebM": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/stairs-reforge/story.webm",
+            "sha256": "57adcc082a707bb39e95d7de29ea24fbcd87fbbf1c4b4aaf747f405a931c6f6c",
+            "byteLength": 22019509
+          }
+        },
+        "walkingCommits": 51,
+        "dialoguePages": 12,
+        "stop": {
+          "scene": "s003",
+          "position": [141, 45],
+          "facing": "right",
+          "blockedWorldTicks": 3
+        }
+      },
+      "story": {
+        "comparison": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-comparison.json",
+          "sha256": "84851d9c9405df7c970231aef6008d12ec3cd05fadf18e6b95652ebbbebb6c55",
+          "byteLength": 371075
+        },
+        "game": {
+          "report": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-game/report.json",
+            "sha256": "d9a6c371a3d8eada4c8461860d45a799e6ab8871adcf7b4334176e1e2bd4cccb",
+            "byteLength": 247055
+          },
+          "trace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-game/018-trace.json",
+            "sha256": "b84ec6351013dd6062dc558e6b2239fe361472f29d4f84f6576d9b4ebcd4e2ac",
+            "byteLength": 10264179
+          },
+          "presentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-game/018-presentation.json",
+            "sha256": "ef115c693b5cfe66aff3e38b4ff15ae32f598fdb94374f272d6fecfeefee2c22",
+            "byteLength": 4482782
+          },
+          "comparedCanvasFrames": 3041,
+          "predecessor": {
+            "path": "build/e2e/017-temple-return-20261202/verified/formal/game_timeline/report.json",
+            "sha256": "a4ebe4907227f6ec2177a24fa8fb025796b7095b37d19fb142e7789df8eadd29",
+            "byteLength": 426717
+          },
+          "predecessorCheckpointSha256": "f624045ca03e4ff54bd278ea625bbdcebb402dcc061b7b6d41e82ec931d79b12",
+          "captureReport": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/story-game/report.json",
+            "sha256": "120d84a7b888b9392eb91760ac5a852ebfe9a7072bc4eff1fa7837af1f27d34e",
+            "byteLength": 295324
+          },
+          "nativeRecording": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/story-game/story.mp4",
+            "sha256": "b079c97311332861d9e626c515af74165a41465383669c68299aaef41d2e9ae6",
+            "byteLength": 17573158
+          },
+          "rawWebM": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/story-game/story.webm",
+            "sha256": "411de6d306b4396d84fd1a2ea18f87a96bbfb592cabfffd59b3c97fdac2a6e90",
+            "byteLength": 50992986
+          },
+          "battleTrace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-game/018-battle.json",
+            "sha256": "3e4fa0ab7e521bcc2d8fb6c2d5645366d318a9cb1ab7780f917f44f9df2d2f3f",
+            "byteLength": 147900
+          },
+          "checkpoint": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-game/018.end.save.json",
+            "sha256": "e56cd1a2209e57e9518447c6a85ffc257915a4023ac90df0dbd79f794ab55f91",
+            "byteLength": 1042754
+          },
+          "freshTrace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-game/018-fresh-trace.json",
+            "sha256": "49d2b5cc23b7f7945da034ebd0a19053c3e8ba0b1de37f418d22dc38e455b555",
+            "byteLength": 2367619
+          },
+          "freshPresentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-game/018-fresh-presentation.json",
+            "sha256": "a8f76a0adcc999c35e76c2ce2bca681844675c11972a25a43842e9b2b61e2249",
+            "byteLength": 16723
+          }
+        },
+        "reforge": {
+          "report": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-reforge/report.json",
+            "sha256": "45341495ddfab5fe8266e980ecb2220fe06adf2c5cf736131676a66a6f2be275",
+            "byteLength": 272224
+          },
+          "trace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-reforge/018-trace.json",
+            "sha256": "76e489d26b5d6bc00289653a9df0d0f942384503e7a886db0d4369d58c8f96ee",
+            "byteLength": 17562434
+          },
+          "presentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-reforge/018-presentation.json",
+            "sha256": "28a363d55846a82266544a5f608721121b0f7abee2950e70f3e7cace0e7de819",
+            "byteLength": 6613922
+          },
+          "comparedCanvasFrames": 4224,
+          "predecessor": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/replay-final/017/report.json",
+            "sha256": "29a26ba61dddf27775a676694b6e82b85a8439b7d01f70560aba76bdb9bdbf36",
+            "byteLength": 465015
+          },
+          "predecessorCheckpointSha256": "1336748d48e2795898b7463ece2312a8d98e08aa558937d3b7ee3dc5f301cdf3",
+          "captureReport": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/story-reforge/report.json",
+            "sha256": "ce95b8612550e707ceb5cf83d1843a811ffad2fc75690344f9bbd3f3c601c803",
+            "byteLength": 323862
+          },
+          "nativeRecording": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/story-reforge/story.mp4",
+            "sha256": "008ef230fc42459c9eb11565932d7dcaf40f2f844b237c9a6b7e45fd43f3e8b8",
+            "byteLength": 21678789
+          },
+          "rawWebM": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/story-reforge/story.webm",
+            "sha256": "63f6d3f6bb71065e6f56df1216b03a1049b1977439ce6e449a1a4845ce66de99",
+            "byteLength": 63122753
+          },
+          "battleTrace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-reforge/018-battle.json",
+            "sha256": "d7b31bf8f7f2e34d64e0d173138b5fba1d47f1c2a3cc4cdd8bbbe1d9b980e03c",
+            "byteLength": 260381
+          },
+          "checkpoint": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-reforge/018.end.save.json",
+            "sha256": "d9dfdf4df98922622eaaf4b737b3864de6c64b49e91887669c6bcf527eab24bb",
+            "byteLength": 104652
+          },
+          "freshTrace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-reforge/018-fresh-trace.json",
+            "sha256": "c749dcff79f5c4dc635b387cf6d077cadf7cd6a7f88bbcd43d280665b1f0c8c1",
+            "byteLength": 769377
+          },
+          "freshPresentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/final-formal/story-reforge/018-fresh-presentation.json",
+            "sha256": "c5ec100eab4adde2002e546294726043ca3c824036afb212f421e8422c4bf489",
+            "byteLength": 21981
+          }
+        },
+        "walkingCommits": 42,
+        "dialoguePages": 26,
+        "battle": {
+          "category": "剧情精英遭遇",
+          "team": "team-18",
+          "field": 24,
+          "enemies": ["enemy-495", "enemy-495"],
+          "hpPerEnemy": 350,
+          "rounds": 8,
+          "orders": 16,
+          "appliedActions": 26,
+          "reward": {
+            "exp": 52,
+            "cash": 96
+          },
+          "settlement": [
+            {
+              "kind": "exp-cash"
+            },
+            {
+              "kind": "level-up"
+            },
+            {
+              "kind": "hidden-up",
+              "growth": {
+                "name": "李逍遥",
+                "stat": "真气",
+                "delta": 4
+              }
+            },
+            {
+              "kind": "hidden-up",
+              "growth": {
+                "name": "李逍遥",
+                "stat": "灵力",
+                "delta": 2
+              }
+            }
+          ]
+        },
+        "stop": {
+          "scene": "s001",
+          "position": [57, -24],
+          "facing": "right",
+          "controlReturned": true,
+          "freshReadBackWalk": [58, -24]
+        }
+      }
+    },
+    "reforgeLineage": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/final-017-lineage.json",
+      "sha256": "bbd5fe30ee044a18a1a4fa8462c3aff7eb47f14cc2419fdb6ecd68c26ed5e9aa",
+      "byteLength": 8741
+    },
+    "recordingSourceChange": {
+      "path": "scripts/e2e/capture-browser.mjs",
+      "formal": "本地录制器在正式模式未安装。",
+      "capture": "去掉画布固定采样上限并重录。双端录制重新比较和解码。"
+    }
+  },
+  "media": {
+    "stairs": {
+      "video": {
+        "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/018-stairs.mp4",
+        "sha256": "7779bf0108df9df7fdcafef1240fcc63cf98d3c1c837060652dbacd1010240ef",
+        "byteLength": 7440935
+      },
+      "receipt": {
+        "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/stairs-split.json",
+        "sha256": "54c2ce17de17041074edec4940f1c36dd09f3898e0ff24bf41b425393191cbd2",
+        "byteLength": 146697
+      },
+      "seconds": 50.834,
+      "speed": 1,
+      "size": [1280, 400],
+      "fps": 120,
+      "audioChannels": {
+        "left": "game",
+        "right": "reforge"
+      },
+      "audioPeaks": [14574, 18351]
+    },
+    "story": {
+      "video": {
+        "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/018-story.mp4",
+        "sha256": "62404f63cf8228413d903f22ca210c892a2e45147ea26d5b4e3c20461bca57fe",
+        "byteLength": 22744203
+      },
+      "receipt": {
+        "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/delivery-capture/story-split.json",
+        "sha256": "f8ab7bf2f98403436e86bd5e5ef2b2f040430af0697e66c520da9c529bca1aa7",
+        "byteLength": 498059
+      },
+      "seconds": 132.766667,
+      "speed": 1,
+      "size": [1280, 400],
+      "fps": 120,
+      "audioChannels": {
+        "left": "game",
+        "right": "reforge"
+      },
+      "audioPeaks": [32768, 32768]
+    }
+  },
+  "counters": {
+    "stairsDialogPlacement": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/baseline-stairs.json",
+      "sha256": "0e63f4d699b95049818bd644df89b60a5288ebe2216f9bd381aab90c5d5d452b",
+      "byteLength": 107240
+    },
+    "stairsEncodedFrameLoss": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/rejected-stairs-encoding/rejection.json",
+      "sha256": "4627abdbecd1d5d6d48f5f983a67aa19a6b76ae1825d30ae0c11e51b19f4c9ae",
+      "byteLength": 633
+    },
+    "storyPresentation": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/baseline-story.json",
+      "sha256": "7e5794c5783cd069925489200ac979c9e7944b461bd24a3993a6f54d0bf71f13",
+      "byteLength": 360384
+    },
+    "duplicateLingerBeforeBattle": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/formal/story-comparison.json",
+      "sha256": "83ec270d39c5e31ad439d71ab23a19d981049f4ed15f41dff90558e924a0a759",
+      "byteLength": 371687
+    },
+    "hiddenExperienceBefore": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/hidden-exp-red.json",
+      "sha256": "7ad034507583c8f6a24d5508de7b73fed945922ad91d8e4a115a7f9bd904e122",
+      "byteLength": 4444
+    },
+    "hiddenExperienceAfter": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/hidden-exp-green.json",
+      "sha256": "5c4fd9fcc60e67814ce894378dbea4f03f375f3713c3e9fa32e7e5d387c9f995",
+      "byteLength": 5536
+    }
+  }
+}
