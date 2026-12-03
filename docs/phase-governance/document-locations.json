@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "2881e776e192cc35ae6cf42c7d7f1a387b1aa10f8de274c389d1921ecd16fd8e",
+      "afterSha256": "30b49ed4db5fb7cfd23f602b0ed28a8cf5dace364fc8c4ee8dded62cb7f8a968",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_editor_verify",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 590,
-        "acceptanceScope": "核回程五个场景、进店首句与下一段续档，逐字节检查历史引文。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 591,
+        "acceptanceScope": "核018两条实走路线、精英遭遇和还权格点，历史固定引文原样保留。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "05d8a7b7805971c5a451a3a64f967c669e0c2113a035ccebb7b8ac10c5eff3f7",
+      "afterSha256": "01fa0a077c3790b3bc79eff081f4a39940b12f929624919c774d10decdaee387",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 2715,
-        "acceptanceScope": "核 011–016 的 47 项与 017 的 14 项受管路径、当次真实 Git index 和待核总量。逐路径表、已闭合与留审均按原件保留。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 2717,
+        "acceptanceScope": "按Git index实际六个新受管脚本核清单汇总与 pending。旧核验结论保留。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "2710353563d4d5c13ec120a0cdc81219cd362d965d08a2874ea475ca97d8076d",
+      "afterSha256": "981c823e800fafe9361b4714c369a0f8baac6792132dcc1bc9d0a7d3006644b1",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "用户（017 验收结论）",
-        "reviewer": "Codex（验收和交接核对）",
-        "date": "2026-12-02",
-        "conclusion": "记录作者确认 017 分屏通过及各引擎续档入口。",
-        "reviewedLines": 193,
-        "acceptanceScope": "复核本次作者裁定、分屏和两份终档的身份与交接。此前正文和独立复核见 359b88c42693d944d1b055ff2167ac89314b10b8。"
+        "author": "/root",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 194,
+        "acceptanceScope": "独立核018任务人、阶段及当前候选状态，校验本次新增行与任务卡一致。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "a7239adcadbc8dc88fddfa23fa8aaabac512d8abd09ec1dd04e695a7dd058e9d",
+      "afterSha256": "64138af3bae59cebd807397d89652a1b125a6dc13aded5b14787aefa32a8e890",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 675,
-        "acceptanceScope": "由当前任务卡重算索引，与生成器输出逐字节核对。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 676,
+        "acceptanceScope": "依据当前有效任务卡重新生成索引，与生成器输出逐字节核对。"
       }
     },
     {
@@ -3424,14 +3424,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "63aff4ef9fdc43ae948d733f5c7de5dc426b18686e5f3e981f07ff7630492ef6",
+      "afterSha256": "7101ac5cc4b316fc27fbbb0d8c1fd7ee880719f820a26dc4295f7284110bc15e",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 404,
-        "acceptanceScope": "核进场步骤结束后落点触碰、两位使者前景走位与对白结束后离场的实际调用。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 407,
+        "acceptanceScope": "对照角色创建、奖励代码及真实 battle-host 调用，核缺池初值与半恢复时点。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4016,14 +4016,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "d7452d53068707446263c7ccf0ebbd5397b8add5c9bcf4d503dcae49de654204",
+      "afterSha256": "962010481ab63a66c110fb2993db2d83875dc01a2b506c5e8912d9a11b0ee7a4",
       "review": {
         "author": "/root",
-        "reviewer": "/root/document_review",
-        "date": "2026-12-02",
-        "conclusion": "独立复核本次增量及其适用范围。",
-        "reviewedLines": 684,
-        "acceptanceScope": "核分片 011 和 013–016 的实际入口、对比条件和续档。原验收义务逐字保全。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 686,
+        "acceptanceScope": "核018双离线入口及同引擎前驱、动作和复验边界。"
       },
       "templateId": "test-contract-v1"
     },
@@ -4386,14 +4386,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "3536ea84155e0c58ad091c12ca1dd029f968b86af8d6cd86174d3453c4e5a4b4",
+      "afterSha256": "beee11ece82ccabd69f3d1676e076d89931157aa55d8a97ad2ca2925e3669554",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 12176,
-        "acceptanceScope": "逐个核 7 项的旧引文、当前源码、配对元数据及保留的历史执行结果。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 12192,
+        "acceptanceScope": "仅重绑隐藏经验修复后的原有半恢复入口，历史来源和结论保留。"
       }
     },
     {
@@ -5053,14 +5053,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "ae6319e1469e5ffa55f4380cbbed8b350fcf3443db7a69e9fc0a6cd33d5010b1",
+      "afterSha256": "81a1bba17a7aa2711bb741c64819f19cda13d1a41ab49ba8d3d98699be2f2088",
       "review": {
-        "author": "/root/temple_return_route",
-        "reviewer": "/root",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 228348,
-        "acceptanceScope": "核追加事件链、来源适用性、实际启动的前景与自动脚本，以及预览与实跑的各自边界。"
+        "author": "/root",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 228895,
+        "acceptanceScope": "核实际调用的十个触发入口和三处前景优化，台账原事件原样保留。"
       }
     },
     {
@@ -5469,27 +5469,27 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/evidence.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "7e1831b76e80cc1f02d48ffd18101382b264ee4bb9e5f73523aca0429c8d9934",
+      "afterSha256": "726ec04b9213fc0b75fa70550d5d9bb0185e1ccb80e5f85b1ae3cf53019be2a5",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 15492,
-        "acceptanceScope": "核原执行与报告正文逐字节保全、当前引文和配对历史证据的来源指纹。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 15508,
+        "acceptanceScope": "核当前来源行位移、哈希和证据指针，原始执行与结论保留。"
       }
     },
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/report.md",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "3e010097b2a6d816c8b05216cb2edfe7675d43b1a4114b9a48e9eae27ed527c8",
+      "afterSha256": "a670b4dbf16ec5bfef48825d3d6e84313080836038d34d8c27b0109786593d19",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
         "reviewedLines": 1955,
-        "acceptanceScope": "核原执行与报告正文逐字节保全、当前引文和配对历史证据的来源指纹。"
+        "acceptanceScope": "核元数据来源重绑和历史原样保留，正文保持原字节。"
       }
     },
     {
@@ -6715,6 +6715,19 @@
       }
     },
     {
+      "path": "docs/tasks/cards/E2E-018-1-inn-bedroom-rescue.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "c9746c58edb97c93505960a0c7f29a24c62285b7d26a1d1dd017ea898b0ce5ea",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 69,
+        "acceptanceScope": "核独立楼梯分支和卧房主线、同引擎前驱、修前实跑差异、修后分屏与还权边界。"
+      }
+    },
+    {
       "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
       "templateId": "evidence-receipt-v1",
       "variant": "historical-evidence-receipt-artifact-native-v1",
@@ -6838,6 +6851,20 @@
         "conclusion": "复核本次实际增量及所引原件。",
         "reviewedLines": 876,
         "acceptanceScope": "核同引擎续档、双端正式实跑、负例、编辑器十入口、成片及原件摘要。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "410f8577debd861e33f509f3c6d6e3671c34afbd87ab260040db733232dac03d",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 364,
+        "acceptanceScope": "核每条分支的原生正式记录、分屏原件、指纹重放链、结算复验和录制接合回执。"
       }
     }
   ],
