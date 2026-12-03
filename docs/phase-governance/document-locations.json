@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "981c823e800fafe9361b4714c369a0f8baac6792132dcc1bc9d0a7d3006644b1",
+      "afterSha256": "5bb1429e7bdf75c1ec6cc80ecdab7ccdafbee3aa755033ce3b0255ecfb742ce7",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -4016,7 +4016,7 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "962010481ab63a66c110fb2993db2d83875dc01a2b506c5e8912d9a11b0ee7a4",
+      "afterSha256": "529d655c89028c297af6ba53b7f9a992fde2d6ff779570699f3d5b530dbb958a",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
@@ -5053,14 +5053,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "81a1bba17a7aa2711bb741c64819f19cda13d1a41ab49ba8d3d98699be2f2088",
+      "afterSha256": "06358c4c9c5d83d1a0140d93ce6054c25780a0497c48df4fe67da50e92cc1e64",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-03",
         "conclusion": "独立复核本次实际差异与已具执行原件。",
-        "reviewedLines": 228895,
-        "acceptanceScope": "核实际调用的十个触发入口和三处前景优化，台账原事件原样保留。"
+        "reviewedLines": 229063,
+        "acceptanceScope": "核新增的两个实际触发和两处节拍优化，首轮及历史事件原样保留。"
       }
     },
     {
@@ -6717,14 +6717,14 @@
     {
       "path": "docs/tasks/cards/E2E-018-1-inn-bedroom-rescue.md",
       "templateId": "task-card-v1",
-      "afterSha256": "c9746c58edb97c93505960a0c7f29a24c62285b7d26a1d1dd017ea898b0ce5ea",
+      "afterSha256": "e40bc9b2db7ed71c2fcb404e77de1e0768238387ef85537482f2c5ae4681f309",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-03",
         "conclusion": "独立复核本次实际差异与已具执行原件。",
-        "reviewedLines": 69,
-        "acceptanceScope": "核独立楼梯分支和卧房主线、同引擎前驱、修前实跑差异、修后分屏与还权边界。"
+        "reviewedLines": 73,
+        "acceptanceScope": "核作者反馈的柴房短楼梯与暗梯实测节拍、编排修改、复验与新分屏。首轮原件保留。"
       }
     },
     {
@@ -6865,6 +6865,20 @@
         "conclusion": "独立复核本次实际差异与已具执行原件。",
         "reviewedLines": 364,
         "acceptanceScope": "核每条分支的原生正式记录、分屏原件、指纹重放链、结算复验和录制接合回执。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-tempo-20261203.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "8364b8e8d6502cb0cb9339ad75cf10ea473464aa075c89bef5c2bd4f2edcb2ab",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 207,
+        "acceptanceScope": "核前驱重放、主线双端原始记录、旧片反例、实际拍间隔和新版分屏。"
       }
     }
   ],
