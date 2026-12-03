@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "5bb1429e7bdf75c1ec6cc80ecdab7ccdafbee3aa755033ce3b0255ecfb742ce7",
+      "afterSha256": "03f5821ad6110d733d11b3bd7d6f5ccdb87416e4db005e7b4c9e8d241ddc6dac",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -739,7 +739,7 @@
         "date": "2026-12-03",
         "conclusion": "独立复核本次实际差异与已具执行原件。",
         "reviewedLines": 194,
-        "acceptanceScope": "独立核018任务人、阶段及当前候选状态，校验本次新增行与任务卡一致。"
+        "acceptanceScope": "核018分片返工后状态及本轮复验范围，与任务卡一致。"
       }
     },
     {
@@ -4016,14 +4016,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "529d655c89028c297af6ba53b7f9a992fde2d6ff779570699f3d5b530dbb958a",
+      "afterSha256": "be9de4c131430b5e82e0ff005cf2011881669e7ecdb7fc7d4056744d18f403f7",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-03",
         "conclusion": "独立复核本次实际差异与已具执行原件。",
-        "reviewedLines": 686,
-        "acceptanceScope": "核018双离线入口及同引擎前驱、动作和复验边界。"
+        "reviewedLines": 685,
+        "acceptanceScope": "核剧情分片速胜的分类边界、实际进战和正式结算，区分战斗专项。"
       },
       "templateId": "test-contract-v1"
     },
@@ -6717,14 +6717,14 @@
     {
       "path": "docs/tasks/cards/E2E-018-1-inn-bedroom-rescue.md",
       "templateId": "task-card-v1",
-      "afterSha256": "e40bc9b2db7ed71c2fcb404e77de1e0768238387ef85537482f2c5ae4681f309",
+      "afterSha256": "0a3b8c850fb1cd931a97d0b36e7ad44e0c4e489a5bbc66e1c717de712f10cfbd",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-03",
         "conclusion": "独立复核本次实际差异与已具执行原件。",
-        "reviewedLines": 73,
-        "acceptanceScope": "核作者反馈的柴房短楼梯与暗梯实测节拍、编排修改、复验与新分屏。首轮原件保留。"
+        "reviewedLines": 75,
+        "acceptanceScope": "核作者裁决下的精英遇敌归类、一次速胜原生结算、返场、还权及验收分屏。"
       }
     },
     {
@@ -6879,6 +6879,20 @@
         "conclusion": "独立复核本次实际差异与已具执行原件。",
         "reviewedLines": 207,
         "acceptanceScope": "核前驱重放、主线双端原始记录、旧片反例、实际拍间隔和新版分屏。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-quick-win-20261203.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "b6b841d5e212ac1105884c094c6340c191ad2f3dc5f1dadc80f30ad58e6079cf",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-03",
+        "conclusion": "独立复核本次实际差异与已具执行原件。",
+        "reviewedLines": 133,
+        "acceptanceScope": "核双端速胜原件、旧片发布反控、原版音画、胜利续演与实际终档。"
       }
     }
   ],
