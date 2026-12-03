@@ -1,0 +1,206 @@
+{
+  "fragment": "018",
+  "status": "review",
+  "scope": "柴房短楼梯和暗梯逐拍复验，重录从客栈门外到战后首次自由行动的完整主线。",
+  "baseRevision": "8cc1ee7297830d8b70629957ba4e01c4fe419363",
+  "previousEvidence": {
+    "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-20261203.json",
+    "scope": "首轮两案与测试基线"
+  },
+  "runtime": {
+    "status": "passed",
+    "cases": {
+      "story": {
+        "formalComparison": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-comparison.json",
+          "sha256": "4a7abb4bb3e9d3ca64b2f1cc7d5c8f268303faccc3666df18ed8825b1018cd99",
+          "byteLength": 393099
+        },
+        "recordedComparison": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-comparison.json",
+          "sha256": "113f4440d535e0f1c740b2084987ac60c8decd8c8b0ef7f4c8cd6f4d8e5e1d0e",
+          "byteLength": 385740
+        },
+        "game": {
+          "report": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-game/report.json",
+            "sha256": "61c0f7cca5e92497512be9491650728231a142e2e49c5fee0a0f56633a7c4817",
+            "byteLength": 253217
+          },
+          "trace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-game/018-trace.json",
+            "sha256": "930a87975d89fac8d875565ffab901c6c430529cef4971edb212efc4a9d76f8c",
+            "byteLength": 10131775
+          },
+          "presentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-game/018-presentation.json",
+            "sha256": "21417cd5d4e4c02b7e8ebe46e77e775d34bda1297e43e80533277d9ebb23f787",
+            "byteLength": 4485068
+          },
+          "checkpoint": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-game/018.end.save.json",
+            "sha256": "d461c573fcb4b95298f0af5e9ee5f4a4646477527d1fb9345311b673c94f6f75",
+            "byteLength": 1042761
+          },
+          "restoredTrace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-game/018-fresh-trace.json",
+            "sha256": "8e632b4197da6a5a8ff2a1304271df2ecff1620dd9e8abb3a9caf675fcb50d0a",
+            "byteLength": 2309665
+          },
+          "predecessor": {
+            "path": "build/e2e/017-temple-return-20261202/verified/formal/game_timeline/report.json",
+            "sha256": "a4ebe4907227f6ec2177a24fa8fb025796b7095b37d19fb142e7789df8eadd29",
+            "byteLength": 426717
+          },
+          "recordingReport": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-game/report.json",
+            "sha256": "b3c4693ec04feab331f013f56ab81beede9c9a118c1c5dfd13fa90c160d24731",
+            "byteLength": 294453
+          },
+          "rawVideo": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-game/story.webm",
+            "sha256": "d3ee6d7b517d178dde3317487e67f8671c41192010ed40dc2aa4f3ca1afd1165",
+            "byteLength": 50044497
+          },
+          "capturePresentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-game/018-presentation.json",
+            "sha256": "ee623e39489b8822e7c0e94fc423338760908564672ee6e23b16f686e01604b9",
+            "byteLength": 5565610
+          },
+          "cadence": {
+            "woodshedStairs": {
+              "frames": [324, 325, 326, 327, 328, 329, 330, 331],
+              "endAtMs": 25578.900000095367,
+              "expectedMs": [100, 100, 100, 100, 100, 100, 100, 100],
+              "measuredMs": [106, 100, 99, 101, 99, 101, 100, 98],
+              "totalMs": 804,
+              "expectedTotalMs": 800
+            },
+            "ladderAscent": {
+              "frames": [334, 338, 340, 342, 344, 347, 349, 351, 354, 356, 357, 360, 362, 364],
+              "endAtMs": 28872.900000095367,
+              "expectedMs": [400, 200, 200, 200, 300, 200, 200, 300, 200, 100, 300, 200, 200, 100],
+              "measuredMs": [406, 201, 204, 199, 303, 207, 197, 289, 201, 100, 302, 198, 201, 91],
+              "totalMs": 3099,
+              "expectedTotalMs": 3100,
+              "firstFadeFrame": 365,
+              "renderDelayMs": 1,
+              "visibleHoldMs": 92
+            }
+          }
+        },
+        "reforge": {
+          "report": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-reforge/report.json",
+            "sha256": "7c7bbb786062b873b2d204a93f019757cf8e1cee5907ad4b4bfa68487e836374",
+            "byteLength": 272361
+          },
+          "trace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-reforge/018-trace.json",
+            "sha256": "9e45e8bdccb0483f276c701d3658957888a2da9e52627a839caf626334147ce5",
+            "byteLength": 17652213
+          },
+          "presentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-reforge/018-presentation.json",
+            "sha256": "5bd132fea850327276c1d2cdf03a93214a2c58e395b563812ab12f5abb193969",
+            "byteLength": 6645594
+          },
+          "checkpoint": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-reforge/018.end.save.json",
+            "sha256": "29e0f5e3677bc56f9831c3ae3e93814160f0c6baf24a79cb701c2406515ba6b8",
+            "byteLength": 105611
+          },
+          "restoredTrace": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/story-reforge/018-fresh-trace.json",
+            "sha256": "237c19f6b0ef5cc8009abb3427f4fb37e40a990bb6488739b5fd0a05b2e6ea44",
+            "byteLength": 764613
+          },
+          "predecessor": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/replay-tempo/017/report.json",
+            "sha256": "75261c4188fa202ad60475f89b68b217fc5ccf930498d1f5e15a5abc7f80d376",
+            "byteLength": 465002
+          },
+          "recordingReport": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-reforge/report.json",
+            "sha256": "48d7563bd49d6d55db2db330a81b757895efb5a42c96928892a9aa0975469839",
+            "byteLength": 323949
+          },
+          "rawVideo": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-reforge/story.webm",
+            "sha256": "03872471ee5b82351470a9b9975d5f1c12a461bf4d5cce3cc62a46a587774c74",
+            "byteLength": 51471695
+          },
+          "capturePresentation": {
+            "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-reforge/018-presentation.json",
+            "sha256": "90305b39ce1c3ab57f5783a9d23548e3add3f28faeefe2f7d363704637600a13",
+            "byteLength": 8727286
+          },
+          "cadence": {
+            "woodshedStairs": {
+              "frames": [841, 846, 852, 858, 865, 871, 877, 883],
+              "endAtMs": 17646.10000038147,
+              "expectedMs": [100, 100, 100, 100, 100, 100, 100, 100],
+              "measuredMs": [84, 102, 100, 118, 97, 101, 99, 90],
+              "totalMs": 791,
+              "expectedTotalMs": 800
+            },
+            "ladderAscent": {
+              "frames": [
+                894, 918, 931, 943, 955, 973, 985, 997, 1016, 1028, 1034, 1052, 1065, 1077
+              ],
+              "endAtMs": 20894.200000286102,
+              "expectedMs": [400, 200, 200, 200, 300, 200, 200, 300, 200, 100, 300, 200, 200, 100],
+              "measuredMs": [400, 217, 200, 199, 300, 200, 202, 315, 201, 99, 299, 219, 200, 105],
+              "totalMs": 3156,
+              "expectedTotalMs": 3100,
+              "firstFadeFrame": 1085,
+              "renderDelayMs": 28,
+              "visibleHoldMs": 132
+            }
+          }
+        }
+      }
+    },
+    "publicStairsRegression": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-formal/stairs-comparison.json",
+      "sha256": "2e8da3d00b43b3add389fd90a140a23d48859ebba95e3095ec241776941038e2",
+      "byteLength": 112898
+    },
+    "reforgeLineage": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/tempo-017-lineage.json",
+      "sha256": "f04d2322cb5ddee66762bf013da2973e84dd8849c4828e6348a1beab95d7c224",
+      "byteLength": 8642
+    }
+  },
+  "media": {
+    "video": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/018-story.mp4",
+      "sha256": "f55bff8991a3ff28a150d7fe32e954b10e0832ec93d841f9c9ba75fdff724f6c",
+      "byteLength": 22015128
+    },
+    "receipt": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/tempo-capture/story-split.json",
+      "sha256": "c07d787cfaaad10a79b652dbaf29da725e0b666724fd319120a32537a0bcf824",
+      "byteLength": 514992
+    },
+    "seconds": 132.96,
+    "speed": 1,
+    "audioChannels": {
+      "left": "game",
+      "right": "reforge"
+    }
+  },
+  "counter": {
+    "priorRecordingComparison": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/tempo-before-comparison.json",
+      "sha256": "76a17099a6f7cbde2a75c818f856790df7701477e00be98b88aff6264f7395bd",
+      "byteLength": 389543
+    },
+    "findings": 2,
+    "rejectedPublication": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/tempo-counter-export-rejected.log",
+      "sha256": "d9db03b401d7576334c234c38374262e732b69dc0086de6e8d3a4d39039dbb14",
+      "byteLength": 1069
+    }
+  }
+}

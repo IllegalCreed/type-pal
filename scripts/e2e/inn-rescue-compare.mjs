@@ -46,6 +46,15 @@ const textKey = (value) =>
     .replace(/\s/gu, '')
     .replace(/[∶：:]/gu, '：')
 const leaf = (row) => row.occurrence?.command?.command
+const originalTickMs = 100
+const cadenceToleranceMs = 28
+
+function originalWaits(commands, from, to) {
+  return commands
+    .slice(from, to)
+    .filter(({ opcode }) => opcode === 0x09)
+    .map(({ operands }) => Math.max(1, operands[0]) * originalTickMs)
+}
 
 function groupDialogue(commands, mode) {
   const greeting = { scene: 's003', first: 2369, last: 2430 }
@@ -168,9 +177,17 @@ function inspectCauses(trace, engine, mode, commands) {
     return { cuts, aunt, stairs, guard }
   }
   const woodshed = entry('s003', 'e45', 243, 'default')
+  const woodshedStairs = entry('s001', 'e2', 35664, 'default')
   const climb = entry('s001', 'e7', 133, 'legacy-001')
   const sack = entry('s001', 'e27', 2499, 'default')
   const loadShed = effect(woodshed, 244, (op) => op?.kind === 'loadScene' && op.scene === 's001')
+  const stairEnd = effect(woodshedStairs, 35681, () => true, 'run-ended')
+  const climbFade = effect(
+    climb,
+    166,
+    (op) => op?.kind === 'leaf' && op.command.kind === 'fade' && op.command.dir === 'out',
+    'command',
+  )
   const at = (op, col, row) =>
     op?.kind === 'teleportParty' && op.pos.col === col && op.pos.row === row
   const climbShift = effect(climb, 168, (op) => at(op, 60, -24))
@@ -188,9 +205,19 @@ function inspectCauses(trace, engine, mode, commands) {
       fieldId: 24,
       boss: true,
     })
-  const orders = [aunt, woodshed, loadShed, climb, climbShift, sack, sackShift, battle].map(
-    (row) => row.order,
-  )
+  const orders = [
+    aunt,
+    woodshed,
+    loadShed,
+    woodshedStairs,
+    stairEnd,
+    climb,
+    climbFade,
+    climbShift,
+    sack,
+    sackShift,
+    battle,
+  ].map((row) => row.order)
   assert(orders.every((order, index) => !index || order >= orders[index - 1]))
   cuts.push(
     {
@@ -218,7 +245,20 @@ function inspectCauses(trace, engine, mode, commands) {
       shift: sackShift,
     },
   )
-  return { cuts, aunt, climb, sack, battle }
+  assert.equal(commands[165].opcode, 0x05, 'the last ladder pose has one redraw tick before fade')
+  return {
+    cuts,
+    aunt,
+    climb,
+    sack,
+    battle,
+    woodshedStairs: {
+      call: woodshedStairs,
+      end: stairEnd,
+      waits: originalWaits(commands, 35664, 35681),
+    },
+    ladder: { fade: climbFade, waits: [...originalWaits(commands, 133, 165), originalTickMs] },
+  }
 }
 
 function visiblePose(pose, engine) {
@@ -663,32 +703,27 @@ function inspectPages(rows, report, groups, locale, issue) {
   })
 }
 
-function entryPatrol(initial, rows, trace, prior, original, engine) {
+function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
   const actor = initial?.cast.find(({ id }) => id === 'e93')
   if (!actor || initial.scene !== 's004' || actor.sprite !== 47 || original.autoLabel !== 'L_36311')
     return null
   const game = engine === 'game'
   const event = game && prior.gs.allEventObjects.find(({ id }) => id === 93)
-  const saved = game ? [event.x, event.y] : prior.world.script.entityPos.s004?.e93
+  const saved = game ? [event?.x, event?.y] : prior.world.script.entityPos.s004?.e93
   const origin = game ? saved : saved && foot([saved.col, saved.row])
-  const [left, , width] = actor.rect
-  if (
-    !equal(actor.position, origin) ||
-    left >= initial.camera[0] ||
-    left + width <= initial.camera[0]
-  )
-    return null
+  const facing = game ? event?.facing : prior.sceneRuntime.s004?.entities?.e93?.facing
+  const steps = [36330, 36331, 36335, 36337]
+  if (steps.some((ip) => commands[ip]?.opcode !== 0x0e)) return null
+  const leg = Array.from({ length: steps.length + 1 }, (_, i) => [
+    original.x + 4 * i,
+    original.y + 2 * i,
+  ])
+  const savedIndex = leg.findIndex((point) => equal(point, origin))
+  if (savedIndex < 0 || actor.facing !== facing || !equal(actor.position, origin)) return null
   const village = rows.filter(
     (row) =>
       row.id >= initial.frame && row.world?.scene === 's004' && row.painted && !row.light.black,
   )
-  const leaves = village.findIndex((row) => !equal(row.world.camera, initial.camera))
-  if (
-    leaves <= 0 ||
-    village[leaves].world.camera[0] < left + width ||
-    village.slice(leaves).some(({ cast }) => cast.some(({ id }) => id === 'e93'))
-  )
-    return null
   const cause = trace.causes.findLast(
     (row) =>
       row.atMs <= initial.atMs &&
@@ -696,8 +731,7 @@ function entryPatrol(initial, rows, trace, prior, original, engine) {
         ? row.phase === 'command' &&
           row.actor === 93 &&
           row.channel === 'auto' &&
-          row.ip >= 36311 &&
-          row.ip <= 36314
+          ((row.ip >= 36311 && row.ip <= 36314) || (row.ip >= 36330 && row.ip <= 36333))
         : row.phase === 'run-started' &&
           row.author?.scene === 's004' &&
           row.author?.entity === 'e93' &&
@@ -708,31 +742,94 @@ function entryPatrol(initial, rows, trace, prior, original, engine) {
   const draws = trace.events.filter(
     (row) => row.scene === 's004' && row.id === 'e93' && row.kind === 'actor-render',
   )
+  const passes = trace.worldRenders.filter(({ scene }) => scene === 's004')
+  const nextCamera = [initial.camera[0] + 16, initial.camera[1] - 8]
+  if (!village.some(({ world }) => equal(world.camera, nextCamera))) return null
   const poses = []
-  for (const row of village.slice(0, leaves)) {
+  let lastIndex = savedIndex
+  let lastOrder = cause.order
+  let lastRect = actor.rect
+  for (const row of village) {
+    const camera = row.world.camera
+    if (!equal(camera, initial.camera) && !equal(camera, nextCamera)) return null
     const pose = row.cast.find(({ id }) => id === 'e93')
-    if (!pose || ![0, 1].includes(pose.frame) || !equal({ ...pose, frame: actor.frame }, actor))
-      return null
-    const draw = draws.findLast(({ atMs }) => atMs <= row.atMs)
+    const pass = passes.findLast(({ atMs }) => atMs <= row.atMs)
+    if (!pass || !equal(camera, [pass.view.camera.x, pass.view.camera.y])) return null
+    const draw = draws.findLast(
+      ({ renderId, throughRenderId }) =>
+        renderId <= pass.renderId && pass.renderId <= (throughRenderId ?? renderId),
+    )
+    const rect = draw?.state.geometry?.worldRect ?? lastRect
+    const exposed = Math.max(0, rect[0] + rect[2] - Math.max(rect[0], camera[0]))
+    if (!pose) {
+      if (exposed) return null
+      continue
+    }
+    const index = leg.findIndex((point) => equal(point, pose.position))
+    const direction = pose.facing === 'right' ? 3 : pose.facing === 'down' && index === 0 ? 0 : -1
+    const frameBase = direction * original.nSpriteFrames
     if (
       !draw?.state.visible ||
-      !equal(game ? draw.state.position : foot(draw.state.position), origin) ||
+      draw.state.drawStatus !== 'drawn' ||
+      index < lastIndex ||
+      index > lastIndex + 1 ||
+      direction < 0 ||
+      ![frameBase, frameBase + 1].includes(pose.frame) ||
+      pose.sprite !== actor.sprite ||
+      exposed < 1 ||
+      exposed > 16 ||
+      rect[0] + rect[2] > camera[0] + 24 ||
+      !equal(pose.rect, rect) ||
+      !equal(game ? draw.state.position : foot(draw.state.position), pose.position) ||
       draw.state.facing !== pose.facing ||
       draw.state.frame !== pose.frame
     )
       return null
-    if (poses.at(-1)?.pose !== pose.frame)
-      poses.push({ pose: pose.frame, frame: row.id, atMs: row.atMs, drawOrder: draw.order })
+    let stepOrder
+    if (index > lastIndex) {
+      const step = trace.causes.findLast((r) => {
+        if (r.order <= lastOrder || r.order >= draw.order || r.scene !== 's004') return false
+        if (game)
+          return (
+            r.actor === 93 &&
+            r.channel === 'auto' &&
+            r.ip === steps[index - 1] &&
+            equal(r.command, commands[r.ip])
+          )
+        const command = leaf(r)
+        return (
+          r.runId === cause.runId &&
+          r.phase === 'leaf-completed' &&
+          command?.kind === 'stepEntity' &&
+          command.dir === 'right' &&
+          command.target?.entity === 'e93' &&
+          command.target.scene === 's004'
+        )
+      })
+      if (!step) return null
+      stepOrder = step.order
+    }
+    if (draw.order !== poses.at(-1)?.drawOrder || exposed !== poses.at(-1)?.exposed)
+      poses.push({
+        position: pose.position,
+        facing: pose.facing,
+        pose: pose.frame,
+        exposed,
+        frame: row.id,
+        atMs: row.atMs,
+        drawOrder: draw.order,
+        stepOrder,
+      })
+    lastIndex = index
+    lastOrder = draw.order
+    lastRect = rect
   }
   return {
     origin,
-    clip: [left - initial.camera[0], width],
+    facing,
+    originalSteps: steps,
     scriptOrder: cause.order,
-    until: {
-      frame: village[leaves].id,
-      atMs: village[leaves].atMs,
-      camera: village[leaves].world.camera,
-    },
+    throughFrame: village.at(-1).id,
     poses,
   }
 }
@@ -837,6 +934,86 @@ function stairPose(pose, firstWalkingFrame) {
   return { ...pose, frame: pose.frame === firstWalkingFrame ? 4 : 5 }
 }
 
+function inspectCadence(id, beats, endAtMs, expectedMs, issue) {
+  const measuredMs = beats.map(({ atMs }, index) => {
+    const next = beats[index + 1]?.atMs ?? endAtMs
+    return Number.isFinite(next) ? Math.round(next - atMs) : null
+  })
+  const totalMs = measuredMs.reduce((sum, interval) => sum + (interval ?? 0), 0)
+  const expectedTotalMs = expectedMs.reduce((sum, interval) => sum + interval, 0)
+  const proof = {
+    frames: beats.map(({ frame }) => frame),
+    endAtMs,
+    expectedMs,
+    measuredMs,
+    totalMs,
+    expectedTotalMs,
+  }
+  if (
+    measuredMs.length !== expectedMs.length ||
+    measuredMs.some(
+      (ms, index) => ms === null || Math.abs(ms - expectedMs[index]) > cadenceToleranceMs,
+    ) ||
+    Math.abs(totalMs - expectedTotalMs) > 3 * cadenceToleranceMs
+  )
+    issue('wrong-scripted-motion-cadence', null, { id, ...proof })
+  return proof
+}
+
+function inspectWoodshedStairs(rows, stairs, issue) {
+  const touchPoint = [720, 680]
+  const touch = rows.findLast(
+    (row) =>
+      row.world?.scene === 's001' &&
+      row.painted &&
+      !row.fade &&
+      Math.abs(row.atMs - stairs.call.atMs) <= 150 &&
+      equal(row.leader?.position, touchPoint),
+  )
+  if (
+    !touch ||
+    touch.leader.sprite !== 2 ||
+    touch.leader.facing !== 'left' ||
+    touch.leader.frame !== 3
+  )
+    issue('wrong-woodshed-stairs-touch', touch, { id: 's001/e2', expected: touchPoint })
+  const movement = castMotion(rows, ['party'], touch?.atMs ?? stairs.call.atMs, stairs.end.atMs)
+  const beats = movement.party.slice(touch ? 1 : 0)
+  const expected = [
+    [710, 670],
+    [704, 664],
+    [694, 654],
+    [688, 648],
+    [678, 638],
+    [672, 632],
+    [662, 622],
+    [656, 616],
+  ]
+  const firstWalkingFrame = beats[0]?.pose?.frame
+  const frames = [firstWalkingFrame, 3, firstWalkingFrame === 4 ? 5 : 4, 3]
+  const steps = beats.map(({ pose }) => pose?.position)
+  if (
+    !equal(steps, expected) ||
+    ![4, 5].includes(firstWalkingFrame) ||
+    beats.some(
+      ({ pose }, index) =>
+        !pose ||
+        pose.sprite !== 2 ||
+        pose.facing !== 'left' ||
+        pose.frame !== frames[index % frames.length],
+    )
+  )
+    issue('wrong-woodshed-stairs-drawn-steps', null, {
+      id: 's001/e2',
+      expected,
+      actual: movement.party,
+    })
+  return {
+    motion: movement,
+    timing: inspectCadence('s001/e2', beats, stairs.end.atMs, stairs.waits, issue),
+  }
+}
+
 function inspectMotion(rows, anchors, battle, handoffs, issue) {
   if (!battle) {
     const contact = rows.find(
@@ -873,8 +1050,9 @@ function inspectMotion(rows, anchors, battle, handoffs, issue) {
           pose.frame === (i % 2 === 0 ? 3 : i % 4 === 1 ? gait : 9 - gait),
       )
     if (!contact || !settled || !valid) issue('unproved-upstairs-ascent', settled)
-    return { stairs }
+    return { motion: { stairs } }
   }
+  const shortStairs = inspectWoodshedStairs(rows, anchors.woodshedStairs, issue)
   const room = handoffs.find(({ id }) => id === 'secret-passage-reveal')
   const restored = rows.find(
     (row) =>
@@ -894,6 +1072,42 @@ function inspectMotion(rows, anchors, battle, handoffs, issue) {
     (restored?.atMs ?? anchors.sack.atMs) + 1,
   )
   const ladder = passage.party.filter(({ pose }) => pose?.sprite === 193)
+  const fadeStartedAt = anchors.ladder.fade.atMs
+  const fade = rows.find((row) => row.atMs >= fadeStartedAt && row.fade)
+  const ascent = ladder.filter(
+    ({ atMs, pose }) => atMs < (fade?.atMs ?? Infinity) && pose.position[0] === 656,
+  )
+  const ascentPoses = ascent.map(({ pose }) => [pose.position[1], pose.frame])
+  const expectedAscent = [
+    [616, 3],
+    [616, 4],
+    [616, 5],
+    [616, 6],
+    ...[600, 584, 568].flatMap((y) => [4, 5, 6].map((frame) => [y, frame])),
+    [552, 4],
+  ]
+  if (!equal(ascentPoses, expectedAscent) || ascent.some(({ pose }) => pose.facing !== 'down'))
+    issue('wrong-secret-ladder-ascent-poses', null, {
+      id: 's001/e7',
+      actual: ascentPoses,
+      expected: expectedAscent,
+    })
+  const fadeFrames = rows.filter(({ atMs }) => atMs >= fadeStartedAt && atMs <= fade?.atMs)
+  const fadeRenderDelay = fade?.atMs - fadeStartedAt
+  // The curtain first changes on a subsequent canvas submission after the script starts it.
+  if (!fade || fadeFrames.length > 2 || fadeRenderDelay > 50)
+    issue('late-secret-ladder-fade-presentation', fade, {
+      id: 's001/e7',
+      fadeStartedAt,
+      renderFrames: fadeFrames.map(({ id }) => id),
+      renderDelayMs: fadeRenderDelay,
+    })
+  const ladderTiming = {
+    ...inspectCadence('s001/e7', ascent, fadeStartedAt, anchors.ladder.waits, issue),
+    firstFadeFrame: fade?.id,
+    renderDelayMs: Math.round(fadeRenderDelay),
+    visibleHoldMs: Math.round(fade?.atMs - ascent.at(-1)?.atMs),
+  }
   const shaft = uniquePositions(ladder).filter(([x]) => x === 656)
   const expected = [616, 600, 584, 568, 552].map((y) => [656, y])
   if (
@@ -931,7 +1145,10 @@ function inspectMotion(rows, anchors, battle, handoffs, issue) {
   const duplicate = before['party-member-1'].find(({ pose }) => pose)
   if (duplicate) issue('world-follower-added-before-battle-entry', null, duplicate)
   const after = castMotion(rows, cast, battle.finishedAtMs, battle.controlAtMs + 180)
-  return { passage, before, after }
+  return {
+    motion: { woodshedStairs: shortStairs.motion, passage, before, after },
+    cadence: { woodshedStairs: shortStairs.timing, ladderAscent: ladderTiming },
+  }
 }
 
 function inspectWorld(rows, report, source, anchors, proof, followers, groups, battle, issue) {
@@ -1085,7 +1302,7 @@ function inspectWorld(rows, report, source, anchors, proof, followers, groups, b
     pages,
     handoffs,
     combat,
-    motion: inspectMotion(rows, anchors, battle, handoffs, issue),
+    ...inspectMotion(rows, anchors, battle, handoffs, issue),
     initial: initial && frameMark(initial),
     terminal: last && frameMark(last),
     actors: Object.fromEntries(Array.from(seen, ([id, sprites]) => [id, [...sprites].sort()])),
@@ -1319,6 +1536,7 @@ async function readSide(path, engine, mode, source) {
       trace,
       prior.payload,
       source.actors.s004.e93,
+      source.commands,
       engine,
     ),
     findings: [...findings.values()],
@@ -1425,7 +1643,7 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
     ) {
       reviewedDifferences.push({
         id,
-        aspect: 'ambient-idle-poses-before-first-step-clips-sprite',
+        aspect: 'source-verified-entry-patrol-from-each-017-save',
         game: game.entryPatrol,
         reforge: reforge.entryPatrol,
       })
@@ -1436,7 +1654,7 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
   for (const [step, actors] of Object.entries(game.motion)) {
     for (const [actor, track] of Object.entries(actors)) {
       const other = reforge.motion[step][actor]
-      if (step === 'stairs') {
+      if (step === 'stairs' || step === 'woodshedStairs') {
         const gamePhase = track[1]?.pose?.frame
         const reforgePhase = other[1]?.pose?.frame
         match(
@@ -1447,7 +1665,7 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
         )
         if (gamePhase !== reforgePhase)
           reviewedDifferences.push({
-            id: 's003/e46',
+            id: step === 'stairs' ? 's003/e46' : 's001/e2',
             aspect: 'stairs-alternating-leg-phase',
             game: track[1],
             reforge: other[1],

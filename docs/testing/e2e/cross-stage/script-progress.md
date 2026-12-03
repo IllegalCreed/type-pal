@@ -33,7 +33,7 @@ Template: plan-status-v1 / 1.0.0
 | 015 十里坡至山神庙 | Codex | 双端实跑和原速分屏复核通过 | `e149` 与 `e170` 两次实际转场，`e168/e173` 环境声，结束时 `e195` 仍待触发。预览入口使用已核场景摆放。 [015 任务卡](../../../tasks/cards/E2E-015-1-hillside-to-mountain-temple.md) |
 | 016 酒剑仙山神庙授艺 | Codex | 双端正式复验及编辑器重开已完成 | `s011/e195/default/initial` 接管一次性授艺。输入仅一步触发及 13 次对白确认。核影片与音效、天明换装、两次跪姿、师徒朝向、离场及技能学习。 [016 任务卡](../../../tasks/cards/E2E-016-1-jiu-jianxian-teaching.md) |
 | 017 山神庙返回余杭客栈 | Codex | 双端实跑与编辑器重开复核 | 记录庙外天明、白苗使者问路与离场、回村及入店。客栈止于李大娘 824–826 首句，门外终档另开浏览器重走末步复现。 [017 任务卡](../../../tasks/cards/E2E-017-1-temple-return.md) |
-| 018 客栈守门与卧房救人 | Codex | 双端实跑及分屏复核 | 两条路线各自读回 017 终档。守卫拒绝与麻袋实际触发单独取证，两个一次性随从动作由前景负责。 [018 任务卡](../../../tasks/cards/E2E-018-1-inn-bedroom-rescue.md) |
+| 018 客栈守门与卧房救人 | Codex | 双端实跑及分屏复核 | 两条路线各自读回 017 终档。守卫拒绝与麻袋实际触发单独取证，两个一次性随从动作由前景负责。柴房短楼梯和暗梯已按作者复核回到原版逐拍节奏。 [018 任务卡](../../../tasks/cards/E2E-018-1-inn-bedroom-rescue.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -228877,6 +228877,174 @@ node scripts/script-governance/progress-report.mjs --pending --json
         }
       ],
       "note": "两名随从在前景共同入场和退场，先实绘净场再组队起战。"
+    },
+    {
+      "id": "e2e018-tempo-20261203-story-s001-e2-6-87:review",
+      "at": "2026-12-03T03:26:30.890Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e2",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-tempo-20261203-story-s001-e2-6-87",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "dc49afc304ae91a216e036b144cdd4a1f0437e3dbb8bccc8c0d9637e85a61872",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "642286621d9398947b2ebd46673d4dff95c47928e63ba41a9576846c6ef3529e"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "94f7d302aa73de23c275fb4068f2c48496da742c999d08ba54c2a4a12ee1f11f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-tempo-20261203.json",
+          "sha256": "8364b8e8d6502cb0cb9339ad75cf10ea473464aa075c89bef5c2bd4f2edcb2ab",
+          "selector": "runtime.cases.story.reforge.trace → causes order 9388 runId 87"
+        }
+      ],
+      "note": "逐拍验短楼梯八次走位、朝向、交替步态和还权前的末步停留。"
+    },
+    {
+      "id": "e2e018-tempo-20261203-story-s001-e2-6-87:optimization",
+      "at": "2026-12-03T03:26:30.890Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e2",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-tempo-20261203-story-s001-e2-6-87",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "dc49afc304ae91a216e036b144cdd4a1f0437e3dbb8bccc8c0d9637e85a61872",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "642286621d9398947b2ebd46673d4dff95c47928e63ba41a9576846c6ef3529e"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "94f7d302aa73de23c275fb4068f2c48496da742c999d08ba54c2a4a12ee1f11f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-tempo-20261203.json",
+          "sha256": "8364b8e8d6502cb0cb9339ad75cf10ea473464aa075c89bef5c2bd4f2edcb2ab",
+          "selector": "runtime.cases.story.reforge.trace → causes order 9388 runId 87"
+        }
+      ],
+      "note": "每次有效位移后等原脚本一拍，即 100 毫秒。"
+    },
+    {
+      "id": "e2e018-tempo-20261203-story-s001-e7-6-90:review",
+      "at": "2026-12-03T03:26:30.890Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e7",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-tempo-20261203-story-s001-e7-6-90",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "4ea8526dcc9f68fd4a4d136ceedd073b64d1cc12150264f4ee98e7cec5a6d9bc",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "642286621d9398947b2ebd46673d4dff95c47928e63ba41a9576846c6ef3529e"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "94f7d302aa73de23c275fb4068f2c48496da742c999d08ba54c2a4a12ee1f11f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-tempo-20261203.json",
+          "sha256": "8364b8e8d6502cb0cb9339ad75cf10ea473464aa075c89bef5c2bd4f2edcb2ab",
+          "selector": "runtime.cases.story.reforge.trace → causes order 9711 runId 90"
+        }
+      ],
+      "note": "逐拍验暗梯十四张不同姿态、四次上移和顶端停留，再从正确卧房坐标揭场。"
+    },
+    {
+      "id": "e2e018-tempo-20261203-story-s001-e7-6-90:optimization",
+      "at": "2026-12-03T03:26:30.890Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e7",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e018-tempo-20261203-story-s001-e7-6-90",
+        "description": "柴房密道主线。同引擎正式 017 终档另起。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "4ea8526dcc9f68fd4a4d136ceedd073b64d1cc12150264f4ee98e7cec5a6d9bc",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "642286621d9398947b2ebd46673d4dff95c47928e63ba41a9576846c6ef3529e"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-rescue-compare.mjs",
+          "sha256": "94f7d302aa73de23c275fb4068f2c48496da742c999d08ba54c2a4a12ee1f11f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-tempo-20261203.json",
+          "sha256": "8364b8e8d6502cb0cb9339ad75cf10ea473464aa075c89bef5c2bd4f2edcb2ab",
+          "selector": "runtime.cases.story.reforge.trace → causes order 9711 runId 90"
+        }
+      ],
+      "note": "按 L_133–166 实测等待修正，顶端姿态停留一拍后才淡出。"
     }
   ]
 }
