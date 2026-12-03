@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,864。
-当前已闭合核验：2,676；已读但待审：0；尚未逐文件核验：1,188；合计未闭合：1,188。
+起始基点机器清单：2,962。当前 tracked 清单：3,865。
+当前已闭合核验：2,694；已读但待审：0；尚未逐文件核验：1,171；合计未闭合：1,171。
+
+2026-12-03，滚动发布的计划、正式准备和历史追记核完 17 个原待核路径，一个入口专测单列。比较基点须保留正式已准入的控制项观测。见[逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收)。
 
 2026-12-03，闭合此前三个 review，另完成 21 个原 pending。五个职责承接路径单列。统一门随独立模块窗口验证，读取范围及回执见[本窗逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收)。
 
@@ -1494,6 +1496,24 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/sync-governed-document-registry.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 目录路径及唯一评审来源。 |
 | `scripts/docs/sync-governed-document-registry.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 同步命令的实际写回及拒绝零写入。 |
 | `scripts/docs/testing-catalog-template-compatibility.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 固定测试目录出版与两类模板校验。 |
+| `scripts/docs/build-rollforward-document-candidates.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/document-rollforward-candidates.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/document-rollforward-candidates.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/prepare-rollforward-review-plan.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/publish-rollforward-documents.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rehearse-rollforward-storage.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 规划与发布先逆推再比较，范围及失败见证据。 |
+| `scripts/docs/rollforward-command-entrypoints.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 同一正式用例基点三红、候选三绿。 |
+| `scripts/docs/rollforward-control-plan.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-control-view.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-document-contract.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-history-publication.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-publication-history.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-publication.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际准备对历史发布输出逐件复验。 |
+| `scripts/docs/rollforward-publication.test-support.mjs` | fixture | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-review-plan.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-review-plan.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-review.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-transaction-boundary.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
 | `scripts/docs/testing-revisions.mjs` | tool | 已验证 | TESTING-EVIDENCE-REVISION-1；版本/source只读比较，missing不当matching | 辅助政策工具，不计174主体；统一代码门待集中 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/docs/testing-revisions.test.mjs` | test | 已验证 | TESTING-EVIDENCE-REVISION-1；相关差异/缺失/无关HEAD/真实CLI只读合同 | 辅助专测，不计174主体；统一代码门待集中 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/e2e/meal-item-dispatch.test.mjs` | test | 已验证 | [3n／3q／3r代码验收八维与原件](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/core-scene-event-closeout/README.md) | 原范围逐文件八维与当前输入/具体设计裁定接受；实际Node分派/合法输入/副作用反控已核，69当前工具通过；不授浏览器路线；509联合相邻/69Node、TC/lint0；代码accept，最终统一门待全部pre94 |

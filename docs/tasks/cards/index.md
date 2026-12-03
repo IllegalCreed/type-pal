@@ -644,6 +644,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-REFORGE-SCENE-OWNERSHIP-1 — Reforge 场景作用域与世界操作留审复核](QUALITY-REFORGE-SCENE-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-REFORGE-WORLD-CONTROLS-1 — Reforge 世界操作与局内菜单代码治理](QUALITY-REFORGE-WORLD-CONTROLS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-REVIEW-52-CLOSEOUT-1 — 剩余52个review文件收口](QUALITY-REVIEW-52-CLOSEOUT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-ROLLFORWARD-PUBLICATION-1 — 文档滚动发布计划与回执](QUALITY-ROLLFORWARD-PUBLICATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-SHOP-DEFINITION-OWNERSHIP-1 — 二阶段商店物品定义归属](QUALITY-SHOP-DEFINITION-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-TOOLS-CONTRACT-TESTS-1 — 覆盖率工具专测的合同与判别力](QUALITY-TOOLS-CONTRACT-TESTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-BATTLE-ANIMATION-TIMING-1 — 战斗法术动画配置的帧时间与计数](REFORGE-BATTLE-ANIMATION-TIMING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
