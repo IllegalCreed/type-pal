@@ -1,7 +1,4 @@
-// migrate-review-record-storage.mjs — S28 rehearsal CLI for the 8-record storage group.
-// C05: no /tmp packet dependency; uses bounded versioned frozen-source constants
-// and real Git for deterministic identity derivation. Default dry-run; --publish <dir>.
-import { execFileSync } from 'node:child_process'
+// Rehearse the original eight-record storage migration against its frozen Git inputs.
 import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
@@ -41,38 +38,22 @@ const readBuffer = (path) => {
   }
 }
 
-const gitShow = (revision, path) => {
-  try {
-    return execFileSync('git', ['-C', repoRoot, 'cat-file', 'blob', `${revision}:${path}`], {
-      maxBuffer: 16 * 1024 * 1024,
-    })
-  } catch {
-    return undefined
+const originals = new Map()
+const records = FROZEN_REVIEW_STORAGE_SOURCES.map(({ path, entryCount }) => {
+  const source = readGitDocumentSnapshot(repoRoot, {
+    revision: FROZEN_REVIEW_SOURCE_REVISION,
+    path,
+  })
+  if (!source) {
+    throw new Error(`frozen source not found in Git at ${FROZEN_REVIEW_SOURCE_REVISION}: ${path}`)
   }
-}
-const gitOid = (revision, path) => {
-  try {
-    return execFileSync('git', ['-C', repoRoot, 'rev-parse', `${revision}:${path}`])
-      .toString()
-      .trim()
-  } catch {
-    return undefined
-  }
-}
-
-const records = FROZEN_REVIEW_STORAGE_SOURCES.map((frozen) => {
-  const bytes = gitShow(FROZEN_REVIEW_SOURCE_REVISION, frozen.path)
-  if (bytes === undefined) {
-    throw new Error(
-      `frozen source not found in Git at ${FROZEN_REVIEW_SOURCE_REVISION}: ${frozen.path}`,
-    )
-  }
+  originals.set(path, source.buffer)
   return {
-    path: frozen.path,
-    beforeSHA256: sha(bytes),
-    entryCount: frozen.entryCount,
-    sourceRevision: FROZEN_REVIEW_SOURCE_REVISION,
-    sourceGitObject: gitOid(FROZEN_REVIEW_SOURCE_REVISION, frozen.path),
+    path,
+    beforeSHA256: sha(source.buffer),
+    entryCount,
+    sourceRevision: source.revision,
+    sourceGitObject: source.gitObject,
   }
 })
 
@@ -89,14 +70,14 @@ if (stored.some(Boolean)) {
     root: repoRoot,
     logicalPaths: [...records.map((r) => r.path), r92Path, r94Path],
   })
-  for (const record of records) {
-    const original = parseTerminalJson(gitShow(FROZEN_REVIEW_SOURCE_REVISION, record.path))
-    const current = group.records.get(record.path)
+  for (const [path, bytes] of originals) {
+    const original = parseTerminalJson(bytes)
+    const current = group.records.get(path)
     if (
       !isDeepStrictEqual(current, original) ||
       JSON.stringify(current) !== JSON.stringify(original)
     )
-      throw new Error(`stored logical record differs from the frozen S28 source: ${record.path}`)
+      throw new Error(`stored logical record differs from the frozen storage source: ${path}`)
   }
   const r92Bytes = readBuffer(r92Path),
     r94Bytes = readBuffer(r94Path)

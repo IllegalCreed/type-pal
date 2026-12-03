@@ -1,5 +1,4 @@
-// S32 changes physical storage only. The control root is packed after its R92 pin,
-// while S28/S29 retain their own closed admissions and historical source pins.
+// Publish the four receipt owners and their control pins without changing review credit.
 import { createHash } from 'node:crypto'
 import { lstatSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
@@ -147,7 +146,7 @@ export function prepareReceiptReviewStorage({ root, sourceRevision }) {
     if (!states.has(path)) states.set(path, fileState(base, path, parents, 'docs/'))
     return states.get(path)
   }
-  // The old eight physical units/generations are immutable, including their source pins.
+  // The eight preceding owners and their 23 shards retain their original bytes and source pins.
   const expected = new Map()
   for (const [path, snapshot] of fixed.snapshots) {
     if (beforePaths.includes(path)) continue
@@ -259,7 +258,6 @@ export function prepareReceiptReviewStorage({ root, sourceRevision }) {
   }
   const plan = {
     root: base,
-    sourceRevision,
     fixed,
     records,
     outputs,

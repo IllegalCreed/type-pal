@@ -16,7 +16,7 @@ import { createRequire } from 'node:module'
 import { basename, dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
-import { retirementShapeIssues } from './document-retirements.mjs'
+import { retirementShapeIssues } from './document-retirement-declaration.mjs'
 import { parseTerminalJson } from './terminal-json.mjs'
 
 export const documentRegistryPhases = Object.freeze([
@@ -156,6 +156,7 @@ function validateLogical(registry) {
 function validateRanges(descriptors, total) {
   const ranges = []
   for (const descriptor of descriptors) {
+    demand(object(descriptor), 'shard descriptor must be an object')
     const range = descriptor.positionRange
     if (range === undefined) continue
     demand(
@@ -196,8 +197,9 @@ function readPackage(manifestPath, read = ordinaryBytes) {
   const keys = new Set()
   const paths = new Set()
   const positions = new Map()
+  const priorShardByPath = new Map()
   for (const descriptor of manifest.shards) {
-    demand(object(descriptor) && text(descriptor.key), 'shard key missing')
+    demand(text(descriptor.key), 'shard key missing')
     demand(!keys.has(descriptor.key), `duplicate shard key: ${descriptor.key}`)
     keys.add(descriptor.key)
     const name = shardName(descriptor.path)
@@ -230,17 +232,18 @@ function readPackage(manifestPath, read = ordinaryBytes) {
         )
       demand(object(entry) && entry.phase === descriptor.phase, `${name}: entry phase mismatch`)
       positions.set(position, entry)
+      priorShardByPath.set(entry.path, descriptor.key)
     }
   }
   demand(positions.size === manifest.summary.total, 'missing global positions')
   const entries = Array.from({ length: positions.size }, (_, position) => positions.get(position))
   const registry = { ...manifest, entries }
   validateLogical(registry)
-  return { registry, files }
+  return { registry, files, priorShardByPath }
 }
 function sameInput(files) {
   for (const [path, bytes] of files)
-    demand(digest(ordinaryBytes(path)) === digest(bytes), `source-conflict: ${path}`)
+    demand(ordinaryBytes(path).equals(bytes), `source-conflict: ${path}`)
 }
 function issueSource(manifestPath, pack) {
   const loadedSource = Object.freeze({
@@ -252,7 +255,7 @@ function issueSource(manifestPath, pack) {
   sources.set(loadedSource, {
     manifestPath,
     files: pack.files,
-    registry: structuredClone(pack.registry),
+    priorShardByPath: pack.priorShardByPath,
   })
   return { registry: pack.registry, loadedSource }
 }
@@ -306,21 +309,15 @@ function prepare(registry, source, formatDirectory) {
   const descriptors = registry.shards
   demand(Array.isArray(descriptors) && descriptors.length > 0, 'writer requires explicit shards')
   validateRanges(descriptors, registry.entries.length)
-  const byPath = new Map()
-  for (const descriptor of source.registry.shards ?? []) {
-    const raw = source.files.get(join(dirname(source.manifestPath), descriptor.path))
-    if (raw)
-      for (const entry of parseTerminalJson(raw).entries) byPath.set(entry.path, descriptor.key)
-  }
   const shards = descriptors.map((descriptor) => ({
     descriptor,
     value: { schemaVersion: 1, phase: descriptor.phase, positions: [], entries: [] },
   }))
   registry.entries.forEach((entry, position) => {
+    const priorShard = source.priorShardByPath.get(entry.path)
     const target =
       shards.find(
-        ({ descriptor }) =>
-          descriptor.key === byPath.get(entry.path) && descriptor.phase === entry.phase,
+        ({ descriptor }) => descriptor.key === priorShard && descriptor.phase === entry.phase,
       ) ??
       shards.find(
         ({ descriptor }) =>
@@ -469,7 +466,7 @@ export function migrateFrozenDocumentRegistry({ manifestPath = defaultManifest }
   const result = publish(registry, {
     manifestPath,
     files: new Map([[manifestPath, bytes]]),
-    registry: original,
+    priorShardByPath: new Map(),
   })
   const metadata = Object.keys(original)
     .filter((key) => !['schemaVersion', 'entries'].includes(key))
