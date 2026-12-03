@@ -15,12 +15,22 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { registryEntry, saveDocumentRegistryFixture } from './document-registry.test-support.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const writers = [
   'scripts/docs/generate-testing-tools-readmes.mjs',
   'scripts/docs/deepen-testing-records.mjs',
 ]
+const registryWriterBlobs = new Map([
+  ['scripts/docs/classify-governed-documents.mjs', '6f64f5dc1215bea37f3cd7bdee356418b4e54c23'],
+  ['scripts/docs/enrich-review-metadata.mjs', 'c0b09ec5cb2c4689a62a2001bc403fbe8ce4f874'],
+  [
+    'scripts/docs/generate-structured-content-reviews.mjs',
+    '81e48e83c36f559fd24847111dbd5fa807b818dd',
+  ],
+])
+const frozenRegistryRevision = '911ac4dcbb3ea2288ae215769ae9acd6e333d763'
 const design = JSON.parse(
   readFileSync(join(root, 'docs/phase-governance/reviews/20261016-domain-navigation.json'), 'utf8'),
 ).frozenK0Design
@@ -30,14 +40,14 @@ const renames = inventory.deepenWriter.conditionalRename16
 const historyDirectories = inventory.deepenWriter.historyDirectoryCreates8
 const digest = (text) => createHash('sha256').update(text).digest('hex')
 
-function fixture(t) {
+function fixture(t, executables = writers) {
   const directory = mkdtempSync(join(tmpdir(), 'type-pal-retired-doc-writer-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const write = (path, bytes) => {
     mkdirSync(dirname(join(directory, path)), { recursive: true })
     writeFileSync(join(directory, path), bytes)
   }
-  for (const path of writers) write(path, readFileSync(join(root, path)))
+  for (const path of executables) write(path, readFileSync(join(root, path)))
   return { directory, write }
 }
 
@@ -70,12 +80,18 @@ function refusesWithoutMutation(directory, writer, args = []) {
   assert.equal(result.signal, null)
   assert.equal(result.status, 1)
   assert.equal(result.stdout, '')
-  const source = design.sourcePins.find((pin) => pin.path === writer)
+  const registryBlob = registryWriterBlobs.get(writer)
+  const source = registryBlob
+    ? { revision: frozenRegistryRevision, gitObject: registryBlob }
+    : design.sourcePins.find((pin) => pin.path === writer)
+  const guidance = registryBlob
+    ? 'Current documents require task-owned review and the validated registry storage writer.'
+    : 'Current documents require task-owned template migration.'
   assert.ok(source)
   assert.equal(
     result.stderr,
     `Retired documentation writer: ${writer.split('/').at(-1)}. ` +
-      'Current documents require task-owned template migration. ' +
+      `${guidance} ` +
       `Historical source: ${source.revision} (blob ${source.gitObject}).\n`,
   )
   assert.deepEqual(snapshot(directory), before)
@@ -87,6 +103,18 @@ test('retired documentation CLIs refuse before historical prerequisites, regardl
       const { directory } = fixture(t)
       refusesWithoutMutation(directory, writer, args)
     }
+  }
+})
+
+test('three retired bulk writers exit before prerequisites and preserve every fixture byte regardless of flags', (t) => {
+  const names = [...registryWriterBlobs.keys()]
+  const { directory, write } = fixture(t, names)
+  saveDocumentRegistryFixture(directory, [registryEntry('docs/ops/one.md')])
+  write('docs/phase-governance/reviews/fixture.json', '{"entries":[{"path":"docs/ops/one.md"}]}\n')
+  write('docs/ops/one.md', '# Existing document\n')
+  for (const writer of names) {
+    refusesWithoutMutation(directory, writer)
+    refusesWithoutMutation(directory, writer, ['--write', '--force', '--legacy'])
   }
 })
 

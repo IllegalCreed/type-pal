@@ -6,6 +6,7 @@ import {
   type ScriptPreviewUsage,
   scriptPreviewEntryExists,
   scriptPreviewSchemeExists,
+  scriptPreviewSource,
 } from '../core/script-preview-library.js'
 import { previewEntityName } from './SceneInitialStateEditor.js'
 import type { ScriptPreviewDetailsRequest, ScriptSchemeDetailsDraft } from './ScriptEditor.js'
@@ -47,12 +48,8 @@ export function previewEntryDetails(
   actors: Record<string, ActorDef>,
   locale: Locale,
 ): { owner: string; channel: string; scheme: string; step?: string } {
-  const entity = scene?.entities.find((candidate) => candidate.id === entry.entityId)
-  const scheme =
-    entry.channel === 'trigger' || entry.channel === 'auto'
-      ? entity?.behaviors?.[entry.channel]?.[entry.schemeId]
-      : scene?.hooks?.[entry.channel]?.variants[entry.schemeId]
-  const stages = scheme ? authorFlowPreviewStages(scheme.flow) : []
+  const { entity, scheme } = scriptPreviewSource(entry, scene)
+  const stages = entry.stageId && scheme ? authorFlowPreviewStages(scheme.flow) : []
   const index = stages.findIndex((stage) => stage.id === entry.stageId)
   return {
     owner: entry.entityId

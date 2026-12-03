@@ -3,6 +3,7 @@ import type { AuthorSceneDef, Facing, GridPos, SceneDef } from '@type-pal/conten
 import type { FileSource } from '@type-pal/reforge/author-io'
 import type { Command, EditorState } from './edit-session.js'
 import { assertProjectSidecarPathAvailable } from './project-sidecar-path.js'
+import { registeredValue } from './script-editor-state.js'
 import { authorFlowPreviewStages } from './script-flow-preview.js'
 
 export const SCRIPT_PREVIEW_PATH = 'editor/script-preview.json'
@@ -70,13 +71,23 @@ export function scriptPreviewSchemeKey(entry: ScriptPreviewSchemeEntry): string 
   return JSON.stringify([entry.sceneId, entry.entityId ?? null, entry.channel, entry.schemeId])
 }
 
+/** Labels and navigation resolve stale references against the same author scene. */
+export function scriptPreviewSource(
+  entry: ScriptPreviewSchemeEntry,
+  scene: AuthorSceneDef | undefined,
+) {
+  const entity = scene?.entities.find((candidate) => candidate.id === entry.entityId)
+  const schemes =
+    entry.channel === 'auto' || entry.channel === 'trigger'
+      ? entity?.behaviors?.[entry.channel]
+      : scene?.hooks?.[entry.channel]?.variants
+  const scheme = registeredValue(schemes, entry.schemeId)
+  return { entity, scheme }
+}
+
 function scriptPreviewFlow(entry: ScriptPreviewSchemeEntry, scenes: readonly AuthorSceneDef[]) {
   const scene = scenes.find((candidate) => candidate.id === entry.sceneId)
-  return entry.channel === 'auto' || entry.channel === 'trigger'
-    ? scene?.entities.find((entity) => entity.id === entry.entityId)?.behaviors?.[entry.channel]?.[
-        entry.schemeId
-      ]?.flow
-    : scene?.hooks?.[entry.channel]?.variants[entry.schemeId]?.flow
+  return scriptPreviewSource(entry, scene).scheme?.flow
 }
 
 export function scriptPreviewSchemeExists(

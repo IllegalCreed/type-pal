@@ -1,9 +1,10 @@
 # DOC-RELOCATION-PATH-OWNERSHIP-1 — 旧文档重定位的目标目录归属
 
-Status: draft
+Status: done
 Phase: ops
 Owner: Codex
-Last reviewed: 2026-12-02
+Coding Owner: Codex
+Last reviewed: 2026-12-03
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -26,4 +27,12 @@ Template: task-card-v1 / 1.0.0
 
 ## 状态与交接
 
-本卡尚未准入实现。链接改写的现行调用已做定向验证，整个 `relocate.mjs` 留审到写入归属有明确结论。
+2026-12-02 初次取证时尚未准入实现。链接改写的现行调用已做定向验证，整个 `relocate.mjs` 留审到写入归属有明确结论。
+
+2026-12-03 build allowed。[测试治理](../../testing/governance.md)仍把该命令作为文档移动入口，文档位置检查则直接消费纯链接变换。Codex 负责现用命令及其专测，沿文档维护的固定工作树权限收紧移动前的源、目标和父目录核验。采用隔离目录复现和验证。移动规则写回[文档维护流程](../../engineering/guides/documentation.md)。
+
+正式失败反例覆盖链接父目录、链接文件、互为父级的目标、大小写别名覆盖，以及重写多重链接时污染共享字节。修复让普通路径和整个目标布局先于首个写操作核定，链接变换继续供文档检查和现有迁移工具共用。相邻消费者 63 项通过，包含正常演练、移动及正文链接的保全。命令在独占工作树使用。集中门随工程工具窗口统一执行。
+
+实际命令追加由检出目录符号链接启动的复验。原实现 exit 0 却没有执行，修复后默认演练保留源，显式写入确实移动原字节。最终重定位 15 项与相邻回执入口 6 项在同一次运行通过，无诊断。见[窗口回执](QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收)。
+
+最终本地集中门和逐文件依据见[窗口回执](QUALITY-DOC-GOVERNANCE-TOOLS-1.md#集中门与下一步)。

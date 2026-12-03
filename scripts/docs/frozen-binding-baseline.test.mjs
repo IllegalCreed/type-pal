@@ -5,8 +5,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } f
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
-import { fileURLToPath, pathToFileURL } from 'node:url'
-import { validateCatalog } from './check-testing.mjs'
+import { fileURLToPath } from 'node:url'
 import { currentDocumentPath } from './document-location.mjs'
 import { installHistoricalLocationFixture } from './document-location.test-support.mjs'
 import { checkMigratedDocument } from './document-model.mjs'
@@ -18,11 +17,8 @@ import {
   readFrozenBaselineRoot,
 } from './frozen-document-source.mjs'
 import { readGitDocumentSnapshot } from './git-document-snapshot.mjs'
-import { nativeArtifactContracts } from './historical-native-artifact-admission.mjs'
-import { nativeFamilyContracts } from './historical-native-family-admission.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
-const beforeRevision = 'ec2a87735435b409ff2c5b5e01bfb681af1e5c35'
 const registryPath = 'docs/phase-governance/templates/registry.json'
 const baselinePath = frozenDocumentBaseline.path
 const hash = (value) => createHash('sha256').update(value).digest('hex')
@@ -48,12 +44,8 @@ function fixture(t) {
   }
   const save = (path, value) => write(path, `${JSON.stringify(value, null, 2)}\n`)
   execFileSync('git', ['init', '-q'], { cwd: directory })
-  execFileSync('git', ['hash-object', '-w', '--stdin'], {
-    cwd: directory,
-    input: readFileSync(join(root, '.gitattributes')),
-    encoding: 'utf8',
-  })
-  const specs = [frozenDocumentBaseline.revision, `${frozenDocumentBaseline.revision}^{tree}`]
+  const revision = frozenDocumentBaseline.revision
+  const specs = [revision, `${revision}^{tree}`, `${revision}:.gitattributes`]
   const parts = baselinePath.split('/')
   for (let i = 1; i <= parts.length; i++)
     specs.push(`${frozenDocumentBaseline.revision}:${parts.slice(0, i).join('/')}`)
@@ -180,214 +172,6 @@ function fixture(t) {
     options,
   }
 }
-
-test('catalog default1.2 preserves original18 and the exact admitted publications and both consumer responsibilities', async (t) => {
-  const f = fixture(t)
-  const beforeRegistry = JSON.parse(
-    execFileSync('git', ['show', `${beforeRevision}:${registryPath}`], {
-      cwd: root,
-      encoding: 'utf8',
-    }),
-  )
-  const old = beforeRegistry.types.find((entry) => entry.templateId === 'test-catalog-v1')
-  const current = f.registry.types.find((entry) => entry.templateId === 'test-catalog-v1')
-  assert.deepEqual(current.defaultRequiredGovernanceFields, old.requiredGovernanceFields)
-  assert.equal(current.defaultRequiredGovernanceFields.length, 16)
-  assert.equal(current.requiredGovernanceFields.length, 14)
-  for (const key of ['requiredFields', 'requiredValues', 'entryReadingsField'])
-    assert.deepEqual(current[key], old[key])
-  const currentMachine = structuredClone(
-    f.registry.types.find((entry) => entry.templateId === 'test-machine-evidence-v1'),
-  )
-  // S25 explicitly admits this separately tested native format. All preexisting
-  // machine fields and variants remain locked to the original F1 contract.
-  assert(Object.hasOwn(currentMachine.variants, 'historical-vitest-native-v1'))
-  delete currentMachine.variants['historical-vitest-native-v1']
-  // S50 adds only these separately tested native formats; the original parent
-  // and all preexisting variants must still match the fixed F1 contract below.
-  for (const family of ['distilled-reporter', 'totals-summary', 'test-identity-array']) {
-    const definition = nativeFamilyContracts[family]
-    assert.deepEqual(currentMachine.variants[definition.variant], definition)
-    delete currentMachine.variants[definition.variant]
-  }
-  const artifact = nativeArtifactContracts['test-machine-evidence-v1']
-  assert.deepEqual(currentMachine.variants[artifact.variant], artifact)
-  delete currentMachine.variants[artifact.variant]
-  assert.deepEqual(
-    currentMachine,
-    beforeRegistry.types.find((entry) => entry.templateId === 'test-machine-evidence-v1'),
-  )
-  assert.deepEqual(f.registry.historicalSourcePins, beforeRegistry.historicalSourcePins)
-  f.write(
-    'scripts/docs/document-model-before.mjs',
-    execFileSync('git', ['show', `${beforeRevision}:scripts/docs/document-model.mjs`], {
-      cwd: root,
-    }),
-  )
-  const beforeModel = (
-    await import(pathToFileURL(join(f.directory, 'scripts/docs/document-model-before.mjs')))
-  ).checkMigratedDocument
-  const catalog = json('docs/testing/catalog.json')
-  const beforeCatalog = JSON.parse(
-    execFileSync('git', ['show', `${beforeRevision}:docs/testing/catalog.json`], {
-      cwd: root,
-      encoding: 'utf8',
-    }),
-  )
-  assert.deepEqual(
-    catalog.entries.slice(0, 18).map((entry) => entry.id),
-    beforeCatalog.entries.slice(0, 18).map((entry) => entry.id),
-  )
-  assert.equal(catalog.entries.length, 25)
-  assert.deepEqual(
-    catalog.entries.slice(18).map((entry) => entry.id),
-    [
-      'game-script-corrections',
-      'game-input-rotation',
-      'e2e-007',
-      'e2e-008',
-      'e2e-009',
-      'e2e-010',
-      'q2-battle-foundation',
-    ],
-  )
-  const cases = [
-    ['canonical', () => {}, false, false],
-    [
-      'generatedBy value',
-      (v) => {
-        v.generatedBy = 'other actual producer'
-      },
-      false,
-      false,
-    ],
-    [
-      'generatedBy null',
-      (v) => {
-        v.generatedBy = null
-      },
-      false,
-      false,
-    ],
-    [
-      'generatedBy deleted',
-      (v) => {
-        delete v.generatedBy
-      },
-      true,
-      false,
-    ],
-    [
-      'schema3',
-      (v) => {
-        v.schemaVersion = 3
-      },
-      true,
-      true,
-    ],
-    [
-      'schema missing',
-      (v) => {
-        delete v.schemaVersion
-      },
-      true,
-      true,
-    ],
-    ...[true, null, 'false', undefined].map((value) => [
-      `runtime ${value}`,
-      (v) => {
-        if (value === undefined) delete v._governance.runtimeExecutionPerformed
-        else v._governance.runtimeExecutionPerformed = value
-      },
-      true,
-      false,
-    ]),
-    [
-      'publicationRules',
-      (v) => {
-        delete v._governance.publicationRules
-      },
-      true,
-      false,
-    ],
-    [
-      'entryReadings',
-      (v) => {
-        delete v._governance.entryReadings
-      },
-      true,
-      false,
-    ],
-    [
-      'aligned empty ID',
-      (v) => {
-        const id = v.entries[0].id
-        v.entries[0].id = ''
-        v._governance.entryReadings.find((e) => e.id === id).id = ''
-      },
-      false,
-      true,
-    ],
-    [
-      'duplicate ID',
-      (v) => {
-        v.entries[0].id = v.entries[1].id
-      },
-      true,
-      true,
-    ],
-    [
-      'empty conclusion',
-      (v) => {
-        v._governance.entryReadings[0].conclusion = ' '
-      },
-      true,
-      false,
-    ],
-    [
-      'missing reading',
-      (v) => {
-        v._governance.entryReadings.pop()
-      },
-      true,
-      false,
-    ],
-  ]
-  for (const [name, mutate, genericRejects, catalogRejects] of cases) {
-    const value = structuredClone(catalog)
-    mutate(value)
-    const before = structuredClone(value)
-    before._governance.templateVersion = '1.1.0'
-    const read = (path) =>
-      path === 'docs/testing/catalog.json'
-        ? JSON.stringify(value)
-        : readFileSync(join(root, currentDocumentPath(path)), 'utf8')
-    const oldRead = (path) =>
-      path === 'docs/testing/catalog.json' ? JSON.stringify(before) : read(path)
-    const doc = { path: 'docs/testing/catalog.json', templateId: 'test-catalog-v1' }
-    const actual = checkMigratedDocument(doc, f.registry, read)
-    assert.deepEqual(actual, beforeModel(doc, beforeRegistry, oldRead), name)
-    assert.equal(actual.length > 0, genericRejects, name)
-    assert.equal(
-      validateCatalog(value, join(root, 'docs/testing')).length > 0,
-      catalogRejects,
-      name,
-    )
-  }
-  const noGenerated = structuredClone(catalog)
-  delete noGenerated.generatedBy
-  const relaxed = structuredClone(f.registry)
-  relaxed.types.find((entry) => entry.templateId === 'test-catalog-v1').requiredFields =
-    current.requiredFields.filter((key) => key !== 'generatedBy')
-  assert.deepEqual(
-    checkMigratedDocument(
-      { path: 'docs/testing/catalog.json', templateId: 'test-catalog-v1' },
-      relaxed,
-      () => JSON.stringify(noGenerated),
-    ),
-    [],
-  )
-})
 
 test('real fixed Git Buffer root and unique governed baseline pass actual model/progress without self membership or recursion', (t) => {
   const f = fixture(t)

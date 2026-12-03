@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import {
   existsSync,
@@ -8,6 +8,7 @@ import {
   readdirSync,
   readFileSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -290,6 +291,24 @@ test('public CLI is read-only by default and legacy ten-source inspection refuse
   const before = inventory(f.directory)
   const dry = migrateReceiptReviewStorage(['--source-revision', sourceRevision], f.directory)
   assert.equal(dry.mode, 'dry-run')
+  assert.deepEqual(inventory(f.directory), before)
+  const alias = join(f.directory, 'receipt-storage-cli.mjs')
+  symlinkSync(join(repository, 'scripts/docs/migrate-receipt-review-storage.mjs'), alias)
+  const throughAlias = spawnSync(process.execPath, [alias, '--source-revision', sourceRevision], {
+    cwd: f.directory,
+    encoding: 'utf8',
+    timeout: 30_000,
+  })
+  rmSync(alias)
+  assert.equal(throughAlias.error, undefined)
+  assert.equal(throughAlias.status, 0, throughAlias.stderr)
+  assert.equal(throughAlias.stderr, '')
+  assert.ok(throughAlias.stdout, 'the direct command must report its dry-run decision')
+  const report = JSON.parse(throughAlias.stdout)
+  assert.equal(report.mode, 'dry-run')
+  assert.equal(report.state, 'original')
+  assert.equal(report.logicalRecords, 13)
+  assert.equal(report.repositoryWrites, 0)
   assert.deepEqual(inventory(f.directory), before)
   publishReceiptReviewStorage(f.prepare(), { allowWrite: true })
   const published = inventory(f.directory)

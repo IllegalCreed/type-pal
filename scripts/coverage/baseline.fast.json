@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-02T09:19:10.481Z",
+  "generatedAt": "2026-12-03T01:36:16.217Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 896,
-  "testCount": 19731,
+  "testCount": 19734,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -7091,7 +7091,7 @@
       ],
       "scopeDigest": "b08d88127a8814d37f52db154dfed0d476ed12d80c74188e5449aeb6b906af40",
       "fastTests": {
-        "testCount": 4247,
+        "testCount": 4250,
         "testFileCount": 539,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
@@ -9232,8 +9232,8 @@
           },
           {
             "file": "packages/editor/src/ui/InitialStateWorkspace.test.tsx",
-            "testCount": 5,
-            "identityDigest": "eb5ae1e8a1018d5b0fa27dae767d622fff318bef373d189d8e237c537342f3e7"
+            "testCount": 8,
+            "identityDigest": "2b61ae02768a260000d77a39754f1df8f893dea66e8b73005adf6e25472a4e69"
           },
           {
             "file": "packages/editor/src/ui/IsometricEditorToolbar.test.tsx",
@@ -10331,46 +10331,46 @@
             "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
           }
         ],
-        "identityDigest": "51cd7daba851e82fb0eb808fb5ec1185a860cbc3257d6e4cc36fc6adee6a45b8",
+        "identityDigest": "6adf8ee11d76ba2e5a56a602b03b2f46731683a3472b2443c4c35e38c6e3581e",
         "duplicateIdentityCount": 7,
-        "executionDigest": "ca7bec851d8424f74d70abf351441e54d2d38eb6fac1df55cd7a836732d11d37"
+        "executionDigest": "1df676e8a9b366df683abe5a515c51a2d6a6cea092c41ec2b4307feefbb0396a"
       },
       "metrics": {
         "statements": {
-          "covered": 31115,
-          "total": 34222
+          "covered": 31123,
+          "total": 34230
         },
         "branches": {
-          "covered": 24970,
-          "total": 29667
+          "covered": 24974,
+          "total": 29669
         },
         "functions": {
-          "covered": 7971,
-          "total": 8779
+          "covered": 7973,
+          "total": 8781
         },
         "lines": {
-          "covered": 27878,
-          "total": 29888
+          "covered": 27883,
+          "total": 29892
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76355,
-      "total": 83509
+      "covered": 76363,
+      "total": 83517
     },
     "branches": {
-      "covered": 55674,
-      "total": 65506
+      "covered": 55678,
+      "total": 65508
     },
     "functions": {
-      "covered": 14407,
-      "total": 15833
+      "covered": 14409,
+      "total": 15835
     },
     "lines": {
-      "covered": 68252,
-      "total": 73066
+      "covered": 68257,
+      "total": 73070
     }
   }
 }

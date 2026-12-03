@@ -189,7 +189,8 @@ test.each([
   const before = new Map(target.files)
   renamePreview(main, '未保存修改必须保留')
   await act(async () => expect(await session().save()).toBe('failed'))
-  expect(session().error).toContain(
+  expect(session().notice?.kind).toBe('error')
+  expect(session().notice?.message).toContain(
     fault === 'source-drift' ? 'content/scenes/start.json' : resource.path,
   )
   expect(target.changes.closes.filter((path) => !path.startsWith('.type-pal/'))).toEqual([])
@@ -267,7 +268,7 @@ test('Save As still publishes a complete independent project with unsaved change
     vi.fn(async () => copy.dir),
   )
   await act(async () => session().saveAs())
-  expect(session().error).toBe('')
+  expect(session().notice).toBeUndefined()
   const reopened = await openLocalProject(copy.dir)
   expect(reopened.scriptPreview!.states[0]!.name).toBe('另存副本初态')
   expect(reopened.scenes).toEqual([previewAuthorScene()])
