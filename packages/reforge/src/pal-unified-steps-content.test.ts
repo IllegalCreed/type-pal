@@ -207,7 +207,11 @@ const storyEntityLabels = new Map([
   ['s007/e172', '白苗使者（同行）'],
   ['s011/e194', '山神庙门（出庙）'],
   ['s011/e195', '酒剑仙（山神庙）'],
+  ['s019/e283', '墓前拜别·跪姿灵儿'],
   ['s020/e348', '水月宫宫门·姥姥'],
+  ['s020/e349', '水月宫·重伤的姥姥'],
+  ['s020/e350', '水月宫·跪在姥姥身旁的灵儿'],
+  ['s020/e352', '水月宫·发现遇袭现场'],
   ['s015/e204', '仙灵岛迷宫入口'],
   ['s015/e206', '草妖（靠码头）'],
   ['s015/e207', '草妖（入口中段）'],
@@ -982,6 +986,21 @@ test.each(
   }
   const pose = pondAutoPoses.get(entry.key)
   const actual = await observe(flow, { ...entry, ...(pose ? { milliseconds: pose.windowMs } : {}) })
+  if (entry.key === 's020/e342/auto/legacy-001') {
+    // PAL 4949–4950 advance the position and pose together on each 100 ms world tick.
+    const target = { scene: 's020', entity: 'e342' }
+    const expected = Array.from({ length: 45 }, (_, index) => {
+      const at = (index + 1) * 100
+      return [
+        { at, command: { kind: 'nudgeEntity', target, dx: 12, dy: -6 } },
+        { at, command: { kind: 'animEntity', target } },
+      ]
+    }).flat()
+    expect(actual.trace).toEqual(expected)
+    expect(actual.now).toBe(4500)
+    expect(actual.cursor?.kind).not.toBe('completed')
+    return
+  }
   if (!pose) {
     expect(actual.hash).toBe(entry.expected)
     return

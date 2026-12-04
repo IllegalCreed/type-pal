@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "b6095da59af52e3df8edc9615408544c57d58d536bae7391270f936f49b547b0",
+      "afterSha256": "8c875d21829c066b7b2fb2b5307b0ef21590cd9071f7a1747655a5b13d24011f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 592,
-        "acceptanceScope": "核十九段实际经过、原生遭遇和宫门外停止点。"
+        "reviewedLines": 601,
+        "acceptanceScope": "核二十段实际经过、自动墓前转场和恢复自由操控的位置。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "92214f540a01b11bdec51843db119afbf194efdcd4a787ed9f19f4180a38f604",
+      "afterSha256": "4464ae203a52ccd705e0ca99d4d123a57c1e3217572acaaa2ae3113010297827",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "Codex",
-        "reviewer": "/root/e2e018_source",
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
-        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
-        "reviewedLines": 193,
-        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 194,
+        "acceptanceScope": "复核二十段的当前任务状态及可追溯入口。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "5553731ca26c9de5d75d303875e969f8dbd972a2f9524125f72d1b6f33852263",
+      "afterSha256": "1dc233e0d2d7d0c1e13046bbd8a68d3a65029e7b01500a687bb59152814e5239",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "Codex",
-        "reviewer": "/root/e2e018_source",
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
-        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
-        "reviewedLines": 686,
-        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 687,
+        "acceptanceScope": "核生成索引与二十段任务顶部状态一致。"
       }
     },
     {
@@ -3424,14 +3424,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "eaf996dd60e1b5e729ce493606f9999a1221b35b05025273417aade8abc8231f",
+      "afterSha256": "b400be5aa47ecce5ee4f5b0a67a2c1b9994e92df5b62d01598fb9542215a98ef",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 409,
-        "acceptanceScope": "核敌方退场时的地图状态提交与挂载保留队形。"
+        "acceptanceScope": "核触碰换队前的原队伍落地实绘。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4016,14 +4016,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "6280309b5783108a72a27bac79b263f11d0aea7a5855ec31970e51b7645447f0",
+      "afterSha256": "da76375496595d2c676aa3c0040a704e338e85daf5ee9c0caa5d699fd9f12d05",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 687,
-        "acceptanceScope": "核十九段的验证入口、双端录像及实际场景边界。"
+        "reviewedLines": 689,
+        "acceptanceScope": "核二十段的验证入口、双端录像及实际场景边界。"
       },
       "templateId": "test-contract-v1"
     },
@@ -4386,13 +4386,13 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "11f4c83f18627564ebe93359c88478ed8b6a17d334f5ffdd8389751b83532e17",
+      "afterSha256": "7957961736122252091044cf1f4f2696ab483cb2dd301ec762442c533a81070c",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 12300,
+        "reviewedLines": 12371,
         "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
@@ -4438,10 +4438,10 @@
     {
       "path": "docs/testing/domains/runtime/scene/active-scene/report.md",
       "mode": "reviewed",
-      "afterSha256": "f0ea39d92b40d72a458a95a23d76bb213097e9d37044e83201b437593e1d5fe7",
+      "afterSha256": "4cf4e3ccb8b8857e3073483895cec2bb2d4c431ffec6e1a6aabf5c576b62fe74",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 99,
@@ -4452,23 +4452,23 @@
     {
       "path": "docs/testing/domains/runtime/scene/active-scene/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "be57322840bf3c4ff4c9a2e3426666ae74aa8f5a0a4903471920e8dd57afa197",
+      "afterSha256": "46568d16083c092487f30ac29ed65790e0f17c719d9680e1a694d641b008cb12",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 1134,
+        "reviewedLines": 1157,
         "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
     {
       "path": "docs/testing/domains/runtime/battle/battle-host/report.md",
       "mode": "reviewed",
-      "afterSha256": "a5376f8a7252e547c4a4b697ba860d065435ec848d16f242af0b14e903300928",
+      "afterSha256": "e57a70bad98bd2f10c27d738f02b50a859a247c5b1c139fea2a70b20e74429f9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 98,
@@ -4479,23 +4479,23 @@
     {
       "path": "docs/testing/domains/runtime/battle/battle-host/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "724870f70032f56b4bbc4b40b0ef76dde4960c22f889e007e9b267c479c5ff37",
+      "afterSha256": "ccac89a4d6184fefbac6e2be6049c1a27c4cac6ef07ba8d64f631aba93f71f72",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 975,
+        "reviewedLines": 991,
         "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
     {
       "path": "docs/testing/domains/runtime/world/world-runtime/report.md",
       "mode": "reviewed",
-      "afterSha256": "99e8901e446ecf39d83223545829aced1ce2b7b1fa19dc2bfbe3f798b5779b45",
+      "afterSha256": "51613ab15802182adc2ebe2bd072946b23abbccb9ff740a8c0d3264c52ae3a4b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 99,
@@ -4506,13 +4506,13 @@
     {
       "path": "docs/testing/domains/runtime/world/world-runtime/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "64cf8c62c11f3e39286f78649944a859fd3348fe93f880d895eefc0ac7e15d42",
+      "afterSha256": "01fca310b37f65c0c322db1b0ca35489da6a5188a34c44164e04e01c38310bf3",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 936,
+        "reviewedLines": 952,
         "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
@@ -5053,14 +5053,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "feff2c92f4b62873855dd69e77f0603f38b34a8b8f9c150286ea5dad12f1817b",
+      "afterSha256": "e24014ae3ab85a5129f451547bea8ed0f1050c6fcd93bdf6258cbabc8a06c118",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 230058,
-        "acceptanceScope": "追加十九段实跑入口和编辑器复核，保留历史证据状态。"
+        "reviewedLines": 230715,
+        "acceptanceScope": "追加二十段实跑入口和编辑器复核，保留历史证据状态。"
       }
     },
     {
@@ -5469,23 +5469,23 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/evidence.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "8176604a7f7599721ddf59735194578934367b907b976b7b0effcc9c4ff86c6b",
+      "afterSha256": "9505c0cdfa01fb9f0b3d2cc65346e138b2da199184c2ca1836891a479cd3f523",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 15531,
+        "reviewedLines": 15547,
         "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/report.md",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "c42c4a54ee759109d6749f7eeb5fe7bcf799e1e7c0a0cd6d70ab15cb75525693",
+      "afterSha256": "0ea5ee5526dfc45a2656ddc111dda92a3c0cdc6ae5f5ca0b3ebd0a35ec9232e4",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
+        "reviewer": "/root/e2e018_comparison",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 1955,
@@ -6858,6 +6858,19 @@
       }
     },
     {
+      "path": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6361ae7bf87c759ee9a6baffa407ec30334f51e3edfee903fc47a6502bc939f5",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 64,
+        "acceptanceScope": "复核二十段同局原件、改动归因、当前复验及验收边界。"
+      }
+    },
+    {
       "path": "docs/tasks/evidence/E2E-011-1-blackout-narration-color-20261128.json",
       "templateId": "evidence-receipt-v1",
       "variant": "historical-evidence-receipt-artifact-native-v1",
@@ -7036,6 +7049,20 @@
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 400,
+        "acceptanceScope": "复核双端实走、对照、返场、预览及分屏原件与摘要。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 352,
         "acceptanceScope": "复核双端实走、对照、返场、预览及分屏原件与摘要。"
       }
     }

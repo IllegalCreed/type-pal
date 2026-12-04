@@ -1904,14 +1904,14 @@
           "lines": "409-416",
           "anchor": "const activeScene = new ActiveScene",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
         },
         {
           "path": "packages/reforge/src/main.ts",
           "lines": "448-455",
           "anchor": "const cameraSession = new WorldCamera",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
         },
         {
           "path": "packages/reforge/src/active-scene.ts",
@@ -2904,6 +2904,29 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "409-416",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "448-455",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
           }
         ]
       },
@@ -2975,7 +2998,7 @@
           "lines": "1296-1398",
           "anchor": "const battleHost = new BattleHost",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
         },
         {
           "path": "packages/reforge/src/battle/battle-host.ts",
@@ -3823,6 +3846,22 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1296-1398",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
           }
         ]
       },
@@ -5322,7 +5361,7 @@
           "lines": "433-445",
           "anchor": "const motion = new WorldMotionRuntime",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
         },
         {
           "path": "packages/reforge/src/world-motion-runtime.ts",
@@ -6128,6 +6167,22 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "433-445",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
           }
         ]
       },
@@ -9514,7 +9569,7 @@
           "anchor": "async function restorePayload(",
           "role": "save-restore-caller",
           "lines": "6100",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
         },
         {
           "path": "packages/reforge/src/menu/save-browser-box.ts",
@@ -11821,6 +11876,22 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6100",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
           }
         ]
       }

@@ -5614,6 +5614,906 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e020-palace-entrance",
+      "name": "水月宫外 · 二次入宫前",
+      "scenes": [
+        {
+          "sceneId": "s019",
+          "entities": [
+            {
+              "entityId": "e270",
+              "pos": {
+                "col": 77,
+                "row": 17.75,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e273",
+              "pos": {
+                "col": 63,
+                "row": 13,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e020-palace-aftermath",
+      "name": "水月宫 · 遇袭现场触发前",
+      "scenes": [
+        {
+          "sceneId": "s020",
+          "entities": [
+            {
+              "entityId": "e342",
+              "pos": {
+                "col": 111,
+                "row": 77,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e344",
+              "pos": {
+                "col": 109,
+                "row": 35.75,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e348",
+              "pos": {
+                "col": 111,
+                "row": 79,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e349",
+              "pos": {
+                "col": 112,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e350",
+              "pos": {
+                "col": 113,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e351",
+              "pos": {
+                "col": 113,
+                "row": 43,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e352",
+              "pos": {
+                "col": 111,
+                "row": 62,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e353",
+              "pos": {
+                "col": 114,
+                "row": 57,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e354",
+              "pos": {
+                "col": 104,
+                "row": 59,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e355",
+              "pos": {
+                "col": 120,
+                "row": 43,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e356",
+              "pos": {
+                "col": 103,
+                "row": 53,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e357",
+              "pos": {
+                "col": 106,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e358",
+              "pos": {
+                "col": 115,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e359",
+              "pos": {
+                "col": 98,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e360",
+              "pos": {
+                "col": 105,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e361",
+              "pos": {
+                "col": 113,
+                "row": 51,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e020-palace-linger-run",
+      "name": "水月宫 · 灵儿接续跑步前",
+      "scenes": [
+        {
+          "sceneId": "s020",
+          "entities": [
+            {
+              "entityId": "e342",
+              "pos": {
+                "col": 110.8125,
+                "row": 52.1875,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e344",
+              "pos": {
+                "col": 109,
+                "row": 35.75,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e348",
+              "pos": {
+                "col": 111,
+                "row": 79,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e349",
+              "pos": {
+                "col": 112,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e350",
+              "pos": {
+                "col": 113,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e351",
+              "pos": {
+                "col": 113,
+                "row": 43,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e352",
+              "pos": {
+                "col": 111,
+                "row": 62,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e353",
+              "pos": {
+                "col": 114,
+                "row": 57,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e354",
+              "pos": {
+                "col": 104,
+                "row": 59,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e355",
+              "pos": {
+                "col": 120,
+                "row": 43,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e356",
+              "pos": {
+                "col": 103,
+                "row": 53,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e357",
+              "pos": {
+                "col": 106,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e358",
+              "pos": {
+                "col": 115,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e359",
+              "pos": {
+                "col": 98,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e360",
+              "pos": {
+                "col": 105,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e361",
+              "pos": {
+                "col": 113,
+                "row": 51,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e020-palace-grave-entry",
+      "name": "水月宫外 · 墓前入场准备前",
+      "scenes": [
+        {
+          "sceneId": "s019",
+          "entities": [
+            {
+              "entityId": "e283",
+              "pos": {
+                "col": 68,
+                "row": -21,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e284",
+              "pos": {
+                "col": 69,
+                "row": -23,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e285",
+              "pos": {
+                "col": 68,
+                "row": -23,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e286",
+              "pos": {
+                "col": 68,
+                "row": -24,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e287",
+              "pos": {
+                "col": 69,
+                "row": -24,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e288",
+              "pos": {
+                "col": 65,
+                "row": -27,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e289",
+              "pos": {
+                "col": 64,
+                "row": -27,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e290",
+              "pos": {
+                "col": 64,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e291",
+              "pos": {
+                "col": 65,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e292",
+              "pos": {
+                "col": 61,
+                "row": -27,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e293",
+              "pos": {
+                "col": 60,
+                "row": -27,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e294",
+              "pos": {
+                "col": 60,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e295",
+              "pos": {
+                "col": 61,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e296",
+              "pos": {
+                "col": 57,
+                "row": -27,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e297",
+              "pos": {
+                "col": 56,
+                "row": -27,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e298",
+              "pos": {
+                "col": 56,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e299",
+              "pos": {
+                "col": 57,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e300",
+              "pos": {
+                "col": 53,
+                "row": -27,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e301",
+              "pos": {
+                "col": 52,
+                "row": -27,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e302",
+              "pos": {
+                "col": 52,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e303",
+              "pos": {
+                "col": 53,
+                "row": -28,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e304",
+              "pos": {
+                "col": 55,
+                "row": -23,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e305",
+              "pos": {
+                "col": 54,
+                "row": -23,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e306",
+              "pos": {
+                "col": 54,
+                "row": -24,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e307",
+              "pos": {
+                "col": 55,
+                "row": -24,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e308",
+              "pos": {
+                "col": 50,
+                "row": -24,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e309",
+              "pos": {
+                "col": 49,
+                "row": -24,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e310",
+              "pos": {
+                "col": 49,
+                "row": -25,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e311",
+              "pos": {
+                "col": 50,
+                "row": -25,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e020-palace-grandmother-farewell",
+      "name": "水月宫 · 触发姥姥临终托付前",
+      "scenes": [
+        {
+          "sceneId": "s020",
+          "entities": [
+            {
+              "entityId": "e342",
+              "pos": {
+                "col": 110.8125,
+                "row": 31.1875,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e344",
+              "pos": {
+                "col": 109,
+                "row": 35.75,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e348",
+              "pos": {
+                "col": 111,
+                "row": 79,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e349",
+              "pos": {
+                "col": 112,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e350",
+              "pos": {
+                "col": 113,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e351",
+              "pos": {
+                "col": 113,
+                "row": 43,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e352",
+              "pos": {
+                "col": 111,
+                "row": 62,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e353",
+              "pos": {
+                "col": 114,
+                "row": 57,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e354",
+              "pos": {
+                "col": 104,
+                "row": 59,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e355",
+              "pos": {
+                "col": 120,
+                "row": 43,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e356",
+              "pos": {
+                "col": 103,
+                "row": 53,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e357",
+              "pos": {
+                "col": 106,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e358",
+              "pos": {
+                "col": 115,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e359",
+              "pos": {
+                "col": 98,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e360",
+              "pos": {
+                "col": 105,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e361",
+              "pos": {
+                "col": 113,
+                "row": 51,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -6354,6 +7254,45 @@
         "stageId": "descend"
       },
       "stateId": "e2e014-bedroom-cover-open"
+    },
+    {
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e352",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e020-palace-aftermath"
+    },
+    {
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e342",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e020-palace-linger-run"
+    },
+    {
+      "entry": {
+        "sceneId": "s019",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e020-palace-grave-entry"
+    },
+    {
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e349",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e020-palace-grandmother-farewell"
     }
   ],
   "schemeDefaults": [

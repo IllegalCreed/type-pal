@@ -1,0 +1,351 @@
+{
+  "fragment": "020",
+  "status": "review",
+  "executedAt": "2026-12-04T06:47:21.974Z",
+  "scope": "从 019 宫门外终档开始，发现水月宫惨况、姥姥临终托付、自动到墓前拜别，止于离开前自由行动。",
+  "candidate": {
+    "baseRevision": "af4b2968faacd3651717ec775fc2975adbea6d75",
+    "gameReport": "bffd5496e1b02533e48af832db7db221bd541ded8eef7f047e68e6cf6d9d2a09",
+    "reforgeReport": "efdf3353d4095f51112a4ff79a2c68cb9844ff2688c3b3bc0d6d3be3a3aed844",
+    "changedSources": {
+      "projects/pal/content/scenes/s019.json": "c4c38509f4ee1e01387b2d88730be6db544f683988d89e958c9679a7e4f74713",
+      "projects/pal/content/scenes/s020.json": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737",
+      "packages/reforge/src/main.ts": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce",
+      "scripts/e2e/palace-farewell.mjs": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170",
+      "scripts/e2e/palace-farewell-observer.mjs": "cff44c82a045d2e701c51287345769b734baf642332982a962c43c74d28f46fa"
+    },
+    "comparisonSources": {
+      "scripts/e2e/palace-farewell-compare.mjs": "8e94512ff5853fdee43558b6ca11c778c0014c426796aac66fc946781402530a",
+      "scripts/e2e/palace-farewell-split.mjs": "84166e7ddda497cfc75a0925fc133c581dfcd8e08c100be10bcb56cf79a55dfe",
+      "scripts/e2e/story-comparison-registry.mjs": "90652fb6ec2a069bcc9ab8ce5ef9e04e3ebe5d0cf46887fe739b7070cbd16fae"
+    }
+  },
+  "runtime": {
+    "status": "passed",
+    "engines": {
+      "game": {
+        "predecessorReport": {
+          "path": "build/e2e/019-island-return-20261203/verified/game-merged-main/report.json",
+          "sha256": "582ba0dd69150a434540a1e2bc34ff3cd422324f55d22936a8c072d2c4abffb1",
+          "byteLength": 611859
+        },
+        "verifyReport": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/game-final/report.json",
+          "sha256": "bffd5496e1b02533e48af832db7db221bd541ded8eef7f047e68e6cf6d9d2a09",
+          "byteLength": 177575
+        },
+        "trace": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/game-final/020-trace.json",
+          "sha256": "caaf40c991fd6c22d16d515ee00e78be85c828bfbc5d60b618a23e7999b984cb",
+          "byteLength": 28409834
+        },
+        "presentation": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/game-final/020-presentation.json",
+          "sha256": "6e8a9669f3801f87f58e1a33e89afdd28b6f707045232c3ba85c1d966733f76c",
+          "byteLength": 1973780
+        },
+        "checkpoint": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/game-final/020.end.save.json",
+          "sha256": "31cf0285ce33cb9aef6f76daa88077248f83c3ce2438d0ec30246d0df364781f",
+          "byteLength": 1012380
+        },
+        "restoredTrace": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/game-final/020-fresh-trace.json",
+          "sha256": "755f76ef821c88e9f9a9f4caadc2c66ce8278abbe406519bdc6a2075f7607af7",
+          "byteLength": 2956228
+        },
+        "restoredPresentation": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/game-final/020-fresh-presentation.json",
+          "sha256": "c186e12e8f46b0c2565ba01b2a48eb891da34475449923ac909c8e7ba5296512",
+          "byteLength": 18775
+        },
+        "recordingReport": {
+          "path": "build/e2e/020-palace-farewell-20261204/capture/game/report.json",
+          "sha256": "eac34d638791afd73116b48815170e7c32bcb4d7aa58254a7b5634c6ec2d0d1d",
+          "byteLength": 219351
+        },
+        "recording": {
+          "path": "build/e2e/020-palace-farewell-20261204/capture/game/story.mp4",
+          "sha256": "1430fd45d7ea6deeb1f1b4d3507312cb0671dbb56089fbd6b3f92597f82c80c9",
+          "byteLength": 21809862
+        }
+      },
+      "reforge": {
+        "predecessorReport": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/reforge-019-current/report.json",
+          "sha256": "0c1954206063e8844fb13567aad2bb7dbc390b5710ef8614086d1b76e8bf6fbb",
+          "byteLength": 657592
+        },
+        "verifyReport": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/reforge-final/report.json",
+          "sha256": "efdf3353d4095f51112a4ff79a2c68cb9844ff2688c3b3bc0d6d3be3a3aed844",
+          "byteLength": 189702
+        },
+        "trace": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/reforge-final/020-trace.json",
+          "sha256": "b2cc950250d6f06a820bdca6c791ba3e762a8c709d5152e531606b70a2f89457",
+          "byteLength": 42691878
+        },
+        "presentation": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/reforge-final/020-presentation.json",
+          "sha256": "906da30c903f653a38f0472638e62ea157fafc0e12f1dc4b5f64b445ec4026ae",
+          "byteLength": 4288764
+        },
+        "checkpoint": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/reforge-final/020.end.save.json",
+          "sha256": "27f1e946c21f1b33fb51c5597d3fa855c3ddf756f182420d167759b708621aa7",
+          "byteLength": 103179
+        },
+        "restoredTrace": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/reforge-final/020-fresh-trace.json",
+          "sha256": "a33703e22840924d876c3907f9002e88bfe655334eaa07dc63a1b39280a22231",
+          "byteLength": 3339251
+        },
+        "restoredPresentation": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/reforge-final/020-fresh-presentation.json",
+          "sha256": "0c8c01be3baa466a2cf19561adc4b2ec7b159591e8ab7cf3da55175853e0b17c",
+          "byteLength": 129220
+        },
+        "recordingReport": {
+          "path": "build/e2e/020-palace-farewell-20261204/capture/reforge/report.json",
+          "sha256": "9533226ecfbb2db0e3b25d9178a0446deac171b1a0227693cbc0d9ab6885fd8a",
+          "byteLength": 240042
+        },
+        "recording": {
+          "path": "build/e2e/020-palace-farewell-20261204/capture/reforge/story.mp4",
+          "sha256": "2f6e99cad70ae4fadc394c5159894dbda19d5da105ea878514b16d80c594f58c",
+          "byteLength": 13982887
+        }
+      }
+    },
+    "formalComparison": {
+      "path": "build/e2e/020-palace-farewell-20261204/verified/comparison-final.json",
+      "sha256": "5c16278173eda4d63384c1ac6ccffcbf921178ed8d5b99d3fe099c1655e6f459",
+      "byteLength": 623480
+    },
+    "checkpointWorld": {
+      "scene": "s019",
+      "position": [68, -21],
+      "facing": "left",
+      "controlReturned": true
+    },
+    "restoredPosition": [67, -21],
+    "scriptEntries": [
+      {
+        "entry": {
+          "sceneId": "s019",
+          "entityId": "e268",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 4047,
+        "note": "宫门触碰，亮屏后在 s020 [111,79] 还权。",
+        "runId": 86,
+        "sceneVisit": 4,
+        "order": 2339,
+        "firstCommand": {
+          "order": 2356,
+          "path": ["initial", 0]
+        },
+        "preview": {
+          "stateId": "e2e020-palace-entrance",
+          "selection": "manual"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s020",
+          "entityId": "e352",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 4952,
+        "note": "惨况三页对白与逍遥、灵儿的前景演出。",
+        "changed": "前八个步进与队首转身由前景统一提交，后续步进交回 e342。",
+        "runId": 94,
+        "sceneVisit": 5,
+        "order": 8576,
+        "firstCommand": {
+          "order": 8579,
+          "path": ["initial", 0]
+        },
+        "preview": {
+          "stateId": "e2e020-palace-aftermath",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s020",
+          "entityId": "e342",
+          "channel": "auto",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 4949,
+        "note": "由 L_5016 原始指令选中。原版步进自 L_4949 开始。",
+        "changed": "每约 100 毫秒同步提交一次位移和步态。",
+        "runId": 98,
+        "sceneVisit": 5,
+        "order": 16839,
+        "firstCommand": {
+          "order": 16843,
+          "path": ["initial", 0]
+        },
+        "preview": {
+          "stateId": "e2e020-palace-linger-run",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s020",
+          "entityId": "e349",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 4787,
+        "note": "临终托付、姥姥断气和自动转场。",
+        "changed": "同步跪姿、无头像对白位置、清屏和临终后一拍右转。",
+        "runId": 100,
+        "sceneVisit": 5,
+        "order": 21892,
+        "firstCommand": {
+          "order": 21895,
+          "path": ["initial", 0]
+        },
+        "preview": {
+          "stateId": "e2e020-palace-grandmother-farewell",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s019",
+          "channel": "onEnter",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 4912,
+        "note": "两次揭幕、墓前拜别和末句后还权。",
+        "changed": "黑幕内完成换位、摆姿和换曲，末句先清屏再转身。",
+        "runId": 105,
+        "sceneVisit": 6,
+        "order": 48909,
+        "firstCommand": {
+          "order": 48910,
+          "path": ["initial", "entry", "prepare", 0]
+        },
+        "preview": {
+          "stateId": "e2e020-palace-grave-entry",
+          "selection": "default"
+        }
+      }
+    ],
+    "predecessorContinuity": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/019-continuity-final.json",
+      "sha256": "856b6db3f2928b79bd8e5b3227bbacf5809a920475e9b7acecb47c0686b01abb",
+      "byteLength": 23564
+    },
+    "reforgeRebuildLog": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/replay-reforge-final.log",
+      "sha256": "2531b356114dbe1c3aab3c2140659f310f091aee4faf4426d2d221625da5ddf6",
+      "byteLength": 22329
+    },
+    "reforgeCurrent019Log": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/reforge-019-current.log",
+      "sha256": "8ba9eef9951f15c1e105ab555f15fc892bdc93d1bda989b95cbad716158070af",
+      "byteLength": 1180
+    },
+    "unchangedSourceExcerpts": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/source-pins.json",
+      "sha256": "923fb139f46005fbd57e989667d6cf853505c6658d5ef79724d13058b3e2c01d",
+      "byteLength": 4586
+    },
+    "randomizedLevelGrowth": {
+      "fields": ["hp", "mp", "maxHP", "maxMP", "magicAttack"],
+      "firstFragment": "017"
+    },
+    "randomizedHoneycombReward": {
+      "itemId": "115",
+      "sourceFragment": "017",
+      "original": 0,
+      "rebuilt": 2
+    }
+  },
+  "counters": {
+    "initialReforge": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/020-original-reforge-rejected.json",
+      "sha256": "98d03e186804337b32ab3da98e5f9360552d5a8b3364ba4cf64e8ee440bb7027",
+      "byteLength": 1016803
+    },
+    "firstRepair": {
+      "path": "build/e2e/020-palace-farewell-20261204/verified/comparison-first.json",
+      "sha256": "d38b9cc749027cbf7f93ec717811e8070b474fe606e9bd57e63d8304ced82442",
+      "byteLength": 563709
+    },
+    "causeCompaction": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/cause-compaction-old-prefix.json",
+      "sha256": "ef07d5cd39ee88f795d005fc3e89c7e8969acb91d3b0edaf8c678ae2ee636200",
+      "byteLength": 348
+    }
+  },
+  "editor": {
+    "status": "passed",
+    "stableAndManual": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/editor-live-first/report.json",
+      "sha256": "fa06d0748aabfc15666cc01e221f0a512ae36685dc72926144195dc6fcb00376",
+      "byteLength": 9632
+    },
+    "priorSourceFidelity": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/editor-live-first/source-fidelity.json",
+      "sha256": "0a1fdfb2c60c6f8aa01a9b6f4e72094cd9a23d3b271c6adba03dd038f1e324c9",
+      "byteLength": 8209
+    },
+    "lastWish": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/editor-live-e349/report.json",
+      "sha256": "0d58da5fce7f646c6a37b23ebb74e612222117a6bd51dd00d64a4f2642b9e31d",
+      "byteLength": 3227
+    },
+    "lastWishNativeEntry": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/editor-live-e349/native-e349-entry.json",
+      "sha256": "94c569ae8423eccf14adebb3bebd3eff82597858e95518ad1dfd7e904238e36b",
+      "byteLength": 17994
+    },
+    "lastWishSourceFidelity": {
+      "path": "build/e2e/020-palace-farewell-20261204/proof/editor-live-e349/source-fidelity.json",
+      "sha256": "0f239e462dc1675b072148bce2cdf941eb74285fb92d4aa8716b4563052cdaf8",
+      "byteLength": 2774
+    },
+    "lastWishPreviewScope": "实核 NPC 初态、脚本起播、重置和重开。编辑器播放使用默认队伍起点；演出机位见正式双端原件。"
+  },
+  "media": {
+    "status": "passed",
+    "speed": 1,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    },
+    "duration": 96.404,
+    "peaks": [17673, 21370],
+    "split": {
+      "path": "build/e2e/020-palace-farewell-20261204/020-story.mp4",
+      "sha256": "302b68cb27fd4a5eed73dd25c73de23e804f7dee89878b4c8ca82a77e0469ce3",
+      "byteLength": 17066236
+    },
+    "decodedComparison": {
+      "path": "build/e2e/020-palace-farewell-20261204/020-split.json",
+      "sha256": "7b660ff176a379b2ad52fc75b4af37700152dd5a33828dcd05eba42f759f6cc2",
+      "byteLength": 740895
+    }
+  },
+  "user": {
+    "status": "passed",
+    "date": "2026-12-04",
+    "acknowledgedAt": "2026-12-04T06:56:22.292Z",
+    "scope": "020 姥姥临终托付及墓前拜别原速带声分屏与剧情观感"
+  }
+}

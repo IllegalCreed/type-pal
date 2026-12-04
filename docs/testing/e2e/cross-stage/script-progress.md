@@ -3,7 +3,7 @@
 Status: active
 Validity: current
 Owner: Codex
-Last reviewed: 2026-12-03
+Last reviewed: 2026-12-04
 Template: plan-status-v1 / 1.0.0
 
 ## 目标与时间范围
@@ -34,6 +34,7 @@ Template: plan-status-v1 / 1.0.0
 | 016 酒剑仙山神庙授艺 | Codex | 双端正式复验及编辑器重开已完成 | `s011/e195/default/initial` 接管一次性授艺。输入仅一步触发及 13 次对白确认。核影片与音效、天明换装、两次跪姿、师徒朝向、离场及技能学习。 [016 任务卡](../../../tasks/cards/E2E-016-1-jiu-jianxian-teaching.md) |
 | 017 山神庙返回余杭客栈 | Codex | 双端实跑与编辑器重开复核 | 记录庙外天明、白苗使者问路与离场、回村及入店。客栈止于李大娘 824–826 首句，门外终档另开浏览器重走末步复现。 [017 任务卡](../../../tasks/cards/E2E-017-1-temple-return.md) |
 | 018 客栈守门与卧房救人 | Codex | 双端实跑及分屏复核 | 两条路线各自读回 017 终档。守卫拒绝与麻袋实际触发单独取证，两个一次性随从动作由前景负责。柴房短楼梯和暗梯已按作者复核回到原版逐拍节奏。 [018 任务卡](../../../tasks/cards/E2E-018-1-inn-bedroom-rescue.md) |
+| 020 水月宫临终托付 | Codex | 双端复验及编辑器重开已完成 | 宫门、宫内两次触发、跑动自动段与墓前入场共五个调用现场有原生回执。 [020 任务卡](../../../tasks/cards/E2E-020-1-palace-farewell.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -230040,6 +230041,662 @@ node scripts/script-governance/progress-report.mjs --pending --json
         }
       ],
       "note": "穿过桃花林，停在水月宫门外。"
+    },
+    {
+      "id": "e2e020-20261204-s019-e268-trigger-default-initial:review",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s019",
+        "entityId": "e268",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s019-e268-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "acc1b4e0f774b6e82d3ff6b05ba9fd614c510cb49241ce845c954d1ca750810e",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s019.json",
+          "sha256": "c4c38509f4ee1e01387b2d88730be6db544f683988d89e958c9679a7e4f74713"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s019\",\"e268\",\"trigger\",\"default\",\"initial\"] · Game L_4047 · Reforge visit 4, run 86, first command 2356"
+        }
+      ],
+      "note": "宫门触碰，亮屏后在 s020 [111,79] 还权。"
+    },
+    {
+      "id": "e2e020-20261204-s019-e268-trigger-default-initial:initialState",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s019",
+        "entityId": "e268",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s019-e268-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "acc1b4e0f774b6e82d3ff6b05ba9fd614c510cb49241ce845c954d1ca750810e",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s019.json",
+          "sha256": "c4c38509f4ee1e01387b2d88730be6db544f683988d89e958c9679a7e4f74713"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "ac7dd4b7a41c5228fb5dcf19a4554075e0c304c6feb165113cd80328ca354627"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s019\",\"e268\",\"trigger\",\"default\",\"initial\"] · Game L_4047 · Reforge visit 4, run 86, first command 2356"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "editor.stableAndManual"
+        }
+      ],
+      "note": "在实际编辑器的同一步切换 020 初态、起播并重置，重开仍保留旧默认。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e020-palace-entrance",
+        "selection": "manual"
+      },
+      "previewFingerprint": "97265d1b6fec1cda12847d183c25edfae4cf91ab88bd573c1927c6ffef7dc4f2"
+    },
+    {
+      "id": "e2e020-20261204-s020-e352-trigger-default-initial:review",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e352",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e352-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "01238433ed47442a71cd287603fe515227bbaa1a4836ad29966311427b6e4583",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e352\",\"trigger\",\"default\",\"initial\"] · Game L_4952 · Reforge visit 5, run 94, first command 8579"
+        }
+      ],
+      "note": "惨况三页对白与逍遥、灵儿的前景演出。"
+    },
+    {
+      "id": "e2e020-20261204-s020-e352-trigger-default-initial:optimization",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e352",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e352-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "01238433ed47442a71cd287603fe515227bbaa1a4836ad29966311427b6e4583",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell-compare.mjs",
+          "sha256": "8e94512ff5853fdee43558b6ca11c778c0014c426796aac66fc946781402530a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e352\",\"trigger\",\"default\",\"initial\"] · Game L_4952 · Reforge visit 5, run 94, first command 8579"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "前八个步进与队首转身由前景统一提交，后续步进交回 e342。"
+    },
+    {
+      "id": "e2e020-20261204-s020-e352-trigger-default-initial:initialState",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e352",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e352-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "01238433ed47442a71cd287603fe515227bbaa1a4836ad29966311427b6e4583",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "ac7dd4b7a41c5228fb5dcf19a4554075e0c304c6feb165113cd80328ca354627"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e352\",\"trigger\",\"default\",\"initial\"] · Game L_4952 · Reforge visit 5, run 94, first command 8579"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "editor.stableAndManual"
+        }
+      ],
+      "note": "已保存的当前绑定在编辑器重开后与实跑投影核对，并实际起播和重置。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e020-palace-aftermath",
+        "selection": "default"
+      },
+      "previewFingerprint": "adf940307884e61a886ff77355b7c2429b1d9dd7535b5bf0ce58c6b293ee5b5d"
+    },
+    {
+      "id": "e2e020-20261204-s020-e342-auto-legacy-001-initial:review",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e342",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e342-auto-legacy-001-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "3a36e21c82969264c8e5453378bbed458481e17a77906be15eb7792f257a2ac3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e342\",\"auto\",\"legacy-001\",\"initial\"] · Game L_4949 · Reforge visit 5, run 98, first command 16843"
+        }
+      ],
+      "note": "由 L_5016 原始指令选中。原版步进自 L_4949 开始。"
+    },
+    {
+      "id": "e2e020-20261204-s020-e342-auto-legacy-001-initial:optimization",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e342",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e342-auto-legacy-001-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "3a36e21c82969264c8e5453378bbed458481e17a77906be15eb7792f257a2ac3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell-compare.mjs",
+          "sha256": "8e94512ff5853fdee43558b6ca11c778c0014c426796aac66fc946781402530a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e342\",\"auto\",\"legacy-001\",\"initial\"] · Game L_4949 · Reforge visit 5, run 98, first command 16843"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "每约 100 毫秒同步提交一次位移和步态。"
+    },
+    {
+      "id": "e2e020-20261204-s020-e342-auto-legacy-001-initial:initialState",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e342",
+        "channel": "auto",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e342-auto-legacy-001-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "3a36e21c82969264c8e5453378bbed458481e17a77906be15eb7792f257a2ac3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "ac7dd4b7a41c5228fb5dcf19a4554075e0c304c6feb165113cd80328ca354627"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e342\",\"auto\",\"legacy-001\",\"initial\"] · Game L_4949 · Reforge visit 5, run 98, first command 16843"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "editor.stableAndManual"
+        }
+      ],
+      "note": "已保存的当前绑定在编辑器重开后与实跑投影核对，并实际起播和重置。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e020-palace-linger-run",
+        "selection": "default"
+      },
+      "previewFingerprint": "1e824a4e40c19e637de658d56bd74c412eb52d8af36ecaf1cda311b66f4d8b94"
+    },
+    {
+      "id": "e2e020-20261204-s020-e349-trigger-default-initial:review",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e349",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e349-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "7eb7edec697592ce78a99fb5eee39bb2b5147d0d5a15aa3f55dc4e56f395290c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e349\",\"trigger\",\"default\",\"initial\"] · Game L_4787 · Reforge visit 5, run 100, first command 21895"
+        }
+      ],
+      "note": "临终托付、姥姥断气和自动转场。"
+    },
+    {
+      "id": "e2e020-20261204-s020-e349-trigger-default-initial:optimization",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e349",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e349-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "7eb7edec697592ce78a99fb5eee39bb2b5147d0d5a15aa3f55dc4e56f395290c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell-compare.mjs",
+          "sha256": "8e94512ff5853fdee43558b6ca11c778c0014c426796aac66fc946781402530a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e349\",\"trigger\",\"default\",\"initial\"] · Game L_4787 · Reforge visit 5, run 100, first command 21895"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "同步跪姿、无头像对白位置、清屏和临终后一拍右转。"
+    },
+    {
+      "id": "e2e020-20261204-s020-e349-trigger-default-initial:initialState",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e349",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s020-e349-trigger-default-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "7eb7edec697592ce78a99fb5eee39bb2b5147d0d5a15aa3f55dc4e56f395290c",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s020.json",
+          "sha256": "9a6c5ab41b0ff799e03e66f0ec80c922fc52791a444b7ee654d8e29404d31737"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "ac7dd4b7a41c5228fb5dcf19a4554075e0c304c6feb165113cd80328ca354627"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s020\",\"e349\",\"trigger\",\"default\",\"initial\"] · Game L_4787 · Reforge visit 5, run 100, first command 21895"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "editor.lastWish"
+        }
+      ],
+      "note": "已保存的当前绑定在编辑器重开后与实跑投影核对，并实际起播和重置。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e020-palace-grandmother-farewell",
+        "selection": "default"
+      },
+      "previewFingerprint": "2a39c97cd2c5f2a7d21a0d592639fa3c540d26e655588dd28f22077e48157454"
+    },
+    {
+      "id": "e2e020-20261204-s019-scene-onEnter-legacy-001-initial:review",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s019",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s019-scene-onEnter-legacy-001-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "47a0f932312ae587165011d05708e42e8974a44431832e8f985c3b1b13c7f751",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s019.json",
+          "sha256": "c4c38509f4ee1e01387b2d88730be6db544f683988d89e958c9679a7e4f74713"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s019\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_4912 · Reforge visit 6, run 105, first command 48910"
+        }
+      ],
+      "note": "两次揭幕、墓前拜别和末句后还权。"
+    },
+    {
+      "id": "e2e020-20261204-s019-scene-onEnter-legacy-001-initial:optimization",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s019",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s019-scene-onEnter-legacy-001-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "47a0f932312ae587165011d05708e42e8974a44431832e8f985c3b1b13c7f751",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s019.json",
+          "sha256": "c4c38509f4ee1e01387b2d88730be6db544f683988d89e958c9679a7e4f74713"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell.mjs",
+          "sha256": "40d5e9db8dc4eb2781daae01ae9e05f1f038b70cbf8ce258386b555403561170"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/palace-farewell-compare.mjs",
+          "sha256": "8e94512ff5853fdee43558b6ca11c778c0014c426796aac66fc946781402530a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s019\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_4912 · Reforge visit 6, run 105, first command 48910"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "黑幕内完成换位、摆姿和换曲，末句先清屏再转身。"
+    },
+    {
+      "id": "e2e020-20261204-s019-scene-onEnter-legacy-001-initial:initialState",
+      "at": "2026-12-04T06:47:21.974Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s019",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e020-20261204-s019-scene-onEnter-legacy-001-initial",
+        "description": "019 宫门外终档接续，经临终托付、墓前拜别，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "47a0f932312ae587165011d05708e42e8974a44431832e8f985c3b1b13c7f751",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s019.json",
+          "sha256": "c4c38509f4ee1e01387b2d88730be6db544f683988d89e958c9679a7e4f74713"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "ac7dd4b7a41c5228fb5dcf19a4554075e0c304c6feb165113cd80328ca354627"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "runtime.scriptEntries [\"s019\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_4912 · Reforge visit 6, run 105, first command 48910"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+          "sha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+          "selector": "editor.stableAndManual"
+        }
+      ],
+      "note": "已保存的当前绑定在编辑器重开后与实跑投影核对，并实际起播和重置。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e020-palace-grave-entry",
+        "selection": "default"
+      },
+      "previewFingerprint": "97839bdcf6bc5df684f08558f4d920d7759e5ba60de8d553583ec514711d8347"
     }
   ]
 }

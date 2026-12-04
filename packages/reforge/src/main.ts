@@ -3039,6 +3039,7 @@ export async function bootGame(
     // C7 队伍变更(D22 reserve):候选世界完整解析/预载后一次提交，失败或 abort 不留半队伍。
     setParty: async (members, signal) => {
       assertRunnerActive(signal, 'setParty 的 runner 已取消')
+      const retainLandingTrail = signal && touchLandingNeedsPaint && signal === scriptAbort?.signal
       const worldToken = worldMutationIntent.capture()
       const scriptMutationToken = scriptMutationIntent.capture()
       const partyToken = partyMutationIntent.begin()
@@ -3050,6 +3051,7 @@ export async function bootGame(
         partyMutationIntent.assertCurrent(partyToken, 'setParty 已被更新请求取代')
         if (world !== targetWorld) throw asyncIntentAbortError('setParty 的所属世界已被替换')
       }
+      if (retainLandingTrail) await frames.waitForWorldPaint(signal)
       await commitLatestPreparedSnapshot({
         runAtBoundary: (action) => atScriptMutation(signal, action),
         waitForResources: (pending) => scriptWorkIO(pending, signal),
@@ -3074,7 +3076,7 @@ export async function bootGame(
           if (targetWorld.party[0]?.id !== candidate.party[0]?.id) {
             authoredPartyFacing = null
             worldPresentation.clearPartyPoses()
-            trail = seedFormationTrail(player.pos, facing)
+            if (!retainLandingTrail) trail = seedFormationTrail(player.pos, facing)
           } else {
             worldPresentation.clearFollowerPoses()
           }
@@ -3783,10 +3785,8 @@ export async function bootGame(
     }
     const nudgeAfterLanding =
       command.kind === 'nudgeParty' && (touchLandingNeedsPaint || scriptedPartyLandingNeedsPaint)
-    if (nudgeAfterLanding) {
-      // Present the completed walk before the script starts its distinct movement.
-      await frames.waitForWorldPaint(signal)
-    }
+    // Present the completed walk before the script starts its distinct movement.
+    if (nudgeAfterLanding) await frames.waitForWorldPaint(signal)
     const automaticPoseAddress =
       context.timing === 'auto' &&
       (command.kind === 'setEntityFacing' ||
@@ -5498,8 +5498,8 @@ export async function bootGame(
     const triggerEntity = activeScene.scene.entities.find(({ id }) => id === triggerOwnerId)
     const stationaryTouch =
       triggerEntity?.pages?.[0]?.trigger?.on === 'touch' &&
-      activeScene.entitySpriteDefs.get(triggerEntity.id)?.layout.kind === 'static'
-    // Original non-directional touch sprites do not reset the party's just-completed step.
+      activeScene.entitySpriteDefs.get(triggerEntity.id)?.layout.kind !== 'directional'
+    // A touch without directional sprite frames keeps the contact step visible.
     if (!stationaryTouch) {
       const settledWalk = settleWalkAnimation({ walking, stepFrame })
       walking = settledWalk.walking

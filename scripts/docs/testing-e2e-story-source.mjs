@@ -62,6 +62,7 @@ const receipts = new Map([
   ['inn-rescue-hidden-exp-source', 'cards/E2E-018-1-inn-bedroom-rescue.md'],
   [islandReturnSourceAction, 'cards/E2E-019-1-island-return.md'],
   [islandReturnIntervalSourceAction, 'cards/E2E-019-1-island-return.md'],
+  ['palace-farewell-touch-formation-source-rebinding', 'cards/E2E-020-1-palace-farewell.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
@@ -90,6 +91,7 @@ const taskReceipts = new Map([
     ['018', 'inn-bedroom-rescue', 'runtime'],
   ],
   ['E2E-019-1-island-return-20261203.json', ['019', 'island-return', 'runtime']],
+  ['E2E-020-1-palace-farewell-20261204.json', ['020', 'palace-farewell', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
