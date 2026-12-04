@@ -1,0 +1,539 @@
+{
+  "fragment": "011",
+  "base": "61290ba492dc5d63c5e361f2a80907903bcfc1a6",
+  "status": "review",
+  "workspaceOutput": "build/e2e/011-palace-overnight-20261128",
+  "media": {
+    "status": "passed",
+    "video": "011-game-reforge.mp4",
+    "sha256": "a19796f49fc07465d55a0767a45f17667561953847ee2faf3f44a5b5943c83de",
+    "seconds": 188.8074329997139,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    },
+    "receiptSha256": "06286625ea53ac15582e8c5a2aebc3c44ecb3523c6969684798ff7c5ff492b8d",
+    "decoded": [
+      {
+        "engine": "game",
+        "activeClip": {
+          "status": "passed",
+          "decodedFrames": 11307,
+          "start": 0.33999999999999986,
+          "end": 188.8312999997139,
+          "maximumError": 3.944921875
+        },
+        "heldTerminalFrames": 0,
+        "freeze": true
+      },
+      {
+        "engine": "reforge",
+        "activeClip": {
+          "status": "passed",
+          "decodedFrames": 10108,
+          "start": 0.33999999999999986,
+          "end": 168.81419999980926,
+          "maximumError": 5.41171875
+        },
+        "heldTerminalFrames": 1193,
+        "freeze": true
+      }
+    ]
+  },
+  "archive": {
+    "path": "011-originals.tar.gz",
+    "bytes": 105154835,
+    "sha256": "26807c77e5250dcb801002c055f8487cbd41b217491d4388ff0b031b7ca08590",
+    "members": 184
+  },
+  "verify": {
+    "formal": {
+      "game": {
+        "report": "formal/game/report.json",
+        "recordedDirectory": "/private/tmp/type-pal-e2e011.bZHzxB/snapshot/build/e2e/game-011-palace-overnight-2026-11-28T08-19-37-508Z",
+        "members": {
+          "report.json": {
+            "bytes": 210234,
+            "sha256": "4b51b9d51fe719e414b6adcb6fcd5486d93255e9f881af76d8509ad13ceb34ee"
+          },
+          "011-morning.png": {
+            "bytes": 26994,
+            "sha256": "45cd89ea218ed5ada9a8ee789a97db8c6fc9ab6234792e2da625fc9351f9720f"
+          },
+          "011.end.save.json": {
+            "bytes": 1067909,
+            "sha256": "a269d9e80fe098d18c8e47b69410a1bc85ad82d79a28c1228da841255f87ca40"
+          },
+          "011-presentation.json": {
+            "bytes": 4501893,
+            "sha256": "5e0f53deea03fafbd951d76882fbd821f37209c0a6d5b68cd7059b40a895a982"
+          },
+          "011-trace.json": {
+            "bytes": 4180666,
+            "sha256": "78e758d348a3cae9f10cee937d5434811b94deb6912eee6c578c292d17323a5e"
+          },
+          "011-fresh-trace.json": {
+            "bytes": 2162351,
+            "sha256": "61f2bd6bbe795383950cc1f3eca65ddc903019dd2ed74f5bc9d25a1db958ee67"
+          }
+        }
+      },
+      "reforge": {
+        "report": "formal/reforge/report.json",
+        "recordedDirectory": "/private/tmp/type-pal-e2e011.bZHzxB/snapshot/build/e2e/reforge-011-palace-overnight-2026-11-28T08-32-00-059Z",
+        "members": {
+          "report.json": {
+            "bytes": 224871,
+            "sha256": "9e16b83516f170b71df10440ce75a0591a144765c157cbcc7f12ef36552ecde1"
+          },
+          "011-morning.png": {
+            "bytes": 26820,
+            "sha256": "1cf2d5657eee7b969798dc2555b75212e1fd4378384a5ee55e16cbedf95db775"
+          },
+          "011.end.save.json": {
+            "bytes": 97481,
+            "sha256": "c24518bdd8a8b9a365ac3f5a417377b473430bcc93c8957d970b417ea5581297"
+          },
+          "011-presentation.json": {
+            "bytes": 9402748,
+            "sha256": "8198a6a8c4f6b6c04bda4e488fcf06163b21f923c7887f3052f9dd3a30ee168a"
+          },
+          "011-trace.json": {
+            "bytes": 14218717,
+            "sha256": "89e5b875f3b9cba36f76d57e886babb3edf024c53858d96504b0d1013867a1f4"
+          },
+          "011-fresh-trace.json": {
+            "bytes": 774014,
+            "sha256": "0cf5f94b78b7025ceb1786aadbef34f650454fe1f573ee31b07c863ed9c22006"
+          }
+        }
+      }
+    },
+    "findings": [
+      {
+        "issue": "different-first-visible-frame",
+        "index": 0
+      },
+      {
+        "issue": "different-drawn-world-sequence",
+        "cue": "dlg.1695",
+        "gameFrame": 221,
+        "reforgeFrame": 881,
+        "index": 1
+      },
+      {
+        "issue": "different-drawn-world-sequence",
+        "cue": "dlg.1723",
+        "gameFrame": 534,
+        "reforgeFrame": 1635,
+        "index": 1
+      },
+      {
+        "issue": "different-drawn-world-sequence",
+        "cue": "dlg.1728",
+        "gameFrame": 666,
+        "reforgeFrame": 1813,
+        "index": 2
+      }
+    ],
+    "rawComparison": "diagnostics/011-third-verify-comparison.json"
+  },
+  "capture": {
+    "comparison": "diagnostics/011-third-capture-comparison.json",
+    "status": "passed",
+    "dialogueGroups": 58,
+    "findings": []
+  },
+  "timing": [
+    {
+      "engine": "game",
+      "night": {
+        "startFrame": 2273,
+        "fadeOutFrame": 2471,
+        "durationMs": 3298
+      },
+      "wedding": {
+        "firstFrame": 1204,
+        "pose": {
+          "id": "e344",
+          "position": [1184, 1184],
+          "facing": "right",
+          "asset": 2,
+          "frame": 9,
+          "frameResourceId": 31,
+          "rect": [1173, 1141, 22, 50],
+          "drawOrder": 30
+        },
+        "firstMotionFrame": 1210,
+        "delayMs": 100
+      }
+    },
+    {
+      "engine": "reforge",
+      "night": {
+        "startFrame": 9096,
+        "fadeOutFrame": 9290,
+        "durationMs": 3231.0999999046326
+      },
+      "wedding": {
+        "firstFrame": 5086,
+        "pose": {
+          "id": "e344",
+          "position": [1184, 1184],
+          "facing": "right",
+          "asset": "sprite.pal.002",
+          "frame": 9,
+          "frameResourceId": 242,
+          "rect": [1173, 1141, 22, 50],
+          "drawOrder": 61
+        },
+        "firstMotionFrame": 5093,
+        "delayMs": 115.5
+      }
+    }
+  ],
+  "negatives": [
+    {
+      "name": "first visible morning frame shows the old room coordinates",
+      "frame": 2656,
+      "detected": {
+        "issue": "different-first-visible-frame",
+        "reportedFrame": 2656
+      }
+    },
+    {
+      "name": "wedding actor missing for one submitted frame",
+      "frame": 1204,
+      "detected": {
+        "issue": "different-first-visible-frame",
+        "reportedFrame": 1204
+      }
+    },
+    {
+      "name": "retained dialogue ink jumps one row for a single frame",
+      "frame": 81,
+      "detected": {
+        "issue": "different-actual-dialogue-layout",
+        "cue": "dlg.1672",
+        "reportedFrame": 81
+      }
+    },
+    {
+      "name": "tile covering a sprite removed for one submitted frame",
+      "frame": 2829,
+      "detected": {
+        "issue": "different-drawn-world-sequence",
+        "cue": "dlg.1775",
+        "reportedFrame": 2829
+      }
+    },
+    {
+      "name": "last evening dialogue remains on the palette gradient",
+      "frame": 2276,
+      "detected": {
+        "issue": "evening-dialogue-left-on-palette-ramp",
+        "reportedFrame": 2276
+      }
+    }
+  ],
+  "editor": {
+    "door": {
+      "runtime": {
+        "source": "build/e2e/reforge-011-palace-overnight-2026-11-28T07-29-38-351Z/011-trace.json",
+        "order": 1498,
+        "atMs": 9431.699999809265,
+        "actors": [
+          {
+            "entityId": "e341",
+            "pos": {
+              "col": 111,
+              "row": 81,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": false,
+            "collide": false
+          },
+          {
+            "entityId": "e342",
+            "pos": {
+              "col": 95,
+              "row": 23,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": false,
+            "collide": true
+          },
+          {
+            "entityId": "e343",
+            "pos": {
+              "col": 108,
+              "row": 35,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e344",
+            "pos": {
+              "col": 111,
+              "row": 37,
+              "height": 0
+            },
+            "facing": "right",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e345",
+            "pos": {
+              "col": 109,
+              "row": 35,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e346",
+            "pos": {
+              "col": 111,
+              "row": 36,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e347",
+            "pos": {
+              "col": 109,
+              "row": 34,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e348",
+            "pos": {
+              "col": 111,
+              "row": 80,
+              "height": 0
+            },
+            "facing": "up",
+            "hidden": false,
+            "collide": true
+          },
+          {
+            "entityId": "e349",
+            "pos": {
+              "col": 112,
+              "row": 42,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e360",
+            "pos": {
+              "col": 105,
+              "row": 23,
+              "height": 0
+            },
+            "facing": "up",
+            "hidden": false,
+            "collide": true
+          },
+          {
+            "entityId": "e361",
+            "pos": {
+              "col": 113,
+              "row": 51,
+              "height": 0
+            },
+            "facing": "left",
+            "hidden": false,
+            "collide": true
+          },
+          {
+            "entityId": "e362",
+            "pos": {
+              "col": 119,
+              "row": 25,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": false,
+            "collide": false
+          },
+          {
+            "entityId": "e363",
+            "pos": {
+              "col": 94,
+              "row": 41,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": false,
+            "collide": false
+          },
+          {
+            "entityId": "e391",
+            "pos": {
+              "col": 104,
+              "row": 31,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": false,
+            "collide": false
+          }
+        ]
+      },
+      "save": {
+        "status": "passed",
+        "entry": {
+          "entry": {
+            "sceneId": "s020",
+            "entityId": "e348",
+            "channel": "trigger",
+            "schemeId": "default"
+          },
+          "stateId": "e2e011-s020-e348-palace-door"
+        },
+        "initialState": "e2e011-s020-e348-palace-door",
+        "saveWrites": ["scene", "inherit"],
+        "sha256": "e57d61abbc5c555cc6df1635e65760d555b62f0568871543d2f5a0ec3a33e66c",
+        "browser": "Chromium native OPFS / new page",
+        "actions": ["step", "reset"],
+        "errors": []
+      },
+      "widths": [1600, 1100]
+    },
+    "wedding": {
+      "runtime": {
+        "source": "build/e2e/reforge-011-palace-overnight-2026-11-28T08-31-36-135Z/011-trace.json",
+        "order": 15279,
+        "presentation": "build/e2e/reforge-011-palace-overnight-2026-11-28T08-31-36-135Z/011-presentation.json",
+        "frame": 5086,
+        "entities": [
+          {
+            "entityId": "e342",
+            "pos": {
+              "col": 113,
+              "row": 76.5,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e343",
+            "pos": {
+              "col": 108,
+              "row": 35,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": false,
+            "collide": false
+          },
+          {
+            "entityId": "e344",
+            "pos": {
+              "col": 111,
+              "row": 37,
+              "height": 0
+            },
+            "facing": "right",
+            "hidden": false,
+            "collide": false
+          },
+          {
+            "entityId": "e345",
+            "pos": {
+              "col": 109,
+              "row": 35,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e346",
+            "pos": {
+              "col": 111,
+              "row": 36,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e347",
+            "pos": {
+              "col": 109,
+              "row": 34,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": true,
+            "collide": false
+          },
+          {
+            "entityId": "e360",
+            "pos": {
+              "col": 105,
+              "row": 23,
+              "height": 0
+            },
+            "facing": "up",
+            "hidden": false,
+            "collide": true
+          },
+          {
+            "entityId": "e391",
+            "pos": {
+              "col": 104,
+              "row": 31,
+              "height": 0
+            },
+            "facing": "down",
+            "hidden": false,
+            "collide": false
+          }
+        ]
+      },
+      "save": {
+        "status": "passed",
+        "entry": {
+          "entry": {
+            "sceneId": "s020",
+            "entityId": "e344",
+            "channel": "auto",
+            "schemeId": "default"
+          },
+          "stateId": "e2e011-s020-e344-wedding-entry"
+        },
+        "initialState": "e2e011-s020-e344-wedding-entry",
+        "saveWrites": ["scene", "inherit"],
+        "sha256": "fd4991a2b8840f003d185a4e8b45a1edc9c1c3bc5af8865dd60220489227d320",
+        "browser": "Chromium native OPFS / new page",
+        "actions": ["step", "reset"],
+        "errors": []
+      }
+    }
+  }
+}

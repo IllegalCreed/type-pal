@@ -150,7 +150,8 @@
                         "entity": "e116"
                       },
                       "dx": -2,
-                      "dy": -4
+                      "dy": -4,
+                      "preserveFormation": true
                     },
                     {
                       "kind": "ride",
@@ -173,6 +174,7 @@
                       },
                       "dx": -2,
                       "dy": -4,
+                      "preserveFormation": true,
                       "riders": [
                         {
                           "target": {
@@ -2447,6 +2449,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e123"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e123"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "setEntityTriggerActivation",
                       "target": {

@@ -11,6 +11,30 @@ interface RecoveryRow {
 }
 const rows: RecoveryRow[] = []
 for (const file of receipts.receipts) for (const row of file.rows) rows.push(row)
+
+// Fragment 018 gives each visible hatch step its own hold after the reveal.
+const cellarRecoveryKeys = new Set(['s001/e7/default/initial', 's001/e7/legacy-001/initial'])
+const cellarCover: Extract<RuntimeCommand, { kind: 'repeat' }> = {
+  kind: 'repeat',
+  count: 4,
+  body: [
+    { dx: -4, dy: -2, kind: 'nudgeEntity', target: { scene: 's001', entity: 'e8' } },
+    { kind: 'animEntity', target: { scene: 's001', entity: 'e8' } },
+    { kind: 'wait', ms: 100 },
+  ],
+}
+
+// A second fade-out supersedes the first curtain before the eventual reveal.
+function matchesRecovery(body: RuntimeCommand[], out: number, anchor: unknown): boolean {
+  const next = body.findIndex((cmd, index) => index > out && cmd.kind === 'fade')
+  const fade = body[next]
+  return (
+    fade?.kind === 'fade' &&
+    fade.dir === 'in' &&
+    JSON.stringify(body[next + 1]) === JSON.stringify(anchor)
+  )
+}
+
 function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryRow) {
   try {
     return gov3SubBody(body, row.beforePath)
@@ -21,13 +45,7 @@ function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryRow) {
     function visit(commands: RuntimeCommand[]) {
       for (const [index, command] of commands.entries()) {
         if (command.kind === 'fade' && command.dir === 'out') {
-          const incoming = commands.findIndex(
-            (next, nextIndex) => nextIndex > index && next.kind === 'fade' && next.dir === 'in',
-          )
-          if (
-            incoming >= 0 &&
-            JSON.stringify(commands[incoming + 1]) === JSON.stringify(row.anchor)
-          )
+          if (matchesRecovery(commands, index, row.anchor))
             candidates.push({ body: commands, index })
         }
         if (command.kind === 'branch') {
@@ -50,7 +68,9 @@ function locateRecoveryParent(body: RuntimeCommand[], row: RecoveryRow) {
 function segment(row: (typeof rows)[number]) {
   const [scene, entity, behavior, stage] = row.key.split('/')
   if (!scene || !entity || !behavior || !stage) throw new Error('invalid receipt key')
-  const point = locateRecoveryParent(gov3Body(scene, entity, behavior, stage), row)
+  const cellar = cellarRecoveryKeys.has(row.key)
+  const locator = cellar ? { ...row, anchor: cellarCover } : row
+  const point = locateRecoveryParent(gov3Body(scene, entity, behavior, stage), locator)
   // Choreography can insert commands before an old receipt's offset. A stale
   // locator must resolve to one out/in pair with the independently recorded anchor.
   const parent = point.body
@@ -68,15 +88,10 @@ function segment(row: (typeof rows)[number]) {
   ).length
   let start = point.index + before
   const located = parent[start]
-  if (located?.kind !== 'fade' || located.dir !== 'out') {
+  if (cellar || located?.kind !== 'fade' || located.dir !== 'out') {
     const candidates = parent.flatMap((command, index) => {
       if (command.kind !== 'fade' || command.dir !== 'out') return []
-      const incoming = parent.findIndex(
-        (next, nextIndex) => nextIndex > index && next.kind === 'fade' && next.dir === 'in',
-      )
-      return incoming >= 0 && JSON.stringify(parent[incoming + 1]) === JSON.stringify(row.anchor)
-        ? [index]
-        : []
+      return matchesRecovery(parent, index, locator.anchor) ? [index] : []
     })
     expect(candidates, `unique recorded recovery anchor ${row.key}`).toHaveLength(1)
     start = candidates[0]!
@@ -88,7 +103,7 @@ function segment(row: (typeof rows)[number]) {
     (command, index) => index > start && command.kind === 'fade' && command.dir === 'in',
   )
   const end = recovery >= 0 ? recovery + 2 : row.recoveryBeforeIndex + 1
-  return { scene, commands: parent.slice(start, end), recovery }
+  return { scene, commands: parent.slice(start, end), recovery, cellar }
 }
 
 test('Content接收的恢复点为三十五条，Motion四条和RNG首帧依赖不计为本包通过', () =>
@@ -114,13 +129,18 @@ test.each(
   const after = run.effects.findIndex(
     (effect) => effect.command.kind === 'fade' && effect.command.dir === 'in',
   )
-  if (
+  const revealed = run.effects.slice(after + 1)
+  if (source.cellar) {
+    expect(revealed.map((effect) => effect.command)).toEqual(
+      Array.from({ length: cellarCover.count }).flatMap(() => cellarCover.body),
+    )
+  } else if (
     row.anchor !== null &&
     typeof row.anchor === 'object' &&
     Reflect.get(row.anchor, 'kind') !== 'repeat'
   )
     expect(run.effects[after + 1]?.command).toEqual(row.anchor)
-  for (const effect of run.effects.slice(after + 1)) expect(effect.opacity).toBe(0)
+  for (const effect of revealed) expect(effect.opacity).toBe(0)
   expect(run.fade.value).toBe(0)
 })
 

@@ -72,7 +72,10 @@ function mainExecutions(fragment) {
     case '003':
       return [
         entity('s001', 'e19', 'trigger', 'serve-guests', '厨房李大娘交代送菜'),
-        entity('s003', 'e47', 'trigger', 'default', '逍遥下楼梯'),
+        {
+          ...entity('s003', 'e47', 'trigger', 'default', '逍遥下楼梯'),
+          branches: { '["initial",2]': 'else' },
+        },
         entity('s003', 'e56', 'trigger', 'greet-after-guests', '李大娘柜台对话'),
         entity('s003', 'e56', 'auto', 'go-to-kitchen', '李大娘回厨房'),
         entity('s003', 'e62', 'trigger', 'beggar-first-talk', '醉道士讨酒'),
@@ -85,7 +88,10 @@ function mainExecutions(fragment) {
         entity('s001', 'e20', 'trigger', 'take-dishes', '厨房端菜'),
         entity('s001', 'e15', 'trigger', 'default', '客房送酒菜'),
         entity('s003', 'e46', 'trigger', 'default', '逍遥上楼梯'),
-        entity('s003', 'e47', 'trigger', 'default', '逍遥下楼梯'),
+        {
+          ...entity('s003', 'e47', 'trigger', 'default', '逍遥下楼梯'),
+          branches: { '["initial",2]': 'else' },
+        },
         {
           name: '面对醉道士使用桂花酒',
           scene: 's003',

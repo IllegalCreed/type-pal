@@ -2,12 +2,18 @@ import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { createSnapshotGraph } from './snapshot-graph.mjs'
 
-export function errandCausalObserverScript() {
-  return `(${installErrandObserver})(${createScriptCausalObserver}, ${createEvidenceRecorder}, ${createSnapshotGraph})`
+export function errandCausalObserverScript(options = {}) {
+  return `(${installErrandObserver})(${createScriptCausalObserver}, ${createEvidenceRecorder}, ${createSnapshotGraph}, ${JSON.stringify(options)})`
 }
 
 /** Sparse committed state plus actual rendered dialogue. No runtime writes. */
-export function installErrandObserver(createCausalObserver, createRecorder, createGraph) {
+export function installErrandObserver(
+  createCausalObserver,
+  createRecorder,
+  createGraph,
+  { compactReforgeScenes = [] } = {},
+) {
+  const compactScenes = new Set(compactReforgeScenes)
   const snapshots = createGraph()
   const sceneLifecyclePhases = {
     'commit:scene-materialized': 'materialized',
@@ -438,19 +444,24 @@ export function installErrandObserver(createCausalObserver, createRecorder, crea
     fail,
     scenes: ['s001', 's002', 's003', 's004', 's005', 's014'],
     snapshotGame: globalThis.__errandGame,
-    context: () => ({
+    includeFullReforgeSnapshot: () => !compactScenes.has(observedScene),
+    context: (includePoses = true) => ({
       scene: observedScene,
       sceneVisit,
       tick: observedTick,
       renderId: worldRenders.at(-1)?.renderId ?? null,
-      poses: Object.fromEntries(
-        [...prior]
-          .filter(([key]) => key === 'party' || key.startsWith(`${sceneVisit}/${observedScene}/`))
-          .map(([key, state]) => [
-            key.split('/').at(-1),
-            { state, commitOrder: commitOrders.get(key) },
-          ]),
-      ),
+      poses: includePoses
+        ? Object.fromEntries(
+            [...prior]
+              .filter(
+                ([key]) => key === 'party' || key.startsWith(`${sceneVisit}/${observedScene}/`),
+              )
+              .map(([key, state]) => [
+                key.split('/').at(-1),
+                { state, commitOrder: commitOrders.get(key) },
+              ]),
+          )
+        : undefined,
     }),
   })
   globalThis.__readErrandRouteEvidence = () =>
@@ -459,6 +470,25 @@ export function installErrandObserver(createCausalObserver, createRecorder, crea
       errors,
       overflow,
     })
+  globalThis.__readErrandRouteInterval = (afterOrder) => {
+    const isParty = ({ kind, id }) => kind === 'actor' && id === 'party'
+    const throughOrder = events.findLast(isParty)?.order ?? -1
+    const commits = []
+    if (afterOrder !== undefined) {
+      for (let index = events.length - 1; index >= 0; index--) {
+        const event = events[index]
+        if (event.order <= afterOrder) break
+        if (
+          isParty(event) &&
+          ['commit:tickSceneInput', 'commit:player.input'].includes(event.source)
+        )
+          commits.push(event)
+      }
+    }
+    // The live input ledger only needs the current interval. The unfiltered
+    // archive retains every actor event for independent replay and comparison.
+    return structuredClone({ events: commits.reverse(), throughOrder, errors, overflow })
+  }
   globalThis.__readErrandStatus = () =>
     structuredClone({
       final,

@@ -70,6 +70,21 @@ describe('canonical author script schema', () => {
     ).not.toThrow()
   })
 
+  test('mountParty requires a boolean when preserving formation is specified', () => {
+    expect(() =>
+      checkAuthorCommands(
+        [
+          { kind: 'mountParty', target, preserveFormation: true },
+          { kind: 'mountParty', target, preserveFormation: false },
+        ],
+        'body',
+      ),
+    ).not.toThrow()
+    expect(() =>
+      checkAuthorCommands([{ kind: 'mountParty', target, preserveFormation: 'false' }], 'body'),
+    ).toThrow('body[0].preserveFormation: 期望 boolean')
+  })
+
   test.each([
     { reason: 'a non-array rider list', riders: null, message: 'body[0].riders: 期望数组' },
     {
@@ -414,6 +429,7 @@ describe('canonical author script schema', () => {
     [{ kind: 'holdScreen', color: 'red', token: 'night' }, /color: 只支持 black/],
     [{ kind: 'holdScreen', color: 'black', token: '' }, /token: 期望非空字符串/],
     [{ kind: 'revealScreen', token: 123 }, /token: 期望非空字符串/],
+    [{ kind: 'revealScreen', token: 'night', ditherMs: 0 }, /ditherMs: 期望正数毫秒/],
     [
       {
         kind: 'loadScene',
@@ -446,6 +462,7 @@ describe('canonical author script schema', () => {
         [
           { kind: 'holdScreen', color: 'black', token: 'night' },
           { kind: 'revealScreen', token: 'night' },
+          { kind: 'revealScreen', token: 'night', ditherMs: 2880 },
           {
             kind: 'loadScene',
             scene: 's002',

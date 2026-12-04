@@ -58,6 +58,69 @@ test('nonzero authored nudge keeps actual gait during its wait and settles after
   h.assertInputUnchanged()
 })
 
+test.each([
+  'touch',
+  'moveParty',
+] as const)('%s landing is drawn before the following nudge', async (entry) => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const rendered = vi.spyOn(WorldScenePresentation.prototype, 'renderWorld')
+  const landing = { col: 3, row: 2, height: 0 }
+  const body: AuthorCommand[] = [
+    { kind: 'nudgeParty', dx: 10, dy: 10 },
+    { kind: 'wait', ms: 200 },
+    { kind: 'giveMoney', delta: 9 },
+  ]
+  const first =
+    entry === 'moveParty'
+      ? sceneWithCommands('a', [{ kind: 'moveParty', speed: 'run', to: landing }, ...body])
+      : shellScene('a')
+  if (entry === 'touch') {
+    first.entities = [
+      {
+        id: 'stairs',
+        pos: landing,
+        zone: true,
+        initialPage: 'normal',
+        pages: [
+          {
+            id: 'normal',
+            label: 'Stairs',
+            trigger: 'step',
+            triggerActivation: { on: 'touch', range: 0 },
+          },
+        ],
+        behaviors: {
+          trigger: {
+            step: {
+              label: 'Step',
+              order: 0,
+              flow: { kind: 'stages', initial: 'once', stages: [{ id: 'once', body }] },
+            },
+          },
+        },
+      },
+    ]
+  }
+  const fixture = await bootScenario(host, { first, party: ['hero'] })
+  if (entry === 'touch') await key(host, 'ArrowRight')
+  await advance(host, () => !state().script.running && state().world.money === 59)
+  const leaderFeet = rendered.mock.calls.flatMap(([pass]) =>
+    pass.sprites
+      .filter((sprite) => sprite.occlusionTrigger)
+      .map((sprite) => [sprite.worldX, sprite.worldY]),
+  )
+  const positions = leaderFeet.filter(
+    ([x, y], i) => x !== leaderFeet[i - 1]?.[0] || y !== leaderFeet[i - 1]?.[1],
+  )
+  expect(positions).toEqual([
+    [0, 32],
+    [16, 40],
+    [26, 50],
+  ])
+  fixture.assertInputUnchanged()
+})
+
 test('a zero nudge preserves pose and phase; explicit leader pose supersedes preceding gait', async () => {
   const h = await bootNudge([
     { kind: 'nudgeParty', dx: 10, dy: 10 },

@@ -1,0 +1,102 @@
+[
+  {
+    "scene": "s020",
+    "actor": "e341",
+    "start": [111, 78],
+    "holds": [["ArrowDown", 2]],
+    "last": [111, 80]
+  },
+  {
+    "scene": "s019",
+    "actor": "e267",
+    "start": [71, 7],
+    "holds": [["ArrowDown", 18], ["ArrowRight", 5], ["ArrowDown", 37]],
+    "last": [76, 62]
+  },
+  {
+    "scene": "s016",
+    "actor": "e210",
+    "start": [123, 10],
+    "holds": [
+      ["ArrowDown", 11],
+      ["ArrowLeft", 16],
+      ["ArrowDown", 1],
+      ["ArrowLeft", 2],
+      ["ArrowDown", 2],
+      ["ArrowLeft", 1],
+      ["ArrowDown", 1],
+      ["ArrowLeft", 18],
+      ["ArrowUp", 5],
+      ["ArrowLeft", 13],
+      ["ArrowDown", 14],
+      ["ArrowLeft", 12],
+      ["ArrowDown", 11]
+    ],
+    "last": [61, 45]
+  },
+  {
+    "scene": "s018",
+    "actor": "e264",
+    "start": [89, -25],
+    "holds": [
+      ["ArrowDown", 53],
+      ["ArrowRight", 1],
+      ["ArrowDown", 7],
+      ["ArrowLeft", 1],
+      ["ArrowDown", 5],
+      ["ArrowRight", 1],
+      ["ArrowDown", 17]
+    ],
+    "last": [90, 57]
+  },
+  {
+    "scene": "s015",
+    "actor": "e205",
+    "start": [116, 4],
+    "holds": [["ArrowDown", 60], ["ArrowRight", 1], ["ArrowDown", 30]],
+    "last": [117, 94]
+  },
+  {
+    "scene": "s014",
+    "actor": "e201",
+    "start": [74, -14],
+    "holds": [["ArrowDown", 43]],
+    "last": [74, 29]
+  },
+  {
+    "scene": "s005",
+    "actor": "e115",
+    "start": [119, 50],
+    "holds": [["ArrowLeft", 3], ["ArrowDown", 43], ["ArrowLeft", 3], ["ArrowDown", 3]],
+    "last": [113, 96]
+  },
+  {
+    "scene": "s004",
+    "actor": "e94",
+    "start": [140, 31],
+    "holds": [
+      ["ArrowDown", 10],
+      ["ArrowLeft", 39],
+      ["ArrowUp", 3],
+      ["ArrowLeft", 1],
+      ["ArrowUp", 1],
+      ["ArrowLeft", 5],
+      ["ArrowUp", 22]
+    ],
+    "last": [95, 15]
+  },
+  {
+    "scene": "s003",
+    "actor": "e49",
+    "start": [137, 71],
+    "holds": [["ArrowLeft", 3], ["ArrowUp", 4], ["ArrowLeft", 2], ["ArrowUp", 17]],
+    "last": [132, 50]
+  },
+  {
+    "scene": "s002",
+    "actor": "e32",
+    "start": [86, 9],
+    "holds": [["ArrowLeft", 1]],
+    "last": [85, 9]
+  }
+]

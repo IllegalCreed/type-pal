@@ -6,6 +6,7 @@ import type {
   AuthorSceneDef,
   AuthorScriptLibrary,
   HostileVictoryTransition,
+  SpriteDef,
   WorldState,
 } from '@type-pal/content'
 import { collectAssetReferences, validateAssetFileClosure } from '@type-pal/content'
@@ -85,6 +86,7 @@ export interface ScenarioOptions {
   inventory?: WorldState['inventory']
   items?: AuthorItemCore[] | AuthorItemData[]
   enemies?: AuthorEnemyDef[]
+  sprites?: SpriteDef[]
   sharedScripts?: AuthorScriptLibrary
   seedStats?: Record<string, { hp?: number; mp?: number }>
   withBattleMusic?: boolean
@@ -122,6 +124,7 @@ export async function scenarioProject(options: ScenarioOptions = {}) {
   fixture.files['content/items.json'] = options.items ?? []
   fixture.files['content/shared-scripts.json'] = options.sharedScripts ?? {}
   fixture.files['content/enemies.json'] = options.enemies ?? [opponent()]
+  if (options.sprites) fixture.files['content/sprites.json'] = options.sprites
   fixture.files['content/enemy-teams.json'] = [
     { id: 'encounter', slots: ['foe', null, null, null, null] },
   ]

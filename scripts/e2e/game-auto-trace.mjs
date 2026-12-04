@@ -30,7 +30,7 @@ export function instrumentGameAutoBatch(code, file) {
         add(
           'event-decision',
           node.getStart(ast),
-          `globalThis.__openingCauseGame?.(gs,"auto-event-decision",null,${inputs});\n`,
+          `globalThis.__openingCauseGame?.(gs,"auto-event-decision",null,{...${inputs},schedulerVersion:2,firstTrigger,ownsCursor:gs.eventCursor===cursor,battleContact:isBattleContact(cursor),paletteWasFading,waitFramesRemaining:cursor?.waitFramesRemaining??null});\n`,
         )
       if (
         ts.isVariableStatement(node) &&

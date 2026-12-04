@@ -60,6 +60,12 @@ const cases = [
   ['s004', 'e93', 36311],
   ['s005', 'e121', 35725],
   ['s005', 'e122', 35799],
+  ...Object.entries({
+    35725: [312, 314, 315, 317, 319, 321, 323, 324, 325],
+    35799: [313, 316, 318, 320, 322, 326],
+    35858: [327, 329, 331],
+    35931: [328, 330, 332],
+  }).flatMap(([entry, ids]) => ids.map((id) => ['s019', `e${id}`, Number(entry)])),
 ]
 
 test('source language rejects retained pre-repair publication and proves repaired current author graphs', async () => {

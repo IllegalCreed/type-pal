@@ -214,6 +214,65 @@ test('real script retains confirmed top/bottom draws until replacement, clear an
   r.fixture.assertInputUnchanged()
 })
 
+test('confirming centered narration fades its last submitted glyphs before the script continues', async () => {
+  const r = await harness([
+    {
+      kind: 'dialog',
+      cue: { identity: { kind: 'narration' }, slot: 'center', rows: [{ text: 'A', speed: 0 }] },
+    },
+    { kind: 'fade', dir: 'out', ms: 600 },
+    tail,
+  ])
+  const ctx = document.querySelector('canvas')?.getContext('2d')
+  if (!ctx) throw new Error('missing game canvas')
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const world = vi.spyOn(WorldScenePresentation.prototype, 'renderWorld')
+  const read = vi.spyOn(ctx, 'getImageData')
+  const put = vi.spyOn(ctx, 'putImageData')
+  const fill = ctx.fillRect.bind(ctx)
+  const shades: string[] = []
+  vi.spyOn(ctx, 'fillRect').mockImplementation((x, y, width, height) => {
+    if (x === 0 && y === 0 && width === ctx.canvas.width && height === ctx.canvas.height)
+      shades.push(String(ctx.fillStyle))
+    fill(x, y, width, height)
+  })
+  await r.start()
+  await r.frame(0)
+  expect(visibleDialogue()).toMatchObject([{ slot: 'center', visibleText: 'A' }])
+  expect(
+    r.h.draws.some(
+      ({ canvas, method, args: [image, x, y] }) =>
+        canvas === ctx.canvas &&
+        method === 'drawImage' &&
+        image instanceof HTMLCanvasElement &&
+        image.width === 8 &&
+        image.height === 8 &&
+        x === 80 &&
+        y === 40,
+    ),
+  ).toBe(true)
+  world.mockClear()
+  read.mockClear()
+  await key(r.h, 'Enter', 0)
+  expect(visibleDialogue()).toEqual([])
+  expect(read).toHaveBeenCalledTimes(1)
+  const held = read.mock.results[0]?.value
+  expect(held).toBeDefined()
+  expect(put.mock.lastCall?.[0]).toBe(held)
+  for (let i = 0; i < 3; i++) await r.frame(100)
+  expect(shades.at(-1)).toBe('rgba(0,0,0,0.500)')
+  expect(put.mock.lastCall?.[0]).toBe(held)
+  expect(world).not.toHaveBeenCalled()
+  expect(state().world.money).toBe(50)
+  for (let i = 0; i < 3; i++) await r.frame(100)
+  expect(shades.at(-1)).toBe('rgba(0,0,0,1.000)')
+  expect(put.mock.lastCall?.[0]).toBe(held)
+  expect(state().world.money).toBe(50)
+  await r.frame(0)
+  expect(state().world.money).toBe(57)
+  r.fixture.assertInputUnchanged()
+})
+
 test('canceling a root after confirmation clears retained draws while a real wait is pending', async () => {
   if (cue.kind !== 'dialog') throw new Error('ordinary dialogue fixture missing')
   const r = await harness(
@@ -398,6 +457,65 @@ test('normal dither keeps its forced zero frame and all 72 time-derived steps be
   expect(dither().active).toBe(false)
   expect(state().world.money).toBe(57)
   expect(state().script.running).toBe(false)
+  r.fixture.assertInputUnchanged()
+})
+
+test('a held black screen reveals the world through submitted dither frames before the script continues', async () => {
+  const r = await harness([
+    { kind: 'holdScreen', color: 'black', token: 'night' },
+    { kind: 'wait', ms: 100 },
+    { kind: 'revealScreen', token: 'night', ditherMs: 720 },
+    tail,
+  ])
+  const ctx = document.querySelector('canvas')?.getContext('2d')
+  if (!ctx) throw new Error('missing game canvas')
+  ctx.canvas.width = 4
+  ctx.canvas.height = 4
+  // The shell's Canvas adapter has no rasterizer. Give its world image a visible gray
+  // palette sample, then let the real full-screen curtain and dither writes replace it.
+  const world = 15
+  let shown = -1
+  vi.spyOn(ctx, 'drawImage').mockImplementation(() => {
+    shown = world
+  })
+  vi.spyOn(ctx, 'fillRect').mockImplementation((x, y, w, h) => {
+    if (
+      x === 0 &&
+      y === 0 &&
+      w === ctx.canvas.width &&
+      h === ctx.canvas.height &&
+      ctx.fillStyle === 'rgba(0,0,0,1.000)'
+    )
+      shown = 0
+  })
+  vi.spyOn(ctx, 'getImageData').mockImplementation((_x, _y, w, h) => {
+    const image = ctx.createImageData(w, h)
+    image.data.set([shown, shown, shown, 255])
+    return image
+  })
+  vi.spyOn(ctx, 'putImageData').mockImplementation((image) => {
+    shown = image.data[0] ?? -1
+  })
+  await r.frame(0)
+  expect(shown).toBe(world)
+  await r.start()
+  await r.frame(0)
+  expect(shown).toBe(0)
+  await r.frame(100)
+  await r.frame(0)
+  expect(dither()).toMatchObject({ active: true, step: 0 })
+  expect(shown).toBe(0)
+  await r.frame(360)
+  expect(r.steps.mock.lastCall?.[3]).toBe(36)
+  expect(shown).toBeGreaterThan(0)
+  expect(shown).toBeLessThan(world)
+  expect(state().script.running).toBe(true)
+  expect(state().world.money).toBe(50)
+  await r.frame(360)
+  expect(r.steps.mock.lastCall?.[3]).toBe(72)
+  expect(shown).toBe(world)
+  expect(state().script.running).toBe(false)
+  expect(state().world.money).toBe(57)
   r.fixture.assertInputUnchanged()
 })
 

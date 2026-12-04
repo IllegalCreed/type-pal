@@ -1,0 +1,132 @@
+{
+  "fragment": "018",
+  "status": "review",
+  "scope": "麻袋精英遭遇的实绘入战、一次速胜、正式结算、返场演出与还权。",
+  "previousEvidence": "docs/tasks/evidence/E2E-018-1-inn-bedroom-rescue-tempo-20261203.json",
+  "runtime": {
+    "status": "passed",
+    "roundsWithCombatActions": 0,
+    "reward": {
+      "experience": 52,
+      "money": 96
+    },
+    "storyVerifyPictureComparison": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/quick-final-formal-current-oracle.json",
+      "sha256": "3795d29642452f4c26fdf723da67dc4b09f899c56c90b72204cbac698a77fc98",
+      "byteLength": 369047
+    },
+    "storyVerifyPictureStatus": "needs-review",
+    "storyVerifyPictureScope": "并发实跑的 Reforge 两处楼梯显示节拍及首次淡出时间。速胜、正式结算和终档读回有原生双端回执。",
+    "sourceApplicability": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/quick-final-format-applicability.json",
+      "sha256": "46010fe959e9abb02de6241313f0a00a90ab5eac74035c5f38684be5de4cc47f",
+      "byteLength": 416
+    },
+    "storyRecordingComparison": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-capture/story-final-comparison.json",
+      "sha256": "afa679ecb6dd9fe8f533e80e1e8252e8b8b092845100898f9e603cb931999b13",
+      "byteLength": 362995
+    },
+    "engines": {
+      "game": {
+        "predecessorReport": {
+          "path": "build/e2e/017-temple-return-20261202/verified/formal/game_timeline/report.json",
+          "sha256": "a4ebe4907227f6ec2177a24fa8fb025796b7095b37d19fb142e7789df8eadd29",
+          "byteLength": 426717
+        },
+        "verifyReport": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-game/report.json",
+          "sha256": "b5605cbf10bbbf42e78c9f7c9de4b538da6a48e26a921850a120e1c84337790b",
+          "byteLength": 191173
+        },
+        "battleTrace": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-game/018-battle.json",
+          "sha256": "08f873fd74673978f12045f892af3e17eac7968fda5da08b3f71d3468d1241ee",
+          "byteLength": 71663
+        },
+        "checkpoint": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-game/018.end.save.json",
+          "sha256": "1451eed5dbf4520a174f93237658974cccb40becc25d3e7e7413dadc1114d3b2",
+          "byteLength": 1042696
+        },
+        "restoredTrace": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-game/018-fresh-trace.json",
+          "sha256": "9609feb608a77036692ae2c40fa5043e673b25ed8112a608b1429cd13628c922",
+          "byteLength": 2413436
+        },
+        "recordingReport": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-capture/story-game/report.json",
+          "sha256": "d230923b08fa40a427fad0316b81ccb38e2deb71739d5915fd67b3eceb57a52c",
+          "byteLength": 233911
+        },
+        "recordingBattleTrace": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-capture/story-game/018-battle.json",
+          "sha256": "c3b75843b13c8904a39b3240301081e18f2c9330f555ffa69a2a8d7019da2ae2",
+          "byteLength": 71973
+        }
+      },
+      "reforge": {
+        "predecessorReport": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/replay-tempo/017/report.json",
+          "sha256": "75261c4188fa202ad60475f89b68b217fc5ccf930498d1f5e15a5abc7f80d376",
+          "byteLength": 465002
+        },
+        "verifyReport": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-reforge/report.json",
+          "sha256": "d29df2035b5b4cd3d61ab638fb0da9244065ac2a6c2407e4ba95b3eef6f52ffe",
+          "byteLength": 208796
+        },
+        "battleTrace": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-reforge/018-battle.json",
+          "sha256": "bad4d246713e0ebdea33a0c031dec3e31867c69fc7079afee09f678ab0db86fd",
+          "byteLength": 157503
+        },
+        "checkpoint": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-reforge/018.end.save.json",
+          "sha256": "36dbff57d6f6668e20991f66bd4ac3d911466e26e17bd94af0fd3c006b94a8cb",
+          "byteLength": 105174
+        },
+        "restoredTrace": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-reforge/018-fresh-trace.json",
+          "sha256": "f3302fac827e9e32ab0ed708aa642ad530d05b29db795d2426f9faa34ad22442",
+          "byteLength": 792766
+        },
+        "recordingReport": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-capture/story-reforge/report.json",
+          "sha256": "7bcc0f2600a95a48a280d7feb9e7d3dee2833a99ea2eaefc299cb08d01be1b1c",
+          "byteLength": 260110
+        },
+        "recordingBattleTrace": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-capture/story-reforge/018-battle.json",
+          "sha256": "7e3fc7857cf0fe3aecde3394e11618b4c6fb8adb801696d4b55e6b5b91f09046",
+          "byteLength": 150433
+        }
+      }
+    }
+  },
+  "media": {
+    "video": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-capture/018-story.mp4",
+      "sha256": "1a19f8f5130c344b27b647dbfa06341a51520d227be5e82d78dbcb61e7171668",
+      "byteLength": 14095707
+    },
+    "receipt": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-capture/story-split.json",
+      "sha256": "5d9d3779d89d7ad956f18a99d57a16cff792c2b61cd1cdbbaa23ce44c4d1d5af",
+      "byteLength": 487973
+    },
+    "durationSeconds": 96.628,
+    "speed": 1,
+    "audioChannels": {
+      "left": "game",
+      "right": "reforge"
+    }
+  },
+  "counter": {
+    "rejectedOldEightRoundPublication": {
+      "path": "build/e2e/018-inn-bedroom-rescue-20261203/proof/quick-final-reject-eight-rounds.log",
+      "sha256": "8363a6b1f9073c378297e548437ac6e9493e4253405dbdc251e0def298a1ab9d",
+      "byteLength": 828
+    }
+  }
+}

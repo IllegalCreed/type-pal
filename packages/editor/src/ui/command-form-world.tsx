@@ -155,7 +155,11 @@ export function WorldCommandForm(props: WorldCommandFormProps) {
       return (
         <>
           <Row label="画面状态">
-            <span className="hint2">恢复配对黑屏事务</span>
+            <span className="hint2">
+              {cmd.ditherMs === undefined
+                ? '恢复配对黑屏事务'
+                : `逐像素恢复 · ${cmd.ditherMs} 毫秒`}
+            </span>
           </Row>
           <Row label="事务">
             <DsTextInput size="compact" monospace value={cmd.token} readOnly />

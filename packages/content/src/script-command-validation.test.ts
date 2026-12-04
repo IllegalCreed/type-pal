@@ -337,6 +337,7 @@ describe('projected script command validation', () => {
           },
           { kind: 'holdScreen', color: 'black', token: 'fbp-1' },
           { kind: 'revealScreen', token: 'fbp-1' },
+          { kind: 'revealScreen', token: 'fbp-1', ditherMs: 2880 },
         ],
         'script',
       ),
@@ -344,6 +345,11 @@ describe('projected script command validation', () => {
     expect(() =>
       checkCommands([{ kind: 'holdScreen', color: 'black', token: '' }], 'script'),
     ).toThrow('token')
+    for (const ditherMs of [0, Number.POSITIVE_INFINITY, '2880']) {
+      expect(() =>
+        checkCommands([{ kind: 'revealScreen', token: 'fbp-1', ditherMs }], 'script'),
+      ).toThrow('script[0].ditherMs')
+    }
     expect(() =>
       checkCommands(
         [

@@ -141,8 +141,17 @@ describe('场景指令的移动、姿态和呈现字段', () => {
     const field = row('事务').querySelector('input')
     expect(field?.readOnly).toBe(true)
     expect(field?.value).toBe('transition-1')
+    if (command.kind === 'revealScreen')
+      expect(row('画面状态').textContent).toContain('恢复配对黑屏事务')
     f.pending()
   })
+})
+
+test('逐像素揭幕显示这一条指令使用的时长和配对事务', async () => {
+  const form = await commandForm({ kind: 'revealScreen', token: 'pal-dawn', ditherMs: 720 })
+  expect(row('画面状态').textContent).toContain('逐像素恢复 · 720 毫秒')
+  expect(row('事务').querySelector('input')?.value).toBe('pal-dawn')
+  form.pending()
 })
 
 test('留空等待时长沿现有输入语义提交零时长', async () => {

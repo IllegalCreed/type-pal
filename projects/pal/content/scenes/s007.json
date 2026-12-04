@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从山神庙外去十里坡",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +41,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "经庙外出口进入十里坡",
                   "body": [
                     {
                       "kind": "setEntityState",
@@ -75,7 +76,8 @@
             }
           }
         }
-      }
+      },
+      "label": "庙外出口（十里坡）"
     },
     {
       "id": "e170",
@@ -154,7 +156,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "白苗使者问路",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -162,6 +164,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "问余杭方向与客栈",
                   "body": [
                     {
                       "kind": "setEntityTriggerActivation",
@@ -172,6 +175,21 @@
                       "selection": {
                         "kind": "disabled"
                       }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      },
+                      "frame": 0
                     },
                     {
                       "cue": {
@@ -237,71 +255,184 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e172"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e171"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 800
-                    },
-                    {
-                      "facing": "left",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e171"
-                      }
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e171"
-                      }
-                    },
-                    {
                       "kind": "clearDialog"
                     },
                     {
-                      "facing": "down",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e172"
-                      }
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e172"
-                      }
+                      "kind": "sceneTimeline",
+                      "label": "两位使者先后起步，回身再问",
+                      "tracks": [
+                        {
+                          "id": "companion",
+                          "label": "同行使者先走，回身等候",
+                          "target": {
+                            "scene": "s007",
+                            "entity": "e172"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "speaker",
+                          "label": "问路使者跟上，回头再问",
+                          "target": {
+                            "scene": "s007",
+                            "entity": "e171"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1000,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "left"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -369,8 +500,141 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "after-inn-question"
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "after-inn-question"
+                      }
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 400
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      },
+                      "facing": "right"
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      },
+                      "dx": 4,
+                      "dy": 2
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      },
+                      "facing": "right"
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      },
+                      "dx": 4,
+                      "dy": 2
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      },
+                      "dx": 4,
+                      "dy": 2
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      }
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      },
+                      "dx": 4,
+                      "dy": 2
+                    },
+                    {
+                      "kind": "animEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      }
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      }
                     }
                   ]
                 }
@@ -380,7 +644,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "答话后走向庙外出口",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -388,7 +652,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿路离开，走到尽头后退场",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -428,9 +692,98 @@
                 }
               ]
             }
+          },
+          "after-inn-question": {
+            "label": "问客栈后继续出庙",
+            "order": 2,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
+                {
+                  "id": "initial",
+                  "label": "接续前景的步相走到庙路尽头",
+                  "body": [
+                    {
+                      "kind": "repeat",
+                      "label": "沿庙路向右，每两拍迈一步",
+                      "count": 33,
+                      "body": [
+                        {
+                          "kind": "wait",
+                          "ms": 200
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s007",
+                            "entity": "e171"
+                          },
+                          "dx": 4,
+                          "dy": 2
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s007",
+                            "entity": "e171"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
+                    },
+                    {
+                      "kind": "setEntityPos",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      },
+                      "pos": {
+                        "col": 112,
+                        "height": 0,
+                        "row": 12
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e171"
+                      }
+                    },
+                    {
+                      "kind": "finishStep",
+                      "next": {
+                        "kind": "complete"
+                      }
+                    }
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
+                }
+              ]
+            }
           }
         }
-      }
+      },
+      "label": "白苗使者（问路）"
     },
     {
       "id": "e172",
@@ -444,7 +797,7 @@
       "behaviors": {
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "答话后走向庙外出口",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -452,7 +805,7 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "完成本段自动动作",
+                  "label": "沿路离开，走到尽头后退场",
                   "body": [
                     {
                       "kind": "moveEntity",
@@ -492,9 +845,98 @@
                 }
               ]
             }
+          },
+          "after-inn-question": {
+            "label": "问客栈后继续出庙",
+            "order": 2,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
+                {
+                  "id": "initial",
+                  "label": "接续前景的步相走到庙路尽头",
+                  "body": [
+                    {
+                      "kind": "repeat",
+                      "label": "沿庙路向右，每两拍迈一步",
+                      "count": 24,
+                      "body": [
+                        {
+                          "kind": "wait",
+                          "ms": 200
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s007",
+                            "entity": "e172"
+                          },
+                          "dx": 4,
+                          "dy": 2
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s007",
+                            "entity": "e172"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
+                    },
+                    {
+                      "kind": "setEntityPos",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      },
+                      "pos": {
+                        "col": 112,
+                        "height": 0,
+                        "row": 12
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 0,
+                      "target": {
+                        "scene": "s007",
+                        "entity": "e172"
+                      }
+                    },
+                    {
+                      "kind": "finishStep",
+                      "next": {
+                        "kind": "complete"
+                      }
+                    }
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  }
+                }
+              ]
+            }
           }
         }
-      }
+      },
+      "label": "白苗使者（同行）"
     },
     {
       "id": "e173",
@@ -552,7 +994,7 @@
     "onEnter": {
       "variants": {
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "授艺翌晨出庙",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -560,6 +1002,7 @@
             "stages": [
               {
                 "id": "initial",
+                "label": "天亮后惦记回店",
                 "body": [
                   {
                     "kind": "stopMusic"

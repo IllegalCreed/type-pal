@@ -41,7 +41,7 @@ export function instrumentKitchenTrace(source, file) {
         for(const [scene,ids] of [['s001',['e19','e20','e24','e25','e26']],['s003',['e56','e59','e60','e61','e62']]])
           for(const id of ids) persistent[id]={state:world.script.entityState?.[scene]?.[id]??(['e56','e59','e60','e61','e62'].includes(id)?2:0),
             behavior:world.script.behaviors?.entities?.[scene]?.[id]??null};
-        const actors={party:{position:[player.pos.col,player.pos.row,player.pos.height],facing,visible:true,walking,stepFrame,layer:partyLayer,
+        const actors={party:{position:[player.pos.col,player.pos.row,player.pos.height],facing,visible:true,walking,stepFrame,layer:canonicalScript.vars['sys:partyLayer']??0,
           sprite:world.party[0]?partySpriteDef(world.party[0]).id:null}};
         for(const e of activeScene.scene.entities) {
           const id=e.id;

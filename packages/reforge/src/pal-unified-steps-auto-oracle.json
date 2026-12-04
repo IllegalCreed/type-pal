@@ -12265,5 +12265,44 @@
       "s278": "5b46254e468146cb68f9a8cebc5ed50711934e8fb0364993490c9ac6b591b7ca",
       "s281": "a4b6e05343851e8919c83e64d24e4d1208c900bdbac133ca4f423ba0110ed139"
     }
+  },
+  "openingLake": {
+    "description": "E2E012 source SSS automatic programs. The bounded oracle uses 90 effects or 30000ms, a 100ms eligible tick, and the same seeded branch samples as the runtime host. SHA-256 covers compact JSON tuples [commitMs, effect, operands], including chance outcomes. Every command must target its own actor. The four original programs use no nonchance environment predicates.",
+    "rawCommandsSha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885",
+    "seeds": [1, 17],
+    "programs": [
+      {
+        "entry": 35725,
+        "entities": ["e312", "e314", "e315", "e317", "e319", "e321", "e323", "e324", "e325"],
+        "scenarioHashes": [
+          "c9d94e0888158180d6e4e3fc6e3e68c90a80e89ebdb425e5d567bfd67476f59f",
+          "c20c8fd96ef4f4da7b5111368ca63b6cb6c1a1bc45affbe0af381ad72196671e"
+        ]
+      },
+      {
+        "entry": 35799,
+        "entities": ["e313", "e316", "e318", "e320", "e322", "e326"],
+        "scenarioHashes": [
+          "63505918d99d4ffc4d032a90df760a53159ec9dd441f91e87c9d46ab23efe9ae",
+          "fe941b7dc99ee029ed65ead02428372f0d20720c32f0a9d9975d8390550b114d"
+        ]
+      },
+      {
+        "entry": 35858,
+        "entities": ["e327", "e329", "e331"],
+        "scenarioHashes": [
+          "581edb7010ed78536e590c36b3a50d3474ffc18b62b193894bb8eb3d71d8baae",
+          "806143acbf2076a53e8a46b2579b729eee4567c42b8a2a90b682d978d77c2399"
+        ]
+      },
+      {
+        "entry": 35931,
+        "entities": ["e328", "e330", "e332"],
+        "scenarioHashes": [
+          "37667a3eb603dd72b37b1929da288a37e0e7dc7e56b5ffde13756a5988cfa15e",
+          "2b17a83321f653099cad526c8a8fb14dae9ff50a1fd0d1d3ee511db0227fe1d2"
+        ]
+      }
+    ]
   }
 }

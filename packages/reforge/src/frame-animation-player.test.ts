@@ -100,6 +100,34 @@ test('the bounded range is inclusive, with FPS override or individual authored d
   }
 })
 
+test('native playback carries display work across frame deadlines without skipping frames', async () => {
+  const reader = await previewReader([0, 1, 2, 3])
+  await reader.frame(asset, 0)
+  vi.useFakeTimers({ toFake: ['performance', 'setTimeout', 'clearTimeout'] })
+  try {
+    const draws: { pixel: number; at: number }[] = []
+    const playback = playFrameAnimation({
+      reader,
+      asset,
+      frameRate: 16,
+      onFrame(frame) {
+        draws.push({ pixel: frame.rgba[0]!, at: performance.now() })
+        vi.advanceTimersByTime(15)
+      },
+    })
+    await vi.runAllTimersAsync()
+    await playback
+    expect(draws.map(({ pixel }) => pixel)).toEqual([0, 1, 2, 3])
+    for (const index of [2, 3]) {
+      const interval = draws[index]!.at - draws[index - 1]!.at
+      expect(interval).toBeGreaterThanOrEqual(62)
+      expect(interval).toBeLessThanOrEqual(63)
+    }
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
 test('an invalid range and a missing registered file each propagate without presenting a frame', async () => {
   const reader = await previewReader([0, 1])
   const onFrame = vi.fn()

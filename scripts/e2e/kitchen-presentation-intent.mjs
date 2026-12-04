@@ -44,16 +44,17 @@ export function kitchenTerminalCursor(wait) {
 }
 
 /** Finite NPC/stair runs must actually finish, regardless of their final command kind. */
-function verifyKitchenTerminal(trace, last) {
+function verifyKitchenTerminal(trace, last, occurrences) {
   const expected = kitchenTerminalCursor(last)
   const kind = leaf(last)?.kind ?? last.occurrence.command.kind
   let ready = last
-  if (kind === 'wait') {
+  const wait = kind === 'branch' ? occurrences.at(-2) : last
+  if (leaf(wait)?.kind === 'wait') {
     const starts = trace.causes.filter(
       (e) =>
         e.phase === 'wait-start' &&
         e.runId === last.runId &&
-        e.occurrence?.id === last.occurrence.id,
+        e.occurrence?.id === wait.occurrence.id,
     )
     assert.equal(starts.length, 1, '003 final wait lacks unique registration')
     ready = verifyOpeningWaitReceipt(starts[0], trace.causes, trace.worldRenders, expected).end
@@ -91,10 +92,11 @@ export function verifyKitchenBindings(trace) {
         self: { scene, entity: id },
         timing,
         flow: { initial: stage.id, stages: [stage] },
+        ...(id === 'e47' && { branches: { '["initial",2]': 'else' } }),
       }
     }),
   )
-  for (const binding of bindings) verifyKitchenTerminal(trace, binding.command)
+  for (const binding of bindings) verifyKitchenTerminal(trace, binding.command, binding.occurrences)
   // The saved infinite auto continuation is not a finite path. Its source-cycle, wait
   // and actual presentation obligations remain separate, explicitly named contracts.
   const commands = trace.causes.filter(

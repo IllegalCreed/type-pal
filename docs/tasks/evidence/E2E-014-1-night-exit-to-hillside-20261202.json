@@ -1,0 +1,478 @@
+{
+  "fragment": "014",
+  "status": "review",
+  "scope": "从正式 013 终档经卧房密道与客栈门口苗人剧情到十里坡。楼梯斥责及折返独立验证。",
+  "revision": "6fabcb219562079129ababae68e8def6bbe54d99",
+  "runtime": {
+    "story": {
+      "status": "passed",
+      "comparison": {
+        "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-story-comparison.json",
+        "sha256": "baa9d47bf217021ed43a7250129a5621b103855b1751185f076ca696927cc21d"
+      },
+      "routeSteps": 127,
+      "freshRestoreSteps": 1,
+      "dialoguePages": 11,
+      "publication": {
+        "receipt": {
+          "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-publication.json",
+          "sha256": "bce4c95273346e1a0dbf17b20b92b4716b01247357d19cd90007777bc6948e50"
+        },
+        "durationSeconds": 53.803,
+        "speed": 1,
+        "channels": {
+          "left": "game",
+          "right": "reforge"
+        },
+        "reforgeCadence": [
+          {
+            "scene": "s001",
+            "intervals": 387,
+            "effectiveFps": 59.99,
+            "p90GapMs": 18.399999618530273,
+            "largestGapMs": 30.800000190734863
+          },
+          {
+            "scene": "s003",
+            "intervals": 1970,
+            "effectiveFps": 60.01,
+            "p90GapMs": 17.5,
+            "largestGapMs": 29.200000286102295
+          },
+          {
+            "scene": "s004",
+            "intervals": 497,
+            "effectiveFps": 52.84,
+            "p90GapMs": 22.799999713897705,
+            "largestGapMs": 34.59999990463257
+          },
+          {
+            "scene": "s006",
+            "intervals": 54,
+            "effectiveFps": 57.06,
+            "p90GapMs": 18.799999713897705,
+            "largestGapMs": 39
+          }
+        ],
+        "media": {
+          "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-original-speed-stereo.mp4",
+          "sha256": "65062dbc6e00049be0e6263921053b76b831e7d77bb9ae6addaa927c9df6724d"
+        },
+        "streams": [
+          {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 1280,
+            "height": 400
+          },
+          {
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2
+          }
+        ]
+      },
+      "checks": {
+        "game": {
+          "report": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/game/report.json",
+            "sha256": "e44266d86a3adbe025a7470d472597d2fcb58c50bb4ec2766011f7fbd2caebcf"
+          },
+          "checkpoint": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/game/014.end.save.json",
+            "sha256": "78efb1f0051e43ee47a9ec40570302fedc5ffb0f97f4a7e895d0ae41fc752051"
+          },
+          "predecessor": {
+            "report": "/Users/zhangxu/illegal/type-pal/build/e2e/013-purple-pill-wake-20261129/formal/game/report.json",
+            "reportSha256": "d3a9c87dfc89667216d337deeaeee5c37cb3db4d0ed8d45b5c401ebe150bc80a",
+            "sha256": "2b3aa77fd85a37fccb41cfb1316f75e5ac26d36456ecd915678cbf99a70b3209"
+          },
+          "terminal": {
+            "scene": "s006",
+            "position": [1792, 1904],
+            "facing": "left",
+            "controlReturned": true
+          }
+        },
+        "reforge": {
+          "report": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/reforge/report.json",
+            "sha256": "bfd07a9f6f20cddaed19748f718e18c1deef4f229d1a8780d833e4d05c62aa14"
+          },
+          "checkpoint": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/reforge/014.end.save.json",
+            "sha256": "8f7682137819943c7343b45ce947e037b9618fbfa8ee8468bc9d57a52724523a"
+          },
+          "predecessor": {
+            "report": "/Users/zhangxu/illegal/type-pal/build/e2e/014-night-exit-to-hillside-20261202/verified/chain-reforge/013/report.json",
+            "reportSha256": "f80e7524b6e7aa643e056ca9065273c1f2b9e124f726df85724e17ff8e3cff2f",
+            "sha256": "ff80b63ed274efc63724a22353d54943c4ca1676e1d128c25b4beb7b5bee34db"
+          },
+          "terminal": {
+            "scene": "s006",
+            "position": [175, 63, 0],
+            "facing": "left",
+            "controlReturned": true
+          }
+        }
+      }
+    },
+    "stairs": {
+      "status": "passed",
+      "comparison": {
+        "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-stairs-comparison.json",
+        "sha256": "0d8b159a72589cc682980f9c2102e335c4c05affc53cfc8db739128e6622ed29"
+      },
+      "routeSteps": 40,
+      "freshRestoreSteps": 1,
+      "dialoguePages": 3,
+      "publication": {
+        "receipt": {
+          "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-stairs-publication.json",
+          "sha256": "ea5e2f14f661217639a4869f3b42b70e6c40b2d81c022749215028814a4ddf4a"
+        },
+        "durationSeconds": 17.4,
+        "speed": 1,
+        "channels": {
+          "left": "game",
+          "right": "reforge"
+        },
+        "reforgeCadence": [
+          {
+            "scene": "s001",
+            "intervals": 129,
+            "effectiveFps": 60.16,
+            "p90GapMs": 18.399999618530273,
+            "largestGapMs": 29.5
+          },
+          {
+            "scene": "s003",
+            "intervals": 818,
+            "effectiveFps": 59.39,
+            "p90GapMs": 17.899999618530273,
+            "largestGapMs": 33
+          }
+        ],
+        "media": {
+          "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-stairs-original-speed-stereo.mp4",
+          "sha256": "6e4b3e8fcaa2e5b8a1246d49d4191204852c23e9cf4bec4d8dd6a82b7f6f092e"
+        },
+        "streams": [
+          {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 1280,
+            "height": 400
+          },
+          {
+            "codec_name": "aac",
+            "codec_type": "audio",
+            "sample_rate": "48000",
+            "channels": 2
+          }
+        ]
+      },
+      "checks": {
+        "game": {
+          "report": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/game/report.json",
+            "sha256": "5113dbed10df3fda41b2de53e87456801d7484f9a41322e96a82191875b19034"
+          },
+          "checkpoint": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/game/014.end.save.json",
+            "sha256": "ffa57133bc4395e91f926180c093e8d093148d1f29c479b5dac23f4f59956b65"
+          },
+          "predecessor": {
+            "report": "/Users/zhangxu/illegal/type-pal/build/e2e/013-purple-pill-wake-20261129/formal/game/report.json",
+            "reportSha256": "d3a9c87dfc89667216d337deeaeee5c37cb3db4d0ed8d45b5c401ebe150bc80a",
+            "sha256": "2b3aa77fd85a37fccb41cfb1316f75e5ac26d36456ecd915678cbf99a70b3209"
+          },
+          "terminal": {
+            "scene": "s003",
+            "position": [1152, 1360],
+            "facing": "left",
+            "controlReturned": true
+          }
+        },
+        "reforge": {
+          "report": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/reforge/report.json",
+            "sha256": "e50483fa72ee3dc787286f4dbafc006e51bdff332fd966a63c1348db3ddacc1f"
+          },
+          "checkpoint": {
+            "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/reforge/014.end.save.json",
+            "sha256": "60d03031b577f6409e66399f5686a75d9ad6a4e9e2d3c1b6d31609ea441d2c5a"
+          },
+          "predecessor": {
+            "report": "/Users/zhangxu/illegal/type-pal/build/e2e/014-night-exit-to-hillside-20261202/verified/chain-reforge/013/report.json",
+            "reportSha256": "f80e7524b6e7aa643e056ca9065273c1f2b9e124f726df85724e17ff8e3cff2f",
+            "sha256": "ff80b63ed274efc63724a22353d54943c4ca1676e1d128c25b4beb7b5bee34db"
+          },
+          "terminal": {
+            "scene": "s003",
+            "position": [121, 49, 0],
+            "facing": "left",
+            "controlReturned": true
+          }
+        }
+      }
+    }
+  },
+  "editor": {
+    "receipt": {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/proof/014-editor-proof.json",
+      "sha256": "3b7ac591d737d8a16e41d50e16bade530d95a033e95c020a4e56d213e2d9e4d1"
+    },
+    "visits": [
+      {
+        "scene": "s001",
+        "entity": "e9",
+        "step": 0,
+        "initialState": "卧房 · 密道盖板未推开",
+        "actions": ["step", "reset"]
+      },
+      {
+        "scene": "s001",
+        "entity": "e9",
+        "step": 1,
+        "initialState": "卧房 · 密道盖板已推开",
+        "actions": ["step", "reset"]
+      },
+      {
+        "scene": "s003",
+        "entity": "e47",
+        "step": 0,
+        "initialState": "客栈 · 夜间楼梯和门口苗人",
+        "actions": ["step", "reset"],
+        "earlierBindingRestored": "e2e003-s003-e47-trigger-default-initial"
+      },
+      {
+        "scene": "s003",
+        "entity": "e48",
+        "step": 0,
+        "initialState": "客栈 · 夜间楼梯和门口苗人",
+        "actions": ["step", "reset"]
+      },
+      {
+        "scene": "s003",
+        "entity": "e46",
+        "step": 0,
+        "initialState": "客栈 · 夜间楼梯和门口苗人",
+        "actions": ["step", "reset"],
+        "earlierBindingRestored": "e2e003-s003-e53-trigger-default-initial"
+      },
+      {
+        "scene": "s003",
+        "entity": "e59",
+        "step": 0,
+        "initialState": "客栈 · 夜间楼梯和门口苗人",
+        "actions": ["step", "reset"]
+      }
+    ]
+  },
+  "counterexamples": {
+    "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/proof/014-visual-counterexamples.json",
+    "sha256": "ba88da4fc075fa879b608925e63fb85748b1359a8ef2931fd59b1ace9ae5df0e"
+  },
+  "firstComparison": {
+    "path": "build/e2e/014-night-exit-to-hillside-20261202/014-story-comparison.json",
+    "sha256": "91ffba818f9178cc8ac0baf70e81e94f6ebf913baec99f5c272ab434b799f8a1"
+  },
+  "continuation": {
+    "game": {
+      "report": {
+        "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/game/report.json",
+        "sha256": "e44266d86a3adbe025a7470d472597d2fcb58c50bb4ec2766011f7fbd2caebcf"
+      },
+      "checkpoint": {
+        "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/game/014.end.save.json",
+        "sha256": "78efb1f0051e43ee47a9ec40570302fedc5ffb0f97f4a7e895d0ae41fc752051"
+      },
+      "predecessor": {
+        "report": "/Users/zhangxu/illegal/type-pal/build/e2e/013-purple-pill-wake-20261129/formal/game/report.json",
+        "reportSha256": "d3a9c87dfc89667216d337deeaeee5c37cb3db4d0ed8d45b5c401ebe150bc80a",
+        "sha256": "2b3aa77fd85a37fccb41cfb1316f75e5ac26d36456ecd915678cbf99a70b3209"
+      },
+      "terminal": {
+        "scene": "s006",
+        "position": [1792, 1904],
+        "facing": "left",
+        "controlReturned": true
+      }
+    },
+    "reforge": {
+      "report": {
+        "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/reforge/report.json",
+        "sha256": "bfd07a9f6f20cddaed19748f718e18c1deef4f229d1a8780d833e4d05c62aa14"
+      },
+      "checkpoint": {
+        "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/reforge/014.end.save.json",
+        "sha256": "8f7682137819943c7343b45ce947e037b9618fbfa8ee8468bc9d57a52724523a"
+      },
+      "predecessor": {
+        "report": "/Users/zhangxu/illegal/type-pal/build/e2e/014-night-exit-to-hillside-20261202/verified/chain-reforge/013/report.json",
+        "reportSha256": "f80e7524b6e7aa643e056ca9065273c1f2b9e124f726df85724e17ff8e3cff2f",
+        "sha256": "ff80b63ed274efc63724a22353d54943c4ca1676e1d128c25b4beb7b5bee34db"
+      },
+      "terminal": {
+        "scene": "s006",
+        "position": [175, 63, 0],
+        "facing": "left",
+        "controlReturned": true
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-original-speed-stereo.mp4",
+      "byteLength": 11202437,
+      "sha256": "65062dbc6e00049be0e6263921053b76b831e7d77bb9ae6addaa927c9df6724d"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/game/report.json",
+      "byteLength": 231682,
+      "sha256": "e44266d86a3adbe025a7470d472597d2fcb58c50bb4ec2766011f7fbd2caebcf"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/game/014.end.save.json",
+      "byteLength": 1001123,
+      "sha256": "78efb1f0051e43ee47a9ec40570302fedc5ffb0f97f4a7e895d0ae41fc752051"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/story/game/report.json",
+      "byteLength": 273102,
+      "sha256": "b7b5cfe654ffcac20b1a6b830ac72693a10699d261b7df74c6daab3069399f76"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/story/game/capture.json",
+      "byteLength": 40349,
+      "sha256": "1e7b78698bce3766d1a5dfae03eeb9c5e883c6c04d68b9e44680a57c7abc3900"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/reforge/report.json",
+      "byteLength": 251426,
+      "sha256": "bfd07a9f6f20cddaed19748f718e18c1deef4f229d1a8780d833e4d05c62aa14"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/reforge/014.end.save.json",
+      "byteLength": 99269,
+      "sha256": "8f7682137819943c7343b45ce947e037b9618fbfa8ee8468bc9d57a52724523a"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/story/reforge/report.json",
+      "byteLength": 301508,
+      "sha256": "d2e39bebb4779e97fda4b1389f8eeda0fbe57b8806aac1fcb77aba5b6f696c84"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/story/reforge/capture.json",
+      "byteLength": 48847,
+      "sha256": "5b331584bdbdd6738a23b23070a06adf9e9c258ea2c190545714f56919555dbe"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-story-comparison.json",
+      "byteLength": 203958,
+      "sha256": "baa9d47bf217021ed43a7250129a5621b103855b1751185f076ca696927cc21d"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-publication.json",
+      "byteLength": 220017,
+      "sha256": "bce4c95273346e1a0dbf17b20b92b4716b01247357d19cd90007777bc6948e50"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-stairs-original-speed-stereo.mp4",
+      "byteLength": 3197191,
+      "sha256": "6e4b3e8fcaa2e5b8a1246d49d4191204852c23e9cf4bec4d8dd6a82b7f6f092e"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/game/report.json",
+      "byteLength": 147961,
+      "sha256": "5113dbed10df3fda41b2de53e87456801d7484f9a41322e96a82191875b19034"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/game/014.end.save.json",
+      "byteLength": 1016699,
+      "sha256": "ffa57133bc4395e91f926180c093e8d093148d1f29c479b5dac23f4f59956b65"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/stairs/game/report.json",
+      "byteLength": 189386,
+      "sha256": "d1476f6173a0852833107b1a6b9eadf1ccf16f82dd0a2e03dc8006d4d5002c10"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/stairs/game/capture.json",
+      "byteLength": 40361,
+      "sha256": "6c5d0246dcffcab7b94b95607cf36d0a8e1638dcdf0893c746cac588b6235176"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/reforge/report.json",
+      "byteLength": 160239,
+      "sha256": "e50483fa72ee3dc787286f4dbafc006e51bdff332fd966a63c1348db3ddacc1f"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/formal/stairs/reforge/014.end.save.json",
+      "byteLength": 96685,
+      "sha256": "60d03031b577f6409e66399f5686a75d9ad6a4e9e2d3c1b6d31609ea441d2c5a"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/stairs/reforge/report.json",
+      "byteLength": 210280,
+      "sha256": "70249a1d89792bd9214625d7dc0de48480e26c1bccc9ccf012f37190922442fa"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/capture/stairs/reforge/capture.json",
+      "byteLength": 48837,
+      "sha256": "ec26d59144f27aa63141de202b3c53cfdb1dc40d8265b0fb4ce10093ad748e2d"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-stairs-comparison.json",
+      "byteLength": 196256,
+      "sha256": "0d8b159a72589cc682980f9c2102e335c4c05affc53cfc8db739128e6622ed29"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/014-stairs-publication.json",
+      "byteLength": 202539,
+      "sha256": "ea5e2f14f661217639a4869f3b42b70e6c40b2d81c022749215028814a4ddf4a"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/proof/014-editor-proof.json",
+      "byteLength": 1542,
+      "sha256": "3b7ac591d737d8a16e41d50e16bade530d95a033e95c020a4e56d213e2d9e4d1"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/proof/014-visual-counterexamples.json",
+      "byteLength": 1486,
+      "sha256": "ba88da4fc075fa879b608925e63fb85748b1359a8ef2931fd59b1ace9ae5df0e"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/014-story-comparison.json",
+      "byteLength": 330290,
+      "sha256": "91ffba818f9178cc8ac0baf70e81e94f6ebf913baec99f5c272ab434b799f8a1"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/014-stairs-comparison.json",
+      "byteLength": 328371,
+      "sha256": "ba73813915c8fd51f6aa6da2161506f595651e019f364cee5c5bc1027c19eeb9"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/proof/reforge-stairs-before/report.json",
+      "byteLength": 142597,
+      "sha256": "62d3ded1f29169604273c889e0ebfb962ccb3b1b796cad014a085612b4672533"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/proof/recompare-before-lower-stair-fix-story.json",
+      "byteLength": 205227,
+      "sha256": "76dab5f2762158e45d5059d7fb004a440f2bd8593b9dc788e08aa4a6b04084a2"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/proof/recompare-before-lower-stair-fix-stairs.json",
+      "byteLength": 197359,
+      "sha256": "0faf20ce3a0173b133d9410a1fcfc45f27785d80e09a0a9823e6a5e07a22b4cb"
+    },
+    {
+      "path": "build/e2e/014-night-exit-to-hillside-20261202/verified/chain-reforge/013/report.json",
+      "byteLength": 156738,
+      "sha256": "f80e7524b6e7aa643e056ca9065273c1f2b9e124f726df85724e17ff8e3cff2f"
+    }
+  ]
+}

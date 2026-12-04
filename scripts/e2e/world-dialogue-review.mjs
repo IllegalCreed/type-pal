@@ -99,7 +99,13 @@ export async function inspectDialogueBackground(video, spans, { trim = 0, panel 
   }
 }
 
-export async function publishWorldDialogueSplit(comparison, output, receiptPath, checkScene) {
+export async function publishWorldDialogueSplit(
+  comparison,
+  output,
+  receiptPath,
+  checkScene,
+  { frameRate = 60 } = {},
+) {
   assert.equal(comparison.status, 'passed')
   assert.equal(dirname(output), dirname(receiptPath))
   assert.deepEqual(
@@ -117,7 +123,7 @@ export async function publishWorldDialogueSplit(comparison, output, receiptPath,
     const sides = comparison.recordings.map((entry) => ({ ...entry, trim: entry.anchor - preroll }))
     const duration = Math.max(...sides.map(({ lastSeconds, trim }) => lastSeconds - trim))
     const filters = sides.flatMap(({ trim, lastSeconds }, i) => [
-      `[${i}:v]trim=start=${trim},setpts=PTS-${trim}/TB,fps=60:start_time=0,scale=640:400:flags=neighbor,setsar=1,tpad=stop_mode=clone:stop_duration=${duration - lastSeconds + trim + 0.12}[v${i}]`,
+      `[${i}:v]trim=start=${trim},setpts=PTS-${trim}/TB,fps=${frameRate}:start_time=0,scale=640:400:flags=neighbor,setsar=1,tpad=stop_mode=clone:stop_duration=${duration - lastSeconds + trim + 0.12}[v${i}]`,
       `[${i}:a]atrim=start=${trim},asetpts=PTS-${trim}/TB,aresample=async=1:first_pts=0,aformat=channel_layouts=stereo,pan=mono|c0=0.5*c0+0.5*c1,apad[a${i}]`,
     ])
     filters.push('[v0][v1]hstack=inputs=2[v]', '[a0][a1]join=inputs=2:channel_layout=stereo[a]')

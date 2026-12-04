@@ -1785,7 +1785,7 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
       clearDialogBoxes(gs)
       consumePendingItem(gs) // item.scriptOnUse 跑完 → 按 g_fScriptSuccess gate 扣物品
       gs.iCurEquipPart = -1 // sdlpal PAL_RunTriggerScript 末尾(script.c:3476)reset — 0x18 设的 part 不泄漏
-      restoreModeAfterScript(gs) // applyToAll → 关菜单回 explore;否则 menuStack 非空回 menu(INNER 循环)
+      restoreModeAfterScript(gs, cursor) // applyToAll → 关菜单回 explore;否则 menuStack 非空回 menu(INNER 循环)
       triggerPendingSceneLoad(gs) // loadScene 续跑的脚本 ip 越界结束 → 触发延迟 reload
       return
     }
@@ -1953,7 +1953,7 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
         //   UTIL_Delay(50)+PAL_ClearKeyState(play.c:504-505),且 explore 帧首每帧清 dwKeyPress
         //   (game.c:70);ts pressed 跨快照累积 → 脚本结束标记清一次(main-loop 消费)。
         gs.clearPressedOnce = true
-        restoreModeAfterScript(gs)
+        restoreModeAfterScript(gs, cursor)
         triggerPendingSceneLoad(gs) // loadScene 续跑的脚本结束 → 触发延迟 reload(sdlpal 下帧 PAL_LoadResources)
         return
 
@@ -1969,7 +1969,7 @@ export function tickEventSystem(gs: GameState, input: InputSnapshot, beganAutoFa
           clearDialogBoxes(gs)
           consumePendingItem(gs)
           gs.iCurEquipPart = -1
-          restoreModeAfterScript(gs)
+          restoreModeAfterScript(gs, cursor)
           return
         }
         // frameDelay(sdlpal trigger PAL_InterpretInstruction 0x03,script.c:3243-3255):
@@ -3350,22 +3350,22 @@ function consumePendingItem(gs: GameState): void {
  *   反复用,sdlpal play.c:288-302 INNER while),否则回 'explore'。
  * itemUseApplyToAll 每次都清(每个 startOverworldItemScript 重设,不残留到下个脚本)。
  */
-function restoreModeAfterScript(gs: GameState): void {
+function restoreModeAfterScript(gs: GameState, cursor: EventCursor): void {
+  const resumeSameFrame = gs.pendingSceneLoad === undefined && cursor.onEnterSceneId === undefined
   // DM21:脚本结束复位打字速度(= 下次 RunTriggerScript 入口 PAL_DialogSetDelayTime(3),script.c:3192)。
   gs.dialogIDelayFrames = undefined
   if (gs.itemUseApplyToAll) {
     gs.itemUseApplyToAll = undefined
     gs.menuStack = []
     gs.mode = 'explore'
-    gs.suppressAutoTriggerOnce = true
+    gs.suppressAutoTriggerOnce = resumeSameFrame
     return
   }
   gs.itemUseApplyToAll = undefined
   gs.mode = gs.menuStack.length > 0 ? 'menu' : 'explore'
-  // 切回 explore 的首帧跳过自动触发扫描 —— sdlpal PAL_RunTriggerScript 返回后同帧仍跑
-  // PAL_UpdateParty(play.c:534→543),玩家必得一次移动;否则 TouchFar NPC(李大娘 80px)
-  // 半径内位置永不变 → 每帧重触发 → 死锁(字段注释见 game-state.ts)。
-  if (gs.mode === 'explore') gs.suppressAutoTriggerOnce = true
+  // A same-scene trigger returns to the pending PAL_UpdateParty. A transfer or destination
+  // onEnter starts with the new scene's object scan (play.c:54–82) before that player step.
+  if (gs.mode === 'explore') gs.suppressAutoTriggerOnce = resumeSameFrame
 }
 
 /**
@@ -3454,7 +3454,7 @@ function resolveConfirmGoto(
     clearDialogBoxes(gs)
     consumePendingItem(gs)
     gs.iCurEquipPart = -1
-    restoreModeAfterScript(gs)
+    restoreModeAfterScript(gs, cursor)
     return false
   }
   cursor.ip = target

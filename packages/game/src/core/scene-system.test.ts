@@ -4,7 +4,7 @@ import { makeRoleRecord as makeRole } from '../__tests__/battle-records.js'
 import { SceneAssetsCache } from '../assets/loader.js'
 import { parseImportedSave, serializeSave } from '../tools/save-io.js'
 import { createCommandBus } from './command-bus.js'
-import { setGlobalEvents, tickEventSystem } from './event-system.js'
+import { setGlobalEvents, setSceneLoader, tickEventSystem } from './event-system.js'
 import {
   createInitialGameState,
   loadDefaultGame,
@@ -1361,4 +1361,44 @@ describe('扬州太守领赏 bug 修复(走近自动触发 + 一次性 guard)', 
     tickSceneSystem(gs, snap(), ctx)
     expect(gs.mode).toBe('explore') // 太守 sprite 像素离书案前判定中心 >= 阈值 → 不自动触发
   })
+})
+
+it.each([
+  false,
+  true,
+])('checks destination contacts before held movement (onEnter=%s)', (hasHook) => {
+  // The actual return from the temple lands at grid [18,5], 40 weighted pixels from e165.
+  const gs = createInitialGameState({ x: 208, y: 184, facing: 'right' })
+  const commands: Command[] = [
+    { op: 'end' },
+    { op: 'loadScene', sceneId: 7 },
+    { op: 'end' },
+    { op: 'end', label: 'L_3' },
+    { op: 'startBattle', enemyTeamId: 6, operands: [6, 0, 0], label: 'L_4' },
+  ]
+  setGlobalEvents(commands)
+  const held = snap(['Up'])
+  gs.mode = 'event'
+  gs.wNumScene = 8
+  gs.eventCursor = { ip: 1 }
+  setSceneLoader(async (destination) => {
+    expect(destination).toBe(7)
+    gs.npcs = [
+      { id: 165, x: 176, y: 188, spriteNum: 473, triggerLabel: 'L_4', triggerMode: 5, sState: 1 },
+    ]
+    if (hasHook) {
+      gs.eventCursor = { ip: 3, onEnterSceneId: destination, onEnterStartIp: 3 }
+      gs.mode = 'event'
+    } else gs.sceneLoading = false
+  })
+  try {
+    tickEventSystem(gs, held)
+    if (hasHook) tickEventSystem(gs, held)
+    expect(gs.mode).toBe('explore')
+    tickSceneSystem(gs, held, { tilemap: makeFlatMap(128, 128) })
+    expect(gs.eventCursor?.triggerOwnerId).toBe(165)
+    expect([gs.party.x, gs.party.y]).toEqual([208, 184])
+  } finally {
+    setSceneLoader(null)
+  }
 })

@@ -55,6 +55,11 @@ describe('当前脚本摘要的独立业务合同', () => {
         label: '恢复画面',
         detail: '迁移演出事务',
       },
+      {
+        command: { kind: 'revealScreen', token: 'dawn', ditherMs: 720 },
+        label: '恢复画面',
+        detail: '逐像素渐变 720ms',
+      },
       { command: { kind: 'ditherScreen', ms: 480 }, label: '逐像素渐变 480ms' },
       { command: { kind: 'playVideo', asset: 'video.1' }, label: '播放视频 开场影片' },
       { command: { kind: 'wait', ms: 160 }, label: '等待 160ms' },

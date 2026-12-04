@@ -25,6 +25,7 @@ import { mainSuccessorDocumentIssues } from './main-successor-document.mjs'
 import { markdownLinks, withoutFences } from './markdown.mjs'
 import { rollforwardDocumentIssues } from './rollforward-document-contract.mjs'
 import { isTestingBattleEvidencePath } from './testing-battle-publication.mjs'
+import { isTestingE2EStoryReceipt } from './testing-e2e-story-source.mjs'
 import { testingEvidenceLineageIssues } from './testing-evidence-lineage.mjs'
 import { isTestingStageEvidencePath } from './testing-source-bridge.mjs'
 
@@ -381,6 +382,15 @@ export function checkMigratedDocument(doc, registry, read, options = {}) {
     }
     const template = registry.types.find((type) => type.templateId === currentDoc.templateId)
     if (!template) return [...issues, `unknown current template ${currentDoc.templateId}`]
+    if (addition && isTestingE2EStoryReceipt(addition.path)) {
+      const contract = template.variants?.[currentDoc.variant]
+      if (
+        contract?.format !== 'json-native' ||
+        contract.metadataLocation !== 'existing-current-review'
+      )
+        issues.push('story receipts require the admitted native evidence contract')
+      return issues
+    }
     const overlay = registry.types.find(
       (type) => type.templateId === registry.historyOverlayTemplateId,
     )

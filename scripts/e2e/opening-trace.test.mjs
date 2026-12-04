@@ -290,7 +290,8 @@ test('real render early returns and failed draws never claim a freshly rendered 
     },
     scriptConfirmModal: { view: null },
     gameOverPresentation: { draw: () => showingDefeat },
-    preserveClosedDialogFrame: true,
+    screenHold: { active: null },
+    preserveClosedDialogFrame: false,
     sceneEntrySession: { heldFrame: null },
     fadingSourceFrame: undefined,
     presentedBattleFrame: true,
@@ -353,10 +354,6 @@ test('real render early returns and failed draws never claim a freshly rendered 
     `with(scope) { ${drawDialogueSource}; return drawDialogue; }`,
   )(scope)
   const render = new Function('scope', `with(scope) { ${renderSource}; return render; }`)(scope)
-  render()
-  assert.deepEqual(points, ['before:render'])
-  points.length = 0
-  scope.preserveClosedDialogFrame = false
   scope.sceneEntrySession.heldFrame = {}
   render()
   assert.deepEqual(points, ['before:render'])
@@ -400,7 +397,9 @@ test('real render early returns and failed draws never claim a freshly rendered 
   assert(Number.isFinite(completed[0].atMs))
   assert.deepEqual(emptyPages, [], 'early returns and failed world paths cannot clear dialogue')
   continueAfterWorld = true
+  scope.preserveClosedDialogFrame = true
   assert.throws(render, (error) => error === stop)
+  assert.equal(scope.preserveClosedDialogFrame, false, 'a new draw supersedes the confirmed box')
   assert.deepEqual(emptyPages, [null], 'successful world pass with inactive dialogue clears it')
   emptyPages.length = 0
   scope.dialogBox.active = true

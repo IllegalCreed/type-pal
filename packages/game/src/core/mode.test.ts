@@ -8,7 +8,7 @@
  * 防止脚本走路(waiting=undefined)期间 NPC autoScript 冻结。
  */
 
-import type { InputSnapshot, Palette } from '@type-pal/shared'
+import type { Command, InputSnapshot, Palette } from '@type-pal/shared'
 import { afterEach, describe, expect, it } from 'vitest'
 import { createCommandBus } from './command-bus.js'
 import {
@@ -19,6 +19,7 @@ import {
   OP_SHOW_FBP,
   OP_WAIT_FRAMES,
   setGlobalEvents,
+  setSceneLoader,
   tickEventSystem,
 } from './event-system.js'
 import { createInitialGameState, type GameState } from './game-state.js'
@@ -336,4 +337,45 @@ describe('tickByMode auto fade-in gate', () => {
     expect(gs.needToFadeIn).toBe(false)
     expect(gs.paletteFadeState?.targetColors[0]).toEqual([70, 50, 30])
   })
+})
+
+it.each([
+  0, 2,
+])('a fresh exit consumes exactly its %i authored world beats before loading', (waits) => {
+  const gs = gsWithAutoNpc()
+  // A spectator at an ordinary entrance has a live, counting automatic script.
+  const spectator = gs.npcs[0]!
+  gs.wNumScene = 1
+  const beats = [
+    { op: 'end', advance: true },
+    { op: 'end', advance: true },
+    { op: 'end', advance: true },
+  ] as const
+  setGlobalEvents([...beats, { op: 'end' }])
+  const wait: Command[] = waits
+    ? [{ op: 'raw', opcode: OP_WAIT_FRAMES, operands: [waits, 0, 0] }]
+    : []
+  gs.mode = 'event'
+  gs.eventCursor = {
+    ip: 0,
+    triggerOwnerId: 149,
+    currentEventObjectId: 149,
+    commands: [
+      { op: 'raw', opcode: 0x46, operands: [0, 0, 0] },
+      ...wait,
+      { op: 'loadScene', sceneId: 2 },
+      { op: 'end' },
+    ],
+  }
+  let loaded = 0
+  setSceneLoader(async (scene) => {
+    loaded = scene
+  })
+  try {
+    for (let i = 0; i <= waits; i++) tickWithTime(gs)
+    expect(loaded).toBe(2)
+    expect(spectator.autoCursor?.ip).toBe(waits)
+  } finally {
+    setSceneLoader(null)
+  }
 })

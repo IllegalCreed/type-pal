@@ -176,7 +176,11 @@ export function describeScriptCommand(
     case 'holdScreen':
       return { icon: '⬛', label: '保持黑屏', detail: '迁移演出事务' }
     case 'revealScreen':
-      return { icon: '🌅', label: '恢复画面', detail: '迁移演出事务' }
+      return {
+        icon: '🌅',
+        label: '恢复画面',
+        detail: cmd.ditherMs === undefined ? '迁移演出事务' : `逐像素渐变 ${cmd.ditherMs}ms`,
+      }
     case 'ditherScreen':
       return { icon: '▦', label: `逐像素渐变 ${cmd.ms ?? 720}ms` }
     case 'playVideo':

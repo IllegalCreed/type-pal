@@ -28,7 +28,7 @@
       "lines": "50-53",
       "anchor": "if (fragment === '010')",
       "role": "caller",
-      "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+      "sha256": "006b62c5650c6a223f8e88886b1c7c710ef4593f214abd790c9e8e81a2dbbd7b"
     },
     {
       "path": "scripts/e2e/water-moon-palace-comparison.mjs",
@@ -522,6 +522,54 @@
         }
       ],
       "scope": "统一离线入口只新增末柱分片分发；既有场景分发、候选、终档与执行原件保持，未重跑历史片段。"
+    },
+    {
+      "action": "inn-recovery-source-rebinding",
+      "date": "2026-11-29",
+      "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+      "evidence": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/recompare-recording.mjs",
+          "lines": "50-53",
+          "anchor": "if (fragment === '010')",
+          "role": "caller",
+          "sha256": "906c8231300786b9366fb04589321dae27144c3411c942d0937c78b90edef57e"
+        }
+      ],
+      "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+    },
+    {
+      "action": "night-exit-add-comparison-entry",
+      "date": "2026-12-02",
+      "base": "6fabcb219562079129ababae68e8def6bbe54d99",
+      "evidence": "docs/tasks/cards/E2E-014-1-night-exit-to-hillside.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/recompare-recording.mjs",
+          "lines": "50-53",
+          "anchor": "if (fragment === '010')",
+          "role": "caller",
+          "sha256": "edf0b07210d2497cd230ee6d4f8f61307fbdaf407304e75467f5066e5f4ee1a1"
+        }
+      ],
+      "scope": "原各片段入口及其实际证据原样，当前公共路由新增 014 主线和楼梯分支。"
+    },
+    {
+      "action": "temple-return-comparison-registry",
+      "date": "2026-12-02",
+      "base": "c1c69c912bff8b3ad9ab54fddaa77c2d04fcf00a",
+      "evidence": "docs/tasks/cards/E2E-017-1-temple-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/recompare-recording.mjs",
+          "lines": "50-53",
+          "anchor": "if (fragment === '010')",
+          "role": "caller",
+          "sha256": "3c773c916852fd5e75abb1843236f8e7d9b8d2fda12b938f7c04443e5e2d65ef"
+        }
+      ],
+      "scope": "复核新增的分片比较入口。原片段的分派顺序、来源行和执行回执均与前版一致。"
     }
   ],
   "_governance": {

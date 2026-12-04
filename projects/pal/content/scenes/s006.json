@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从十里坡回盛渔村",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -41,6 +41,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "走出十里坡回村",
                   "body": [
                     {
                       "entryId": "pal-entry-5e873a1e",
@@ -60,7 +61,8 @@
             }
           }
         }
-      }
+      },
+      "label": "十里坡出口（盛渔村）"
     },
     {
       "id": "e149",

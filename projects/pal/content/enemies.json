@@ -9867,26 +9867,21 @@
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.018",
+                        "side": "right"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13103"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13104"
                       }
-                    ]
+                    ],
+                    "slot": "bottom"
                   }
                 },
                 {
@@ -9899,7 +9894,8 @@
                       {
                         "text": "dlg.13105"
                       }
-                    ]
+                    ],
+                    "slot": "top"
                   }
                 },
                 {
@@ -9927,65 +9923,45 @@
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.003",
+                        "side": "right"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13106"
                       }
-                    ]
+                    ],
+                    "slot": "bottom"
                   }
                 },
                 {
                   "kind": "dialog",
                   "cue": {
                     "identity": {
-                      "kind": "narration"
+                      "kind": "unbound",
+                      "portrait": {
+                        "asset": "portrait.pal.011",
+                        "side": "left"
+                      }
                     },
                     "rows": [
                       {
                         "text": "dlg.13107"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13108"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13109"
-                      }
-                    ]
-                  }
-                },
-                {
-                  "kind": "dialog",
-                  "cue": {
-                    "identity": {
-                      "kind": "narration"
-                    },
-                    "rows": [
+                      },
                       {
                         "text": "dlg.13110"
                       }
-                    ]
+                    ],
+                    "slot": "top"
                   }
                 }
               ],

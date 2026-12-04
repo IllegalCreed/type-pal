@@ -343,6 +343,8 @@ test('R13-6B 黑屏配对与 source 场景过渡原样交给 host', async () => 
   await r.run([
     { kind: 'holdScreen', color: 'black', token: 'pal-night' },
     { kind: 'revealScreen', token: 'pal-night' },
+    { kind: 'holdScreen', color: 'black', token: 'pal-dawn' },
+    { kind: 'revealScreen', token: 'pal-dawn', ditherMs: 2880 },
     {
       kind: 'loadScene',
       scene: 's002',
@@ -359,6 +361,8 @@ test('R13-6B 黑屏配对与 source 场景过渡原样交给 host', async () => 
   expect(calls).toEqual([
     'holdScreen("black","pal-night")',
     'revealScreen("pal-night")',
+    'holdScreen("black","pal-dawn")',
+    'revealScreen("pal-dawn",2880)',
     'loadScene("s002",{"entryId":"west"},{"kind":"source","outMs":1200,"inMs":600,"color":"black","evidenceId":"pal-load-scene-100"})',
   ])
 })

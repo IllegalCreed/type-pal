@@ -101,9 +101,13 @@ export class SupersedingFadeDriver {
     resetValue = this.value,
     error = fadeAbortError('fade cancelled'),
   ): boolean {
-    if (this.valueOwner !== owner) return false
+    if (!this.ownsValue(owner)) return false
     this.cancel(resetValue, error)
     return true
+  }
+
+  ownsValue(owner: FadeOwner): boolean {
+    return this.valueOwner === owner
   }
 
   get active(): boolean {

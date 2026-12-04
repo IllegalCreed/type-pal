@@ -237,6 +237,7 @@ export type BaseAuthorCommand =
       target: EntityAddress
       dx?: number
       dy?: number
+      preserveFormation?: boolean
       riders?: Array<{ target: EntityAddress; dx?: number; dy?: number }>
     }
   | { kind: 'ride'; target: EntityAddress; to: GridPos; speed: WalkSpeed }
@@ -906,10 +907,22 @@ export function checkBaseAuthorCommands(
       nonEmptyString(command.token, `${commandPath}.token`)
     }
     if (kind === 'revealScreen') {
-      exactKeys(command, ['kind', 'token'], commandPath)
+      exactKeys(command, ['kind', 'token', 'ditherMs'], commandPath)
       nonEmptyString(command.token, `${commandPath}.token`)
+      const { ditherMs } = command
+      if (
+        ditherMs !== undefined &&
+        (typeof ditherMs !== 'number' || !Number.isFinite(ditherMs) || ditherMs <= 0)
+      )
+        throw new Error(`${commandPath}.ditherMs: 期望正数毫秒`)
     }
     if (kind === 'dialog') options.checkDialogueCue?.(command.cue, `${commandPath}.cue`)
+    if (
+      kind === 'mountParty' &&
+      command.preserveFormation !== undefined &&
+      typeof command.preserveFormation !== 'boolean'
+    )
+      throw new Error(`${commandPath}.preserveFormation: 期望 boolean`)
     if (kind === 'mountParty' && command.riders !== undefined) {
       checkEntityAddress(command.target, `${commandPath}.target`)
       if (!Array.isArray(command.riders)) throw new Error(`${commandPath}.riders: 期望数组`)

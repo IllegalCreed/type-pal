@@ -329,6 +329,27 @@
                           "ms": 100
                         }
                       ]
+                    },
+                    {
+                      "kind": "branch",
+                      "cond": {
+                        "kind": "entityState",
+                        "target": {
+                          "scene": "s003",
+                          "entity": "e48"
+                        },
+                        "is": 1
+                      },
+                      "then": [
+                        {
+                          "kind": "runEntityTrigger",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e48"
+                          }
+                        }
+                      ],
+                      "else": []
                     }
                   ],
                   "label": "沿楼梯走到一楼"
@@ -372,13 +393,6 @@
                 {
                   "id": "initial",
                   "body": [
-                    {
-                      "kind": "takeEntity",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e62"
-                      }
-                    },
                     {
                       "cue": {
                         "identity": {
@@ -466,6 +480,13 @@
                         "col": 130,
                         "height": 0,
                         "row": 52
+                      }
+                    },
+                    {
+                      "kind": "runEntityTrigger",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e46"
                       }
                     }
                   ]
@@ -1536,6 +1557,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "责问夜归，交代客房",
                   "body": [
                     {
                       "kind": "clearDialog"
@@ -1553,6 +1575,21 @@
                           "range": 2
                         }
                       }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      },
+                      "frame": 0
                     },
                     {
                       "kind": "dialog",
@@ -1932,6 +1969,21 @@
                           "range": 2
                         }
                       }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      },
+                      "frame": 0
                     },
                     {
                       "cue": {
@@ -4599,6 +4651,43 @@
                   "id": "main",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e59"
+                      }
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e60"
+                      }
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e61"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e59"
+                      },
+                      "facing": "up"
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e59"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "setEntityTriggerActivation",
                       "target": {
                         "scene": "s003",
@@ -4741,44 +4830,264 @@
                       }
                     },
                     {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e59"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "c8-9013d2e11d8c"
-                      }
+                      "kind": "clearDialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e60"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "c8-460397709cd4"
-                      }
-                    },
-                    {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e61"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "c8-714c2db7894a"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 400
+                      "kind": "sceneTimeline",
+                      "label": "三名苗人起步，听见逍遥追问",
+                      "tracks": [
+                        {
+                          "id": "e59",
+                          "label": "苗人头领",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e59"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "e60",
+                          "label": "苗人随从（左）",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e60"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1000,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "e61",
+                          "label": "苗人随从（右）",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e61"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "kind": "dialog",
@@ -4848,8 +5157,619 @@
                       }
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "苗人笑完后依次走出门口",
+                      "tracks": [
+                        {
+                          "id": "e59",
+                          "label": "苗人头领",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e59"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "e60",
+                          "label": "苗人随从（左）",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e60"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1000,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1400,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1600,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -6,
+                                  "dy": 3
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1800,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -10,
+                                  "dy": 5
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "e61",
+                          "label": "苗人随从（右）",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e61"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e60"
+                      },
+                      "state": 0
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "苗人笑完后依次走出门口",
+                      "tracks": [
+                        {
+                          "id": "e59",
+                          "label": "苗人头领",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e59"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 0,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "e61",
+                          "label": "苗人随从（右）",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e61"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 1040
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e59"
+                      },
+                      "state": 0
+                    },
+                    {
+                      "kind": "sceneTimeline",
+                      "label": "苗人笑完后依次走出门口",
+                      "tracks": [
+                        {
+                          "id": "e61",
+                          "label": "苗人随从（右）",
+                          "target": {
+                            "scene": "s003",
+                            "entity": "e61"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e61"
+                      },
+                      "state": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -5195,56 +6115,6 @@
                 }
               ]
             }
-          },
-          "c8-9013d2e11d8c": {
-            "label": "紫金丹剧情方案 6",
-            "order": 1012,
-            "flow": {
-              "kind": "stages",
-              "initial": "main",
-              "stages": [
-                {
-                  "id": "main",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "to": {
-                        "col": 137,
-                        "row": 76,
-                        "height": 0
-                      },
-                      "speed": "slow",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e59"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e59"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
           }
         }
       }
@@ -5331,6 +6201,7 @@
                     },
                     {
                       "cue": {
+                        "slot": "top",
                         "rows": [
                           {
                             "text": "dlg.880"
@@ -6696,73 +7567,6 @@
                       "target": {
                         "scene": "s001",
                         "entity": "e25"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e60"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          },
-          "c8-460397709cd4": {
-            "label": "紫金丹剧情方案 7",
-            "order": 1013,
-            "flow": {
-              "kind": "stages",
-              "initial": "main",
-              "stages": [
-                {
-                  "id": "main",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "to": {
-                        "col": 137,
-                        "row": 72,
-                        "height": 0
-                      },
-                      "speed": "slow",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e60"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "to": {
-                        "col": 137,
-                        "row": 76,
-                        "height": 0
-                      },
-                      "speed": "normal",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e60"
                       }
                     },
                     {
@@ -8204,73 +9008,6 @@
                       "target": {
                         "scene": "s001",
                         "entity": "e26"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e61"
-                      }
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
-                }
-              ]
-            }
-          },
-          "c8-714c2db7894a": {
-            "label": "紫金丹剧情方案 8",
-            "order": 1014,
-            "flow": {
-              "kind": "stages",
-              "initial": "main",
-              "stages": [
-                {
-                  "id": "main",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "to": {
-                        "col": 138,
-                        "row": 72,
-                        "height": 0
-                      },
-                      "speed": "slow",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e61"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "to": {
-                        "col": 138,
-                        "row": 76,
-                        "height": 0
-                      },
-                      "speed": "slow",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e61"
                       }
                     },
                     {
@@ -10477,7 +11214,19 @@
         "row": 50,
         "height": 0
       },
-      "sprite": "sprite-54"
+      "sprite": "sprite-54",
+      "pages": [
+        {
+          "id": "open",
+          "label": "常开",
+          "animation": {
+            "sprite": "sprite-54",
+            "action": "open",
+            "loop": false
+          }
+        }
+      ],
+      "initialPage": "open"
     },
     {
       "id": "e70",
@@ -10740,7 +11489,19 @@
         "row": 44,
         "height": 0
       },
-      "sprite": "sprite-54"
+      "sprite": "sprite-54",
+      "pages": [
+        {
+          "id": "open",
+          "label": "常开",
+          "animation": {
+            "sprite": "sprite-54",
+            "action": "open",
+            "loop": false
+          }
+        }
+      ],
+      "initialPage": "open"
     },
     {
       "id": "e73",

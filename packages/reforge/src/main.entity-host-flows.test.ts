@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
-import type { AuthorCommand } from '@type-pal/content'
-import { afterEach, expect, test } from 'vitest'
+import { type AuthorCommand, validateAuthorScenes } from '@type-pal/content'
+import { afterEach, expect, test, vi } from 'vitest'
+import templeGrounds from '../../../projects/pal/content/scenes/s007.json' with { type: 'json' }
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
-import { key } from './__tests__/runtime-shell/driver.js'
+import { drain, key } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands } from './__tests__/runtime-shell/project.js'
 import {
   advance,
@@ -10,6 +11,7 @@ import {
   installShellHost,
   state,
 } from './__tests__/runtime-shell/scenarios.js'
+import { IndexedDbSaveStore } from './save/store.js'
 
 let host: ShellHost | undefined
 afterEach(async () => {
@@ -18,6 +20,81 @@ afterEach(async () => {
 })
 const target = { scene: 'a', entity: 'npc' }
 const initialPos = { col: 4, row: 4, height: 0 }
+
+test('the two temple envoys complete each private foreground beat and continue walking after control returns', async () => {
+  const [authored] = validateAuthorScenes([templeGrounds])
+  const ids = ['e172', 'e171']
+  const envoys = ids.map((id) => {
+    const entity = authored?.entities.find((e) => e.id === id)
+    if (!entity?.behaviors?.auto) throw new Error(`missing temple envoy ${id}`)
+    return entity
+  })
+  const foreground = envoys[1]?.behaviors?.trigger?.default?.flow
+  if (!foreground || foreground.kind !== 'stages') throw new Error('missing last reply')
+  const body = foreground.stages[0]!.body
+  const lastPage = body.map((entry) => entry.kind).lastIndexOf('dialog')
+  expect(lastPage).toBeGreaterThanOrEqual(0)
+  const first = sceneWithCommands('s007', [
+    ...ids.map(
+      (entity): AuthorCommand => ({ kind: 'takeEntity', target: { scene: 's007', entity } }),
+    ),
+    { kind: 'giveMoney', delta: 1 },
+    ...body.slice(lastPage + 1),
+  ])
+  first.mapId = 'map-a'
+  first.entities = envoys.map((entity, index) => ({
+    id: entity.id,
+    sprite: 'walker',
+    pos: { col: index === 0 ? 105.25 : 103, row: 12, height: 0 },
+    facing: index === 0 ? 'down' : 'left',
+    behaviors: { auto: entity.behaviors!.auto },
+  }))
+  host = await installShellHost()
+  const fixture = await bootScenario(host, { first })
+  await advance(host, () => state().world.money === 51)
+  const frame = async (ms: number) => {
+    await host!.frame(ms)
+    await drain()
+  }
+  const feet = () => ids.map((id) => state().entities.find((entity) => entity.id === id)?.pos.col)
+  expect(feet()).toEqual([105.25, 103])
+  // A delayed callback cannot spend its surplus on the next script update.
+  for (const positions of [
+    [105.5, 103],
+    [105.5, 103.25],
+    [105.75, 103.25],
+    [105.75, 103.5],
+  ]) {
+    const prior = feet()
+    await frame(54)
+    await frame(37)
+    expect(feet()).toEqual(prior)
+    await frame(23)
+    expect(feet()).toEqual(positions)
+  }
+  expect(state().script.running).toBe(false)
+  await frame(100)
+  expect(feet()).toEqual([106, 103.5])
+  await frame(100)
+  expect(feet()).toEqual([106, 103.75])
+  await key(host, 'F5', 1)
+  const store = new IndexedDbSaveStore({ kind: 'project', projectId: 'shell-project' })
+  for (let turn = 0; turn < 20 && !(await store.getPayload('quick')); turn++) await host.settleIO()
+  const saved = await store.getPayload('quick')
+  expect(ids.map((id) => saved?.world.script?.entityPos?.s007?.[id]?.col)).toEqual([106, 103.75])
+  await frame(100)
+  expect(feet()).toEqual([106.25, 103.75])
+  await key(host, 'F9', 1)
+  for (let turn = 0; turn < 10; turn++) {
+    await drain()
+    await host.settleIO()
+  }
+  expect(feet()).toEqual([106, 103.75])
+  await advance(host, () => state().entities.every((entity) => entity.hidden), 90)
+  expect(feet()).toEqual([112, 112])
+  fixture.assertInputUnchanged()
+})
+
 function story(commands: AuthorCommand[]) {
   const scene = sceneWithCommands('a', [
     { kind: 'wait', ms: 200 },
@@ -220,4 +297,80 @@ test('script movement owns keyboard until completion and then releases the explo
   await key(host, 'Escape')
   expect(state().renderDebug.menuActive).toBe(true)
   h.assertInputUnchanged()
+})
+
+test.each([
+  { row: 1, reward: 3 },
+  { row: 0, reward: 0 },
+])('scene arrival checks the prepared touch range once without another player step (row $row)', async ({
+  row,
+  reward,
+}) => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const drawWorld = WorldScenePresentation.prototype.renderWorld
+  const poses: number[] = []
+  vi.spyOn(WorldScenePresentation.prototype, 'renderWorld').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const camera = drawWorld.call(this, input)
+    const frame = this.renderedEntityFrame('greeter')
+    if (frame !== undefined && state().sceneId === 'b' && poses.at(-1) !== frame) poses.push(frame)
+    return camera
+  })
+  const greeter = { scene: 'b', entity: 'greeter' }
+  const second = sceneWithCommands('b', [
+    { kind: 'wait', ms: 100 },
+    { kind: 'setEntityState', target: greeter, state: 1 },
+    { kind: 'setEntityFrame', target: greeter, frame: 1 },
+  ])
+  second.entities = [
+    {
+      id: 'greeter',
+      sprite: 'walker',
+      hidden: true,
+      pos: { col: 4, row, height: 0 },
+      initialPage: 'waiting',
+      pages: [
+        {
+          id: 'waiting',
+          label: 'Waiting',
+          trigger: 'greet',
+          triggerActivation: { on: 'touch', range: 2 },
+        },
+      ],
+      behaviors: {
+        trigger: {
+          greet: {
+            label: 'Greet',
+            order: 0,
+            flow: {
+              kind: 'stages',
+              initial: 'greet',
+              stages: [
+                {
+                  id: 'greet',
+                  body: [
+                    { kind: 'setEntityFrame', target: greeter, frame: 2 },
+                    { kind: 'giveMoney', delta: 3 },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  ]
+  const fixture = await bootScenario(host, {
+    first: sceneWithCommands('a', [{ kind: 'loadScene', scene: 'b' }]),
+    second,
+  })
+  await advance(host, () => state().sceneId === 'b' && !state().script.running)
+  for (let i = 0; i < 5; i++) await host.frame(100)
+  expect(state().player.pos).toEqual(second.entry.pos)
+  expect(state().world.money).toBe(50 + reward)
+  expect(poses).toEqual(reward ? [1, 2] : [1])
+  fixture.assertInputUnchanged()
 })

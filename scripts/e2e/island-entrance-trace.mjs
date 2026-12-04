@@ -10,18 +10,19 @@ function replaceScope(source, before, after, count) {
 }
 
 /** Reuse the committed movement, restore, and causal observers with the 007 scene scope. */
-export function islandEntranceObserverScript() {
+export function islandEntranceObserverScript(scenes = ISLAND_SCENES, options) {
   const script = replaceScope(
-    errandCausalObserverScript(),
+    errandCausalObserverScript(options),
     "['s001', 's002', 's003', 's004', 's005', 's014']",
-    JSON.stringify(ISLAND_SCENES),
+    JSON.stringify(scenes),
     2,
   )
-  const scoped = replaceScope(script, '[2, 3, 4, 5, 6, 15]', '[15, 16, 18]', 2)
+  const gameScenes = scenes.map((scene) => Number(scene.slice(1)) + 1).join(', ')
+  const scoped = replaceScope(script, '[2, 3, 4, 5, 6, 15]', `[${gameScenes}]`, 2)
   return `globalThis.__islandVerify = true; ${scoped}`
 }
 
-export function islandEntranceTracePlugin() {
+export function islandEntranceTracePlugin(scenes = ISLAND_SCENES) {
   return {
     name: 'isolated-island-entrance-trace',
     enforce: 'pre',
@@ -35,7 +36,7 @@ export function islandEntranceTracePlugin() {
           ? replaceScope(
               code,
               "['s001','s002','s003','s004','s005','s014']",
-              JSON.stringify(ISLAND_SCENES),
+              JSON.stringify(scenes),
               1,
             )
           : code,

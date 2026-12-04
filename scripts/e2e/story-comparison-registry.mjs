@@ -1,0 +1,31 @@
+// New story slices register here without changing the archived entry-point fingerprints.
+export const storyComparators = new Map([
+  [
+    '017',
+    async (game, reforge) => {
+      const { compareTempleReturn } = await import('./temple-return-compare.mjs')
+      return compareTempleReturn(game, reforge)
+    },
+  ],
+  [
+    '018',
+    async (game, reforge) => {
+      const { compareInnRescue } = await import('./inn-rescue-compare.mjs')
+      return compareInnRescue(game, reforge, 'story')
+    },
+  ],
+  [
+    '018-stairs',
+    async (game, reforge) => {
+      const { compareInnRescue } = await import('./inn-rescue-compare.mjs')
+      return compareInnRescue(game, reforge, 'stairs')
+    },
+  ],
+  [
+    '019',
+    async (game, reforge) => {
+      const { compareIslandReturn } = await import('./island-return-compare.mjs')
+      return compareIslandReturn(game, reforge)
+    },
+  ],
+])

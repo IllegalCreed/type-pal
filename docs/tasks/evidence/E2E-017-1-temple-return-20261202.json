@@ -1,0 +1,875 @@
+{
+  "fragment": "017",
+  "status": "review",
+  "scope": "从山神庙授艺后的首个可控位置走到余杭客栈，止于李大娘进门责问首句完整显示。",
+  "revision": "c1c69c912bff8b3ad9ab54fddaa77c2d04fcf00a",
+  "candidateIdentity": "各次执行的原生报告记录开工 Git 基线及实际读取文件的 SHA-256。",
+  "runtime": {
+    "status": "passed",
+    "storyWalkSteps": 373,
+    "freshWalkSteps": 1,
+    "dialoguePages": 8,
+    "storyDialogueConfirmations": 7,
+    "scenes": ["s011", "s007", "s006", "s004", "s003"],
+    "stoppingPoint": {
+      "scene": "s003",
+      "position": [137, 71],
+      "openingIds": [824, 825, 826],
+      "awaitingPlayerConfirmation": true,
+      "checkpoint": {
+        "scene": "s004",
+        "position": [95, 16],
+        "facing": "up"
+      }
+    },
+    "comparison": {
+      "path": "build/e2e/017-temple-return-20261202/verified/017-formal-comparison.json",
+      "sha256": "913ece134de69bce5429634d0987b197b9760994234b57ff86591645c9fdad8a",
+      "byteLength": 381604
+    },
+    "engines": [
+      {
+        "engine": "game",
+        "browserDiagnostics": {
+          "formal": {
+            "warnings": [],
+            "http": [],
+            "console": []
+          },
+          "capture": {
+            "warnings": [],
+            "http": [],
+            "console": []
+          }
+        },
+        "report": {
+          "path": "build/e2e/017-temple-return-20261202/verified/formal/game_timeline/report.json",
+          "sha256": "a4ebe4907227f6ec2177a24fa8fb025796b7095b37d19fb142e7789df8eadd29",
+          "byteLength": 426717
+        },
+        "terminal": {
+          "path": "build/e2e/017-temple-return-20261202/verified/formal/game_timeline/017.end.save.json",
+          "sha256": "f624045ca03e4ff54bd278ea625bbdcebb402dcc061b7b6d41e82ec931d79b12",
+          "byteLength": 1027461
+        },
+        "predecessor016": {
+          "path": "build/e2e/017-temple-return-20261202/final-replay-game/016/report.json",
+          "sha256": "75835afa9c0dbf2b54a5b14a8db82bcc6925592d469fc827d85902e381036248",
+          "byteLength": 123743
+        },
+        "predecessorCheckpoint": {
+          "path": "build/e2e/017-temple-return-20261202/final-replay-game/016/016.end.save.json",
+          "sha256": "489750008f3c42510651fe6e119f0f19fc8ad9e264b556bc4ce7fa2c1ed9fd05",
+          "byteLength": 1009753
+        },
+        "worldFrames": 1006,
+        "capture": {
+          "path": "build/e2e/017-temple-return-20261202/verified/capture/game_timeline/report.json",
+          "sha256": "debe16c10438974f5a2016d50fb9523c103aee6ff98e71891e058a99292385b2",
+          "byteLength": 469523
+        },
+        "recordingFramesVerified": 1163,
+        "encounter": {
+          "verification": "十里坡入口自然触碰。在首个指令菜单使用既有快速胜利入口，按实际奖励屏确认并正常返场。",
+          "enemy": "enemy-403",
+          "count": 3,
+          "hpPerEnemy": 32,
+          "field": 12,
+          "experience": 6,
+          "cash": 6,
+          "honeycombFormal": 1,
+          "honeycombCapture": 1
+        }
+      },
+      {
+        "engine": "reforge",
+        "browserDiagnostics": {
+          "formal": {
+            "warnings": [
+              "Failed to load resource: the server responded with a status of 404 (Not Found)",
+              "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+            ],
+            "http": [
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              },
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              }
+            ],
+            "console": [
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "016-restore",
+                "phase": "hillside-encounter",
+                "type": "warning",
+                "text": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+                "location": {
+                  "url": "http://127.0.0.1:49607/src/main.ts",
+                  "line": 4429,
+                  "column": 0,
+                  "lineNumber": 4429,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:49607/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              }
+            ]
+          },
+          "capture": {
+            "warnings": [
+              "Failed to load resource: the server responded with a status of 404 (Not Found)",
+              "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently"
+            ],
+            "http": [
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              },
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "status": 404,
+                "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                "resourceType": "fetch"
+              }
+            ],
+            "console": [
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "016-restore",
+                "phase": "016-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "016-restore",
+                "phase": "leave-temple-grounds",
+                "type": "warning",
+                "text": "Canvas2D: Multiple readback operations using getImageData are faster with the willReadFrequently attribute set to true. See: https://html.spec.whatwg.org/multipage/canvas.html#concept-canvas-will-read-frequently",
+                "location": {
+                  "url": "http://127.0.0.1:52282/src/main.ts",
+                  "line": 4429,
+                  "column": 0,
+                  "lineNumber": 4429,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              },
+              {
+                "context": "terminal-restore",
+                "phase": "terminal-restore",
+                "type": "error",
+                "text": "Failed to load resource: the server responded with a status of 404 (Not Found)",
+                "location": {
+                  "url": "http://127.0.0.1:52282/projects/pal/.type-pal/save-state.json",
+                  "line": 0,
+                  "column": 0,
+                  "lineNumber": 0,
+                  "columnNumber": 0
+                }
+              }
+            ]
+          }
+        },
+        "report": {
+          "path": "build/e2e/017-temple-return-20261202/verified/formal/reforge_timeline/report.json",
+          "sha256": "7b089e342fc67be1f343af07ccfa43979bd90e155c832b58a663f20cc6567be8",
+          "byteLength": 464977
+        },
+        "terminal": {
+          "path": "build/e2e/017-temple-return-20261202/verified/formal/reforge_timeline/017.end.save.json",
+          "sha256": "aeeaec92653dd4748433425662695c0bf1b98c5927e5d2402ac0cb5ca66aaaed",
+          "byteLength": 103272
+        },
+        "predecessor016": {
+          "path": "build/e2e/017-temple-return-20261202/reforge-replay_timeline/016/report.json",
+          "sha256": "09f75f3adfa39da40d1877b4a05d8de105888fe8f0d6a7df4c477c8a31864578",
+          "byteLength": 136673
+        },
+        "predecessorCheckpoint": {
+          "path": "build/e2e/017-temple-return-20261202/reforge-replay_timeline/016/016.end.save.json",
+          "sha256": "0c32817624e9d624e80fc939daa93ef51386e3da8cdbf4294b3aee6c4a06df3b",
+          "byteLength": 101703
+        },
+        "worldFrames": 3054,
+        "capture": {
+          "path": "build/e2e/017-temple-return-20261202/verified/capture/reforge_timeline/report.json",
+          "sha256": "c057c43e5548da80b0a0b60d846acedeac2be712349e1a0020b9de047b396963",
+          "byteLength": 516352
+        },
+        "recordingFramesVerified": 3207,
+        "encounter": {
+          "verification": "十里坡入口自然触碰。在首个指令菜单使用既有快速胜利入口，按实际奖励屏确认并正常返场。",
+          "enemy": "enemy-403",
+          "count": 3,
+          "hpPerEnemy": 32,
+          "field": 12,
+          "experience": 6,
+          "cash": 6,
+          "honeycombFormal": 0,
+          "honeycombCapture": 0
+        }
+      }
+    ],
+    "scriptEntries": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-ledger-invocations_timeline.json",
+      "sha256": "127a163d720bbdd76dcb63e197353d94daed9e88026d49c11377eb56a335e63d",
+      "byteLength": 52905
+    },
+    "inputLegs": [
+      {
+        "phase": "leave-temple",
+        "context": "story",
+        "steps": 17
+      },
+      {
+        "phase": "meet-white-miao-envoys",
+        "context": "story",
+        "steps": 25
+      },
+      {
+        "phase": "leave-temple-grounds",
+        "context": "story",
+        "steps": 6
+      },
+      {
+        "phase": "cross-hillside",
+        "context": "story",
+        "steps": 247
+      },
+      {
+        "phase": "reach-inn-door",
+        "context": "story",
+        "steps": 77
+      },
+      {
+        "phase": "enter-inn",
+        "context": "story",
+        "steps": 1
+      },
+      {
+        "phase": "enter-inn",
+        "context": "terminal-restore",
+        "steps": 1
+      }
+    ],
+    "actorWindows": [
+      "白苗使者在六页对白里的走位、转身、停步和末页后错开一拍的离场",
+      "十里坡的明雷按每次实际追击更新动作，接敌时转向逍遥实绘再切战",
+      "客栈完整亮屏时李大娘朝左，转向门口后开口；门外存档重开可复现"
+    ],
+    "hillside": {
+      "outbound": {
+        "path": "build/e2e/017-temple-return-20261202/proof/hillside-fixed-replay_timeline.json",
+        "sha256": "fc99cad53c6078949290c3cc9c0c74b95018243a776abc5dc04673bfc8ab9a16",
+        "byteLength": 8657
+      },
+      "contact": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-contact-regressions_timeline.json",
+        "sha256": "95e4012892db65dfdd0f441f86270fe5cb83876bff8e3b2f1eb7604f66fc2290",
+        "byteLength": 27860
+      },
+      "savedWorldPhases": [
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-chase-lineage-game-016_timeline.json",
+          "sha256": "708b24cbfdfb7a007169a3eb80dcf889572710155382cad630499b12b178f90c",
+          "byteLength": 5830
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-chase-lineage-reforge-016_timeline.json",
+          "sha256": "1073590a7bd231ff75856cbb9eea3075f28f571024b8837c09c386748e78f7da",
+          "byteLength": 5709
+        }
+      ],
+      "heldKeyAtDoor": [
+        {
+          "path": "build/e2e/017-temple-return-20261202/calibration/held_timeline/game/report.json",
+          "sha256": "f379a0d00421cfc0814e284bf7a485e52826332bc1825f35c2916dbb177f6fc1",
+          "byteLength": 160573
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/calibration/held_timeline/reforge/report.json",
+          "sha256": "933edbdf6c76df144befed8fb92d9286affa4d94caa6a586904cc1502a6e4f0e",
+          "byteLength": 186876
+        }
+      ],
+      "before": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-hostile-arrival.json",
+        "sha256": "4b3b90f70102de19a7fb4d497785d8da1c45e0b1243f07a8ea38d177771282ff",
+        "byteLength": 14376
+      },
+      "preservedOriginals": {
+        "path": "build/e2e/017-temple-return-20261202/calibration/route-diagnostics/index.json",
+        "sha256": "a71012ceaaa20678a63f8ebf7af3b0384864835860dd5ecea49f2110ea3ee1f6",
+        "byteLength": 5663
+      },
+      "beforePose": {
+        "path": "build/e2e/017-temple-return-20261202/calibration/017-before-hostile-pose-counter.json",
+        "sha256": "36205221224e8463f5a8291c119ea74a33710752c268e60f23b3cf3e3a9cd660",
+        "byteLength": 10000
+      }
+    }
+  },
+  "source": {
+    "applicability": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-ledger-sources.json",
+      "sha256": "c1d0049ea86edef4f70f06cab95ecb1353555f7302ca4f02b0b5af7b23867ba8",
+      "byteLength": 731
+    },
+    "ledgerPredecessorDrift": {
+      "path": "build/e2e/017-temple-return-20261202/proof/ledger-drift_timeline.json",
+      "sha256": "818045b566658cdff44692d35f1f98e328f0cb4f23b91dadc38a8a2866aad6f0",
+      "byteLength": 1549
+    },
+    "originalRoute": {
+      "path": "build/e2e/017-temple-return-20261202/source/timeline/original-route.json",
+      "sha256": "0305f15df0550987b306ec392d82bd341961e354165e2387eacfcfd70f7dfc2b",
+      "byteLength": 22478
+    },
+    "boundHttpResponses": {
+      "path": "build/e2e/017-temple-return-20261202/source/timeline/http-crosscheck.json",
+      "sha256": "f38da7c295d4e52c20719fd45145eb731539a8350f476fafd03077702ad7e6e9",
+      "byteLength": 9112
+    },
+    "independentRuntimeReview": {
+      "path": "build/e2e/017-temple-return-20261202/source/timeline/017-independent-runtime-timeline-review.json",
+      "sha256": "74e31fa10107f4f927fe19c1a3126cdc256af61ddc19f838f9a20c501d162ef6",
+      "byteLength": 3063
+    },
+    "originalEncounterOwner": {
+      "path": "build/e2e/017-temple-return-20261202/source/hillside-chase-ownership.json",
+      "sha256": "ebde83027bddaa40cc81f34d2eeb31665c104dbc7dbf9844794155eefdbe8f03",
+      "byteLength": 50806
+    },
+    "sdlpal": {
+      "play.c": {
+        "path": "reference/sdlpal/play.c",
+        "sha256": "f13ba4e3a9c86c494390ea1eda121be1ae4c7fa5110f5e51cf4680321c742ef8",
+        "byteLength": 15071
+      },
+      "scene.c": {
+        "path": "reference/sdlpal/scene.c",
+        "sha256": "bc4efef7cad3b83ddac5e3338423e3c5d9660bdbaae1d8e974e8841022e3bc8b",
+        "byteLength": 21559
+      },
+      "palette.c": {
+        "path": "reference/sdlpal/palette.c",
+        "sha256": "88a3160fac6bddd28355a28b788b76b848b9853d06eb75b8abe2116b9ee7795d",
+        "byteLength": 13758
+      },
+      "script.c": {
+        "path": "reference/sdlpal/script.c",
+        "sha256": "f5332e015b27018ad03385b4ceab6c44dc0509e81ace7e8785d1843ae88cd017",
+        "byteLength": 98247
+      }
+    },
+    "authoredScenes": [
+      {
+        "path": "projects/pal/content/scenes/s003.json",
+        "sha256": "2925a2a8a0eb6d59084752f7dbbf8177adb1e89d6a1d2d22759edb3716b7706d",
+        "byteLength": 389732
+      },
+      {
+        "path": "projects/pal/content/scenes/s004.json",
+        "sha256": "f91870e29aeeae5e4e287131452200d4b6d70ef3e13b0ecc9b2015649610ab2d",
+        "byteLength": 311606
+      },
+      {
+        "path": "projects/pal/content/scenes/s006.json",
+        "sha256": "41c997529dcba4749fc345d6c704f7f457ba944de130898aa9638e71adee65af",
+        "byteLength": 16568
+      },
+      {
+        "path": "projects/pal/content/scenes/s007.json",
+        "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98",
+        "byteLength": 34074
+      },
+      {
+        "path": "projects/pal/content/scenes/s011.json",
+        "sha256": "8b67c7923fa65e194ff843158e26294b37463cc5ca599977543632c17a4ccdcd",
+        "byteLength": 38419
+      }
+    ],
+    "priorPublishedCallers": [
+      {
+        "path": "build/e2e/017-temple-return-20261202/source/historical-rebindings.json",
+        "sha256": "a9636f139b21ed019e911419b282b1fbda2f582f8ad7e8cef59742eb1589a4fb",
+        "byteLength": 6206
+      },
+      {
+        "path": "build/e2e/017-temple-return-20261202/source/runtime-rebindings.json",
+        "sha256": "00bee79e29a9548ad7af35bf3f660b280d08c40d16802083387ffae769802891",
+        "byteLength": 5542
+      }
+    ]
+  },
+  "editor": {
+    "proof": {
+      "path": "build/e2e/017-temple-return-20261202/editor/timeline-final-017-all-editor.json",
+      "sha256": "74c54a5171b0cfc07ec6e7aa398d37ce74a16e9c481aaa255546d65e5a3f6542",
+      "byteLength": 33403
+    },
+    "editorReview": {
+      "path": "build/e2e/017-temple-return-20261202/editor/editor.proof.json",
+      "sha256": "73501ad4f031a4fba17cf55df81fd094a005d83283bb2fdf565360830cf3cf76",
+      "byteLength": 37039
+    },
+    "savedLayoutCounts": {
+      "path": "build/e2e/017-temple-return-20261202/source/timeline/layout-counts.json",
+      "sha256": "f1bd6fb3dd1299de654b275c88d568c5a30c6d212ac0248a06c132cbcfe9b89c",
+      "byteLength": 3811
+    },
+    "scope": "十个真实编辑器入口逐一重开、单步并重置。七个入口选用五套已保存的演员布置，三个沿用场景默认。",
+    "limitation": "独立步骤预览采用场景默认队长位置。两位使者与李大娘面向来人的结果以编辑器引擎试玩及双端正式存档复核。"
+  },
+  "regressions": {
+    "presentation": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-presentation-timeline-game.json",
+      "sha256": "5636e569353b60cf51781b3bf0b68eca18ed9101635aa8ed56675156642f7af3",
+      "byteLength": 2479
+    },
+    "villagePoses": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-village-poses-timeline-game.json",
+      "sha256": "d1507c06aeb0cbdf1f0d69f4cb6c684fdc0fa7a2898ee41ace3048065fe959a6",
+      "byteLength": 2198
+    },
+    "interceptedFacing": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-hero-contact-timeline-game.json",
+      "sha256": "7994760ec21e335f46316f1d515276d3891eddccf691f454dbc168520a933b3c",
+      "byteLength": 608
+    },
+    "firstPage": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-inn-page-timeline-reforge.json",
+      "sha256": "405422a588c43e0b3b344f405b901de1505d09604a259ea7b8db5f4fa5ae41b0",
+      "byteLength": 414
+    },
+    "envoyDeparture": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-envoy-departure-timeline-game.json",
+      "sha256": "e4914206d785ce5b810eee9fc299eb0206726a27fccb8297bd9a8dd235a5d26d",
+      "byteLength": 1153
+    },
+    "island007": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-chase-007-current_timeline.json",
+      "sha256": "60a6223c6296b026a8e997ed53817fd4f451fbe69bab18db5e2ec2c085f037e9",
+      "byteLength": 294654
+    },
+    "island007Counters": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-chase-007-counters_timeline.json",
+      "sha256": "15add47d4104065eff2b62de9f62871e2a6ffacbd48fcc72170d61f03487a489",
+      "byteLength": 6363
+    },
+    "reforgeIndependent": {
+      "path": "build/e2e/017-temple-return-20261202/source/unit-registration-independent.json",
+      "sha256": "f250c42ffa2a14ae5f79378324a5f1eebf45e26351c6d33ea5db530736d6c690",
+      "byteLength": 2242
+    },
+    "reforgeTimeouts": {
+      "path": "build/e2e/017-temple-return-20261202/source/unit-timeout-independent.json",
+      "sha256": "0678188ce4724f1e26a9fe626ef8ccb1a80f84624c40049a4cb3bc9a6e1ba7b7",
+      "byteLength": 2690
+    },
+    "metadata": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-metadata-projection.json",
+      "sha256": "7046e93c725a580158e4e767e5826bc9a1b85ddea2f18a283a179c9ad7e1feac",
+      "byteLength": 1202
+    },
+    "game004ReceivesOnArrival": {
+      "path": "build/e2e/017-temple-return-20261202/game-meal-regression/004/report.json",
+      "sha256": "6882596dfad40a8f2c1be553880c31aae645becff82ed35334bfdc64a351087e",
+      "byteLength": 8261666
+    },
+    "reforge004ReceivesOnArrival": {
+      "path": "build/e2e/017-temple-return-20261202/reforge-replay_timeline/004/report.json",
+      "sha256": "7776888d98605c1ca4f6550e7c19c775360e945765f4cd7250cded9fe0e5ae7b",
+      "byteLength": 1591102
+    },
+    "gameTests": {
+      "path": "build/e2e/017-temple-return-20261202/proof/game-unit-with-raw.log",
+      "sha256": "716faae80fa6e5d4b559e0a14a4621d0ff48f75900e3fb2f2531e35a3677ace9",
+      "byteLength": 34220
+    },
+    "hostContactTests": {
+      "path": "build/e2e/017-temple-return-20261202/calibration/017-held-face-integration.log",
+      "sha256": "37f9f95fa2ff28d8fcde41f37a49b532ea3ec9e009b3f35d766ce968cc4e3c50",
+      "byteLength": 268
+    },
+    "reforgeBaseline": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-reforge-unit-comparison.json",
+      "sha256": "ebd47b6efe69046899d2b9487aa4aa1e118d347369381c98a635367ba6c55670",
+      "byteLength": 1036
+    },
+    "currentReforgeSuite": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-reforge-timeline.json",
+      "sha256": "612dc6e7f25b118058e723f2a3de5d66aaa24fddc1c9668b2a09b59b858578bb",
+      "byteLength": 2868029
+    },
+    "currentReforgeLog": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-reforge-timeline.log",
+      "sha256": "b68de2b10aef9cce962befb7d8b6478a83b2229202838b0f32c3290d718cc6e4",
+      "byteLength": 92039
+    },
+    "concurrentReforgeTimeouts": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-reforge-timeline-concurrent.json",
+      "sha256": "d5f706642a2b1200c180c943e3d0e30c489101a7ec26577d1057624dc2187b52",
+      "byteLength": 2868510
+    },
+    "concurrentReforgeLog": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-reforge-timeline-concurrent.log",
+      "sha256": "cb25f7ced8e6cc1b1609e9443ad9fc17f2a3577ff60f5fede0cb42b369dd7370",
+      "byteLength": 109614
+    },
+    "isolatedTimeoutRetry": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-reforge-timeline-timeout-retry.json",
+      "sha256": "8fdc4684fa9fb977c24a3dea512c659b6eb37531307090ceeb858cf30bfa3e56",
+      "byteLength": 8962
+    },
+    "oldContentRejected": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-post-release-predecessor.log",
+      "sha256": "c50b686650e860f49f0be547caead15255c813548754c892e3c585547df9ecd3",
+      "byteLength": 1318
+    },
+    "reforgeSuiteResults": {
+      "numTotalTests": 8864,
+      "numPassedTests": 8864,
+      "numPendingTests": 0,
+      "numFailedTests": 0,
+      "numFailedTestSuites": 0
+    },
+    "stationaryWorldFrames": [
+      {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-hostile-cycle-timeline-game.json",
+        "sha256": "7fa1cc0bf368d55c405096521309cc202b8234f5d5d4421c0dee9fbde57d16ec",
+        "byteLength": 2617
+      },
+      {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-hostile-cycle-timeline-reforge.json",
+        "sha256": "8fb64ca11e317ee054208f45930b18e98e049ce23746ff719b6aede10746674f",
+        "byteLength": 1808
+      }
+    ],
+    "lastPageTiming": {
+      "source": {
+        "path": "reference/sdlpal/script.c",
+        "sha256": "f5332e015b27018ad03385b4ceab6c44dc0509e81ace7e8785d1843ae88cd017",
+        "byteLength": 98247
+      },
+      "implementation": {
+        "path": "projects/pal/content/scenes/s007.json",
+        "sha256": "5dc12d6f67b64bcb0fe27458e4acdc66936a9cb198dcd633af4705fce7ff9b98",
+        "byteLength": 34074
+      },
+      "test": {
+        "path": "packages/reforge/src/pal-gov3-content-world-wait.test.ts",
+        "sha256": "128559a6f7c3f72148ef51c18f2bb5841d3e2c6e8bcf37bd2433c0927c7f14ec",
+        "byteLength": 7194
+      },
+      "hostTest": {
+        "path": "packages/reforge/src/main.entity-host-flows.test.ts",
+        "sha256": "02d529adbe9e8bf5d853897597e161aa866df5c037cbc044abc717b965123d63",
+        "byteLength": 13955
+      },
+      "hostRun": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-timeline-actor-save-host.log",
+        "sha256": "783aaff9056a403ffa77602eea361f60d01c95913d492d3802fd50108b2e5a29",
+        "byteLength": 266
+      },
+      "oldAuthoredHostCounter": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-timeline-actor-old-clock-red.log",
+        "sha256": "c69d3316cc03e8f4f483ade9dec09920625fc47a183621264611980ae1f30ce0",
+        "byteLength": 1429
+      },
+      "oldAuthoredSource": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-before-timeline-s007.json",
+        "sha256": "772fc7850771fc231ab0b82437cf03eb9bd3d1dfadec195c6ef5359595dda950",
+        "byteLength": 25609
+      },
+      "hostTypecheck": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-timeline-reforge-typecheck.log",
+        "sha256": "528a77428864c4c516aed900172e48c538582b5522e6a739c3bd32ed3c04dba1",
+        "byteLength": 132
+      },
+      "priorGlobalClockPhase": {
+        "path": "build/e2e/017-temple-return-20261202/calibration/017-global-step-actual-rejection.json",
+        "sha256": "fe434e778ada05056b8a5392c5c554cc3c695a053a0cbec245cb5309f3bd26f5",
+        "byteLength": 389155
+      },
+      "priorNativeSamples": [
+        {
+          "path": "build/e2e/017-temple-return-20261202/calibration/017-beats-pacing-formal-game_paced.json",
+          "sha256": "770cb906e63513d22098caa29514b9814361fb285b9970ccb1a5c266ff16804d",
+          "byteLength": 1981
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/calibration/017-beats-pacing-formal-reforge_paced.json",
+          "sha256": "d3c4882f160df9973dd8cfefa4f955bb93d451c0b85727e30fbf0782c674f889",
+          "byteLength": 1161
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/calibration/017-beats-pacing-capture-game_paced.json",
+          "sha256": "eee7bafa2644761dee2e28e74f9cc792ee2e1fed0666113f4d20d9685a7c73b9",
+          "byteLength": 1997
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/calibration/017-beats-pacing-capture-reforge_paced.json",
+          "sha256": "ea9a043698650a3d02d43d6800981acc1f06ee2f8ed3efc4b7f8268031b90644",
+          "byteLength": 1177
+        }
+      ],
+      "nativeFrameSamples": [
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-envoy-local-beats-formal-game-timeline.json",
+          "sha256": "1f1ee394fb5cf5eb02b48bf7a8fff426f04d4c7ddc64601772ce39e0fa30b430",
+          "byteLength": 1983
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-envoy-local-beats-formal-reforge-timeline.json",
+          "sha256": "8244c656ed4d5ffcb5fab45e909c3a7227a500c558fee83773b7a84a21b572ac",
+          "byteLength": 2035
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-envoy-local-beats-capture-game-timeline.json",
+          "sha256": "4c49e34b21e9e46cb818436ddd92c3503e6b3eba5fc4f1a0eee4f9e5d0722e29",
+          "byteLength": 1971
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-envoy-local-beats-capture-reforge-timeline.json",
+          "sha256": "c6f45b963ebcb9c9452f01a2f8fa793e962c48470fe5efcaf5acf6237057f435",
+          "byteLength": 2013
+        }
+      ],
+      "nativeFrameCounterexamples": [
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-envoy-local-beat-counters-game-timeline.json",
+          "sha256": "47d0509d3d59757fba46c00202f886ba4cc83a9368a3b0550e1128efcfb6a463",
+          "byteLength": 5414
+        },
+        {
+          "path": "build/e2e/017-temple-return-20261202/proof/017-envoy-local-beat-counters-reforge-timeline.json",
+          "sha256": "d2cc9b997d39dffbcb52a19467e36354d19d905e559230b2121d7f1d4f52511f",
+          "byteLength": 5420
+        }
+      ],
+      "before": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-timeline-gov3-before.log",
+        "sha256": "2f838fd360f97e69cb1c2315537df444ccf7a5dfc91ddae59cc5cc80237a8133",
+        "byteLength": 1483
+      },
+      "after": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-timeline-gov3-green.log",
+        "sha256": "0e6f27a38a9c3f378b7f5301b6935a426ea3f930a2cd2f0b05382c021e4f5cee",
+        "byteLength": 261
+      },
+      "priorCapture": {
+        "path": "build/e2e/017-temple-return-20261202/verified/capture/reforge-contact/report.json",
+        "sha256": "05c4696f6239e1cac2eb9b37b5e158bebeb0258018e65454171eb5cfeca90ded",
+        "byteLength": 513401
+      },
+      "priorCaptureRejected": {
+        "path": "build/e2e/017-temple-return-20261202/calibration/017-before-full-wait-capture-rejection.log",
+        "sha256": "3dcb55ded69a84603eb07e7721b75a2d55ba3a44b6c562e1687a055b8854ef75",
+        "byteLength": 1537
+      },
+      "priorFormalBeforeStricterGate": {
+        "path": "build/e2e/017-temple-return-20261202/calibration/017-before-full-wait-formal.json",
+        "sha256": "00373edd6583ac2216f3c5de0f1663d744e23d95ddc916308f4116a203615804",
+        "byteLength": 381618
+      },
+      "nativeClocks": {
+        "path": "build/e2e/017-temple-return-20261202/proof/017-timeline-envoy-clock.json",
+        "sha256": "cfea51bd89294ec9f33cd9dfd51b71b77ddedb83b890743e0478fe9e6777861a",
+        "byteLength": 23121
+      },
+      "sourceWaitMs": 400,
+      "steps": [
+        "清屏",
+        "第一拍同行使者迈步",
+        "第二拍问路使者迈步",
+        "第三拍同行使者再迈步并归还控制",
+        "第四拍问路使者再迈步并归还控制"
+      ]
+    },
+    "nativeRejectedAttempts": {
+      "path": "build/e2e/017-temple-return-20261202/calibration/017-timeline-native-retries.json",
+      "sha256": "52859aa790a807e42b0eea4f10572a0c063958fd9c75ca950438c13ccc2b4dea",
+      "byteLength": 899
+    },
+    "previousNativeRetries": {
+      "path": "build/e2e/017-temple-return-20261202/calibration/017-paced-native-retries.json",
+      "sha256": "738f6c69ffcd97155c244e1d3b0c97c5369b44917c0e09df935811a2c94a7303",
+      "byteLength": 1289
+    },
+    "cleanProjectMetadata": {
+      "path": "build/e2e/017-temple-return-20261202/source/http-probe-newgame-017.json",
+      "sha256": "14976a366f50b115a6d22812f1ae1ae27c9daa254d9912ec9dc6421eb9a50087",
+      "byteLength": 1416
+    }
+  },
+  "publication": {
+    "receipt": {
+      "path": "build/e2e/017-temple-return-20261202/verified/017-publication.json",
+      "sha256": "93cf9772d7d468c87f280195b2d2136d520cbfeb3843144014690d926d327df7",
+      "byteLength": 416311
+    },
+    "video": {
+      "path": "build/e2e/017-temple-return-20261202/verified/017-original-speed-stereo.mp4",
+      "sha256": "7fd08175fbe05b21772b6e6ae089dd5794d7e87a360dc35f085847af34a67c94",
+      "byteLength": 36468943
+    },
+    "speed": 1,
+    "durationSeconds": 75.381,
+    "audioPeaks": [29545, 29039],
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    },
+    "codec": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-ffprobe-timeline.json",
+      "sha256": "285b3d29007d6408f66e3a7eec3b7788d85a2a74f46511abe676153904104ce8",
+      "byteLength": 650
+    },
+    "audioBinding": {
+      "path": "build/e2e/017-temple-return-20261202/proof/017-stereo-binding-timeline.json",
+      "sha256": "a11cb4a038625ec64250df010019d3214cb8256769df31eb183eca58c24a34b1",
+      "byteLength": 1295
+    },
+    "originalRecordingBindings": [
+      {
+        "path": "build/e2e/017-temple-return-20261202/verified/017-publication.json",
+        "sha256": "93cf9772d7d468c87f280195b2d2136d520cbfeb3843144014690d926d327df7",
+        "byteLength": 416311,
+        "engine": "game",
+        "selector": "recordings[0].nativeBindings",
+        "checkedWindows": 11
+      },
+      {
+        "path": "build/e2e/017-temple-return-20261202/verified/017-publication.json",
+        "sha256": "93cf9772d7d468c87f280195b2d2136d520cbfeb3843144014690d926d327df7",
+        "byteLength": 416311,
+        "engine": "reforge",
+        "selector": "recordings[1].nativeBindings",
+        "checkedWindows": 10
+      }
+    ],
+    "review": "分屏从两端的实际起步开始，停在店内问话。片尾保留较早结束一侧的终帧。"
+  }
+}

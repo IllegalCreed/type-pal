@@ -89,7 +89,7 @@ export type Command =
   | { kind: 'fade'; dir: 'in' | 'out'; ms?: number; color?: FadeColor }
   /** 持有表现层黑屏；必须由同 token 的 reveal/loadScene/abort 收尾，不进入存档。 */
   | { kind: 'holdScreen'; color: 'black'; token: string }
-  | { kind: 'revealScreen'; token: string }
+  | { kind: 'revealScreen'; token: string; ditherMs?: number }
   /** 原版 0x73:把上一帧按 6 相位 × 12 级逐像素渐变为当前世界帧。 */
   | { kind: 'ditherScreen'; ms?: number }
   /** 播放工程内视频资产；阻塞至播放完毕或被跳过。 */
@@ -247,6 +247,7 @@ export type Command =
       entity: string
       dx?: number
       dy?: number
+      preserveFormation?: boolean
       riders?: Array<{ entity: string; dx?: number; dy?: number }>
     }
   | { kind: 'unmountParty' }
@@ -605,9 +606,14 @@ export function checkCommands(
         throw new Error(`${path}[${i}].token: 期望非空 token`)
     }
     if (k === 'revealScreen') {
-      const token = (c as { token?: unknown }).token
+      const { token, ditherMs } = c as { token?: unknown; ditherMs?: unknown }
       if (typeof token !== 'string' || token.length === 0)
         throw new Error(`${path}[${i}].token: 期望非空 token`)
+      if (
+        ditherMs !== undefined &&
+        (typeof ditherMs !== 'number' || !Number.isFinite(ditherMs) || ditherMs <= 0)
+      )
+        throw new Error(`${path}[${i}].ditherMs: 期望正数毫秒`)
     }
     if (k === 'playMusic') {
       const asset = (c as { asset?: unknown }).asset

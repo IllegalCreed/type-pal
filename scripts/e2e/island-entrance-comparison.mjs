@@ -3,16 +3,20 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { isDeepStrictEqual as same } from 'node:util'
+import { gunzipSync } from 'node:zlib'
+import { parseSpriteChunk } from '../../packages/shared/src/rle.ts'
 import { recompareBoundStory } from './bound-story-comparison.mjs'
 import { readBoundStoryRecording } from './bound-story-recording.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
+import { islandChaseAnimation, islandChaseClocks } from './island-hostile-animation.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 
 const scene = 's015'
 const eventPath = 'data/extracted/data/event-objects.json'
 const scriptPath = 'data/extracted/events/all.json'
+const assetsPath = 'projects/pal/assets/index.json'
 const enemyIds = [206, 207, 208, 209]
 
 async function readRecording(path, engine) {
@@ -259,6 +263,7 @@ function pursuit({ report, trace }, route, original) {
       position,
       party: party?.to ?? route.steps[0].from,
       frames: [...new Set(presented.map((draw) => draw.state.frame))],
+      facing: [...new Set(presented.map((draw) => draw.state.facing))],
       drawOrders: presented.map(({ order }) => order),
     }
   })
@@ -289,6 +294,8 @@ async function originalHostiles(root, report, semanticSources) {
         {
           id: `e${id}`,
           start: continuousGrid([event.x, event.y], 'game'),
+          currentFrame: event.currentFrameNum,
+          sprite: event.spriteNum,
           trigger: event.triggerLabel,
           teamId: `team-${trigger.operands[0]}`,
           triggerMode: event.triggerMode,
@@ -299,26 +306,53 @@ async function originalHostiles(root, report, semanticSources) {
   )
 }
 
-function compareChase(game, reforge, left, right, originals) {
+async function compareChase(root, game, reforge, left, right, originals, semanticSources) {
+  const clocks = [game, reforge].map((r) => islandChaseClocks(r.trace, r.report.engine, originals))
+  const catalog = JSON.parse(await readFile(resolve(root, assetsPath)))
+  for (const r of [game, reforge])
+    assert.equal(r.report.hashes[assetsPath], semanticSources[assetsPath])
+  const strips = new Map()
+  for (const { sprite } of originals.values()) {
+    if (strips.has(sprite)) continue
+    const asset = catalog.assets[`sprite.pal.${sprite}`]
+    const bytes = await readFile(resolve(root, 'projects/pal', asset.path))
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), asset.sha256)
+    strips.set(sprite, parseSpriteChunk(gunzipSync(bytes)))
+  }
   const actors = [...originals.values()].map((original) => {
     const paths = [pursuit(game, left, original), pursuit(reforge, right, original)]
     const samePose = (a, b) => same(a?.position, b?.position) && same(a?.party, b?.party)
     const firstPositionDifference = firstDifference(...paths, samePose)
-    // Compare frames drawn at corresponding steps with actual Game presentation evidence.
+    const animation = [game, reforge].map((recording, i) =>
+      islandChaseAnimation(
+        recording,
+        original,
+        clocks[i].get(original.id),
+        strips.get(original.sprite),
+      ),
+    )
+    // Native zero-speed chase ticks continue before movement and between encounters.
+    // The two legitimately different elapsed phases must both draw their own source frame.
     const firstFrameDifference = firstDifference(
       ...paths,
-      (a, b) => !samePose(a, b) || !a?.frames.length || same(a.frames, b?.frames),
+      (a, b) => !a?.frames.length || (b?.frames.length > 0 && same(a.facing, b.facing)),
     )
     return {
       original,
       firstPositionDifference,
       firstFrameDifference,
+      animation,
       game: paths[0],
       reforge: paths[1],
     }
   })
   return {
-    status: actors.some((actor) => actor.firstPositionDifference || actor.firstFrameDifference)
+    status: actors.some(
+      (actor) =>
+        actor.firstPositionDifference ||
+        actor.firstFrameDifference ||
+        actor.animation.some((a) => a.issueCount),
+    )
       ? 'rejected'
       : 'proved',
     actors,
@@ -334,7 +368,7 @@ export async function recompareIslandEntrance(root, gamePath, reforgePath) {
     root,
     fragment: '007',
     recordings: [game, reforge],
-    semanticPaths: [eventPath, scriptPath],
+    semanticPaths: [eventPath, scriptPath, assetsPath],
     scope:
       '007 committed route, ordinary battle triggers and settlements, hostile pursuit and actual sprite draws, and native checkpoint handoff.',
     async compare({ semanticSources }) {
@@ -360,7 +394,15 @@ export async function recompareIslandEntrance(root, gamePath, reforgePath) {
         game: battles[0],
         reforge: battles[1],
       }
-      const chase = compareChase(game, reforge, left[1], right[1], originals)
+      const chase = await compareChase(
+        root,
+        game,
+        reforge,
+        left[1],
+        right[1],
+        originals,
+        semanticSources,
+      )
       const proofs = { route, encounters, chase }
       return {
         ...proofs,

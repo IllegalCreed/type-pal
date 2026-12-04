@@ -155,6 +155,36 @@ describe('Playback', () => {
     expect(playback.view.logs).toEqual(['⬛ 保持黑屏（pal-night）', '🌅 恢复画面（pal-night）'])
   })
 
+  test('逐像素揭幕使用脚本时长，完成后才推进下一条指令', async () => {
+    const playback = new Playback(scene)
+    playback.playCanonical(
+      'canonical:temple-dawn',
+      {
+        kind: 'stages',
+        initial: 'dawn',
+        stages: [
+          {
+            id: 'dawn',
+            body: [
+              { kind: 'holdScreen', color: 'black', token: 'dawn' },
+              { kind: 'revealScreen', token: 'dawn', ditherMs: 720 },
+              { kind: 'setPartyFacing', facing: 'right' },
+            ],
+          },
+        ],
+      },
+      { scene: canonicalScene, sharedScripts: {}, actorsById: {} },
+    )
+    await vi.waitFor(() => expect(playback.view.logs.at(-1)).toBe('逐像素恢复画面 720ms（dawn）'))
+    expect(playback.view.fadeBlack).toBe(0)
+    playback.tick(719)
+    await Promise.resolve()
+    expect(playback.view.player.facing).toBe('down')
+    playback.tick(1)
+    await vi.waitFor(() => expect(playback.mode).toBe('done'))
+    expect(playback.view.player.facing).toBe('right')
+  })
+
   test('停止预览会清理尚未恢复的临时黑幕', async () => {
     const playback = new Playback(scene)
     playback.play('canonical:screen-hold', [

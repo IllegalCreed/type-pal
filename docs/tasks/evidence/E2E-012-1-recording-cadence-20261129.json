@@ -1,0 +1,65 @@
+{
+  "fragment": "012",
+  "status": "review",
+  "durationSeconds": 90.72949999952316,
+  "rejectedOriginal": [
+    {
+      "scene": "s019",
+      "intervals": 116,
+      "effectiveFps": 9.82,
+      "p90GapMs": 145.89999961853027,
+      "largestGapMs": 164.59999990463257
+    }
+  ],
+  "artifacts": [
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/cadence-20261129/012-cadence.json",
+      "sha256": "9481cdc18df83289b40ac55620edb9d19f3a6d6d7d6886f5b27b5791584ca411",
+      "byteLength": 5682
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/cadence-20261129/012-split-receipt.json",
+      "sha256": "081962208020e6f44ad502f99de30911d2cf5fac0f1397d272ceec510bba0b9e",
+      "byteLength": 45042
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/cadence-20261129/012-game-reforge.mp4",
+      "sha256": "8b11d4e3e9adcf44e5bd88464889085f93e7034a1fd044b0b6029c39e1b02465",
+      "byteLength": 48267585
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/cadence-20261129/capture/reforge/report.json",
+      "sha256": "0df6bce4e9737d280ae4db0ad23ce003d99ce1b0e58668691211697d05348b05",
+      "byteLength": 629485
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/cadence-20261129/diagnosis/reforge-012-cadence-full-2026-11-28T15-26-08-795Z/report.json",
+      "sha256": "04dece1d312ce7fdbf1ccdd80d0e45f09dbcd4ef4cbf78fc4a588ee1a63ff55f",
+      "byteLength": 168423
+    },
+    {
+      "path": "build/e2e/012-return-to-inn-20261128/cadence-20261129/diagnosis/reforge-012-cadence-no-bulk-2026-11-28T15-26-28-019Z/report.json",
+      "sha256": "d1da34c3c98b94026d0c7460ba460610a6be3d4d2cf81d8bde6a7e1caf94bb20",
+      "byteLength": 171549
+    }
+  ],
+  "authorAcceptance": {
+    "date": "2026-11-29",
+    "status": "accepted",
+    "quote": "通过了",
+    "scope": "012 重录原速带声分屏",
+    "videoSha256": "8b11d4e3e9adcf44e5bd88464889085f93e7034a1fd044b0b6029c39e1b02465"
+  },
+  "continuation": {
+    "game": {
+      "report": "build/e2e/012-return-to-inn-20261128/formal/game/report.json",
+      "reportSha256": "3854150b0b86535e0ac483d56a951079208b38564a724646903933e4350fffb5",
+      "sha256": "e018bcb428a85980dd15c1b52c1844873c27765c597ed98a8dc8ac4b0b4f1e1a"
+    },
+    "reforge": {
+      "report": "build/e2e/012-return-to-inn-20261128/formal/reforge/report.json",
+      "reportSha256": "15d174f734e5b334e077f23a143585e4d13ee4495f315e965ca0bd031788988f",
+      "sha256": "1f17d78272cf4041a70e8015f990a5ca8f19c956787c926169f496f1659df93d"
+    }
+  }
+}

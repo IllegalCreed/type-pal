@@ -1,0 +1,179 @@
+{
+  "fragment": "016",
+  "status": "review",
+  "scope": "山神庙赴约到庙内恢复自由行动",
+  "revision": "6fabcb219562079129ababae68e8def6bbe54d99",
+  "runtime": {
+    "status": "passed",
+    "nativeRouteSteps": 1,
+    "nativeConfirmations": 13,
+    "freshContextMove": 1,
+    "terminal": {
+      "scene": "s011",
+      "position": [46, 4],
+      "facing": "down",
+      "ambience": "day",
+      "hiddenEntity": "e195",
+      "learnedSkill": 345,
+      "followingSceneHook": "s007/legacy-001"
+    },
+    "comparison": {
+      "path": "build/e2e/016-jiu-jianxian-teaching-20261202/verified/016-formal-comparison.json",
+      "sha256": "a1f773aa9bbd210fe42a98de2a8189967f1d1454766d675170b84116e9b1e902",
+      "byteLength": 92034
+    },
+    "engines": [
+      {
+        "engine": "game",
+        "report": {
+          "path": "build/e2e/016-jiu-jianxian-teaching-20261202/verified/formal/game/report.json",
+          "sha256": "67da7799ba48374e1e0403e7fd1f889b78390079d00fb1b65dc52fbb76652811",
+          "byteLength": 123739
+        },
+        "terminal": {
+          "path": "build/e2e/016-jiu-jianxian-teaching-20261202/verified/formal/game/016.end.save.json",
+          "sha256": "35ab3dba1c19f0caa6044bbb9ba4c5e944a8a6cf5069d7a21d39d11ae3d46c10",
+          "byteLength": 1009751
+        },
+        "predecessor": {
+          "report": "build/e2e/015-mountain-temple-20261202/verified/formal/game/report.json",
+          "reportSha256": "751810f6a44cf4e88ee30ffbc423dd02badaf07d0b5675a341742c50f5a601e5",
+          "checkpointSha256": "660a7463c41778e90adab5d509dc76af792425019ff4f080fa87790924f71cc1"
+        }
+      },
+      {
+        "engine": "reforge",
+        "report": {
+          "path": "build/e2e/016-jiu-jianxian-teaching-20261202/verified/formal/reforge/report.json",
+          "sha256": "8b21c392f49ea8c7443b2c1975efd206aead9d193697ccbd87082733415931a7",
+          "byteLength": 136637
+        },
+        "terminal": {
+          "path": "build/e2e/016-jiu-jianxian-teaching-20261202/verified/formal/reforge/016.end.save.json",
+          "sha256": "8ed9374c41379cd8297dfe129c867e97d5fac9824883fb81795de0fd63010081",
+          "byteLength": 101374
+        },
+        "predecessor": {
+          "report": "build/e2e/016-jiu-jianxian-teaching-20261202/chain-reforge/015/report.json",
+          "reportSha256": "8a21a125ee6435012b2e58efc918e44627dbc64de0a05287665e293de4dd59f3",
+          "checkpointSha256": "de12601ec96b67527ca8ced949593b0fa03fe4ef579541b71b4fdfd9f9911163"
+        }
+      }
+    ],
+    "film": {
+      "frames": 410,
+      "ranges": [[0, 112], [113, 162], [163, 186], [187, 195], [196, 266], [267, 409]],
+      "music": 86,
+      "sounds": [86, 87, 85, 85, 88],
+      "medianFrameMs": [
+        {
+          "engine": "game",
+          "ms": 64.09999990463257
+        },
+        {
+          "engine": "reforge",
+          "ms": 66.40000009536743
+        }
+      ],
+      "timings": [
+        {
+          "engine": "game",
+          "durationMs": 27019.599999904633,
+          "medianFrameMs": 64.09999990463257,
+          "p90FrameMs": 64.7999997138977
+        },
+        {
+          "engine": "reforge",
+          "durationMs": 26162.900000095367,
+          "medianFrameMs": 66.40000009536743,
+          "p90FrameMs": 67.5
+        }
+      ],
+      "minImageCorrelation": 0.9975718108180176,
+      "meanLumaShift": 6.82429973323171,
+      "projectColorSource": "docs/phase2/decisions.md#d25",
+      "assets": [
+        {
+          "path": "data/extracted/data/animation/rng-01.rle",
+          "sha256": "b4a5347e8549146509c398fbc6ad7da5a2dd21d997ad436444be37c03aa87707",
+          "byteLength": 561527
+        },
+        {
+          "path": "data/extracted/data/rng-frames.json",
+          "sha256": "46bdc83f940303accdc1acf54a980d4903477162e57bca4d38c85145cfde6f9b",
+          "byteLength": 64464
+        },
+        {
+          "path": "projects/pal/assets/migrated/frame-animations/001.tpfs",
+          "sha256": "2b75f2dfe4936a96263492da0463617fd322f1651712c07fef20deca4f31cca4",
+          "byteLength": 1511759
+        }
+      ]
+    },
+    "originalTimingSources": [
+      {
+        "path": "reference/sdlpal/game.h",
+        "sha256": "697d2405e16c8229b5c2f93bd8a3da578ed18e8d0371225a8bab99bb77af459b",
+        "byteLength": 1020
+      },
+      {
+        "path": "reference/sdlpal/script.c",
+        "sha256": "f5332e015b27018ad03385b4ceab6c44dc0509e81ace7e8785d1843ae88cd017",
+        "byteLength": 98247
+      }
+    ],
+    "triggerBefore": "s011/e195/default/initial",
+    "visualControls": {
+      "path": "build/e2e/016-jiu-jianxian-teaching-20261202/proof/016-visual-controls.json",
+      "sha256": "1be9ea60c3fc4ba99e31edbcbaff734bd44460e615d5cac3292bb7cb58985bf3",
+      "byteLength": 1431
+    }
+  },
+  "publication": {
+    "receipt": {
+      "path": "build/e2e/016-jiu-jianxian-teaching-20261202/verified/016-publication.json",
+      "sha256": "4a9bfd13bf35260b3873c9a703b5416e036f1fb1e7138d92a6c193a90640d9e1",
+      "byteLength": 105766
+    },
+    "video": {
+      "path": "build/e2e/016-jiu-jianxian-teaching-20261202/verified/016-original-speed-stereo.mp4",
+      "sha256": "25b259770e724aa47137a7093bcb8bc5c5a1d6b28a23a5046912b50b9c7671e8",
+      "byteLength": 11422137
+    },
+    "speed": 1,
+    "left": "Game",
+    "right": "Reforge"
+  },
+  "editor": {
+    "status": "passed",
+    "scope": "NPC preview placement",
+    "scene": "s011",
+    "entity": "e195",
+    "behavior": "default",
+    "stage": "initial",
+    "selection": "继承方案默认：场景默认",
+    "startingPose": {
+      "col": 46,
+      "row": 0,
+      "height": 0
+    },
+    "facing": "up",
+    "visible": true,
+    "collision": true,
+    "authorLabel": "酒剑仙（山神庙）",
+    "schemeLabel": "夜间赴约：授艺",
+    "stepLabel": "传授剑招，天明辞别",
+    "actions": [
+      "persisted-local-project-reopened",
+      "initial-state-inspected",
+      "native-step",
+      "reset"
+    ],
+    "proof": {
+      "path": "build/e2e/016-jiu-jianxian-teaching-20261202/proof/016-editor-proof.json",
+      "sha256": "7886275368fbb02ab358da31d81d262fea6dd27669c75fc92a1a85e44971ee1a",
+      "byteLength": 582
+    }
+  },
+  "docs": ["docs/lore/timeline.md", "docs/testing/e2e/cross-stage/script-progress.md"]
+}

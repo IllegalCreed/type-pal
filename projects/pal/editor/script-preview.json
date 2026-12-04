@@ -4739,6 +4739,881 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e011-s020-e348-palace-door",
+      "name": "水月宫 · 宫门演出前",
+      "scenes": [
+        {
+          "sceneId": "s020",
+          "entities": [
+            {
+              "entityId": "e341",
+              "pos": {
+                "col": 111,
+                "row": 81,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e342",
+              "pos": {
+                "col": 95,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e343",
+              "pos": {
+                "col": 108,
+                "row": 35,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e344",
+              "pos": {
+                "col": 111,
+                "row": 37,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e345",
+              "pos": {
+                "col": 109,
+                "row": 35,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e346",
+              "pos": {
+                "col": 111,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e347",
+              "pos": {
+                "col": 109,
+                "row": 34,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e348",
+              "pos": {
+                "col": 111,
+                "row": 80,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e349",
+              "pos": {
+                "col": 112,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e360",
+              "pos": {
+                "col": 105,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e361",
+              "pos": {
+                "col": 113,
+                "row": 51,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e362",
+              "pos": {
+                "col": 119,
+                "row": 25,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e363",
+              "pos": {
+                "col": 94,
+                "row": 41,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e391",
+              "pos": {
+                "col": 104,
+                "row": 31,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e011-s020-e344-wedding-entry",
+      "name": "水月宫 · 婚房逍遥起步前",
+      "scenes": [
+        {
+          "sceneId": "s020",
+          "entities": [
+            {
+              "entityId": "e342",
+              "pos": {
+                "col": 113,
+                "row": 76.5,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e343",
+              "pos": {
+                "col": 108,
+                "row": 35,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e344",
+              "pos": {
+                "col": 111,
+                "row": 37,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e345",
+              "pos": {
+                "col": 109,
+                "row": 35,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e346",
+              "pos": {
+                "col": 111,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e347",
+              "pos": {
+                "col": 109,
+                "row": 34,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e360",
+              "pos": {
+                "col": 105,
+                "row": 23,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e391",
+              "pos": {
+                "col": 104,
+                "row": 31,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e012-s014-e201-return-ferry",
+      "name": "仙灵岛渡口 · 张四返航前",
+      "scenes": [
+        {
+          "sceneId": "s014",
+          "entities": [
+            {
+              "entityId": "e201",
+              "pos": {
+                "col": 74,
+                "row": 30,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e202",
+              "pos": {
+                "col": 74,
+                "row": -18,
+                "height": 0
+              }
+            },
+            {
+              "entityId": "e203",
+              "pos": {
+                "col": 80,
+                "row": 37,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e013-s002-e34-treatment",
+      "name": "李大娘 · 服用紫金丹前",
+      "scenes": [
+        {
+          "sceneId": "s002",
+          "entities": [
+            {
+              "entityId": "e34",
+              "pos": {
+                "col": 92,
+                "row": -1,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e014-bedroom-cover-closed",
+      "name": "卧房 · 密道盖板未推开",
+      "scenes": [
+        {
+          "sceneId": "s001",
+          "entities": [
+            {
+              "entityId": "e8",
+              "pos": {
+                "col": 61,
+                "row": -25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e014-bedroom-cover-open",
+      "name": "卧房 · 密道盖板已推开",
+      "scenes": [
+        {
+          "sceneId": "s001",
+          "entities": [
+            {
+              "entityId": "e8",
+              "pos": {
+                "col": 62,
+                "row": -25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e014-inn-by-night",
+      "name": "客栈 · 夜间楼梯和门口苗人",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e48",
+              "pos": {
+                "col": 132,
+                "row": 52,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 136.75,
+                "row": 72.25,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 135,
+                "row": 72,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 138,
+                "row": 72,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-dawn",
+      "name": "授艺天明 · 庙内辞别后的两位白苗使者",
+      "scenes": [
+        {
+          "sceneId": "s011",
+          "entities": [
+            {
+              "entityId": "e195",
+              "pos": {
+                "col": 46,
+                "row": 0,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        },
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 102,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 104,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-envoys-depart",
+      "name": "问完客栈 · 同行使者继续离场",
+      "scenes": [
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 103.25,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 105.75,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-envoy-follows",
+      "name": "问完客栈 · 问路使者继续离场",
+      "scenes": [
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 103.5,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 105.75,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-grounds-exit",
+      "name": "庙外出口 · 白苗使者退场前",
+      "scenes": [
+        {
+          "sceneId": "s007",
+          "entities": [
+            {
+              "entityId": "e171",
+              "pos": {
+                "col": 104,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e172",
+              "pos": {
+                "col": 106.5,
+                "row": 12,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "temple-return-inn-reception",
+      "name": "清晨回店 · 李大娘在大厅等候",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e54",
+              "pos": {
+                "col": 123,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e55",
+              "pos": {
+                "col": 124,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 137,
+                "row": 76,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 142,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 143,
+                "row": 46,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e63",
+              "pos": {
+                "col": 138,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e64",
+              "pos": {
+                "col": 136,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e70",
+              "pos": {
+                "col": 131,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e71",
+              "pos": {
+                "col": 132,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island-return-inn-release",
+      "name": "李大娘 · 救出灵儿后放行",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 137,
+                "row": 76,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 142,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 143,
+                "row": 46,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e63",
+              "pos": {
+                "col": 138,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e64",
+              "pos": {
+                "col": 136,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island-return-wang-xiaohu",
+      "name": "王小虎 · 客栈门外重遇",
+      "scenes": [
+        {
+          "sceneId": "s004",
+          "entities": [
+            {
+              "entityId": "e76",
+              "pos": {
+                "col": 114,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island-return-pier-before-zhang",
+      "name": "张四 · 第二次借船前",
+      "scenes": [
+        {
+          "sceneId": "s005",
+          "entities": [
+            {
+              "entityId": "e116",
+              "pos": {
+                "col": 126,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e117",
+              "pos": {
+                "col": 124,
+                "row": 36.25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e123",
+              "pos": {
+                "col": 122,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e124",
+              "pos": {
+                "col": 122,
+                "row": 57,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -5469,6 +6344,16 @@
         "stageId": "initial"
       },
       "stateId": "6184b866-a53d-4644-85fb-92962c877be2"
+    },
+    {
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e9",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "descend"
+      },
+      "stateId": "e2e014-bedroom-cover-open"
     }
   ],
   "schemeDefaults": [
@@ -5488,6 +6373,158 @@
         "schemeId": "default"
       },
       "stateId": "a59e7488-54e5-44eb-891e-21207e1f9a69"
+    },
+    {
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e348",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "e2e011-s020-e348-palace-door"
+    },
+    {
+      "entry": {
+        "sceneId": "s020",
+        "entityId": "e344",
+        "channel": "auto",
+        "schemeId": "default"
+      },
+      "stateId": "e2e011-s020-e344-wedding-entry"
+    },
+    {
+      "entry": {
+        "sceneId": "s014",
+        "entityId": "e201",
+        "channel": "trigger",
+        "schemeId": "legacy-001"
+      },
+      "stateId": "e2e012-s014-e201-return-ferry"
+    },
+    {
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e34",
+        "channel": "trigger",
+        "schemeId": "c8-e5c9958448aa"
+      },
+      "stateId": "e2e013-s002-e34-treatment"
+    },
+    {
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e9",
+        "channel": "trigger",
+        "schemeId": "legacy-002"
+      },
+      "stateId": "e2e014-bedroom-cover-closed"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e48",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "e2e014-inn-by-night"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "c8-ed1d621e396b"
+      },
+      "stateId": "e2e014-inn-by-night"
+    },
+    {
+      "entry": {
+        "sceneId": "s011",
+        "entityId": "e194",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "temple-return-dawn"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "channel": "onEnter",
+        "schemeId": "legacy-001"
+      },
+      "stateId": "temple-return-dawn"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "temple-return-dawn"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e172",
+        "channel": "auto",
+        "schemeId": "after-inn-question"
+      },
+      "stateId": "temple-return-envoys-depart"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e171",
+        "channel": "auto",
+        "schemeId": "after-inn-question"
+      },
+      "stateId": "temple-return-envoy-follows"
+    },
+    {
+      "entry": {
+        "sceneId": "s007",
+        "entityId": "e169",
+        "channel": "trigger",
+        "schemeId": "default"
+      },
+      "stateId": "temple-return-grounds-exit"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-001"
+      },
+      "stateId": "temple-return-inn-reception"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-002"
+      },
+      "stateId": "island-return-inn-release"
+    },
+    {
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-002"
+      },
+      "stateId": "island-return-wang-xiaohu"
+    },
+    {
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e123",
+        "channel": "trigger",
+        "schemeId": "legacy-004"
+      },
+      "stateId": "island-return-pier-before-zhang"
     }
   ]
 }

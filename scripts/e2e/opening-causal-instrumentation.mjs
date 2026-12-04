@@ -75,7 +75,7 @@ export function instrumentOpeningCausalTrace(code, file) {
             ? 'presentation-reset'
             : owners.includes('loadScene')
               ? 'scene-transition'
-              : owners.includes('ditherScreen')
+              : owners.includes('ditherScreen') || owners.includes('hostRevealScreen')
                 ? 'ditherScreen'
                 : owners.includes('fade')
                   ? 'fade-out'
@@ -651,7 +651,7 @@ export function instrumentOpeningCausalTrace(code, file) {
                         }
                       : file.endsWith('/main.ts')
                         ? {
-                            'dialog-clear-caller': 8,
+                            'dialog-clear-caller': 9,
                             'dialog-portrait-start': 1,
                             'dialog-portrait-end': 1,
                             'lifecycle-snapshot': 1,

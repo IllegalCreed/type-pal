@@ -1094,7 +1094,7 @@ export async function bootGame(
   }
   let scriptRuntime: ScriptProjectRuntime | null = null
   /** X1 自动存档:本次演出链切过场景 → 整链(含排队 onEnter)收尾后静默写 auto 槽。 */
-  let sceneChangedByScript = false
+  let sceneChangedByScript: false | 'arrival' | 'settling' = false
   let scriptAbort: AbortController | null = null
   const itemUseSession = new ItemUseSession()
   // loadScene preflight 已选定的目标 onEnter 绑定；与 entry 契约同批冻结，当前脚本收尾后再跑。
@@ -1122,9 +1122,10 @@ export async function bootGame(
   let hostileEncounter:
     | {
         signal: AbortSignal
-        entry: BattleEntryPresentation
+        entry?: BattleEntryPresentation
         abort(): void
         commitVictory?: () => void
+        commitEnemyFlight(): void
       }
     | undefined
   /** 0x76/ShowFBP 的黑屏保持事务；只存在呈现层，不能进入 WorldState/SAVE。 */
@@ -1160,6 +1161,7 @@ export async function bootGame(
   let presentedBattleFrame = false
   let presentedWorldDialogue = false
   let touchLandingNeedsPaint = false
+  let scriptedPartyLandingNeedsPaint = false
   // ── 商店/当铺(openShop 阻塞脚本至关店;UI 态 + 关店 resolve)──
   let shop: { ui: ShopUiState; resolve: () => void } | null = null
   // ── R13-4 脚本二选一：独立于系统菜单业务的中央 FIFO + dedicated held-frame。──
@@ -1308,6 +1310,10 @@ export async function bootGame(
         }),
       finishWorld: (session, result) =>
         finishBattleWorldState(session, result, world, canonicalProject),
+      commitEnemyFlight: (owner) => {
+        const encounter = hostileEncounter
+        if (encounter?.signal === owner) encounter.commitEnemyFlight()
+      },
       worldDefeatFrameCapture: (signal) =>
         ordinaryDefeatSignal === signal ? () => gameOverPresentation.hold(ctx, signal) : undefined,
       worldPresentation: (signal, scripted) => {
@@ -1662,10 +1668,30 @@ export async function bootGame(
     }
   }
 
-  async function hostRevealScreen(token: string, signal?: AbortSignal): Promise<void> {
+  async function hostRevealScreen(
+    token: string,
+    signal?: AbortSignal,
+    ditherMs?: number,
+  ): Promise<void> {
     assertRunnerActive(signal, '黑屏恢复所属 runner 已取消')
-    screenHold.takeForReveal(token)
-    await hostFade('in', 260, 'black', signal)
+    const hold = screenHold.takeForReveal(token)
+    if (ditherMs === undefined) {
+      await hostFade('in', 260, 'black', signal)
+    } else {
+      // Prepare from the last submitted black frame before the curtain releases its owner.
+      // Setting up the dither synchronously keeps the first new world paint covered.
+      const source = ctx.getImageData(0, 0, canvas.width, canvas.height)
+      dialogBox.close()
+      preserveClosedDialogFrame = false
+      if (!fadeDriver.cancelOwned(hold.owner, 0)) throw new Error(`黑屏恢复幕布已被接管: ${token}`)
+      ditherZeroFrameMatchesBackup = null
+      ditherZeroFrameDiffersFromTarget = null
+      await awaitOwnedDither(
+        () => ditherTransition.beginEntry(source, ditherMs, hold.owner, signal),
+        signal,
+        '黑屏逐像素恢复所属 runner 已取消',
+      )
+    }
     assertRunnerActive(signal, '黑屏恢复所属 runner 已取消')
   }
 
@@ -1738,15 +1764,6 @@ export async function bootGame(
   }
   const markEntityGait = (id: string, source: MotionSource, epoch: number): void => {
     worldPresentation.clearEntityFrame(id)
-    if (
-      source === 'hostile' &&
-      motion.gaitOwner(id)?.source !== 'hostile' &&
-      activeScene.entitySpriteDefs.get(id)?.layout.kind === 'static'
-    ) {
-      // The first accepted step starts a new non-directional chase cycle.
-      clearEntityGait(id)
-      motion.clearExplicitAnimation(id)
-    }
     motion.markGait(id, source, epoch)
   }
   const motionRuntime = motion.coordinator
@@ -2314,8 +2331,10 @@ export async function bootGame(
     fade: async (dir, ms, color, signal) => {
       if (dir !== 'out') return hostFade(dir, ms, color, signal)
       assertRunnerActive(signal, '淡出所属 runner 已取消')
+      // A center box closes on confirmation, but its last rendered pixels still belong
+      // to the outgoing frame when the very next command fades it.
       const source =
-        dialogBox.visible || presentedBattleFrame
+        preserveClosedDialogFrame || dialogBox.visible || presentedBattleFrame
           ? ctx.getImageData(0, 0, canvas.width, canvas.height)
           : undefined
       if (source) {
@@ -2544,15 +2563,13 @@ export async function bootGame(
         if (world !== worldView)
           throw asyncIntentAbortError(`脚本切场景 ${sceneId} 时活动世界已替换`)
       }
-      // 只消费“紧随自动对话收尾”的旧帧；其他 entry 从当前 presented canvas 取 source。
-      const closedDialogFrame = preserveClosedDialogFrame
-        ? ctx.getImageData(0, 0, canvas.width, canvas.height)
-        : null
-      // A direct scene handoff after battle retains its last real draw during resource loading.
-      const battleSourceFrame = presentedBattleFrame
-        ? ctx.getImageData(0, 0, canvas.width, canvas.height)
-        : undefined
-      if (battleSourceFrame) fadingSourceFrame = battleSourceFrame
+      // A confirmed script box may survive off-scene setup. Keep its actual pixels
+      // on the outgoing scene until the curtain covers them, including plain transfers.
+      const sourceFrame =
+        preserveClosedDialogFrame || dialogBox.visible || presentedBattleFrame
+          ? ctx.getImageData(0, 0, canvas.width, canvas.height)
+          : undefined
+      if (sourceFrame) fadingSourceFrame = sourceFrame
       const fromSceneId = activeScene.scene.id
       const plan = await prepareAndCommitSceneSwitch({
         prepare: () =>
@@ -2583,9 +2600,7 @@ export async function bootGame(
             sceneEntrySession.begin(
               fromSceneId,
               sceneId,
-              closedDialogFrame ??
-                battleSourceFrame ??
-                ctx.getImageData(0, 0, canvas.width, canvas.height),
+              sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),
               entry.reveal,
             )
             if (entry.reveal.kind === 'fade') {
@@ -2621,15 +2636,14 @@ export async function bootGame(
           markSceneLoad(fromSceneId, sceneId, 'error')
         },
       }).finally(() => {
-        if (battleSourceFrame && fadingSourceFrame === battleSourceFrame)
-          fadingSourceFrame = undefined
+        if (sourceFrame && fadingSourceFrame === sourceFrame) fadingSourceFrame = undefined
       })
       const targetBinding = plan.onEnterBinding
       const entry = plan.onEnterEntry
       markSceneLoad(fromSceneId, sceneId, 'committed')
       applyWorldToScene()
       pendingOnEnter = targetBinding ? { sceneId, binding: targetBinding } : null
-      sceneChangedByScript = true // X1:演出链全部收尾后写 auto 档
+      sceneChangedByScript = 'arrival' // X1:演出链全部收尾后写 auto 档
       autoRunnersPendingForEntry = Boolean(entry)
       autoRunnersGatePending = false
       if (!entry) {
@@ -2986,8 +3000,8 @@ export async function bootGame(
       else releaseAuthority(id)
     },
     // E7 载具(D20 父动子随;原版 0xA1 聚拢 + 0x3F/44/97 骑乘的 clean 表达)
-    // 全员叠筏:队长 + 全部跟随者一起 mount 同偏移(原版 0xA1 全员重叠队首;芦苇漂 1 格共乘)。
-    mountParty: (entityId, dx, dy, riders = []) => {
+    // 乘筏可聚拢，渡船走位则可保留登船时的队形。
+    mountParty: (entityId, dx, dy, riders = [], preserveFormation = false) => {
       const parent = activeScene.scene.entities.find((entity) => entity.id === entityId)
       if (
         !parent ||
@@ -2997,9 +3011,18 @@ export async function bootGame(
         host.report(`mountParty 拒绝无效/不可见/已移除载具 ${entityId}`)
         return
       }
+      if (preserveFormation) deriveFollowers()
+      const leader = { ...player.pos }
       setAuthority('party', { kind: 'mount', parent: entityId, dx, dy })
-      for (let m = 1; m < world.party.length; m++)
-        followerAuth.set(m, { kind: 'mount', parent: entityId, dx, dy })
+      for (let member = 1; member < world.party.length; member++) {
+        const pose = preserveFormation ? followerPos[member] : undefined
+        followerAuth.set(member, {
+          kind: 'mount',
+          parent: entityId,
+          dx: pose ? dx + pose.pos.col - leader.col : dx,
+          dy: pose ? dy + pose.pos.row - leader.row : dy,
+        })
+      }
       for (const rider of riders) {
         const child = activeScene.scene.entities.find((entity) => entity.id === rider.id)
         if (child && entityLifecycleGates(child).visible)
@@ -3595,7 +3618,8 @@ export async function bootGame(
       return
     }
     if (!gates.autoAllowed) {
-      clearEntityGait(entity.id)
+      if (command.kind !== 'suspendEntity' || motion.gaitOwner(entity.id)?.source !== 'hostile')
+        clearEntityGait(entity.id)
       clearMotionStick({ kind: 'entity', id: entity.id })
       // suspend/hide only change visibility/autonomous eligibility. A semantic once-action keeps
       // its promise and clock; hidden rendering already freezes it, while remove truly terminates.
@@ -3757,6 +3781,12 @@ export async function bootGame(
       }
       return
     }
+    const nudgeAfterLanding =
+      command.kind === 'nudgeParty' && (touchLandingNeedsPaint || scriptedPartyLandingNeedsPaint)
+    if (nudgeAfterLanding) {
+      // Present the completed walk before the script starts its distinct movement.
+      await frames.waitForWorldPaint(signal)
+    }
     const automaticPoseAddress =
       context.timing === 'auto' &&
       (command.kind === 'setEntityFacing' ||
@@ -3902,6 +3932,10 @@ export async function bootGame(
       signal,
       { currentSceneId: () => activeScene.scene.id, ...(commitControl ? { commitControl } : {}) },
     )
+    if (nudgeAfterLanding && context.timing !== 'auto' && (command.dx !== 0 || command.dy !== 0)) {
+      // Start the following wait from the first visible stair pose.
+      await frames.waitForWorldPaint(signal)
+    }
   }
 
   {
@@ -4167,7 +4201,13 @@ export async function bootGame(
       !pendingTouchTrigger.pending &&
       !playerInputBlockedByEdge
     const inputDirection = playerInputAllowed ? heldDir() : null
-    if (inputDirection && inputDirection !== facing) facing = inputDirection
+    // A near hostile takes the next world step before a held direction can turn the party.
+    if (
+      inputDirection &&
+      inputDirection !== facing &&
+      (!hostileMotionGateOpen() || !hostileAtContact('pre-step'))
+    )
+      facing = inputDirection
     // A scripted nudge owns its pose across the following wait. Exploration settling must not
     // erase that pose every render frame; explicit setPartyFacing or script completion ends it.
     if (!runner && !motion.partyMove && !inputDirection && walking) {
@@ -4196,6 +4236,8 @@ export async function bootGame(
       for (const id of motion.gaitIds()) {
         if (motion.lastMovedWorldTick(id) === motion.worldTick) continue
         const owner = motion.gaitOwner(id)
+        // A chase keeps its last pose across a scene transfer, battle or temporary suspension.
+        if (owner?.source === 'hostile') continue
         const slot = [scriptMotionSlots.get(id), autoMotionSlots.get(id)].find(
           (candidate) => candidate?.commandEpoch === owner?.epoch,
         )
@@ -4254,6 +4296,7 @@ export async function bootGame(
       }
       if (result.done) {
         walking = false
+        scriptedPartyLandingNeedsPaint = moved
         motionContinuations.push(() => motion.completePartyMove(mv))
       } else {
         walking = true
@@ -4830,6 +4873,7 @@ export async function bootGame(
         for (const { meta } of entityOutcomes)
           if (meta.slot?.kind === 'step' || meta.slot?.kind === 'chase') meta.slot.commitAttempt?.()
         for (const { meta } of entityOutcomes) if (meta.hostile) hostileReady.delete(meta.entity.id)
+        advanceStationaryHostileFrames()
         settleEntityGaitsForTick()
       },
       runTouch: () => {
@@ -5073,6 +5117,35 @@ export async function bootGame(
           hostileControlAvailable(entity),
       )
       .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  // A live chase advances the actor's gesture even outside its radius or blocked by terrain
+  // (PAL_MonsterChasePlayer calls PAL_NPCWalkOneStep with speed zero). Accepted strides have
+  // already advanced this world's tick. A foreground pose, action or motion retains its owner.
+  function advanceStationaryHostileFrames(): void {
+    if (!hostileMotionGateOpen()) return
+    for (const entity of eligibleHostiles()) {
+      const id = entity.id
+      const owner = motion.gaitOwner(id)
+      if (
+        !entity.hostile?.chase ||
+        motion.lastMovedWorldTick(id) === motion.worldTick ||
+        (owner && owner.source !== 'hostile') ||
+        scriptMotionSlots.has(id) ||
+        autoMotionSlots.has(id) ||
+        worldPresentation.hasEntityFrame(id) ||
+        motion.hasExplicitAnimation(id) ||
+        entityActions.frame(id) !== undefined
+      )
+        continue
+      const sprite = activeScene.entitySpriteDefs.get(id)
+      if (
+        !sprite ||
+        sprite.layout.kind === 'loop' ||
+        (spriteCache.get(project.assetResolver, sprite.asset)?.frames.length ?? 0) < 2
+      )
+        continue
+      markEntityGait(id, 'hostile', owner?.epoch ?? motion.nextCommandEpoch())
+    }
+  }
   const hostileAtContact = (
     phase: 'pre-step' | 'post-step',
     excluded?: ReadonlySet<string>,
@@ -5145,10 +5218,14 @@ export async function bootGame(
     return canonical.entities.find((candidate) => candidate.id === entityId)?.hostile
   }
 
-  function applyHostileLifecyclePolicy(entity: EntityDef, result: BattleResult): boolean {
+  function applyHostileLifecyclePolicy(
+    entity: EntityDef,
+    result: 'victory' | 'enemyFled' | 'playerFled',
+  ): boolean {
     const hostile = hostileBehaviorFor(entity.id)
     if (!hostile) return false
-    if (result === 'victory') {
+    if (result !== 'playerFled') {
+      // 原运行时的敌逃回到开战触发器的正常后继，沿用该遭遇的地图消隐策略。
       const policy = hostile.onVictory
       if (policy.kind === 'remain') return true
       if (policy.kind === 'hide') {
@@ -5182,26 +5259,23 @@ export async function bootGame(
       refreshLifecycleProjection(command)
       return true
     }
-    if (result === 'playerFled') {
-      const policy = hostile.onPlayerFlee
-      if (policy.kind === 'remain') return true
-      const command = {
+    const policy = hostile.onPlayerFlee
+    if (policy.kind === 'remain') return true
+    const command = {
+      kind: 'suspendEntity',
+      target: { scene: activeScene.scene.id, entity: entity.id },
+      ticks: policy.ticks,
+    } as const
+    setLifecycleTableForWorld(
+      applyEntityLifecycleMutation(lifecycleTableForWorld() ?? {}, {
         kind: 'suspendEntity',
-        target: { scene: activeScene.scene.id, entity: entity.id },
+        scene: activeScene.scene.id,
+        entity: entity.id,
         ticks: policy.ticks,
-      } as const
-      setLifecycleTableForWorld(
-        applyEntityLifecycleMutation(lifecycleTableForWorld() ?? {}, {
-          kind: 'suspendEntity',
-          scene: activeScene.scene.id,
-          entity: entity.id,
-          ticks: policy.ticks,
-        }),
-      )
-      refreshLifecycleProjection(command)
-      return true
-    }
-    return false
+      }),
+    )
+    refreshLifecycleProjection(command)
+    return true
   }
   /** 一场野怪遭遇:开战 → 胜利(消失+重生窗)/ 战败(onLose,默认 gameOver)/ 逃跑(回场景)。 */
   async function runHostileEncounter(
@@ -5226,15 +5300,12 @@ export async function bootGame(
       hostileBehaviorFor(e.id)?.victoryTransition ??
       project.manifest.hostileVictoryTransition ??
       'direct'
-    const encounter = {
+    const encounter: NonNullable<typeof hostileEncounter> = {
       signal: encounterSignal,
-      entry: new BattleEntryPresentation(
-        ctx.getImageData(0, 0, canvas.width, canvas.height),
-        WORLD_SCALE,
-        frames.now,
-        encounterSignal,
-      ),
       abort: () => encounterController.abort(),
+      commitEnemyFlight: () => {
+        applyHostileLifecyclePolicy(e, 'enemyFled')
+      },
       ...(victoryTransition === 'fade' ? { commitVictory } : {}),
     }
     hostileEncounter = encounter
@@ -5244,6 +5315,24 @@ export async function bootGame(
     if (gameOverOnDefeat) ordinaryDefeatSignal = encounterSignal
     const finishWork = scriptWork.begin(encounterSignal)
     try {
+      if (activeScene.entitySpriteDefs.get(e.id)?.layout.kind === 'directional') {
+        e.facing = interactionFacingToward(e.pos, player.pos)
+        host.setEntityFrame(e.id, 0)
+        if (walking) {
+          deriveFollowers()
+          const settled = settleWalkAnimation({ walking, stepFrame })
+          walking = settled.walking
+          stepFrame = settled.stepFrame
+        }
+        // The battle entry holds the last submitted world canvas, including the contact turn.
+        await frames.waitForWorldPaint(encounterSignal)
+      }
+      encounter.entry = new BattleEntryPresentation(
+        ctx.getImageData(0, 0, canvas.width, canvas.height),
+        WORLD_SCALE,
+        frames.now,
+        encounterSignal,
+      )
       // 明雷怪专属战场(三层解析第二层;缺省走场景覆写/默认)
       const runtime = expectDefined(scriptRuntime)
       const result = await runtime.host.startBattle(
@@ -5260,7 +5349,7 @@ export async function bootGame(
       } else if (result === 'defeat') {
         if (gameOverOnDefeat) await host.gameOver(encounterSignal)
         else startScript(`hostile:${e.id}`, [{ body: onLose }], e.id)
-      } // enemyFled/terminated:回场景,怪留原地
+      }
     } finally {
       if (ordinaryDefeatSignal === encounterSignal) ordinaryDefeatSignal = undefined
       gameOverPresentation.release(encounterSignal)
@@ -5376,6 +5465,7 @@ export async function bootGame(
         })
         finishEntryAutoActivation(pending.sceneId)
       }
+      await paintArrivalBeforeTouch(runSignal)
       return result
     } finally {
       try {
@@ -5387,7 +5477,7 @@ export async function bootGame(
           }
           dismountParty()
           releaseAllAuthority()
-          if (sceneChangedByScript) {
+          if (sceneChangedByScript && !claimArrivalTouch()) {
             sceneChangedByScript = false
             void doSave('auto', captureThumbnail(canvas)).catch(() => undefined)
           }
@@ -5447,6 +5537,7 @@ export async function bootGame(
               signal: controller.signal,
             })
       void execution
+        .then(() => paintArrivalBeforeTouch(controller.signal))
         .catch((error: unknown) => {
           if (!isAbortError(error)) {
             console.error('[script]', key, error)
@@ -5478,7 +5569,7 @@ export async function bootGame(
             sceneEntrySession.cancel()
           }
           finishEntryAutoActivation(finishedSceneId)
-          if (sceneChangedByScript) {
+          if (sceneChangedByScript && !claimArrivalTouch()) {
             sceneChangedByScript = false
             void doSave('auto', captureThumbnail(canvas)).catch(() => undefined)
           }
@@ -5508,6 +5599,7 @@ export async function bootGame(
     inlineTriggerOwners.clear()
     scriptAbort = null
     pendingOnEnter = null
+    sceneChangedByScript = false
     autoRunnersPendingForEntry = false
     pendingTouchTrigger.clear()
     preserveClosedDialogFrame = false
@@ -5522,6 +5614,7 @@ export async function bootGame(
     presentedBattleFrame = false
     presentedWorldDialogue = false
     touchLandingNeedsPaint = false
+    scriptedPartyLandingNeedsPaint = false
     ditherTransition.cancel()
     sceneEntrySession.cancel()
     worldPresentation.clearEntityFrames()
@@ -5531,7 +5624,6 @@ export async function bootGame(
     walking = false
   }
 
-  /** 格距(切比雪夫)。 */
   function gridDist(a: GridPos, b: GridPos): number {
     return Math.max(Math.abs(a.col - b.col), Math.abs(a.row - b.row))
   }
@@ -6200,6 +6292,8 @@ export async function bootGame(
   }
 
   function render(frameAt: number): void {
+    // The next actual paint supersedes a just-confirmed dialogue's canvas.
+    preserveClosedDialogFrame = false
     const scriptConfirm = scriptConfirmModal.view
     if (scriptConfirm) {
       ctx.putImageData(scriptConfirm.frame, 0, 0)
@@ -6222,10 +6316,10 @@ export async function bootGame(
       return
     }
     const showingGameOver = gameOverPresentation.draw(ctx, frames.now)
+    const hold = screenHold.active
+    const onBlackMatte = hold !== null && fadeDriver.value === 1 && fadeDriver.ownsValue(hold.owner)
     let cinematicLayerDrawn = false
     if (!showingGameOver) {
-      // 对话状态已结束，但持久屏幕的最后文字像素须留给紧随的 loadScene 快照。
-      if (preserveClosedDialogFrame) return
       // SceneEntry Prepare 从 preflight 起冻结上一张完整 presented frame。fade-out 也在这张
       // 冻结帧上加幕布；目标世界可在背后切换/准备，直到 reveal 原子提交。
       const heldFrame = sceneEntrySession.heldFrame ?? fadingSourceFrame
@@ -6316,6 +6410,8 @@ export async function bootGame(
       cinematicLayerDrawn = drawCinematicLayer()
       // Presentation Pass 3:fade 遮罩；Presentation Pass 4 的对话/菜单仍在它之上。
       drawFadeCurtain()
+      // A held black matte isolates the narration from the hidden world's ambient color.
+      if (onBlackMatte && !cinematicLayerDrawn) applyAmbienceTint()
       // 商店/当铺(openShop;320 逻辑坐标 ×WORLD_SCALE,同菜单)
       if (shop) {
         ctx.save()
@@ -6428,9 +6524,8 @@ export async function bootGame(
       })
       ctx.restore()
     }
-    // W6 氛围滤镜:一切画完之后全帧 multiply(原版夜盘是全局调色板 —— UI 也染,数据实证)
-    // RNG 已按其专用 palette 烘成 RGBA，不再套用大世界 ambience；普通世界/UI 保持原有全帧染色。
-    if (!cinematicLayerDrawn) applyAmbienceTint()
+    // 普通场景沿用环境全帧配色。RNG 和持黑期间的 UI 有独立呈现色。
+    if (!onBlackMatte && !cinematicLayerDrawn) applyAmbienceTint()
     // 0x73 是壳层整屏输出特效，必须放在氛围滤镜之后：backup 来自上一张最终 canvas，
     // target 也取本帧最终 canvas，避免夜景旧像素被重复 multiply。首帧强制 pr=0。
     const dither = ditherTransition.active
@@ -6768,10 +6863,8 @@ export async function bootGame(
         scriptDialogResolve = null
         preserveClosedDialogFrame = true
         r()
-        // Promise 续执行优先消费；下一条不是 loadScene 时当即失效，不泄漏到后续切场。
-        queueMicrotask(() => {
-          preserveClosedDialogFrame = false
-        })
+        // A fade or scene transfer can consume the last paint during this script
+        // continuation. The next actual paint or explicit clear invalidates it.
       }
     },
     consumePressed: () => keyboard.consumePressed(),
@@ -6821,6 +6914,7 @@ export async function bootGame(
       motion.clearScriptGaitHandoffs()
       runWithPresentationFinalizer(() => render(frameAt), abortScript)
       touchLandingNeedsPaint = false
+      scriptedPartyLandingNeedsPaint = false
     },
   }
   async function tick(t: number): Promise<void> {
@@ -7161,6 +7255,22 @@ export async function bootGame(
   console.log(
     '[reforge] room#0 可玩：方向键走（10fps 步进 + 朝向 + 走帧）/ 撞墙，靠近老者按空格搭话',
   )
+
+  /** A scripted transfer is a landing. Its destination hook can still place, hide or arm the actor. */
+  function paintArrivalBeforeTouch(signal: AbortSignal): Promise<void> | undefined {
+    if (sceneChangedByScript === 'arrival' && !pendingOnEnter && findTrigger('touch'))
+      return frames.waitForWorldPaint(signal)
+  }
+
+  function claimArrivalTouch(): boolean {
+    if (sceneChangedByScript !== 'arrival') return false
+    sceneChangedByScript = 'settling'
+    const touched = findTrigger('touch')
+    if (!touched) return false
+    if (!pendingTouchTrigger.pending) enqueuePendingTouchTrigger(touched)
+    // Finish the native autosave when this arrival trigger has released the foreground.
+    return true
+  }
 }
 
 /**

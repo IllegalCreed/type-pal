@@ -251,13 +251,14 @@ export function createLocalCapture({ enabled, report, out, health }) {
       } while (performance.now() < until)
       return (await readKey()) === key
     },
-    async finish(page, semantic) {
+    async finish(page, semantic, onStopped) {
       if (!enabled) return
       assert.equal(page, activePage)
       const stats = await page.evaluate(() => window.__localCapture.finish())
       report.media.browser = stats
       assert.equal(stats.phase, 'stopped', stats.failures.join('\n'))
       assert(captureCleanupComplete(stats.cleanup), 'browser capture cleanup incomplete')
+      const stoppedEvidence = await onStopped?.(stats)
       const cutSeconds = stats.intro ? assertIntroCapture(stats.intro) : null
       const native = resolve(out, 'story.webm')
       const target = resolve(out, 'story.mp4')
@@ -423,6 +424,7 @@ export function createLocalCapture({ enabled, report, out, health }) {
         await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
         throw error
       }
+      return stoppedEvidence
     },
     async cleanup(failed = false) {
       for (const [page, listeners] of observations)

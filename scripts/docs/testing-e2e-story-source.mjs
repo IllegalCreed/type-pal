@@ -1,0 +1,336 @@
+import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
+import { isDeepStrictEqual as same } from 'node:util'
+import { decodeTerminalUtf8, parseTerminalJson } from './terminal-json.mjs'
+import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
+
+export const testingE2EStorySourceBase = '00cb78ca0a8c6eeaf992c78fa4eb190e25bdcc7b'
+
+const catalogPath = 'docs/testing/catalog.json'
+const contractPath = 'docs/testing/e2e/contract.md'
+const openingOracle = 'scripts/e2e/opening-trace.test.mjs'
+const errandObserver = 'scripts/e2e/errand-observer.mjs'
+const errandObserverRangeSha256 = 'f52e0634666f4826c1178a3b5b274d1e5c4da52af6a64e3ba3d5cbeb31d26ef9'
+const recompare = 'scripts/e2e/recompare-recording.mjs'
+const islandComparison = 'scripts/e2e/island-entrance-comparison.mjs'
+const islandAnimation = 'scripts/e2e/island-hostile-animation.mjs'
+const islandReturnSourceAction = 'island-return-hostile-escape'
+const islandReturnIntervalSourceAction = 'island-return-route-interval-source-rebinding'
+const bootstrap = 'packages/reforge/src/main.ts'
+const battleHost = 'packages/reforge/src/battle/battle-host.ts'
+const rewards = 'packages/content/src/rewards.ts'
+const bindings = new Map([
+  ['e2e-001', openingOracle],
+  ['e2e-common-issues', openingOracle],
+  ['e2e-005', errandObserver],
+  ['e2e-006', 'scripts/e2e/boat-game-save-domain.mjs'],
+  ['e2e-007', recompare],
+  ['e2e-009', recompare],
+  ['e2e-010', recompare],
+  ['runtime-active-scene', bootstrap],
+  ['runtime-battle-host', bootstrap],
+  ['runtime-world-owners', bootstrap],
+  ['q2-battle-foundation', bootstrap],
+])
+const worldPresentation = [
+  'packages/reforge/src/world-scene-presentation.ts',
+  'packages/reforge/src/world-scene-presentation.test.ts',
+]
+const secondaryBindings = new Map([
+  ['runtime-world-owners', worldPresentation],
+  ['runtime-battle-host', [battleHost]],
+  ['e2e-007', [islandComparison]],
+  ['q2-battle-foundation', [rewards, battleHost]],
+])
+const successors = new Set([...bindings.values(), ...secondaryBindings.values()].flat())
+const receipts = new Map([
+  [
+    'reforge-blackout-recorder-fixture-source-rebinding',
+    'evidence/reforge-runtime-source-applicability.md',
+  ],
+  ['reforge-palace-overnight-source-rebinding', 'evidence/reforge-runtime-source-applicability.md'],
+  [
+    'reforge-blackout-narration-source-rebinding',
+    'evidence/reforge-runtime-source-applicability.md',
+  ],
+  ['inn-recovery-source-rebinding', 'cards/E2E-013-1-inn-recovery.md'],
+  ['night-exit-add-comparison-entry', 'cards/E2E-014-1-night-exit-to-hillside.md'],
+  ['temple-return-comparison-registry', 'cards/E2E-017-1-temple-return.md'],
+  ['temple-return-arrival-touch', 'cards/E2E-017-1-temple-return.md'],
+  ['temple-return-chase-frames', 'cards/E2E-017-1-temple-return.md'],
+  ['island-chase-world-clock', 'cards/E2E-017-1-temple-return.md'],
+  ['inn-rescue-hidden-exp-source', 'cards/E2E-018-1-inn-bedroom-rescue.md'],
+  [islandReturnSourceAction, 'cards/E2E-019-1-island-return.md'],
+  [islandReturnIntervalSourceAction, 'cards/E2E-019-1-island-return.md'],
+])
+
+export const isTestingE2EStorySource = (path) => successors.has(path)
+
+const receiptDirectory = 'docs/tasks/evidence/'
+const taskReceipts = new Map([
+  ['E2E-011-1-blackout-narration-color-20261128.json', ['011', 'palace-overnight', 'originals']],
+  ['E2E-011-1-palace-overnight-20261128.json', ['011', 'palace-overnight', 'archive']],
+  ['E2E-012-1-recording-cadence-20261129.json', ['012', 'return-to-inn', 'artifacts']],
+  ['E2E-012-1-return-to-inn-20261128.json', ['012', 'return-to-inn', 'artifacts']],
+  ['E2E-013-1-inn-recovery-20261129.json', ['013', 'inn-recovery', 'artifacts']],
+  [
+    'E2E-014-1-night-exit-to-hillside-20261202.json',
+    ['014', 'night-exit-to-hillside', 'artifacts'],
+  ],
+  [
+    'E2E-015-1-hillside-to-mountain-temple-20261202.json',
+    ['015', 'hillside-to-mountain-temple', 'artifacts'],
+  ],
+  ['E2E-016-1-jiu-jianxian-teaching-20261202.json', ['016', 'jiu-jianxian-teaching', 'runtime']],
+  ['E2E-017-1-temple-return-20261202.json', ['017', 'temple-return', 'runtime']],
+  ['E2E-018-1-inn-bedroom-rescue-20261203.json', ['018', 'inn-bedroom-rescue', 'runtime']],
+  ['E2E-018-1-inn-bedroom-rescue-tempo-20261203.json', ['018', 'inn-bedroom-rescue', 'runtime']],
+  [
+    'E2E-018-1-inn-bedroom-rescue-quick-win-20261203.json',
+    ['018', 'inn-bedroom-rescue', 'runtime'],
+  ],
+  ['E2E-019-1-island-return-20261203.json', ['019', 'island-return', 'runtime']],
+])
+export const storyReceiptTemplateId = 'evidence-receipt-v1'
+export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
+export const isTestingE2EStoryReceipt = (path) =>
+  path.startsWith(receiptDirectory) && taskReceipts.has(path.slice(receiptDirectory.length))
+
+function assertStoryReceipt(path, bytes, { readSource, readFixed }) {
+  const file = path.slice(receiptDirectory.length)
+  const [fragment, slug, references] = taskReceipts.get(file)
+  const receipt = parseTerminalJson(bytes)
+  assert.equal(receipt.fragment, fragment, `story receipt fragment mismatch: ${path}`)
+  assert.equal(receipt.status, 'review', `story receipt execution status changed: ${path}`)
+  assert(
+    Object.keys(receipt[references] ?? {}).length > 0,
+    `story receipt original references missing: ${path}`,
+  )
+  const owner = readSource(`docs/tasks/cards/E2E-${fragment}-1-${slug}.md`)
+  assert(
+    owner?.includes(Buffer.from(`(../evidence/${file})`)),
+    `story receipt owner link missing: ${path}`,
+  )
+  assert(
+    bytes.equals(readFixed(path)),
+    `story receipt differs from its reviewed Git source: ${path}`,
+  )
+}
+
+const pointer = ({ path, lines }) => `${path}:${lines}`
+const metadata = (text) => /<!-- testing-meta\n([\s\S]*?)\n-->/u.exec(text)
+
+function sourceSlice(reference, sources) {
+  const [start, end = start] = reference.lines.split('-').map(Number)
+  return decodeTerminalUtf8(sources.read(reference.path))
+    .split('\n')
+    .slice(start - 1, end)
+    .join('\n')
+}
+
+function islandReturnCallerSlice(id, path, source) {
+  if (id === 'runtime-battle-host' && path === bootstrap)
+    return source.replace(
+      '      worldDefeatFrameCapture:',
+      `      commitEnemyFlight: (owner) => {
+        const encounter = hostileEncounter
+        if (encounter?.signal === owner) encounter.commitEnemyFlight()
+      },
+      worldDefeatFrameCapture:`,
+    )
+  if (path === battleHost)
+    return source.replace(
+      '    this.ports.finishWorld(session, result)',
+      `    this.ports.finishWorld(session, result)
+    if (result === 'enemyFled') this.ports.commitEnemyFlight?.(signal)`,
+    )
+  return source
+}
+
+function checkMetadata(before, current, sourcePath, { readSource, readBase, readFixed }) {
+  assert.equal(current.sourceRefs.length, before.sourceRefs.length)
+  const oldSources = testingBridgeSources(readBase)
+  const liveSources = testingBridgeSources(readSource)
+  const hasIslandReturn = current.revision.history.some(
+    ({ action }) => action === islandReturnSourceAction,
+  )
+  const secondary = (secondaryBindings.get(before.id) ?? []).filter(
+    (path) =>
+      (path !== battleHost || hasIslandReturn) &&
+      (path !== rewards || !readFixed(path).equals(readBase(path))),
+  )
+  const paths = [sourcePath, ...secondary]
+  for (const path of paths)
+    assert(liveSources.read(path)?.equals(readFixed(path)), `story source drift: ${path}`)
+  const previousRefs = before.sourceRefs.filter((old, index) => {
+    const next = current.sourceRefs[index]
+    if (!paths.includes(old.path)) {
+      assert.deepEqual(next, old, 'source reference outside story bindings')
+      return false
+    }
+    assert(!same(next, old), 'story reference was not rebound')
+    assert.deepEqual({ ...next, lines: old.lines, sha256: old.sha256 }, old)
+    assertTestingBridgeReference(old, oldSources)
+    assertTestingBridgeReference(next, liveSources)
+    // Match the render observer range admitted with the opt-in compact collector.
+    if (old.path === errandObserver) {
+      assert.equal(next.lines, '1-132', '005 must retain its complete render observer range')
+      assert.equal(
+        createHash('sha256').update(sourceSlice(next, liveSources)).digest('hex'),
+        errandObserverRangeSha256,
+        '005 render observer range changed',
+      )
+    } else if (old.path === islandComparison) {
+      assert(
+        readSource(islandAnimation)?.equals(readFixed(islandAnimation)),
+        '007 chase oracle drift',
+      )
+      const previous = sourceSlice(old, oldSources)
+      const expected = previous
+        .replace('[eventPath, scriptPath]', '[eventPath, scriptPath, assetsPath]')
+        .replace(
+          'compareChase(game, reforge, left[1], right[1], originals)',
+          'await compareChase(\n        root,\n        game,\n        reforge,\n        left[1],\n        right[1],\n        originals,\n        semanticSources,\n      )',
+        )
+      assert.equal(sourceSlice(next, liveSources), expected, '007 route and encounter caller drift')
+    } else {
+      const previous = sourceSlice(old, oldSources)
+      assert.equal(
+        sourceSlice(next, liveSources),
+        hasIslandReturn ? islandReturnCallerSlice(before.id, old.path, previous) : previous,
+        'story caller slice changed',
+      )
+    }
+    return true
+  })
+  assert(previousRefs.length > 0, 'story source binding is missing')
+
+  const history = before.revision.history
+  const updatedHistory = current.revision.history
+  assert.deepEqual(updatedHistory.slice(0, history.length), history, 'story history was rewritten')
+  const appended = updatedHistory.slice(history.length)
+  for (const path of paths) {
+    const original = previousRefs.filter((ref) => ref.path === path)
+    const first = appended.find((entry) =>
+      entry.previousSourceRefs.some((ref) => ref.path === path),
+    )
+    assert(original.length > 0)
+    assert.deepEqual(
+      first?.previousSourceRefs.filter((ref) => ref.path === path),
+      original,
+      'story predecessor refs changed',
+    )
+  }
+  for (const entry of appended) {
+    const receipt = receipts.get(entry.action)
+    assert(
+      receipt && entry.evidence === `docs/tasks/${receipt}` && readSource(entry.evidence)?.length,
+    )
+    assert(/^[a-f0-9]{40}$/u.test(entry.base) && /^\d{4}-\d{2}-\d{2}$/u.test(entry.date))
+    const allowed =
+      entry.action === 'temple-return-chase-frames'
+        ? worldPresentation
+        : entry.action === 'island-chase-world-clock'
+          ? [islandComparison]
+          : entry.action === 'inn-rescue-hidden-exp-source'
+            ? [rewards]
+            : entry.action === islandReturnSourceAction
+              ? [sourcePath, battleHost]
+              : entry.action === islandReturnIntervalSourceAction
+                ? [errandObserver]
+                : [sourcePath]
+    assert(
+      entry.scope.trim() &&
+        entry.previousSourceRefs.length > 0 &&
+        entry.previousSourceRefs.every(
+          (ref) => paths.includes(ref.path) && allowed.includes(ref.path),
+        ),
+    )
+  }
+  assert.deepEqual(
+    { ...current, sourceRefs: before.sourceRefs, revision: { ...current.revision, history } },
+    before,
+    'story publication changed accepted facts outside its source bindings',
+  )
+  return appended
+}
+
+function checkEvidence(before, bytes, entry, appended) {
+  const moved = new Map(
+    before.sourceRefs.map((old, index) => [pointer(old), pointer(entry.sourceRefs[index])]),
+  )
+  assert.deepEqual(
+    parseTerminalJson(bytes),
+    {
+      ...before,
+      sourceRefs: entry.sourceRefs,
+      claims: before.claims.map((claim) => ({
+        ...claim,
+        evidence: claim.evidence.map((source) => moved.get(source) ?? source),
+      })),
+      history: [...before.history, ...appended],
+    },
+    'story source evidence changed past execution or judgments',
+  )
+}
+
+/** Verify admitted story sources before replaying their earlier publication checks. */
+export function restoreTestingE2EStoryBindings(path, bytes, inputs) {
+  if (isTestingE2EStoryReceipt(path)) {
+    assertStoryReceipt(path, bytes, inputs)
+    return bytes
+  }
+  if (path === contractPath) {
+    assert(bytes.equals(inputs.readFixed(path)), 'reviewed story E2E contract drift')
+    return inputs.readBase(path)
+  }
+  if (!path.startsWith('docs/testing/')) return bytes
+  const beforeCatalog = parseTerminalJson(inputs.readBase(catalogPath))
+  const fixedCatalog = parseTerminalJson(inputs.readFixed(catalogPath))
+  if (path === catalogPath) {
+    assert(bytes.equals(inputs.readFixed(path)), 'story testing catalog drift')
+    assert.deepEqual({ ...fixedCatalog, entries: beforeCatalog.entries }, beforeCatalog)
+    assert.deepEqual(
+      fixedCatalog.entries.map(({ id }) => id),
+      beforeCatalog.entries.map(({ id }) => id),
+    )
+    for (const [index, old] of beforeCatalog.entries.entries()) {
+      const entry = fixedCatalog.entries[index]
+      const sourcePath = bindings.get(old.id)
+      if (sourcePath) checkMetadata(old, entry, sourcePath, inputs)
+      else assert.deepEqual(entry, old, 'unrelated testing catalog entry changed')
+    }
+    return inputs.readBase(path)
+  }
+
+  const index = beforeCatalog.entries.findIndex(
+    ({ id, canonical, evidence }) =>
+      bindings.has(id) && [canonical, evidence].some((file) => path === `docs/testing/${file}`),
+  )
+  if (index === -1) return bytes
+  const prior = inputs.readBase(path)
+  assert(bytes.equals(inputs.readFixed(path)), `story testing publication drift: ${path}`)
+  const old = beforeCatalog.entries[index]
+  const entry = fixedCatalog.entries[index]
+  const appended = checkMetadata(old, entry, bindings.get(old.id), inputs)
+  if (path.endsWith('.json')) {
+    checkEvidence(parseTerminalJson(prior), bytes, entry, appended)
+  } else {
+    const previous = decodeTerminalUtf8(prior)
+    const current = decodeTerminalUtf8(bytes)
+    const oldMeta = metadata(previous)
+    const meta = metadata(current)
+    assert(oldMeta && meta, `story report metadata missing: ${path}`)
+    assert.deepEqual(parseTerminalJson(Buffer.from(meta[1])), {
+      ...parseTerminalJson(Buffer.from(oldMeta[1])),
+      sourceRefs: entry.sourceRefs,
+      revision: entry.revision,
+    })
+    assert.equal(
+      current.replace(meta[0], () => oldMeta[0]),
+      previous,
+      'story report prose changed',
+    )
+  }
+  return prior
+}

@@ -1,0 +1,290 @@
+{
+  "fragment": "015",
+  "status": "review",
+  "scope": "十里坡起点至山神庙内，酒剑仙首次剧情触发前",
+  "revision": "6fabcb219562079129ababae68e8def6bbe54d99",
+  "runtime": {
+    "status": "passed",
+    "routeSteps": 278,
+    "restoreSteps": 1,
+    "terminal": {
+      "scene": "s011",
+      "position": [46, 3],
+      "facing": "up"
+    },
+    "battles": 0,
+    "nativeSceneTransfers": 2,
+    "comparison": {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/015-formal-comparison.json",
+      "sha256": "610693716a8344b2437901fabdd8703706c0e5becd3aa4f0c0cef7f479caed3e",
+      "byteLength": 136075
+    },
+    "reviewedDifferences": [
+      {
+        "actor": "e156",
+        "aspect": "idle-sprite-frame",
+        "game": [1],
+        "reforge": [0]
+      },
+      {
+        "actor": "e154",
+        "aspect": "idle-sprite-frame",
+        "game": [1, 0],
+        "reforge": [0]
+      },
+      {
+        "actor": "e158",
+        "aspect": "idle-sprite-frame",
+        "game": [0, 1],
+        "reforge": [0]
+      },
+      {
+        "actor": "e151",
+        "aspect": "bottom-edge-culling",
+        "gameCullMin": 203
+      }
+    ]
+  },
+  "publication": {
+    "receipt": {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/015-publication.json",
+      "sha256": "cd6b4007b510e4dcc4a208aa39df06c152ed69e3a3db6e2e46bba9f379875ddb",
+      "byteLength": 143219
+    },
+    "speed": 1,
+    "durationSeconds": 31.228,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    },
+    "video": {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/015-original-speed-stereo.mp4",
+      "sha256": "d906240bd681fbe1e5f2ef51ac6dca5360db8e172642d895559fd761221e89fa",
+      "byteLength": 17509083
+    },
+    "streams": [
+      {
+        "codec_name": "h264",
+        "codec_type": "video",
+        "width": 1280,
+        "height": 400
+      },
+      {
+        "codec_name": "aac",
+        "codec_type": "audio",
+        "sample_rate": "48000",
+        "channels": 2
+      }
+    ],
+    "reforgeCadence": [
+      {
+        "scene": "s006",
+        "intervals": 1345,
+        "effectiveFps": 55.97,
+        "p90GapMs": 20.5,
+        "largestGapMs": 34.09999990463257
+      },
+      {
+        "scene": "s007",
+        "intervals": 226,
+        "effectiveFps": 49.71,
+        "p90GapMs": 23.40000009536743,
+        "largestGapMs": 36.09999990463257
+      },
+      {
+        "scene": "s011",
+        "intervals": 148,
+        "effectiveFps": 59.2,
+        "p90GapMs": 17.800000190734863,
+        "largestGapMs": 30.90000009536743
+      }
+    ],
+    "decodedTerminal": {
+      "path": "build/e2e/015-mountain-temple-20261202/proof/015-decoded-terminal.json",
+      "byteLength": 295,
+      "sha256": "440ba7bcf0c8a823437837be7fa280f36e9b916f1c80d00199d722400b356979"
+    }
+  },
+  "editor": {
+    "receipt": {
+      "path": "build/e2e/015-mountain-temple-20261202/proof/015-editor-proof.json",
+      "sha256": "b081a0dad2e4bd2839146d28ca31cce015768e5d843f3ad06d36d3372cdae426",
+      "byteLength": 952
+    },
+    "visits": [
+      {
+        "scene": "s006",
+        "entity": "e149",
+        "stage": "initial",
+        "initialState": "scene placement",
+        "pose": {
+          "col": 14,
+          "row": 4,
+          "height": 0
+        },
+        "actions": ["reopened", "step", "reset"]
+      },
+      {
+        "scene": "s007",
+        "entity": "e170",
+        "stage": "initial",
+        "initialState": "scene placement",
+        "pose": {
+          "col": 76,
+          "row": 9,
+          "height": 0
+        },
+        "actions": ["reopened", "step", "reset"]
+      },
+      {
+        "scene": "s011",
+        "entity": "e195",
+        "stage": "initial",
+        "initialState": "scene placement",
+        "pose": {
+          "col": 46,
+          "row": 0,
+          "height": 0
+        },
+        "facing": "up",
+        "collide": true,
+        "actions": ["reopened", "step", "reset"]
+      }
+    ]
+  },
+  "counterexamples": {
+    "path": "build/e2e/015-mountain-temple-20261202/proof/015-visual-controls.json",
+    "sha256": "447c51d926a3202d9ac80e9641c93bc8d3689817b0dcbc900e271e8e4da966f6",
+    "byteLength": 745
+  },
+  "rejectedCapture": {
+    "path": "build/e2e/015-mountain-temple-20261202/proof/capture-encounter/report.json",
+    "sha256": "93c070d240537ea4beb3edbdc7b4f264159e048534ca143c10770e023b81e918",
+    "byteLength": 191708
+  },
+  "continuation": {
+    "game": {
+      "report": {
+        "path": "build/e2e/015-mountain-temple-20261202/verified/formal/game/report.json",
+        "sha256": "751810f6a44cf4e88ee30ffbc423dd02badaf07d0b5675a341742c50f5a601e5",
+        "byteLength": 333897
+      },
+      "checkpoint": {
+        "path": "build/e2e/015-mountain-temple-20261202/verified/formal/game/015.end.save.json",
+        "sha256": "660a7463c41778e90adab5d509dc76af792425019ff4f080fa87790924f71cc1",
+        "byteLength": 1012683
+      },
+      "predecessor": {
+        "report": "/Users/zhangxu/illegal/type-pal/build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/game/report.json",
+        "reportSha256": "e44266d86a3adbe025a7470d472597d2fcb58c50bb4ec2766011f7fbd2caebcf",
+        "sha256": "78efb1f0051e43ee47a9ec40570302fedc5ffb0f97f4a7e895d0ae41fc752051"
+      },
+      "terminal": {
+        "scene": "s011",
+        "position": [688, 392],
+        "facing": "up",
+        "controlReturned": true
+      }
+    },
+    "reforge": {
+      "report": {
+        "path": "build/e2e/015-mountain-temple-20261202/verified/formal/reforge/report.json",
+        "sha256": "d8307dfdf9ae6348d0d6181c8bc6577737bd1d3f0d43bc1e55ef78cb92d97028",
+        "byteLength": 359792
+      },
+      "checkpoint": {
+        "path": "build/e2e/015-mountain-temple-20261202/verified/formal/reforge/015.end.save.json",
+        "sha256": "1c7a8282ee709708d4cf1801ccab57a521204af5d713842886429cc4355bad8b",
+        "byteLength": 100835
+      },
+      "predecessor": {
+        "report": "/Users/zhangxu/illegal/type-pal/build/e2e/014-night-exit-to-hillside-20261202/verified/formal/story/reforge/report.json",
+        "reportSha256": "bfd07a9f6f20cddaed19748f718e18c1deef4f229d1a8780d833e4d05c62aa14",
+        "sha256": "8f7682137819943c7343b45ce947e037b9618fbfa8ee8468bc9d57a52724523a"
+      },
+      "terminal": {
+        "scene": "s011",
+        "position": [46, 3, 0],
+        "facing": "up",
+        "controlReturned": true
+      }
+    }
+  },
+  "artifacts": [
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/015-original-speed-stereo.mp4",
+      "sha256": "d906240bd681fbe1e5f2ef51ac6dca5360db8e172642d895559fd761221e89fa",
+      "byteLength": 17509083
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/formal/game/015.end.save.json",
+      "sha256": "660a7463c41778e90adab5d509dc76af792425019ff4f080fa87790924f71cc1",
+      "byteLength": 1012683
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/formal/game/report.json",
+      "sha256": "751810f6a44cf4e88ee30ffbc423dd02badaf07d0b5675a341742c50f5a601e5",
+      "byteLength": 333897
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/capture/game/report.json",
+      "sha256": "4c4fe9e6d441869bdcc7648b75867bfa819e8be48719be3d67252c96854015c6",
+      "byteLength": 374920
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/capture/game/capture.json",
+      "sha256": "8402ad470aafb1bd38c1710a529b7687d7b6dee543d240f700fdda7e6b8cdf43",
+      "byteLength": 39971
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/formal/reforge/015.end.save.json",
+      "sha256": "1c7a8282ee709708d4cf1801ccab57a521204af5d713842886429cc4355bad8b",
+      "byteLength": 100835
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/formal/reforge/report.json",
+      "sha256": "d8307dfdf9ae6348d0d6181c8bc6577737bd1d3f0d43bc1e55ef78cb92d97028",
+      "byteLength": 359792
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/capture/reforge/report.json",
+      "sha256": "c831638a8bf53ee1311ef262323b11cb5881e3dffa6ed7af8d219c79be281be3",
+      "byteLength": 409402
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/capture/reforge/capture.json",
+      "sha256": "46a4c94da4570bbeed9695edaff9dc11120040e233d0c3b1c345653c7dc0da91",
+      "byteLength": 48418
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/015-formal-comparison.json",
+      "sha256": "610693716a8344b2437901fabdd8703706c0e5becd3aa4f0c0cef7f479caed3e",
+      "byteLength": 136075
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/verified/015-publication.json",
+      "sha256": "cd6b4007b510e4dcc4a208aa39df06c152ed69e3a3db6e2e46bba9f379875ddb",
+      "byteLength": 143219
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/proof/015-editor-proof.json",
+      "sha256": "b081a0dad2e4bd2839146d28ca31cce015768e5d843f3ad06d36d3372cdae426",
+      "byteLength": 952
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/proof/015-visual-controls.json",
+      "sha256": "447c51d926a3202d9ac80e9641c93bc8d3689817b0dcbc900e271e8e4da966f6",
+      "byteLength": 745
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/proof/capture-encounter/report.json",
+      "sha256": "93c070d240537ea4beb3edbdc7b4f264159e048534ca143c10770e023b81e918",
+      "byteLength": 191708
+    },
+    {
+      "path": "build/e2e/015-mountain-temple-20261202/proof/015-decoded-terminal.json",
+      "byteLength": 295,
+      "sha256": "440ba7bcf0c8a823437837be7fa280f36e9b916f1c80d00199d722400b356979"
+    }
+  ]
+}

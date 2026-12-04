@@ -204,6 +204,41 @@ test('hidden HP and MP growth refills the actor who levels up before deferred re
   expect(hiddenOnly).toMatchObject({ hp: 70, mp: 20 })
 })
 
+test('missing hidden pools keep the template level across primary XP awards', () => {
+  const definition = actor([0, 15, 40, 90])
+  const character = instantiate(definition)
+  const actors = { hero: definition }
+  const rng = () => 0
+  grantBattleRewards([character], {}, actors, {}, { exp: 20, cash: 0 }, rng)
+  expect(character).toMatchObject({ level: 2, exp: 5 })
+  expect(character.hiddenExp).toBeUndefined()
+
+  const result = grantBattleRewards(
+    [character],
+    {},
+    actors,
+    {},
+    { exp: 52, cash: 0, hiddenCounts: { hero: { maxMP: 19, magicAttack: 8 } } },
+    rng,
+  )
+
+  expect(result.hiddenUps).toEqual([
+    { characterId: 'hero', stat: 'maxMP', delta: 2 },
+    { characterId: 'hero', stat: 'magicAttack', delta: 1 },
+  ])
+  expect(character).toMatchObject({
+    level: 3,
+    exp: 17,
+    mp: 48,
+    maxMP: 48,
+    hiddenExp: {
+      maxMP: { exp: 17, level: 3 },
+      magicAttack: { exp: 15, level: 2 },
+      defense: { exp: 0, level: 1 },
+    },
+  })
+})
+
 test('hidden exp floors before doubling and preserves existing pools without input-count mutation', () => {
   const character = instantiate(actor())
   character.hiddenExp = { attack: { exp: 1, level: 1 } }

@@ -50,14 +50,15 @@ const isBlack = ({ luma }) => luma.every((value) => value <= 7)
 const grid = (index) => [index % HANDOFF_SAMPLE_WIDTH, Math.floor(index / HANDOFF_SAMPLE_WIDTH)]
 const mean = (numbers) => numbers.reduce((sum, value) => sum + value, 0) / numbers.length
 
-function fadePixels(reference, frames) {
+function fadePixels(reference, frames, bands = { background: [3, 17], dialogue: [21, 38] }) {
+  const contains = ([from, to], y) => y >= from && y < to
   const background = []
   const dialogue = []
   for (const [index, value] of reference.entries()) {
     const [x, y] = grid(index)
     if (x <= 2 || x >= 61) continue
-    if (y >= 3 && y < 17 && value >= 24) background.push(index)
-    if (y >= 21 && y <= 37 && value >= 76) dialogue.push(index)
+    if (contains(bands.background, y) && value >= 24) background.push(index)
+    if (contains(bands.dialogue, y) && value >= 76) dialogue.push(index)
   }
   assert(
     background.length >= 80 && dialogue.length >= 30,
@@ -142,7 +143,11 @@ export function compareSceneHandoff(recording, contract) {
   const findings = []
   const blackAt = segment.findIndex(isBlack)
   const sourceReference = segment[0]
-  const fade = fadePixels(sourceReference.luma, segment.slice(1, blackAt < 0 ? undefined : blackAt))
+  const fade = fadePixels(
+    sourceReference.luma,
+    segment.slice(1, blackAt < 0 ? undefined : blackAt),
+    contract.fadeBands,
+  )
   const mismatchedFade = fade.find(
     ({ backgroundFactor, dialogueFactor }) =>
       backgroundFactor >= 0.08 &&
@@ -190,10 +195,10 @@ function difference(a, b) {
 export function bindSceneHandoffVideo(frames, recording, proof, startClock, trim = 0) {
   const start = (proof.source.atMs - startClock) / 1000 - trim
   const end = (proof.firstTargetDialogue.atMs - startClock) / 1000 - trim
+  const first = recording.findLastIndex(({ atMs }) => atMs < proof.source.atMs - 80)
+  const last = recording.findIndex(({ atMs }) => atMs > proof.firstTargetDialogue.atMs + 80)
   const samples = recording
-    .filter(
-      ({ atMs }) => atMs >= proof.source.atMs - 80 && atMs <= proof.firstTargetDialogue.atMs + 80,
-    )
+    .slice(Math.max(first, 0), last < 0 ? undefined : last + 1)
     .map(({ atMs, luma, captureFrame }) => ({
       seconds: (atMs - startClock) / 1000 - trim,
       luma: Buffer.from(luma, 'base64'),
@@ -203,7 +208,15 @@ export function bindSceneHandoffVideo(frames, recording, proof, startClock, trim
   assert(span.length > 16, 'video omits the scene handoff')
   let maximumError = 0
   for (const frame of span) {
-    const nearby = samples.filter((row) => Math.abs(row.seconds - frame.seconds) <= 0.085)
+    const nearby = samples.filter((row, index) => {
+      // A variable-rate frame remains on screen until the next actual submit.
+      // Outside that interval, keep the existing encoder clock allowance.
+      const next = samples[index + 1]
+      return (
+        Math.abs(row.seconds - frame.seconds) <= 0.085 ||
+        (next && row.seconds <= frame.seconds && frame.seconds < next.seconds)
+      )
+    })
     const nearest = nearby
       .map(({ luma, ...row }) => ({ ...row, error: difference(frame.luma, luma) }))
       .toSorted((a, b) => a.error - b.error)[0]

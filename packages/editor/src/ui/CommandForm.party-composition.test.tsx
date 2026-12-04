@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { expect, test } from 'vitest'
-import { chooseComboboxOption, comboboxByAriaLabel } from './__tests__/dom-gestures.js'
+import {
+  chooseComboboxOption,
+  clickCheckboxByLabel,
+  comboboxByAriaLabel,
+} from './__tests__/dom-gestures.js'
 import { click, commandForm } from './__tests__/script-command-dialog-fixture.js'
 
 test('从一人编队添加到三人阵容，队长和角色稳定 ID 按站位提交', async () => {
@@ -64,4 +68,21 @@ test('下移队长只交换当前两名成员的站位', async () => {
   await click('下移主角（hero）')
   expect(comboboxByAriaLabel(document, '队长').textContent).toContain('ally-2')
   await form.finish({ kind: 'setParty', members: ['ally-2', 'hero', 'ally-3'] })
+})
+
+test('旧挂载指令可启用保留队形并提交布尔值', async () => {
+  const kind = 'mountParty'
+  const target = { scene: 'start', entity: 'npc' }
+  const form = await commandForm(
+    { kind, target },
+    { includeEntity: true, requireLeafFormRow: false },
+  )
+  const label = '保留登船时的队形'
+  const fields = [...document.querySelectorAll('[role="dialog"] label')].filter(
+    (element) => element.textContent === label,
+  )
+  expect(fields).toHaveLength(1)
+  expect(fields[0]?.querySelector<HTMLInputElement>('input[type="checkbox"]')?.checked).toBe(false)
+  await clickCheckboxByLabel(document, label)
+  await form.finish({ kind, target, preserveFormation: true })
 })

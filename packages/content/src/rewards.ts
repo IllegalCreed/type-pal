@@ -156,6 +156,7 @@ export function applyHiddenExp(
   expGained: number,
   expTable: readonly number[],
   rng: () => number = Math.random,
+  initialPoolLevel = c.level,
 ): HiddenUpReport[] {
   const r = (a: number, b: number): number => a + Math.floor(rng() * (b - a + 1))
   let total = 0
@@ -166,7 +167,7 @@ export function applyHiddenExp(
   const pools = c.hiddenExp
   for (const k of HIDDEN_STAT_KEYS) {
     const count = counts[k] ?? 0
-    pools[k] ??= { exp: 0, level: c.level }
+    pools[k] ??= { exp: 0, level: initialPoolLevel }
     const pool = pools[k]
     if (pool.level > 99) pool.level = 99
     let exp = Math.trunc((expGained * count) / total) * 2 + pool.exp
@@ -203,7 +204,8 @@ export function grantBattleRewards(
   const learned: RewardReport['learned'] = []
   for (const c of party) {
     if (c.hp <= 0) continue // 死者不获经验(原版 alive gate)
-    const expTable = actorsById[c.template]?.battler?.leveling?.expTable
+    const battler = actorsById[c.template]?.battler
+    const expTable = battler?.leveling?.expTable
     if (!expTable) {
       c.exp += input.exp
       continue
@@ -233,7 +235,9 @@ export function grantBattleRewards(
     // B7c 隐藏经验分配(原版 CHECK_HIDDEN_EXP:主升级之后、per 角色)
     const counts = input.hiddenCounts?.[c.id]
     if (counts) {
-      hiddenUps.push(...applyHiddenExp(c, counts, input.exp, expTable, rng))
+      // Original actor creation seeds hidden pools at the template level.
+      const initialPoolLevel = battler?.baseStats.level ?? from
+      hiddenUps.push(...applyHiddenExp(c, counts, input.exp, expTable, rng, initialPoolLevel))
       // 原版 battle.c:1289–1292 在隐藏成长后同步本次主升级角色的当前 HP/MP。
       if (leveledUp) {
         c.hp = c.maxHP

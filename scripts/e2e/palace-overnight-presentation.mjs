@@ -1,0 +1,474 @@
+import assert from 'node:assert/strict'
+import { installRenderedDialogueObservation } from './rendered-dialogue-observation.mjs'
+
+const probe = 'globalThis.__palacePresentation'
+
+export const PALACE_RENDER_SOURCES = [
+  'packages/game/src/present/dialog-draw.ts',
+  'packages/game/src/present/draw-tilemap.ts',
+]
+
+function replace(code, anchor, replacement) {
+  assert.equal(code.split(anchor).length, 2, `011 render producer changed at ${anchor}`)
+  return code.replace(anchor, () => replacement)
+}
+
+function after(code, anchor, addition) {
+  return replace(code, anchor, `${anchor}\n${addition}`)
+}
+
+export function withPalacePresentation(base, { auditAmbience = false } = {}) {
+  const plugin = {
+    name: 'e2e-palace-overnight-presentation',
+    enforce: 'pre',
+    apply: 'serve',
+    transform(source, id) {
+      let code = source
+      if (id.endsWith('/packages/game/src/present/present.ts')) {
+        code = after(
+          code,
+          '__worldDrawOrder++; }',
+          `
+          ${probe}?.world("s" + String(gs.wNumScene - 1).padStart(3, "0"),
+            ctx.tilemap, gs.camera, __npcDraws, gs.nightPalette ? "night" : "day");
+        `,
+        )
+        code = replace(
+          code,
+          'draw: (f) => drawSprite(f, capturedFrame, capturedSX, capturedSY + 4),',
+          `draw: (f) => {
+            drawSprite(f, capturedFrame, capturedSX, capturedSY + 4)
+            ${probe}?.gameFollower(__npcDraws, id, spriteNum, frames.indexOf(capturedFrame),
+              [followerWorldX, followerWorldY], fpos.dir, capturedFrame, __worldDrawOrder)
+          },`,
+        )
+        code = replace(
+          code,
+          'draw: (f) => drawSprite(f, capFrame, capSX, capSY + 4),',
+          `draw: (f) => {
+            drawSprite(f, capFrame, capSX, capSY + 4)
+            ${probe}?.gameFollower(__npcDraws, id, it.spriteNum, roleFrames.indexOf(capFrame),
+              [it.worldX, it.worldY], gs.trail[3 + it.followerIndex]?.dir, capFrame, __worldDrawOrder)
+          },`,
+        )
+        code = after(
+          code,
+          'function drawDialogOverlay(fb: Framebuffer, gs: GameState, ctx: PresentContext): void {',
+          `  ${probe}?.indexedBackdrop(fb, gs.palette?.colors)`,
+        )
+      } else if (id.endsWith('/packages/game/src/present/dialog-draw.ts')) {
+        code = after(
+          code,
+          '        blitSprite(fb, portrait, pos.x, pos.y)',
+          `        ${probe}?.ink('portrait', state.portraitIcon, pos.x, pos.y, portrait.width, portrait.height)`,
+        )
+        code = after(
+          code,
+          '      blitSprite(fb, iconSprite, iconX, iconY)',
+          `      ${probe}?.ink('cursor', state.iconKind ?? KEY_ICON_FRAME, iconX, iconY)`,
+        )
+        code = after(
+          code,
+          '    renderText(fb, text, x, y, fontColor, glyphs, true)\n  }',
+          `  ${probe}?.ink(colorOverride === undefined ? 'text' : 'title', text, x, y)`,
+        )
+      } else if (id.endsWith('/packages/game/src/present/draw-tilemap.ts')) {
+        code = replace(
+          code,
+          'draw: (fb) => blitTile(fb, capturedImg, capturedX, capturedY),',
+          `draw: (fb) => {
+            blitTile(fb, capturedImg, capturedX, capturedY)
+            ${probe}?.cover(tileId, [capturedX, capturedY, capturedImg.width, capturedImg.height], baseY, null)
+          },`,
+        )
+      } else if (id.endsWith('/packages/game/src/shell/bootstrap.ts')) {
+        code = after(
+          code,
+          'presentCtx.tilemap = sceneAssets.tilemap',
+          `    ${probe}?.map(sceneAssets.tilemap, sceneAssets.mapNum)`,
+        )
+        code = after(
+          code,
+          'presentCtx.tilemap = replacement.tilemap',
+          `    ${probe}?.map(replacement.tilemap, mapNum)`,
+        )
+        code = after(
+          code,
+          'flushToCanvas(fb, canvasCtx, applyDialogIconPaletteShift(gs, gs.palette ?? palette))',
+          `      ${probe}?.commit(canvasCtx.canvas, {
+            held: Boolean(gs.sceneLoading || gs.paletteFadeState?.freeze),
+            blackHold: Boolean(gs.blackScreenHold), paletteFade: gs.paletteFadeState?.fade60 ?? null,
+            dither: gs.fadeState?.appliedSteps ?? null, wave: gs.wScreenWave, shake: gs.shakeTime,
+            ${auditAmbience ? 'paletteNumber: gs.numPalette, nightPalette: gs.nightPalette,' : ''}
+            caller: gs.eventCursor?.ip ?? null,
+            battle: gs.mode === "battle", music: gs.wNumMusic,
+          })`,
+        )
+      } else if (id.endsWith('/packages/reforge/src/main.ts')) {
+        if (auditAmbience)
+          code = replace(
+            code,
+            '    compositeAmbienceTint(ctx, ambienceShown, canvas.width, canvas.height)',
+            `    const beforeTint = ${probe}?.beforeTint(canvas)
+    compositeAmbienceTint(ctx, ambienceShown, canvas.width, canvas.height)
+    ${probe}?.afterTint(canvas, beforeTint)`,
+          )
+        code = replace(
+          code,
+          'loadMap: (id) => loadSceneMap(project.assetBase, id, project.tilesets, project.mapIndex),',
+          `loadMap: async (id) => {
+            const assets = await loadSceneMap(project.assetBase, id, project.tilesets, project.mapIndex)
+            ${probe}?.map(assets.map, id)
+            return assets
+          },`,
+        )
+        code = after(
+          code,
+          'advanceWaveFrame: motion.worldTicksThisFrame > 0,\n      })',
+          `      ${probe}?.world(activeScene.scene.id, activeScene.map, camera,
+            globalThis.__e2eNpcDrawPasses?.get(sprites), world.ambience ?? 'day');`,
+        )
+        code = after(
+          code,
+          '      // Presentation Pass 3:fade 遮罩；Presentation Pass 4 的对话/菜单仍在它之上。\n      drawFadeCurtain()',
+          `      ${probe}?.canvasBackdrop(canvas, cinematicLayerDrawn)`,
+        )
+        code = after(
+          code,
+          '      runWithPresentationFinalizer(() => render(frameAt), abortScript)',
+          `      ${probe}?.commit(canvas, {
+            held: Boolean(sceneEntrySession.heldFrame || fadingSourceFrame || preserveClosedDialogFrame),
+            blackHold: fadeDriver.value === 1, paletteFade: fadeDriver.value,
+            dither: ditherTransition.active?.lastStep ?? null, tint: ambienceShown,
+            battle: Boolean(battleHost.active), victoryReturn: Boolean(victoryFrame?.returning),
+            music: world.audio?.currentMusic ?? null,
+          })`,
+        )
+        code = after(
+          code,
+          '        worldBattleEntry.draw(ctx, now)',
+          `        ${probe}?.commit(canvas, {
+            battle: true, battleEntry: true, music: world.audio?.currentMusic ?? null
+          })`,
+        )
+        code = after(
+          code,
+          '      presentedBattleFrame = true',
+          `      ${probe}?.commit(canvas, {
+            battle: true, music: world.audio?.currentMusic ?? null
+          })`,
+        )
+      } else if (id.endsWith('/packages/reforge/src/dialog/dialog-box.ts')) {
+        code = after(
+          code,
+          '      this.ctx.drawImage(portraitImg, px, py)',
+          `      ${probe}?.ink('portrait', cue.portrait.asset, px, py, portraitImg.width, portraitImg.height)`,
+        )
+        code = after(
+          code,
+          '        forceRgba: TITLE_RGB,\n      })',
+          `      ${probe}?.ink('title', nameSpans[0].text, titleX, pos.title.y)`,
+        )
+        code = after(
+          code,
+          '      elapsedBefore += rowLen * speed',
+          `      if (limit > 0) ${probe}?.ink('text', visibleLines.at(-1), textX, ty)`,
+        )
+        code = after(
+          code,
+          '    this.ctx.drawImage(icon, cursorX, cursorY)',
+          `    ${probe}?.ink('cursor', frameIdx, cursorX, cursorY)`,
+        )
+      } else if (id.endsWith('/packages/reforge/src/world-scene-presentation.ts')) {
+        code = replace(
+          code,
+          `      sprites.push(
+        partySprite(
+          frame,
+          follower.pos,
+          gridToPixel(follower.pos),
+          input.player.layer,
+          partyIndex,
+          true,
+        ),
+      )`,
+          `      sprites.push(
+        ${probe}?.reforgeFollower('party-member-' + partyIndex,
+          partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, true),
+          follower, visual.def, frameIndex, input.player.walking ? follower.facing : pose?.facing ?? follower.facing)
+        ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, true),
+      )`,
+        )
+        code = replace(
+          code,
+          `      sprites.push(
+        partySprite(
+          frame,
+          follower.pos,
+          gridToPixel(follower.pos),
+          input.player.layer,
+          partyIndex,
+          false,
+        ),
+      )`,
+          `      sprites.push(
+        ${probe}?.reforgeFollower('follower-' + runtimeSlot,
+          partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, false),
+          follower, definition, frameIndex, follower.facing)
+        ?? partySprite(frame, follower.pos, gridToPixel(follower.pos), input.player.layer, partyIndex, false),
+      )`,
+        )
+      } else if (id.endsWith('/packages/reforge/src/render.ts')) {
+        code = after(
+          code,
+          '            if (!retainedOnly) drawTile(image, x, y, tileAlpha(tile))',
+          `            ${probe}?.cover(tile.tileId, [x, y, image.width, image.height], baseY, eligible.size)`,
+        )
+      } else {
+        return null
+      }
+      return { code, map: null }
+    },
+  }
+  return { ...base, plugins: [...base.plugins, plugin] }
+}
+
+function installPalacePresentation(engine, scenes, auditAmbience) {
+  const allowed = new Set(scenes)
+  const width = 64
+  const height = 40
+  const samples = new OffscreenCanvas(width, height).getContext('2d', { willReadFrequently: true })
+  samples.imageSmoothingEnabled = false
+  const tintProbe = auditAmbience
+    ? new OffscreenCanvas(8, 5).getContext('2d', { willReadFrequently: true })
+    : null
+  if (tintProbe) tintProbe.imageSmoothingEnabled = false
+  const maps = new WeakMap()
+  const frames = []
+  const media = []
+  const errors = []
+  const tables = Object.fromEntries(
+    ['world', 'dialogue', 'ink', 'pixels'].map((key) => [key, { byValue: new Map(), rows: [] }]),
+  )
+  const intern = (table, value) => {
+    const { byValue, rows } = tables[table]
+    const signature = JSON.stringify(value)
+    if (byValue.has(signature)) return byValue.get(signature)
+    const id = rows.length
+    rows.push(value)
+    byValue.set(signature, id)
+    return id
+  }
+  const luma = (r, g, b) => String.fromCharCode(Math.round(0.299 * r + 0.587 * g + 0.114 * b))
+  const indexed = (fb, colors) => {
+    let result = ''
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index =
+          Math.floor(((y + 0.5) * fb.height) / height) * fb.width +
+          Math.floor(((x + 0.5) * fb.width) / width)
+        result += luma(...(colors[fb.indices[index]] ?? [0, 0, 0]))
+      }
+    }
+    return intern('pixels', btoa(result))
+  }
+  const canvasPixels = (canvas) => {
+    samples.drawImage(canvas, 0, 0, width, height)
+    const data = samples.getImageData(0, 0, width, height).data
+    let result = ''
+    for (let i = 0; i < data.length; i += 4) result += luma(data[i], data[i + 1], data[i + 2])
+    return intern('pixels', btoa(result))
+  }
+  const tintMeans = (canvas) => {
+    tintProbe.drawImage(canvas, 0, 0, 8, 5)
+    const data = tintProbe.getImageData(0, 0, 8, 5).data
+    const channels = [0, 0, 0]
+    for (let i = 0; i < data.length; i += 4)
+      for (let channel = 0; channel < 3; channel++) channels[channel] += data[i + channel]
+    return channels.map((sum) => sum / 40)
+  }
+
+  let armed = false
+  let world = null
+  let dialogue = null
+  let backdrop = null
+  let ink = []
+  let cover = []
+  let cinematic = false
+  let overflow = false
+  let tintAudit
+  globalThis.__bossForeground = {
+    dialoguePainted(id, slots) {
+      if (!armed || !allowed.has(id)) return
+      dialogue = intern('dialogue', slots)
+      return frames.length
+    },
+  }
+  globalThis.__palacePresentation = {
+    arm() {
+      armed = true
+    },
+    seal() {
+      armed = false
+    },
+    hasPaintedWorld() {
+      return frames.some(({ painted }) => painted)
+    },
+    map(map, id) {
+      maps.set(map, typeof id === 'number' ? `map-${String(id).padStart(3, '0')}` : id)
+    },
+    gameFollower(actors, id, assetId, frame, position, facing, sprite, drawOrder) {
+      if (!armed) return
+      const [x, y] = position
+      actors[id] = {
+        assetId,
+        frame,
+        position,
+        facing,
+        drawOrder,
+        frameResourceId: globalThis.__e2eRecordSpriteFrame?.(sprite),
+        geometry: {
+          worldRect: [x - sprite.anchorX, y + 4 - sprite.anchorY, sprite.width, sprite.height],
+        },
+      }
+    },
+    reforgeFollower(id, sprite, { pos }, definition, frame, facing) {
+      if (armed)
+        globalThis.__e2eNpcDrawSources.set(sprite, {
+          id,
+          frame,
+          facing,
+          position: [pos.col, pos.row, pos.height],
+          assetId: definition.id,
+          resourceAssetId: definition.asset,
+          spriteSource: definition.id,
+        })
+      return sprite
+    },
+    ink(...draw) {
+      if (armed) ink.push(draw)
+    },
+    cover(tile, rect, depth, revealedParty) {
+      if (armed) cover.push({ tile, rect, depth, revealedParty })
+    },
+    world(id, map, camera, actors, ambience) {
+      if (!armed || !allowed.has(id)) return
+      if (!maps.has(map) || !actors) {
+        if (errors.length < 20)
+          errors.push({ kind: 'unbound-world-pass', frame: frames.length, scene: id })
+        return
+      }
+      const cast = Object.entries(actors)
+        .filter(([, pose]) => {
+          const [x, y, w, h] = pose.geometry.worldRect
+          return x + w > camera.x && y + h > camera.y && x < camera.x + 320 && y < camera.y + 200
+        })
+        .sort(([, a], [, b]) => a.drawOrder - b.drawOrder)
+        .map(
+          ([
+            id,
+            {
+              position,
+              facing,
+              assetId,
+              resourceAssetId,
+              frame,
+              frameResourceId,
+              geometry,
+              drawOrder,
+            },
+          ]) => {
+            const [x, y, height = 0] = position
+            return {
+              id,
+              position: engine === 'game' ? position : [16 * (x - y), 8 * (x + y) - 16 * height],
+              facing,
+              asset: engine === 'game' ? assetId : resourceAssetId,
+              frame,
+              frameResourceId,
+              rect: geometry.worldRect,
+              drawOrder,
+            }
+          },
+        )
+      world = intern('world', {
+        scene: id,
+        map: maps.get(map),
+        camera: [camera.x, camera.y],
+        ambience,
+        cast,
+        cover,
+      })
+    },
+    indexedBackdrop(fb, colors) {
+      if (armed && colors) backdrop = indexed(fb, colors)
+    },
+    canvasBackdrop(canvas, drawn) {
+      if (!armed) return
+      backdrop = canvasPixels(canvas)
+      cinematic = drawn
+    },
+    beforeTint(canvas) {
+      if (armed && tintProbe) return tintMeans(canvas)
+    },
+    afterTint(canvas, before) {
+      if (before) tintAudit = { before, after: tintMeans(canvas) }
+    },
+    commit(canvas, effects) {
+      if (!armed || overflow) return
+      if (frames.length >= 40_000) {
+        overflow = true
+        return
+      }
+      const previous = frames.at(-1)
+      frames.push({
+        id: frames.length,
+        atMs: performance.now(),
+        world: world ?? (effects.held ? (previous?.world ?? null) : null),
+        dialogue: dialogue ?? (effects.held ? (previous?.dialogue ?? null) : null),
+        ink: effects.held ? (previous?.ink ?? null) : intern('ink', ink),
+        backdrop,
+        cinematic,
+        effects,
+        ...(tintAudit ? { tintAudit } : {}),
+        painted: world !== null,
+        pixels: canvasPixels(canvas),
+      })
+      world = dialogue = backdrop = null
+      ink = []
+      cover = []
+      cinematic = false
+      tintAudit = undefined
+    },
+    read() {
+      return {
+        engine,
+        width,
+        height,
+        frames,
+        media,
+        errors,
+        overflow,
+        worlds: tables.world.rows,
+        dialogues: tables.dialogue.rows,
+        ink: tables.ink.rows,
+        pixels: tables.pixels.rows,
+      }
+    },
+  }
+  globalThis.__e2eSceneHandoff = {
+    sample(output, captureFrame, atMs) {
+      if (!armed || !frames.length || overflow) return
+      if (media.length >= 40_000) {
+        overflow = true
+        return
+      }
+      media.push({ captureFrame, atMs, native: frames.at(-1).id, pixels: canvasPixels(output) })
+    },
+  }
+}
+
+/** Call after installing the underlying script and dialogue producers in the same init script. */
+export function palacePresentationObserver(engine, scenes = ['s020'], auditAmbience = false) {
+  return `(${installPalacePresentation})(${JSON.stringify(engine)}, ${JSON.stringify(scenes)}, ${auditAmbience});(${installRenderedDialogueObservation})()`
+}

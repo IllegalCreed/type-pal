@@ -135,14 +135,21 @@ export function verifyGameAutoCallers(events) {
   let eventDecision = null,
     explore = null
   const closeEvent = () => {
-    if (eventDecision)
+    if (eventDecision) {
+      const e = eventDecision
+      const eligible =
+        e.schedulerVersion === 2
+          ? !e.battleContact &&
+            (!e.firstTrigger || (e.ownsCursor && e.waiting === null)) &&
+            !(e.waiting === 'frame-wait' && (e.paletteWasFading || e.waitFramesRemaining === 0)) &&
+            [null, 'frame-wait', 'scene-fade'].includes(e.waiting)
+          : [null, 'frame-wait', 'scene-fade', 'camera-pan'].includes(e.waiting)
       assert.equal(
         eventDecision.called,
-        !eventDecision.sceneLoading &&
-          eventDecision.mode === 'event' &&
-          [null, 'frame-wait', 'scene-fade', 'camera-pan'].includes(eventDecision.waiting),
+        !e.sceneLoading && e.mode === 'event' && eligible,
         'event automatic caller skipped/added',
       )
+    }
     eventDecision = null
   }
   for (const event of events) {

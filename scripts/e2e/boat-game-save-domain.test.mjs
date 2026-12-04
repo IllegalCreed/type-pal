@@ -36,13 +36,22 @@ const restored = () => ({
   ...structuredClone(saved),
   gs: { ...structuredClone(saved.gs), needToFadeIn: true },
 })
-test('public saved JSON is fully compared and only the explicit load fade is normalized', () => {
+test('public saved JSON keeps all fields apart from the explicit fade and inventory cursor resets', () => {
   const before = structuredClone(saved),
     loaded = restored()
   assertBoatGameSaveCapture(saved, structuredClone(saved))
-  const result = assertBoatGameRestore(saved, loaded)
+  const afterItemSelection = structuredClone(saved)
+  afterItemSelection.gs.iCurInvMenuItem = 9
+  const result = assertBoatGameRestore(afterItemSelection, loaded)
+  assert.equal(afterItemSelection.gs.iCurInvMenuItem, 9)
+  loaded.gs.iCurInvMenuItem = 9
+  assert.throws(
+    () => assertBoatGameRestore(afterItemSelection, loaded),
+    /lost complete GameState fields/,
+  )
+  loaded.gs.iCurInvMenuItem = 0
   assert.equal(result.fields, Object.keys(loaded.gs).length)
-  assert.deepEqual(result.normalizedFields, ['needToFadeIn'])
+  assert.deepEqual(result.normalizedFields, ['needToFadeIn', 'iCurInvMenuItem'])
   assert.deepEqual(saved, before)
   loaded.gs.needToFadeIn = false
   assert.throws(() => assertBoatGameRestore(saved, loaded), /lost complete GameState fields/)

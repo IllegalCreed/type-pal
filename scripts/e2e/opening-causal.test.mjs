@@ -2888,6 +2888,8 @@ test('instrumented real runner, frame timer and dialogue produce causal receipts
   releaseImage({ width: 1, height: 1 })
   await frames.tick(now++, ports)
   assert.equal(box.active, true)
+  // The second native open uses victory-owned dialogue, as when onDefeated grants a drop.
+  scope.victoryFrame = { signal: coldSignal }
   const opens = () =>
     host
       .__readOpeningMatrix()
@@ -2897,6 +2899,12 @@ test('instrumented real runner, frame timer and dialogue produce causal receipts
     await frames.tick(now++, ports)
   }
   assert.equal(opens().length, 2)
+  const [ordinaryOpen, victoryOpen] = opens()
+  assert.equal(ordinaryOpen.lifetime, 'script')
+  assert.equal(Number.isSafeInteger(victoryOpen.activityId), true)
+  assert.deepEqual(victoryOpen.lifetime, {
+    battleVictory: { activityId: victoryOpen.activityId, aborted: false },
+  })
   assert.equal(loadCount, 1, 'cached second dialogue reloaded portrait')
   for (let i = 0; i < 4 && box.active; i++) {
     press = true
