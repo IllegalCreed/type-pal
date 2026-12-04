@@ -16,6 +16,7 @@ import { test } from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { loadDocumentRegistry } from './document-registry.mjs'
 import { saveDocumentRegistryFixture } from './document-registry.test-support.mjs'
+import { reviewStorageMarker } from './review-record-storage.mjs'
 
 const repo = fileURLToPath(new URL('../../', import.meta.url))
 const documentPath = 'docs/ops/sync-fixture.md'
@@ -63,7 +64,7 @@ function checkout(t, prefix) {
       .sort()
       .map((name) => [name, readFileSync(join(directory, name))])
   }
-  return { manifestPath, putReview, storageBytes, sync }
+  return { root, manifestPath, putReview, storageBytes, sync }
 }
 
 const reviewed = {
@@ -107,4 +108,21 @@ test('ambiguous review ownership fails before changing any registry bytes', (t) 
   assert.equal(run.status, 1, run.stdout + run.stderr)
   assert.match(run.stderr, /duplicate content review record: docs\/ops\/sync-fixture\.md/)
   assert.deepEqual(fixture.storageBytes(), before)
+})
+
+test('real CLI guard: sync reads and validates the whole directory before any registry write', (t) => {
+  const fixture = checkout(t, 'type-pal-registry-storage-')
+  fixture.putReview('accepted', [reviewed])
+  const unknownPath = join(fixture.root, reviewDirectory, 'unknown.json')
+  const unknown = Buffer.from(
+    JSON.stringify({ [reviewStorageMarker]: { producer: 'unregistered-fixture', shards: [] } }),
+  )
+  writeFileSync(unknownPath, unknown)
+  const before = fixture.storageBytes()
+  const run = fixture.sync()
+  assert.equal(run.error, undefined)
+  assert.equal(run.status, 1, run.stdout + run.stderr)
+  assert.match(run.stderr, /review-record-storage: unknown producer: unregistered-fixture/)
+  assert.deepEqual(fixture.storageBytes(), before)
+  assert.deepEqual(readFileSync(unknownPath), unknown)
 })
