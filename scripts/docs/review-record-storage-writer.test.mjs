@@ -11,7 +11,9 @@ import { checkMigratedDocument } from './document-model.mjs'
 import { readGitDocumentSnapshot } from './git-document-snapshot.mjs'
 import { readGitDocumentSource } from './git-document-source.mjs'
 import { historicalVitestContract, historicalVitestPilots } from './historical-vitest-native.mjs'
-import { loadReviewRecord } from './review-record-storage.mjs'
+import { withShortPublicationWrite } from './review-publication-faults.test-support.mjs'
+import { loadReviewRecord, reviewDirRelative } from './review-record-storage.mjs'
+import { checkOrdinaryPath } from './review-record-storage-io.mjs'
 import {
   FROZEN_REVIEW_SOURCE_REVISION,
   FROZEN_REVIEW_STORAGE_SOURCES,
@@ -90,6 +92,32 @@ function cleanupRecovery(error) {
   assert.deepEqual(recovery.written, [])
   rmSync(stage, { recursive: true, force: true })
 }
+
+test('review writer path scope rejects an ordinary directory with a matching lexical prefix', (t) => {
+  const root = temp()
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const adjacent = `${reviewDirRelative}-archive`
+  mkdirSync(join(root, reviewDirRelative), { recursive: true })
+  mkdirSync(join(root, adjacent))
+  assert.ok(checkOrdinaryPath(root, reviewDirRelative, 'directory')?.isDirectory())
+  assert.throws(() => checkOrdinaryPath(root, adjacent, 'directory'), /unsafe target path/)
+  assert.ok(checkOrdinaryPath(root, adjacent, 'directory', new Map(), 'docs/')?.isDirectory())
+})
+
+test('a short initial storage lock write leaves the target empty and permits retry', (t) => {
+  const dir = temp()
+  t.after(() => rmSync(dir, { recursive: true, force: true }))
+  assert.throws(
+    () =>
+      withShortPublicationWrite(
+        (path) => path.endsWith('/.storage.lock'),
+        () => publish(dir),
+      ),
+    { code: 'ENOSPC' },
+  )
+  assert.deepEqual(files(dir), {})
+  assert.equal(publish(dir).written, 29)
+})
 
 test('prepare deterministic; actual publish preserves eight full JSON objects and nine independent byte pins', () => {
   const second = prepareReviewStorageGroup(group())

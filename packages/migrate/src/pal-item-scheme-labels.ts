@@ -5,6 +5,66 @@ import type {
   AuthorScriptFlow,
 } from '@type-pal/content'
 
+/** Current PAL may retire only the authors’ verified replacement paths. */
+export function expectedPalAuthorItemSchemes(
+  items: readonly AuthorItemData[],
+  scenes: readonly AuthorSceneDef[],
+): number {
+  let expected = 49
+  // The handkerchief's direct trigger replaces the retired auto by address.
+  const handkerchief = scenes
+    .find((scene) => scene.id === 's273')
+    ?.entities.find((entity) => entity.id === 'e4724')?.behaviors
+  const handkerchiefRunsTrigger = items
+    .find((item) => item.id === '292')
+    ?.use?.effects.some(
+      (effect) =>
+        effect.kind === 'itemPrivateScript' &&
+        effect.script.body.some(
+          (command) =>
+            command.kind === 'runEntityTrigger' &&
+            command.target.scene === 's273' &&
+            command.target.entity === 'e4724',
+        ),
+    )
+  if (
+    handkerchiefRunsTrigger &&
+    Object.hasOwn(handkerchief?.trigger ?? {}, 'c8-f4bde04ce9f0') &&
+    !Object.hasOwn(handkerchief?.auto ?? {}, 'c8-a0ab54723b62')
+  )
+    expected--
+
+  // The purple pill scene moves the three actors in its trigger now. Verify both
+  // the removed addresses and their live movement before allowing the lower total.
+  const inn = scenes.find(({ id }) => id === 's003')
+  const exit = inn?.entities.find(({ id }) => id === 'e59')?.behaviors?.trigger?.['c8-ed1d621e396b']
+  if (!inn || exit?.flow.kind !== 'stages') return expected
+
+  const moved = new Set<string>()
+  for (const { body } of exit.flow.stages) {
+    for (const command of body) {
+      if (command.kind !== 'sceneTimeline') continue
+      for (const { target, cues } of command.tracks) {
+        if (target?.scene !== inn.id) continue
+        const moves = cues.some(({ body }) =>
+          body.some((cue) => cue.kind === 'nudgeEntity' && (cue.dx !== 0 || cue.dy !== 0)),
+        )
+        if (moves) moved.add(target.entity)
+      }
+    }
+  }
+  const replacedAutos = [
+    ['e59', 'c8-9013d2e11d8c'],
+    ['e60', 'c8-460397709cd4'],
+    ['e61', 'c8-714c2db7894a'],
+  ] as const
+  const confirmed = replacedAutos.every(([entityId, autoId]) => {
+    const entity = inn.entities.find(({ id }) => id === entityId)
+    return entity && moved.has(entityId) && !Object.hasOwn(entity.behaviors?.auto ?? {}, autoId)
+  })
+  return confirmed ? expected - replacedAutos.length : expected
+}
+
 const OPAQUE_ITEM_SCHEME_LABEL = /^物品剧情行为 [0-9a-f]{12}$/
 
 type SchemeAddress =

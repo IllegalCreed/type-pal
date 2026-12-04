@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import { nativeArtifactHash } from './historical-native-artifact.mjs'
 import { nativeArtifactBindings } from './historical-native-artifact-admission.mjs'
 import {
@@ -86,7 +86,7 @@ export function runNativeArtifactCandidate(argv, cwd = process.cwd()) {
     ? { mode: 'candidate-written', ...writeNativeArtifactCandidate(handle) }
     : { mode: 'dry-run', ...handle, repositoryWrites: 0 }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectCommand(import.meta.url)) {
   try {
     console.log(JSON.stringify(runNativeArtifactCandidate(process.argv.slice(2))))
   } catch (error) {

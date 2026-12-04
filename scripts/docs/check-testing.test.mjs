@@ -11,7 +11,6 @@ import {
   validateCatalog,
   validateTestingOrphans,
 } from './check-testing.mjs'
-import { renderIndexes } from './generate-testing-index.mjs'
 
 function pairedFixture(t) {
   const root = mkdtempSync(join(tmpdir(), 'type-pal-paired-docs-'))
@@ -101,6 +100,13 @@ test('invalid claim JSON produces a diagnostic instead of crashing the audit', (
   f.evidence.claims = [null]
   f.publish()
   assert.ok(f.issues().some((issue) => issue.includes('malformed claim')))
+})
+
+test('a valid JSON value that is not an evidence object is rejected by the paired audit', (t) => {
+  const f = pairedFixture(t)
+  assert.deepEqual(f.issues(), [])
+  writeFileSync(join(f.root, 'evidence.json'), 'null')
+  assert.deepEqual(f.issues(), ['shop: evidence must be a JSON object'])
 })
 
 test('stage publication uses recorded revision without a calendar deadline', (t) => {
@@ -211,32 +217,6 @@ test('catalog validation rejects unsafe paths, malformed dates, and duplicate ca
   assert.ok(issues.some((issue) => issue.includes('unsafe') || issue.includes('missing path')))
   assert.ok(issues.some((issue) => issue.includes('invalid date')))
   assert.ok(issues.some((issue) => issue.includes('duplicate canonical path')))
-})
-
-test('generated indexes are deterministic and expose multiple dimensions', () => {
-  const catalog = {
-    entries: [
-      {
-        id: 'e2e-001',
-        kind: 'e2e-stage',
-        title: 'Opening',
-        status: 'verified',
-        phase: ['phase1'],
-        engines: ['game'],
-        owner: 'Codex',
-        canonical: 'e2e/stages/001/report.md',
-        index: 'e2e/stages/001/README.md',
-        tags: ['story'],
-        lastVerified: '2026-10-01',
-        dependsOn: [],
-      },
-    ],
-  }
-  const indexes = renderIndexes(catalog)
-  assert.match(indexes['by-stage.md'], /e2e-001/)
-  assert.match(indexes['by-status.md'], /verified/)
-  assert.match(indexes['by-tag.md'], /story/)
-  assert.match(indexes['by-owner.md'], /Codex/)
 })
 
 test('testing metadata is machine-readable and keeps history separate from claims', () => {

@@ -55,7 +55,7 @@ export function testingEvidenceLineageIssues(entry, read) {
   if (current?.schemaVersion !== 2 || current.id !== entry.id)
     issues.push('replacement evidence identity differs from catalog')
   if (
-    !isDeepStrictEqual(current.supersedes, {
+    !isDeepStrictEqual(current?.supersedes, {
       evidence: historic.evidence,
       sha256: pin.sha256,
       status: pin.status,

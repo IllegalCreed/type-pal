@@ -1,8 +1,17 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { lstatSync, readFileSync, realpathSync, renameSync, writeFileSync } from 'node:fs'
-import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import {
+  closeSync,
+  lstatSync,
+  openSync,
+  readFileSync,
+  realpathSync,
+  renameSync,
+  writeFileSync,
+} from 'node:fs'
+import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import {
   assertIncrementalPreservation,
   incrementalCandidateProtocol,
@@ -197,45 +206,50 @@ export function runIncrementalCandidates(argv) {
   )
   if (flags.has('--complete'))
     assert.equal(outputs.length, 0, 'complete delivery prose must already be written')
-  const out = resolve(args.get('--out')),
-    rel = relative(root, out)
+  const requestedOut = resolve(args.get('--out'))
+  const out = join(realpathSync(dirname(requestedOut)), basename(requestedOut))
+  const rel = relative(realpathSync(root), out)
   assert(
     isAbsolute(rel) || rel === '..' || rel.startsWith('../'),
     'output must be outside repository',
   )
-  // Exclusive creation leaves previous evidence intact; caller uses a new run path.
-  const fd = { flag: 'wx' }
-  for (const output of outputs)
-    if (flags.has('--write')) {
-      assert(readFileSync(output.target).equals(output.before), 'concurrent prose edit')
-      const temp = `${output.target}.incremental-writing`
-      writeFileSync(temp, output.after, fd)
-      renameSync(temp, output.target)
+  // Claim the external receipt before applying any author draft.
+  const receipt = openSync(out, 'wx')
+  try {
+    for (const output of outputs)
+      if (flags.has('--write')) {
+        assert(readFileSync(output.target).equals(output.before), 'concurrent prose edit')
+        const temp = `${output.target}.incremental-writing`
+        writeFileSync(temp, output.after, { flag: 'wx' })
+        renameSync(temp, output.target)
+      }
+    const result = {
+      protocol: incrementalCandidateProtocol,
+      head: git(['rev-parse', 'HEAD']).toString('utf8').trim(),
+      mode: flags.has('--write') ? 'author-write' : 'read-only',
+      targets: rows.length,
+      proseWritten: flags.has('--write') ? outputs.length : 0,
+      prosePendingWrite: flags.has('--write') ? 0 : outputs.length,
+      nativeCarriersUnchanged: rows.filter((r) => byPath.get(r.path).format === 'json').length,
+      productionAdmission: false,
+      semanticAcceptanceGranted: false,
+      creditGranted: 0,
+      entries: reviews,
     }
-  const result = {
-    protocol: incrementalCandidateProtocol,
-    head: git(['rev-parse', 'HEAD']).toString('utf8').trim(),
-    mode: flags.has('--write') ? 'author-write' : 'read-only',
-    targets: rows.length,
-    proseWritten: flags.has('--write') ? outputs.length : 0,
-    prosePendingWrite: flags.has('--write') ? 0 : outputs.length,
-    nativeCarriersUnchanged: rows.filter((r) => byPath.get(r.path).format === 'json').length,
-    productionAdmission: false,
-    semanticAcceptanceGranted: false,
-    creditGranted: 0,
-    entries: reviews,
+    if (!flags.has('--write'))
+      assert.equal(
+        git(['status', '--porcelain', '--untracked-files=all']).toString('utf8'),
+        beforeStatus,
+        'read-only run changed status',
+      )
+    writeFileSync(receipt, `${JSON.stringify(result, null, 2)}\n`)
+    console.log(JSON.stringify({ ...result, entries: result.entries.length }))
+    return result
+  } finally {
+    closeSync(receipt)
   }
-  if (!flags.has('--write'))
-    assert.equal(
-      git(['status', '--porcelain', '--untracked-files=all']).toString('utf8'),
-      beforeStatus,
-      'read-only run changed status',
-    )
-  writeFileSync(out, `${JSON.stringify(result, null, 2)}\n`, fd)
-  console.log(JSON.stringify({ ...result, entries: result.entries.length }))
-  return result
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectCommand(import.meta.url)) {
   try {
     runIncrementalCandidates(process.argv.slice(2))
   } catch (error) {

@@ -38,7 +38,8 @@ export function isCodeLedgerInventoryProjection(path, bytes, accepted) {
   )
     return false
   try {
-    const decoder = new TextDecoder('utf-8', { fatal: true })
+    // A leading BOM is part of the body outside the mutable counter lines.
+    const decoder = new TextDecoder('utf-8', { fatal: true, ignoreBOM: true })
     const current = decoder.decode(bytes),
       original = decoder.decode(accepted)
     const pattern =

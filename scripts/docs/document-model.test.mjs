@@ -67,6 +67,39 @@ test('headings alone, including headings in examples, are insufficient migration
   )
 })
 
+test('a historical Markdown document requires a registered template variant', () => {
+  const registry = JSON.parse(
+    readFileSync(new URL('../../docs/phase-governance/templates/registry.json', import.meta.url)),
+  )
+  const doc = { path: 'docs/archive/fixture.md', templateId: 'archive-record-v1' }
+  const body = [
+    '# Archived plan',
+    'Status: historical',
+    'Owner: Fixture author',
+    'Last reviewed: 2026-10-15',
+    'Template: archive-record-v1 / 1.0.0',
+    '',
+    '## 历史范围',
+    'The plan described the previous archive layout.',
+    '## 原始结论',
+    'Documents retained their original paths.',
+    '## 当时证据',
+    'The earlier layout resolved these links.',
+    '## 当前有效性',
+    'The plan was superseded by the current index.',
+    '## 继任文档',
+    'The current index describes the new layout.',
+  ].join('\n')
+  assert.deepEqual(
+    checkMigratedDocument(doc, registry, () => body),
+    [],
+  )
+  assert.deepEqual(
+    checkMigratedDocument({ ...doc, variant: 'constructor' }, registry, () => body),
+    ['unknown template variant: constructor'],
+  )
+})
+
 test('moving a machine receipt into payload breaks its public top-level field contract', () => {
   const template = { format: 'json', requiredFields: ['id', 'steps', 'exitCode'] }
   const receipt = { id: 'run-001', steps: [], exitCode: null }
