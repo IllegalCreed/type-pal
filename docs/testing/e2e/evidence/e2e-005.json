@@ -56,7 +56,7 @@
       "lines": "1-132",
       "anchor": "const worldRenderLimit = 60_000",
       "role": "collector",
-      "sha256": "64a595246534203391ac2964fb4ad2fc41ab74103853e63bec1e8a0c423189c1"
+      "sha256": "ced63ffd89d6be97fb6a3f2c6cd18aae61740928ad8df1ca6066e7128e386caf"
     },
     {
       "path": "scripts/e2e/evidence-recorder.mjs",
@@ -201,6 +201,22 @@
         }
       ],
       "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+    },
+    {
+      "action": "island-return-route-interval-source-rebinding",
+      "base": "9b26c617807a8e3c9debb149b3c3b34438163322",
+      "date": "2026-12-04",
+      "evidence": "docs/tasks/cards/E2E-019-1-island-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/errand-observer.mjs",
+          "lines": "1-132",
+          "anchor": "const worldRenderLimit = 60_000",
+          "role": "collector",
+          "sha256": "64a595246534203391ac2964fb4ad2fc41ab74103853e63bec1e8a0c423189c1"
+        }
+      ],
+      "scope": "019 新增按输入区间读取走格提交。005 引用的采集器第 1–132 行与固定前驱逐字节一致，沿用原执行与出版证据。"
     }
   ],
   "_governance": {

@@ -54,4 +54,17 @@ Template: task-card-v1 / 1.0.0
 
 公开楼梯的首个脚本位移从玩家触碰落点实绘后接续，紧随第一步的等待从第一步实绘后开始。旧录像两次出现约 69 毫秒的首步间隔。修后双端正式实绘测得 Game 105.9 毫秒、Reforge 115.1 毫秒，其余脚步及录制均经同一比较门复核。
 
-同局正式对照和独立录制对照均通过。分屏已解码核对换场、脚步、对白、退场及宫门站定后的尾帧。原速 143.451 秒，左侧 Game 原声，右侧 Reforge 原声。双端正式终档可交接下一片段，当前等待作者观感验收。 [019 实跑与分屏回执](../evidence/E2E-019-1-island-return-20261203.json)
+同局正式对照和独立录制对照均通过。分屏已解码核对换场、脚步、对白、退场及宫门站定后的尾帧。原速 143.451 秒，左侧 Game 原声，右侧 Reforge 原声。作者于 2026-12-04 确认验收通过。双端正式终档可交接下一片段，随 011–018 整批合入。 [019 实跑与分屏回执](../evidence/E2E-019-1-island-return-20261203.json)
+
+## 复跑入口
+
+`e2e019_engine` 分别取 `game` 与 `reforge`。`e2e019_predecessor` 指向回执中同引擎的 `runtime.engines.*.predecessorReport.path`，从证据归档根解析绝对路径。每个引擎各执行一次正式验证和独立录制。分屏使用两份正式报告、两份录制报告和新的输出路径。
+
+```sh
+node scripts/e2e/island-return.mjs --engine "$e2e019_engine" --from "$e2e019_predecessor"
+node scripts/e2e/island-return.mjs --engine "$e2e019_engine" --from "$e2e019_predecessor" --capture
+node scripts/e2e/island-return-split.mjs \
+  "$e2e019_game_verify" "$e2e019_reforge_verify" \
+  "$e2e019_game_capture" "$e2e019_reforge_capture" \
+  "$e2e019_output_mp4" "$e2e019_output_receipt"
+```

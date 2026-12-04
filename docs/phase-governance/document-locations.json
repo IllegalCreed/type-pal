@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "04fbe19859940ef36dbfb9bfc655b45a23424dcef0d47624d69d43e4ace450d6",
+      "afterSha256": "5a01c4c8b8288b4c48415be825ca6c9223ecb3bc06bcda61f2ff35bfce4b3f10",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -4161,14 +4161,14 @@
       "path": "docs/testing/e2e/stages/005-shrimp/report.md",
       "mode": "reviewed",
       "templateId": "test-run-report-v1",
-      "afterSha256": "071e9112dc57563697b08ab0aa3062fd070e32085e6f88ac50bc5b0e1e5490cd",
+      "afterSha256": "440e248106ef8d78c74825a49cb374e1eea0fb0158c26adf885ea4f05fb59303",
       "review": {
         "author": "/root",
-        "reviewer": "/root/document_review",
-        "date": "2026-12-02",
-        "conclusion": "独立复核本次增量及其适用范围。",
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 250,
-        "acceptanceScope": "核当前来源 SHA、锚点与区间，历史执行、断言、证据及历史前缀保留。"
+        "acceptanceScope": "逐字节复核 005 既有调用范围，重绑完整采集器源码并保全旧运行原件。"
       }
     },
     {
@@ -4386,13 +4386,13 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "64911ffb9a719845bad25700b59b322599b1abbb0404648c5f05f27236aa926d",
+      "afterSha256": "11f4c83f18627564ebe93359c88478ed8b6a17d334f5ffdd8389751b83532e17",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 12284,
+        "reviewedLines": 12300,
         "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
@@ -4867,14 +4867,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-005.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "8ca20f21499f63b774506131914c661b841314828dbbba656ac91b1f6c7c4c33",
+      "afterSha256": "a7aa93bf063506657292e1d1b2494b9b6e65b1ee5286d7836deb7910dcab4a27",
       "review": {
         "author": "/root",
-        "reviewer": "/root/document_review",
-        "date": "2026-12-02",
-        "conclusion": "独立复核本次增量及其适用范围。",
-        "reviewedLines": 697,
-        "acceptanceScope": "核当前来源 SHA、锚点与区间，历史执行、断言、证据及历史前缀保留。"
+        "reviewer": "/root/e2e018_source",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 713,
+        "acceptanceScope": "逐字节复核 005 既有调用范围，重绑完整采集器源码并保全旧运行原件。"
       }
     },
     {
@@ -6730,13 +6730,13 @@
     {
       "path": "docs/tasks/cards/E2E-019-1-island-return.md",
       "templateId": "task-card-v1",
-      "afterSha256": "2ba587eec2a0a1411f713b19023965777be488cc217f5be83a1329b64b718949",
+      "afterSha256": "eb2450d5707abab63518aa58aed016b287863009af36a9002af9af4dc6b13e53",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 58,
+        "reviewedLines": 71,
         "acceptanceScope": "复核十九段同局原件、改动归因、当前复验及验收边界。"
       }
     },

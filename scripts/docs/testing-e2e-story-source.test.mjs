@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
@@ -73,6 +74,36 @@ test('a different opening caller or a changed past result cannot pass story sour
         readFixed: (path) => (path === evidence ? bytes : inputs.readFixed(path)),
       }),
     /story source evidence changed past execution or judgments/,
+  )
+})
+
+test('005 rejects changed render observer bytes even with a matching candidate hash', () => {
+  const observer = 'scripts/e2e/errand-observer.mjs'
+  const original = readSource(observer)
+  const changed = Buffer.from(
+    original
+      .toString()
+      .replace('const snapshots = createGraph()', 'const snapshots = createGraph(1)'),
+  )
+  assert(!changed.equals(original))
+  const candidate = JSON.parse(readSource(catalog))
+  const entry = candidate.entries.find(({ id }) => id === 'e2e-005')
+  const reference = entry.sourceRefs.find(({ path }) => path === observer)
+  reference.sha256 = createHash('sha256').update(changed).digest('hex')
+  const bytes = Buffer.from(JSON.stringify(candidate))
+  const replacements = new Map([
+    [catalog, bytes],
+    [observer, changed],
+  ])
+  const readCandidate = (path) => replacements.get(path) ?? readSource(path)
+  assert.throws(
+    () =>
+      restoreTestingE2EStoryBindings(catalog, bytes, {
+        ...inputs,
+        readSource: readCandidate,
+        readFixed: readCandidate,
+      }),
+    /005 render observer range changed/,
   )
 })
 

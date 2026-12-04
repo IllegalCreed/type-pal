@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { isDeepStrictEqual as same } from 'node:util'
 import { decodeTerminalUtf8, parseTerminalJson } from './terminal-json.mjs'
 import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
@@ -9,10 +10,12 @@ const catalogPath = 'docs/testing/catalog.json'
 const contractPath = 'docs/testing/e2e/contract.md'
 const openingOracle = 'scripts/e2e/opening-trace.test.mjs'
 const errandObserver = 'scripts/e2e/errand-observer.mjs'
+const errandObserverRangeSha256 = 'f52e0634666f4826c1178a3b5b274d1e5c4da52af6a64e3ba3d5cbeb31d26ef9'
 const recompare = 'scripts/e2e/recompare-recording.mjs'
 const islandComparison = 'scripts/e2e/island-entrance-comparison.mjs'
 const islandAnimation = 'scripts/e2e/island-hostile-animation.mjs'
 const islandReturnSourceAction = 'island-return-hostile-escape'
+const islandReturnIntervalSourceAction = 'island-return-route-interval-source-rebinding'
 const bootstrap = 'packages/reforge/src/main.ts'
 const battleHost = 'packages/reforge/src/battle/battle-host.ts'
 const rewards = 'packages/content/src/rewards.ts'
@@ -58,6 +61,7 @@ const receipts = new Map([
   ['island-chase-world-clock', 'cards/E2E-017-1-temple-return.md'],
   ['inn-rescue-hidden-exp-source', 'cards/E2E-018-1-inn-bedroom-rescue.md'],
   [islandReturnSourceAction, 'cards/E2E-019-1-island-return.md'],
+  [islandReturnIntervalSourceAction, 'cards/E2E-019-1-island-return.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
@@ -168,10 +172,15 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
     assert.deepEqual({ ...next, lines: old.lines, sha256: old.sha256 }, old)
     assertTestingBridgeReference(old, oldSources)
     assertTestingBridgeReference(next, liveSources)
-    // The opt-in compact observer adds six lines before the end of the 005 range.
-    if (old.path === errandObserver)
+    // Match the render observer range admitted with the opt-in compact collector.
+    if (old.path === errandObserver) {
       assert.equal(next.lines, '1-132', '005 must retain its complete render observer range')
-    else if (old.path === islandComparison) {
+      assert.equal(
+        createHash('sha256').update(sourceSlice(next, liveSources)).digest('hex'),
+        errandObserverRangeSha256,
+        '005 render observer range changed',
+      )
+    } else if (old.path === islandComparison) {
       assert(
         readSource(islandAnimation)?.equals(readFixed(islandAnimation)),
         '007 chase oracle drift',
@@ -227,7 +236,9 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
             ? [rewards]
             : entry.action === islandReturnSourceAction
               ? [sourcePath, battleHost]
-              : [sourcePath]
+              : entry.action === islandReturnIntervalSourceAction
+                ? [errandObserver]
+                : [sourcePath]
     assert(
       entry.scope.trim() &&
         entry.previousSourceRefs.length > 0 &&
