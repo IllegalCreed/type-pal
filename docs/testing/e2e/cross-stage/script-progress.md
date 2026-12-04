@@ -3,7 +3,7 @@
 Status: active
 Validity: current
 Owner: Codex
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-05
 Template: plan-status-v1 / 1.0.0
 
 ## 目标与时间范围
@@ -36,6 +36,7 @@ Template: plan-status-v1 / 1.0.0
 | 018 客栈守门与卧房救人 | Codex | 双端实跑及分屏复核 | 两条路线各自读回 017 终档。守卫拒绝与麻袋实际触发单独取证，两个一次性随从动作由前景负责。柴房短楼梯和暗梯已按作者复核回到原版逐拍节奏。 [018 任务卡](../../../tasks/cards/E2E-018-1-inn-bedroom-rescue.md) |
 | 020 水月宫临终托付 | Codex | 双端复验及编辑器重开已完成 | 宫门、宫内两次触发、跑动自动段与墓前入场共五个调用现场有原生回执。 [020 任务卡](../../../tasks/cards/E2E-020-1-palace-farewell.md) |
 | 021 仙灵岛返航与客栈门外报信 | Codex | 双端复验及八处编辑器预览复验已完成 | 八个地图脚本调用有原生实绘和编辑器初态取证。绿叶小妖保留实际战斗和还权证据。 [021 任务卡](../../../tasks/cards/E2E-021-1-inn-door-return.md) |
+| 022 余杭客栈伏击与安顿灵儿 | Codex | 双端实测，待作者验收 | 四个地图脚本入口均有原生实绘和预览初态。苗人头领战按原生输入取胜，同队普通明雷复验未重播客栈对白。 [022 任务卡](../../../tasks/cards/E2E-022-1-inn-ambush.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -231576,6 +231577,475 @@ node scripts/script-governance/progress-report.mjs --pending --json
         "selection": "default"
       },
       "previewFingerprint": "c88a73a49a069ff456f3e3e418f12d8a1fd3aa31584c9741a53035f611930ac7"
+    },
+    {
+      "id": "e2e022-20261204-s004-e94-trigger-default-initial:review",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s004-e94-trigger-default-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "d21b0bff7166eb9e769d2ec313f2cd816af8fd57acd246471861f6ccf390de2d",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s004\",\"e94\",\"trigger\",\"default\",\"initial\"] · Game L_43 · Reforge visit 4, run 56, first command 1190"
+        }
+      ],
+      "note": "玩家从 s004 走到客栈门触发。"
+    },
+    {
+      "id": "e2e022-20261204-s004-e94-trigger-default-initial:initialState",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s004-e94-trigger-default-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "d21b0bff7166eb9e769d2ec313f2cd816af8fd57acd246471861f6ccf390de2d",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s004\",\"e94\",\"trigger\",\"default\",\"initial\"] · Game L_43 · Reforge visit 4, run 56, first command 1190"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e022-inn-door-entry",
+        "selection": "default"
+      },
+      "previewFingerprint": "5e90fc1977a2fc73c1b99d1e60aa7bfe80a2a2cef11d0b54d0abf75e18b0c2a7"
+    },
+    {
+      "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial:review",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "channel": "onEnter",
+        "schemeId": "miao-ambush-arrival",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "be5e488f0c905246f6d4b8110732169b1e01510aa4fe4c53b4c86221ae7b005f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",null,\"onEnter\",\"miao-ambush-arrival\",\"initial\"] · Game L_44 · Reforge visit 5, run 60, first command 1794"
+        }
+      ],
+      "note": "以原版入厅首画对照三名苗人的入场站姿。"
+    },
+    {
+      "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial:initialState",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s003",
+        "channel": "onEnter",
+        "schemeId": "miao-ambush-arrival",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "be5e488f0c905246f6d4b8110732169b1e01510aa4fe4c53b4c86221ae7b005f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",null,\"onEnter\",\"miao-ambush-arrival\",\"initial\"] · Game L_44 · Reforge visit 5, run 60, first command 1794"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e022-inn-ambush-arrival",
+        "selection": "default"
+      },
+      "previewFingerprint": "c4678bb657d027394bd95204a43a26279d0f81e618671da8f2c092b397d93f71"
+    },
+    {
+      "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial:review",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "5afb166bf512ad6f3c3d48670847cb36efeed1a03cc0ab8f359422c934b266a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",\"e59\",\"trigger\",\"legacy-002\",\"initial\"] · Game L_2719 · Reforge visit 5, run 78, first command 2254"
+        }
+      ],
+      "note": "接战、真实取胜、穿云掌与安顿灵儿。"
+    },
+    {
+      "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial:optimization",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "5afb166bf512ad6f3c3d48670847cb36efeed1a03cc0ab8f359422c934b266a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush-compare.mjs",
+          "sha256": "adf20f2a2e8f0a54df91a834cc68eb28d538f34ab9109b761b1c3f8f80505fea"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",\"e59\",\"trigger\",\"legacy-002\",\"initial\"] · Game L_2719 · Reforge visit 5, run 78, first command 2254"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "对白归属本遭遇，前景脚本推进动作。"
+    },
+    {
+      "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial:initialState",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "5afb166bf512ad6f3c3d48670847cb36efeed1a03cc0ab8f359422c934b266a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",\"e59\",\"trigger\",\"legacy-002\",\"initial\"] · Game L_2719 · Reforge visit 5, run 78, first command 2254"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e022-inn-ambush-contact",
+        "selection": "default"
+      },
+      "previewFingerprint": "d6dcac314ea51a2d968bd76124c91fdb48c35a416c0b5576510fb76685b880e5"
+    },
+    {
+      "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial:review",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "267296ca39665ccea5435de7484d4f2693e69b334e832fcf5217cbbf7cdbde0f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ac3e1259b173887d02172d3343af7e357cfb731ee715c98b5cc4a8635829a85b"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_2876 · Reforge visit 6, run 83, first command 20653"
+        }
+      ],
+      "note": "客房入场后播放李逍遥末句。"
+    },
+    {
+      "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial:optimization",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "267296ca39665ccea5435de7484d4f2693e69b334e832fcf5217cbbf7cdbde0f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ac3e1259b173887d02172d3343af7e357cfb731ee715c98b5cc4a8635829a85b"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush-compare.mjs",
+          "sha256": "adf20f2a2e8f0a54df91a834cc68eb28d538f34ab9109b761b1c3f8f80505fea"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_2876 · Reforge visit 6, run 83, first command 20653"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "在黑幕准备场景坐标和配乐，再亮屏。"
+    },
+    {
+      "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial:initialState",
+      "at": "2026-12-04T15:40:07.764Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "267296ca39665ccea5435de7484d4f2693e69b334e832fcf5217cbbf7cdbde0f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ac3e1259b173887d02172d3343af7e357cfb731ee715c98b5cc4a8635829a85b"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_2876 · Reforge visit 6, run 83, first command 20653"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e022-guestroom-linger-asleep",
+        "selection": "default"
+      },
+      "previewFingerprint": "7b94303fae7c3ec2638d2b830a175ecc027d73b4076d2fee63be1afbd6026b80"
     }
   ]
 }

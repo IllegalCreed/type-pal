@@ -5367,7 +5367,8 @@
             }
           }
         }
-      }
+      },
+      "label": "赵灵儿（客房熟睡）"
     },
     {
       "id": "e31",
@@ -6590,7 +6591,7 @@
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "安顿灵儿：上楼进入客房",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -6599,18 +6600,6 @@
               {
                 "id": "initial",
                 "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 43,
-                      "height": 0,
-                      "row": -2
-                    }
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setPartyFacing"
-                  },
                   {
                     "kind": "clearDialog"
                   },
@@ -6635,6 +6624,32 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "黑幕内定位并亮屏，逍遥感叹灵儿困倦",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 43,
+                        "height": 0,
+                        "row": -2
+                      }
+                    },
+                    {
+                      "facing": "up",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "playMusic",
+                      "asset": "music.pal.024"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
                 }
               }
             ]

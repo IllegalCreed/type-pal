@@ -294,7 +294,7 @@
       "anchor": "\"environment-sound-duet\": {",
       "role": "pal-ten-mile-world-ambience",
       "lines": "2",
-      "sha256": "472e455033ccff3566538c3c9d8fc9edb365eddc228d354246f5f532667dfa9f"
+      "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
     },
     {
       "path": "projects/pal/manifest.json",
@@ -363,8 +363,8 @@
       "path": "packages/reforge/src/main.ts",
       "anchor": "async function restorePayload(",
       "role": "save-restore-caller",
-      "lines": "6139",
-      "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+      "lines": "6136",
+      "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
     },
     {
       "path": "packages/reforge/src/menu/save-browser-box.ts",
@@ -14291,6 +14291,29 @@
         }
       ],
       "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+    },
+    {
+      "action": "inn-ambush-encounter-source-rebinding",
+      "date": "2026-12-04",
+      "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+      "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+      "previousSourceRefs": [
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "anchor": "\"environment-sound-duet\": {",
+          "role": "pal-ten-mile-world-ambience",
+          "lines": "2",
+          "sha256": "472e455033ccff3566538c3c9d8fc9edb365eddc228d354246f5f532667dfa9f"
+        },
+        {
+          "path": "packages/reforge/src/main.ts",
+          "anchor": "async function restorePayload(",
+          "role": "save-restore-caller",
+          "lines": "6139",
+          "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+        }
+      ],
+      "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
     }
   ],
   "_governance": {

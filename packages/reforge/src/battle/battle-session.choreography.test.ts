@@ -1,17 +1,70 @@
+// @vitest-environment jsdom
 import { type BattleChoreography, checkBattleChoreography, validateActors } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import { wfActorDef, wfEnemy, wfPlayer } from '../__tests__/battle-workflows/catalog.js'
 import { recordingSfx } from '../__tests__/battle-workflows/controlled-io.js'
 import {
+  battleCanvas,
+  posePalette,
+  poseRed,
+  poseSprite,
+} from '../__tests__/battle-workflows/render-io.js'
+import {
   makeWfSession,
   makeWfSessionFromWorld,
 } from '../__tests__/battle-workflows/session-driver.js'
+import { expectDefined } from '../defined.js'
+import { DialogBox } from '../dialog/dialog-box.js'
+import { getEnemyBasePos } from './battle-positions.js'
 
 function battleOpening(body: BattleChoreography['body']): BattleChoreography[] {
   const choreography: BattleChoreography[] = [{ at: 'battleStart', body }]
   checkBattleChoreography(choreography, 'encounter.choreography')
   return choreography
 }
+
+test('holds the enemy pose through the final dialogue clear and releases it for commands', async () => {
+  const enemy = wfEnemy('watcher')
+  const { session, assets, idle, press } = makeWfSession({
+    players: [wfPlayer('hero')],
+    enemies: [enemy],
+    extraOpts: {
+      encounterChoreo: battleOpening([
+        { kind: 'dialog', cue: { slot: 'top', rows: [{ text: 'Ready?' }] } },
+        { kind: 'clearDialog' },
+      ]),
+    },
+  })
+  const ctx = battleCanvas()
+  const box = new DialogBox(ctx, assets.glyphs, [])
+  assets.dialogBox = box
+  assets.palette = posePalette
+  const sprite = poseSprite(expectDefined(assets.battleSprites.get(enemy.battleSprite)))
+  assets.battleSprites = new Map(assets.battleSprites).set(enemy.battleSprite, sprite)
+  const { x, y } = expectDefined(getEnemyBasePos(1, 0))
+  const renderedPose = () => {
+    session.render(ctx, 1)
+    return ctx.getImageData(x, y - 8, 1, 1).data[0]
+  }
+
+  try {
+    idle()
+    press(['Enter'])
+    press(['Enter'])
+    expect(box.active).toBe(false)
+    expect(box.visible).toBe(true)
+    // Cross one idle frame period while the last authored action clears the slot.
+    idle(200)
+    expect(box.visible).toBe(false)
+    expect(renderedPose()).toBe(poseRed(0))
+    idle()
+    expect(renderedPose()).toBe(poseRed(1))
+  } finally {
+    const closed = session.done.catch(() => undefined)
+    session.cancel()
+    await closed
+  }
+})
 
 test.each([
   undefined,

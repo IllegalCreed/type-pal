@@ -20,7 +20,10 @@ const peachGrove = 'projects/pal/content/scenes/s016.json'
 const peachGroveLabelAction = 'inn-door-return-grove-label-source-rebinding'
 const bootstrap = 'packages/reforge/src/main.ts'
 const battleHost = 'packages/reforge/src/battle/battle-host.ts'
+const battleSession = 'packages/reforge/src/battle/battle-session.ts'
 const rewards = 'packages/content/src/rewards.ts'
+const sharedScripts = 'projects/pal/content/shared-scripts.json'
+const innAmbushSourceAction = 'inn-ambush-encounter-source-rebinding'
 const bindings = new Map([
   ['e2e-001', openingOracle],
   ['e2e-common-issues', openingOracle],
@@ -31,6 +34,7 @@ const bindings = new Map([
   ['e2e-010', recompare],
   ['runtime-active-scene', bootstrap],
   ['runtime-battle-host', bootstrap],
+  ['runtime-battle-session-owners', battleSession],
   ['runtime-world-owners', bootstrap],
   ['q2-battle-foundation', bootstrap],
 ])
@@ -43,7 +47,7 @@ const secondaryBindings = new Map([
   ['runtime-battle-host', [battleHost]],
   ['e2e-007', [islandComparison]],
   ['e2e-009', [peachGrove]],
-  ['q2-battle-foundation', [rewards, battleHost]],
+  ['q2-battle-foundation', [rewards, battleHost, sharedScripts]],
 ])
 const successors = new Set([...bindings.values(), ...secondaryBindings.values()].flat())
 const receipts = new Map([
@@ -68,9 +72,15 @@ const receipts = new Map([
   ['palace-farewell-touch-formation-source-rebinding', 'cards/E2E-020-1-palace-farewell.md'],
   ['inn-door-return-remote-pose-source-rebinding', 'cards/E2E-021-1-inn-door-return.md'],
   [peachGroveLabelAction, 'cards/E2E-021-1-inn-door-return.md'],
+  [innAmbushSourceAction, 'cards/E2E-022-1-inn-ambush.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
+
+function primaryBinding(id, { readBase, readFixed }) {
+  const path = bindings.get(id)
+  return path === battleSession && readBase(path).equals(readFixed(path)) ? undefined : path
+}
 
 const receiptDirectory = 'docs/tasks/evidence/'
 const taskReceipts = new Map([
@@ -98,6 +108,7 @@ const taskReceipts = new Map([
   ['E2E-019-1-island-return-20261203.json', ['019', 'island-return', 'runtime']],
   ['E2E-020-1-palace-farewell-20261204.json', ['020', 'palace-farewell', 'runtime']],
   ['E2E-021-1-inn-door-return-20261204.json', ['021', 'inn-door-return', 'runtime']],
+  ['E2E-022-1-inn-ambush-20261204.json', ['022', 'inn-ambush', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
@@ -178,7 +189,8 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
   const secondary = (secondaryBindings.get(before.id) ?? []).filter(
     (path) =>
       (path !== battleHost || hasIslandReturn) &&
-      (![rewards, peachGrove].includes(path) || !readFixed(path).equals(readBase(path))),
+      (![rewards, peachGrove, sharedScripts].includes(path) ||
+        !readFixed(path).equals(readBase(path))),
   )
   const paths = [sourcePath, ...secondary]
   for (const path of paths)
@@ -263,7 +275,9 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
                 ? [errandObserver]
                 : entry.action === peachGroveLabelAction
                   ? [peachGrove]
-                  : [sourcePath]
+                  : entry.action === innAmbushSourceAction
+                    ? [sourcePath, sharedScripts]
+                    : [sourcePath]
     assert(
       entry.scope.trim() &&
         entry.previousSourceRefs.length > 0 &&
@@ -321,7 +335,7 @@ export function restoreTestingE2EStoryBindings(path, bytes, inputs) {
     )
     for (const [index, old] of beforeCatalog.entries.entries()) {
       const entry = fixedCatalog.entries[index]
-      const sourcePath = bindings.get(old.id)
+      const sourcePath = primaryBinding(old.id, inputs)
       if (sourcePath) checkMetadata(old, entry, sourcePath, inputs)
       else assert.deepEqual(entry, old, 'unrelated testing catalog entry changed')
     }
@@ -330,14 +344,15 @@ export function restoreTestingE2EStoryBindings(path, bytes, inputs) {
 
   const index = beforeCatalog.entries.findIndex(
     ({ id, canonical, evidence }) =>
-      bindings.has(id) && [canonical, evidence].some((file) => path === `docs/testing/${file}`),
+      primaryBinding(id, inputs) &&
+      [canonical, evidence].some((file) => path === `docs/testing/${file}`),
   )
   if (index === -1) return bytes
   const prior = inputs.readBase(path)
   assert(bytes.equals(inputs.readFixed(path)), `story testing publication drift: ${path}`)
   const old = beforeCatalog.entries[index]
   const entry = fixedCatalog.entries[index]
-  const appended = checkMetadata(old, entry, bindings.get(old.id), inputs)
+  const appended = checkMetadata(old, entry, primaryBinding(old.id, inputs), inputs)
   if (path.endsWith('.json')) {
     checkEvidence(parseTerminalJson(prior), bytes, entry, appended)
   } else {

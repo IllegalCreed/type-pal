@@ -2659,5 +2659,2079 @@
         "kind": "clearDialog"
       }
     ]
+  },
+  "yuhang-inn-miao-ambush": {
+    "name": "余杭客栈伏击：起战、穿云掌解围与安顿灵儿",
+    "self": "required",
+    "body": [
+      {
+        "boss": true,
+        "fieldId": 24,
+        "kind": "startBattle",
+        "music": "music.pal.038",
+        "onLose": [
+          {
+            "asset": "music.pal.001",
+            "kind": "playMusic"
+          },
+          {
+            "color": "red",
+            "dir": "out",
+            "kind": "fade",
+            "ms": 900
+          },
+          {
+            "cue": {
+              "identity": {
+                "kind": "narration"
+              },
+              "rows": [
+                {
+                  "speed": 0,
+                  "text": "dlg.13135"
+                },
+                {
+                  "speed": 0,
+                  "text": "dlg.13136"
+                },
+                {
+                  "speed": 0,
+                  "text": "dlg.13137"
+                },
+                {
+                  "speed": 16,
+                  "text": "dlg.13138"
+                }
+              ],
+              "slot": "center"
+            },
+            "kind": "dialog"
+          },
+          {
+            "kind": "loadLastSave"
+          }
+        ],
+        "enemyTeamId": "team-19",
+        "choreography": [
+          {
+            "at": "battleStart",
+            "once": true,
+            "when": {
+              "kind": "playerInParty",
+              "role": "zhao-linger"
+            },
+            "body": [
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13145"
+                    },
+                    {
+                      "text": "dlg.13146"
+                    },
+                    {
+                      "text": "dlg.13147"
+                    },
+                    {
+                      "text": "dlg.13148"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.009",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13149"
+                    },
+                    {
+                      "text": "dlg.13150"
+                    },
+                    {
+                      "text": "dlg.13151"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13152"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13153"
+                    },
+                    {
+                      "text": "dlg.13154"
+                    },
+                    {
+                      "text": "dlg.13155"
+                    },
+                    {
+                      "text": "dlg.13156"
+                    },
+                    {
+                      "text": "dlg.13157"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.001",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13158"
+                    },
+                    {
+                      "text": "dlg.13159"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.005",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13160"
+                    },
+                    {
+                      "text": "dlg.13161"
+                    },
+                    {
+                      "text": "dlg.13162"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13163"
+                    },
+                    {
+                      "text": "dlg.13164"
+                    },
+                    {
+                      "text": "dlg.13165"
+                    },
+                    {
+                      "text": "dlg.13166"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.016",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13167"
+                    },
+                    {
+                      "text": "dlg.13168"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13169"
+                    },
+                    {
+                      "text": "dlg.13170"
+                    },
+                    {
+                      "text": "dlg.13171"
+                    },
+                    {
+                      "text": "dlg.13172"
+                    },
+                    {
+                      "text": "dlg.13173"
+                    },
+                    {
+                      "text": "dlg.13174"
+                    },
+                    {
+                      "text": "dlg.13175"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.018",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13176"
+                    },
+                    {
+                      "text": "dlg.13177"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13178"
+                    },
+                    {
+                      "text": "dlg.13179"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13180"
+                    },
+                    {
+                      "text": "dlg.13181"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.016",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13182"
+                    },
+                    {
+                      "text": "dlg.13183"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.009",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13184"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13185"
+                    },
+                    {
+                      "text": "dlg.13186"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.018",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13187"
+                    },
+                    {
+                      "text": "dlg.13188"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.005",
+                      "side": "right"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13189"
+                    },
+                    {
+                      "text": "dlg.13190"
+                    },
+                    {
+                      "text": "dlg.13191"
+                    }
+                  ],
+                  "slot": "bottom"
+                }
+              },
+              {
+                "kind": "dialog",
+                "cue": {
+                  "identity": {
+                    "kind": "unbound",
+                    "portrait": {
+                      "asset": "portrait.pal.059",
+                      "side": "left"
+                    }
+                  },
+                  "rows": [
+                    {
+                      "text": "dlg.13192"
+                    }
+                  ],
+                  "slot": "top"
+                }
+              },
+              {
+                "kind": "clearDialog"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "asset": "music.pal.030",
+        "kind": "playMusic"
+      },
+      {
+        "kind": "setParty",
+        "members": [
+          "li-xiaoyao"
+        ]
+      },
+      {
+        "kind": "setEntityState",
+        "state": 2,
+        "target": {
+          "scene": "s003",
+          "entity": "e68"
+        }
+      },
+      {
+        "kind": "setEntityPos",
+        "pos": {
+          "col": 143,
+          "height": 0,
+          "row": 69
+        },
+        "target": {
+          "scene": "s003",
+          "entity": "e68"
+        }
+      },
+      {
+        "facing": "left",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e68"
+        }
+      },
+      {
+        "frame": 0,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e68"
+        }
+      },
+      {
+        "kind": "teleportParty",
+        "pos": {
+          "col": 142,
+          "height": 0,
+          "row": 70
+        }
+      },
+      {
+        "facing": "left",
+        "kind": "setPartyFacing"
+      },
+      {
+        "kind": "setEntityPos",
+        "pos": {
+          "col": 136,
+          "height": 0,
+          "row": 70
+        },
+        "target": {
+          "scene": "s003",
+          "entity": "e59"
+        }
+      },
+      {
+        "kind": "setEntityPos",
+        "pos": {
+          "col": 138,
+          "height": 0,
+          "row": 70
+        },
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e60"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e61"
+        }
+      },
+      {
+        "kind": "selectEntityBehavior",
+        "target": {
+          "scene": "s003",
+          "entity": "e59"
+        },
+        "channel": "auto",
+        "selection": {
+          "kind": "disabled"
+        }
+      },
+      {
+        "facing": "right",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e59"
+        }
+      },
+      {
+        "frame": 0,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e59"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 2,
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "setEntityPos",
+        "pos": {
+          "col": 138,
+          "height": 0,
+          "row": 76
+        },
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "setEntityPos",
+        "pos": {
+          "col": 138,
+          "height": 0,
+          "row": 71
+        },
+        "target": {
+          "scene": "s003",
+          "entity": "e57"
+        }
+      },
+      {
+        "facing": "up",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "frame": 0,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "repeat",
+        "count": 3,
+        "body": [
+          {
+            "kind": "wait",
+            "ms": 100
+          },
+          {
+            "kind": "setEntityFrame",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "frame": 1
+          },
+          {
+            "kind": "nudgeEntity",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "dx": 6,
+            "dy": -3
+          },
+          {
+            "kind": "wait",
+            "ms": 100
+          },
+          {
+            "kind": "setEntityFrame",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "frame": 0
+          },
+          {
+            "kind": "nudgeEntity",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "dx": 6,
+            "dy": -3
+          },
+          {
+            "kind": "wait",
+            "ms": 100
+          },
+          {
+            "kind": "setEntityFrame",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "frame": 2
+          },
+          {
+            "kind": "nudgeEntity",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "dx": 6,
+            "dy": -3
+          },
+          {
+            "kind": "wait",
+            "ms": 100
+          },
+          {
+            "kind": "setEntityFrame",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "frame": 0
+          },
+          {
+            "kind": "nudgeEntity",
+            "target": {
+              "scene": "s003",
+              "entity": "e56"
+            },
+            "dx": 6,
+            "dy": -3
+          }
+        ]
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "up"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": 8,
+        "dy": -4
+      },
+      {
+        "kind": "wait",
+        "ms": 200
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "right"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "wait",
+        "ms": 200
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "up"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "wait",
+        "ms": 300
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "right"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "wait",
+        "ms": 200
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "right"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.974"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e59"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 2,
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 2,
+        "target": {
+          "scene": "s003",
+          "entity": "e57"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "rows": [
+            {
+              "text": "dlg.976"
+            },
+            {
+              "text": "dlg.977"
+            }
+          ],
+          "slot": "top",
+          "identity": {
+            "kind": "unbound",
+            "speaker": "spk.苗人头领"
+          }
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 2
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 0
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 1
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 0
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "unbound",
+            "portrait": {
+              "asset": "portrait.pal.005",
+              "side": "right"
+            },
+            "speaker": "spk.李逍遥"
+          },
+          "rows": [
+            {
+              "text": "dlg.979"
+            },
+            {
+              "text": "dlg.980"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "facing": "down",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e57"
+        }
+      },
+      {
+        "frame": 1,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e57"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "asset": "sound.pal.092",
+        "kind": "playSound"
+      },
+      {
+        "facing": "down",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "frame": 1,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "facing": "down",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e60"
+        }
+      },
+      {
+        "frame": 0,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e60"
+        }
+      },
+      {
+        "facing": "down",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e61"
+        }
+      },
+      {
+        "frame": 0,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e61"
+        }
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "facing": "down",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "frame": 2,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "dx": -16,
+        "dy": -16,
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "dx": -16,
+        "dy": -16,
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "setEntityLayer",
+        "layer": 3,
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "repeat",
+        "count": 2,
+        "body": [
+          {
+            "kind": "clearDialog"
+          },
+          {
+            "dx": -16,
+            "dy": -8,
+            "kind": "nudgeEntity",
+            "target": {
+              "scene": "s003",
+              "entity": "e58"
+            }
+          },
+          {
+            "kind": "wait",
+            "ms": 100
+          }
+        ]
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "asset": "sound.pal.090",
+        "kind": "playSound"
+      },
+      {
+        "kind": "wait",
+        "ms": 200
+      },
+      {
+        "dx": 0,
+        "dy": 2,
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "dx": 0,
+        "dy": 4,
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "dx": 0,
+        "dy": 8,
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "setEntityLayer",
+        "layer": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "asset": "sound.pal.093",
+        "kind": "playSound"
+      },
+      {
+        "kind": "wait",
+        "ms": 600
+      },
+      {
+        "facing": "down",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e57"
+        }
+      },
+      {
+        "frame": 2,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e57"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "right"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.982"
+            },
+            {
+              "text": "dlg.983"
+            },
+            {
+              "text": "dlg.984"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "right"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.985"
+            },
+            {
+              "text": "dlg.986"
+            },
+            {
+              "text": "dlg.987"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "right"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.988"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "setEntityState",
+        "state": 2,
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e57"
+        }
+      },
+      {
+        "facing": "left",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "frame": 0,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "up"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 1
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": 6,
+        "dy": -3
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "up"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": 10,
+        "dy": -5
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "left"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 1
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": -6,
+        "dy": -3
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": -6,
+        "dy": -3
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 2
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": -6,
+        "dy": -3
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": -6,
+        "dy": -3
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "facing": "left"
+      },
+      {
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "frame": 0
+      },
+      {
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "dx": -8,
+        "dy": -4
+      },
+      {
+        "kind": "wait",
+        "ms": 900
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "right"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.990"
+            },
+            {
+              "text": "dlg.991"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 1
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 0
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 2
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "kind": "nudgeParty",
+        "dx": -8,
+        "dy": -4,
+        "layer": 0
+      },
+      {
+        "kind": "setPartyFacing",
+        "facing": "left",
+        "gesture": 0
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "unbound",
+            "portrait": {
+              "asset": "portrait.pal.010",
+              "side": "right"
+            },
+            "speaker": "spk.李逍遥"
+          },
+          "rows": [
+            {
+              "text": "dlg.993"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "facing": "right",
+        "kind": "setEntityFacing",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "frame": 0,
+        "kind": "setEntityFrame",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "left"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.995"
+            },
+            {
+              "text": "dlg.996"
+            },
+            {
+              "text": "dlg.997"
+            }
+          ],
+          "slot": "top"
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "left"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.998"
+            },
+            {
+              "text": "dlg.999"
+            }
+          ],
+          "slot": "top"
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "unbound",
+            "portrait": {
+              "asset": "portrait.pal.001",
+              "side": "right"
+            },
+            "speaker": "spk.李逍遥"
+          },
+          "rows": [
+            {
+              "text": "dlg.1001"
+            },
+            {
+              "text": "dlg.1002"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "left"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.1004"
+            },
+            {
+              "text": "dlg.1005"
+            }
+          ],
+          "slot": "top"
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "unbound",
+            "portrait": {
+              "asset": "portrait.pal.001",
+              "side": "right"
+            },
+            "speaker": "spk.李逍遥"
+          },
+          "rows": [
+            {
+              "text": "dlg.1007"
+            },
+            {
+              "text": "dlg.1008"
+            },
+            {
+              "text": "dlg.1009"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "kind": "clearDialog"
+      },
+      {
+        "kind": "wait",
+        "ms": 100
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "actor",
+            "actor": "li-daniang",
+            "portrait": {
+              "kind": "default",
+              "side": "left"
+            }
+          },
+          "rows": [
+            {
+              "text": "dlg.1011"
+            },
+            {
+              "text": "dlg.1012"
+            },
+            {
+              "text": "dlg.1013"
+            },
+            {
+              "text": "dlg.1014"
+            },
+            {
+              "text": "dlg.1015"
+            },
+            {
+              "text": "dlg.1016"
+            },
+            {
+              "text": "dlg.1017"
+            }
+          ],
+          "slot": "top"
+        },
+        "kind": "dialog"
+      },
+      {
+        "cue": {
+          "identity": {
+            "kind": "unbound",
+            "portrait": {
+              "asset": "portrait.pal.009",
+              "side": "right"
+            },
+            "speaker": "spk.李逍遥"
+          },
+          "rows": [
+            {
+              "text": "dlg.1019"
+            }
+          ]
+        },
+        "kind": "dialog"
+      },
+      {
+        "dir": "out",
+        "kind": "fade",
+        "ms": 600
+      },
+      {
+        "dx": 0,
+        "dy": 16,
+        "kind": "nudgeEntity",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        }
+      },
+      {
+        "kind": "selectEntityBehavior",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "channel": "trigger",
+        "selection": {
+          "kind": "use",
+          "value": "legacy-003"
+        }
+      },
+      {
+        "kind": "setEntityTriggerActivation",
+        "target": {
+          "scene": "s003",
+          "entity": "e56"
+        },
+        "selection": {
+          "kind": "use",
+          "value": {
+            "on": "touch",
+            "range": 2
+          }
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s001",
+          "entity": "e9"
+        }
+      },
+      {
+        "kind": "selectEntityBehavior",
+        "target": {
+          "scene": "s001",
+          "entity": "e8"
+        },
+        "channel": "trigger",
+        "selection": {
+          "kind": "use",
+          "value": "legacy-001"
+        }
+      },
+      {
+        "kind": "selectEntityBehavior",
+        "target": {
+          "scene": "s001",
+          "entity": "e7"
+        },
+        "channel": "trigger",
+        "selection": {
+          "kind": "use",
+          "value": "legacy-003"
+        }
+      },
+      {
+        "kind": "selectEntityBehavior",
+        "target": {
+          "scene": "s004",
+          "entity": "e76"
+        },
+        "channel": "trigger",
+        "selection": {
+          "kind": "use",
+          "value": "legacy-005"
+        }
+      },
+      {
+        "kind": "selectEntityBehavior",
+        "target": {
+          "scene": "s004",
+          "entity": "e84"
+        },
+        "channel": "trigger",
+        "selection": {
+          "kind": "use",
+          "value": "legacy-002"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e68"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s003",
+          "entity": "e58"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 0,
+        "target": {
+          "scene": "s001",
+          "entity": "e29"
+        }
+      },
+      {
+        "kind": "setEntityState",
+        "state": 1,
+        "target": {
+          "scene": "s001",
+          "entity": "e30"
+        }
+      },
+      {
+        "kind": "selectSceneHooks",
+        "scene": "s001",
+        "selection": {
+          "onEnter": {
+            "kind": "use",
+            "value": "legacy-001"
+          }
+        }
+      },
+      {
+        "kind": "loadScene",
+        "scene": "s001"
+      }
+    ]
   }
 }

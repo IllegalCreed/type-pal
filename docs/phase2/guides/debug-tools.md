@@ -27,6 +27,8 @@ reforge dev 页:     http://localhost:6051/?debug
 
 DEV 安装门仍要求查询参数 `debug`，其他同源参数原样生效。面板在左上、宽度上限420px，视口小于480px时收窄；状态、指令、触发、战斗、图层五个 tab 各有用途。Esc 隐藏并退出帧步进，不触游戏菜单；隐藏后按反引号重开，不需要刷新。字段输入期间屏蔽游戏快捷键，其他按键透传，不能吞掉对话推进。
 
+`?battle=team-19` 直接试打时沿用普通战斗。要复验客栈苗人头领的开场对白，加入 `battle-scene=s003&party=li-xiaoyao,zhao-linger`。试玩从指定场景的真实脚本查找起战指令，也能沿共享脚本引用找到该场遭遇的对白。队伍条件和战斗中的继续按键照常生效。
+
 ### 状态页
 
 先刷新状态确认观察对象：位置控制权按队长、队伍跟随、编外跟随精灵、当前场景实体排序，显示位置、朝向和 `world/script/follow/mount`。载具有 parent/偏移，队长显示 `partyMove`，实体显示 authority epoch、注册的 script/auto motion 和有效 lifecycle gate。

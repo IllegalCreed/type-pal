@@ -11,17 +11,17 @@
   "sourceRefs": [
     {
       "path": "packages/reforge/src/main.ts",
-      "lines": "409-416",
+      "lines": "406-413",
       "anchor": "const activeScene = new ActiveScene",
       "role": "caller",
-      "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+      "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
     },
     {
       "path": "packages/reforge/src/main.ts",
-      "lines": "448-455",
+      "lines": "445-452",
       "anchor": "const cameraSession = new WorldCamera",
       "role": "caller",
-      "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+      "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
     },
     {
       "path": "packages/reforge/src/active-scene.ts",
@@ -82,8 +82,8 @@
       "id": "runtime-active-scene-source-contract",
       "result": "source-backed",
       "evidence": [
-        "packages/reforge/src/main.ts:409-416",
-        "packages/reforge/src/main.ts:448-455",
+        "packages/reforge/src/main.ts:406-413",
+        "packages/reforge/src/main.ts:445-452",
         "packages/reforge/src/active-scene.ts:65-94",
         "packages/reforge/src/active-scene.test.ts:53-77",
         "packages/reforge/src/world-camera.test.ts:143-157",
@@ -1108,6 +1108,29 @@
         }
       ],
       "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+    },
+    {
+      "action": "inn-ambush-encounter-source-rebinding",
+      "date": "2026-12-04",
+      "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+      "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "409-416",
+          "anchor": "const activeScene = new ActiveScene",
+          "role": "caller",
+          "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+        },
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "448-455",
+          "anchor": "const cameraSession = new WorldCamera",
+          "role": "caller",
+          "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+        }
+      ],
+      "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
     }
   ],
   "_governance": {

@@ -11,10 +11,10 @@
   "sourceRefs": [
     {
       "path": "packages/reforge/src/main.ts",
-      "lines": "433-445",
+      "lines": "430-442",
       "anchor": "const motion = new WorldMotionRuntime",
       "role": "caller",
-      "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+      "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
     },
     {
       "path": "packages/reforge/src/world-motion-runtime.ts",
@@ -83,7 +83,7 @@
       "id": "runtime-world-owners-source-contract",
       "result": "source-backed",
       "evidence": [
-        "packages/reforge/src/main.ts:433-445",
+        "packages/reforge/src/main.ts:430-442",
         "packages/reforge/src/world-motion-runtime.ts:169-195",
         "packages/reforge/src/world-scene-presentation.ts:72-89",
         "packages/reforge/src/world-motion-runtime.test.ts:7-30",
@@ -901,6 +901,22 @@
         }
       ],
       "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+    },
+    {
+      "action": "inn-ambush-encounter-source-rebinding",
+      "date": "2026-12-04",
+      "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+      "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "433-445",
+          "anchor": "const motion = new WorldMotionRuntime",
+          "role": "caller",
+          "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+        }
+      ],
+      "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
     }
   ],
   "_governance": {

@@ -384,9 +384,6 @@ export async function bootGame(
   function getLifecycleReferences(): Promise<EntityLifecycleReferenceIndex> {
     return sceneResources.references()
   }
-  async function getSceneDef(id: string, scriptState = canonicalScript): Promise<SceneDef> {
-    return runtimeSceneView(await getCanonicalScene(id), scriptState)
-  }
   /** RLE 索引帧组缓存；AssetId 共享解码，record 签名变化自动失效。 */
   const spriteCache = new SpriteAssetCache(96)
 
@@ -7181,14 +7178,24 @@ export async function bootGame(
       import('@type-pal/content').BattleChoreography[] | undefined
     > => {
       if (!choreoScene) return undefined
-      const def = await getSceneDef(choreoScene).catch(() => undefined)
+      const def = await getCanonicalScene(choreoScene).catch(() => undefined)
       let found: import('@type-pal/content').BattleChoreography[] | undefined
+      const visitedScripts = new Set<string>()
       const walk = (o: unknown): void => {
         if (Array.isArray(o)) o.forEach(walk)
         else if (o && typeof o === 'object') {
-          const c = o as { kind?: string; enemyTeamId?: string; choreography?: unknown }
+          const c = o as {
+            kind?: string
+            enemyTeamId?: string
+            choreography?: unknown
+            script?: string
+          }
           if (c.kind === 'startBattle' && c.enemyTeamId === battleParam && c.choreography)
             found = c.choreography as import('@type-pal/content').BattleChoreography[]
+          if (c.kind === 'callScript' && c.script && !visitedScripts.has(c.script)) {
+            visitedScripts.add(c.script)
+            walk(canonicalProject.sharedScripts[c.script]?.body)
+          }
           for (const v of Object.values(o)) walk(v)
         }
       }

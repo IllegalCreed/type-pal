@@ -315,7 +315,7 @@ export class BattleSession {
   /** 烙印次数(进 wavedBg 缓存 tag,防烙后撞净底旧缓存)。 */
   private burnCount = 0
   // ── M4c-2 演出(choreography):轮起手钩,dialog 逐条横幅播,空格推进 ──
-  private choreoQueue: BattleChoreographyAction[] = []
+  private choreoQueue: BattleChoreographyAction[] | null = null
   private choreoBanner: { name: string; text: string } | null = null
   /** 当前尚未开始的 turnStart hook；terminal request 后不再激活。 */
   private pendingHookActivations: { enemyIdx: number; channel: EnemyHookChannel }[] = []
@@ -796,6 +796,8 @@ export class BattleSession {
       if (c.once && this.encounterFired.has(ci)) return
       if (c.when && primary && !evalAiCond(c.when, buildAiView(s, primary), rng)) return
       this.encounterFired.add(ci)
+      if (c.body.length === 0) return
+      this.choreoQueue ??= []
       this.choreoQueue.push(...c.body)
     })
   }
@@ -1117,11 +1119,13 @@ export class BattleSession {
       this.executeBattleChoreographyAction(step.action)
       return true
     }
-    const action = this.choreoQueue.shift()
+    const action = this.choreoQueue?.shift()
     if (action) {
       this.executeBattleChoreographyAction(action)
       return true
     }
+    // Clearing the last slot can paint a frame before the script yields to commands.
+    this.choreoQueue = null
     box?.releaseBattleChoreography()
     if (!this.pendingTerminal) {
       while (this.pendingHookActivations.length > 0) {
@@ -2476,6 +2480,8 @@ export class BattleSession {
   ): number {
     if (
       visual.holdFrame ||
+      this.choreoQueue !== null ||
+      this.assets.dialogBox?.battleChoreographyVisible ||
       visual.frame !== profile.idle.start ||
       profile.idle.count <= 1 ||
       enemy.hp <= 0

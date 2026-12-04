@@ -29,7 +29,7 @@ const inputs = {
   readFixed: readSource,
 }
 
-test('011–017 source maintenance can replay the eleven accepted catalog entries, paired records and contract', () => {
+test('story source maintenance replays the accepted catalog entries, paired records and contract', () => {
   const files = git(['diff', '--name-only', testingE2EStorySourceBase, fixed, '--', 'docs/testing'])
     .toString()
     .trim()
@@ -41,7 +41,9 @@ test('011–017 source maintenance can replay the eleven accepted catalog entrie
     assert.deepEqual(before, inputs.readBase(path))
     return true
   })
-  assert.equal(restored.length, 24)
+  const battleSession = 'packages/reforge/src/battle/battle-session.ts'
+  const sessionRebound = !readSource(battleSession).equals(inputs.readBase(battleSession))
+  assert.equal(restored.length, sessionRebound ? 26 : 24)
   assert.throws(
     () =>
       restoreTestingE2EStoryBindings(

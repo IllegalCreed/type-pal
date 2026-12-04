@@ -1,0 +1,825 @@
+{
+  "fragment": "022",
+  "status": "review",
+  "executedAt": "2026-12-04T15:40:07.764Z",
+  "scope": "从 021 客栈门外入店，实战取胜，完整走完救场和上楼安顿灵儿，止于客房还权。",
+  "candidate": {
+    "baseRevision": "6be0944d49dc4566c66234853c2a9992b651f655",
+    "changedSources": {
+      "packages/reforge/src/battle/battle-session.ts": "2fc8913f9c16fce3f54251249ae8720e8de0f1d37c926960ccfb342128d972d9",
+      "packages/reforge/src/dialog/dialog-box.ts": "4d366a55127eb8c500bbe69a8bf8d4dbad54654f6884c98580b984cfa0a6e434",
+      "packages/reforge/src/main.ts": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca",
+      "scripts/e2e/inn-ambush.mjs": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0",
+      "scripts/e2e/inn-ambush.config.mts": "8a544ba616c78585c7464d3ab2f4590b32d76fa99014d0e5ffc36465b2163746",
+      "scripts/e2e/inn-ambush-battle.mjs": "259c8ef87d94aa1e7c46b9b5890a2055054307490d555b1ce948f3ef65668106",
+      "scripts/e2e/inn-ambush-battle-draws.mjs": "1a4028cac601fd02116656db767d708b48fa232dcc23bcd40a05bfacdc5f3a36",
+      "scripts/e2e/inn-ambush-route.mjs": "eac2e4341baa46f61c8e4252d5ff527ab7eaad34e8b22570212b264284966783",
+      "projects/pal/content/enemies.json": "5793bc61e03f73dde2f8e342ab34d0cf80ab32991f9d8a8984e38444a33ffead",
+      "projects/pal/content/scenes/s001.json": "ac3e1259b173887d02172d3343af7e357cfb731ee715c98b5cc4a8635829a85b",
+      "projects/pal/content/scenes/s003.json": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c",
+      "projects/pal/content/shared-scripts.json": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+    }
+  },
+  "runtime": {
+    "status": "passed",
+    "game": {
+      "predecessorReport": {
+        "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/report.json",
+        "sha256": "0515f5c7cbca06fa303a94787f4819eeb254c623d74f87d2082c9597a47cfa36",
+        "byteLength": 556329
+      },
+      "predecessorSaveSha256": "a83bca41d1e93bd6f04cab29e86eef212f5a845ccfaa33a82846807ad1a06d21",
+      "verifyReport": {
+        "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+        "sha256": "6fb252f4423567ff83fc3715acfce282454e9471e898326b1edb506186d0f7b5",
+        "byteLength": 220311
+      },
+      "verifyArtifacts": [
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/022-battle.json",
+          "sha256": "677c4860dc2511fbf23cefb125121b680a6f423c907f60f79d129873f547be7c",
+          "byteLength": 571053
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/022-presentation.json",
+          "sha256": "541083f01039cb59e5ead5acaa0f675902c40e73275ca86f80531fb3c6440d7f",
+          "byteLength": 4472129
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/022-trace.json",
+          "sha256": "50e4b1e6421b4500d5c60b2e435dd28c9def082e7e12f525a7600dd1cacc5cc1",
+          "byteLength": 8867375
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/022-fresh-presentation.json",
+          "sha256": "2ad43916ca512212ff24b332b421b532f451beefe68b6cf1f771e838a776b63c",
+          "byteLength": 9687
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/022-fresh-trace.json",
+          "sha256": "f78529384b4969e337d2557454d599e7d5d06d8f4ddb7e5a115a340c12c7fe33",
+          "byteLength": 2275740
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/022.end.save.json",
+          "sha256": "a4cf1cc94e7ae97b20f50275edb266f3a50b50ae1621bc91cb125fd5ca5d99fa",
+          "byteLength": 1042523
+        }
+      ],
+      "captureReport": {
+        "path": "build/e2e/022-inn-ambush-20261204/capture/game/report.json",
+        "sha256": "655d4618faf2e4b97d7f2f00af5bf53809f2bbcd75d0d7f7566741a609cebb73",
+        "byteLength": 263022
+      },
+      "captureArtifacts": [
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/game/022-battle.json",
+          "sha256": "0771f06e451576e4d709ba74d229916dfc18ca44af328dfb97664abcc250e077",
+          "byteLength": 571926
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/game/022-presentation.json",
+          "sha256": "fc55876bedce6f8d01016d767fdb932c1c19b1687603ed1ac2d27da4fdfa558f",
+          "byteLength": 6360982
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/game/022-trace.json",
+          "sha256": "cee482085ce76fa79e17aae0506516d41dbf40676cf3c5849b0be0d00f5ddfcf",
+          "byteLength": 18167764
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/game/022-fresh-presentation.json",
+          "sha256": "c665a12d7e88cb4f61963ee40f0257a141dbe52af6608a4c0205574e1bb8540f",
+          "byteLength": 9687
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/game/022-fresh-trace.json",
+          "sha256": "c5b834620ee240167866386ce79c0d050e9e415e80ccccd0abb8f42a5f95bb91",
+          "byteLength": 2275906
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/game/022.end.save.json",
+          "sha256": "fc847de98b54e000e99ac2097a0696a7e3120d27ea5a9731459faaa3cdd04fe4",
+          "byteLength": 1042524
+        }
+      ],
+      "recording": {
+        "path": "build/e2e/022-inn-ambush-20261204/capture/game/story.mp4",
+        "sha256": "78dfe6364acd77d374339bca37742be65d5a17638f78277f13e1bf0dc988e6ed",
+        "byteLength": 17273322
+      }
+    },
+    "reforge": {
+      "predecessorReport": {
+        "path": "build/e2e/022-inn-ambush-20261204/ref-chain-party/021/report.json",
+        "sha256": "29191f6952f8d66a75f02cf22e912ea756fa5309acf00bdbe0a0287670dca135",
+        "byteLength": 599568
+      },
+      "predecessorSaveSha256": "006fe861de2b1995c28ad4f4a4002d6f6295b75d0799920f7239e280f7c07410",
+      "verifyReport": {
+        "path": "build/e2e/022-inn-ambush-20261204/verified/reforge-frozen/report.json",
+        "sha256": "931fde51c543a62df77cdbc993fc6b499df0dd76281eef440fe9ff1e80dbbe7c",
+        "byteLength": 217179
+      },
+      "verifyArtifacts": [
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/reforge-frozen/022-battle.json",
+          "sha256": "ad7739b2c460f20844c42a937528a047447097a528d6f6dd9834a582b3876a2e",
+          "byteLength": 1209405
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/reforge-frozen/022-presentation.json",
+          "sha256": "16a832a7a9b9b25a7e37f8c3d6b2fe20aa51b78b77e464b33525e1c1ffa20152",
+          "byteLength": 7004118
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/reforge-frozen/022-trace.json",
+          "sha256": "b60215ddbdac00c77639c597ee81942d950590bd7b0245d4a2f551cab3abce27",
+          "byteLength": 24308655
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/reforge-frozen/022-fresh-presentation.json",
+          "sha256": "8b8f17966f4c35ed6819921fe6fb143d17e99e412f17543ef4895eade5ab4912",
+          "byteLength": 22643
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/reforge-frozen/022-fresh-trace.json",
+          "sha256": "5bc805d406dd42d61e82dc70751edd5da21a262bc1c633a5eac895898900d0c6",
+          "byteLength": 766402
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/reforge-frozen/022.end.save.json",
+          "sha256": "8981b4df51d24b38eb563111c1515eaa56bc9a02b6f48807076436d0658ca698",
+          "byteLength": 105884
+        }
+      ],
+      "captureReport": {
+        "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/report.json",
+        "sha256": "80e2561bdf4c10f0f9aec22d30cde0890bd0810a44a5a426c78f608e96041a80",
+        "byteLength": 270192
+      },
+      "captureArtifacts": [
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/022-battle.json",
+          "sha256": "49ae61c9f33f4b5a9e8bb2f977a705d2686c96054a30399f70feaf2beb1ec228",
+          "byteLength": 1208398
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/022-presentation.json",
+          "sha256": "e4aff796fdb1f309470c80284500b2ac56d12f294b8639451c00cb1850e2de3a",
+          "byteLength": 10580024
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/022-trace.json",
+          "sha256": "cacdb46c3ed9b5f410309aa5a408eb6141ba5465161000805c4167f715eb1406",
+          "byteLength": 59931583
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/022-fresh-presentation.json",
+          "sha256": "bfbd039e1af06147c8886e913be0c3ac0fa3152bfa841f16ce14d42e1b8ff366",
+          "byteLength": 16242
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/022-fresh-trace.json",
+          "sha256": "491520c38beae5bbb5738e33255f44af4ac4e9ae101d7c9ef019124618dfa057",
+          "byteLength": 751348
+        },
+        {
+          "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/022.end.save.json",
+          "sha256": "cb899f5175938a7384336734c0cfd25102f9d0d847896828bdbdfbdaa5e7a04a",
+          "byteLength": 105881
+        }
+      ],
+      "recording": {
+        "path": "build/e2e/022-inn-ambush-20261204/capture/reforge/story.mp4",
+        "sha256": "bb4052e5f67f2dc81c7a73d987a7aa38923672c83934cd676e9512de26d263e7",
+        "byteLength": 24544146
+      }
+    },
+    "checkpointWorld": {
+      "scene": "s001",
+      "position": [
+        43,
+        -2
+      ],
+      "facing": "up",
+      "controlReturned": true
+    },
+    "formalComparison": {
+      "path": "build/e2e/022-inn-ambush-20261204/verified/comparison-final.json",
+      "sha256": "a6b01e071903d1e152dac168359451a18e6f919f764a7f962ff80ac84a008c86",
+      "byteLength": 702530
+    },
+    "reviewedDifferences": [
+      {
+        "id": "upstairs-fade-final-palette-commit",
+        "reason": "Both use a 600 ms fade. The Game disk redraw waits on an event tick to commit the full palette after the 60/64 quantized ramp. Reforge finishes the composite curtain on the render clock.",
+        "sources": [
+          "reference/sdlpal/palette.c",
+          "packages/game/src/core/event-system.ts",
+          "packages/game/src/present/present.ts"
+        ],
+        "game": {
+          "beganAt": 66264.10000038147,
+          "startOrder": 9897,
+          "source": "original redraw 2878",
+          "fullAt": 700.3999996185303,
+          "rampAt": 582.3999996185303,
+          "first": 1899,
+          "last": 1940,
+          "settled": 1941,
+          "finalPartialLevel": 0.927122277938232
+        },
+        "reforge": {
+          "beganAt": 58928.9,
+          "startOrder": 20665,
+          "source": "scene-entry prepare completion",
+          "fullAt": 614.0999999999985,
+          "rampAt": 562.9000001907334,
+          "first": 3382,
+          "last": 3414,
+          "settled": 3415,
+          "finalPartialLevel": 0.9766283490946477,
+          "curtain": {
+            "firstDraw": 1170,
+            "settledDraw": 1203
+          }
+        }
+      },
+      {
+        "id": "escort-slot-zero-damage-from-native-021-defense",
+        "index": 4,
+        "reason": "The same enemy, equipment and random rolls produced different HP loss from the two native saved base-defense values.",
+        "sources": [
+          "reference/sdlpal/global.c",
+          "reference/sdlpal/fight.c",
+          "packages/game/src/core/battle/actions/attack.ts",
+          "packages/reforge/src/battle/battle-core.ts"
+        ],
+        "game": {
+          "engine": "game",
+          "index": 4,
+          "turn": 1,
+          "actionOrder": 677,
+          "atMs": 31313.800000190735,
+          "target": {
+            "level": 3,
+            "hp": 180,
+            "base": 38,
+            "speed": 33,
+            "equipped": 47,
+            "gear": [
+              {
+                "part": "head",
+                "id": "196",
+                "defense": 1
+              },
+              {
+                "part": "cloak",
+                "id": "225",
+                "defense": 2
+              },
+              {
+                "part": "body",
+                "id": "208",
+                "defense": 3
+              },
+              {
+                "part": "weapon",
+                "id": "166",
+                "defense": 0
+              },
+              {
+                "part": "feet",
+                "id": "235",
+                "defense": 1
+              },
+              {
+                "part": "accessory",
+                "id": "249",
+                "defense": 2
+              }
+            ]
+          },
+          "enemy": {
+            "id": "enemy-495",
+            "level": 2,
+            "attackStrength": 0,
+            "equivalentItemRate": 0
+          },
+          "beforeHp": 180,
+          "afterHp": 168,
+          "expected": 12,
+          "observed": 12,
+          "attack": {
+            "strength": 48,
+            "attackBonus": 2,
+            "flatBonus": 0,
+            "unresisted": 25,
+            "resistance": 2
+          },
+          "rng": {
+            "orders": [
+              650,
+              651,
+              652,
+              653,
+              654
+            ],
+            "decision": 0.4713440854102373,
+            "guardRoll": 0.34795377077534795,
+            "attackRoll": 0.788090466754511,
+            "damageRoll": 0.26931215287186205,
+            "equivRoll": 0.7522085881792009
+          },
+          "checkpoint": "a83bca41d1e93bd6f04cab29e86eef212f5a845ccfaa33a82846807ad1a06d21"
+        },
+        "reforge": {
+          "engine": "reforge",
+          "index": 4,
+          "turn": 1,
+          "actionOrder": 875,
+          "atMs": 27630.900000095367,
+          "target": {
+            "level": 3,
+            "hp": 174,
+            "base": 37,
+            "speed": 33,
+            "equipped": 46,
+            "gear": [
+              {
+                "part": "head",
+                "id": "196",
+                "defense": 1
+              },
+              {
+                "part": "cloak",
+                "id": "225",
+                "defense": 2
+              },
+              {
+                "part": "body",
+                "id": "208",
+                "defense": 3
+              },
+              {
+                "part": "weapon",
+                "id": "166",
+                "defense": 0
+              },
+              {
+                "part": "feet",
+                "id": "235",
+                "defense": 1
+              },
+              {
+                "part": "accessory",
+                "id": "249",
+                "defense": 2
+              }
+            ]
+          },
+          "enemy": {
+            "id": "enemy-495",
+            "level": 2,
+            "attackStrength": 0,
+            "equivalentItemRate": 0
+          },
+          "beforeHp": 174,
+          "afterHp": 161,
+          "expected": 13,
+          "observed": 13,
+          "attack": {
+            "strength": 48,
+            "attackBonus": 2,
+            "flatBonus": 0,
+            "unresisted": 26,
+            "resistance": 2
+          },
+          "rng": {
+            "orders": [
+              870,
+              871,
+              872,
+              873,
+              874
+            ],
+            "decision": 0.4713440854102373,
+            "guardRoll": 0.34795377077534795,
+            "attackRoll": 0.788090466754511,
+            "damageRoll": 0.26931215287186205,
+            "equivRoll": 0.7522085881792009
+          },
+          "checkpoint": "006fe861de2b1995c28ad4f4a4002d6f6295b75d0799920f7239e280f7c07410"
+        }
+      },
+      {
+        "id": "countercast-approach-keeps-the-acting-enemy-idle-frame",
+        "reason": "The two forward steps preserve the idle pose until the first spell gesture.",
+        "sources": [
+          "reference/sdlpal/fight.c",
+          "packages/game/src/core/battle/animation/magic-effects.ts",
+          "packages/reforge/src/battle/battle-anim.ts"
+        ],
+        "game": {
+          "actionOrder": 936,
+          "frame": 0,
+          "indices": [
+            18,
+            19
+          ],
+          "draws": [
+            {
+              "order": 902,
+              "atMs": 39230.5,
+              "x": 112,
+              "y": 132
+            },
+            {
+              "order": 904,
+              "atMs": 39262.800000190735,
+              "x": 116,
+              "y": 134
+            }
+          ]
+        },
+        "reforge": {
+          "actionOrder": 1275,
+          "frame": 1,
+          "indices": [
+            18,
+            19
+          ],
+          "draws": [
+            {
+              "order": 1277,
+              "atMs": 35965.2000002861,
+              "x": 112,
+              "y": 132
+            },
+            {
+              "order": 1279,
+              "atMs": 36014.2000002861,
+              "x": 116,
+              "y": 134
+            }
+          ]
+        }
+      }
+    ],
+    "reforgePredecessorContinuity": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/021-continuity-for-022.json",
+      "sha256": "de324a3bff4954cd20e6a3e1822c3626c79262409b90e96a3d091e808a160e44",
+      "byteLength": 5680
+    },
+    "beforeFix": {
+      "game": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/game-before-fix/report.json",
+        "sha256": "2fca72b47ba1d5de48ef3f700a5bf8b9986802874755c56805a0a2f5af3bc6c0",
+        "byteLength": 215885
+      },
+      "reforge": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/reforge-before-fix/report.json",
+        "sha256": "c0d4a4e4309013e2a80de83e2085de4817e7abfef8c57df57955b90443212227",
+        "byteLength": 214437
+      },
+      "rawHashes": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/aftermath-before-fix.json",
+        "sha256": "130101bb54626a36c6ec839b708d5f8d590e54bd229d9ecbb828c6eec195f683",
+        "byteLength": 1884
+      }
+    },
+    "beforeFinalPacing": {
+      "comparison": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-cadence-fix/comparison.json",
+        "sha256": "6489e8fbbd8a5555ea1cc94b32345f85d85d0920317a3f63e11172a090a59058",
+        "byteLength": 606381
+      },
+      "retainedOriginals": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-cadence-fix/index.json",
+        "sha256": "4ffe94c8c5ea61533a5ea8191ff26e52b9df545334c2950fd0d1a201530a039f",
+        "byteLength": 1244
+      },
+      "source": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/inn-ambush-pacing-source.json",
+        "sha256": "fab3d53c68403a6721c921df2830b7ab9b780277b6fd0fc78ef2c8b9b7c2c19e",
+        "byteLength": 362
+      },
+      "diagnostics": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/022-paced-diagnostic-paints.json",
+        "sha256": "7a329da4d12600767f7ca76fd946fcd6aa6d13ad42d2a66aab53064afeeeb9d4",
+        "byteLength": 4249
+      }
+    },
+    "previousInventoryPlan": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/before-common-inventory/index.json",
+      "sha256": "a24add23f65f129477482375f995f3a7fd9adcfb729b9d4a65a0404148e0a7a4",
+      "byteLength": 1243
+    },
+    "beforeLeaderPacing": {
+      "comparison": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-party-pacing/comparison.json",
+        "sha256": "ed12da639d47827adf150556b61aa063ccfc74f5798f4072520381a56338e782",
+        "byteLength": 628056
+      },
+      "retainedOriginals": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-party-pacing/index.json",
+        "sha256": "a34308cb6075e9378654f0c553e546e5a3e1eeaff6100c3fe5ae8ef0922c26ff",
+        "byteLength": 1732
+      },
+      "source": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/inn-ambush-party-pacing-source.json",
+        "sha256": "56539b8ead0c804e2787fcf364c295ad7012dc1f403b7bd963c62060165aa8be",
+        "byteLength": 502
+      },
+      "diagnostic": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/022-party-paced-diagnostic-paints.json",
+        "sha256": "d119aef12eddc5c5f370b79b29ebecfc01a467d78321d8b1f8e3b46462a7966c",
+        "byteLength": 6346
+      }
+    },
+    "beforeBattleHandoff": {
+      "comparison": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-battle-handoff/comparison.json",
+        "sha256": "90d300448417a6ec71ceaba737bd592b990e4abc9c3a5e91d6a61475baba2d86",
+        "byteLength": 728787
+      },
+      "retainedOriginals": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-battle-handoff/index.json",
+        "sha256": "269670a4603d765e9c1b2afc761f06aadfe87eec10fb018594cea54c94031ad3",
+        "byteLength": 1140
+      },
+      "source": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-battle-handoff/candidate-source.json",
+        "sha256": "02bf5e7dd1bec35f7906a1497173f029fc035ceca4086e40da433da8f0a633f8",
+        "byteLength": 439
+      },
+      "regressionBefore": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/choreography-handoff-before.log",
+        "sha256": "703a19b6f087d6c1e59367f9eb45651c21251d4b3ae968bfa9e214b767db1968",
+        "byteLength": 1335
+      },
+      "regressionAfter": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/choreography-handoff-after.log",
+        "sha256": "880c1c706f7bc677d205c69dd6cd53b424f9170c13c1ef15dc28310c8621377d",
+        "byteLength": 263
+      }
+    },
+    "timingRetries": {
+      "archive": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-handoff-lint-fix/index.json",
+        "sha256": "273251f555cbf52f8e5db0fff972866bf867ca5c3b9a77dd8c4460e13208d594",
+        "byteLength": 1034
+      },
+      "source": {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/before-handoff-lint-fix/candidate-source.json",
+        "sha256": "fff19d82b2250fac7104685c4211e051d7885f62a09bcde23e5854cf26e2f9e4",
+        "byteLength": 532
+      }
+    },
+    "reforgeRebuild": [
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/ref-chain-frozen.log",
+        "sha256": "1c503e3e361717f086a03f29d82ab714b2d12d9cffd7d3d07ddb61fa4690452c",
+        "byteLength": 4670
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/ref-chain-continue.log",
+        "sha256": "a8f59ae1a4d8da99a0d46eb2978c36a74b63f0241baf11e29371810ba09961f2",
+        "byteLength": 15168
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/ref-chain-final-continue.log",
+        "sha256": "7cfc5351740440be5e7a872965135ae010288424b8b548478741b2c039b0e9dd",
+        "byteLength": 10175
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/ref-chain-cleanup-retry.log",
+        "sha256": "e84030345a61bfc71d593f0123396a54d7f2b0e04391de414b0eb39a79e9e1b9",
+        "byteLength": 4913
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/ref-chain-timing.log",
+        "sha256": "a7bac925f5feb26d67b6d3a3ef8fb195ee9b9731d17a9cf2fa8403c30ca68812",
+        "byteLength": 22352
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/ref-chain-party.log",
+        "sha256": "c07346ae2fb13490381a4ea726a69388cc33ece111b68f15cd298e8048c4114d",
+        "byteLength": 19843
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/ref-chain-party-resumed-20261205.log",
+        "sha256": "697f3679073fa93e14c82c1809bfeaabfe3f0ab315897faec38350f9bd601bb8",
+        "byteLength": 4291
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/trial-source-change.json",
+        "sha256": "100dcaa87a04e6350f84daa550395669bacbe3ee0e9bdab82c915a17cd4df14e",
+        "byteLength": 302
+      },
+      {
+        "path": "build/e2e/022-inn-ambush-20261204/proof/unused-scene-helper-removal.json",
+        "sha256": "2b19d40029a29fa45e17424d8ae36b94d711981257aa5b7993dbe86a66c92b99",
+        "byteLength": 495
+      }
+    ],
+    "scriptEntries": [
+      {
+        "entry": {
+          "sceneId": "s004",
+          "entityId": "e94",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 43,
+        "gameOrder": 1035,
+        "order": 1187,
+        "runId": 56,
+        "sceneVisit": 4,
+        "firstCommand": {
+          "order": 1190,
+          "path": [
+            "initial",
+            0
+          ]
+        },
+        "note": "玩家从 s004 走到客栈门触发。",
+        "preview": {
+          "stateId": "e2e022-inn-door-entry",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s003",
+          "channel": "onEnter",
+          "schemeId": "miao-ambush-arrival",
+          "stageId": "initial"
+        },
+        "gameIp": 44,
+        "gameOrder": 1037,
+        "order": 1793,
+        "runId": 60,
+        "sceneVisit": 5,
+        "firstCommand": {
+          "order": 1794,
+          "path": [
+            "initial",
+            "entry",
+            "prepare",
+            0
+          ]
+        },
+        "note": "以原版入厅首画对照三名苗人的入场站姿。",
+        "preview": {
+          "stateId": "e2e022-inn-ambush-arrival",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s003",
+          "entityId": "e59",
+          "channel": "trigger",
+          "schemeId": "legacy-002",
+          "stageId": "initial"
+        },
+        "gameIp": 2719,
+        "gameOrder": 1528,
+        "order": 2251,
+        "runId": 78,
+        "sceneVisit": 5,
+        "firstCommand": {
+          "order": 2254,
+          "path": [
+            "initial",
+            0
+          ]
+        },
+        "note": "接战、真实取胜、穿云掌与安顿灵儿。",
+        "changed": "对白归属本遭遇，前景脚本推进动作。",
+        "preview": {
+          "stateId": "e2e022-inn-ambush-contact",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s001",
+          "channel": "onEnter",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 2876,
+        "gameOrder": 9893,
+        "order": 20652,
+        "runId": 83,
+        "sceneVisit": 6,
+        "firstCommand": {
+          "order": 20653,
+          "path": [
+            "initial",
+            "entry",
+            "prepare",
+            0
+          ]
+        },
+        "note": "客房入场后播放李逍遥末句。",
+        "changed": "在黑幕准备场景坐标和配乐，再亮屏。",
+        "preview": {
+          "stateId": "e2e022-guestroom-linger-asleep",
+          "selection": "default"
+        }
+      }
+    ]
+  },
+  "ordinaryReplay": {
+    "status": "passed",
+    "gameSavedObject": [
+      87,
+      3,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "priorReforge": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/ordinary-replay-old-red/report.json",
+      "sha256": "27e1dcc74183b214307250a7977baea8779b5bd7ad35a14c6c00579610155042",
+      "byteLength": 116372
+    },
+    "priorTrace": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/ordinary-replay-old-red/trace.json",
+      "sha256": "535ba52bb341fd62bdc888ad67df952d5e48287433b5e1588c76f9f84573e18a",
+      "byteLength": 5687
+    },
+    "correctedReforge": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/ordinary-replay-delivery-20261205/report.json",
+      "sha256": "9c6d764739db8298588f5deb11ec1305ded06a770a2b6d59d9faae827a6f4dff",
+      "byteLength": 116421
+    },
+    "correctedTrace": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/ordinary-replay-delivery-20261205/trace.json",
+      "sha256": "3ae394e45fb4aef0e58efb722077d28a37bdfd408d5ed81d7344de97faace584",
+      "byteLength": 6506
+    },
+    "encounterSourceProof": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/encounter-source-proof-final.json",
+      "sha256": "470164ecbbfef092df2750b4310521a195974b4f7e90f21988d8b277a4f52c83",
+      "byteLength": 819
+    },
+    "directPlaytest": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/dev-playtest-final/report.json",
+      "sha256": "3e7226533fa46561ea41877e3627867d1194be93d7f83a3d7937b27dd563895c",
+      "byteLength": 118156
+    },
+    "directPlaytestOriginalGame": {
+      "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+      "sha256": "6fb252f4423567ff83fc3715acfce282454e9471e898326b1edb506186d0f7b5",
+      "byteLength": 220311
+    }
+  },
+  "editor": {
+    "status": "passed",
+    "live": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/editor-022-live-index-20261205-delivery.json",
+      "sha256": "1960758cba03cd5fbaec426fc9e19b7df64e14b27e9421865b495204ccc396a3",
+      "byteLength": 2347
+    },
+    "nativeBinding": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/editor-022-native-bindings-20261205-delivery.json",
+      "sha256": "ef1976f4ae42751de07d2574426646911cc28f6a866672c2d765fbb455a7843b",
+      "byteLength": 14021
+    },
+    "nativeSaveReopen": {
+      "path": "build/e2e/022-inn-ambush-20261204/proof/editor-022-native-save-verified/report.json",
+      "sha256": "dab21883768b3af23e1c0b127ff95a36f9ebef51601033dab9fd29fd7ef0c85c",
+      "byteLength": 580
+    }
+  },
+  "media": {
+    "status": "passed",
+    "split": {
+      "path": "build/e2e/022-inn-ambush-20261204/022-story.mp4",
+      "sha256": "14d675452acd468cf20a5d9165a7e118c5e0205d9ba0458df68ae92f7c5830e2",
+      "byteLength": 26278964
+    },
+    "receipt": {
+      "path": "build/e2e/022-inn-ambush-20261204/022-split.json",
+      "sha256": "25869d62937ba8c57936578dd9022a37af9186b6f9f0463198f5105ba716257b",
+      "byteLength": 931300
+    },
+    "duration": 155.4,
+    "speed": 1,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    }
+  },
+  "user": {
+    "status": "pending"
+  }
+}

@@ -314,6 +314,44 @@ test('MHB-TRIAL-ERROR-1 ?battle= 非法敌队：试打失败公开回执、零�
   h.assertInputUnchanged()
 })
 
+test.each([
+  ['?battle=encounter&battle-scene=b', true],
+  ['?battle=encounter', false],
+])('trial %s only runs choreography from an explicitly requested scene', async (url, hasChoreography) => {
+  host = await installShellHost(url)
+  const trial = await bootScenario(host, {
+    second: sceneWithCommands('b', [{ kind: 'callScript', script: 'trial-intro' }]),
+    sharedScripts: {
+      'trial-intro': {
+        name: 'Trial introduction',
+        self: 'none',
+        body: [
+          {
+            kind: 'startBattle',
+            enemyTeamId: 'encounter',
+            choreography: [
+              {
+                at: 'battleStart',
+                body: [{ kind: 'endBattle', result: 'terminate' }],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  })
+  if (hasChoreography) {
+    await waitForHost(() => spanText((text) => text === '试打结束:terminated'))
+    expect(state().renderDebug.inBattle).toBe(false)
+  } else {
+    await advance(host, () => state().renderDebug.inBattle)
+    await pumpFrames(40)
+    expect(session().debugReadiness().phase).toBe('menu')
+    expect(spanText((text) => text.startsWith('试打结束:'))).toBe(false)
+  }
+  trial.assertInputUnchanged()
+})
+
 test('MHB-SAVE-FAIL-1 F5 缩略图外部 IO 失败：存档失败公开回执、savedTimes 不消费、写队列不毒化，重试成功得首号', async () => {
   host = await installShellHost()
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})

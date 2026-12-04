@@ -6701,6 +6701,351 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e022-inn-ambush-arrival",
+      "name": "客栈伏击：揭屏准备前",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 136.75,
+                "row": 66.25,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 138,
+                "row": 64,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 143,
+                "row": 70,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e68",
+              "pos": {
+                "col": 139,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e022-inn-ambush-contact",
+      "name": "客栈伏击：触发苗人头领",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e57",
+              "pos": {
+                "col": 0,
+                "row": 0,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e58",
+              "pos": {
+                "col": 0,
+                "row": 0,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 136.75,
+                "row": 66.25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 138,
+                "row": 65.5,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 141.5,
+                "row": 70,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e68",
+              "pos": {
+                "col": 139,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e022-guestroom-linger-asleep",
+      "name": "安顿灵儿：楼上客房",
+      "scenes": [
+        {
+          "sceneId": "s001",
+          "entities": [
+            {
+              "entityId": "e8",
+              "pos": {
+                "col": 61,
+                "row": -25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e9",
+              "pos": {
+                "col": 61,
+                "row": -25,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e29",
+              "pos": {
+                "col": 56,
+                "row": -24,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e30",
+              "pos": {
+                "col": 43,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e022-inn-door-entry",
+      "name": "客栈伏击：门外及大厅入口",
+      "scenes": [
+        {
+          "sceneId": "s004",
+          "entities": [
+            {
+              "entityId": "e76",
+              "pos": {
+                "col": 102,
+                "row": 17,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e84",
+              "pos": {
+                "col": 102,
+                "row": 16,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e93",
+              "pos": {
+                "col": 94,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        },
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 136.75,
+                "row": 66.25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 138,
+                "row": 64,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 143,
+                "row": 70,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e68",
+              "pos": {
+                "col": 139,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -7499,6 +7844,44 @@
         "stageId": "initial"
       },
       "stateId": "e2e021-pier-arrival-with-linger"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "channel": "onEnter",
+        "schemeId": "miao-ambush-arrival",
+        "stageId": "initial"
+      },
+      "stateId": "e2e022-inn-ambush-arrival"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "stateId": "e2e022-inn-ambush-contact"
+    },
+    {
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e022-guestroom-linger-asleep"
+    },
+    {
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e022-inn-door-entry"
     }
   ],
   "schemeDefaults": [

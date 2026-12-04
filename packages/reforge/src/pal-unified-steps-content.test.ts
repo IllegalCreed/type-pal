@@ -65,10 +65,12 @@ const innRescueRetiredAutos = [
   's001/e25/auto/legacy-002',
   's001/e26/auto/legacy-002',
 ]
+const innAmbushRetiredAutos = ['s003/e56/auto/legacy-005', 's003/e56/auto/legacy-001']
 const openingForegroundAutos = [
   's020/e344/auto/legacy-001',
   ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
   ...innRescueRetiredAutos,
+  ...innAmbushRetiredAutos,
 ]
 const openingLakeAutos = new Map<
   string,
@@ -201,6 +203,10 @@ const mazeAshuraStatues = new Map([
   ['e242', { label: '阿修罗石像 06', facing: 'left' }],
 ])
 const storyEntityLabels = new Map([
+  ['s001/e30', '赵灵儿（客房熟睡）'],
+  ['s003/e57', '李大娘（被挟持姿态）'],
+  ['s003/e58', '苗人头领（挟持与跌落姿态）'],
+  ['s003/e68', '赵灵儿（伏击后在大厅）'],
   ['s006/e148', '十里坡出口（盛渔村）'],
   ['s007/e169', '庙外出口（十里坡）'],
   ['s007/e171', '白苗使者（问路）'],
@@ -413,7 +419,15 @@ test('all current scene scripts project to steps; automatic phases are inside on
     .filter((entity) => entity.behaviors?.trigger?.['break-with-hammer'])
     .map((entity) => entity.id)
   expect(hammerTargets).toEqual([...mazeAshuraStatues.keys()])
-  expect(flows).toBe(oracle.q2.flowCount - openingForegroundAutos.length + envoyDepartures.length)
+  const ferryReturn = scenes.find((scene) => scene.id === 's005')?.hooks?.onEnter?.variants[
+    'return-with-linger'
+  ]
+  expect(ferryReturn?.flow.stages[0]?.entry?.prepare).toEqual([
+    { kind: 'playMusic', asset: 'music.pal.049' },
+  ])
+  expect(flows).toBe(
+    oracle.q2.flowCount - openingForegroundAutos.length + envoyDepartures.length + 1,
+  )
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
   for (const retired of ['stateMachine', 'cursorHandoff', 'stopScript', 'commandOutcome'])
@@ -841,12 +855,55 @@ test('governed auto transitions retain their original oracle evidence while usin
     expect(row.oldOracleHashes.length).toBe(4)
     expect(row.oldOracleHashes.every((hash) => /^[a-f0-9]{64}$/.test(hash))).toBe(true)
   }
-  for (const key of [retiredPalaceGuideAuto, retiredYangzhouThiefAuto, ...innRescueRetiredAutos]) {
+  for (const key of [
+    retiredPalaceGuideAuto,
+    retiredYangzhouThiefAuto,
+    ...innRescueRetiredAutos,
+    ...innAmbushRetiredAutos,
+  ]) {
     expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(
       oracle.scenarios.length,
     )
     expect(autos.has(key)).toBe(false)
   }
+})
+
+test('the inn ambush owns both of the aunt’s retired automatic walks', () => {
+  const inn = scenes.find(({ id }) => id === 's003')
+  const references = ['e59', 'e60', 'e61'].map((id) => {
+    const actor = inn?.entities.find((entity) => entity.id === id)
+    const flow = actor?.behaviors?.trigger?.['legacy-002']?.flow
+    if (flow?.kind !== 'stages') throw new Error(`missing ambush trigger for ${id}`)
+    const [call] = flow.stages[0]?.body ?? []
+    if (call?.kind !== 'callScript') throw new Error(`missing shared ambush caller for ${id}`)
+    return call.script
+  })
+  expect(new Set(references).size).toBe(1)
+  const program = library[references[0] ?? '']
+  if (!program) throw new Error('missing shared inn ambush')
+  const target = { scene: 's003', entity: 'e56' }
+  const motions = program.body
+    .flatMap((command) =>
+      command.kind === 'repeat'
+        ? Array.from({ length: command.count }, () => command.body).flat()
+        : [command],
+    )
+    .filter(
+      (command) =>
+        (command.kind === 'moveEntity' || command.kind === 'nudgeEntity') &&
+        command.target.scene === target.scene &&
+        command.target.entity === target.entity,
+    )
+  const step = (dx: number, dy: number) => ({ kind: 'nudgeEntity', target, dx, dy })
+  expect(motions).toEqual([
+    ...Array.from({ length: 12 }, () => step(6, -3)),
+    step(8, -4),
+    step(6, -3),
+    step(10, -5),
+    ...Array.from({ length: 4 }, () => step(-6, -3)),
+    step(-8, -4),
+    step(0, 16),
+  ])
 })
 
 test('the Yangzhou defeat trigger stages the scene before loading the new party', async () => {

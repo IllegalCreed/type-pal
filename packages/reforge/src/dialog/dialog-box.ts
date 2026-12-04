@@ -155,6 +155,10 @@ export class DialogBox {
     return Object.keys(this.renders).length > 0
   }
 
+  get battleChoreographyVisible(): boolean {
+    return this.battleChoreography && this.visible
+  }
+
   get needsRender(): boolean {
     return this.visible || this.lastVictoryScroll !== undefined
   }
