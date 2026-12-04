@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { closeSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { basename, dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import { loadDocumentRegistry } from './document-registry.mjs'
 import { incrementalRegistryEntry, incrementalRoute } from './incremental-control-view.mjs'
 import { inspectIncrementalCohort } from './incremental-review.mjs'
@@ -170,7 +171,7 @@ export function runIncrementalPublication(argv) {
   return result
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectCommand(import.meta.url)) {
   try {
     runIncrementalPublication(process.argv.slice(2))
   } catch (error) {

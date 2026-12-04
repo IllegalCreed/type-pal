@@ -6,7 +6,9 @@ import {
   existsSync,
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   symlinkSync,
   writeFileSync,
@@ -18,6 +20,7 @@ import { fileURLToPath } from 'node:url'
 import { checkMigratedDocument } from './document-model.mjs'
 import { readGitDocumentSnapshot } from './git-document-snapshot.mjs'
 import { historicalVitestAdmission, historicalVitestCohort } from './historical-vitest-cohort.mjs'
+import { withShortPublicationWrite } from './review-publication-faults.test-support.mjs'
 import {
   prepareReviewSemanticDelta,
   publishReviewSemanticDelta,
@@ -272,6 +275,11 @@ test('all admitted phases use fixed sources and exact review bindings; phase, id
     mutate(records.get(c.reviewRecord).entries[c.index])
     assert(check(c).length > 0)
   }
+  const beyondEnd = structuredClone(original)
+  const context = beyondEnd.contextReferences[0]
+  context.lines[1] = readBuffer(context.path).toString('utf8').split('\n').length + 1
+  records.get(c.reviewRecord).entries[c.index] = beyondEnd
+  assert.deepEqual(check(c), ['native Vitest context SHA/line/quote mismatch'])
   records.get(c.reviewRecord).entries[c.index] = original
   assert(
     check(c, { templateId: 'archive-record-v1', variant: undefined }).some((issue) =>
@@ -312,6 +320,55 @@ test('prepare and publish replace current generations with exact logical deltas,
     idempotent: true,
     lockReleased: true,
   })
+})
+
+test('a short semantic lock write leaves the original generation available for retry', (t) => {
+  const f = fixture(t)
+  const plan = f.prepare()
+  const reviews = join(f.directory, reviewDirRelative)
+  const beforeNames = readdirSync(reviews).sort()
+  assert.throws(
+    () =>
+      withShortPublicationWrite(
+        (path) => path.endsWith('/.storage.lock'),
+        () => publishReviewSemanticDelta(plan, { allowWrite: true }),
+      ),
+    { code: 'ENOSPC' },
+  )
+  assert.deepEqual(readdirSync(reviews).sort(), beforeNames)
+  const original = loadReviewRecords({ root: f.directory, logicalPaths: reviewPaths })
+  assert.deepEqual(original.records, source.records)
+  assert.equal(publishReviewSemanticDelta(plan, { allowWrite: true }).lockReleased, true)
+})
+
+test('a short semantic checkpoint write preserves the last complete checkpoint and old bytes', (t) => {
+  const f = fixture(t)
+  const plan = f.prepare()
+  let firstCheckpoint
+  assert.throws(
+    () =>
+      withShortPublicationWrite(
+        (path) => {
+          if (!/\/\.semantic-stage-[^/]+\/recovery(?:\.next)?\.json$/u.test(path)) return false
+          const checkpoint = join(dirname(path), 'recovery.json')
+          if (!existsSync(checkpoint)) return false
+          firstCheckpoint = readFileSync(checkpoint)
+          return true
+        },
+        () => publishReviewSemanticDelta(plan, { allowWrite: true }),
+      ),
+    /lock\+recovery preserved.*injected short publication write/,
+  )
+  assert(firstCheckpoint)
+  const lock = JSON.parse(readFileSync(join(f.directory, reviewDirRelative, '.storage.lock')))
+  assert.deepEqual(readFileSync(join(lock.stage, 'recovery.json')), firstCheckpoint)
+  assert.deepEqual(JSON.parse(firstCheckpoint).written, [])
+  for (const path of reviewPaths)
+    assert.deepEqual(readFileSync(join(lock.stage, 'before', path)), fixed(path), path)
+  assert.throws(
+    () => loadReviewRecords({ root: f.directory, logicalPaths: reviewPaths }),
+    /publication lock present/,
+  )
 })
 
 test('unapproved row, immutable source, discarded history and unqualified reviewed promotion reject before publication', (t) => {
@@ -370,11 +427,11 @@ test('prepared output tampering, native drift, same-byte symlink and orphan gene
   const again = f.prepare(),
     link = join(f.directory, nativePath),
     saved = `${link}.saved`
-  renameForTest(link, saved)
+  renameSync(link, saved)
   symlinkSync(saved, link)
   assert.throws(() => publishReviewSemanticDelta(again, { allowWrite: true }), /ordinary file/)
   rmSync(link)
-  renameForTest(saved, link)
+  renameSync(saved, link)
   const partial = f.prepare()
   const future = partial.outputs.find(
     (o) => o.kind === 'shard' && !existsSync(join(f.directory, o.path)),
@@ -399,15 +456,6 @@ test('prepared output tampering, native drift, same-byte symlink and orphan gene
   assert(!existsSync(join(f.directory, reviewDirRelative, '.storage.lock')))
 })
 
-function renameForTest(from, to) {
-  execFileSync(process.execPath, [
-    '-e',
-    "require('fs').renameSync(process.argv[1],process.argv[2])",
-    from,
-    to,
-  ])
-}
-
 test('a real input change under the publication lock keeps recovery and blocks readers', async (t) => {
   const f = fixture(t),
     plan = f.prepare(),
@@ -424,6 +472,7 @@ test('a real input change under the publication lock keeps recovery and blocks r
     { stdio: ['ignore', 'pipe', 'pipe'] },
   )
   t.after(() => watcher.kill())
+  const closed = once(watcher, 'close')
   await once(watcher.stdout, 'data')
   assert.throws(
     () => publishReviewSemanticDelta(plan, { allowWrite: true }),
@@ -436,7 +485,7 @@ test('a real input change under the publication lock keeps recovery and blocks r
     () => loadReviewRecords({ root: f.directory, logicalPaths: reviewPaths }),
     /publication lock present/,
   )
-  await once(watcher, 'close')
+  assert.deepEqual(await closed, [0, null])
 })
 
 test('public Owner CLI defaults to dry-run and refuses publication from a dirty candidate', (t) => {

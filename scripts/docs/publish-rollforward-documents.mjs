@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto'
 import { closeSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import {
   inspectRollforwardPublication,
   prepareRollforwardPublication,
@@ -119,10 +120,7 @@ export function runRollforwardPublication(argv) {
     closeSync(fd)
   }
 }
-if (
-  process.argv[1] &&
-  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
-) {
+if (isDirectCommand(import.meta.url)) {
   try {
     runRollforwardPublication(process.argv.slice(2))
   } catch (error) {

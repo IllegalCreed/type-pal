@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,937。
-当前已闭合核验：2,694；已读但待审：0；尚未逐文件核验：1,243；合计未闭合：1,243。
+起始基点机器清单：2,962。当前 tracked 清单：3,916。
+当前已闭合核验：2,778；已读但待审：2；尚未逐文件核验：1,136；合计未闭合：1,138。
+
+2026-12-04，评审发布与历史工具窗口逐文件核查 107 个原 pending。83 个原文件验证或按职责迁移，22 个历史原路径退役，测试索引和旧分类器共 2 个留审。另登记 3 个新承接实现或夹具，退役 2 个此前已闭合的旧路径。见[逐文件验收](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收)。
 
 2026-12-04，019 新增五个执行器、配置、路径、比较和分屏文件，计入 pending。双端实跑及作者验收见 [019 任务卡](../cards/E2E-019-1-island-return.md)。
 
@@ -539,10 +541,7 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/pal-item-message-source.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 23 项通过，覆盖依序奖励、配方、缺命令/漂移/重复等。 |
 | `packages/migrate/src/pal-item-message-source.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原盘两件 + 合成 SP 地址/缺分支/特殊标签拒绝。 |
 | `packages/migrate/src/pal-item-scheme-labels.boundaries.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 完整路径/两个不同 item、同节点去重。 |
-| `packages/migrate/src/pal-item-scheme-labels.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确名称/断开的实际指令错误。 |
 | `packages/migrate/src/pal-item-scheme-labels.selection-paths.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 原路径 `packages/migrate/src/pal-item-scheme-labels.kimi-r1.test.ts` 的有效合同按职责迁移。 |
-| `packages/migrate/src/pal-item-scheme-labels.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确根/路径/名称及原输入未变化。 |
-| `packages/migrate/src/pal-item-scheme-labels.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-ITEM-SCHEME-ORDINAL-1.md) | 普通作者名称和实际 49/11 对照保留；无根 9、10 均按位置拒绝。 |
 | `packages/migrate/src/pal-manifest.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 入口、角色、钱、背包、开场精确，验证可选角色不串实例。 |
 | `packages/migrate/src/pal-manifest.ts` | product | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 真实启动验证、缺资源、错误类型、跨实例。 |
 | `packages/migrate/src/pal-map-name-boundary.test.ts` | test | 保留 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 断言实际三消费者字面边界和跨包反向依赖；人为动态构造字符串不是这项证据。 |
@@ -736,7 +735,6 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/validate-runtime.ts` | product | 已验证 | 直接读取 runtime scene/hooks/entities validator 与 content tests | 旧 cast 仅校验后 DTO 投影 |
 | `packages/content/src/world-variable.ts` | product | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `packages/content/tsconfig.json` | product | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
-| `packages/editor/src/core/project-reference.pal.test.ts` | test | 已验证 | [原CODE1八维](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/code1-closeout/README.md)；[本次来源刷新](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md#统一门中的既有pal与术语差异) | 九身份和独立collector/worker合同保留；s005/e116单实体回放解释五census更新，新增具名动画边与旧auto零引用；0新closed，不授E2E信用 |
 | `packages/editor/src/ui/ItemTab.fields.test.tsx` | test | 已验证 | [Item field/placement A-H and identities](../evidence/QUALITY-PENDING-100-3/organization-editor-item-fields.json) | Actual host and lifecycle ownership;7 original identities/69 neighbors,editor and author TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/editor/src/ui/ItemUseEffectEditor.field-history.test.tsx` | test | 已验证 | [Item field/placement A-H and identities](../evidence/QUALITY-PENDING-100-3/organization-editor-item-fields.json) | Actual host and lifecycle ownership;7 original identities/69 neighbors,editor and author TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `packages/editor/src/ui/ItemTab.entity-placement.test.tsx` | test | 已验证 | [Item field/placement A-H and identities](../evidence/QUALITY-PENDING-100-3/organization-editor-item-fields.json) | Actual host and lifecycle ownership;7 original identities/69 neighbors,editor and author TC0. F/G accepted,unified gates pending. 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
@@ -1472,7 +1470,6 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/coverage/protected-baseline.mjs` | tool | 已验证 | protected baseline bootstrap/compare fail-closed tests | 无 baseline 不 fail-open |
 | `scripts/coverage/protected-baseline.test.mjs` | test | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
 | `scripts/coverage/run.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核 |
-| `scripts/docs/check-testing.mjs` | tool | 已验证 | TESTING-EVIDENCE-REVISION-1；按用户批准退役日历门，source/配对/artifact门保留 | 有限变更自验；统一代码门待集中收口 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/docs/check.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核 |
 | `scripts/docs/classify-governed-documents.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
 | `scripts/docs/config.mjs` | tool | 已验证 | current docs versions/sections/exceptions source | 不改历史格式 |
@@ -1485,7 +1482,6 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/document-retirements.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 授权空账本处置、历史引用和读取世代。 |
 | `scripts/docs/document-retirements.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 真实 Git、组扩张和进度拒绝。 |
 | `scripts/docs/enrich-review-metadata.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
-| `scripts/docs/frozen-binding-baseline.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 治理后的固定根和真实检查消费者。 |
 | `scripts/docs/frozen-document-source.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
 | `scripts/docs/generate-structured-content-reviews.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
 | `scripts/docs/generate-testing-tools-readmes.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
@@ -1506,7 +1502,6 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/prepare-rollforward-review-plan.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
 | `scripts/docs/publish-rollforward-documents.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
 | `scripts/docs/rehearse-rollforward-storage.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 规划与发布先逆推再比较，范围及失败见证据。 |
-| `scripts/docs/rollforward-command-entrypoints.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 同一正式用例基点三红、候选三绿。 |
 | `scripts/docs/rollforward-control-plan.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
 | `scripts/docs/rollforward-control-view.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
 | `scripts/docs/rollforward-document-contract.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
@@ -2856,8 +2851,6 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/relocate.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/report-governance-progress.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/review-dependency-packing.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
-| `scripts/docs/review-record-storage-guards.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
-| `scripts/docs/review-record-storage-guards.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/review-record-storage-io.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/review-record-storage-packing.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/docs/review-record-storage-writer.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
@@ -2881,3 +2874,98 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/quality/workflow-codex-hook.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/workflow/codex-hook.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
 | `scripts/workflow/open.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/project-reference.pal.test.ts` | test | 已验证 | [原CODE1八维](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/code1-closeout/README.md)；[本次来源刷新](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md#统一门中的既有pal与术语差异) | 九身份和独立collector/worker合同保留；s005/e116单实体回放解释五census更新，新增具名动画边与旧auto零引用；0新closed，不授E2E信用 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)复算两份固定主线作者数据，保留旧定位和 worker 合同。 |
+| `packages/migrate/src/pal-current-publication.pal.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 7 行。 |
+| `packages/migrate/src/pal-current-publication.ts` | product | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 3 行。 |
+| `packages/migrate/src/pal-item-scheme-labels.pal.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确名称/断开的实际指令错误。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)在两个固定作者域确认 49→45 的精确四项与悬空拒绝。 |
+| `packages/migrate/src/pal-item-scheme-labels.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确根/路径/名称及原输入未变化。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)合法小型来源核清退役的实际接手、错误场景和旧路径保留。 |
+| `packages/migrate/src/pal-item-scheme-labels.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-ITEM-SCHEME-ORDINAL-1.md) | 普通作者名称和实际 49/11 对照保留；无根 9、10 均按位置拒绝。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)按已核真实接手轨和原自动地址计算当前发布期望数。 |
+| `packages/migrate/src/pal-scene-copy-differential.pal.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 11 行。 |
+| `packages/migrate/src/scene-entry-product.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 15 行。 |
+| `scripts/docs/build-incremental-document-candidates.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 16 行。 |
+| `scripts/docs/check-testing.mjs` | tool | 已验证 | TESTING-EVIDENCE-REVISION-1；按用户批准退役日历门，source/配对/artifact门保留 | 有限变更自验；统一代码门待集中收口 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)非法的 evidence 对象通过实际配对入口报明确诊断。 |
+| `scripts/docs/check-testing.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 101 行。 |
+| `scripts/docs/classify-testing-legacy.mjs` | tool | review | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 仓外根误读旧计划已取红例。整文件引文与活跃 E2E 共享 catalog，等 Owner 释放后联动回绑。 |
+| `scripts/docs/classify-testing-legacy.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 97 行。 |
+| `scripts/docs/current-native-control-acceptance.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 5 行。 |
+| `scripts/docs/current-native-control-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 9 行。 |
+| `scripts/docs/current-native-control-grants.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 55 行。 |
+| `scripts/docs/current-native-control-qualification.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 43 行。 |
+| `scripts/docs/current-native-control.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 47 行。 |
+| `scripts/docs/current-native-control.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 51 行。 |
+| `scripts/docs/current-review-content-digest.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 23 行。 |
+| `scripts/docs/current-review-ledger-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 31 行。 |
+| `scripts/docs/current-review-ledger-candidate.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 3 行。 |
+| `scripts/docs/current-review-ledger-candidate.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 7 行。 |
+| `scripts/docs/current-review-ledger-publication.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 11 行。 |
+| `scripts/docs/current-review-ledger-qualification.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 19 行。 |
+| `scripts/docs/current-review-ledger-registry.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 15 行。 |
+| `scripts/docs/current-review-ledger-storage-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 27 行。 |
+| `scripts/docs/current-review-ledger.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 35 行。 |
+| `scripts/docs/current-review-ledger.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 39 行。 |
+| `scripts/docs/direct-command.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 93 行。 |
+| `scripts/docs/document-location-admission.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 25 行。 |
+| `scripts/docs/document-location.test-support.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 29 行。 |
+| `scripts/docs/document-model.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 17 行。 |
+| `scripts/docs/document-model.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 21 行。 |
+| `scripts/docs/document-publication-commands.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 104 行。 |
+| `scripts/docs/frozen-binding-baseline.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 治理后的固定根和真实检查消费者。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)修正 Git 属性装载顺序。 |
+| `scripts/docs/generate-testing-index.mjs` | tool | review | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 真实链接启动会静默退出。生成器来源与活跃 E2E 登记同域，等其合入后接续。 |
+| `scripts/docs/historical-delivery-semantic-writer.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 59 行。 |
+| `scripts/docs/historical-delivery-semantic-writer.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 63 行。 |
+| `scripts/docs/historical-document-delivery-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 5 行。 |
+| `scripts/docs/historical-document-delivery-native.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 9 行。 |
+| `scripts/docs/historical-document-delivery-native.test-support.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 13 行。 |
+| `scripts/docs/historical-document-delivery-native.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 17 行。 |
+| `scripts/docs/historical-document-receipt.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 21 行。 |
+| `scripts/docs/historical-document-receipt.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 25 行。 |
+| `scripts/docs/historical-execution-source.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 29 行。 |
+| `scripts/docs/historical-native-artifact-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 79 行。 |
+| `scripts/docs/historical-native-artifact-bindings.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 33 行。 |
+| `scripts/docs/historical-native-artifact-qualification.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 83 行。 |
+| `scripts/docs/historical-native-artifact-qualification.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 87 行。 |
+| `scripts/docs/historical-native-artifact.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 75 行。 |
+| `scripts/docs/historical-native-family-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 37 行。 |
+| `scripts/docs/historical-native-family-completion-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 45 行。 |
+| `scripts/docs/historical-native-family-expansion-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 41 行。 |
+| `scripts/docs/historical-native-family-expansion-candidates.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 69 行。 |
+| `scripts/docs/historical-native-family-expansion-grants.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 73 行。 |
+| `scripts/docs/historical-native-family-expansion.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 65 行。 |
+| `scripts/docs/historical-native-family-qualification.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 57 行。 |
+| `scripts/docs/historical-native-family-qualification.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 61 行。 |
+| `scripts/docs/historical-native-family-reading.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 53 行。 |
+| `scripts/docs/historical-native-family.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 49 行。 |
+| `scripts/docs/historical-native-family.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 77 行。 |
+| `scripts/docs/historical-vitest-evidence.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 81 行。 |
+| `scripts/docs/historical-vitest-native.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 85 行。 |
+| `scripts/docs/historical-vitest-native.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 89 行。 |
+| `scripts/docs/incremental-control-view.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 13 行。 |
+| `scripts/docs/incremental-document-candidates.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 5 行。 |
+| `scripts/docs/incremental-document-candidates.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 9 行。 |
+| `scripts/docs/incremental-review-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 13 行。 |
+| `scripts/docs/incremental-review-content.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 25 行。 |
+| `scripts/docs/incremental-review-publication.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 17 行。 |
+| `scripts/docs/incremental-review.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 21 行。 |
+| `scripts/docs/main-successor-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 45 行。 |
+| `scripts/docs/main-successor-control.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 29 行。 |
+| `scripts/docs/main-successor-document.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 37 行。 |
+| `scripts/docs/main-successor-maintenance.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 53 行。 |
+| `scripts/docs/main-successor-publication.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 33 行。 |
+| `scripts/docs/main-successor-review.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 41 行。 |
+| `scripts/docs/main-successor.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 03-incremental-and-successor.md 第 49 行。 |
+| `scripts/docs/native-artifact-candidate.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 67 行。 |
+| `scripts/docs/native-artifact-candidate.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 71 行。 |
+| `scripts/docs/publish-incremental-documents.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 27 行。 |
+| `scripts/docs/publish-main-successor-documents.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 38 行。 |
+| `scripts/docs/review-current-generation-transaction.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 5 行。 |
+| `scripts/docs/review-publication-faults.test-support.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 61 行。 |
+| `scripts/docs/review-record-semantic-writer.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 45 行。 |
+| `scripts/docs/review-record-semantic-writer.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 49 行。 |
+| `scripts/docs/review-record-storage-writer.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 41 行。 |
+| `scripts/docs/testing-evidence-lineage.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 08-testing-gate-recovery.md 第 3 行。 |
+| `scripts/docs/testing-evidence-lineage.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 08-testing-gate-recovery.md 第 7 行。 |
+| `scripts/docs/testing-index-governance.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 105 行。 |
+| `scripts/docs/update-current-ledger-candidates.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 49 行。 |
+| `scripts/docs/update-historical-delivery-reviews.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 71 行。 |
+| `scripts/docs/update-native-vitest-reviews.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 82 行。 |
+| `scripts/docs/write-native-artifact-candidate.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 60 行。 |

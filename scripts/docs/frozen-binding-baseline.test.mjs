@@ -45,7 +45,8 @@ function fixture(t) {
   const save = (path, value) => write(path, `${JSON.stringify(value, null, 2)}\n`)
   execFileSync('git', ['init', '-q'], { cwd: directory })
   const revision = frozenDocumentBaseline.revision
-  const specs = [revision, `${revision}^{tree}`, `${revision}:.gitattributes`]
+  // Git validates the tree against its attributes blob when storing the tree.
+  const specs = [`${revision}:.gitattributes`, revision, `${revision}^{tree}`]
   const parts = baselinePath.split('/')
   for (let i = 1; i <= parts.length; i++)
     specs.push(`${frozenDocumentBaseline.revision}:${parts.slice(0, i).join('/')}`)

@@ -14,6 +14,7 @@ import {
   writeCurrentLedgerCandidate,
   writeCurrentNativeControlCandidate,
 } from './current-review-ledger-candidate.mjs'
+import { isDirectCommand } from './direct-command.mjs'
 import { parseTerminalJson } from './terminal-json.mjs'
 
 export function runCurrentLedgerCandidate(argv) {
@@ -87,7 +88,7 @@ export function runCurrentLedgerCandidate(argv) {
   return result
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectCommand(import.meta.url)) {
   try {
     runCurrentLedgerCandidate(process.argv.slice(2))
   } catch (error) {

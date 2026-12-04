@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import {
   inspectPublishedHistoricalDeliveryUpdate,
   prepareHistoricalDeliveryUpdate,
@@ -56,7 +56,7 @@ export function updateHistoricalDeliveryReviews(args, cwd = process.cwd()) {
     throw new Error('publication requires a clean candidate')
   return { mode: 'publish', ...publishHistoricalDeliveryUpdate(handle, { allowWrite: true }) }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectCommand(import.meta.url)) {
   try {
     console.log(JSON.stringify(updateHistoricalDeliveryReviews(process.argv.slice(2))))
   } catch (error) {

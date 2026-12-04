@@ -29,6 +29,12 @@ import { isTestingE2EStoryReceipt } from './testing-e2e-story-source.mjs'
 import { testingEvidenceLineageIssues } from './testing-evidence-lineage.mjs'
 import { isTestingStageEvidencePath } from './testing-source-bridge.mjs'
 
+function templateContract(template, variant) {
+  if (!variant) return template
+  const variants = template?.variants
+  return variants && Object.hasOwn(variants, variant) ? variants[variant] : undefined
+}
+
 function documentStatus(text, contract) {
   if (contract.format === 'json') {
     try {
@@ -56,7 +62,7 @@ function documentStatus(text, contract) {
 }
 
 function publicationIssues(text, contract, read, documentPath) {
-  const catalogPath = contract.statusPolicy?.catalog
+  const catalogPath = contract?.statusPolicy?.catalog
   if (!catalogPath) return []
   let catalog
   let id
@@ -146,7 +152,7 @@ export function checkRouting(config, read) {
 /** Structure checks never grant content-reviewed or execution status. */
 export function checkTemplateBody(text, template, { variant, additionalSections = [] } = {}) {
   const issues = []
-  const contract = variant ? template.variants?.[variant] : template
+  const contract = templateContract(template, variant)
   if (!contract) return [`unknown template variant: ${variant}`]
   if (contract.statusPolicy) {
     const status = documentStatus(text, contract)
@@ -383,7 +389,7 @@ export function checkMigratedDocument(doc, registry, read, options = {}) {
     const template = registry.types.find((type) => type.templateId === currentDoc.templateId)
     if (!template) return [...issues, `unknown current template ${currentDoc.templateId}`]
     if (addition && isTestingE2EStoryReceipt(addition.path)) {
-      const contract = template.variants?.[currentDoc.variant]
+      const contract = templateContract(template, currentDoc.variant)
       if (
         contract?.format !== 'json-native' ||
         contract.metadataLocation !== 'existing-current-review'
@@ -401,7 +407,7 @@ export function checkMigratedDocument(doc, registry, read, options = {}) {
         additionalSections: currentDoc.historyOverlay ? (overlay?.requiredSections ?? []) : [],
       }),
     )
-    const contract = currentDoc.variant ? template.variants?.[currentDoc.variant] : template
+    const contract = templateContract(template, currentDoc.variant)
     if (!contract) return [...issues, 'current body variant missing']
     issues.push(...publicationIssues(text, contract, read, doc.path))
     if (
@@ -436,9 +442,9 @@ function checkDocumentBody(doc, registry, read, options) {
   const text = read(doc.path)
   const template = registry.types.find((type) => type.templateId === doc.templateId)
   if (text === undefined) return ['migrated document missing']
-  const contract = doc.variant ? template?.variants?.[doc.variant] : template
+  const contract = templateContract(template, doc.variant)
   const checkAdoptedBody = (body, type, bodyOptions) => {
-    const bodyContract = bodyOptions.variant ? type.variants?.[bodyOptions.variant] : type
+    const bodyContract = templateContract(type, bodyOptions.variant)
     return [
       ...checkTemplateBody(body, type, bodyOptions),
       ...publicationIssues(body, bodyContract, read, doc.path),

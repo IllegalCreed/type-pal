@@ -1,7 +1,9 @@
 import {
   type AuthorCommand,
+  type AuthorItemData,
   type AuthorSceneDef,
   type AuthorStagesFlow,
+  type SceneTimelineTrack,
   validateAuthorItems,
   validateAuthorScenes,
 } from '@type-pal/content'
@@ -9,10 +11,14 @@ import { describe, expect, test } from 'vitest'
 import {
   selectHook as hook,
   schemeItem as item,
+  scheme,
   selectBehavior,
   stages,
 } from './__tests__/item-scheme-fixtures.js'
-import { inspectPalItemSchemeRoots } from './pal-item-scheme-labels.js'
+import {
+  expectedPalAuthorItemSchemes,
+  inspectPalItemSchemeRoots,
+} from './pal-item-scheme-labels.js'
 
 function scene(args: {
   hookBody?: AuthorCommand[]
@@ -222,5 +228,94 @@ describe('PAL item scheme label invariant', () => {
         expectedSchemes: 1,
       }),
     ).toThrow(/opaque label/)
+  })
+})
+
+describe('PAL publication census follows exact authored retirements', () => {
+  test('an inn auto counts as replaced only if its own actor moves in the live trigger', () => {
+    const track = (
+      entity: string,
+      body: SceneTimelineTrack['cues'][number]['body'],
+      sceneId = 's003',
+    ) => ({
+      id: entity,
+      label: entity,
+      target: { scene: sceneId, entity },
+      cues: [{ atMs: 100, body }],
+    })
+    const leader = track('e59', [{ kind: 'nudgeEntity', dx: -4, dy: 2 }])
+    const left = track('e60', [{ kind: 'nudgeEntity', dx: 0, dy: 4 }])
+    const right = track('e61', [{ kind: 'nudgeEntity', dx: 4, dy: 2 }])
+    const actor = (id: string): AuthorSceneDef['entities'][number] => ({
+      id,
+      pos: { col: 0, row: 0, height: 0 },
+      zone: true,
+    })
+    function withExit(tracks: SceneTimelineTrack[]): AuthorSceneDef {
+      return {
+        ...scene({}),
+        id: 's003',
+        entities: [
+          {
+            ...actor('e59'),
+            behaviors: {
+              trigger: {
+                'c8-ed1d621e396b': scheme('苗人离开', 0, [
+                  { kind: 'sceneTimeline', label: '走出门口', tracks },
+                ]),
+              },
+            },
+          },
+          actor('e60'),
+          actor('e61'),
+        ],
+      }
+    }
+    const exterior = { ...scene({}), id: 's004', entities: [actor('e60')] }
+    const expected = (inn: AuthorSceneDef) =>
+      expectedPalAuthorItemSchemes([], validateAuthorScenes([inn, exterior]))
+
+    const current = withExit([leader, left, right])
+    expect(expected(current)).toBe(46)
+    const innLeader = current.entities.find(({ id }) => id === 'e59')
+    if (!innLeader?.behaviors) throw new Error('缺苗人头领')
+    innLeader.behaviors.auto = { 'c8-9013d2e11d8c': scheme('仍运行的旧走位', 1) }
+    expect(expected(current)).toBe(49)
+    expect(
+      expected(
+        withExit([leader, track('e60', [{ kind: 'setEntityFacing', facing: 'down' }]), right]),
+      ),
+    ).toBe(49)
+    expect(
+      expected(
+        withExit([leader, track('e60', [{ kind: 'nudgeEntity', dx: 0, dy: 4 }], 's004'), right]),
+      ),
+    ).toBe(49)
+    const unmodifiedInn = scene({})
+    unmodifiedInn.id = 's003'
+    expect(expected(unmodifiedInn)).toBe(49)
+  })
+
+  test('the handkerchief retirement still requires the item to run the surviving trigger', () => {
+    const owner: AuthorSceneDef['entities'][number] = {
+      id: 'e4724',
+      pos: { col: 0, row: 0, height: 0 },
+      zone: true,
+      behaviors: { trigger: { 'c8-f4bde04ce9f0': scheme('接过手绢', 0) } },
+    }
+    const sceneWithHandkerchief = { ...scene({}), id: 's273', entities: [owner] }
+    const directUse = item('292', '凤纹手绢', [
+      { kind: 'runEntityTrigger', target: { scene: 's273', entity: 'e4724' } },
+    ])
+    const use = (items: AuthorItemData[]) =>
+      expectedPalAuthorItemSchemes(
+        validateAuthorItems(items),
+        validateAuthorScenes([sceneWithHandkerchief]),
+      )
+
+    expect(use([directUse])).toBe(48)
+    expect(use([item('292', '凤纹手绢', [])])).toBe(49)
+    owner.behaviors = { ...owner.behaviors, auto: { 'c8-a0ab54723b62': scheme('旧自动', 1) } }
+    expect(use([directUse])).toBe(49)
   })
 })

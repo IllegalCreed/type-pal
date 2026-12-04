@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { closeSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import { mainSuccessorAdmission } from './main-successor-admission.mjs'
 import {
   inspectMainSuccessorPublication,
@@ -83,7 +84,7 @@ export function runMainSuccessorPublication(args) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectCommand(import.meta.url)) {
   try {
     console.log(JSON.stringify(runMainSuccessorPublication(process.argv.slice(2))))
   } catch (error) {

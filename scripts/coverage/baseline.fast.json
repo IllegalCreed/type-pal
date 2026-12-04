@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-04T02:36:21.123Z",
+  "generatedAt": "2026-12-04T06:50:15.920Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
   "sourceFileCount": 896,
-  "testCount": 19723,
+  "testCount": 19725,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -1460,7 +1460,7 @@
       ],
       "scopeDigest": "5b40765a655c0ee51457c42da26a86c27c07a82becbe92c2315f4e81373165dc",
       "fastTests": {
-        "testCount": 694,
+        "testCount": 696,
         "testFileCount": 80,
         "files": [
           "packages/migrate/src/bake-indexed-rgba.test.ts",
@@ -1807,8 +1807,8 @@
           },
           {
             "file": "packages/migrate/src/pal-item-scheme-labels.test.ts",
-            "testCount": 8,
-            "identityDigest": "4f6ca001ad8b0104df2f28e2b2465b8c06f686939a180ec28930cf1c50bd9dbb"
+            "testCount": 10,
+            "identityDigest": "0d4de2f5451360808076733b531900f8e6f03013adcfe1c2bb367a8722715567"
           },
           {
             "file": "packages/migrate/src/pal-item-scheme-ordinal.test.ts",
@@ -1946,26 +1946,26 @@
             "identityDigest": "fb92bf2dee6e6e41086f0f251d1c3bda86f258ebc3504f49772a1e309f4fabf6"
           }
         ],
-        "identityDigest": "eb8090b1413888b87356fce06c0c5da922818e4ea6985072efc33dd31e973b86",
+        "identityDigest": "8eecdc8a68932afcc0335d5535c930e972e6bdf653bd9fb2fd76dd5b47e03de5",
         "duplicateIdentityCount": 1,
-        "executionDigest": "cbadcb5e936ddc14b5c93665e82d05977d34a01a4f4742e9208b8d83096dfeb0"
+        "executionDigest": "0f07a627afc2d1171847427812b98a05f92d55547b1335a492e7fa109cbcff76"
       },
       "metrics": {
         "statements": {
-          "covered": 2280,
-          "total": 2535
+          "covered": 2309,
+          "total": 2562
         },
         "branches": {
-          "covered": 1582,
-          "total": 1764
+          "covered": 1611,
+          "total": 1784
         },
         "functions": {
-          "covered": 375,
-          "total": 402
+          "covered": 385,
+          "total": 409
         },
         "lines": {
-          "covered": 2001,
-          "total": 2221
+          "covered": 2023,
+          "total": 2240
         }
       }
     },
@@ -10357,20 +10357,20 @@
   },
   "total": {
     "statements": {
-      "covered": 76483,
-      "total": 83609
+      "covered": 76512,
+      "total": 83636
     },
     "branches": {
-      "covered": 55843,
-      "total": 65647
+      "covered": 55872,
+      "total": 65667
     },
     "functions": {
-      "covered": 14423,
-      "total": 15842
+      "covered": 14433,
+      "total": 15849
     },
     "lines": {
-      "covered": 68363,
-      "total": 73152
+      "covered": 68385,
+      "total": 73171
     }
   }
 }

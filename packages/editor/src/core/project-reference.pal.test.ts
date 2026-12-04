@@ -116,7 +116,8 @@ describe('ED-3 PAL project reference index', () => {
     // recipes also remove generated self-targets from authored reference scans.
     // The current defeat routes remove duplicated targets in s093.
     // Confirmed quest uses add new pose and reveal targets in s192 and s273.
-    expect(diagnostics.entityAddressReferences).toHaveLength(22_251)
+    // The merged Fairy Island route removes repeated self-addresses in s019.
+    expect(diagnostics.entityAddressReferences).toHaveLength(21_547)
     expect(
       diagnostics.entityAddressReferences.filter(({ path }) =>
         path.includes('.behaviors.auto.c8-a0ab54723b62.'),
@@ -210,7 +211,8 @@ describe('ED-3 PAL project reference index', () => {
     // Pond e212→e217 loses 20 targets, e213→e218 gains 9; the reed route
     // loses two e260 targets and the hammer gains seven explicit target reads.
     // The single s093 defeat continuation removes one more external blocker.
-    expect(actualEntityBlockers).toHaveLength(4_737)
+    // The revised opening, inn, departure and palace routes add cross-owner addresses.
+    expect(actualEntityBlockers).toHaveLength(4_800)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
@@ -397,7 +399,7 @@ describe('ED-3 PAL project reference index', () => {
     const { state, edges, index } = referenceContext()
 
     const actorEdges = edges.filter((edge) => edge.relation.kind === 'actor-use')
-    expect(actorEdges).toHaveLength(831)
+    expect(actorEdges).toHaveLength(833)
     const oldActorReferences = collectActorReferences(state)
     const oldActorKeys = oldActorReferences
       .map((reference) => `${reference.actorId}\0${reference.kind}`)
@@ -439,7 +441,7 @@ describe('ED-3 PAL project reference index', () => {
         .map((reference) => `${reference.actorId}\0${reference.kind}\0${reference.where}`)
         .sort(),
     )
-    expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(540)
+    expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(542)
     expect(actorEdges.filter((edge) => edge.locator.kind === 'script-owner')).toHaveLength(0)
     expect(
       actorEdges
@@ -461,7 +463,7 @@ describe('ED-3 PAL project reference index', () => {
           count + index.deletionImpact(target, index.deletionScopeFor([target])).blockers.length
         )
       }, 0),
-    ).toBe(827)
+    ).toBe(829)
     expect(
       Object.fromEntries(
         [
@@ -485,7 +487,7 @@ describe('ED-3 PAL project reference index', () => {
       'actor-covered-by': 6,
       'item-equipable-by': 261,
       'item-battle-sprite-by-actor': 7,
-      'command-set-actor-sprite': 125,
+      'command-set-actor-sprite': 127,
       'command-set-actor-appearance': 21,
       'command-set-party-member': 217,
       'enemy-apply-actor-growth': 1,
@@ -642,7 +644,20 @@ describe('ED-3 PAL project reference index', () => {
       (edge) => edge.relation.kind === 'world-sprite-action-use',
     )
     const battleSpriteEdges = edges.filter((edge) => edge.relation.kind === 'battle-sprite-use')
-    expect(worldSpriteEdges).toHaveLength(3_839)
+    expect(worldSpriteEdges).toHaveLength(3_841)
+    // The woodshed descent explicitly sets the climbing sprite and restores the normal one.
+    expect(
+      worldSpriteEdges
+        .filter((edge) =>
+          edge.where.startsWith(
+            'scenes.s001.entities.e9.behaviors.trigger.legacy-002.flow.stages.descend.',
+          ),
+        )
+        .map((edge) => edge.target),
+    ).toEqual([
+      { kind: 'world-sprite', id: 'sprite-193' },
+      { kind: 'world-sprite', id: 'li-xiaoyao' },
+    ])
     expect(
       worldSpriteEdges
         .filter(
@@ -671,7 +686,7 @@ describe('ED-3 PAL project reference index', () => {
     ])
     // Inn open pages and the landed-grain idle page contribute author action references.
     // Keep exact census and owner/locator identities; all collector/index parity gates below stay.
-    expect(worldSpriteActionEdges).toHaveLength(401)
+    expect(worldSpriteActionEdges).toHaveLength(403)
     expect(
       worldSpriteActionEdges
         .filter(
@@ -700,8 +715,10 @@ describe('ED-3 PAL project reference index', () => {
         .map((edge) => ({ target: edge.target, owner: edge.source.owner, locator: edge.locator })),
     ).toEqual(
       [
+        ['s003', 'e69', 'sprite-54'],
         ['s003', 'e70', 'sprite-54'],
         ['s003', 'e71', 'sprite-53'],
+        ['s003', 'e72', 'sprite-54'],
         ['s003', 'e73', 'sprite-54'],
         ['s003', 'e74', 'sprite-53'],
         ['s047', 'e757', 'sprite-255'],
@@ -821,7 +838,7 @@ describe('ED-3 PAL project reference index', () => {
         (sum, id) => sum + index.referencesTo({ kind: 'world-sprite', id }).length,
         0,
       ),
-    ).toBe(4_240)
+    ).toBe(4_244)
     expect(new Set(oldBattleSpriteReferences.map((reference) => reference.battleSprite)).size).toBe(
       171,
     )
@@ -849,7 +866,7 @@ describe('ED-3 PAL project reference index', () => {
     const { state, canonical, diagnostics, edges } = referenceContext()
 
     const assetEdges = edges.filter((edge) => edge.relation.kind === 'asset-use')
-    expect(assetEdges).toHaveLength(5_994)
+    expect(assetEdges).toHaveLength(5_997)
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1015,7 +1032,7 @@ describe('ED-3 PAL project reference index', () => {
 
     // The s093 branches now share one continuation and retire two auto selections.
     // The confirmed s273 item route calls its trigger directly and drops the old auto selection.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_384)
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_376)
     expect(
       index.referencesTo({
         kind: 'entity-behavior',
@@ -1209,8 +1226,8 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_561)
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_504)
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_625)
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_565)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

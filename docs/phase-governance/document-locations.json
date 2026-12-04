@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "8573454347ee9926ca4777406e7c9056f8cb0cfcea3abcee310992d126041958",
+      "afterSha256": "8a64510d466549991fe17df5eee5ff8bba428dade14fbf2dd69a0a30a8a128b3",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
-        "author": "Codex",
-        "reviewer": "/root/e2e018_source",
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
         "date": "2026-12-04",
-        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
-        "reviewedLines": 2884,
-        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 2972,
+        "acceptanceScope": "独立按基点审核受影响表行、账实 3916/2778/2/1136、源证据/文件指纹和两个留审边界。"
       }
     },
     {
@@ -2097,17 +2097,17 @@
     {
       "path": "docs/ops/guides/documentation.md",
       "mode": "reviewed",
-      "afterSha256": "280fa1df202c2c5e19c65b2f071be085c69922c3db6a33098f8adfcd960f90f4",
+      "afterSha256": "ef1d3c368e84c0ffbe9a9618ec5ab599dc82b127e0cd7d9ab695ef8b052d7c53",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-03",
-        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
-        "reviewedLines": 109,
-        "acceptanceScope": "现行重定位的预检命令、输入路径所有权与源字节的证据。"
+        "date": "2026-12-04",
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 113,
+        "acceptanceScope": "非作者核24个历史路径退役、固定Git恢复入口、现行可点击引用及两项承接专测。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "5553731ca26c9de5d75d303875e969f8dbd972a2f9524125f72d1b6f33852263",
+      "afterSha256": "c3773dc88de962c37b89a351785407bee18f5ec5182f8fc42a5407807479e6e4",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "Codex",
-        "reviewer": "/root/e2e018_source",
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
         "date": "2026-12-04",
-        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
-        "reviewedLines": 686,
-        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 688,
+        "acceptanceScope": "核生成索引只新增两张合规卡的状态、路径和标题投影。"
       }
     },
     {
@@ -7038,6 +7038,32 @@
         "reviewedLines": 400,
         "acceptanceScope": "复核双端实走、对照、返场、预览及分屏原件与摘要。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-REVIEW-PUBLICATION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "07089e2537fe5ceac929a20659b074814f792c5798c83c9e00ef8ea0ceb85e90",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-04",
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 51,
+        "acceptanceScope": "独立核冻结终态草案的 107 原文件裁定、两项留审、真实问题、105 项收口的范围和失败恢复。核 audit/08、09、原件一致及 181 条库存提示，外部 CI 另行验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/PAL-PUBLICATION-PURPLE-PILL-SCHEMES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "8aa3418cc958ec33b8aaa85a5a28cb9f16696c7585579ea2d2413a247afa8e2e",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-04",
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 31,
+        "acceptanceScope": "独立核用户批准、已刊作者和种子来源、45 与 49 的精确退役及失败保护。正式回归和 dry-run 的实际范围含 181 项未引用库存，作者文件保持原身份。"
+      }
     }
   ],
   "retired": [
@@ -8892,6 +8918,12 @@
       "sha256": "f5d8af856c43b3264ed9c756d723c6af13c10fd45a69e6efdf37ccfcc5f8f70f",
       "bytes": 252158,
       "purpose": "文档滚动发布的逐文件审查、固定历史输入演练、失败与恢复和集中质量门。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-REVIEW-PUBLICATION-1.tar.gz",
+      "sha256": "e279a626db21f204322f2c2f3a36927fd1b418bc1931f6639b55168eaca1b95b",
+      "bytes": 2978978,
+      "purpose": "评审发布和文档工具逐文件八维、固定输入、测试去向及原始验证。"
     }
   ],
   "artifactAliases": [],

@@ -93,23 +93,35 @@ test('the real publication validator rejects body edits, forged report basis, du
     grantsPrepared: 22,
     creditGranted: 0,
   })
-  for (const change of [
-    (c) => {
-      c[0].after.coreConclusion += ' unsupported edit'
-    },
-    (c) => {
-      c[0].after.currentIndependentAcceptance.reportSha256 = '0'.repeat(64)
-    },
-    (c) => {
-      c[0].index++
-    },
-    (c) => {
-      c[1] = structuredClone(c[0])
-    },
+  for (const [change, reason] of [
+    [
+      (c) => {
+        c[0].after.coreConclusion += ' unsupported edit'
+      },
+      /no other body edits/,
+    ],
+    [
+      (c) => {
+        c[0].after.currentIndependentAcceptance.reportSha256 = '0'.repeat(64)
+      },
+      /no other body edits/,
+    ],
+    [
+      (c) => {
+        c[0].index++
+      },
+      /path\/position not admitted/,
+    ],
+    [
+      (c) => {
+        c[1] = structuredClone(c[0])
+      },
+      /duplicate publication path/,
+    ],
   ]) {
     const altered = structuredClone(valid)
     change(altered)
-    assert.throws(() => validateCurrentNativeControlPublication(altered, records))
+    assert.throws(() => validateCurrentNativeControlPublication(altered, records), reason)
   }
   assert.throws(() => validateCurrentNativeControlChanges(valid, records), /immutable field/)
 })

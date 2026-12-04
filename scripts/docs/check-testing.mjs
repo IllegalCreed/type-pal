@@ -226,6 +226,10 @@ export function validateCanonicalEvidence(entry, root = testingRoot, sourceRoot 
     issues.push(`${entry.id}: evidence is invalid JSON`)
     return issues
   }
+  if (!evidence || typeof evidence !== 'object' || Array.isArray(evidence)) {
+    issues.push(`${entry.id}: evidence must be a JSON object`)
+    return issues
+  }
   if (evidence.schemaVersion !== 2) issues.push(`${entry.id}: evidence schemaVersion must be 2`)
   if (evidence.id !== entry.id) issues.push(`${entry.id}: evidence id mismatch`)
   if (evidence.status !== entry.status) issues.push(`${entry.id}: evidence status mismatch`)

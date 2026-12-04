@@ -664,14 +664,13 @@ test('real model and progress validate eight isolated pilots without promotion a
   f.reject(pilot.path, /original carrier bytes changed/)
   restore()
   row.evidence.nativeReading.counts.failed = 0
-  row.evidence.runtimeExecutionPerformed = true
   f.publish()
-  f.reject(pilot.path, /semantic reading mismatch|execution or completion credit/)
+  f.reject(pilot.path, /complete native semantic reading mismatch/)
   restore()
   row.contentReviewStatus = entry.reviewStatus = 'content-reviewed'
   row.templateCompliance = entry.templateCompliance = 'template-compliant'
   f.publish()
-  f.reject(pilot.path, /status|identity|credit|promotion/)
+  f.reject(pilot.path, /status promotion requires its exact independently accepted content/)
   restore()
   f.publish()
   assert.equal(f.cli('check-document-model').status, 0)

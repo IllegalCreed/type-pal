@@ -8,6 +8,7 @@ import {
   type ShopDef,
   type SpriteDef,
   validateAuthorItems,
+  validateAuthorScenes,
   validateAuthorSharedScripts,
   validateSceneIndex,
 } from '@type-pal/content'
@@ -44,7 +45,7 @@ function triggerSchemes(files: Map<string, MigrationJson>, path: string, entityI
 }
 
 describe('PAL current-only publication', () => {
-  it('publishes the current author project after the redundant handkerchief auto scheme is retired', () => {
+  it('publishes current item scenes only when their replacement paths are intact', () => {
     const baseline = loadPalBaseline(repo)
     if (!baseline) throw new Error('缺 PAL baseline')
     const sources = loadPalContentSupplySources(repo)
@@ -63,6 +64,33 @@ describe('PAL current-only publication', () => {
       },
     )
 
+    const scenePath = 'content/scenes/s003.json'
+    const [incompleteScene] = validateAuthorScenes([structuredClone(target.files.get(scenePath))])
+    const purplePillExit = incompleteScene?.entities.find(({ id }) => id === 'e59')?.behaviors
+      ?.trigger?.['c8-ed1d621e396b']
+    if (purplePillExit?.flow.kind !== 'stages') throw new Error('缺紫金丹现行演出')
+    let removedTracks = 0
+    for (const stage of purplePillExit.flow.stages) {
+      for (const command of stage.body) {
+        if (command.kind !== 'sceneTimeline') continue
+        const tracks = command.tracks.filter(
+          ({ target: actor }) => actor?.scene !== 's003' || actor.entity !== 'e60',
+        )
+        removedTracks += command.tracks.length - tracks.length
+        command.tracks = tracks
+      }
+    }
+    expect(removedTracks).toBeGreaterThan(0)
+    const incomplete = new Map(target.files)
+    incomplete.set(scenePath, JSON.parse(JSON.stringify(incompleteScene)))
+    expect(() =>
+      validatePalCurrentPublication({
+        publication: { ...target, files: incomplete },
+        manifest,
+        sources,
+      }),
+    ).toThrow('PAL 物品剧情方案数量漂移: 45 != 48')
+
     const files = new Map(target.files)
     const items = validateAuthorItems(structuredClone(files.get('content/items.json')))
     const handkerchief = items.find(({ id }) => id === '292')
@@ -79,7 +107,7 @@ describe('PAL current-only publication', () => {
     files.set('content/items.json', JSON.parse(JSON.stringify(items)))
     expect(() =>
       validatePalCurrentPublication({ publication: { ...target, files }, manifest, sources }),
-    ).toThrow('PAL 物品剧情方案数量漂移: 48 != 49')
+    ).toThrow('PAL 物品剧情方案数量漂移: 45 != 46')
   })
 
   it('publishes merged author scheme names without regenerating them, while rejecting broken item roots', () => {

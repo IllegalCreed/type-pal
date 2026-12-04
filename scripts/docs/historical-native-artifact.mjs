@@ -13,6 +13,10 @@ const text = (v) => typeof v === 'string' && v.trim().length > 0
 const texts = (v) => Array.isArray(v) && v.length > 0 && v.every(text)
 const type = (v) => (v === null ? 'null' : Array.isArray(v) ? 'array' : typeof v)
 const variants = new Set(Object.values(nativeArtifactContracts).map((c) => c.variant))
+const contractFor = (templateId) =>
+  Object.hasOwn(nativeArtifactContracts, templateId)
+    ? nativeArtifactContracts[templateId]
+    : undefined
 export function nativeArtifactPointer(value, pointer) {
   if (pointer === '') return value
   if (typeof pointer !== 'string' || !pointer.startsWith('/') || /~(?![01])/u.test(pointer))
@@ -69,12 +73,12 @@ export function nativeArtifactWitnessMatches(native, witness) {
 /** Checks a historical explanation. It deliberately does not certify human reading or old execution. */
 export function nativeArtifactContentIssues(row, binding, native) {
   const issues = []
+  const contract = contractFor(row.templateId)
   if (
     row.path !== binding.path ||
-    !nativeArtifactContracts[row.templateId] ||
+    !contract ||
     row.docType !== row.templateId.replace(/-v1$/u, '') ||
-    row.templateVariant !==
-      (binding.existingVariant ?? nativeArtifactContracts[row.templateId].variant) ||
+    row.templateVariant !== (binding.existingVariant ?? contract.variant) ||
     row.templateVersion !== '1.0.0' ||
     row.historyOverlay !== false ||
     row.artifactOnly !== false ||
@@ -172,9 +176,10 @@ export function historicalNativeArtifactIssues(doc, template, contract, read, op
   // Six existing DOC-IA-2/Vitest pilots retain their original, more specific guards.
   if (binding?.existingVariant) return undefined
   if (!binding && !variants.has(doc.variant)) return undefined
-  const definition = nativeArtifactContracts[doc.templateId]
+  const definition = contractFor(doc.templateId)
   if (
     !binding ||
+    !definition ||
     !same(contract, definition) ||
     template?.templateId !== doc.templateId ||
     doc.variant !== definition.variant ||

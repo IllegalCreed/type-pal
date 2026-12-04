@@ -37,7 +37,13 @@ import {
   readReviewRecordObject,
   reviewDirRelative,
 } from './review-record-storage.mjs'
-import { checkOrdinaryPath, fileState, inspectShardInventory } from './review-record-storage-io.mjs'
+import {
+  checkOrdinaryPath,
+  fileState,
+  inspectShardInventory,
+  installReviewStorageLock,
+  writeReviewRecoveryCheckpoint,
+} from './review-record-storage-io.mjs'
 import { rollforwardRegistryPartition } from './rollforward-control-plan.mjs'
 import { readRollforwardGitSource } from './rollforward-git-source.mjs'
 import { inspectRollforwardCohort } from './rollforward-review.mjs'
@@ -667,16 +673,11 @@ export function publishCurrentReviewTransaction(handle, { allowWrite = false } =
   const lockPath = `${reviewDirRelative}/.storage.lock`
   demand(!fileState(root, lockPath, parents).buffer, 'publication lock already present')
   const stage = mkdtempSync(join(root, reviewDirRelative, '.current-review-stage-'))
-  try {
-    writeFileSync(
-      join(root, lockPath),
-      `${canonical({ kind: handle.kind, stage, base, outputs: handle.outputs, retired: handle.retired })}\n`,
-      { flag: 'wx' },
-    )
-  } catch (error) {
-    rmSync(stage, { recursive: true })
-    throw error
-  }
+  installReviewStorageLock(
+    stage,
+    join(root, lockPath),
+    `${canonical({ kind: handle.kind, stage, base, outputs: handle.outputs, retired: handle.retired })}\n`,
+  )
   const ownedLock = new Map([[lockPath, fileState(root, lockPath, parents)]])
   const recovery = {
     kind: handle.kind,
@@ -686,8 +687,7 @@ export function publishCurrentReviewTransaction(handle, { allowWrite = false } =
     written: [],
     retired: [],
   }
-  const save = () =>
-    writeFileSync(join(stage, 'recovery.json'), `${JSON.stringify(recovery, null, 2)}\n`)
+  const save = () => writeReviewRecoveryCheckpoint(stage, recovery)
   const liveInventory = new Map(oldInventory)
   const guard = () => {
     assertStates(root, ownedLock, parents)

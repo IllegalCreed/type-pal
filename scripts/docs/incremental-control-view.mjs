@@ -4,7 +4,7 @@ import { isDeepStrictEqual as same } from 'node:util'
 import { summarizeDocumentRegistry } from './document-registry.mjs'
 import { inspectIncrementalCohort } from './incremental-review.mjs'
 import { incrementalReviewAdmission as admission } from './incremental-review-admission.mjs'
-import { incrementalContentHash, incrementalReviewPath } from './incremental-review-content.mjs'
+import { incrementalReviewPath } from './incremental-review-content.mjs'
 import {
   inspectNativeArtifactRetirements,
   nativeRetirementContract,
@@ -219,8 +219,4 @@ export function incrementalControlMaintenanceMatches(row, actual, expected) {
     return false
   const events = (row.maintenanceDeltas ?? []).filter((event) => event.kind === expected.kind)
   return events.length === 1 && same(events[0], expected)
-}
-
-export function incrementalControlProjectionHash(view) {
-  return incrementalContentHash(view)
 }
