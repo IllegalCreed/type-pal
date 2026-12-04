@@ -811,6 +811,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     params: [
       ['target', '载具的场景 + 实体地址'],
       ['dx/dy', '偏移(缺省 0=重叠)'],
+      ['preserveFormation', '保留队员上船时相对队首的平面站位'],
     ],
     desc: '队伍挂上载具(位置=载具+偏移,每帧跟随);骑乘不迈步。',
     origin: '0xA1 聚拢语义',

@@ -14,7 +14,7 @@
       "lines": "433-445",
       "anchor": "const motion = new WorldMotionRuntime",
       "role": "caller",
-      "sha256": "b97949df1d6f6a3fc29a51d9ee2f61005fa26aaa0aa9740aeae91a2c88f60ca9"
+      "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
     },
     {
       "path": "packages/reforge/src/world-motion-runtime.ts",
@@ -853,6 +853,22 @@
         }
       ],
       "scope": "十里坡追逐的原地动画和有效世界拍另经原生回放核验。两条历史引文的源码字节相同，原执行、报告和覆盖率保留各自的范围。"
+    },
+    {
+      "action": "island-return-hostile-escape",
+      "date": "2026-12-03",
+      "base": "9b26c617807a8e3c9debb149b3c3b34438163322",
+      "evidence": "docs/tasks/cards/E2E-019-1-island-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "433-445",
+          "anchor": "const motion = new WorldMotionRuntime",
+          "role": "caller",
+          "sha256": "b97949df1d6f6a3fc29a51d9ee2f61005fa26aaa0aa9740aeae91a2c88f60ca9"
+        }
+      ],
+      "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
     }
   ],
   "_governance": {

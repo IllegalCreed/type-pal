@@ -261,17 +261,19 @@ export async function executeScriptHostEffect(
     case 'mountParty': {
       const entity = activeEntity(command.target, options)
       if (!entity) return
-      if (command.riders === undefined) host.mountParty(entity, command.dx ?? 0, command.dy ?? 0)
+      if (command.riders === undefined && !command.preserveFormation)
+        host.mountParty(entity, command.dx ?? 0, command.dy ?? 0)
       else
         host.mountParty(
           entity,
           command.dx ?? 0,
           command.dy ?? 0,
-          command.riders.map((rider) => ({
+          command.riders?.map((rider) => ({
             id: rider.target.entity,
             dx: rider.dx ?? 0,
             dy: rider.dy ?? 0,
           })),
+          ...(command.preserveFormation ? ([true] as const) : []),
         )
       return
     }

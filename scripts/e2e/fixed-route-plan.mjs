@@ -48,6 +48,7 @@ export async function executeFixedRoute({
   health,
 }) {
   const lastOrder = (trace) =>
+    trace.throughOrder ??
     Math.max(
       -1,
       ...Object.values(trace)
@@ -77,7 +78,7 @@ export async function executeFixedRoute({
     },
   })
   const end = await snapshot(),
-    trace = await evidence(),
+    trace = await evidence(startOrder),
     endOrder = lastOrder(trace)
   assert(finished(end), `${plan.id}: fixed inputs ended before the independent story condition`)
   const replay = committedRouteReceipt({

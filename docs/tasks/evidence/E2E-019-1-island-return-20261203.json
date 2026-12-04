@@ -1,0 +1,378 @@
+{
+  "fragment": "019",
+  "status": "review",
+  "executedAt": "2026-12-04T01:40:53.195Z",
+  "scope": "卧房离开，镇内对白与二次乘船，经绿叶小妖剧情退场和已开迷宫到水月宫门前。",
+  "candidate": {
+    "baseRevision": "9b26c617807a8e3c9debb149b3c3b34438163322",
+    "gameReport": "18ef4f6b3c40f6005e708c70282141dc4eed8ace1fec3ee2c62e25d18bd6d464",
+    "reforgeReport": "d0b67407948ed1424e32268873df17e5f16652cfc9dc40aa5e54d935de217142"
+  },
+  "runtime": {
+    "status": "passed",
+    "engines": {
+      "game": {
+        "predecessorReport": {
+          "path": "build/e2e/018-inn-bedroom-rescue-20261203/verified/quick-final-formal/story-game/report.json",
+          "sha256": "b5605cbf10bbbf42e78c9f7c9de4b538da6a48e26a921850a120e1c84337790b",
+          "byteLength": 191173
+        },
+        "verifyReport": {
+          "path": "build/e2e/019-island-return-20261203/verified/game-standing/report.json",
+          "sha256": "18ef4f6b3c40f6005e708c70282141dc4eed8ace1fec3ee2c62e25d18bd6d464",
+          "byteLength": 611556
+        },
+        "battleTrace": {
+          "path": "build/e2e/019-island-return-20261203/verified/game-standing/019-escape.json",
+          "sha256": "760f8221709258765c2c48071cd9c952253c676a5b279782be53e2a94d987eb6",
+          "byteLength": 182007
+        },
+        "presentation": {
+          "path": "build/e2e/019-island-return-20261203/verified/game-standing/019-presentation.json",
+          "sha256": "ded80bf48ed84b707627deeb183a8f911daec05b59cf9e7e31b02230aaf52942",
+          "byteLength": 6956029
+        },
+        "checkpoint": {
+          "path": "build/e2e/019-island-return-20261203/verified/game-standing/019.end.save.json",
+          "sha256": "09503b7f69dc369d722b8820bdc16ad0548ad53f6a247087881d58c86adc65af",
+          "byteLength": 1012197
+        },
+        "restoredTrace": {
+          "path": "build/e2e/019-island-return-20261203/verified/game-standing/019-fresh-trace.json",
+          "sha256": "561ca99daac11816699c531efa86e355b2fd5bc63f7a1ba27e468faa105a220b",
+          "byteLength": 2853715
+        },
+        "recordingReport": {
+          "path": "build/e2e/019-island-return-20261203/capture/game-standing/report.json",
+          "sha256": "89b8c6f7d1f82fb3cd775cb5c497f9bd948dc83f2545aaa72b809cc9d5bae18f",
+          "byteLength": 657050
+        }
+      },
+      "reforge": {
+        "predecessorReport": {
+          "path": "build/e2e/019-island-return-20261203/replay-final/018/report.json",
+          "sha256": "56b609b161818150db8c6506d2c186d673ffb534627b21757b406283ea0ee45f",
+          "byteLength": 208791
+        },
+        "verifyReport": {
+          "path": "build/e2e/019-island-return-20261203/verified/reforge-landing/report.json",
+          "sha256": "d0b67407948ed1424e32268873df17e5f16652cfc9dc40aa5e54d935de217142",
+          "byteLength": 657203
+        },
+        "battleTrace": {
+          "path": "build/e2e/019-island-return-20261203/verified/reforge-landing/019-escape.json",
+          "sha256": "e76521f62abfa6ee951f22193d6a3820eb55eec8fce15304259746465177a267",
+          "byteLength": 257156
+        },
+        "presentation": {
+          "path": "build/e2e/019-island-return-20261203/verified/reforge-landing/019-presentation.json",
+          "sha256": "b3771a99765b1b2c2b74177d8e42415387b110327463b8285be64d8257856822",
+          "byteLength": 12015179
+        },
+        "checkpoint": {
+          "path": "build/e2e/019-island-return-20261203/verified/reforge-landing/019.end.save.json",
+          "sha256": "3ee61a8d9f70096e0d38954c745f90926840f5283f006e926fda88946e3e5b44",
+          "byteLength": 104095
+        },
+        "restoredTrace": {
+          "path": "build/e2e/019-island-return-20261203/verified/reforge-landing/019-fresh-trace.json",
+          "sha256": "3dbfd606b6698fdf19b6ab7492e41df5e34db498a5fc41c7d17b4a8eb6a1d97f",
+          "byteLength": 3392794
+        },
+        "recordingReport": {
+          "path": "build/e2e/019-island-return-20261203/capture/reforge-landing/report.json",
+          "sha256": "64fea74daf6e1d799946fa1803600936d22e4633bee8314495fcecb4e2849d17",
+          "byteLength": 711669
+        }
+      }
+    },
+    "formalComparison": {
+      "path": "build/e2e/019-island-return-20261203/verified/019-landing-bounded-comparison.json",
+      "sha256": "7566da38ad446d68ac9a9ae74a92627e48681f7be5cc0d6139c063d7f321dd24",
+      "byteLength": 1134059
+    },
+    "checkpointWorld": {
+      "scene": "s019",
+      "position": [
+        71,
+        7
+      ],
+      "facing": "up",
+      "controlReturned": true
+    },
+    "scriptEntries": [
+      {
+        "entry": {
+          "sceneId": "s001",
+          "entityId": "e3",
+          "channel": "trigger",
+          "schemeId": "legacy-002",
+          "stageId": "initial"
+        },
+        "gameIp": 59,
+        "note": "卧房门口进入客栈二楼。",
+        "runId": 2,
+        "sceneVisit": 4,
+        "order": 629
+      },
+      {
+        "entry": {
+          "sceneId": "s003",
+          "entityId": "e47",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 35682,
+        "note": "走公开楼梯，实绘十二步后交还控制。",
+        "runId": 22,
+        "sceneVisit": 5,
+        "order": 2076
+      },
+      {
+        "entry": {
+          "sceneId": "s003",
+          "entityId": "e56",
+          "channel": "trigger",
+          "schemeId": "legacy-002",
+          "stageId": "initial"
+        },
+        "gameIp": 2624,
+        "note": "李大娘放行并选中张四的二次乘船方案。",
+        "changed": "对白前显式面向队伍，绘制该方向的站立帧。",
+        "runId": 25,
+        "sceneVisit": 5,
+        "order": 3393,
+        "preview": {
+          "stateId": "island-return-inn-release",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s003",
+          "entityId": "e44",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 1649,
+        "note": "从客栈外门进入村子。",
+        "runId": 28,
+        "sceneVisit": 5,
+        "order": 5045
+      },
+      {
+        "entry": {
+          "sceneId": "s004",
+          "entityId": "e76",
+          "channel": "trigger",
+          "schemeId": "legacy-002",
+          "stageId": "initial"
+        },
+        "gameIp": 3223,
+        "note": "路线自然接触王小虎，核对认出灵儿的四页。",
+        "changed": "首句前显式面向队伍并站定。",
+        "runId": 87,
+        "sceneVisit": 6,
+        "order": 11018,
+        "preview": {
+          "stateId": "island-return-wang-xiaohu",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s004",
+          "entityId": "e95",
+          "channel": "trigger",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 1388,
+        "note": "由余杭村走到码头。",
+        "runId": 93,
+        "sceneVisit": 6,
+        "order": 19078
+      },
+      {
+        "entry": {
+          "sceneId": "s005",
+          "entityId": "e123",
+          "channel": "trigger",
+          "schemeId": "legacy-004",
+          "stageId": "initial"
+        },
+        "gameIp": 2664,
+        "note": "张四答应二次渡海，实绘八次上船微步。",
+        "changed": "对白前显式面向队伍，绘制该方向的站立帧。",
+        "runId": 140,
+        "sceneVisit": 7,
+        "order": 30890,
+        "preview": {
+          "stateId": "island-return-pier-before-zhang",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s005",
+          "entityId": "e116",
+          "channel": "trigger",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 1509,
+        "note": "两名乘客与船工同船渡海。",
+        "changed": "挂载保留登船时的随从脚点偏移。",
+        "runId": 143,
+        "sceneVisit": 7,
+        "order": 42167,
+        "preview": {
+          "stateId": "e2e006-s005-e116-trigger-initial",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s014",
+          "channel": "onEnter",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 5132,
+        "note": "上岛首张可见图已由灵儿领队，音乐 70。",
+        "changed": "组队与音乐动作提前到黑幕中的场景准备。",
+        "runId": 151,
+        "sceneVisit": 8,
+        "order": 60651
+      },
+      {
+        "entry": {
+          "sceneId": "s014",
+          "entityId": "e202",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 4031,
+        "note": "码头沿路进入岛口。",
+        "runId": 154,
+        "sceneVisit": 8,
+        "order": 63324
+      },
+      {
+        "entry": {
+          "sceneId": "s015",
+          "entityId": "e204",
+          "channel": "trigger",
+          "schemeId": "enter-s018",
+          "stageId": "initial"
+        },
+        "gameIp": 4211,
+        "note": "小妖退场后经过已开启的入口，直达迷宫内通路。",
+        "runId": 162,
+        "sceneVisit": 9,
+        "order": 67120
+      },
+      {
+        "entry": {
+          "sceneId": "s018",
+          "entityId": "e265",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "after-checkpoint"
+        },
+        "gameIp": 5190,
+        "note": "使用原存档已推进的步骤，直接进入桃花林。",
+        "runId": 167,
+        "sceneVisit": 10,
+        "order": 69766
+      },
+      {
+        "entry": {
+          "sceneId": "s016",
+          "entityId": "e211",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 5194,
+        "note": "穿过桃花林，停在水月宫门外。",
+        "runId": 178,
+        "sceneVisit": 11,
+        "order": 73048
+      }
+    ],
+    "fight": {
+      "owner": "e207",
+      "scene": "s015",
+      "position": [
+        117,
+        48
+      ],
+      "team": "team-15",
+      "field": 10,
+      "outcomes": {
+        "game": "terminated",
+        "reforge": "enemyFled"
+      },
+      "hideWorldTicks": 150,
+      "pages": {
+        "game": 4,
+        "reforge": 4
+      },
+      "rewards": {
+        "exp": 0,
+        "cash": 0
+      }
+    },
+    "reforgeReplay": {
+      "path": "build/e2e/019-island-return-20261203/proof/replay-reforge-final.log",
+      "sha256": "ad9762b8e045f4e03102cd773b9791de71b3d0ad61f7aca57ccf835f05b404a1",
+      "byteLength": 19837
+    }
+  },
+  "editor": {
+    "projection": {
+      "path": "build/e2e/019-island-return-20261203/proof/019-editor-preview-projection-final.json",
+      "sha256": "89815a21f46f37b3006da48d4040ca16e6e3be9968faa0b8c78e9383c27d7c4c",
+      "byteLength": 7919
+    },
+    "live": {
+      "path": "build/e2e/019-island-return-20261203/proof/editor-live-final/report.json",
+      "sha256": "f10baff9840b4a6e5bfacdb83d4b16eae43418c54a52ea2ad55fcfdd53c37846",
+      "byteLength": 7924
+    }
+  },
+  "counter": {
+    "sameStateNegativeControls": {
+      "path": "build/e2e/019-island-return-20261203/proof/compare-negative-controls.json",
+      "sha256": "b64724d395362b36398097a86789cecff0026311c5b3967413ad29161929d82d",
+      "byteLength": 9817
+    },
+    "ambientFrames": {
+      "path": "build/e2e/019-island-return-20261203/proof/ambient-negative-controls.json",
+      "sha256": "bd52453ec8cc7bbfd7566f95589c682c1570b0f3b7d26f0924034951447b4b42",
+      "byteLength": 2251
+    }
+  },
+  "media": {
+    "video": {
+      "path": "build/e2e/019-island-return-20261203/019-story.mp4",
+      "sha256": "51d7b8793b819a22edd0ce88aedd669bc933c49c9bd25f32d03c03d1e4c0fd5b",
+      "byteLength": 61552868
+    },
+    "receipt": {
+      "path": "build/e2e/019-island-return-20261203/019-split.json",
+      "sha256": "f02d292baeed49a875e39e883d414728b2616a0a8de86f56678de8eb144b4ab1",
+      "byteLength": 1275820
+    },
+    "durationSeconds": 143.451,
+    "speed": 1,
+    "audioChannels": {
+      "left": "game",
+      "right": "reforge"
+    }
+  }
+}

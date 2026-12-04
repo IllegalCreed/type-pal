@@ -361,6 +361,21 @@
                       }
                     },
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",

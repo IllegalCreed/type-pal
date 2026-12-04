@@ -1125,6 +1125,7 @@ export async function bootGame(
         entry?: BattleEntryPresentation
         abort(): void
         commitVictory?: () => void
+        commitEnemyFlight(): void
       }
     | undefined
   /** 0x76/ShowFBP 的黑屏保持事务；只存在呈现层，不能进入 WorldState/SAVE。 */
@@ -1309,6 +1310,10 @@ export async function bootGame(
         }),
       finishWorld: (session, result) =>
         finishBattleWorldState(session, result, world, canonicalProject),
+      commitEnemyFlight: (owner) => {
+        const encounter = hostileEncounter
+        if (encounter?.signal === owner) encounter.commitEnemyFlight()
+      },
       worldDefeatFrameCapture: (signal) =>
         ordinaryDefeatSignal === signal ? () => gameOverPresentation.hold(ctx, signal) : undefined,
       worldPresentation: (signal, scripted) => {
@@ -2995,8 +3000,8 @@ export async function bootGame(
       else releaseAuthority(id)
     },
     // E7 载具(D20 父动子随;原版 0xA1 聚拢 + 0x3F/44/97 骑乘的 clean 表达)
-    // 全员叠筏:队长 + 全部跟随者一起 mount 同偏移(原版 0xA1 全员重叠队首;芦苇漂 1 格共乘)。
-    mountParty: (entityId, dx, dy, riders = []) => {
+    // 乘筏可聚拢，渡船走位则可保留登船时的队形。
+    mountParty: (entityId, dx, dy, riders = [], preserveFormation = false) => {
       const parent = activeScene.scene.entities.find((entity) => entity.id === entityId)
       if (
         !parent ||
@@ -3006,9 +3011,18 @@ export async function bootGame(
         host.report(`mountParty 拒绝无效/不可见/已移除载具 ${entityId}`)
         return
       }
+      if (preserveFormation) deriveFollowers()
+      const leader = { ...player.pos }
       setAuthority('party', { kind: 'mount', parent: entityId, dx, dy })
-      for (let m = 1; m < world.party.length; m++)
-        followerAuth.set(m, { kind: 'mount', parent: entityId, dx, dy })
+      for (let member = 1; member < world.party.length; member++) {
+        const pose = preserveFormation ? followerPos[member] : undefined
+        followerAuth.set(member, {
+          kind: 'mount',
+          parent: entityId,
+          dx: pose ? dx + pose.pos.col - leader.col : dx,
+          dy: pose ? dy + pose.pos.row - leader.row : dy,
+        })
+      }
       for (const rider of riders) {
         const child = activeScene.scene.entities.find((entity) => entity.id === rider.id)
         if (child && entityLifecycleGates(child).visible)
@@ -3767,10 +3781,9 @@ export async function bootGame(
       }
       return
     }
-    if (
-      command.kind === 'nudgeParty' &&
-      (touchLandingNeedsPaint || scriptedPartyLandingNeedsPaint)
-    ) {
+    const nudgeAfterLanding =
+      command.kind === 'nudgeParty' && (touchLandingNeedsPaint || scriptedPartyLandingNeedsPaint)
+    if (nudgeAfterLanding) {
       // Present the completed walk before the script starts its distinct movement.
       await frames.waitForWorldPaint(signal)
     }
@@ -3919,6 +3932,10 @@ export async function bootGame(
       signal,
       { currentSceneId: () => activeScene.scene.id, ...(commitControl ? { commitControl } : {}) },
     )
+    if (nudgeAfterLanding && context.timing !== 'auto' && (command.dx !== 0 || command.dy !== 0)) {
+      // Start the following wait from the first visible stair pose.
+      await frames.waitForWorldPaint(signal)
+    }
   }
 
   {
@@ -5201,10 +5218,14 @@ export async function bootGame(
     return canonical.entities.find((candidate) => candidate.id === entityId)?.hostile
   }
 
-  function applyHostileLifecyclePolicy(entity: EntityDef, result: BattleResult): boolean {
+  function applyHostileLifecyclePolicy(
+    entity: EntityDef,
+    result: 'victory' | 'enemyFled' | 'playerFled',
+  ): boolean {
     const hostile = hostileBehaviorFor(entity.id)
     if (!hostile) return false
-    if (result === 'victory') {
+    if (result !== 'playerFled') {
+      // 原运行时的敌逃回到开战触发器的正常后继，沿用该遭遇的地图消隐策略。
       const policy = hostile.onVictory
       if (policy.kind === 'remain') return true
       if (policy.kind === 'hide') {
@@ -5238,26 +5259,23 @@ export async function bootGame(
       refreshLifecycleProjection(command)
       return true
     }
-    if (result === 'playerFled') {
-      const policy = hostile.onPlayerFlee
-      if (policy.kind === 'remain') return true
-      const command = {
+    const policy = hostile.onPlayerFlee
+    if (policy.kind === 'remain') return true
+    const command = {
+      kind: 'suspendEntity',
+      target: { scene: activeScene.scene.id, entity: entity.id },
+      ticks: policy.ticks,
+    } as const
+    setLifecycleTableForWorld(
+      applyEntityLifecycleMutation(lifecycleTableForWorld() ?? {}, {
         kind: 'suspendEntity',
-        target: { scene: activeScene.scene.id, entity: entity.id },
+        scene: activeScene.scene.id,
+        entity: entity.id,
         ticks: policy.ticks,
-      } as const
-      setLifecycleTableForWorld(
-        applyEntityLifecycleMutation(lifecycleTableForWorld() ?? {}, {
-          kind: 'suspendEntity',
-          scene: activeScene.scene.id,
-          entity: entity.id,
-          ticks: policy.ticks,
-        }),
-      )
-      refreshLifecycleProjection(command)
-      return true
-    }
-    return false
+      }),
+    )
+    refreshLifecycleProjection(command)
+    return true
   }
   /** 一场野怪遭遇:开战 → 胜利(消失+重生窗)/ 战败(onLose,默认 gameOver)/ 逃跑(回场景)。 */
   async function runHostileEncounter(
@@ -5285,6 +5303,9 @@ export async function bootGame(
     const encounter: NonNullable<typeof hostileEncounter> = {
       signal: encounterSignal,
       abort: () => encounterController.abort(),
+      commitEnemyFlight: () => {
+        applyHostileLifecyclePolicy(e, 'enemyFled')
+      },
       ...(victoryTransition === 'fade' ? { commitVictory } : {}),
     }
     hostileEncounter = encounter
@@ -5328,7 +5349,7 @@ export async function bootGame(
       } else if (result === 'defeat') {
         if (gameOverOnDefeat) await host.gameOver(encounterSignal)
         else startScript(`hostile:${e.id}`, [{ body: onLose }], e.id)
-      } // enemyFled/terminated:回场景,怪留原地
+      }
     } finally {
       if (ordinaryDefeatSignal === encounterSignal) ordinaryDefeatSignal = undefined
       gameOverPresentation.release(encounterSignal)

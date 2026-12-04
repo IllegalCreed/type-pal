@@ -1971,6 +1971,21 @@
                       }
                     },
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s003",
+                        "entity": "e56"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "actor",

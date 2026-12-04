@@ -129,6 +129,7 @@ export interface ScriptHost {
     dx: number,
     dy: number,
     riders?: Array<{ id: string; dx: number; dy: number }>,
+    preserveFormation?: boolean,
   ): void
   unmountParty(): void
   ride(entityId: string, to: GridPos, speed: WalkSpeed, signal?: AbortSignal): Promise<void>
@@ -730,16 +731,18 @@ export class ScriptRunner {
       case 'releaseEntity':
         return h.releaseEntity(cmd.entity)
       case 'mountParty':
-        if (cmd.riders === undefined) return h.mountParty(cmd.entity, cmd.dx ?? 0, cmd.dy ?? 0)
+        if (cmd.riders === undefined && !cmd.preserveFormation)
+          return h.mountParty(cmd.entity, cmd.dx ?? 0, cmd.dy ?? 0)
         return h.mountParty(
           cmd.entity,
           cmd.dx ?? 0,
           cmd.dy ?? 0,
-          cmd.riders.map((rider) => ({
+          cmd.riders?.map((rider) => ({
             id: rider.entity,
             dx: rider.dx ?? 0,
             dy: rider.dy ?? 0,
           })),
+          ...(cmd.preserveFormation ? ([true] as const) : []),
         )
       case 'unmountParty':
         return h.unmountParty()

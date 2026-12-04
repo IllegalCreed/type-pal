@@ -21,4 +21,11 @@ export const storyComparators = new Map([
       return compareInnRescue(game, reforge, 'stairs')
     },
   ],
+  [
+    '019',
+    async (game, reforge) => {
+      const { compareIslandReturn } = await import('./island-return-compare.mjs')
+      return compareIslandReturn(game, reforge)
+    },
+  ],
 ])

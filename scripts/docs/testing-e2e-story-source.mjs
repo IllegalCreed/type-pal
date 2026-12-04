@@ -12,7 +12,9 @@ const errandObserver = 'scripts/e2e/errand-observer.mjs'
 const recompare = 'scripts/e2e/recompare-recording.mjs'
 const islandComparison = 'scripts/e2e/island-entrance-comparison.mjs'
 const islandAnimation = 'scripts/e2e/island-hostile-animation.mjs'
+const islandReturnSourceAction = 'island-return-hostile-escape'
 const bootstrap = 'packages/reforge/src/main.ts'
+const battleHost = 'packages/reforge/src/battle/battle-host.ts'
 const rewards = 'packages/content/src/rewards.ts'
 const bindings = new Map([
   ['e2e-001', openingOracle],
@@ -33,10 +35,11 @@ const worldPresentation = [
 ]
 const secondaryBindings = new Map([
   ['runtime-world-owners', worldPresentation],
+  ['runtime-battle-host', [battleHost]],
   ['e2e-007', [islandComparison]],
-  ['q2-battle-foundation', [rewards]],
+  ['q2-battle-foundation', [rewards, battleHost]],
 ])
-const successors = new Set([...bindings.values(), ...worldPresentation, islandComparison, rewards])
+const successors = new Set([...bindings.values(), ...secondaryBindings.values()].flat())
 const receipts = new Map([
   [
     'reforge-blackout-recorder-fixture-source-rebinding',
@@ -54,6 +57,7 @@ const receipts = new Map([
   ['temple-return-chase-frames', 'cards/E2E-017-1-temple-return.md'],
   ['island-chase-world-clock', 'cards/E2E-017-1-temple-return.md'],
   ['inn-rescue-hidden-exp-source', 'cards/E2E-018-1-inn-bedroom-rescue.md'],
+  [islandReturnSourceAction, 'cards/E2E-019-1-island-return.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
@@ -81,6 +85,7 @@ const taskReceipts = new Map([
     'E2E-018-1-inn-bedroom-rescue-quick-win-20261203.json',
     ['018', 'inn-bedroom-rescue', 'runtime'],
   ],
+  ['E2E-019-1-island-return-20261203.json', ['019', 'island-return', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
@@ -119,12 +124,36 @@ function sourceSlice(reference, sources) {
     .join('\n')
 }
 
+function islandReturnCallerSlice(id, path, source) {
+  if (id === 'runtime-battle-host' && path === bootstrap)
+    return source.replace(
+      '      worldDefeatFrameCapture:',
+      `      commitEnemyFlight: (owner) => {
+        const encounter = hostileEncounter
+        if (encounter?.signal === owner) encounter.commitEnemyFlight()
+      },
+      worldDefeatFrameCapture:`,
+    )
+  if (path === battleHost)
+    return source.replace(
+      '    this.ports.finishWorld(session, result)',
+      `    this.ports.finishWorld(session, result)
+    if (result === 'enemyFled') this.ports.commitEnemyFlight?.(signal)`,
+    )
+  return source
+}
+
 function checkMetadata(before, current, sourcePath, { readSource, readBase, readFixed }) {
   assert.equal(current.sourceRefs.length, before.sourceRefs.length)
   const oldSources = testingBridgeSources(readBase)
   const liveSources = testingBridgeSources(readSource)
+  const hasIslandReturn = current.revision.history.some(
+    ({ action }) => action === islandReturnSourceAction,
+  )
   const secondary = (secondaryBindings.get(before.id) ?? []).filter(
-    (path) => path !== rewards || !readFixed(path).equals(readBase(path)),
+    (path) =>
+      (path !== battleHost || hasIslandReturn) &&
+      (path !== rewards || !readFixed(path).equals(readBase(path))),
   )
   const paths = [sourcePath, ...secondary]
   for (const path of paths)
@@ -155,12 +184,14 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
           'await compareChase(\n        root,\n        game,\n        reforge,\n        left[1],\n        right[1],\n        originals,\n        semanticSources,\n      )',
         )
       assert.equal(sourceSlice(next, liveSources), expected, '007 route and encounter caller drift')
-    } else
+    } else {
+      const previous = sourceSlice(old, oldSources)
       assert.equal(
         sourceSlice(next, liveSources),
-        sourceSlice(old, oldSources),
+        hasIslandReturn ? islandReturnCallerSlice(before.id, old.path, previous) : previous,
         'story caller slice changed',
       )
+    }
     return true
   })
   assert(previousRefs.length > 0, 'story source binding is missing')
@@ -194,7 +225,9 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
           ? [islandComparison]
           : entry.action === 'inn-rescue-hidden-exp-source'
             ? [rewards]
-            : [sourcePath]
+            : entry.action === islandReturnSourceAction
+              ? [sourcePath, battleHost]
+              : [sourcePath]
     assert(
       entry.scope.trim() &&
         entry.previousSourceRefs.length > 0 &&

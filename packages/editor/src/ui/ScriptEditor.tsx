@@ -1972,6 +1972,7 @@ const PRIMITIVE_FIELD_LABELS: Readonly<Record<string, string>> = {
   dir: '方向',
   dx: '横向像素偏移',
   dy: '纵向像素偏移',
+  preserveFormation: '保留登船时的队形',
   channel: '脚本类型',
 }
 
@@ -2798,6 +2799,7 @@ function CanonicalCommandForm(props: {
       'to',
       'pos',
       ...(command.kind === 'setEntityState' ? ['state'] : []),
+      ...(command.kind === 'mountParty' ? ['preserveFormation'] : []),
     ])
     const triggerActivation =
       command.kind === 'setEntityTriggerActivation' && command.selection.kind === 'use'
@@ -2909,6 +2911,14 @@ function CanonicalCommandForm(props: {
             </CanonicalField>
           </div>
         ) : null}
+        {command.kind === 'mountParty'
+          ? primitiveField(
+              command,
+              'preserveFormation',
+              command.preserveFormation ?? false,
+              props.onChange,
+            )
+          : null}
         {Object.entries(command)
           .filter(
             ([key, value]) =>

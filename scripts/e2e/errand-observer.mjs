@@ -470,6 +470,25 @@ export function installErrandObserver(
       errors,
       overflow,
     })
+  globalThis.__readErrandRouteInterval = (afterOrder) => {
+    const isParty = ({ kind, id }) => kind === 'actor' && id === 'party'
+    const throughOrder = events.findLast(isParty)?.order ?? -1
+    const commits = []
+    if (afterOrder !== undefined) {
+      for (let index = events.length - 1; index >= 0; index--) {
+        const event = events[index]
+        if (event.order <= afterOrder) break
+        if (
+          isParty(event) &&
+          ['commit:tickSceneInput', 'commit:player.input'].includes(event.source)
+        )
+          commits.push(event)
+      }
+    }
+    // The live input ledger only needs the current interval. The unfiltered
+    // archive retains every actor event for independent replay and comparison.
+    return structuredClone({ events: commits.reverse(), throughOrder, errors, overflow })
+  }
   globalThis.__readErrandStatus = () =>
     structuredClone({
       final,

@@ -229045,6 +229045,1001 @@ node scripts/script-governance/progress-report.mjs --pending --json
         }
       ],
       "note": "按 L_133–166 实测等待修正，顶端姿态停留一拍后才淡出。"
+    },
+    {
+      "id": "e2e019-20261203-s001-e3-trigger-legacy-002-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "entityId": "e3",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s001-e3-trigger-legacy-002-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "40a2f4934aa355b59f0192d7d860ebba7e026d9ecfcd911d427eef9fea1bdb96",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "642286621d9398947b2ebd46673d4dff95c47928e63ba41a9576846c6ef3529e"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s001\",\"e3\",\"trigger\",\"legacy-002\",\"initial\"]，L_59，Reforge runId 2"
+        }
+      ],
+      "note": "卧房门口进入客栈二楼。"
+    },
+    {
+      "id": "e2e019-20261203-s003-e47-trigger-default-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e47",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s003-e47-trigger-default-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "feaea61ef48f46fad556bfefcaa29a32b1873b180ebe2147807be4d7b1ef4170",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "bd53fd39faa96f5db9ca4bcb32d1961c0c306f71cd6d65cd2872a989d38e6b6d"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s003\",\"e47\",\"trigger\",\"default\",\"initial\"]，L_35682，Reforge runId 22"
+        }
+      ],
+      "note": "走公开楼梯，实绘十二步后交还控制。"
+    },
+    {
+      "id": "e2e019-20261203-s003-e56-trigger-legacy-002-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s003-e56-trigger-legacy-002-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "9257ccc2bb9d65020b12b7e556e2524715733cd3222cc26d119c714e3ebbdc43",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "bd53fd39faa96f5db9ca4bcb32d1961c0c306f71cd6d65cd2872a989d38e6b6d"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s003\",\"e56\",\"trigger\",\"legacy-002\",\"initial\"]，L_2624，Reforge runId 25"
+        }
+      ],
+      "note": "李大娘放行并选中张四的二次乘船方案。"
+    },
+    {
+      "id": "e2e019-20261203-s003-e56-trigger-legacy-002-initial:optimization",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s003-e56-trigger-legacy-002-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "9257ccc2bb9d65020b12b7e556e2524715733cd3222cc26d119c714e3ebbdc43",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "bd53fd39faa96f5db9ca4bcb32d1961c0c306f71cd6d65cd2872a989d38e6b6d"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/island-return-compare.mjs",
+          "sha256": "3fcffaa6e1e84535a274fe6b7a473bfff422772e1ae8d870a2e5ab09a1bee36f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s003\",\"e56\",\"trigger\",\"legacy-002\",\"initial\"]，L_2624，Reforge runId 25"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "对白前显式面向队伍，绘制该方向的站立帧。"
+    },
+    {
+      "id": "e2e019-20261203-s003-e56-trigger-legacy-002-initial:initialState",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s003-e56-trigger-legacy-002-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "9257ccc2bb9d65020b12b7e556e2524715733cd3222cc26d119c714e3ebbdc43",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "bd53fd39faa96f5db9ca4bcb32d1961c0c306f71cd6d65cd2872a989d38e6b6d"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "bfcc4a271d1683d5d8d2f97e39877d8897fe24fea02392de37ee7ca876098c41"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s003\",\"e56\",\"trigger\",\"legacy-002\",\"initial\"]，L_2624，Reforge runId 25"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "editor.live"
+        }
+      ],
+      "note": "编辑器重开后核验选用站位，实际播放并重置。",
+      "preview": {
+        "stateId": "island-return-inn-release",
+        "selection": "default"
+      },
+      "previewFingerprint": "857972e6aa37bb46cc32d97596a40418c593a6009a4c9c4d7a8c1e1db9959812",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "e2e019-20261203-s003-e44-trigger-default-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e44",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s003-e44-trigger-default-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "6dfe43e3b5d870890d7b733e7231a38aef98ecf977d0bebc0b6afab965779d4e",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "bd53fd39faa96f5db9ca4bcb32d1961c0c306f71cd6d65cd2872a989d38e6b6d"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s003\",\"e44\",\"trigger\",\"default\",\"initial\"]，L_1649，Reforge runId 28"
+        }
+      ],
+      "note": "从客栈外门进入村子。"
+    },
+    {
+      "id": "e2e019-20261203-s004-e76-trigger-legacy-002-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s004-e76-trigger-legacy-002-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ce37ab5f47fc8df8e9298899ad65f0c77bf967722ba1095ea237e650254fe6d1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "7b70796634614144b611ff242b75164741cc097cf54d8822b7d78f3c9689cf3b"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s004\",\"e76\",\"trigger\",\"legacy-002\",\"initial\"]，L_3223，Reforge runId 87"
+        }
+      ],
+      "note": "路线自然接触王小虎，核对认出灵儿的四页。"
+    },
+    {
+      "id": "e2e019-20261203-s004-e76-trigger-legacy-002-initial:optimization",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s004-e76-trigger-legacy-002-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "ce37ab5f47fc8df8e9298899ad65f0c77bf967722ba1095ea237e650254fe6d1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "7b70796634614144b611ff242b75164741cc097cf54d8822b7d78f3c9689cf3b"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/island-return-compare.mjs",
+          "sha256": "3fcffaa6e1e84535a274fe6b7a473bfff422772e1ae8d870a2e5ab09a1bee36f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s004\",\"e76\",\"trigger\",\"legacy-002\",\"initial\"]，L_3223，Reforge runId 87"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "首句前显式面向队伍并站定。"
+    },
+    {
+      "id": "e2e019-20261203-s004-e76-trigger-legacy-002-initial:initialState",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s004-e76-trigger-legacy-002-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "ce37ab5f47fc8df8e9298899ad65f0c77bf967722ba1095ea237e650254fe6d1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "7b70796634614144b611ff242b75164741cc097cf54d8822b7d78f3c9689cf3b"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "bfcc4a271d1683d5d8d2f97e39877d8897fe24fea02392de37ee7ca876098c41"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s004\",\"e76\",\"trigger\",\"legacy-002\",\"initial\"]，L_3223，Reforge runId 87"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "editor.live"
+        }
+      ],
+      "note": "编辑器重开后核验选用站位，实际播放并重置。",
+      "preview": {
+        "stateId": "island-return-wang-xiaohu",
+        "selection": "default"
+      },
+      "previewFingerprint": "2b07052ef1dceee00024b85eff3d76f0c331d4b250f509d6cce4ff8ca47c349c",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "e2e019-20261203-s004-e95-trigger-legacy-001-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e95",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s004-e95-trigger-legacy-001-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "8dbac173c7680ed16e00748c748a0073f461411fc7d88b0ecadd96349f358e2d",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "7b70796634614144b611ff242b75164741cc097cf54d8822b7d78f3c9689cf3b"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s004\",\"e95\",\"trigger\",\"legacy-001\",\"initial\"]，L_1388，Reforge runId 93"
+        }
+      ],
+      "note": "由余杭村走到码头。"
+    },
+    {
+      "id": "e2e019-20261203-s005-e123-trigger-legacy-004-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e123",
+        "channel": "trigger",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s005-e123-trigger-legacy-004-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "4d5df067cf64ffefe26d3032f23ad60e06135c9db00c27f5c6615c4a96a0a1b9",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "dd66ad2d70a29d18898139b77929c7e9cc934136f53ab1cbd66b2e1945ff752e"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s005\",\"e123\",\"trigger\",\"legacy-004\",\"initial\"]，L_2664，Reforge runId 140"
+        }
+      ],
+      "note": "张四答应二次渡海，实绘八次上船微步。"
+    },
+    {
+      "id": "e2e019-20261203-s005-e123-trigger-legacy-004-initial:optimization",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e123",
+        "channel": "trigger",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s005-e123-trigger-legacy-004-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "4d5df067cf64ffefe26d3032f23ad60e06135c9db00c27f5c6615c4a96a0a1b9",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "dd66ad2d70a29d18898139b77929c7e9cc934136f53ab1cbd66b2e1945ff752e"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/island-return-compare.mjs",
+          "sha256": "3fcffaa6e1e84535a274fe6b7a473bfff422772e1ae8d870a2e5ab09a1bee36f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s005\",\"e123\",\"trigger\",\"legacy-004\",\"initial\"]，L_2664，Reforge runId 140"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "对白前显式面向队伍，绘制该方向的站立帧。"
+    },
+    {
+      "id": "e2e019-20261203-s005-e123-trigger-legacy-004-initial:initialState",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e123",
+        "channel": "trigger",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s005-e123-trigger-legacy-004-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "4d5df067cf64ffefe26d3032f23ad60e06135c9db00c27f5c6615c4a96a0a1b9",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "dd66ad2d70a29d18898139b77929c7e9cc934136f53ab1cbd66b2e1945ff752e"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "bfcc4a271d1683d5d8d2f97e39877d8897fe24fea02392de37ee7ca876098c41"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s005\",\"e123\",\"trigger\",\"legacy-004\",\"initial\"]，L_2664，Reforge runId 140"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "editor.live"
+        }
+      ],
+      "note": "编辑器重开后核验选用站位，实际播放并重置。",
+      "preview": {
+        "stateId": "island-return-pier-before-zhang",
+        "selection": "default"
+      },
+      "previewFingerprint": "e516f51169924d98fef3b887ddd93c0f3538a57ff39d8a4052c0a64a52ed6dc4",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "e2e019-20261203-s005-e116-trigger-legacy-001-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e116",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s005-e116-trigger-legacy-001-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ca99e6c3281521d730bc9a5cc0a1b3af63607617054b1f690e057a6e86605b0b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "dd66ad2d70a29d18898139b77929c7e9cc934136f53ab1cbd66b2e1945ff752e"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s005\",\"e116\",\"trigger\",\"legacy-001\",\"initial\"]，L_1509，Reforge runId 143"
+        }
+      ],
+      "note": "两名乘客与船工同船渡海。"
+    },
+    {
+      "id": "e2e019-20261203-s005-e116-trigger-legacy-001-initial:optimization",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e116",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s005-e116-trigger-legacy-001-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "ca99e6c3281521d730bc9a5cc0a1b3af63607617054b1f690e057a6e86605b0b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "dd66ad2d70a29d18898139b77929c7e9cc934136f53ab1cbd66b2e1945ff752e"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/island-return-compare.mjs",
+          "sha256": "3fcffaa6e1e84535a274fe6b7a473bfff422772e1ae8d870a2e5ab09a1bee36f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s005\",\"e116\",\"trigger\",\"legacy-001\",\"initial\"]，L_1509，Reforge runId 143"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "挂载保留登船时的随从脚点偏移。"
+    },
+    {
+      "id": "e2e019-20261203-s005-e116-trigger-legacy-001-initial:initialState",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e116",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s005-e116-trigger-legacy-001-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "ca99e6c3281521d730bc9a5cc0a1b3af63607617054b1f690e057a6e86605b0b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "dd66ad2d70a29d18898139b77929c7e9cc934136f53ab1cbd66b2e1945ff752e"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "bfcc4a271d1683d5d8d2f97e39877d8897fe24fea02392de37ee7ca876098c41"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s005\",\"e116\",\"trigger\",\"legacy-001\",\"initial\"]，L_1509，Reforge runId 143"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "editor.live"
+        }
+      ],
+      "note": "编辑器重开后核验选用站位，实际播放并重置。",
+      "preview": {
+        "stateId": "e2e006-s005-e116-trigger-initial",
+        "selection": "default"
+      },
+      "previewFingerprint": "d9f868c8c6291ca3add4150cab3de71126d63c561a6d0b9e8e8e6457ae8218bb",
+      "reviewer": "Codex"
+    },
+    {
+      "id": "e2e019-20261203-s014-scene-onEnter-legacy-001-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s014",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s014-scene-onEnter-legacy-001-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "cbdf1f32261b65defa66617b849afb59d83c461e60bcc75d851ab8b3d885f4a8",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s014.json",
+          "sha256": "29f552b9da005132021af046da840ccd0ed2d844e3b9749bf818bf56a568290a"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s014\",null,\"onEnter\",\"legacy-001\",\"initial\"]，L_5132，Reforge runId 151"
+        }
+      ],
+      "note": "上岛首张可见图已由灵儿领队，音乐 70。"
+    },
+    {
+      "id": "e2e019-20261203-s014-scene-onEnter-legacy-001-initial:optimization",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s014",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s014-scene-onEnter-legacy-001-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "cbdf1f32261b65defa66617b849afb59d83c461e60bcc75d851ab8b3d885f4a8",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s014.json",
+          "sha256": "29f552b9da005132021af046da840ccd0ed2d844e3b9749bf818bf56a568290a"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/island-return-compare.mjs",
+          "sha256": "3fcffaa6e1e84535a274fe6b7a473bfff422772e1ae8d870a2e5ab09a1bee36f"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s014\",null,\"onEnter\",\"legacy-001\",\"initial\"]，L_5132，Reforge runId 151"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "组队与音乐动作提前到黑幕中的场景准备。"
+    },
+    {
+      "id": "e2e019-20261203-s014-e202-trigger-default-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s014",
+        "entityId": "e202",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s014-e202-trigger-default-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "6fce6b5f925953106cb7bdd3eb17e783859994a54f0f08ebc707dcbfeade3cb0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s014.json",
+          "sha256": "29f552b9da005132021af046da840ccd0ed2d844e3b9749bf818bf56a568290a"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s014\",\"e202\",\"trigger\",\"default\",\"initial\"]，L_4031，Reforge runId 154"
+        }
+      ],
+      "note": "码头沿路进入岛口。"
+    },
+    {
+      "id": "e2e019-20261203-s015-e204-trigger-enter-s018-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s015",
+        "entityId": "e204",
+        "channel": "trigger",
+        "schemeId": "enter-s018",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s015-e204-trigger-enter-s018-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "71ba63af815d71ca858c8adfcd3ca3e3e085b46cd8d978c3ae67addf54f39850",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s015.json",
+          "sha256": "5b2ff6d0b51e2ac8b0b58db87623d91b55ce41e8ac48d2b31359a6e298d13ca9"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s015\",\"e204\",\"trigger\",\"enter-s018\",\"initial\"]，L_4211，Reforge runId 162"
+        }
+      ],
+      "note": "小妖退场后经过已开启的入口，直达迷宫内通路。"
+    },
+    {
+      "id": "e2e019-20261203-s018-e265-trigger-default-after-checkpoint:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s018",
+        "entityId": "e265",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "after-checkpoint"
+      },
+      "context": {
+        "id": "e2e019-20261203-s018-e265-trigger-default-after-checkpoint",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "435083bd3180ce672d736cd5ebeeca60490de5f5441d527a494e4536698df504",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s018.json",
+          "sha256": "e61994ea0546819836e5802d37691e3bb7d09aae4cc3e2f3385e47c564a38f95"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s018\",\"e265\",\"trigger\",\"default\",\"after-checkpoint\"]，L_5190，Reforge runId 167"
+        }
+      ],
+      "note": "使用原存档已推进的步骤，直接进入桃花林。"
+    },
+    {
+      "id": "e2e019-20261203-s016-e211-trigger-default-initial:review",
+      "at": "2026-12-04T01:40:53.195Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s016",
+        "entityId": "e211",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e019-20261203-s016-e211-trigger-default-initial",
+        "description": "018 终档接续，经余杭码头送灵儿回仙灵岛，止于水月宫门前。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ee900f86a54dddc037047592788b45bfb082d0cb5afb96bec005628b66fac53a",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s016.json",
+          "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+        },
+        {
+          "path": "scripts/e2e/island-return.mjs",
+          "sha256": "448f672a0f3c57e8535452f5bf01ddb58429b8a1e5d31b5c57c2a44c1d4b50cf"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
+          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "selector": "runtime.scriptEntries → [\"s016\",\"e211\",\"trigger\",\"default\",\"initial\"]，L_5194，Reforge runId 178"
+        }
+      ],
+      "note": "穿过桃花林，停在水月宫门外。"
     }
   ]
 }

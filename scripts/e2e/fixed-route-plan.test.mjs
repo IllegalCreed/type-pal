@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import vm from 'node:vm'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { errandCausalObserverScript } from './errand-observer.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
@@ -96,4 +97,42 @@ test('fixed journey binds actual input ledger, event route and independent compl
     assert.deepEqual(plan, original, 'observations cannot rewrite the expected route')
     assert.equal(report.route.legs.length, fault ? 0 : 1)
   }
+})
+
+test('live route intervals keep input commits and exact bounds while retaining full actor evidence', () => {
+  const host = vm.createContext({
+    structuredClone,
+    performance,
+    TextEncoder,
+    addEventListener() {},
+  })
+  vm.runInContext(errandCausalObserverScript(), host)
+  const point = (source, col) =>
+    host.__errandPoint(source, {
+      scene: 's003',
+      actors: { party: { position: [col, 4, 0], facing: 'left' } },
+      control: true,
+      money: 0,
+    })
+
+  point('commit:player.input', 4)
+  const start = host.__readErrandRouteInterval()
+  assert.deepEqual(start.events, [])
+  point('commit:player.input', 3)
+  point('commit:script', 2)
+  point('commit:player.input', 1)
+  point('commit:refreshRuntimeProjection', 1)
+
+  const interval = host.__readErrandRouteInterval(start.throughOrder)
+  const full = host.__readErrandRouteEvidence()
+  assert.equal(interval.throughOrder, full.events.at(-1).order)
+  assert.deepEqual(
+    interval.events.map(({ state }) => state.position[0]),
+    [3, 1],
+  )
+  assert.deepEqual(
+    full.events.map(({ state }) => state.position[0]),
+    [4, 3, 2, 1, 1],
+  )
+  assert.deepEqual(host.__readErrandRouteInterval(interval.throughOrder).events, [])
 })

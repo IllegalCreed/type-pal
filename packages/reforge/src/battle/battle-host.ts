@@ -23,6 +23,7 @@ export interface BattleHostPorts {
   captureScriptOwner(team: string): () => void
   settleVictory(session: BattleSession, playVictory: () => void): SettlementScreen[]
   finishWorld(session: BattleSession, result: BattleResult): void
+  commitEnemyFlight?(owner: AbortSignal): void
   /** 仅原生大世界战败流程持有该回调，用于接续最后一帧。 */
   worldDefeatFrameCapture?(signal: AbortSignal): (() => void) | undefined
   worldPresentation?(signal: AbortSignal, scripted?: true): WorldBattlePresentation | undefined
@@ -275,6 +276,7 @@ export class BattleHost {
     // An extra await between these operations would expose an uncommitted world to other work.
     assertCurrent()
     this.ports.finishWorld(session, result)
+    if (result === 'enemyFled') this.ports.commitEnemyFlight?.(signal)
     await this.finishEncounter(
       session,
       result,

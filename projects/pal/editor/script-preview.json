@@ -5451,6 +5451,169 @@
           ]
         }
       ]
+    },
+    {
+      "id": "island-return-inn-release",
+      "name": "李大娘 · 救出灵儿后放行",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 69,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e59",
+              "pos": {
+                "col": 137,
+                "row": 76,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 142,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 143,
+                "row": 46,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e63",
+              "pos": {
+                "col": 138,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e64",
+              "pos": {
+                "col": 136,
+                "row": 73,
+                "height": 0
+              },
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island-return-wang-xiaohu",
+      "name": "王小虎 · 客栈门外重遇",
+      "scenes": [
+        {
+          "sceneId": "s004",
+          "entities": [
+            {
+              "entityId": "e76",
+              "pos": {
+                "col": 114,
+                "row": 42,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "island-return-pier-before-zhang",
+      "name": "张四 · 第二次借船前",
+      "scenes": [
+        {
+          "sceneId": "s005",
+          "entities": [
+            {
+              "entityId": "e116",
+              "pos": {
+                "col": 126,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e117",
+              "pos": {
+                "col": 124,
+                "row": 36.25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e123",
+              "pos": {
+                "col": 122,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e124",
+              "pos": {
+                "col": 122,
+                "row": 57,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -6335,6 +6498,33 @@
         "schemeId": "legacy-001"
       },
       "stateId": "temple-return-inn-reception"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-002"
+      },
+      "stateId": "island-return-inn-release"
+    },
+    {
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-002"
+      },
+      "stateId": "island-return-wang-xiaohu"
+    },
+    {
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e123",
+        "channel": "trigger",
+        "schemeId": "legacy-004"
+      },
+      "stateId": "island-return-pier-before-zhang"
     }
   ]
 }

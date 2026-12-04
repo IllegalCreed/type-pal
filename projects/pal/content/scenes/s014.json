@@ -727,19 +727,27 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "kind": "setParty",
-                    "members": [
-                      "zhao-linger",
-                      "li-xiaoyao"
-                    ]
-                  },
-                  {
-                    "asset": "music.pal.070",
-                    "kind": "playMusic"
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "zhao-linger",
+                        "li-xiaoyao"
+                      ]
+                    },
+                    {
+                      "asset": "music.pal.070",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 260,
+                    "inMs": 260
                   }
-                ],
+                },
+                "body": [],
                 "next": {
                   "kind": "complete"
                 }

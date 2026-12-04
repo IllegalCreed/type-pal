@@ -247,6 +247,7 @@ export type Command =
       entity: string
       dx?: number
       dy?: number
+      preserveFormation?: boolean
       riders?: Array<{ entity: string; dx?: number; dy?: number }>
     }
   | { kind: 'unmountParty' }
