@@ -1,6 +1,6 @@
 # E2E-017-1 — 山神庙回客栈
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex（场景编排与集成）、temple_return_route（执行器与切图时序）、temple_return_compare（比较与成片）、temple_return_source（编辑器预览）

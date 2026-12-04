@@ -93,10 +93,7 @@
     },
     "checkpointWorld": {
       "scene": "s019",
-      "position": [
-        71,
-        7
-      ],
+      "position": [71, 7],
       "facing": "up",
       "controlReturned": true
     },
@@ -307,10 +304,7 @@
     "fight": {
       "owner": "e207",
       "scene": "s015",
-      "position": [
-        117,
-        48
-      ],
+      "position": [117, 48],
       "team": "team-15",
       "field": 10,
       "outcomes": {
@@ -373,6 +367,33 @@
     "audioChannels": {
       "left": "game",
       "right": "reforge"
+    }
+  },
+  "authorAcceptance": {
+    "date": "2026-12-04",
+    "status": "passed",
+    "scope": "019 原速带声分屏和剧情观感"
+  },
+  "integrationReplay": {
+    "baseRevision": "0909c3805211ef3c50bbab2744cd5d63728cd260",
+    "revision": "85d2013aeebc4e25c431113f7b1a6b1f1bfd62a3",
+    "status": "passed",
+    "formalComparison": {
+      "path": "build/e2e/019-island-return-20261203/verified/019-merged-main-comparison.json",
+      "sha256": "48418df244f002caac27d98a8cf1fb67e12b9f863bf6f07d8baec6b6b234c55f",
+      "byteLength": 1130574
+    },
+    "engines": {
+      "game": {
+        "path": "build/e2e/019-island-return-20261203/verified/game-merged-main/report.json",
+        "sha256": "582ba0dd69150a434540a1e2bc34ff3cd422324f55d22936a8c072d2c4abffb1",
+        "byteLength": 611859
+      },
+      "reforge": {
+        "path": "build/e2e/019-island-return-20261203/verified/reforge-merged-main/report.json",
+        "sha256": "949871927e00b82db648460b04ef6f8252853b554ea8f8f633e93f6a495203dc",
+        "byteLength": 657533
+      }
     }
   }
 }

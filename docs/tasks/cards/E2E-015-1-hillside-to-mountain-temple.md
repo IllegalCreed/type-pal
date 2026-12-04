@@ -1,6 +1,6 @@
 # E2E-015-1 — 十里坡至山神庙
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex

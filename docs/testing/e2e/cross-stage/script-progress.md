@@ -229082,7 +229082,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s001\",\"e3\",\"trigger\",\"legacy-002\",\"initial\"]，L_59，Reforge runId 2"
         }
       ],
@@ -229124,7 +229124,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s003\",\"e47\",\"trigger\",\"default\",\"initial\"]，L_35682，Reforge runId 22"
         }
       ],
@@ -229166,7 +229166,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s003\",\"e56\",\"trigger\",\"legacy-002\",\"initial\"]，L_2624，Reforge runId 25"
         }
       ],
@@ -229212,12 +229212,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s003\",\"e56\",\"trigger\",\"legacy-002\",\"initial\"]，L_2624，Reforge runId 25"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.formalComparison"
         }
       ],
@@ -229255,12 +229255,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s003\",\"e56\",\"trigger\",\"legacy-002\",\"initial\"]，L_2624，Reforge runId 25"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "editor.live"
         }
       ],
@@ -229308,7 +229308,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s003\",\"e44\",\"trigger\",\"default\",\"initial\"]，L_1649，Reforge runId 28"
         }
       ],
@@ -229350,7 +229350,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s004\",\"e76\",\"trigger\",\"legacy-002\",\"initial\"]，L_3223，Reforge runId 87"
         }
       ],
@@ -229396,12 +229396,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s004\",\"e76\",\"trigger\",\"legacy-002\",\"initial\"]，L_3223，Reforge runId 87"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.formalComparison"
         }
       ],
@@ -229439,12 +229439,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s004\",\"e76\",\"trigger\",\"legacy-002\",\"initial\"]，L_3223，Reforge runId 87"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "editor.live"
         }
       ],
@@ -229492,7 +229492,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s004\",\"e95\",\"trigger\",\"legacy-001\",\"initial\"]，L_1388，Reforge runId 93"
         }
       ],
@@ -229534,7 +229534,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s005\",\"e123\",\"trigger\",\"legacy-004\",\"initial\"]，L_2664，Reforge runId 140"
         }
       ],
@@ -229580,12 +229580,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s005\",\"e123\",\"trigger\",\"legacy-004\",\"initial\"]，L_2664，Reforge runId 140"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.formalComparison"
         }
       ],
@@ -229623,12 +229623,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s005\",\"e123\",\"trigger\",\"legacy-004\",\"initial\"]，L_2664，Reforge runId 140"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "editor.live"
         }
       ],
@@ -229676,7 +229676,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s005\",\"e116\",\"trigger\",\"legacy-001\",\"initial\"]，L_1509，Reforge runId 143"
         }
       ],
@@ -229722,12 +229722,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s005\",\"e116\",\"trigger\",\"legacy-001\",\"initial\"]，L_1509，Reforge runId 143"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.formalComparison"
         }
       ],
@@ -229765,12 +229765,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s005\",\"e116\",\"trigger\",\"legacy-001\",\"initial\"]，L_1509，Reforge runId 143"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "editor.live"
         }
       ],
@@ -229817,7 +229817,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s014\",null,\"onEnter\",\"legacy-001\",\"initial\"]，L_5132，Reforge runId 151"
         }
       ],
@@ -229862,12 +229862,12 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s014\",null,\"onEnter\",\"legacy-001\",\"initial\"]，L_5132，Reforge runId 151"
         },
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.formalComparison"
         }
       ],
@@ -229909,7 +229909,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s014\",\"e202\",\"trigger\",\"default\",\"initial\"]，L_4031，Reforge runId 154"
         }
       ],
@@ -229951,7 +229951,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s015\",\"e204\",\"trigger\",\"enter-s018\",\"initial\"]，L_4211，Reforge runId 162"
         }
       ],
@@ -229993,7 +229993,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s018\",\"e265\",\"trigger\",\"default\",\"after-checkpoint\"]，L_5190，Reforge runId 167"
         }
       ],
@@ -230035,7 +230035,7 @@ node scripts/script-governance/progress-report.mjs --pending --json
       "evidence": [
         {
           "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
-          "sha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+          "sha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
           "selector": "runtime.scriptEntries → [\"s016\",\"e211\",\"trigger\",\"default\",\"initial\"]，L_5194，Reforge runId 178"
         }
       ],

@@ -1,6 +1,6 @@
 # E2E-014-1 — 客栈夜间出门至十里坡
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex

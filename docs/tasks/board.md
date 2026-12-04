@@ -161,15 +161,7 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 |---|---|---|---|---|---|
 | E2E-PILLAR-CINEMATIC-1 | [末柱至雪崖首句](cards/E2E-PILLAR-CINEMATIC-1.md) | review | 双端分片 E2E | 同局双端逐帧、交付拦截、编辑器预览和带声分屏已复验 | Codex / 原速分屏交作者查看 |
 | PAL-ENTRY-FADE-1 | [场景淡入与前景正文](cards/PAL-ENTRY-FADE-1.md) | review | Reforge 入场编排 | 同局双端、脚本权属及编辑器初态已复验到首句 | Codex / 原速分屏交作者查看 |
-| E2E-011-1 | [水月宫宫门至次晨还权](cards/E2E-011-1-palace-overnight.md) | review | 双端分片 E2E | 双端原速分屏和 011 原生终档 | Codex / 作者已验收，011 终档交接 012 |
-| E2E-012-1 | [水月宫返回客栈至李大娘房间](cards/E2E-012-1-return-to-inn.md) | review | 双端分片 E2E | 各自 011 终档起步、返航及进入李大娘房间 | Codex / 作者已验收重录分屏，012 终档交接 013 |
-| E2E-013-1 | [服紫金丹至卧房醒来](cards/E2E-013-1-inn-recovery.md) | review | 双端分片 E2E | 双端用药、14 页对白、两次渐隐与卧房首帧、新会话终档 | Codex / 双端实测，已获整批合入授权 |
-| E2E-014-1 | [夜间经密道出客栈到十里坡](cards/E2E-014-1-night-exit-to-hillside.md) | review | 双端分片 E2E | 主线及楼梯折返分支均已实测并验证原速有声分屏 | Codex / 作者已验收主线与楼梯分支，主线终档交接 015 |
-| E2E-015-1 | [十里坡至山神庙](cards/E2E-015-1-hillside-to-mountain-temple.md) | review | 双端分片 E2E | 作者确认原速有声分屏，双端终档交接 016 | Codex / 作者已验收，015 终档交接 016 |
-| E2E-016-1 | [酒剑仙山神庙授艺](cards/E2E-016-1-jiu-jianxian-teaching.md) | review | 双端分片 E2E | 双端授艺至庙内还权，终档和原速有声分屏已复验 | Codex / 作者已验收分屏，011–016 整批合入复核 |
-| E2E-017-1 | [山神庙回客栈](cards/E2E-017-1-temple-return.md) | review | 双端分片 E2E | 复验使者四拍、十里坡接敌、门外续档与原速带声分屏 | Codex / 作者已验收分屏，门外终档交接下一段 |
 | E2E-018-1 | [客栈守门与卧房救人](cards/E2E-018-1-inn-bedroom-rescue.md) | review | 双端分片 E2E | 从各自 017 终档验证楼梯守卫、柴房密道、麻袋、战斗与还权 | Codex / 速胜、原生结算与战后还权已双端复验，新版分屏供作者验收 |
-| E2E-019-1 | [送灵儿回仙灵岛至水月宫门前](cards/E2E-019-1-island-return.md) | review | 双端分片 E2E | 018 终档、张四再渡、绿叶小妖战中退场、水月宫门前终档 | Codex / 作者验收通过，随 011–018 整批复核合入 |
 | E2E-R4-1 | [路线驱动与合法检查点薄基线](cards/E2E-R4-1-route-and-checkpoint-foundation.md) | build | 第二阶段与双阶段对照 | 同引擎真实前驱与检查点，完整战斗专项后置 | Codex / 001–010 已分段验收，N6b 同基线复验与用户视觉已收口；010 正式终档为 011 前驱 |
 | E2E-005-1 | [买虾出门与香兰报信](cards/E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 第二阶段；双阶段对照 | 原卡技术接收与用户观感分开；005 也是 006 前驱 | Codex / 核后继连续链和用户裁决覆盖范围，回写原卡；后继跑通不自动接收未覆盖专项 |
 | ED-ENTITY-STATE-PLAN-1 | [实体状态方案与编辑器预览](cards/ED-ENTITY-STATE-PLAN-1.md) | review | 第二阶段 | 初态编排UI已获用户接受；跨场景预览已接入，006船入口到仙灵岛对白/暂停/返回实页通过 | /root/ui_affordances / Codex；编辑选择与起播视角保持，载具/音乐等预览桩限制保留；001–006当前场景静态前态与保存已在R4有限收尾，完整现场恢复不外推 |

@@ -1,6 +1,6 @@
 # E2E-016-1 — 酒剑仙山神庙授艺
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex

@@ -1,6 +1,6 @@
 # E2E-012-1 — 水月宫返回客栈至李大娘房间
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex

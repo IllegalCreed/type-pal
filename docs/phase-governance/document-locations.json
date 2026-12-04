@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "677e2e8f258e478eeb0266c05751e4b5638bb14e5c3d14a14c82f162867496a8",
+      "afterSha256": "92214f540a01b11bdec51843db119afbf194efdcd4a787ed9f19f4180a38f604",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -738,7 +738,7 @@
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-04",
         "conclusion": "复核两侧变更、当前文件及独立集成原件。",
-        "reviewedLines": 201,
+        "reviewedLines": 193,
         "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
       }
     },
@@ -2595,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "ff73822138f7a00c255c4346818619b6599e6c1736567f95529fd8cb116c27b6",
+      "afterSha256": "5553731ca26c9de5d75d303875e969f8dbd972a2f9524125f72d1b6f33852263",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -5053,7 +5053,7 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "4aa851303cb6ea8a5e0f6f86b78ad8ca9b68b5f7ba7bc4246bfb43ec3c9c15a1",
+      "afterSha256": "feff2c92f4b62873855dd69e77f0603f38b34a8b8f9c150286ea5dad12f1817b",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
@@ -6743,11 +6743,11 @@
     {
       "path": "docs/tasks/cards/E2E-011-1-palace-overnight.md",
       "templateId": "task-card-v1",
-      "afterSha256": "f368f63b8f53dc0a917546b09c7a98372816641abd50c76a2c7596ad2e8d9d22",
+      "afterSha256": "c597f19e3f0d57b6860eca856616c66f65ed5a26ae3380ff5bc1e24dee207ab7",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
-        "date": "2026-12-02",
+        "date": "2026-12-04",
         "conclusion": "独立复核本次增量及其适用范围。",
         "reviewedLines": 92,
         "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
@@ -6756,11 +6756,11 @@
     {
       "path": "docs/tasks/cards/E2E-012-1-return-to-inn.md",
       "templateId": "task-card-v1",
-      "afterSha256": "fd94789442218417e5feb2bdba583772b16997b10adae0968d1493ea8f52df94",
+      "afterSha256": "821723daa3dd16290129a17788249730798af60bc9e30b305609989ef2409429",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
-        "date": "2026-12-02",
+        "date": "2026-12-04",
         "conclusion": "独立复核本次增量及其适用范围。",
         "reviewedLines": 76,
         "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
@@ -6769,11 +6769,11 @@
     {
       "path": "docs/tasks/cards/E2E-013-1-inn-recovery.md",
       "templateId": "task-card-v1",
-      "afterSha256": "63df32b262a2a20ff91c0f477dd5695badc74144d6d05fe16fc0ce787d1d9195",
+      "afterSha256": "972a4c045fe45c354106fcf5122d66fc7719eaaf477576fb14013899d0d5f7b0",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
-        "date": "2026-12-02",
+        "date": "2026-12-04",
         "conclusion": "独立复核本次增量及其适用范围。",
         "reviewedLines": 52,
         "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
@@ -6782,11 +6782,11 @@
     {
       "path": "docs/tasks/cards/E2E-014-1-night-exit-to-hillside.md",
       "templateId": "task-card-v1",
-      "afterSha256": "82edc931cb90db379ff757ded6f28410815e9e11fbeed81db8fc7cfa696121e9",
+      "afterSha256": "28e905126a2ceae560dd62b883fac0b810fc477ad2789e1ea290343b0c5b56f6",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
-        "date": "2026-12-02",
+        "date": "2026-12-04",
         "conclusion": "独立复核本次增量及其适用范围。",
         "reviewedLines": 66,
         "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
@@ -6795,11 +6795,11 @@
     {
       "path": "docs/tasks/cards/E2E-015-1-hillside-to-mountain-temple.md",
       "templateId": "task-card-v1",
-      "afterSha256": "a0f3cf21a9f465fa24aaa1c1cd52c4f75b0da569219ab676dce5347933e88bd7",
+      "afterSha256": "d91ce45dc48c50b665f548a0aa127e6f3f51de7999270e7630f9f8c5afd3a537",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
-        "date": "2026-12-02",
+        "date": "2026-12-04",
         "conclusion": "独立复核本次增量及其适用范围。",
         "reviewedLines": 54,
         "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
@@ -6808,11 +6808,11 @@
     {
       "path": "docs/tasks/cards/E2E-016-1-jiu-jianxian-teaching.md",
       "templateId": "task-card-v1",
-      "afterSha256": "a52bd75b53f5d591db95a15124ae06a6f3c8a745a3fa3de919bc74f75ce2a167",
+      "afterSha256": "c15d1c161e7dade13e0d0572c83ed411e25b97cd5cbda0292b56566c4b4781b4",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
-        "date": "2026-12-02",
+        "date": "2026-12-04",
         "conclusion": "独立复核本次增量及其适用范围。",
         "reviewedLines": 63,
         "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
@@ -6821,11 +6821,11 @@
     {
       "path": "docs/tasks/cards/E2E-017-1-temple-return.md",
       "templateId": "task-card-v1",
-      "afterSha256": "425825723e3c00fe1942dee8b168ca23802cfe450a312123222fd3be6d523b14",
+      "afterSha256": "e3ef0e0293cbe4fda4bc9fb7ac1d26c201a77d317a95d1d603d6e546cb81d66e",
       "review": {
         "author": "用户（017 验收结论）",
         "reviewer": "Codex（验收和交接核对）",
-        "date": "2026-12-02",
+        "date": "2026-12-04",
         "conclusion": "记录作者确认 017 分屏通过及各引擎续档入口。",
         "reviewedLines": 83,
         "acceptanceScope": "复核本次作者裁定、分屏和两份终档的身份与交接。此前正文和独立复核见 359b88c42693d944d1b055ff2167ac89314b10b8。"
@@ -6847,13 +6847,13 @@
     {
       "path": "docs/tasks/cards/E2E-019-1-island-return.md",
       "templateId": "task-card-v1",
-      "afterSha256": "eb2450d5707abab63518aa58aed016b287863009af36a9002af9af4dc6b13e53",
+      "afterSha256": "7690e2407110ef7b052e4851a5ee7aac7fa58dde7c0a42d93072c940ad0fb08a",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 71,
+        "reviewedLines": 75,
         "acceptanceScope": "复核十九段同局原件、改动归因、当前复验及验收边界。"
       }
     },
@@ -7029,13 +7029,13 @@
       "path": "docs/tasks/evidence/E2E-019-1-island-return-20261203.json",
       "templateId": "evidence-receipt-v1",
       "variant": "historical-evidence-receipt-artifact-native-v1",
-      "afterSha256": "05e180433a22e8ad3b12cbd661307c9835604db0fd3f3a10f84141933019536d",
+      "afterSha256": "a5ed02a2ae670f8a6ec2e438b3ff5416e363fcc23dc0e600a6231a3cf5200d58",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-04",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 379,
+        "reviewedLines": 400,
         "acceptanceScope": "复核双端实走、对照、返场、预览及分屏原件与摘要。"
       }
     }

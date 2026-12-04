@@ -1,6 +1,6 @@
 # E2E-013-1 — 给李大娘服紫金丹至卧房醒来
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex

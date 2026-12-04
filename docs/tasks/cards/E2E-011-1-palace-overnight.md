@@ -1,6 +1,6 @@
 # E2E-011-1 — 水月宫宫门至次晨还权
 
-Status: review
+Status: done
 Phase: cross-phase
 Owner: Codex
 Coding Owner: Codex
