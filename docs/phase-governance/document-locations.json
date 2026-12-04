@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "254d1b4fa606d534197b31e97995400a0dce6993c97c33d23ddfcce0f4b660e4",
+      "afterSha256": "e0b16e35774465801cc7302e7d50cc646102f26fd3758af8e95ee306f4e4e717",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e022_review",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 615,
-        "acceptanceScope": "核客栈伏击、李大娘救场和客房还权停止点。"
+        "acceptanceScope": "核客栈伏击、李大娘救场和客房还权停止点。本次另核作者验收对应的客房终档位置、场景状态和原卡链接。"
       }
     },
     {
@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "23580a242d2155c001c55edb2716924da997dfa2041147fec20803048299237f",
+      "afterSha256": "b805c3041a5dc12695f9eefd95bf46421ecd0d83384a8687da0dd9271dc3c5fb",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -739,7 +739,7 @@
         "date": "2026-12-05",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 196,
-        "acceptanceScope": "核 022 任务状态和交付链接。"
+        "acceptanceScope": "核 022 任务状态和交付链接。本次另核作者已验收、候选待集成与任务卡一致。"
       }
     },
     {
@@ -5053,14 +5053,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "b5a9a485b0175b2e277dd7ee51d647daa2ee5fcca14eaa366a6994df25d13a66",
+      "afterSha256": "9c85f7a5af68dc0f7d9f5ee27a8ba60dbe6414ea9fded46ee9d4577fb5480030",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e022_review",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 232064,
-        "acceptanceScope": "追加 022 实测和可重开的预览证据，保留历史行。"
+        "acceptanceScope": "追加 022 实测和可重开的预览证据，保留历史行。本次另核 022 里程碑更新及 3746 条原事件的字节保全。"
       }
     },
     {
@@ -6886,14 +6886,14 @@
     {
       "path": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
       "templateId": "task-card-v1",
-      "afterSha256": "cffa518511e2c9448fbe1e0a97aee7db5b738076212e6939997ea35cac84b1ac",
+      "afterSha256": "fd008c3932316585bf2a821d99efac43a32cff4a8b21f8de7ccdc5fb3ac8374d",
       "review": {
         "author": "/root",
         "reviewer": "/root/e2e022_review",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 63,
-        "acceptanceScope": "复核 022 双端实战、穿云掌演出、上楼还权与普通明雷对白反控。"
+        "reviewedLines": 67,
+        "acceptanceScope": "复核 022 双端实战、穿云掌演出、上楼还权与普通明雷对白反控。本次另核原话、同一成片、双端终档及机器回执保全。"
       }
     },
     {
