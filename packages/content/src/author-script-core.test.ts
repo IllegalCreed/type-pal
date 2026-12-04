@@ -70,6 +70,21 @@ describe('canonical author script schema', () => {
     ).not.toThrow()
   })
 
+  test('mountParty requires a boolean when preserving formation is specified', () => {
+    expect(() =>
+      checkAuthorCommands(
+        [
+          { kind: 'mountParty', target, preserveFormation: true },
+          { kind: 'mountParty', target, preserveFormation: false },
+        ],
+        'body',
+      ),
+    ).not.toThrow()
+    expect(() =>
+      checkAuthorCommands([{ kind: 'mountParty', target, preserveFormation: 'false' }], 'body'),
+    ).toThrow('body[0].preserveFormation: 期望 boolean')
+  })
+
   test.each([
     { reason: 'a non-array rider list', riders: null, message: 'body[0].riders: 期望数组' },
     {

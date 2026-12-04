@@ -34,6 +34,14 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
       {
         file: palAutoFile,
         previous: 5163,
+        current: 5131,
+        previousIdentityDigest: '0cd30adcfb9a363f04465ca2c0b77716b56b903041c0c99b8b71eb284faeb9c4',
+        currentIdentityDigest: '78035d963485aaa35acff4a793f995502db647537f4b6f3d422525c54a3c7e2c',
+        fileSha256: '1db499f9a6f5b9191252f22257aeb2791458ed0c88d653e93c354248c565f1db',
+      },
+      {
+        file: palAutoFile,
+        previous: 5163,
         current: 5148,
         previousIdentityDigest: '0cd30adcfb9a363f04465ca2c0b77716b56b903041c0c99b8b71eb284faeb9c4',
         currentIdentityDigest: 'ded5231aa84380bc5711d3b4775e8e41072a7f53ce658138488f96c3201795a3',
