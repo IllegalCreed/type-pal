@@ -8,16 +8,18 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const [mode, directory] = process.argv.slice(2)
+const [mode, directory, application] = process.argv.slice(2)
 assert.ok(['normal', 'missing', 'abort', 'late-error'].includes(mode))
+assert.ok(['game', 'editor', 'reforge'].includes(application))
 assert.ok(directory && fs.statSync(directory).isDirectory())
 process.env.E2E = '1' // Load the real config without generating SSL certificates.
-const require = createRequire(join(root, 'packages/game/package.json'))
+const packageRoot = join(root, 'packages', application)
+const require = createRequire(join(packageRoot, 'package.json'))
 const { loadConfigFromFile } = await import(pathToFileURL(require.resolve('vite')).href)
 const loaded = await loadConfigFromFile(
   { command: 'serve', mode: 'test' },
-  join(root, 'packages/game/vite.config.ts'),
-  join(root, 'packages/game'),
+  join(packageRoot, 'vite.config.ts'),
+  packageRoot,
   'silent',
   undefined,
   'runner',
@@ -226,4 +228,4 @@ try {
   fs.createReadStream = createReadStream
   syncBuiltinESMExports()
 }
-console.log(JSON.stringify({ mode, hooks: [...hooks.keys()] }))
+console.log(JSON.stringify({ application, mode, hooks: [...hooks.keys()] }))

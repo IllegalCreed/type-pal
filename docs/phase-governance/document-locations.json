@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "01fa0a077c3790b3bc79eff081f4a39940b12f929624919c774d10decdaee387",
+      "afterSha256": "8573454347ee9926ca4777406e7c9056f8cb0cfcea3abcee310992d126041958",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
-        "author": "/root",
+        "author": "Codex",
         "reviewer": "/root/e2e018_source",
-        "date": "2026-12-03",
-        "conclusion": "独立复核本次实际差异与已具执行原件。",
-        "reviewedLines": 2717,
-        "acceptanceScope": "按Git index实际六个新受管脚本核清单汇总与 pending。旧核验结论保留。"
+        "date": "2026-12-04",
+        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
+        "reviewedLines": 2884,
+        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "5a01c4c8b8288b4c48415be825ca6c9223ecb3bc06bcda61f2ff35bfce4b3f10",
+      "afterSha256": "677e2e8f258e478eeb0266c05751e4b5638bb14e5c3d14a14c82f162867496a8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "/root",
+        "author": "Codex",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 195,
-        "acceptanceScope": "复核十九段的当前任务状态及可追溯入口。"
+        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
+        "reviewedLines": 201,
+        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
       }
     },
     {
@@ -2097,17 +2097,17 @@
     {
       "path": "docs/ops/guides/documentation.md",
       "mode": "reviewed",
-      "afterSha256": "23de662cd208fd50f894e069e6feaa0d083ddb27eab9264dd180ed3fe15a926d",
+      "afterSha256": "280fa1df202c2c5e19c65b2f071be085c69922c3db6a33098f8adfcd960f90f4",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/content_receipt_review",
-        "date": "2026-11-19",
-        "conclusion": "按实际增量、调用与执行原件独立接受当前正文。",
-        "reviewedLines": 105,
-        "acceptanceScope": "仅接受新增版本来源维护段。实核固定发布前驱、20 条记录和 41 个载体、回绑历史、整记录及原报告正文保全、将原字节交回既有限定桥接；仍为版本引用适用性，不授运行或全仓门信用。"
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
+        "reviewedLines": 109,
+        "acceptanceScope": "现行重定位的预检命令、输入路径所有权与源字节的证据。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "2ca73077114a2b0d26cee8d5357711fd413bab1c1bc1d89dc1c60549573a06de",
+      "afterSha256": "ff73822138f7a00c255c4346818619b6599e6c1736567f95529fd8cb116c27b6",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "/root",
+        "author": "Codex",
         "reviewer": "/root/e2e018_source",
         "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 677,
-        "acceptanceScope": "核生成索引与十九段任务顶部状态一致。"
+        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
+        "reviewedLines": 686,
+        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
       }
     },
     {
@@ -3410,14 +3410,14 @@
     {
       "path": "docs/phase2/specs/project-lifecycle.md",
       "mode": "reviewed",
-      "afterSha256": "762bc014d298f7a8e107d20b67116248a97e61e43231edafab987c831fd2c1d6",
+      "afterSha256": "568d90c842a4eecc3abaf0ca8cbefe3a3ca25b06fdf154a4cb8a5551c53c22d9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/editor_doc_delta_review",
-        "date": "2026-11-30",
-        "conclusion": "独立核准现行正文及冻结原件。集中质量门取后续真实回执。",
-        "reviewedLines": 273,
-        "acceptanceScope": "核最近项目事务释放、五种作者表原序、合法路径、试玩和变量提示。"
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
+        "reviewedLines": 277,
+        "acceptanceScope": "核实际 App、项目会话通知与保存结果分类。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4344,14 +4344,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "ab4abae60ab05e1c787f584f4f11594429b39502a59c62c5c387f606277972dd",
+      "afterSha256": "b3bf0044a118adca65ddd8ddece1e8d25eee42c743f821f56d231c932b8b51ec",
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_forms_doc_review",
+        "reviewer": "/root/script_sessions_doc_review",
         "date": "2026-12-02",
-        "conclusion": "独立核当前增量、实际入口与记录适用边界。",
-        "reviewedLines": 418,
-        "acceptanceScope": "作者表单草稿权、归还目标、共享脚本登记及静态路径缺项行为。"
+        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
+        "reviewedLines": 422,
+        "acceptanceScope": "核现行保存校验入口、实际登记与静态轨迹的文案增量。"
       },
       "templateId": "design-spec-v1"
     },
@@ -6624,6 +6624,123 @@
       }
     },
     {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "59f29eb7f2dceda306d1c7a5adfd53cb3bd6d643941b89d05a800dbc162f4eb0",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_sessions_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前文档变更、对应来源和实际执行边界。",
+        "reviewedLines": 57,
+        "acceptanceScope": "相对固定前窗仅核终态、集中门交接和不重复计数。此前逐文件、红绿和实际浏览器归档继续沿原绑定。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-SCRIPT-TIMELINE-ROUTE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "68f632e7fff497f785ff4f6240f2d3d4a6c45db155c6f51799d26d6ff0504ee2",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_sessions_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前文档变更、对应来源和实际执行边界。",
+        "reviewedLines": 35,
+        "acceptanceScope": "相对固定前窗仅核终态及集中门。复核原 Chrome 1,440 与 430 px 均绘 1→3、3→5 两段路线。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "a8d5c60b8fde42a00d866d52d8e6575756a7326d1ab5da1760f6b087e47e8089",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_sessions_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前文档变更、对应来源和实际执行边界。",
+        "reviewedLines": 94,
+        "acceptanceScope": "复用首次文档及八维抽核。终态对照冻结源码差异、净减字节、场景音乐真实点击、Design Lab 三处导航正反证与既有 CSS 断言。核全仓与官方覆盖原件、保留的失败和中断、精确保护复算、后续留审与远端候选边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/PHASE2-DEV-ASSET-STREAM-LIFECYCLE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "d8f7ea5335ef489b7256bea5da971b0acf632e210192881b87d1fd0dd0c5bc92",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/script_sessions_doc_review",
+        "date": "2026-12-02",
+        "conclusion": "独立核当前文档变更、对应来源和实际执行边界。",
+        "reviewedLines": 35,
+        "acceptanceScope": "复用两端失败、三端 12 项真实读流、48 项真实 HTTP 元数据及类型输入。在终态核同一窗口集中门、已完成状态和未扩的传输边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6bb0782945718146a559ff4cf4a13b79936c6fa6b2ef3f9c024616d49ae0ba6e",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
+        "reviewedLines": 39,
+        "acceptanceScope": "复用底栏反馈、实际另存及 Chrome 回执。独立核完成状态及同批门。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "2f5a722fbb10826b6ae1b5814d8a10c343c7466df73fd9a8e8b4e9bdaffedc2d",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
+        "reviewedLines": 37,
+        "acceptanceScope": "复用失效引用、合法同名及定位证据。独立核完成状态及同批门。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/DOC-RELOCATION-PATH-OWNERSHIP-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "a0fa5bd2b7530d3238386a7dafe1adf68141fcd6af1417ec50bcd83bb6c5313d",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
+        "reviewedLines": 39,
+        "acceptanceScope": "复用预检与 CLI 定向证据。独立核完成状态及同批实际集中门。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "d4df5380dba6f49ac9962a3b39e18ac717367d8464082f2a600a00d212e44474",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
+        "reviewedLines": 65,
+        "acceptanceScope": "在既有整卡独立验收后核本次追加段、同一测试身份的在途读取补强和 follow-up 归档。原 110 个历史载荷逐字节保留，原生 GitHub 覆盖片段、最终候选单点反控唯一红、同命令恢复绿、相邻 17 例及定向覆盖均与回执相符。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "1fbdc0202000eef40665c20f0d113c2dd260f449b9a00d9ad5d1af1afce88709",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-03",
+        "conclusion": "独立按候选差异、原件及适用范围验收。",
+        "reviewedLines": 55,
+        "acceptanceScope": "独立核17原待核和1承接、正式准备的反控及96件历史对照、本地各组成门的原始失败和接续、候选身份与终态回执。"
+      }
+    },
+    {
       "path": "docs/tasks/cards/E2E-011-1-palace-overnight.md",
       "templateId": "task-card-v1",
       "afterSha256": "f368f63b8f53dc0a917546b09c7a98372816641abd50c76a2c7596ad2e8d9d22",
@@ -8751,6 +8868,30 @@
       "sha256": "9c29d991dc03465dd6b7fa1526fd609d22f735b634476f8fd3d0a465fd6d14ea",
       "bytes": 1707921,
       "purpose": "作者指令表单、共享脚本工作台和引用校验的逐文件证据、正式红绿和门禁执行。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-SCRIPT-SESSIONS-1.tar.gz",
+      "sha256": "3c1200f63c254c81f5e5bf60edd615e01c8947506220e2e8ad3dfb42b9f1c237",
+      "bytes": 140871,
+      "purpose": "脚本会话、静态路线、诊断和编辑历史的逐文件八维、正式回归、用例映射及定向门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.tar.gz",
+      "sha256": "14dad0b5dd5e109a2133333ecbc6f2aef9178ccbf0ef4cb4934b4604c8d5b88f",
+      "bytes": 2088665,
+      "purpose": "作者工程生命周期与相邻工具逐文件八维、用例承接、正式反例和集中验证原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-DOC-GOVERNANCE-TOOLS-1.tar.gz",
+      "sha256": "2364b46877141f402f1f645212be1f267aae4acaefc874e7000a60451a7ed9ff",
+      "bytes": 1785752,
+      "purpose": "三个留审和文档登记、退役及历史回执逐文件八维、正式失败和集中验证归档。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-ROLLFORWARD-PUBLICATION-1.tar.gz",
+      "sha256": "f5d8af856c43b3264ed9c756d723c6af13c10fd45a69e6efdf37ccfcc5f8f70f",
+      "bytes": 252158,
+      "purpose": "文档滚动发布的逐文件审查、固定历史输入演练、失败与恢复和集中质量门。"
     }
   ],
   "artifactAliases": [],

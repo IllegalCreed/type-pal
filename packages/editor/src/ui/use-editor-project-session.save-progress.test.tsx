@@ -115,7 +115,7 @@ test('ordinary first save displays real staging, validation and writing before b
       saving = session().save()
       await Promise.race([pauses[0]!.reached.promise, saving])
     })
-    expect(session().error).toBe('')
+    expect(session().notice).toBeUndefined()
     expect(session().activity?.phase).toBe('staging')
     expect(host.textContent).toContain('复制与暂存文件 0%')
     expect(target.files.has('manifest.json')).toBe(false)
@@ -156,7 +156,11 @@ test('a denied staging write still fails without marking or binding the first sa
     if (path.includes('/blobs/')) throw new Error('staging write denied')
   }
   await act(async () => expect(await session().save()).toBe('failed'))
-  expect(session().error).toBe('staging write denied')
+  expect(session().notice).toEqual({
+    kind: 'error',
+    title: '保存失败',
+    message: 'staging write denied',
+  })
   expect(session().activity).toBeNull()
   expect(main.isDirty()).toBe(true)
   expect(session().getLocalDirectory()).toBeNull()

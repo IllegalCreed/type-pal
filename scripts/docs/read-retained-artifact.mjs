@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
+import { existsSync, realpathSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { loadDocumentLocations } from './document-location.mjs'
 
@@ -35,7 +35,11 @@ export function readRetainedArtifact(root, args) {
       )
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   const root = fileURLToPath(new URL('../../', import.meta.url))
   process.stdout.write(readRetainedArtifact(root, process.argv.slice(2)))
 }

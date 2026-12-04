@@ -63,7 +63,7 @@ export function useStoredPanelNumber(
   return useStoredPanelState(key, fallback, (raw) => parseStoredPanelNumber(raw, limits))
 }
 
-export function parseStoredPanelNumber(
+function parseStoredPanelNumber(
   raw: string,
   limits?: { min: number; max: number },
 ): number | undefined {
@@ -131,7 +131,7 @@ export function PanelResizeHandle(props: {
     if (pointer.current?.id === event.pointerId) clearResizeState()
   }
 
-  const onKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>): void => {
+  const onKeyDown = (event: ReactKeyboardEvent<HTMLHRElement>): void => {
     if (event.key === 'Home') {
       event.preventDefault()
       props.onReset()

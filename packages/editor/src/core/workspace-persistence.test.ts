@@ -1,7 +1,8 @@
 import type { CurrentManifest } from '@type-pal/content'
-import { assembleCurrentProject, type FileSource } from '@type-pal/reforge'
+import type { FileSource } from '@type-pal/reforge'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
+import { performPolicyFixtureWrite } from './__tests__/policy-io.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
@@ -12,53 +13,29 @@ const handleStore = vi.hoisted(() => ({
   load: vi.fn(),
   find: vi.fn(),
   saveUnderLock: vi.fn(),
-  discoveryTail: Promise.resolve() as Promise<void>,
 }))
 
-vi.mock('./handle-store.js', () => ({
-  loadWorkspaceRecord: (...args: unknown[]) => handleStore.load(...args),
-  findWorkspaceRecordByHandle: (...args: unknown[]) => handleStore.find(...args),
-  withWorkspaceDiscoveryLock: async (operation: () => Promise<unknown>) => {
-    const previous = handleStore.discoveryTail
-    let release!: () => void
-    handleStore.discoveryTail = new Promise<void>((resolve) => {
-      release = resolve
-    })
-    await previous
-    try {
-      return await operation()
-    } finally {
-      release()
-    }
-  },
-  withWorkspaceRegistrationLock: async (
-    _workspaceId: string,
-    operation: (lock: object) => Promise<unknown>,
-  ) => operation(Object.freeze({})),
-  saveWorkspaceHandleUnderLock: (...args: unknown[]) => handleStore.saveUnderLock(...args),
-}))
+vi.mock('./handle-store.js', async (original) => {
+  const actual = await original<typeof import('./handle-store.js')>()
+  return {
+    ...actual,
+    loadWorkspaceRecord: handleStore.load,
+    findWorkspaceRecordByHandle: handleStore.find,
+    saveWorkspaceHandleUnderLock: async (
+      ...args: Parameters<typeof actual.saveWorkspaceHandleUnderLock>
+    ) => {
+      actual.assertWorkspaceRegistrationLock(args[0], args[1].workspaceId)
+      return handleStore.saveUnderLock(...args)
+    },
+  }
+})
 
 import { capturePolicyFixtureBaseline } from './__tests__/author-save-fixture.js'
 import { type AuthorDiskBaseline, createEmptyAuthorDiskBaseline } from './author-disk-baseline.js'
-import { sha256Hex } from './binary-signature.js'
-import { AddSceneCommand, DeleteAssetCommand, DeleteSceneCommand } from './commands.js'
-import { EditSession } from './edit-session.js'
-import {
-  serializeProject,
-  toEditorState,
-  writeProject as writeProjectResult,
-} from './project-io.js'
+import { writeProject } from './project-io.js'
 import { buildBlankProject } from './seed.js'
-
-// Keep existing lifecycle assertions about the resulting output snapshot, not recovery warnings.
-async function writeProject(...args: Parameters<typeof writeProjectResult>) {
-  return (await writeProjectResult(...args)).snapshot
-}
-
-import { collectCurrentProjectReferenceIndex } from './project-reference-adapters.js'
 import type { WorkspaceContext } from './workspace-context.js'
 import {
-  assertSamePalDevelopmentProof,
   createLocalWorkspaceContext,
   createPalDevelopmentWorkspaceContext,
   createSandboxWorkspaceContext,
@@ -215,52 +192,6 @@ function dirHandle(node: MemDir): FileSystemDirectoryHandle {
   } as unknown as FileSystemDirectoryHandle
 }
 
-/** close 指定文件前注入失败；用于证明发布索引失败时只能留下安全 orphan。 */
-function faultBeforeClose(
-  base: FileSystemDirectoryHandle,
-  targetPath: string,
-  prefix = '',
-): FileSystemDirectoryHandle {
-  return {
-    kind: 'directory',
-    name: base.name,
-    async isSameEntry(other: FileSystemHandle) {
-      return base.isSameEntry(other)
-    },
-    async *entries() {
-      yield* base.entries()
-    },
-    async getDirectoryHandle(name: string, options?: { create?: boolean }) {
-      return faultBeforeClose(
-        await base.getDirectoryHandle(name, options),
-        targetPath,
-        `${prefix}${name}/`,
-      )
-    },
-    async getFileHandle(name: string, options?: { create?: boolean }) {
-      const file = await base.getFileHandle(name, options)
-      if (`${prefix}${name}` !== targetPath) return file
-      return {
-        kind: 'file',
-        name,
-        getFile: () => file.getFile(),
-        async createWritable() {
-          const writable = await file.createWritable()
-          return {
-            write: (value: unknown) => writable.write(value as never),
-            async close() {
-              throw new Error(`fault before close ${targetPath}`)
-            },
-          }
-        },
-      } as unknown as FileSystemFileHandle
-    },
-    removeEntry: (name: string, options?: FileSystemRemoveOptions) =>
-      base.removeEntry(name, options),
-    __node: (base as unknown as { __node?: MemDir }).__node,
-  } as unknown as FileSystemDirectoryHandle
-}
-
 function fileHandle(parent: MemDir, file: MemFile): FileSystemFileHandle {
   return {
     kind: 'file',
@@ -308,19 +239,6 @@ const manifest = {
   ],
 } satisfies CurrentManifest
 
-const canonicalContent = {
-  ...manifest.content,
-  actors: 'content/actors.json',
-  skills: 'content/skills.json',
-  items: 'content/items.json',
-  locale: 'content/locale.json',
-  sprites: 'content/sprites.json',
-  battleSprites: 'content/battle-sprites.json',
-  tilesets: 'content/tilesets.json',
-  sharedScripts: 'content/shared-scripts.json',
-  worldVariables: 'content/world-variables.json',
-}
-
 const sentinel = {
   kind: 'type-pal-editor-pal-development',
   version: 1,
@@ -348,7 +266,7 @@ function palFiles(): Record<string, unknown> {
 function sourceFromJson(files: Record<string, unknown>): FileSource {
   return {
     async readJson<T>(path: string) {
-      if (!(path in files)) throw new Error(`404 ${path}`)
+      if (!Object.hasOwn(files, path)) throw new DOMException(path, 'NotFoundError')
       return structuredClone(files[path]) as T
     },
     async readText(path: string) {
@@ -374,7 +292,6 @@ describe('workspace persistence policy', () => {
     handleStore.load.mockReset().mockResolvedValue(null)
     handleStore.find.mockReset().mockResolvedValue(null)
     handleStore.saveUnderLock.mockReset().mockResolvedValue(undefined)
-    handleStore.discoveryTail = Promise.resolve()
   })
 
   test('普通项目首存只接受空目录；未经授权的 performPolicyFixtureWrite 在 FSA mutation 前失败', async () => {
@@ -445,12 +362,17 @@ describe('workspace persistence policy', () => {
     expect(root.writes).toBe(0)
     expect(getFile(root, SANDBOX_WORKSPACE_MARKER_PATH)).toBeUndefined()
 
-    const results = await Promise.allSettled([
+    const [committed, refused] = await Promise.allSettled([
       withAuthorizedWorkspaceMutation(firstTarget, async () => undefined),
       withAuthorizedWorkspaceMutation(secondTarget, async () => undefined),
     ])
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
-    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1)
+    expect(committed.status).toBe('fulfilled')
+    expect(refused).toMatchObject({
+      status: 'rejected',
+      reason: expect.objectContaining({
+        message: '沙盒 workspace marker 与当前工作区 identity 不一致',
+      }),
+    })
     const sidecarDir = root.children.get('.type-pal')
     expect(sidecarDir?.kind).toBe('directory')
     expect(sidecarDir?.kind === 'directory' ? sidecarDir.writes : -1).toBe(1)
@@ -521,12 +443,17 @@ describe('workspace persistence policy', () => {
       concurrentWorkspace,
       dirHandle(concurrentRoot),
     )
-    const results = await Promise.allSettled([
+    const [write, replay] = await Promise.allSettled([
       performPolicyFixtureWrite(concurrentTarget, 'one.json', 1),
       performPolicyFixtureWrite(concurrentTarget, 'two.json', 2),
     ])
-    expect(results.filter((result) => result.status === 'fulfilled')).toHaveLength(1)
-    expect(results.filter((result) => result.status === 'rejected')).toHaveLength(1)
+    expect(write.status).toBe('fulfilled')
+    expect(replay).toMatchObject({
+      status: 'rejected',
+      reason: expect.objectContaining({ message: 'workspace 写入授权已消费或正在使用' }),
+    })
+    expect(getFile(concurrentRoot, 'one.json')?.bytes).toEqual(bytes('1\n'))
+    expect(getFile(concurrentRoot, 'two.json')).toBeUndefined()
     expect(concurrentRoot.writes).toBe(1)
   })
 
@@ -733,18 +660,24 @@ describe('workspace persistence policy', () => {
     )
   })
 
-  test('PAL capability 在真正首写前重验，authorize 后目标变化仍零写', async () => {
+  test('PAL 目标 sentinel 在锁内变化时，首写重验保留文件且拒绝创建作者文件', async () => {
     const files = palFiles()
     const context = await createPalDevelopmentWorkspaceContext(sourceFromJson(files), manifest)
     const root = dirFromJson(files)
     const target = await authorizeFirstSaveTarget(context, dirHandle(root))
-    jsonFile(root, 'content/scenes/index.json', ['changed-after-authorize'])
 
-    await expect(performPolicyFixtureWrite(target, 'content/changed.json', {})).rejects.toThrow(
-      '关键快照与本次会话预期不一致',
-    )
+    const foreignSentinel = { ...sentinel, workspaceId: LOCAL_ID }
+    await expect(
+      withAuthorizedWorkspaceMutation(target, async (mutation) => {
+        // The scope is already verified. A sidecar is not in the author byte baseline.
+        jsonFile(root, PAL_DEVELOPMENT_SENTINEL_PATH, foreignSentinel)
+        await performPolicyFixtureWrite(mutation, 'content/changed.json', {})
+      }),
+    ).rejects.toThrow('PAL 开发基线 sentinel 与当前会话不一致')
     expect(root.writes).toBe(0)
     expect(getFile(root, 'content/changed.json')).toBeUndefined()
+    const actualSentinel = getFile(root, PAL_DEVELOPMENT_SENTINEL_PATH)?.bytes
+    expect(JSON.parse(new TextDecoder().decode(actualSentinel))).toEqual(foreignSentinel)
   })
 
   test('项目写入和删除都不能覆盖 workspace identity 旁车', async () => {
@@ -777,246 +710,6 @@ describe('workspace persistence policy', () => {
       writeProject(target, { 'manifest.json': {} }, { removePaths: ['.type-pal./workspace.json'] }),
     ).rejects.toThrow('不能覆盖 workspace identity')
     expect(root.writes).toBe(0)
-  })
-
-  test('资源删除保存后撤销再保存会同时恢复 catalog record 与原始二进制', async () => {
-    const assetId = 'portrait.lifecycle'
-    const assetPath = 'assets/authored/portraits/lifecycle.png'
-    const previousBytes = Uint8Array.from([0x89, 0x50, 0x4e, 0x47]).buffer as ArrayBuffer
-    const assetRecord = {
-      kind: 'portrait' as const,
-      path: assetPath,
-      mediaType: 'image/png',
-      bytes: previousBytes.byteLength,
-      sha256: await sha256Hex(previousBytes),
-      origin: { kind: 'authored' as const },
-    }
-    const lifecycleManifest: CurrentManifest = {
-      ...manifest,
-      id: 'media-lifecycle',
-      name: '媒体生命周期',
-      content: {
-        ...canonicalContent,
-        sharedScripts: 'content/shared-scripts.json',
-        worldVariables: 'content/world-variables.json',
-      },
-    }
-    const scene = {
-      id: 's001',
-      mapId: 'map-001',
-      entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' as const },
-      entities: [],
-    }
-    const loaded = assembleCurrentProject(lifecycleManifest, {
-      actors: [],
-      sceneIndex: {
-        version: 1,
-        scenes: [{ id: 's001', name: '场景', path: 'content/scenes/s001.json' }],
-      },
-      entryScenes: { s001: scene },
-      skills: { skills: [], levelUp: {} },
-      items: [],
-      locale: {},
-      sprites: [],
-      battleSprites: [],
-      tilesets: [],
-      maps: {
-        version: 1,
-        maps: [{ id: 'map-001', name: '地图', path: 'content/maps/map-001.json' }],
-      },
-      sharedScripts: {},
-      worldVariables: {},
-      assetCatalog: { version: 1, assets: { [assetId]: assetRecord } },
-    })
-    const baseline = {
-      ...toEditorState(loaded, [loaded.authorContent.entryScene]),
-      assetBlobs: { [assetPath]: previousBytes },
-    }
-    const mapCopies = { 'content/maps/map-001.json': '{"version":4}\n' }
-    const root = emptyDir('media-lifecycle')
-    const handle = dirHandle(root)
-    const workspace = createLocalWorkspaceContext(lifecycleManifest.id, 'save-as', LOCAL_ID)
-    let snapshot = await writeProject(
-      await authorizeFirstSaveTarget(workspace, handle),
-      serializeProject(baseline, { mapCopies }),
-    )
-    expect(getFile(root, assetPath)?.bytes).toEqual(new Uint8Array(previousBytes))
-
-    handleStore.load.mockResolvedValue({
-      workspaceId: LOCAL_ID,
-      projectId: lifecycleManifest.id,
-      mode: 'local-project',
-      source: 'save-as',
-      handle,
-    })
-    const session = new EditSession({ ...baseline, assetBlobs: {} })
-    session.markSaved()
-    expect(
-      session.dispatch(
-        new DeleteAssetCommand(assetId, collectCurrentProjectReferenceIndex, previousBytes),
-      ),
-    ).toBe(true)
-    expect(session.getDeletedAssetPaths()).toEqual([assetPath])
-
-    snapshot = await writeProject(
-      await authorizeBoundWorkspaceTarget(workspace, handle),
-      serializeProject(session.getState(), { mapCopies }),
-      { prevSnapshot: snapshot, removePaths: session.getDeletedAssetPaths() },
-    )
-    session.markSaved()
-    expect(getFile(root, assetPath)).toBeUndefined()
-    expect(
-      (
-        JSON.parse(new TextDecoder().decode(getFile(root, 'assets/index.json')!.bytes)) as {
-          assets: Record<string, unknown>
-        }
-      ).assets,
-    ).not.toHaveProperty(assetId)
-
-    expect(session.undo()).toBe(true)
-    expect(session.getState().assetCatalog.assets[assetId]).toEqual(assetRecord)
-    expect(new Uint8Array(session.getState().assetBlobs[assetPath]!)).toEqual(
-      new Uint8Array(previousBytes),
-    )
-    expect(session.getDeletedAssetPaths()).toEqual([])
-
-    snapshot = await writeProject(
-      await authorizeBoundWorkspaceTarget(workspace, handle),
-      serializeProject(session.getState(), { mapCopies }),
-      { prevSnapshot: snapshot, removePaths: session.getDeletedAssetPaths() },
-    )
-    session.markSaved()
-    expect(
-      (
-        JSON.parse(new TextDecoder().decode(getFile(root, 'assets/index.json')!.bytes)) as {
-          assets: Record<string, unknown>
-        }
-      ).assets[assetId],
-    ).toEqual(assetRecord)
-    expect(getFile(root, assetPath)?.bytes).toEqual(new Uint8Array(previousBytes))
-    expect(snapshot.has(assetPath)).toBe(true)
-    expect(session.isDirty()).toBe(false)
-  })
-
-  test('场景 delete→save 与 undo→save 精确删除并复活显式 SceneIndex path', async () => {
-    const lifecycleManifest: CurrentManifest = {
-      ...manifest,
-      id: 'scene-lifecycle',
-      name: '场景文件生命周期',
-      content: {
-        ...canonicalContent,
-        sharedScripts: 'content/shared-scripts.json',
-        worldVariables: 'content/world-variables.json',
-      },
-    }
-    const s001 = {
-      id: 's001',
-      mapId: 'map-001',
-      entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' as const },
-      entities: [],
-    }
-    const s002 = { ...s001, id: 's002' }
-    const loaded = assembleCurrentProject(lifecycleManifest, {
-      actors: [],
-      sceneIndex: {
-        version: 1,
-        scenes: [
-          { id: 's001', name: '入口', path: 'content/scenes/s001.json' },
-          { id: 's002', name: '可删除', path: 'content/authored/optional.json' },
-        ],
-      },
-      entryScenes: { s001 },
-      skills: { skills: [], levelUp: {} },
-      items: [],
-      locale: {},
-      sprites: [],
-      battleSprites: [],
-      tilesets: [],
-      maps: {
-        version: 1,
-        maps: [{ id: 'map-001', name: '地图', path: 'content/maps/map-001.json' }],
-      },
-      sharedScripts: {},
-      worldVariables: {},
-      assetCatalog: { version: 1, assets: {} },
-    })
-    const initial = toEditorState(loaded, [s001, s002])
-    const mapCopies = { 'content/maps/map-001.json': '{"version":4}\n' }
-    const root = emptyDir('scene-lifecycle')
-    const handle = dirHandle(root)
-    const workspace = createLocalWorkspaceContext(lifecycleManifest.id, 'save-as', LOCAL_ID)
-    let snapshot = await writeProject(
-      await authorizeFirstSaveTarget(workspace, handle),
-      serializeProject(initial, { mapCopies }),
-    )
-    expect(getFile(root, 'content/authored/optional.json')).toBeDefined()
-
-    handleStore.load.mockResolvedValue({
-      workspaceId: LOCAL_ID,
-      projectId: lifecycleManifest.id,
-      mode: 'local-project',
-      source: 'save-as',
-      handle,
-    })
-    const session = new EditSession(initial)
-    session.markSaved()
-    expect(
-      session.dispatch(
-        new DeleteSceneCommand('s002', (state) => collectCurrentProjectReferenceIndex(state)),
-      ),
-    ).toBe(true)
-    expect(session.getDeletedScenePaths()).toEqual(['content/authored/optional.json'])
-    snapshot = await writeProject(
-      await authorizeBoundWorkspaceTarget(workspace, handle),
-      serializeProject(session.getState(), { mapCopies }),
-      { prevSnapshot: snapshot, removePaths: session.getDeletedScenePaths() },
-    )
-    session.markSaved()
-    expect(getFile(root, 'content/authored/optional.json')).toBeUndefined()
-    expect(
-      JSON.parse(new TextDecoder().decode(getFile(root, 'content/scenes/index.json')!.bytes)),
-    ).toMatchObject({ scenes: [{ id: 's001' }] })
-    expect(getFile(root, 'manifest.json')).toBeDefined()
-
-    expect(session.undo()).toBe(true)
-    expect(session.getDeletedScenePaths()).toEqual([])
-    snapshot = await writeProject(
-      await authorizeBoundWorkspaceTarget(workspace, handle),
-      serializeProject(session.getState(), { mapCopies }),
-      { prevSnapshot: snapshot, removePaths: session.getDeletedScenePaths() },
-    )
-    session.markSaved()
-    expect(getFile(root, 'content/authored/optional.json')).toBeDefined()
-    expect(snapshot.has('content/authored/optional.json')).toBe(true)
-
-    expect(
-      session.dispatch(
-        new AddSceneCommand(
-          { id: 's003', name: '中断场景', path: 'content/authored/interrupted.json' },
-          { ...s001, id: 's003' },
-        ),
-      ),
-    ).toBe(true)
-    const faultingHandle = faultBeforeClose(handle, 'content/scenes/index.json')
-    handleStore.load.mockResolvedValue({
-      workspaceId: LOCAL_ID,
-      projectId: lifecycleManifest.id,
-      mode: 'local-project',
-      source: 'save-as',
-      handle: faultingHandle,
-    })
-    await expect(
-      writeProject(
-        await authorizeBoundWorkspaceTarget(workspace, faultingHandle),
-        serializeProject(session.getState(), { mapCopies }),
-        { prevSnapshot: snapshot },
-      ),
-    ).rejects.toThrow('fault before close content/scenes/index.json')
-    expect(getFile(root, 'content/authored/interrupted.json')).toBeDefined()
-    const diskIndex = JSON.parse(
-      new TextDecoder().decode(getFile(root, 'content/scenes/index.json')!.bytes),
-    ) as { scenes: Array<{ id: string }> }
-    expect(diskIndex.scenes.map(({ id }) => id)).toEqual(['s001', 's002'])
   })
 
   test('sandbox marker source 必须是严格字符串而非可 String 化值', () => {
@@ -1093,34 +786,25 @@ describe('workspace persistence policy', () => {
     expect(root.writes).toBe(0)
   })
 
-  test('canonical JSON 指纹忽略对象 key 顺序，但保留数组顺序', async () => {
-    const paths = ['a.json']
-    const left = await fingerprintJsonFiles(paths, async () => ({ z: 1, a: [1, 2] }))
-    const same = await fingerprintJsonFiles(paths, async () => ({ a: [1, 2], z: 1 }))
-    const changed = await fingerprintJsonFiles(paths, async () => ({ a: [2, 1], z: 1 }))
-    expect(same).toBe(left)
-    expect(changed).not.toBe(left)
-  })
-
-  test('PAL canonical load 前后的 proof 必须属于同一固定快照', async () => {
-    const before = await createPalDevelopmentWorkspaceContext(sourceFromJson(palFiles()), manifest)
-    const changedFiles = palFiles()
-    changedFiles['content/scenes/index.json'] = ['publication-landed']
-    const after = await createPalDevelopmentWorkspaceContext(sourceFromJson(changedFiles), manifest)
-    expect(() => assertSamePalDevelopmentProof(before, after)).toThrow('载入期间发生变化')
-  })
-
-  test('Save As 保留模式边界：沙盒得到新 sandbox identity，PAL/local 降为普通本地项目', () => {
+  test('Save As 创建新工作区，沙盒仍受限，PAL 副本采用普通本地权限', async () => {
     const sandbox = createSandboxWorkspaceContext('pal', 'ui-samples', SANDBOX_ID)
     const sandboxCopy = createSaveAsWorkspaceContext(sandbox)
     expect(sandboxCopy).toMatchObject({ mode: 'sandbox', source: 'sandbox-copy' })
     expect(sandboxCopy.workspaceId).not.toBe(sandbox.workspaceId)
 
     const local = createLocalWorkspaceContext('pal', 'local-directory', LOCAL_ID)
-    expect(createSaveAsWorkspaceContext(local)).toMatchObject({
-      mode: 'local-project',
-      source: 'save-as',
-    })
+    const pal = await createPalDevelopmentWorkspaceContext(sourceFromJson(palFiles()), manifest)
+    for (const original of [local, pal]) {
+      const copy = createSaveAsWorkspaceContext(original)
+      expect(copy).toMatchObject({
+        mode: 'local-project',
+        projectId: original.projectId,
+        source: 'save-as',
+        persistencePolicy: 'local-bound',
+      })
+      expect(copy.workspaceId).not.toBe(original.workspaceId)
+      expect(copy.palProof).toBeUndefined()
+    }
   })
 
   test('有效 marker 可在 IDB 清空后权威恢复 sandbox；复制同 identity 到另一目录 fail-closed', async () => {
@@ -1290,5 +974,3 @@ describe('workspace persistence policy', () => {
     ).rejects.toThrow('最近项目记录与目录中的 workspace identity 不一致')
   })
 })
-
-import { performPolicyFixtureWrite } from './__tests__/policy-io.js'

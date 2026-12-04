@@ -5,7 +5,6 @@ import {
   SaveSceneHookDetailsCommand,
   type ScriptEditorState,
   ScriptEditSession,
-  SetSceneHookInitialCommand,
 } from './script-editor.js'
 
 const emptyFlow: AuthorStagesFlow = {
@@ -136,8 +135,10 @@ describe('最后未引用 hook 的逐层删除', () => {
       /hook-a 仍有 1 个引用[\s\S]*scenes\.s1\.hooks\.onEnter\.initial/,
     )
 
-    // 清 initial（SetSceneHookInitial undefined）后 → 最后一个 hook 可删：channel 一并删
-    expect(session.dispatch(new SetSceneHookInitialCommand('s1', 'onEnter', undefined))).toBe(true)
+    // 从方案详情取消默认后才能删除最后一项，空通道也一并删除。
+    expect(
+      session.dispatch(new SaveSceneHookDetailsCommand('s1', 'onEnter', 'hook-a', '方案A', false)),
+    ).toBe(true)
     expect(session.dispatch(new DeleteSceneHookCommand('s1', 'onEnter', 'hook-a'))).toBe(true)
     scene = session.getState().scenes[0]!
     expect(scene.hooks?.onEnter).toBeUndefined() // channel 层清理

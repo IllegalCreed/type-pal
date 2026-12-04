@@ -1,7 +1,5 @@
-// review-record-storage.mjs — review-record-storage/1.0.0 loader core.
-// C03: descriptor SHA enforcement, exact field/path/generation binding, size caps,
-// entry uniqueness, ordinary-file/parent checks, snapshot+lock before/after every path,
-// flat and Git-flat first-class support, orphan/unknown/missing detection.
+// Review records have one logical order whether read from flat JSON or sharded storage.
+// Worktree readers verify the complete physical inventory before issuing a source handle.
 import { createHash } from 'node:crypto'
 import { lstatSync, readdirSync, readFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -15,7 +13,7 @@ export const reviewDirRelative = 'docs/phase-governance/reviews'
 export const reviewStorageShardCap = 524_288
 export const reviewStorageFlatCap = 1_048_576
 
-// C05: frozen 8-source identities as bounded versioned constants (no /tmp packet dependency)
+// The original eight flat records remain the authority for the migration's source pins.
 export const FROZEN_REVIEW_STORAGE_SOURCES = Object.freeze(
   [
     ['20261017-r73-testing-archive.json', 50],
@@ -46,7 +44,7 @@ const canonicalEntryFingerprint = (entries) =>
 const canonicalOrderFingerprint = (entries) =>
   digest(Buffer.from(`[${entries.map((e) => JSON.stringify(e.path)).join(',')}]`))
 
-// C02: reject -0 and other lossy values before any format/write attempt
+// Reject values such as -0 whose identity would change during JSON serialization.
 export function hasLossyJsonValue(value, seen = new WeakSet()) {
   if (typeof value === 'number') return Object.is(value, -0) || !Number.isFinite(value)
   if (
@@ -63,7 +61,6 @@ export function hasLossyJsonValue(value, seen = new WeakSet()) {
   return Object.values(value).some((v) => hasLossyJsonValue(v, seen))
 }
 
-// ---------- manifest shape validation (C03: exact fields + order + binding) ----------
 const MANIFEST_STORAGE_KEYS = [
   'schemaVersion',
   'producer',
@@ -150,7 +147,6 @@ function validateManifestShape(buffer, logicalPath) {
   demand(Array.isArray(storage.shards) && storage.shards.length > 0, 'shards missing')
   const seenKeys = new Set()
   const seenPaths = new Set()
-  const entryPaths = new Set()
   let totals = 0
   const stem = logicalPath
     .split('/')
@@ -198,7 +194,7 @@ function validateManifestShape(buffer, logicalPath) {
     totals === storage.totalEntries,
     `shard totals ${totals} != totalEntries ${storage.totalEntries}`,
   )
-  return { manifest, storage, entryPaths }
+  return { manifest, storage }
 }
 
 function readShard(buffer, descriptor, logicalPath, generation) {
@@ -260,9 +256,10 @@ export function materializeReviewRecord(logicalPath, context = {}) {
   )
   const buffer = readBuffer(logicalPath)
   demand(buffer !== undefined && buffer !== null, `manifest missing: ${logicalPath}`)
-  const { manifest, storage, entryPaths } = validateManifestShape(buffer, logicalPath)
+  const { manifest, storage } = validateManifestShape(buffer, logicalPath)
   const generation = storage.logicalSha256
   const entries = new Array(storage.totalEntries)
+  const entryPaths = new Set()
   const positionSeen = new Set()
   for (const descriptor of storage.shards) {
     const shardBuffer = readBuffer(`${reviewDirRelative}/${descriptor.path}`)
@@ -293,15 +290,13 @@ export function materializeReviewRecord(logicalPath, context = {}) {
     canonicalOrderFingerprint(entries) === storage.entryOrderSha256,
     'entry order fingerprint mismatch',
   )
-  const record = {}
-  for (const key of storage.logicalKeys) {
-    if (key === 'entries') {
-      record.entries = entries
-      continue
-    }
-    demand(Object.hasOwn(manifest, key), `manifest lost logical key: ${key}`)
-    record[key] = manifest[key]
-  }
+  const record = Object.fromEntries(
+    storage.logicalKeys.map((key) => {
+      if (key === 'entries') return [key, entries]
+      demand(Object.hasOwn(manifest, key), `manifest lost logical key: ${key}`)
+      return [key, manifest[key]]
+    }),
+  )
   demand(Array.isArray(record.entries), 'entries not restored at its logical position')
   demand(
     JSON.stringify(Object.keys(record)) === JSON.stringify(storage.logicalKeys),

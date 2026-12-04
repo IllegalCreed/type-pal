@@ -111,6 +111,37 @@ describe('saved state and reference memoization', () => {
 })
 
 describe('concurrent scans share one read', () => {
+  test('a subscriber requesting the same map scan at start joins the active scan', async () => {
+    const lab = await openMapReferenceProject(0)
+    const session = new EditSession(lab.state, {
+      loadMap: (_id, path) => lab.readMapAtPath(path),
+    })
+    const observed: Array<{ running: boolean; completed: number }> = []
+    let requested = false
+    let reentered: ReturnType<EditSession['ensureMapReferencesIndexed']> | undefined
+    const unsubscribe = session.subscribeMapReferences(() => {
+      const { running, completed } = session.getMapReferenceBatch()
+      observed.push({ running, completed })
+      if (running && !requested) {
+        requested = true
+        reentered = session.ensureMapReferencesIndexed()
+      }
+    })
+    try {
+      const [first, second] = await Promise.all([session.ensureMapReferencesIndexed(), reentered])
+      expect(first).toMatchObject({ done: true, completed: 1, failures: [] })
+      expect(second).toBe(first)
+      expect(observed).toEqual([
+        { running: true, completed: 0 },
+        { running: false, completed: 1 },
+      ])
+      expect(session.getMapDocumentStatus('start')).toEqual({ state: 'unloaded' })
+      expect(session.isDirty()).toBe(false)
+    } finally {
+      unsubscribe()
+    }
+  })
+
   test('同一挂起扫描上第二个 ensure：每图恰读一次、单次 initial-terminal 通知、同结果 batch', async () => {
     const lab = await openMapReferenceProject(2)
     const gate = holdMapReads(lab)

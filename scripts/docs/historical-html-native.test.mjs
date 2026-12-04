@@ -226,6 +226,24 @@ test('static HTML inspection cannot authenticate a browser execution', () => {
   assert(f.check({ value: row }).some((issue) => issue.includes('execution boundary')))
 })
 
-test('HTML reader rejects invalid UTF-8 instead of producing a repaired source interpretation', () => {
-  assert.throws(() => readHistoricalHtml(Buffer.from([0xff])))
+test('HTML reader rejects invalid UTF-8 before parsing the document', () => {
+  assert.throws(() => readHistoricalHtml(Buffer.from([0xff])), {
+    code: 'ERR_ENCODING_INVALID_ENCODED_DATA',
+  })
+})
+
+test('HTML reader refuses to claim a source witness for a title without an end tag', () => {
+  assert.throws(
+    () => readHistoricalHtml(Buffer.from('<!doctype html><title>Unterminated title')),
+    /HTML title requires explicit source start and end tags/,
+  )
+})
+
+test('HTML native reports a malformed list of sources through the public document gate', () => {
+  const f = fixture(mockup)
+  const row = structuredClone(f.row)
+  row.primarySource = f.row.primarySource[0]
+  assert.deepEqual(f.check({ value: row }), [
+    'HTML native source/legal input/static oracle mismatch',
+  ])
 })

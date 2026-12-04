@@ -1,4 +1,3 @@
-/** D-01：项目级顺序/原子性主线回归，GLM的真实配对工作流在独立文件补齐。 */
 import type { AuthorItemData } from '@type-pal/content'
 import {
   fsaSource,
@@ -47,19 +46,20 @@ async function fixture() {
     main.getState().items[0]!.buyPrice,
     Object.keys(script.getState().sharedScripts),
   ]
-  const versions = () => [
-    main.getVersion(),
-    script.getVersion(),
-    main.getHistoryVersion(),
-    script.getHistoryVersion(),
-  ]
+  const versions = () =>
+    [
+      main.getVersion(),
+      script.getVersion(),
+      main.getHistoryVersion(),
+      script.getHistoryVersion(),
+    ] as const
   return { main, script, history, value, versions }
 }
 const setPrice = (price: number) => new UpdateItemCommand('item', { buyPrice: price })
 const addScript = (id: string) =>
   new AddSharedScriptCommand(id, { name: id, self: 'none', body: [] })
 
-describe('D-01 project history', () => {
+describe('project history timeline', () => {
   test('M/S/M undo and redo use submission order, including direct session entry points', async () => {
     const { main, script, history, value } = await fixture()
     main.dispatch(setPrice(10))
@@ -98,23 +98,81 @@ describe('D-01 project history', () => {
     expect(value()).toEqual([10, ['one', 'two']])
   })
 
-  test('pair/main/script is three complete undo/redo units, never four halves', async () => {
+  test('pairs and independent edits keep their exact place in the common timeline', async () => {
     const { main, script, history, value } = await fixture()
-    history.dispatch(addScript('pair'), setPrice(10))
-    main.dispatch(setPrice(20))
-    script.dispatch(addScript('solo'))
-    history.undo()
-    expect(value()).toEqual([20, ['pair']])
-    history.undo()
-    expect(value()).toEqual([10, ['pair']])
-    history.undo()
+    history.dispatch(addScript('first-pair'), setPrice(10))
+    expect(main.dispatch(setPrice(20))).toBe(true)
+    expect(script.dispatch(addScript('solo'))).toBe(true)
+    history.dispatch(addScript('second-pair'), setPrice(30))
+    expect(value()).toEqual([30, ['first-pair', 'solo', 'second-pair']])
+
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([20, ['first-pair', 'solo']])
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([20, ['first-pair']])
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([10, ['first-pair']])
+    expect(history.undo()).toBe(true)
     expect(value()).toEqual([0, []])
     expect(history.undo()).toBe(false)
-    history.redo()
-    expect(value()).toEqual([10, ['pair']])
-    history.redo()
-    history.redo()
-    expect(value()).toEqual([20, ['pair', 'solo']])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([10, ['first-pair']])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([20, ['first-pair']])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([20, ['first-pair', 'solo']])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([30, ['first-pair', 'solo', 'second-pair']])
+    expect(history.redo()).toBe(false)
+  })
+
+  test('a pair after script and data edits restores both preceding values in one undo', async () => {
+    const { main, script, history, value } = await fixture()
+    expect(script.dispatch(addScript('solo'))).toBe(true)
+    expect(main.dispatch(setPrice(10))).toBe(true)
+    history.dispatch(addScript('pair'), setPrice(20))
+    expect(value()).toEqual([20, ['solo', 'pair']])
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([10, ['solo']])
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([0, ['solo']])
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([0, []])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([0, ['solo']])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([10, ['solo']])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([20, ['solo', 'pair']])
+  })
+
+  test('successive pairs restore both fields of each transaction independently', async () => {
+    const { history, value } = await fixture()
+    history.dispatch(addScript('first'), setPrice(11))
+    history.dispatch(addScript('second'), setPrice(22))
+    expect(value()).toEqual([22, ['first', 'second']])
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([11, ['first']])
+    expect(history.undo()).toBe(true)
+    expect(value()).toEqual([0, []])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([11, ['first']])
+    expect(history.redo()).toBe(true)
+    expect(value()).toEqual([22, ['first', 'second']])
+  })
+
+  test('a no-op in the other session leaves an undone script available for redo', async () => {
+    const { main, script, history, versions, value } = await fixture()
+    script.dispatch(addScript('undone'))
+    expect(script.undo()).toBe(true)
+    expect(value()).toEqual([0, []])
+    const before = versions()
+    const noop: Command = { label: 'no-op', apply: (state) => state, invert: (state) => state }
+    expect(main.dispatch(noop)).toBe(false)
+    expect(versions()).toEqual(before)
+    expect(history.canRedo()).toBe(true)
+    expect(script.redo()).toBe(true)
+    expect(value()).toEqual([0, ['undone']])
   })
 
   test.each([
@@ -233,36 +291,65 @@ describe('D-01 project history', () => {
 
   test('pair success notifies both domains only after both states and history are committed', async () => {
     const { main, script, history, value } = await fixture()
-    const seen: unknown[] = []
-    main.subscribe(() => seen.push(value()))
-    script.subscribe(() => seen.push(value()))
+    const capture = () => ({
+      value: value(),
+      canUndo: history.canUndo(),
+      canRedo: history.canRedo(),
+    })
+    const mainUpdates: ReturnType<typeof capture>[] = []
+    const scriptUpdates: ReturnType<typeof capture>[] = []
+    main.subscribe(() => mainUpdates.push(capture()))
+    script.subscribe(() => scriptUpdates.push(capture()))
     history.dispatch(addScript('pair'), setPrice(10))
-    expect(seen.length).toBeGreaterThan(0)
-    expect(seen.every((v) => JSON.stringify(v) === JSON.stringify([10, ['pair']]))).toBe(true)
-    seen.length = 0
     history.undo()
-    expect(seen.length).toBeGreaterThan(0)
-    expect(seen.every((v) => JSON.stringify(v) === JSON.stringify([0, []]))).toBe(true)
+    const expected = [
+      { value: [10, ['pair']], canUndo: true, canRedo: false },
+      { value: [0, []], canUndo: false, canRedo: true },
+    ]
+    expect(mainUpdates).toEqual(expected)
+    expect(scriptUpdates).toEqual(expected)
   })
 
-  test('second apply failure publishes nothing and preserves both domains exactly', async () => {
+  test.each([
+    'script',
+    'main',
+  ] as const)('%s preparation failure preserves both domains and can be retried', async (side) => {
     const { main, script, history, value, versions } = await fixture()
-    const before = { value: value(), versions: versions() }
+    const before = { value: value(), versions: versions(), toolbar: history.getToolbarSnapshot() }
     const listener = vi.fn()
     main.subscribe(listener)
     script.subscribe(listener)
-    const failed: Command = {
-      label: 'failed main',
-      apply: () => {
-        throw new Error('main prepare failed')
+    let fail = true
+    const failure = new Error('prepare failed')
+    const scriptCommand = addScript('pair')
+    const mainCommand = setPrice(10)
+    const scriptParticipant: ScriptEditorCommand = {
+      label: scriptCommand.label,
+      affectedRecords: scriptCommand.affectedRecords,
+      apply: (state) => {
+        if (fail && side === 'script') throw failure
+        return scriptCommand.apply(state)
       },
-      invert: (s) => s,
+      invert: (state) => scriptCommand.invert(state),
     }
-    expect(() => history.dispatch(addScript('pair'), failed)).toThrow('main prepare failed')
-    expect({ value: value(), versions: versions() }).toEqual(before)
+    const mainParticipant: Command = {
+      label: mainCommand.label,
+      apply: (state) => {
+        if (fail && side === 'main') throw failure
+        return mainCommand.apply(state)
+      },
+      invert: (state) => mainCommand.invert(state),
+    }
+    expect(() => history.dispatch(scriptParticipant, mainParticipant)).toThrow(failure)
+    expect({ value: value(), versions: versions(), toolbar: history.getToolbarSnapshot() }).toEqual(
+      before,
+    )
     expect(listener).not.toHaveBeenCalled()
     expect(main.isDirty()).toBe(false)
     expect(script.isDirty()).toBe(false)
+    fail = false
+    history.dispatch(scriptParticipant, mainParticipant)
+    expect(value()).toEqual([10, ['pair']])
   })
 
   test('second inverse failure does not compensate by visible redo; retry remains possible', async () => {
@@ -316,8 +403,9 @@ describe('D-01 project history', () => {
   test('observer failure cannot roll back a committed pair or hide it from other observers', async () => {
     const { main, script, history, value } = await fixture()
     const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    const failure = new Error('observer failure')
     script.subscribe(() => {
-      throw new Error('observer failure')
+      throw failure
     })
     const seen = vi.fn()
     main.subscribe(seen)
@@ -325,9 +413,13 @@ describe('D-01 project history', () => {
     expect(() => history.dispatch(addScript('pair'), setPrice(10))).not.toThrow()
     expect(value()).toEqual([10, ['pair']])
     expect(seen).toHaveBeenCalled()
-    expect(errors).toHaveBeenCalled()
+    expect(errors.mock.calls).toEqual([['编辑器状态订阅更新失败（操作已提交）', failure]])
     expect(history.undo()).toBe(true)
     expect(value()).toEqual([0, []])
+    expect(errors.mock.calls).toEqual([
+      ['编辑器状态订阅更新失败（操作已提交）', failure],
+      ['编辑器状态订阅更新失败（操作已提交）', failure],
+    ])
   })
 
   test('dispose/connect is idempotent, preserves history and rejects unrecorded detached edits', async () => {
@@ -443,20 +535,34 @@ describe('D-01 project history', () => {
     const off = main.subscribe(() => history.dispose())
     history.dispatch(addScript('pair'), setPrice(10))
     expect(value()).toEqual([10, ['pair']])
-    expect(errors).toHaveBeenCalled()
+    expect(errors.mock.calls).toEqual([
+      [
+        '编辑器状态订阅更新失败（操作已提交）',
+        expect.objectContaining({ message: '历史操作期间不能断开协调器' }),
+      ],
+    ])
     off()
     history.undo()
     expect(value()).toEqual([0, []])
   })
 
-  test('markSaved/hydrate are not author transactions and same labels keep chrome snapshot stable', async () => {
-    const { main, script, history, value } = await fixture()
+  test('save notifications and map hydration leave the author timeline unchanged', async () => {
+    const { main, script, history, value, versions } = await fixture()
     main.dispatch(setPrice(10))
     const snapshot = history.getToolbarSnapshot()
     const version = history.getVersion()
+    const [mainVersion, scriptVersion, mainHistoryVersion, scriptHistoryVersion] = versions()
     main.markSaved()
     script.markSaved()
+    expect(versions()).toEqual([
+      mainVersion + 1,
+      scriptVersion + 1,
+      mainHistoryVersion,
+      scriptHistoryVersion,
+    ])
     await main.ensureMapLoaded('start')
+    expect(main.getHistoryVersion()).toBe(mainHistoryVersion)
+    expect(script.getHistoryVersion()).toBe(scriptHistoryVersion)
     expect(history.getVersion()).toBe(version)
     expect(history.getToolbarSnapshot()).toBe(snapshot)
     main.dispatch(setPrice(20))

@@ -11,6 +11,7 @@ import {
   symlinkSync,
   writeFileSync,
 } from 'node:fs'
+import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { test } from 'node:test'
 import { gunzipSync, gzipSync } from 'node:zlib'
@@ -19,7 +20,7 @@ import { fileState } from './review-record-storage-io.mjs'
 
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 function fixture(t, { sourceMode = '100644', nested = false } = {}) {
-  const root = mkdtempSync('/tmp/type-pal-artifact-retirement-')
+  const root = mkdtempSync(join(tmpdir(), 'type-pal-artifact-retirement-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const path = 'docs/ops/evidence/CASE/input.source.gz'
   const receipt = 'docs/ops/evidence/CASE/transport.json.gz'

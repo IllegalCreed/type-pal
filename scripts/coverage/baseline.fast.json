@@ -1,14 +1,14 @@
 {
   "schemaVersion": 2,
   "profile": "fast",
-  "generatedAt": "2026-12-02T09:31:11.516Z",
+  "generatedAt": "2026-12-03T01:36:16.217Z",
   "provider": {
     "name": "v8",
     "vitest": "4.1.7",
     "coverageV8": "4.1.7"
   },
-  "sourceFileCount": 892,
-  "testCount": 19730,
+  "sourceFileCount": 896,
+  "testCount": 19734,
   "packages": {
     "shared": {
       "name": "@type-pal/shared",
@@ -215,7 +215,7 @@
       ],
       "scopeDigest": "2b7e31a36efd1e3ef45b0f6062b2963ba4e431baea41884078709b666e98ca01",
       "fastTests": {
-        "testCount": 1609,
+        "testCount": 1608,
         "testFileCount": 121,
         "files": [
           "packages/content/src/acquisition-reference-validation.test.ts",
@@ -448,8 +448,8 @@
           },
           {
             "file": "packages/content/src/author-script-core.test.ts",
-            "testCount": 37,
-            "identityDigest": "e4bad871df6877e125428f6d28c0daf0b198a657738d4c8aae26d56d44cf00c0"
+            "testCount": 36,
+            "identityDigest": "1cea43478e13b09469b4ecc05a084644e8c3c777d9dab62a612cf086b8b85e4a"
           },
           {
             "file": "packages/content/src/author-script-projection.test.ts",
@@ -947,26 +947,26 @@
             "identityDigest": "ab550285fabf73032d71c68bc310ae5aa39d42b869c5ed34ee9ecb6000e43707"
           }
         ],
-        "identityDigest": "48a217173590e7d0bf535e5b8317eb4e5e90de757630d0757fa76d6deee4f279",
+        "identityDigest": "720d91bb3881fd6e02cc09bae0e5d48b57d44e9781b785e863cbc1d1f04dc9bf",
         "duplicateIdentityCount": 0,
-        "executionDigest": "cee3114e6ab9db33471f60b058748f0e63ade874bee66b5cbebf2de080e605fd"
+        "executionDigest": "983355404214459beceaa70439937bc535bf5ef161b1656dfa8acf6cbb9d79c2"
       },
       "metrics": {
         "statements": {
-          "covered": 6014,
-          "total": 6263
+          "covered": 6009,
+          "total": 6258
         },
         "branches": {
-          "covered": 5321,
-          "total": 5643
+          "covered": 5309,
+          "total": 5631
         },
         "functions": {
           "covered": 847,
           "total": 870
         },
         "lines": {
-          "covered": 5373,
-          "total": 5546
+          "covered": 5368,
+          "total": 5541
         }
       }
     },
@@ -2158,7 +2158,7 @@
       ],
       "scopeDigest": "7c0d09c4de29a277e46e5972033e5d9c54897622400ee2334fb0eee5feec2023",
       "fastTests": {
-        "testCount": 8848,
+        "testCount": 8857,
         "testFileCount": 368,
         "files": [
           "packages/reforge/scripts/battle-trial-assets.test.ts",
@@ -3333,8 +3333,8 @@
           },
           {
             "file": "packages/reforge/src/frame-animation-player.test.ts",
-            "testCount": 10,
-            "identityDigest": "196dd0d445f7e94d8f114cadb65c625602b6de82215e461a91e6b1592338da4b"
+            "testCount": 9,
+            "identityDigest": "dd8fd97d7fe65ebb79d1b26f1dff16f50662e1cffc62834435b4f32bd91170bb"
           },
           {
             "file": "packages/reforge/src/frame-animation-presentation.test.ts",
@@ -3513,8 +3513,8 @@
           },
           {
             "file": "packages/reforge/src/main.party-nudge-flows.test.ts",
-            "testCount": 8,
-            "identityDigest": "c2ef4405cfcde100ece1c70fa7dbfe880e0e4d1db101d9334930830a253039df"
+            "testCount": 6,
+            "identityDigest": "65d4702f7a5e205d1f5e9005e5d563e2145b2ea3014accba2b6e026d2f66c386"
           },
           {
             "file": "packages/reforge/src/main.party-pose.test.ts",
@@ -3528,8 +3528,8 @@
           },
           {
             "file": "packages/reforge/src/main.presentation-clock.test.ts",
-            "testCount": 16,
-            "identityDigest": "f22e7b6296a763fcc178eb741559af50aa6c324f7094b5223207cb05c34dcc16"
+            "testCount": 14,
+            "identityDigest": "69a7e2c372c441ccefe8aadd7c365a08484a6feb828c18e19fa9138aca9059c4"
           },
           {
             "file": "packages/reforge/src/main.ride-presentation.test.ts",
@@ -3793,8 +3793,8 @@
           },
           {
             "file": "packages/reforge/src/pal-inn-kitchen.test.ts",
-            "testCount": 8,
-            "identityDigest": "29a41e23bc55ea845af7bb9ee9c95701c4191b8225849cac354dfcb7cff29d75"
+            "testCount": 7,
+            "identityDigest": "44e792e5e1d3ea5c358889029ff5716fe42b859124bff6ba479390af93479485"
           },
           {
             "file": "packages/reforge/src/pal-inn-stairs-target.test.ts",
@@ -3853,8 +3853,8 @@
           },
           {
             "file": "packages/reforge/src/pal-unified-steps-content.test.ts",
-            "testCount": 5148,
-            "identityDigest": "ded5231aa84380bc5711d3b4775e8e41072a7f53ce658138488f96c3201795a3"
+            "testCount": 5163,
+            "identityDigest": "0cd30adcfb9a363f04465ca2c0b77716b56b903041c0c99b8b71eb284faeb9c4"
           },
           {
             "file": "packages/reforge/src/project-image-cache.test.ts",
@@ -4372,26 +4372,26 @@
             "identityDigest": "14e0e6f81e430946d92db7b3801b33ffdf2a5abe6ae5d689a97479e20a32ce4d"
           }
         ],
-        "identityDigest": "4951fe3443ff25f1678c04c687934e930ef1e50a50db32d2e92e7a681f10d775",
+        "identityDigest": "ecded2ee70ebccaeb2a7757c64b59e0cc84aff9367c4e9298910231a016030a8",
         "duplicateIdentityCount": 1,
-        "executionDigest": "746a2d64526c27a40a8e0725fc193fbe792bc07f4cabd47b0839abd487965dc0"
+        "executionDigest": "9b7428a73132d20adacc132c4ba80f542f6d3684581e025416a7a307be8c062d"
       },
       "metrics": {
         "statements": {
-          "covered": 18762,
-          "total": 20477
+          "covered": 18720,
+          "total": 20452
         },
         "branches": {
-          "covered": 12284,
-          "total": 14468
+          "covered": 12250,
+          "total": 14443
         },
         "functions": {
-          "covered": 3044,
-          "total": 3315
+          "covered": 3041,
+          "total": 3314
         },
         "lines": {
-          "covered": 16796,
-          "total": 17873
+          "covered": 16760,
+          "total": 17851
         }
       }
     },
@@ -6705,7 +6705,7 @@
         ],
         "identityDigest": "39b41b1b89fd27caab4255d6f21bf125b8d0adb93ac1b7c080b4b9600277cddf",
         "duplicateIdentityCount": 0,
-        "executionDigest": "db97e03f5cd4f652b343cedd2f3de773141277ed38707152b77385955f365017"
+        "executionDigest": "a0a80c570e737041b221ff13a42f10721377c73757187d700b322eee4cde0409"
       },
       "metrics": {
         "statements": {
@@ -6738,7 +6738,7 @@
         "**/*.spec.tsx",
         "**/*.d.ts"
       ],
-      "sourceFileCount": 344,
+      "sourceFileCount": 348,
       "sourceFiles": [
         "packages/editor/src/core/actor-commands.ts",
         "packages/editor/src/core/actor-dialogue-commands.ts",
@@ -6835,6 +6835,7 @@
         "packages/editor/src/core/project-battle-settings-command.ts",
         "packages/editor/src/core/project-copy-source.ts",
         "packages/editor/src/core/project-diagnostics.ts",
+        "packages/editor/src/core/project-entry-validation.ts",
         "packages/editor/src/core/project-io.ts",
         "packages/editor/src/core/project-leave-guard.ts",
         "packages/editor/src/core/project-name-command.ts",
@@ -6842,11 +6843,14 @@
         "packages/editor/src/core/project-reference-adapters.ts",
         "packages/editor/src/core/project-reference.ts",
         "packages/editor/src/core/project-save-snapshot.ts",
+        "packages/editor/src/core/project-save-validation.ts",
         "packages/editor/src/core/project-sidecar-path.ts",
         "packages/editor/src/core/save-performance.ts",
         "packages/editor/src/core/save-read-pool.ts",
         "packages/editor/src/core/scene-commands.ts",
         "packages/editor/src/core/script-editor-projection.ts",
+        "packages/editor/src/core/script-editor-references.ts",
+        "packages/editor/src/core/script-editor-state.ts",
         "packages/editor/src/core/script-editor.ts",
         "packages/editor/src/core/script-flow-preview.ts",
         "packages/editor/src/core/script-movement-preview.ts",
@@ -7085,9 +7089,9 @@
         "packages/editor/src/ui/use-scene-workspace-session.ts",
         "packages/editor/src/ui/world-sprite-action-preview.ts"
       ],
-      "scopeDigest": "5269b073fe596ddbe960f073328c7020cc9340353a5e1a3a94fb5c7297902698",
+      "scopeDigest": "b08d88127a8814d37f52db154dfed0d476ed12d80c74188e5449aeb6b906af40",
       "fastTests": {
-        "testCount": 4254,
+        "testCount": 4250,
         "testFileCount": 539,
         "files": [
           "packages/editor/scripts/author-project-source.test.ts",
@@ -7100,10 +7104,7 @@
           "packages/editor/scripts/design-system-navigation-glyph.test.mjs",
           "packages/editor/scripts/editor-sidecar-http.test.mjs",
           "packages/editor/scripts/pal-simulator-presets.test.ts",
-          "packages/editor/src/__tests__/architecture-lab/app-lifecycle.test.tsx",
           "packages/editor/src/__tests__/architecture-lab/playback-scope.test.tsx",
-          "packages/editor/src/__tests__/architecture-lab/script-draft.test.tsx",
-          "packages/editor/src/__tests__/architecture-lab/startup.test.tsx",
           "packages/editor/src/core/actor-commands.test.ts",
           "packages/editor/src/core/actor-dialogue-commands.test.ts",
           "packages/editor/src/core/actor-portrait-reference-projection.test.ts",
@@ -7141,7 +7142,6 @@
           "packages/editor/src/core/clone-seed-files.test.ts",
           "packages/editor/src/core/clone.test.ts",
           "packages/editor/src/core/command-asset-record.test.ts",
-          "packages/editor/src/core/commands-catalog.boundaries.test.ts",
           "packages/editor/src/core/commands.test.ts",
           "packages/editor/src/core/composite-command.test.ts",
           "packages/editor/src/core/current-project-reference-provider.test.ts",
@@ -7160,7 +7160,7 @@
           "packages/editor/src/core/enemy-team-deletion-guards.test.ts",
           "packages/editor/src/core/enemy-team-history.test.ts",
           "packages/editor/src/core/entity-address-references.test.ts",
-          "packages/editor/src/core/entity-commands.residual.test.ts",
+          "packages/editor/src/core/entity-commands.test.ts",
           "packages/editor/src/core/entity-display.test.ts",
           "packages/editor/src/core/entity-move-history.test.ts",
           "packages/editor/src/core/experience-curve.test.ts",
@@ -7228,7 +7228,6 @@
           "packages/editor/src/core/project-author-roundtrip.test.ts",
           "packages/editor/src/core/project-author-tables.test.ts",
           "packages/editor/src/core/project-copy.test.ts",
-          "packages/editor/src/core/project-diagnostics.glm-p.test.ts",
           "packages/editor/src/core/project-diagnostics.test.ts",
           "packages/editor/src/core/project-file-diff.test.ts",
           "packages/editor/src/core/project-io-admission.test.ts",
@@ -7244,6 +7243,8 @@
           "packages/editor/src/core/project-reference-snapshot.test.ts",
           "packages/editor/src/core/project-save-commit.test.ts",
           "packages/editor/src/core/project-save-progress.test.ts",
+          "packages/editor/src/core/project-save-publication.test.ts",
+          "packages/editor/src/core/project-save-validation.test.ts",
           "packages/editor/src/core/project-transfer-validation.test.ts",
           "packages/editor/src/core/project-write-set.test.ts",
           "packages/editor/src/core/project-zip-export.test.ts",
@@ -7260,6 +7261,7 @@
           "packages/editor/src/core/script-editor-projection.test.ts",
           "packages/editor/src/core/script-editor.hooks-session.test.ts",
           "packages/editor/src/core/script-editor.references.test.ts",
+          "packages/editor/src/core/script-editor.scheme-registry.test.ts",
           "packages/editor/src/core/script-editor.shared-script-commands.test.ts",
           "packages/editor/src/core/script-editor.test.ts",
           "packages/editor/src/core/script-editor.validation.test.ts",
@@ -7267,6 +7269,7 @@
           "packages/editor/src/core/script-movement-preview.route-boundaries.test.ts",
           "packages/editor/src/core/script-movement-preview.selection.test.ts",
           "packages/editor/src/core/script-movement-preview.test.ts",
+          "packages/editor/src/core/script-movement-preview.timeline.test.ts",
           "packages/editor/src/core/script-preview-library.test.ts",
           "packages/editor/src/core/script-reference-catalog.test.ts",
           "packages/editor/src/core/shop-lifecycle.test.ts",
@@ -7314,7 +7317,8 @@
           "packages/editor/src/core/world-variable-references.test.ts",
           "packages/editor/src/core/world-variable-save-diagnostics.test.ts",
           "packages/editor/src/core/zip.test.ts",
-          "packages/editor/src/design-lab/DesignLab.glm-next-wave.test.tsx",
+          "packages/editor/src/design-lab/DesignLab.fixture-routing.test.tsx",
+          "packages/editor/src/main.workspace-reopen.test.tsx",
           "packages/editor/src/play.permission-error.test.ts",
           "packages/editor/src/play.test.ts",
           "packages/editor/src/ui/ActorMode.appearance.test.tsx",
@@ -7331,8 +7335,8 @@
           "packages/editor/src/ui/App.preview-initial-state.test.tsx",
           "packages/editor/src/ui/App.reference-navigation.test.tsx",
           "packages/editor/src/ui/App.scene-page-actions.test.tsx",
-          "packages/editor/src/ui/AssetInspectorTabs.glm-asset-lifecycle.test.tsx",
-          "packages/editor/src/ui/AssetInspectorTabs.test.tsx",
+          "packages/editor/src/ui/App.workspace-lifecycle.test.tsx",
+          "packages/editor/src/ui/AssetInspectors.test.tsx",
           "packages/editor/src/ui/AudioAssetWorkbench.test.tsx",
           "packages/editor/src/ui/BattleFieldTab.authoring.test.tsx",
           "packages/editor/src/ui/BattleFieldTab.test.tsx",
@@ -7453,8 +7457,7 @@
           "packages/editor/src/ui/MusicPicker.test.tsx",
           "packages/editor/src/ui/MusicTab.workbench.test.tsx",
           "packages/editor/src/ui/NamedIdPicker.test.tsx",
-          "packages/editor/src/ui/PanelResizeHandle-interaction.test.tsx",
-          "packages/editor/src/ui/PanelResizeHandle.test.ts",
+          "packages/editor/src/ui/PanelResizeHandle.interaction.test.tsx",
           "packages/editor/src/ui/PoisonTab.test.tsx",
           "packages/editor/src/ui/PoisonTab.tick-authoring.test.tsx",
           "packages/editor/src/ui/PortraitEditor.test.tsx",
@@ -7468,9 +7471,9 @@
           "packages/editor/src/ui/ProjectAudioPreviewButton.test.tsx",
           "packages/editor/src/ui/ProjectPicker-recovery.test.tsx",
           "packages/editor/src/ui/ProjectSaveDialog.test.tsx",
-          "packages/editor/src/ui/ProjectWorkbenchTab.glm-authoring.test.tsx",
-          "packages/editor/src/ui/ProjectWorkbenchTab.glm-m.test.tsx",
           "packages/editor/src/ui/ProjectWorkbenchTab.kimi-workflows.test.tsx",
+          "packages/editor/src/ui/ProjectWorkbenchTab.selection.test.tsx",
+          "packages/editor/src/ui/ProjectWorkbenchTab.startup-values.test.tsx",
           "packages/editor/src/ui/ProjectWorkbenchTab.test.tsx",
           "packages/editor/src/ui/SceneCanvas.authoring.test.tsx",
           "packages/editor/src/ui/SceneCanvas.presentation.test.tsx",
@@ -7480,6 +7483,7 @@
           "packages/editor/src/ui/ScriptBehaviorInspector.glm-leaf-wave.test.tsx",
           "packages/editor/src/ui/ScriptBehaviorInspector.test.tsx",
           "packages/editor/src/ui/ScriptEditor.battle-properties.test.tsx",
+          "packages/editor/src/ui/ScriptEditor.command-draft.test.tsx",
           "packages/editor/src/ui/ScriptEditor.command-insertion.test.tsx",
           "packages/editor/src/ui/ScriptEditor.conditions.test.tsx",
           "packages/editor/src/ui/ScriptEditor.entity-properties.test.tsx",
@@ -7682,29 +7686,14 @@
             "identityDigest": "6ebe79917d48ab7b4e0fe00c2e91fe3fddb66baf8d6e214ac72a33bb7fa250a2"
           },
           {
-            "file": "packages/editor/src/__tests__/architecture-lab/app-lifecycle.test.tsx",
-            "testCount": 3,
-            "identityDigest": "2f518c5a372951fd35f1f9fba8401d04de3e96b9387ea534ceb2b7e8258601b5"
-          },
-          {
             "file": "packages/editor/src/__tests__/architecture-lab/playback-scope.test.tsx",
             "testCount": 4,
             "identityDigest": "49e632143866fe3d3b1e64a05951a0daddf80f9a174509de7f71a0c9ab96deac"
           },
           {
-            "file": "packages/editor/src/__tests__/architecture-lab/script-draft.test.tsx",
-            "testCount": 4,
-            "identityDigest": "034b8ca90bbdc05d5b4dafd1200b0a6243866421cdd23aaf292998f0f9480a0b"
-          },
-          {
-            "file": "packages/editor/src/__tests__/architecture-lab/startup.test.tsx",
-            "testCount": 1,
-            "identityDigest": "bd6494731625fc7b05bb44586eaf6a7d22ff85a4d3fb40e0c318718f28256d22"
-          },
-          {
             "file": "packages/editor/src/core/actor-commands.test.ts",
-            "testCount": 18,
-            "identityDigest": "c4efb7801dd423c068eccb9b9e2171284a747afd1dac34e803fdda67f57a4cff"
+            "testCount": 21,
+            "identityDigest": "0d584c0ab36cb23c577645caddffeb8c9e8cc066da26dc3dfb6eb047d0d4394c"
           },
           {
             "file": "packages/editor/src/core/actor-dialogue-commands.test.ts",
@@ -7773,8 +7762,8 @@
           },
           {
             "file": "packages/editor/src/core/author-save-conflict.test.ts",
-            "testCount": 28,
-            "identityDigest": "5daca5dff2cd4afd21f661180c0d32a053bfb0f17d578610fffaa37b1d595871"
+            "testCount": 27,
+            "identityDigest": "6c36009b5453a6c3ebcb7d920351a27b52ada144abf20f78ad1985692f3a1457"
           },
           {
             "file": "packages/editor/src/core/author-save-connection.test.ts",
@@ -7887,11 +7876,6 @@
             "identityDigest": "f083b1ba84a6779ffaf3fde3b81535d5739257ac5adf2dda1c57e5245f2b5a1a"
           },
           {
-            "file": "packages/editor/src/core/commands-catalog.boundaries.test.ts",
-            "testCount": 7,
-            "identityDigest": "3155a3b32e967e6d01ccd002d81f315ebc7ecba06f2d9e73727667d9dd57f71c"
-          },
-          {
             "file": "packages/editor/src/core/commands.test.ts",
             "testCount": 106,
             "identityDigest": "db9ac801a05b3d9566ac510876feab69f7ebf342253fc50bd574b6c2aaa53bfb"
@@ -7943,13 +7927,13 @@
           },
           {
             "file": "packages/editor/src/core/editor-history-paired-workflows.test.ts",
-            "testCount": 20,
-            "identityDigest": "4a9c61d4185410464e0561826437f15f52ac69f6d3e50ae70c362e5b4b320914"
+            "testCount": 8,
+            "identityDigest": "27a3498ec0d41a1c3505ea095c043994babd87003685cbc859f186a39454c6b9"
           },
           {
             "file": "packages/editor/src/core/editor-history-timeline.test.ts",
-            "testCount": 24,
-            "identityDigest": "b2c0fd57a422c1911a761d1158f49e885f29f6c3141e4c3e4387f15ca00bfb71"
+            "testCount": 28,
+            "identityDigest": "26eb404592809c89190d7ab0b5e659c689d58befba1921fa33d826dc1a7110fa"
           },
           {
             "file": "packages/editor/src/core/editor-sidecar-persistence.test.ts",
@@ -7982,9 +7966,9 @@
             "identityDigest": "5174f1d143a0a2aa4a3e8bd5663930c4221d09e3761a340b1db85efa5dca2398"
           },
           {
-            "file": "packages/editor/src/core/entity-commands.residual.test.ts",
+            "file": "packages/editor/src/core/entity-commands.test.ts",
             "testCount": 5,
-            "identityDigest": "4e8704534864d1584113c9a87f5d2c4ed0ec37e9f377dc4b7f07fed45ba4d1c5"
+            "identityDigest": "e18a5e03e062324e3351df69c90426ca75f323263ad233efba7d1f4c60188326"
           },
           {
             "file": "packages/editor/src/core/entity-display.test.ts",
@@ -8188,8 +8172,8 @@
           },
           {
             "file": "packages/editor/src/core/map-reference-session.test.ts",
-            "testCount": 12,
-            "identityDigest": "93565eec168c24830bdaf4dc1a310d567f01d006ceba390ac7b2a39b6c101542"
+            "testCount": 13,
+            "identityDigest": "0ea33191027d21c52555a7a4833d1b76865b72d39a9d984c7bfc9bf119dc3188"
           },
           {
             "file": "packages/editor/src/core/map-selection.test.ts",
@@ -8288,8 +8272,8 @@
           },
           {
             "file": "packages/editor/src/core/playback.test.ts",
-            "testCount": 13,
-            "identityDigest": "25f64246ccbe0c35dca45a7937e5578f783e306ee35c548e71a987725492d78e"
+            "testCount": 12,
+            "identityDigest": "0852da5a8ca96ffbbe432b867dedfed6d9cefb0267e06dc5157be56c5b8d6477"
           },
           {
             "file": "packages/editor/src/core/playback.unified-steps.test.ts",
@@ -8322,14 +8306,9 @@
             "identityDigest": "1725e1fd1a69dc89f5fe98999c466334eee6a48b0ed1f00288e2e80c7496f84b"
           },
           {
-            "file": "packages/editor/src/core/project-diagnostics.glm-p.test.ts",
-            "testCount": 15,
-            "identityDigest": "2d5b3c96e07e118c8aee13923e2cd0148f18d14e95877afd944472cb568e59ee"
-          },
-          {
             "file": "packages/editor/src/core/project-diagnostics.test.ts",
             "testCount": 24,
-            "identityDigest": "b97d386b4a774d436bb4666a5efcc36be90a76b174c08ce092a2e991116fbc1d"
+            "identityDigest": "0d8b53ccc0bf2b7c5b241cfe064750710f0289eaee340fcfd54ae2a4b0686cd5"
           },
           {
             "file": "packages/editor/src/core/project-file-diff.test.ts",
@@ -8400,6 +8379,16 @@
             "file": "packages/editor/src/core/project-save-progress.test.ts",
             "testCount": 1,
             "identityDigest": "c8241bfe69fccb2c54fbdca62332bd4b9f142d80932e9e6c170079fcc8b88753"
+          },
+          {
+            "file": "packages/editor/src/core/project-save-publication.test.ts",
+            "testCount": 2,
+            "identityDigest": "5079aab5549bb59ad072bbedb84f0e163595ecac848deef933ec7dc183593b3d"
+          },
+          {
+            "file": "packages/editor/src/core/project-save-validation.test.ts",
+            "testCount": 12,
+            "identityDigest": "90c9c50aecbee23f722ea3a5649b78f3f9f3a6bf924a74814b389273ce7df112"
           },
           {
             "file": "packages/editor/src/core/project-transfer-validation.test.ts",
@@ -8479,7 +8468,12 @@
           {
             "file": "packages/editor/src/core/script-editor.references.test.ts",
             "testCount": 9,
-            "identityDigest": "e4a34e05958694499cd291516b0dee52c872e9b987750ee6089a51781f66dc84"
+            "identityDigest": "a4411207a488aef4b01cce0e3f90fefbfe75bca58610673af9239a5d55702f80"
+          },
+          {
+            "file": "packages/editor/src/core/script-editor.scheme-registry.test.ts",
+            "testCount": 4,
+            "identityDigest": "e4cc2ed8f0a498a19fb6bd8bbca51b1ae34bc56144b57ad7d14db12b35535c99"
           },
           {
             "file": "packages/editor/src/core/script-editor.shared-script-commands.test.ts",
@@ -8488,13 +8482,13 @@
           },
           {
             "file": "packages/editor/src/core/script-editor.test.ts",
-            "testCount": 32,
-            "identityDigest": "d52ea58c3f1940f7e2e3feb21991d45d1a2c1c4ee22df5c1953226042b74cca2"
+            "testCount": 31,
+            "identityDigest": "70ac58065fcfecd9faf0893466114bc3447e091a2e5ed521c081b9546fc1b7f3"
           },
           {
             "file": "packages/editor/src/core/script-editor.validation.test.ts",
-            "testCount": 7,
-            "identityDigest": "78834e5dbe2bb94485f1d53bf1cb153c1961eb75f97f09d5964efa5e3d553f93"
+            "testCount": 5,
+            "identityDigest": "be0933b55919d238cb3d73935254d9562ca38f498e8314ed4bbe57efc6e351b7"
           },
           {
             "file": "packages/editor/src/core/script-flow-preview.test.ts",
@@ -8515,6 +8509,11 @@
             "file": "packages/editor/src/core/script-movement-preview.test.ts",
             "testCount": 16,
             "identityDigest": "c4336dd7e6d51d025b0b7fbda5a45ffd197e60d53905d0bc9fec08979ac3231e"
+          },
+          {
+            "file": "packages/editor/src/core/script-movement-preview.timeline.test.ts",
+            "testCount": 3,
+            "identityDigest": "c1f26cde75f9b92a86380c4d8d9ee1b85e34b10039d0f8e9a642c7c52f9daedf"
           },
           {
             "file": "packages/editor/src/core/script-preview-library.test.ts",
@@ -8713,8 +8712,8 @@
           },
           {
             "file": "packages/editor/src/core/workspace-persistence.test.ts",
-            "testCount": 31,
-            "identityDigest": "574213fbc936c4b3d2a2f060a77d7b1111c291d525944965bc450e6156bbcb37"
+            "testCount": 27,
+            "identityDigest": "7a1aefdd8193f9ce232c278e63c8b1632b7caa4489a28bb9d599fae75574abdf"
           },
           {
             "file": "packages/editor/src/core/workspace-save-admission.test.ts",
@@ -8752,9 +8751,14 @@
             "identityDigest": "9bf0e1e6792ac42a0486a00ba1c43e78ea42e350515aeefda1f96b9ae903dbd0"
           },
           {
-            "file": "packages/editor/src/design-lab/DesignLab.glm-next-wave.test.tsx",
-            "testCount": 3,
-            "identityDigest": "702724629613a50a7064e8e9a55c9b56fbc5641a079603ef3ad85f06eb88a4fe"
+            "file": "packages/editor/src/design-lab/DesignLab.fixture-routing.test.tsx",
+            "testCount": 6,
+            "identityDigest": "2830fb888d42ad5f907aabb0b6f10cd1331b6bdc27ba0868e4b3cd7b07add048"
+          },
+          {
+            "file": "packages/editor/src/main.workspace-reopen.test.tsx",
+            "testCount": 1,
+            "identityDigest": "0cf2f0717ebd7cb7ffe8a71c92e8899b9a7fd5f644461a78f99c8c8d99b631e4"
           },
           {
             "file": "packages/editor/src/play.permission-error.test.ts",
@@ -8819,7 +8823,7 @@
           {
             "file": "packages/editor/src/ui/App.leave-guard.test.tsx",
             "testCount": 32,
-            "identityDigest": "5c4583512a15284d504dec8260f76690a4925facae52d48d9d2bfb573466cb49"
+            "identityDigest": "658a7de750a7425f33ff1bea06bc28f35c364738bda365e04ff0693dc78d5f74"
           },
           {
             "file": "packages/editor/src/ui/App.preview-initial-state.test.tsx",
@@ -8837,14 +8841,14 @@
             "identityDigest": "da57c762d3649fcb3c7aae063e77fb11844ded6a325e4f5e4f73d52197975a7c"
           },
           {
-            "file": "packages/editor/src/ui/AssetInspectorTabs.glm-asset-lifecycle.test.tsx",
+            "file": "packages/editor/src/ui/App.workspace-lifecycle.test.tsx",
             "testCount": 2,
-            "identityDigest": "86716c3c4ef24f930a41c139dced1fd1158a19494250e9fc653af476ac42fd97"
+            "identityDigest": "819d30c924ffcf9ada1b5d9b556694f3ee02b58d927b82b5617d4960946df6c9"
           },
           {
-            "file": "packages/editor/src/ui/AssetInspectorTabs.test.tsx",
-            "testCount": 6,
-            "identityDigest": "1f23973746015d9d33186c7ca56ec0edc7d02fdb3fb0c307b7a0c8fa592027cb"
+            "file": "packages/editor/src/ui/AssetInspectors.test.tsx",
+            "testCount": 12,
+            "identityDigest": "9d01918dd0586a918a202d4ca1e0adcee63849738ae23114fe1eae8d29cacaf9"
           },
           {
             "file": "packages/editor/src/ui/AudioAssetWorkbench.test.tsx",
@@ -9003,8 +9007,8 @@
           },
           {
             "file": "packages/editor/src/ui/CommandForm.scene-motion.test.tsx",
-            "testCount": 23,
-            "identityDigest": "4b30ffa0896819e04443cd1e5d60bd83f6c9d80440f09b0f6693c2c75274595f"
+            "testCount": 22,
+            "identityDigest": "c57226859cbbfc904fcd2a563e45075ce8698adc57a2ddfa11a4ecddeaf8bef3"
           },
           {
             "file": "packages/editor/src/ui/CommandForm.scene-orchestration.test.tsx",
@@ -9228,8 +9232,8 @@
           },
           {
             "file": "packages/editor/src/ui/InitialStateWorkspace.test.tsx",
-            "testCount": 5,
-            "identityDigest": "eb5ae1e8a1018d5b0fa27dae767d622fff318bef373d189d8e237c537342f3e7"
+            "testCount": 8,
+            "identityDigest": "2b61ae02768a260000d77a39754f1df8f893dea66e8b73005adf6e25472a4e69"
           },
           {
             "file": "packages/editor/src/ui/IsometricEditorToolbar.test.tsx",
@@ -9447,14 +9451,9 @@
             "identityDigest": "ad7492f733296797ab5038b53e8efbaa28a854eab08a1af2354e9e2b1e27acd9"
           },
           {
-            "file": "packages/editor/src/ui/PanelResizeHandle-interaction.test.tsx",
-            "testCount": 10,
-            "identityDigest": "8cb7c5706d4f78184a27717c8cedbf4a8eaf0fb756e23c047892b6785a208c1c"
-          },
-          {
-            "file": "packages/editor/src/ui/PanelResizeHandle.test.ts",
-            "testCount": 2,
-            "identityDigest": "989e309d24d8cd9299aefa299e58a48f334f3e26928011a36cb9ed2f3b964929"
+            "file": "packages/editor/src/ui/PanelResizeHandle.interaction.test.tsx",
+            "testCount": 11,
+            "identityDigest": "128c82ec55e35f9d2b448cba8a271c7e5b3231ee46934d91051edebd81901ae1"
           },
           {
             "file": "packages/editor/src/ui/PoisonTab.test.tsx",
@@ -9522,19 +9521,19 @@
             "identityDigest": "86e255661ac8e6a6f168b81569f0acb82f50e92240f6cd37c6477c4b1e3d8648"
           },
           {
-            "file": "packages/editor/src/ui/ProjectWorkbenchTab.glm-authoring.test.tsx",
-            "testCount": 4,
-            "identityDigest": "8d785b23b8235223eef710956d9ce8f91314d99f04aa01c5317523862cbd0f1b"
-          },
-          {
-            "file": "packages/editor/src/ui/ProjectWorkbenchTab.glm-m.test.tsx",
-            "testCount": 2,
-            "identityDigest": "e9067df6d45f8dccb3157b63ee4037a76b1a79c48138beb4492b29dad8b64635"
-          },
-          {
             "file": "packages/editor/src/ui/ProjectWorkbenchTab.kimi-workflows.test.tsx",
             "testCount": 9,
             "identityDigest": "ae0f565f14dd520b1d1b55bcb66e7b8ac371b892837c13597738f7cb23129ef3"
+          },
+          {
+            "file": "packages/editor/src/ui/ProjectWorkbenchTab.selection.test.tsx",
+            "testCount": 2,
+            "identityDigest": "ecf439b1567dc784bcccf58469a6148035e58c54951c99b830207fa44f3e7d8c"
+          },
+          {
+            "file": "packages/editor/src/ui/ProjectWorkbenchTab.startup-values.test.tsx",
+            "testCount": 7,
+            "identityDigest": "0c87cfabc18448a170d92ae6caed5665c5e017cf9cf61b851eba3d364e7e8a9f"
           },
           {
             "file": "packages/editor/src/ui/ProjectWorkbenchTab.test.tsx",
@@ -9580,6 +9579,11 @@
             "file": "packages/editor/src/ui/ScriptEditor.battle-properties.test.tsx",
             "testCount": 3,
             "identityDigest": "42ce3940cb6b92ca2c6fc3b764e2f83f2cb042455b0578ffebbe76d718b7614f"
+          },
+          {
+            "file": "packages/editor/src/ui/ScriptEditor.command-draft.test.tsx",
+            "testCount": 4,
+            "identityDigest": "3f020a4fb9eea58e1d4ce5074340ffb275138128a7125a96ced40c72a2654d56"
           },
           {
             "file": "packages/editor/src/ui/ScriptEditor.command-insertion.test.tsx",
@@ -10327,46 +10331,46 @@
             "identityDigest": "fe66ea7781368b8fac3d9e50753b5b181b83390f7d958a56e660099e882640a6"
           }
         ],
-        "identityDigest": "5f0e70de741d0c4c2697bb3fac2171e90cfb9add438313a9265808c87ef4b14f",
+        "identityDigest": "6adf8ee11d76ba2e5a56a602b03b2f46731683a3472b2443c4c35e38c6e3581e",
         "duplicateIdentityCount": 7,
-        "executionDigest": "0b786a8075ba51387e30b752ad9783f5d71b16983c0ed4b1c8debbf0fd01e100"
+        "executionDigest": "1df676e8a9b366df683abe5a515c51a2d6a6cea092c41ec2b4307feefbb0396a"
       },
       "metrics": {
         "statements": {
-          "covered": 31221,
-          "total": 34336
+          "covered": 31123,
+          "total": 34230
         },
         "branches": {
-          "covered": 25104,
-          "total": 29829
+          "covered": 24974,
+          "total": 29669
         },
         "functions": {
-          "covered": 7967,
-          "total": 8772
+          "covered": 7973,
+          "total": 8781
         },
         "lines": {
-          "covered": 27981,
-          "total": 29998
+          "covered": 27883,
+          "total": 29892
         }
       }
     }
   },
   "total": {
     "statements": {
-      "covered": 76508,
-      "total": 83653
+      "covered": 76363,
+      "total": 83517
     },
     "branches": {
-      "covered": 55854,
-      "total": 65705
+      "covered": 55678,
+      "total": 65508
     },
     "functions": {
-      "covered": 14406,
-      "total": 15827
+      "covered": 14409,
+      "total": 15835
     },
     "lines": {
-      "covered": 68396,
-      "total": 73203
+      "covered": 68257,
+      "total": 73070
     }
   }
 }

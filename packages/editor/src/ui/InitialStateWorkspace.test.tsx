@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { AuthorSceneHooks } from '@type-pal/content'
 import { fsaSource, loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { act, useState, useSyncExternalStore } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
@@ -11,6 +12,10 @@ import { EditorHistoryCoordinator } from '../core/editor-history-coordinator.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
 import { toEditorState } from '../core/project-io.js'
 import { ScriptEditSession } from '../core/script-editor.js'
+import {
+  parseScriptPreviewLibrary,
+  type ScriptPreviewUsage,
+} from '../core/script-preview-library.js'
 import { buildBlankProject } from '../core/seed.js'
 import {
   buttonByLabel,
@@ -88,7 +93,11 @@ afterEach(async () => {
   vi.unstubAllGlobals()
 })
 
-async function workspace(library = previewLibrary()) {
+async function workspace(
+  library = previewLibrary(),
+  startScene = previewAuthorScene(),
+  onOpenUsage: (usage: ScriptPreviewUsage) => void = () => {},
+) {
   const files = await buildBlankProject('preview-ui')
   files['content/scenes/index.json'] = {
     version: 1,
@@ -97,7 +106,7 @@ async function workspace(library = previewLibrary()) {
       { id: 'outside', name: '院外', path: 'content/scenes/outside.json' },
     ],
   }
-  files['content/scenes/start.json'] = previewAuthorScene()
+  files['content/scenes/start.json'] = startScene
   files['content/scenes/outside.json'] = { ...previewAuthorScene(), id: 'outside' }
   const project = await loadCurrentProjectFrom(fsaSource(memoryAuthorDirectory(files).dir))
   const scenes = await loadAllAuthorScenes(project)
@@ -120,7 +129,7 @@ async function workspace(library = previewLibrary()) {
         assetReader={reader}
         stateId={stateId}
         onSelectState={setStateId}
-        onOpenUsage={() => {}}
+        onOpenUsage={onOpenUsage}
       />
     )
   }
@@ -224,6 +233,64 @@ test('copy and rename keep existing consumers on the original and deletion is re
   expect(rig.main.getState().scriptPreview!.states.at(-1)).toEqual(copy)
   await click('新建初始状态')
   expect(rig.main.getState().scriptPreview!.states.at(-1)!.scenes).toEqual([])
+})
+
+test.each([
+  { schemeId: 'removed-arrival', registered: false },
+  { schemeId: 'constructor', registered: false },
+  { schemeId: 'constructor', registered: true },
+])('references resolve $schemeId through the project registry (registered: $registered)', async ({
+  schemeId,
+  registered,
+}) => {
+  const variant: NonNullable<AuthorSceneHooks['onEnter']>['variants'][string] = {
+    label: '登记的进场方案',
+    order: 0,
+    flow: {
+      kind: 'stages',
+      initial: 'arrival',
+      stages: [{ id: 'arrival', label: '抵达', body: [] }],
+    },
+  }
+  const entry = { sceneId: 'start', channel: 'onEnter', schemeId } as const
+  const library = parseScriptPreviewLibrary({
+    ...previewLibrary(),
+    bindings: [],
+    schemeDefaults: [{ entry, stateId: 'door' }],
+  })
+  const onEnter = {
+    initial: 'base',
+    variants: {
+      base: structuredClone(variant),
+      ...(registered ? { [schemeId]: structuredClone(variant) } : {}),
+    },
+  }
+  const opened: ScriptPreviewUsage[] = []
+  await expect(
+    workspace(library, { ...previewAuthorScene(), hooks: { onEnter } }, (usage) =>
+      opened.push(usage),
+    ),
+  ).resolves.toBeDefined()
+  const tab = [...inspector.querySelectorAll<HTMLButtonElement>('[role="tab"]')].find((element) =>
+    element.textContent?.includes('引用'),
+  )
+  if (!tab) throw new Error('初态检查器缺少引用页')
+  await act(async () => tab.click())
+  if (registered) {
+    const link = inspector.querySelector<HTMLButtonElement>(
+      'button[aria-label$=" / 登记的进场方案"]',
+    )
+    expect(link).not.toBeNull()
+    await act(async () => link?.click())
+    expect(opened).toEqual([{ kind: 'scheme-default', entry }])
+  } else {
+    const missing = [...inspector.querySelectorAll('.ds-reference-row')].find((row) =>
+      row.textContent?.includes('已移除的脚本方案'),
+    )
+    expect(missing?.textContent).toContain(`方案 ID: ${schemeId}`)
+    expect(missing?.textContent).toContain('暂不可定位')
+    expect(missing?.querySelector('button')).toBeNull()
+  }
 })
 
 test('participant picker preserves existing overrides and adds new entities with scene defaults', async () => {

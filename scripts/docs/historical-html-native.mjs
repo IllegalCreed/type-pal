@@ -139,7 +139,8 @@ export function historicalHtmlIssues(doc, template, contract, read, options = {}
   )
     issues.push('HTML native concrete body/read-domain/history sections missing')
   if (
-    !row.primarySource?.some((source) => same(source, pin)) ||
+    !Array.isArray(row.primarySource) ||
+    !row.primarySource.some((source) => same(source, pin)) ||
     !same(row.legalInputs, [{ kind: 'fixed-html-source', ...pin }]) ||
     row.businessOracle?.type !== 'historical-html-document' ||
     row.businessOracle.currentExecution !== false ||

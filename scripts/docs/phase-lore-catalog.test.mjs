@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import fs, { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { syncBuiltinESMExports } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { test } from 'node:test'
@@ -32,8 +33,9 @@ const entry = (phase) => ({
   lastReviewed: '2026-10-17',
 })
 
-function fixture({ mutate } = {}) {
+function fixture(t, { mutate } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'phase-lore-catalog-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
   const directory = join(root, 'docs/phase-governance')
   mkdirSync(directory, { recursive: true })
   const shards = phases.map((phase) => {
@@ -70,10 +72,6 @@ function fixture({ mutate } = {}) {
   return { root, manifestPath: join(directory, 'catalog.json'), directory }
 }
 
-function cleanup(fixtureRoot) {
-  rmSync(fixtureRoot, { recursive: true, force: true })
-}
-
 test('real phase/lore catalog merges 184 entries with a deterministic path order', () => {
   const catalog = loadPhaseLoreCatalog()
   assert.equal(catalog.entries.length, 184)
@@ -86,35 +84,53 @@ test('real phase/lore catalog merges 184 entries with a deterministic path order
         readFileSync(new URL(`../../docs/phase-governance/catalog.${phase}.json`, import.meta.url)),
       ).entries,
   )
-  const nativeStatuses = {}
+  const nativeStatuses = Object.create(null)
   for (const item of nativeEntries)
     nativeStatuses[item.status] = (nativeStatuses[item.status] ?? 0) + 1
-  assert.deepEqual(catalog.summary.byStatus, nativeStatuses)
+  assert.deepEqual(catalog.summary.byStatus, { ...nativeStatuses })
   assert.deepEqual(
     catalog.entries,
     nativeEntries.sort((a, b) => a.path.localeCompare(b.path, 'en')),
   )
-  assert.deepEqual(
-    catalog.entries.map((item) => item.path),
-    [...catalog.entries]
-      .sort((a, b) => a.path.localeCompare(b.path, 'en'))
-      .map((item) => item.path),
-  )
 })
 
-test('loader rejects a shard SHA drift before exposing entries', () => {
-  const fixtureData = fixture({
+test('loader rejects a shard SHA drift before exposing entries', (t) => {
+  const fixtureData = fixture(t, {
     mutate: ({ directory }) => writeFileSync(join(directory, 'catalog.phase1.json'), '{}\n'),
   })
   assert.throws(
     () => loadPhaseLoreCatalog({ manifestPath: fixtureData.manifestPath }),
     /shard SHA drift/,
   )
-  cleanup(fixtureData.root)
 })
 
-test('loader rejects a duplicate id or path across shards', () => {
-  const fixtureData = fixture({
+test('loader exposes only the shard bytes it hashed when a new copy arrives during the read', (t) => {
+  const data = fixture(t)
+  const path = join(data.directory, 'catalog.phase1.json')
+  const read = fs.readFileSync
+  let replaced = false
+  t.after(() => {
+    fs.readFileSync = read
+    syncBuiltinESMExports()
+  })
+  fs.readFileSync = (file, ...args) => {
+    const bytes = read(file, ...args)
+    if (file === path && !replaced) {
+      replaced = true
+      const shard = JSON.parse(bytes)
+      shard.entries[0].module = 'replacement'
+      writeFileSync(path, JSON.stringify(shard))
+    }
+    return bytes
+  }
+  syncBuiltinESMExports()
+  const catalog = loadPhaseLoreCatalog({ manifestPath: data.manifestPath })
+  assert.equal(catalog.entries.find((item) => item.phase === 'phase1').module, 'fixture')
+  assert.equal(JSON.parse(read(path)).entries[0].module, 'replacement')
+})
+
+test('loader rejects a duplicate id across shards', (t) => {
+  const fixtureData = fixture(t, {
     mutate: ({ directory }) => {
       const path = join(directory, 'catalog.phase1.json')
       const shard = JSON.parse(readFileSync(path, 'utf8'))
@@ -130,11 +146,10 @@ test('loader rejects a duplicate id or path across shards', () => {
     () => loadPhaseLoreCatalog({ manifestPath: fixtureData.manifestPath }),
     /duplicate catalog id/,
   )
-  cleanup(fixtureData.root)
 })
 
-test('loader rejects a shard phase mismatch and an incomplete phase set', () => {
-  const fixtureData = fixture({
+test('loader rejects a shard whose declared phase does not match', (t) => {
+  const fixtureData = fixture(t, {
     mutate: ({ directory }) => {
       const path = join(directory, 'catalog.phase1.json')
       const shard = JSON.parse(readFileSync(path, 'utf8'))
@@ -150,11 +165,10 @@ test('loader rejects a shard phase mismatch and an incomplete phase set', () => 
     () => loadPhaseLoreCatalog({ manifestPath: fixtureData.manifestPath }),
     /shard phase mismatch/,
   )
-  cleanup(fixtureData.root)
 })
 
-test('loader rejects a missing shard and a manifest summary mismatch', () => {
-  const missing = fixture({
+test('loader rejects a missing shard and a manifest summary mismatch', (t) => {
+  const missing = fixture(t, {
     mutate: ({ directory }) => {
       const manifestPath = join(directory, 'catalog.json')
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
@@ -166,9 +180,8 @@ test('loader rejects a missing shard and a manifest summary mismatch', () => {
     () => loadPhaseLoreCatalog({ manifestPath: missing.manifestPath }),
     /must declare four phase\/lore shards/,
   )
-  cleanup(missing.root)
 
-  const summary = fixture({
+  const summary = fixture(t, {
     mutate: ({ directory }) => {
       const manifestPath = join(directory, 'catalog.json')
       const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'))
@@ -180,5 +193,4 @@ test('loader rejects a missing shard and a manifest summary mismatch', () => {
     () => loadPhaseLoreCatalog({ manifestPath: summary.manifestPath }),
     /manifest summary total/,
   )
-  cleanup(summary.root)
 })

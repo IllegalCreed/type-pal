@@ -35,8 +35,11 @@ export function readHistoricalHtml(bytes) {
     const attrs = Object.fromEntries((node.attrs ?? []).map((attr) => [attr.name, attr.value]))
     if (attrs.id !== undefined) result.ids.push({ tag: node.tagName, id: attrs.id })
     if (node.tagName === 'title') {
-      result.title = textContent(node)
       const location = node.sourceCodeLocation
+      // The title witness cites native source, so parser recovery cannot invent its range.
+      if (!location?.startTag || !location.endTag)
+        throw new Error('HTML title requires explicit source start and end tags')
+      result.title = textContent(node)
       result.titleSource = text.slice(location.startTag.endOffset, location.endTag.startOffset)
     }
     if (node.tagName === 'canvas')

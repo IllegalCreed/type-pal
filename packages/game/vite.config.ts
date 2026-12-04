@@ -1,8 +1,9 @@
-import { createReadStream, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { type Connect, defineConfig, type Plugin } from 'vite'
+import { pipeFileResponse } from '../../scripts/pipe-file-response.ts'
 
 // e2e(playwright)跑同一份 config 但在 5174 且断言 baseURL=http://localhost:5174 —— 必须保持 HTTP。
 // 否则 "server 走 https / baseURL 是 http" 会让全部 e2e 挂掉。playwright webServer.command 里设 E2E=1。
@@ -55,25 +56,7 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
       res.setHeader('Content-Type', 'application/gzip')
       res.setHeader('X-Content-Type-Options', 'nosniff')
     }
-    const input = createReadStream(file)
-    // pipe does not release its source when the client closes or the response fails.
-    const stop = (): void => {
-      input.destroy()
-    }
-    res.once('close', stop)
-    res.once('error', stop)
-    input.once('close', () => {
-      res.off('close', stop)
-      res.off('error', stop)
-    })
-    input.once('error', (error) => {
-      input.unpipe(res)
-      if (res.destroyed) return
-      // Once bytes have been sent, a new error page would corrupt the resource body.
-      if (res.headersSent) res.destroy(error)
-      else next(error)
-    })
-    input.pipe(res)
+    pipeFileResponse(file, res, next)
   }
   return {
     name: `serve-${urlPrefix.replace(/\//g, '')}`,

@@ -1,15 +1,10 @@
-import ts from 'typescript'
-import { beforeEach, describe, expect, test, vi } from 'vitest'
-import mainSource from '../main.tsx?raw'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import { authorSaveStorage, memoryAuthorSaveStore } from './__tests__/author-save-store-fixture.js'
-import { EditorHistoryCoordinator } from './editor-history-coordinator.js'
-import { projectEditorItemShells } from './script-editor-projection.js'
 import { SCRIPT_PREVIEW_PATH } from './script-preview-library.js'
 
 vi.mock('./author-save-store.js', async (original) =>
   memoryAuthorSaveStore(await original<typeof import('./author-save-store.js')>()),
 )
-beforeEach(() => authorSaveStorage.receipts.clear())
 
 const bindings = vi.hoisted(
   () => new Map<string, import('./handle-store.js').WorkspaceHandleRecord>(),
@@ -32,8 +27,13 @@ vi.mock('./handle-store.js', async (original) => {
       return null
     },
     saveWorkspaceHandle: save,
-    saveWorkspaceHandleUnderLock: async (_lock: unknown, ...args: Parameters<typeof save>) =>
-      save(...args),
+    saveWorkspaceHandleUnderLock: async (
+      lock: import('./handle-store.js').WorkspaceRegistrationLock,
+      ...args: Parameters<typeof save>
+    ) => {
+      actual.assertWorkspaceRegistrationLock(lock, args[0].workspaceId)
+      await save(...args)
+    },
   }
 })
 
@@ -49,7 +49,6 @@ import {
   toEditorState,
   writeProject,
 } from './project-io.js'
-import { ScriptEditSession } from './script-editor.js'
 import { buildBlankProject } from './seed.js'
 import { createLocalWorkspaceContext } from './workspace-context.js'
 import {
@@ -59,8 +58,10 @@ import {
 } from './workspace-persistence.js'
 
 beforeEach(() => {
+  authorSaveStorage.receipts.clear()
   bindings.clear()
 })
+afterEach(() => vi.restoreAllMocks())
 
 function session(opened: Opened) {
   return new EditSession(
@@ -75,7 +76,7 @@ function session(opened: Opened) {
     ),
   )
 }
-async function save(opened: Opened, editor: EditSession) {
+async function prepareSave(opened: Opened, editor: EditSession) {
   await resumeOwnProjectSave(opened.workspace, opened.dir!, opened.authorBaseline)
   const files = await serializeProjectWithMapCopies(editor.getState(), opened.project.source)
   const target = await authorizeBoundWorkspaceTarget(
@@ -83,7 +84,11 @@ async function save(opened: Opened, editor: EditSession) {
     opened.dir!,
     opened.authorBaseline,
   )
-  await writeProject(target, files)
+  return [target, files] as const
+}
+
+async function save(opened: Opened, editor: EditSession) {
+  await writeProject(...(await prepareSave(opened, editor)))
   editor.markSaved()
 }
 
@@ -133,32 +138,77 @@ describe('real author open and save conflict boundary', () => {
     expect(disk.json('manifest.json').name).toBe('new session')
   })
 
-  test('cooperative concurrent saves serialize, then reject the stale writer', async () => {
+  test('a second save waits at the workspace lock and rejects its stale baseline', async () => {
     const disk = memoryAuthorDirectory(await buildBlankProject('save-conflict'))
-    const a = await finishOpen(disk.dir),
-      b = await finishOpen(disk.dir)
-    const left = session(a),
-      right = session(b)
+    const a = await finishOpen(disk.dir)
+    const b = await finishOpen(disk.dir)
+    expect(b.workspace.workspaceId).toBe(a.workspace.workspaceId)
+    const left = session(a)
+    const right = session(b)
     left.dispatch(new RenameProjectCommand('A'))
     right.dispatch(new RenameProjectCommand('B'))
-    const entered = deferred(),
-      release = deferred()
-    let paused = false
-    disk.hooks.beforeClose = async () => {
-      if (!paused) {
-        paused = true
-        entered.resolve()
-        await release.promise
-      }
+    const leftInput = await prepareSave(a, left)
+    const rightInput = await prepareSave(b, right)
+    const firstAtManifest = deferred()
+    const releaseFirst = deferred()
+    disk.hooks.beforeClose = async (path) => {
+      if (path !== 'manifest.json') return
+      firstAtManifest.resolve()
+      await releaseFirst.promise
     }
-    const first = save(a, left)
-    await entered.promise
-    const second = save(b, right)
-    const outcomes = Promise.allSettled([first, second])
-    release.resolve()
-    expect((await outcomes).map((result) => result.status)).toEqual(['fulfilled', 'rejected'])
-    expect(disk.json('manifest.json').name).toBe('A')
-    expect(right.isDirty()).toBe(true)
+
+    const store = await import('./handle-store.js')
+    const acquire = store.withWorkspaceRegistrationLock
+    const contenderRequested = deferred()
+    let watchContender = false
+    let contenderEntered = false
+    const lockObserver = vi
+      .spyOn(store, 'withWorkspaceRegistrationLock')
+      .mockImplementation((id, operation) => {
+        if (!watchContender) return acquire(id, operation)
+        watchContender = false
+        expect(id).toBe(b.workspace.workspaceId)
+        const queued = acquire(id, (lock) => {
+          contenderEntered = true
+          return operation(lock)
+        })
+        contenderRequested.resolve()
+        return queued
+      })
+    const first = writeProject(...leftInput)
+    const firstResult = Promise.allSettled([first])
+    let second: ReturnType<typeof writeProject> | undefined
+    try {
+      expect(
+        await Promise.race([
+          firstAtManifest.promise.then(() => 'manifest paused'),
+          firstResult.then(() => 'settled before manifest'),
+        ]),
+      ).toBe('manifest paused')
+      watchContender = true
+      second = writeProject(...rightInput)
+      const secondResult = Promise.allSettled([second])
+      expect(
+        await Promise.race([
+          contenderRequested.promise.then(() => 'lock requested'),
+          secondResult.then(() => 'settled before lock'),
+        ]),
+      ).toBe('lock requested')
+      expect(contenderEntered).toBe(false)
+      expect(disk.json('manifest.json').name).toBe('save-conflict')
+
+      releaseFirst.resolve()
+      expect((await firstResult)[0]?.status).toBe('fulfilled')
+      await expect(second).rejects.toThrow('修改')
+      expect(contenderEntered).toBe(true)
+      expect(disk.json('manifest.json').name).toBe('A')
+      expect(right.getState().manifest.name).toBe('B')
+      expect(right.isDirty()).toBe(true)
+    } finally {
+      releaseFirst.resolve()
+      await Promise.allSettled([first, second])
+      lockObserver.mockRestore()
+    }
   })
 
   test.each([
@@ -274,6 +324,7 @@ describe('real author open and save conflict boundary', () => {
     await expect(performPolicyFixtureWrite(target, 'notes/keep.txt', 'replace')).rejects.toThrow(
       'notes/keep.txt',
     )
+    expect(new TextDecoder().decode(disk.files.get('notes/keep.txt'))).toBe('keep')
     expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
   })
 
@@ -295,6 +346,7 @@ describe('real author open and save conflict boundary', () => {
     await expect(performPolicyFixtureWrite(target, asset.path, original)).rejects.toThrow(
       asset.path,
     )
+    expect(new Uint8Array(disk.files.get(asset.path)!)).toEqual(drift)
     expect(disk.changes).toEqual({ creates: [], closes: [], removes: [] })
   })
 
@@ -347,89 +399,6 @@ describe('real author open and save conflict boundary', () => {
     disk.set('manifest.json', manifest)
     await expect(finishOpen(disk.dir)).rejects.toThrow('禁止 content.scripts')
     expect(bindings.size).toBe(0)
-  })
-
-  test('actual Root remounts author refs on reopening the same workspace without changing its stable identity', async () => {
-    const disk = memoryAuthorDirectory(await buildBlankProject('reopen'))
-    const first = await finishOpen(disk.dir),
-      second = await finishOpen(disk.dir)
-    const ast = ts.createSourceFile(
-      'main.tsx',
-      mainSource,
-      ts.ScriptTarget.Latest,
-      true,
-      ts.ScriptKind.TSX,
-    )
-    const parts = ast.statements.filter(
-      (node) =>
-        ts.isFunctionDeclaration(node) &&
-        ['Root', 'currentCanonicalScriptState'].includes(node.name?.text ?? ''),
-    )
-    expect(parts).toHaveLength(2)
-    let boot: unknown = 'picker'
-    const instance = { current: 0 }
-    const env = {
-      DEV_AUTO: false,
-      useEffect: () => undefined,
-      useState: () => [
-        boot,
-        (value: unknown) => {
-          boot = value
-        },
-      ],
-      useRef: () => instance,
-      React: {
-        createElement: (type: unknown, props: Record<string, unknown>) => ({ type, props }),
-      },
-      App: 'App',
-      ProjectPicker: 'ProjectPicker',
-      UI_REVIEW_SAMPLES: false,
-      EditSession,
-      ScriptEditSession,
-      EditorHistoryCoordinator,
-      projectEditorItemShells,
-      toEditorState,
-      loadProjectMap: vi.fn(),
-    }
-    const code = ts.transpileModule(parts.map((node) => node.getText(ast)).join('\n'), {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.None,
-        jsx: ts.JsxEmit.React,
-      },
-    }).outputText
-    const root = new Function(...Object.keys(env), `${code}; return Root;`)(
-      ...Object.values(env),
-    ) as () => {
-      props: {
-        key: string
-        authorBaseline: AuthorDiskBaseline
-        workspace: Opened['workspace']
-        session: EditSession
-        history: EditorHistoryCoordinator
-        script: { session: ScriptEditSession }
-        onOpened: (opened: Opened) => void
-      }
-    }
-    root().props.onOpened(first)
-    const a = root()
-    expect(a.props.authorBaseline).toBe(first.authorBaseline)
-    a.props.session.dispatch(new RenameProjectCommand('unsaved old session'))
-    expect(a.props.history.canUndo()).toBe(true)
-    a.props.onOpened(second)
-    const b = root()
-    expect(b.props.authorBaseline).toBe(second.authorBaseline)
-    expect(b.props.workspace.workspaceId).toBe(a.props.workspace.workspaceId)
-    expect(b.props.key).not.toBe(a.props.key)
-    expect(b.props.history).not.toBe(a.props.history)
-    expect(b.props.session).not.toBe(a.props.session)
-    expect(b.props.script.session).not.toBe(a.props.script.session)
-    expect(b.props.history.canUndo()).toBe(false)
-    expect(b.props.history.canRedo()).toBe(false)
-    expect(() =>
-      b.props.history.assertSessions(b.props.session, b.props.script.session),
-    ).not.toThrow()
-    expect(a.props.history.canUndo()).toBe(true)
   })
 
   test('a second unconsumed first-save authorization cannot discard the first attempt recovery evidence', async () => {

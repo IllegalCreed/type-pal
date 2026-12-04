@@ -4,8 +4,8 @@ import {
   buildCanonicalSchemeReferenceIndexesFromVisits,
   type CanonicalScriptCommandVisit,
   collectCanonicalScriptCommandVisits,
+  DeleteEntityBehaviorCommand,
   describeCanonicalScriptReference,
-  RenameEntityBehaviorCommand,
   resolveCanonicalScriptCommand,
   type ScriptEditorState,
   ScriptEditSession,
@@ -260,7 +260,7 @@ describe('脚本方案引用索引', () => {
     ).toEqual(['场景 s001 / 实体 e1 / 页面“巡逻时” / 使用自动行为'])
   })
 
-  test('记录战败、逃跑和传送失败续段中的方案引用', () => {
+  test('定位战败、逃跑和传送失败续段并阻止删除被引用的方案', () => {
     const state = stateWith([npcEntity()])
     state.sharedScripts['shared/user/lib'] = {
       name: '续段',
@@ -290,15 +290,15 @@ describe('脚本方案引用索引', () => {
       'sharedScripts.shared/user/lib.body[0].onFlee[0].onFail[0]',
       'sharedScripts.shared/user/lib.body[1].onFail[0]',
     ])
-    session.dispatch(new RenameEntityBehaviorCommand(target, 'trigger', 'talk', 'greet'))
-    const renamed = session.getState()
     for (const { reference } of calls) {
       if (reference.locator.kind !== 'command') throw new Error('expected a command reference')
-      expect(resolveCanonicalScriptCommand(renamed, reference.locator)).toEqual(
-        selectionCommand('greet'),
+      expect(resolveCanonicalScriptCommand(valid, reference.locator)).toEqual(
+        selectionCommand('talk'),
       )
     }
-    expect(session.undo()).toBe(true)
+    expect(() =>
+      session.dispatch(new DeleteEntityBehaviorCommand(target, 'trigger', 'talk')),
+    ).toThrow('behavior talk 仍有 5 个引用')
     expect(session.getState()).toEqual(valid)
   })
 

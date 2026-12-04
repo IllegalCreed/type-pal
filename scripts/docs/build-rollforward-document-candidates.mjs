@@ -13,11 +13,11 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
   assertRollforwardManifest,
+  assertRollforwardOwnerPilot,
   deriveRollforwardScope,
   prepareRollforwardCandidate,
   rollforwardContract,
   rollforwardOwnerPilotPaths,
-  rollforwardSeedMatches,
   rollforwardSourceRows,
 } from './document-rollforward-candidates.mjs'
 import {
@@ -208,12 +208,7 @@ export function runRollforwardCandidates(argv) {
       assert(current.equals(source), `native carrier changed: ${draft.path}`)
     if (rollforwardOwnerPilotPaths.includes(draft.path) && manifest.ownerPilotRows) {
       const seed = manifest.ownerPilotRows.find((r) => r.path === draft.path)
-      assert(
-        seed && rollforwardSeedMatches(seed.row, result.row),
-        `Owner pilot semantic row changed: ${draft.path}`,
-      )
-      assert.equal(incrementalDigest(current), seed.afterSha256, 'Owner pilot body changed')
-      assert(current.equals(result.body), 'Owner pilot rendering changed')
+      assertRollforwardOwnerPilot(seed, result, current)
     }
     if (!current.equals(result.body)) {
       if (!current.equals(source)) {
@@ -310,7 +305,10 @@ export function runRollforwardCandidates(argv) {
     closeSync(fd)
   }
 }
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   try {
     runRollforwardCandidates(process.argv.slice(2))
   } catch (error) {

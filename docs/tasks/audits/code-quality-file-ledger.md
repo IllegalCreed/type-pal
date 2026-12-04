@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-03
+Last reviewed: 2026-12-04
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,10 +17,20 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：3,922。
-当前已闭合核验：2,535；已读但待审：2；尚未逐文件核验：1,385；合计未闭合：1,387。
+起始基点机器清单：2,962。当前 tracked 清单：3,937。
+当前已闭合核验：2,694；已读但待审：0；尚未逐文件核验：1,243；合计未闭合：1,243。
+
+2026-12-04，019 新增五个执行器、配置、路径、比较和分屏文件，计入 pending。双端实跑及作者验收见 [019 任务卡](../cards/E2E-019-1-island-return.md)。
 
 2026-12-03，018 新增六个剧情执行、采集、路线、战斗输入、比较和分屏路径，计入 pending。分片与定向复验的证据见 [018 任务卡](../cards/E2E-018-1-inn-bedroom-rescue.md)。
+
+2026-12-03，滚动发布的计划、正式准备和历史追记核完 17 个原待核路径，一个入口专测单列。比较基点须保留正式已准入的控制项观测。见[逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收)。
+
+2026-12-03，闭合此前三个 review，另完成 21 个原 pending。五个职责承接路径单列。统一门随独立模块窗口验证，读取范围及回执见[本窗逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收)。
+
+2026-12-02，作者工程生命周期窗口完成 100 个基点原路径，78 个保留、22 个迁移或排重后退役。另有 3 个留审和 21 个实际承接路径。旧 Game 资源服务专测由三端共用入口承接，从旧 closed 行退出。见[逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收)。
+
+2026-12-02，在治理分支完成原两项留审、五个原 pending 和七个承接文件的逐文件验收。一份原 pending 旧诊断专测按职责迁移后退出。集中质量门与主线合并留待同一窗口收尾。见[当前逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收)。
 
 2026-12-02，闭合原七项留审。另完成六个原 pending，其中三个保留、三个按职责退役。一份历史 closed 专测退出，五个后继和两份来源绑定工具路径独立登记，两份实现按未解决边界留审。见[本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收)。
 
@@ -177,6 +187,7 @@ Template: governance-index-v1 / 1.0.0
 
 | 文件 | 类别 | 状态 | 证据 / 验证 | 备注 |
 |---|---|---|---|---|
+| `packages/editor/src/ui/InitialStateWorkspace.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 真实 V3 作者引用、合法同名对照及实际定位。 |
 | `packages/reforge/src/__tests__/debug-tools-fixtures.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/__tests__/deferred.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
 | `packages/reforge/src/__tests__/menu-session-fixture.ts` | test | 已验证 | [逐文件裁定](../cards/QUALITY-REFORGE-WORLD-CONTROLS-1.md#逐文件裁定) | 逐文件八维、真实入口、旧用例去向和运行原件见本批索引。 |
@@ -1463,7 +1474,50 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/coverage/run.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核 |
 | `scripts/docs/check-testing.mjs` | tool | 已验证 | TESTING-EVIDENCE-REVISION-1；按用户批准退役日历门，source/配对/artifact门保留 | 有限变更自验；统一代码门待集中收口 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/docs/check.mjs` | tool | 已验证 | [52工具八维与原件](../evidence/QUALITY-REVIEW-52-CLOSEOUT-1/tools-reviewed.json) | 实际caller/完整算法与有限表复核；新调度两红后修，规则/数据未放宽；统一门另核 |
+| `scripts/docs/classify-governed-documents.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
 | `scripts/docs/config.mjs` | tool | 已验证 | current docs versions/sections/exceptions source | 不改历史格式 |
+| `scripts/docs/deepen-testing-records.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/document-registry-migration.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 冻结迁移和并发后的首份映射。 |
+| `scripts/docs/document-registry-publication.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 锁持有、正常写回和中断恢复。 |
+| `scripts/docs/document-registry.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 普通分片读界、发布所有权及待写回候选。 |
+| `scripts/docs/document-registry.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际读取、两消费者、结构与字节拒绝。 |
+| `scripts/docs/document-retirement-declaration.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际引用前的纯声明结构检查。 |
+| `scripts/docs/document-retirements.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 授权空账本处置、历史引用和读取世代。 |
+| `scripts/docs/document-retirements.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 真实 Git、组扩张和进度拒绝。 |
+| `scripts/docs/enrich-review-metadata.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/frozen-binding-baseline.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 治理后的固定根和真实检查消费者。 |
+| `scripts/docs/frozen-document-source.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/generate-structured-content-reviews.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/generate-testing-tools-readmes.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/migrate-document-registry.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/migrate-receipt-review-storage.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/migrate-review-record-storage.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/native-artifact-retirements.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/native-artifact-retirements.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/receipt-review-storage-writer.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 四位回执所有者、级联和失败恢复。 |
+| `scripts/docs/receipt-review-storage-writer.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/retired-document-writers.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 实际入口、原生合同和八维见本窗归档。 |
+| `scripts/docs/sync-governed-document-registry.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 目录路径及唯一评审来源。 |
+| `scripts/docs/sync-governed-document-registry.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 同步命令的实际写回及拒绝零写入。 |
+| `scripts/docs/testing-catalog-template-compatibility.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 固定测试目录出版与两类模板校验。 |
+| `scripts/docs/build-rollforward-document-candidates.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/document-rollforward-candidates.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/document-rollforward-candidates.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/prepare-rollforward-review-plan.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/publish-rollforward-documents.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rehearse-rollforward-storage.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 规划与发布先逆推再比较，范围及失败见证据。 |
+| `scripts/docs/rollforward-command-entrypoints.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 同一正式用例基点三红、候选三绿。 |
+| `scripts/docs/rollforward-control-plan.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-control-view.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-document-contract.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-history-publication.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-publication-history.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-publication.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际准备对历史发布输出逐件复验。 |
+| `scripts/docs/rollforward-publication.test-support.mjs` | fixture | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-review-plan.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-review-plan.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-review.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
+| `scripts/docs/rollforward-transaction-boundary.mjs` | tool | 已验证 | [逐文件验收](../cards/QUALITY-ROLLFORWARD-PUBLICATION-1.md#逐文件验收) | 实际入口、历史约束、逐文件八维与定向验证见本窗归档。 |
 | `scripts/docs/testing-revisions.mjs` | tool | 已验证 | TESTING-EVIDENCE-REVISION-1；版本/source只读比较，missing不当matching | 辅助政策工具，不计174主体；统一代码门待集中 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/docs/testing-revisions.test.mjs` | test | 已验证 | TESTING-EVIDENCE-REVISION-1；相关差异/缺失/无关HEAD/真实CLI只读合同 | 辅助专测，不计174主体；统一代码门待集中 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 |
 | `scripts/e2e/meal-item-dispatch.test.mjs` | test | 已验证 | [3n／3q／3r代码验收八维与原件](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/core-scene-event-closeout/README.md) | 原范围逐文件八维与当前输入/具体设计裁定接受；实际Node分派/合法输入/副作用反控已核，69当前工具通过；不授浏览器路线；509联合相邻/69Node、TC/lint0；代码accept，最终统一门待全部pre94 |
@@ -1593,7 +1647,6 @@ Template: governance-index-v1 / 1.0.0
 | `packages/pal-extract/src/localization/english-word-revisions.json` | product | 保留 | [93主体逐文件审查](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md) | 逐文件A–H/实际caller/oracle及职责映射见唯一审查；文件层接收，集中门/交付仍取父卡，不借包绿外推。 |
 | `packages/pal-extract/src/resources/scene-supplemental.test.ts` | test | 已验证 | [93主体逐文件审查](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md) | 逐文件A–H/实际caller/oracle及职责映射见唯一审查；文件层接收，集中门/交付仍取父卡，不借包绿外推。 |
 | `scripts/quality/fixtures/asset-server.mjs` | fixture | 已验证 | [93主体逐文件审查](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md) | 逐文件A–H/实际caller/oracle及职责映射见唯一审查；文件层接收，集中门/交付仍取父卡，不借包绿外推。 |
-| `scripts/quality/game-asset-server.test.mjs` | test | 已验证 | [93主体逐文件审查](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md) | 逐文件A–H/实际caller/oracle及职责映射见唯一审查；文件层接收，集中门/交付仍取父卡，不借包绿外推。 |
 | `scripts/quality/midi-worklet.test.mjs` | test | 已验证 | [配套升级与真实退出](../cards/QUALITY-REFORGE-PRESENTATION-1.md#spessasynth-配套升级与真实退出) | 原 Game 供应专测承接为两端共同合同，按发布字节、Core 与解码器源图和许可证核对。 |
 | `scripts/docs/testing-source-bridge.mjs` | tool | 已验证 | [必要门工具A–H/当前96/接线反控](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md#必要的现行文档接入工具不增加原93分子) | 限定JSON来源维护/共享校验/专测全文接受；不授旧原件、新runtime或全仓完成；不增加原93分子。 |
 | `scripts/docs/testing-source-bridge.test.mjs` | test | 已验证 | [必要门工具A–H/当前96/接线反控](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md#必要的现行文档接入工具不增加原93分子) | 限定JSON来源维护/共享校验/专测全文接受；不授旧原件、新runtime或全仓完成；不增加原93分子。 |
@@ -2704,13 +2757,127 @@ Template: governance-index-v1 / 1.0.0
 | `packages/editor/src/ui/command-form-world.scene-target.test.ts` | test | 已验证 | [角色和脚本表单治理](../cards/QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md#逐文件验收) | 实际职责、八维、原路径和测试承接见本窗证据。 |
 | `packages/editor/src/ui/SharedScriptTab.tsx` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/ui/SharedScriptTab.test.tsx` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
-| `packages/editor/src/core/script-editor.ts` | product | review | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 共享脚本与反向索引局部已验，旧行为/钩子命令消费和状态归属待收口。 |
-| `packages/editor/src/core/script-movement-preview.ts` | product | review | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 共享脚本查表已验，连续位置和时间线的静态路线边界待复核。 |
+| `packages/editor/src/core/script-editor.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 作者命令写入、真实登记、引用保护及撤销。五个无生产调用命令退役。 |
+| `packages/editor/src/core/script-movement-preview.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 按实际像素转换采集确定时间线位移。Chrome 核两种宽度与实际播放。 |
 | `packages/editor/src/core/script-movement-preview.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/core/script-editor.validation.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/core/script-editor.references.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/core/script-editor.shared-script-commands.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/ui/ScriptEditor.release-target.test.tsx` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `packages/editor/src/ui/SharedScriptTab.script-id.test.tsx` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
+| `packages/editor/src/core/script-editor-state.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 作者快照、影响域和完整地址归属。查询只读。 |
+| `packages/editor/src/core/script-editor-references.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 引用收集、稳定定位、标签和删除保护沿真实调用核验。 |
+| `packages/editor/src/core/script-editor.scheme-registry.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实会话核合法同名、缺登记与历史隔离。 |
+| `packages/editor/src/core/script-movement-preview.timeline.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实作者校验、连续位移、纯定姿轨和共用预算。 |
+| `packages/editor/src/core/script-editor.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 当前会话操作、嵌套引用、独立初态和历史判别。 |
+| `packages/editor/src/core/project-diagnostics.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 统一工作台输出与保存准入职责分离，实际 PAL 与 Worker 消费。 |
+| `packages/editor/src/core/project-entry-validation.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 保存与诊断共用入口及开局约束，稳定目标和失败顺序。 |
+| `packages/editor/src/core/project-save-validation.ts` | product | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 序列化准入复用 Content 校验器的已核类型与现行阶段顺序。 |
+| `packages/editor/src/core/project-diagnostics.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 实际诊断结构化路径、正反例和登记扫描。 |
+| `packages/editor/src/core/project-save-validation.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 从现行作者加载器到序列化的合法及失败合同。 |
+| `packages/editor/src/core/editor-history-paired-workflows.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 真实场景、实体与物品配对。独立快照、撤销和保存重开。 |
+| `packages/editor/src/core/editor-history-timeline.test.ts` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-SESSIONS-1.md#逐文件验收) | 事务顺序、双侧发布、重入、失败与重试的实际行为。 |
 | `scripts/docs/testing-editor-command-form-source.test.mjs` | test | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
 | `scripts/docs/testing-editor-command-form-source.mjs` | tool | 已验证 | [本窗逐文件验收](../cards/QUALITY-EDITOR-SCRIPT-FORMS-1.md#逐文件验收) | 逐文件八维及旧合同去向见本窗复验归档。 |
+| `packages/editor/package.json` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/__tests__/policy-io.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/author-save-conflict.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/author-save-journal.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/author-save-journal.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/edit-session.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/edit-session.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/entity-commands.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/core/entity-commands.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/project-save-publication.test.ts` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/core/workspace-persistence.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/core/workspace-persistence.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/design-lab/DesignLab.fixture-routing.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/design-lab/DesignLab.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/design-lab/main.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/main.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/main.workspace-reopen.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/ui/App.leave-guard.test.tsx` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/ui/App.workspace-lifecycle.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/ui/AssetInspectors.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/ui/ConnectedEditorPages.test.tsx` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/ui/ConnectedEditorPages.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/ui/EditorDiagnosticsBar.tsx` | product | 已验证 | [后继复核](../cards/EDITOR-SAVE-OUTCOME-DIAGNOSTIC-1.md#状态与交接) | 按项目会话结果显示成功、警告及实际操作失败。 |
+| `packages/editor/src/ui/PanelResizeHandle.interaction.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.selection.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.startup-values.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/ui/ProjectWorkbenchTab.tsx` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/src/ui/ScriptEditor.command-draft.test.tsx` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `packages/editor/src/ui/script-preview-navigation.ts` | product | 已验证 | [后继复核](../cards/EDITOR-SCRIPT-PREVIEW-STALE-SCHEME-ID-1.md#状态与交接) | 按实际作者登记投影标签与跳转；失效引用保留地址。 |
+| `packages/editor/src/vite-env.d.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/tests/pal-editor-boot.pal.test.ts` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/tsconfig.json` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/editor/vite.config.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `packages/reforge/vite.config.ts` | product | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/artifact-compression.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/artifact-content-alias.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/artifact-content-alias.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/artifact-retirement.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/artifact-retirement.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/build-phase-lore-governance.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/check-content-review.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/check-current-contract.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/check-document-model.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/check-inventory.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/check-navigation.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/check-phase-lore-governance.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/document-integrity.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/document-integrity.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/document-registry-path.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/document-registry.test-support.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/git-document-batch.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/git-document-readers.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/git-document-snapshot.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/git-document-source.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/git-html-snapshot.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/git-inventory.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/historical-html-admission.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/historical-html-expansion-admission.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/historical-html-native.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/historical-html-native.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/historical-html-publication.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/historical-html-reading.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/incremental-git-source.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/incremental-review.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/markdown-source-spans.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/markdown.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/markdown.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/phase-lore-catalog.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/phase-lore-catalog.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/phase-view-template.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/progress-inventory.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/read-retained-artifact.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/read-retained-artifact.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/relocate.mjs` | tool | 已验证 | [后继复核](../cards/DOC-RELOCATION-PATH-OWNERSHIP-1.md#状态与交接) | 在首次写入前检查普通路径、布局和共享硬链接内容。 |
+| `scripts/docs/relocate.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/report-governance-progress.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-dependency-packing.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage-guards.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage-guards.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage-io.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage-packing.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage-writer.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage.test-support.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/review-record-storage.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/rollforward-git-source.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/rollforward-publication.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/task-index.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/terminal-codec.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/terminal-codec.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/terminal-contract.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/terminal-contract.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/terminal-format-fixtures.mjs` | fixture | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/docs/terminal-git.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/terminal-json.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/terminal-namespace.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/docs/terminal-namespace.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/pipe-file-response.ts` | tool | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/quality/repository-asset-server.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 实际职责、用例去向与单独八维见复验归档。 |
+| `scripts/quality/workflow-codex-hook.test.mjs` | test | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/workflow/codex-hook.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |
+| `scripts/workflow/open.mjs` | tool | 保留 | [逐文件验收](../cards/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.md#逐文件验收) | 本窗八维、实际调用、边界及相邻回归见复验归档。 |

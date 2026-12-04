@@ -101,7 +101,7 @@ function fixture() {
   }
 }
 
-test('six independently pinned duplicate blobs retire without changing review claims or the 1838 cohort', () => {
+test('six independently pinned duplicate blobs retire without changing the registry', () => {
   const f = fixture(),
     before = JSON.stringify(f.value)
   const result = f.inspect()
@@ -163,60 +163,95 @@ test('retirement projection names the frozen contract; unchanged registry parts 
 })
 
 test('the same validator rejects another scope, forged Git identity and unapproved credit', () => {
-  for (const mutate of [
-    (f) => f.value.nativeArtifactRetirements.entries.pop(),
-    (f) => {
-      f.value.nativeArtifactRetirements.entries[0].replacement = pairPaths[1][1]
-    },
-    (f) => {
-      f.options.readSourceBuffer = () => ({
-        ...snapshots.get(pairPaths[0][0]),
-        gitObject: '0'.repeat(40),
-      })
-    },
-    (f) => {
-      f.value.nativeArtifactRetirements.runtimeCredit = true
-    },
-    (f) => f.files.delete(contract.task),
+  for (const [diagnostic, mutate] of [
+    [/exact approved six-member scope/, (f) => f.value.nativeArtifactRetirements.entries.pop()],
+    [
+      /exact approved six-member scope/,
+      (f) => {
+        f.value.nativeArtifactRetirements.entries[0].replacement = pairPaths[1][1]
+      },
+    ],
+    [
+      /fixed Git identity mismatch/,
+      (f) => {
+        f.options.readSourceBuffer = () => ({
+          ...snapshots.get(pairPaths[0][0]),
+          gitObject: '0'.repeat(40),
+        })
+      },
+    ],
+    [
+      /unapproved contract\/authorization or credit boundary/,
+      (f) => {
+        f.value.nativeArtifactRetirements.runtimeCredit = true
+      },
+    ],
+    [/authorization section missing/, (f) => f.files.delete(contract.task)],
   ]) {
     const f = fixture()
     mutate(f)
     const result = f.inspect()
     assert.equal(result.entries.length, 0)
     assert.equal(result.issues.length, 1)
+    assert.match(result.issues[0], diagnostic)
   }
 })
 
 test('missing or changed canonical bytes and reappeared retired carriers fail closed', () => {
-  for (const mutate of [
-    (f) => f.files.delete(pairPaths[0][1]),
-    (f) => f.files.set(pairPaths[0][1], Buffer.from('{}\n')),
-    (f) => f.files.set(pairPaths[0][0], snapshots.get(pairPaths[0][0]).buffer),
+  for (const [diagnostic, mutate] of [
+    [/replacement bytes differ or missing/, (f) => f.files.delete(pairPaths[0][1])],
+    [
+      /replacement bytes differ or missing/,
+      (f) => f.files.set(pairPaths[0][1], Buffer.from('{}\n')),
+    ],
+    [
+      /retired carrier reappeared/,
+      (f) => f.files.set(pairPaths[0][0], snapshots.get(pairPaths[0][0]).buffer),
+    ],
   ]) {
     const f = fixture()
     mutate(f)
     const result = f.inspect()
     assert.equal(result.entries.length, 0)
-    assert.match(result.issues[0], /replacement bytes differ|reappeared/)
+    assert.match(result.issues[0], diagnostic)
   }
 })
 
 test('active old routes, missing replacement routes and altered historic after pins are rejected', () => {
-  for (const mutate of [
-    (f) => f.routing.migratedDocuments.push({ path: pairPaths[0][0] }),
-    (f) => {
-      f.routing.migratedDocuments = f.routing.migratedDocuments.filter(
-        (row) => row.path !== pairPaths[0][1],
-      )
-    },
-    (f) => {
-      f.options.reviewReader = () => ({ entries: [] })
-    },
+  for (const [diagnostic, mutate] of [
+    [
+      /active route not redirected/,
+      (f) => f.routing.migratedDocuments.push({ path: pairPaths[0][0] }),
+    ],
+    [
+      /active route not redirected/,
+      (f) => {
+        f.routing.migratedDocuments = f.routing.migratedDocuments.filter(
+          (row) => row.path !== pairPaths[0][1],
+        )
+      },
+    ],
+    [
+      /original review pin missing or changed/,
+      (f) => {
+        const readReview = f.options.reviewReader
+        f.options.reviewReader = (path) => {
+          const review = readReview(path)
+          return {
+            ...review,
+            entries: review.entries.map((row) =>
+              row.path === pairPaths[0][0] ? { ...row, afterSha256: '0'.repeat(64) } : row,
+            ),
+          }
+        }
+      },
+    ],
   ]) {
     const f = fixture()
     mutate(f)
-    assert.equal(f.inspect().entries.length, 0)
-    assert.match(f.inspect().issues[0], /route not redirected|original review pin/)
+    const result = f.inspect()
+    assert.equal(result.entries.length, 0)
+    assert.match(result.issues[0], diagnostic)
   }
 })
 

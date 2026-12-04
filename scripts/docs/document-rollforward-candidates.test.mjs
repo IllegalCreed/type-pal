@@ -9,11 +9,11 @@ import {
 } from './build-rollforward-document-candidates.mjs'
 import {
   assertRollforwardManifest,
+  assertRollforwardOwnerPilot,
   assertVisiblePolicy,
   deriveRollforwardScope,
   prepareRollforwardCandidate,
   rollforwardContract,
-  rollforwardSeedMatches,
   rollforwardSourceRows,
 } from './document-rollforward-candidates.mjs'
 import {
@@ -27,7 +27,7 @@ let sources
 const snapshot = () => (sources ??= collectRollforwardSources())
 const git = (...args) => execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024 })
 
-test('the public CLI derives the complete current-main difference, including the approved merged branch', () => {
+test('the source collector derives the exact frozen main difference and separates Owner controls', () => {
   const value = snapshot()
   assert.equal(value.scope.additions.length, 179)
   assert.equal(value.scope.changes.length, 50)
@@ -77,34 +77,30 @@ test('the manifest comparator rejects late-field mutations and authority expansi
     creditGranted: 0,
   }
   assert.doesNotThrow(() => assertRollforwardManifest(structuredClone(original), scope, rows))
-  for (const mutate of [
-    (v) => {
-      v.rows.at(-1).sourceSha256 = '0'.repeat(64)
-    },
-    (v) => {
-      v.scope.author.push('docs/ops/tasks/DOCS-FULL-TEMPLATE-1.md')
-    },
-    (v) => {
-      v.contract.creditGranted = 1
-    },
+  for (const [mutate, reason] of [
+    [
+      (v) => {
+        v.rows.at(-1).sourceSha256 = '0'.repeat(64)
+      },
+      /source-derived identities changed/,
+    ],
+    [
+      (v) => {
+        v.scope.author.push('docs/ops/tasks/DOCS-FULL-TEMPLATE-1.md')
+      },
+      /source-derived scope changed/,
+    ],
+    [
+      (v) => {
+        v.contract.creditGranted = 1
+      },
+      /frozen contract changed/,
+    ],
   ]) {
     const altered = structuredClone(original)
     mutate(altered)
-    assert.throws(() => assertRollforwardManifest(altered, scope, rows))
+    assert.throws(() => assertRollforwardManifest(altered, scope, rows), reason)
   }
-})
-
-test('the same seed comparator accepts an exact copy and rejects a changed final business assertion', () => {
-  const seed = {
-    path: 'docs/ops/example.md',
-    coreConclusion: 'Exact finding',
-    businessOracle: { assertions: ['one', 'two'] },
-  }
-  assert.equal(rollforwardSeedMatches(seed, structuredClone(seed)), true)
-  const altered = structuredClone(seed)
-  altered.businessOracle.assertions[1] = 'an unreviewed claim'
-  assert.equal(rollforwardSeedMatches(seed, altered), false)
-  assert.equal(rollforwardSeedMatches(seed, { ...seed, currentIndependentAcceptance: {} }), false)
 })
 
 test('current policy must remain visible; retaining it only in a source fence does not pass', () => {
@@ -166,18 +162,17 @@ test('the public candidate entry rejects metadata-only semantic evidence and aut
 
 test('CLI invalid or conflicting modes refuse before source writes', () => {
   const before = git('status', '--porcelain', '--untracked-files=all')
-  for (const argv of [
-    ['--write', '--complete'],
-    ['--write', '--write'],
-    ['--root', root],
-    ['--manifest'],
+  for (const [argv, reason] of [
+    [['--write', '--complete'], /--complete cannot write/],
+    [['--write', '--write'], /duplicate flag/],
+    [['--root', root], /unknown or duplicate option/],
+    [['--manifest'], /missing option value/],
   ])
-    assert.throws(() => runRollforwardCandidates(argv))
+    assert.throws(() => runRollforwardCandidates(argv), reason)
   assert(git('status', '--porcelain', '--untracked-files=all').equals(before))
-  assert(readFileSync(`${root}/docs/phase-governance/templates/registry.json`).length > 0)
 })
 
-test('an existing current template can be reused without adding another copy of its source', () => {
+function policyCandidateInput() {
   const path = 'docs/ops/code-quality.md',
     value = snapshot(),
     source = value.sources.get(path)
@@ -219,16 +214,53 @@ test('an existing current template can be reused without adding another copy of 
       ].map((target) => ({ source: target, target, kind: 'live' })),
     },
   }
-  const result = prepareRollforwardCandidate({
+  return {
     draft,
     admission: value.rows.find((r) => r.path === path),
     source,
     registry: JSON.parse(readFileSync(`${root}/docs/phase-governance/templates/registry.json`)),
     read: (p) => readFileSync(`${root}/${p}`, 'utf8'),
-  })
-  assert(result.body.equals(source))
+  }
+}
+
+test('an existing current template can be reused without adding another copy of its source', () => {
+  const input = policyCandidateInput()
+  const result = prepareRollforwardCandidate(input)
+  assert(result.body.equals(input.source))
   assert.equal(result.row.evidence.kind, 'incremental-existing-template-amendment')
   assert.equal(result.row.evidence.fullSourcePreservedIn, 'pinned-git-blob')
+})
+
+test('a reused Owner pilot must match the rendered review, the admitted digest and the live bytes', () => {
+  const input = policyCandidateInput()
+  const seed = {
+    row: prepareRollforwardCandidate(policyCandidateInput()).row,
+    afterSha256: incrementalDigest(input.source),
+  }
+  const candidate = prepareRollforwardCandidate(input)
+  assert.notEqual(candidate.row, seed.row)
+  assert.doesNotThrow(() => assertRollforwardOwnerPilot(seed, candidate, input.source))
+  for (const row of [
+    { ...candidate.row, nextStep: 'claim a new acceptance without review' },
+    { ...candidate.row, currentIndependentAcceptance: {} },
+  ])
+    assert.throws(
+      () => assertRollforwardOwnerPilot(seed, { ...candidate, row }, input.source),
+      /Owner pilot semantic row changed/,
+    )
+  const altered = Buffer.concat([input.source, Buffer.from('\nUnreviewed prose\n')])
+  assert.throws(
+    () => assertRollforwardOwnerPilot(seed, candidate, altered),
+    /Owner pilot body changed/,
+  )
+  assert.throws(
+    () => assertRollforwardOwnerPilot(seed, { ...candidate, body: altered }, input.source),
+    /Owner pilot rendering changed/,
+  )
+})
+
+test('author flags cannot claim publication, non-author credit or a historical execution', () => {
+  const input = policyCandidateInput()
   for (const key of [
     'productionAdmission',
     'semanticAcceptanceGranted',
@@ -236,20 +268,11 @@ test('an existing current template can be reused without adding another copy of 
     'nonAuthorReviewer',
     'creditGranted',
   ]) {
-    const forged = structuredClone(draft)
-    forged.review[key] = true
+    const forged = structuredClone(input.draft)
+    forged.review[key] = key === 'creditGranted' ? 1 : true
     assert.throws(
-      () =>
-        prepareRollforwardCandidate({
-          draft: forged,
-          admission: value.rows.find((r) => r.path === path),
-          source,
-          registry: JSON.parse(
-            readFileSync(`${root}/docs/phase-governance/templates/registry.json`),
-          ),
-          read: (p) => readFileSync(`${root}/${p}`, 'utf8'),
-        }),
-      /cannot declare/,
+      () => prepareRollforwardCandidate({ ...input, draft: forged }),
+      new RegExp(`author cannot declare ${key}`),
     )
   }
 })

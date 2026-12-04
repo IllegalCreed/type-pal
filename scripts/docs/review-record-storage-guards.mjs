@@ -17,20 +17,23 @@ export function reviewStorageGuardIssues(selection, context = {}) {
   const list = Array.isArray(selection) ? selection : []
   if (!Array.isArray(selection) || list.length === 0)
     issues.push('guard selection must be a non-empty array of review paths')
-  const seen = new Set()
+  const readable = new Set()
   for (const path of list) {
     if (
       typeof path !== 'string' ||
       !path.startsWith(`${reviewDirRelative}/`) ||
-      path.split('/').includes('..') ||
-      path.split('/').some((part) => part === '')
+      path.includes('\\') ||
+      path.split('/').some((part) => !part || part === '.' || part === '..')
     ) {
-      issues.push(`guard: not a review path: ${path}`)
+      issues.push(`guard: not a review path: ${String(path)}`)
       continue
     }
-    if (seen.has(path)) issues.push(`guard: duplicate selection: ${path}`)
-    seen.add(path)
-    if (path.includes('/shards/')) issues.push(`guard: physical shard selected as review: ${path}`)
+    if (path.includes('/shards/')) {
+      issues.push(`guard: physical shard selected as review: ${path}`)
+      continue
+    }
+    if (readable.has(path)) issues.push(`guard: duplicate selection: ${path}`)
+    readable.add(path)
   }
   const lockPath = `${reviewDirRelative}/${reviewStorageLockFile}`
   try {
@@ -39,8 +42,7 @@ export function reviewStorageGuardIssues(selection, context = {}) {
   } catch (error) {
     if (error.code !== 'ENOENT') throw error
   }
-  for (const path of list) {
-    if (typeof path !== 'string' || !path.startsWith(`${reviewDirRelative}/`)) continue
+  for (const path of readable) {
     let bytes
     try {
       bytes = readBuffer(path)

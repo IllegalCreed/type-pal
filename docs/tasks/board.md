@@ -51,7 +51,13 @@ Template: governance-index-v1 / 1.0.0
 
 ### 代码治理：角色与指令表单
 
-七项旧作者表单留审已处置。后续优先核脚本会话的旧出口与静态轨迹的位置语义。活跃 E2E 的世界命令与预览归原 Owner。 [逐文件账本](audits/code-quality-file-ledger.md) [本窗复验归档](evidence/QUALITY-EDITOR-SCRIPT-FORMS-1.tar.gz)
+原两项脚本留审已闭合。静态路线和真实预览在两种屏宽均经过中间位置，脚本会话与诊断的集中门已完成。逐文件和画面原件见[会话与轨迹归档](evidence/QUALITY-EDITOR-SCRIPT-SESSIONS-1.tar.gz)。
+
+### 代码治理：作者工程生命周期
+
+作者工程生命周期窗口完成 100 个原路径的八维核验，开发素材读流已验收。逐文件结论和集中门见[复验归档](evidence/QUALITY-EDITOR-PROJECT-LIFECYCLE-1.tar.gz)。
+
+后继三个留审已闭合。`QUALITY-DOC-GOVERNANCE-TOOLS-1` 完成 21 个原待核文件，五个承接路径单列。后继范围从[任务索引](cards/index.md)查阅，集中质量门见[复验归档](evidence/QUALITY-DOC-GOVERNANCE-TOOLS-1.tar.gz)。
 
 ### 代码治理：编辑器作者引用和物品工作台
 

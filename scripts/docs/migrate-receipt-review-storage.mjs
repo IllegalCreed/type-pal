@@ -1,6 +1,6 @@
 // Default read-only. A real release is an explicit action on a committed isolated candidate.
 import { execFileSync } from 'node:child_process'
-import { realpathSync } from 'node:fs'
+import { existsSync, realpathSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -50,7 +50,11 @@ export function migrateReceiptReviewStorage(args, cwd = process.cwd()) {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   try {
     console.log(JSON.stringify(migrateReceiptReviewStorage(process.argv.slice(2))))
   } catch (error) {

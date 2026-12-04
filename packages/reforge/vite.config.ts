@@ -1,7 +1,8 @@
-import { createReadStream, statSync } from 'node:fs'
+import { statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import type { Plugin } from 'vite'
+import type { Connect, Plugin } from 'vite'
+import { pipeFileResponse } from '../../scripts/pipe-file-response.ts'
 
 /**
  * 工程化资源映射(跨平台,无 symlink)。
@@ -19,24 +20,13 @@ import type { Plugin } from 'vite'
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..')
 
 function serveDir(urlPrefix: string, fsDir: string): Plugin {
-  // dev + preview 同款中间件:dev 服务源码、preview 服务 dist;两者都要把 /projects、/extracted 映射到仓库根。
-  const mw = (
-    req: { url?: string },
-    res: NodeJS.WritableStream & {
-      setHeader?: (key: string, value: string) => void
-      removeHeader?: (key: string) => void
-      statusCode?: number
-      end?: (body?: string) => void
-    },
-    next: () => void,
-  ): void => {
+  const middleware: Connect.NextHandleFunction = (req, res, next) => {
     const url = req.url ?? ''
     if (!url.startsWith(urlPrefix)) {
       next()
       return
     }
-    // 去掉前缀 + query,拼 fs 路径;防路径穿越(../)。
-    // ⚠ 去前导斜杠:urlPrefix 无尾斜杠 → slice 余 '/demo/…';resolve(fsDir,'/abs') 会当绝对路径丢弃 fsDir
+    // 解析路由相对路径，保留项目路径校验和原有找不到时的中间件回退。
     const rel = decodeURIComponent(url.slice(urlPrefix.length).split('?')[0] ?? '').replace(
       /^\/+/,
       '',
@@ -57,8 +47,8 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
       if (!stat.isFile()) {
         if (saveState) {
           res.statusCode = 500
-          res.setHeader?.('Cache-Control', 'no-store')
-          res.end?.()
+          res.setHeader('Cache-Control', 'no-store')
+          res.end()
           return
         }
         next()
@@ -66,36 +56,36 @@ function serveDir(urlPrefix: string, fsDir: string): Plugin {
       }
     } catch (error) {
       if (saveState) {
-        res.statusCode = (error as { code?: string }).code === 'ENOENT' ? 404 : 500
-        res.setHeader?.('Cache-Control', 'no-store')
-        res.end?.()
+        res.statusCode =
+          error instanceof Error && 'code' in error && error.code === 'ENOENT' ? 404 : 500
+        res.setHeader('Cache-Control', 'no-store')
+        res.end()
         return
       }
       next()
       return
     }
-    res.setHeader?.('Cache-Control', 'no-cache, no-transform')
+    res.setHeader('Cache-Control', saveState ? 'no-store' : 'no-cache, no-transform')
     if (saveState) {
-      res.setHeader?.('Cache-Control', 'no-store')
-      res.setHeader?.('Content-Type', 'application/json; charset=utf-8')
+      res.setHeader('Content-Type', 'application/json; charset=utf-8')
     }
-    res.removeHeader?.('Content-Encoding')
+    res.removeHeader('Content-Encoding')
     if (file.endsWith('.rle')) {
-      res.setHeader?.('Content-Type', 'application/vnd.type-pal.rle')
-      res.setHeader?.('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Content-Type', 'application/vnd.type-pal.rle')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
     } else if (file.endsWith('.gz')) {
-      res.setHeader?.('Content-Type', 'application/gzip')
-      res.setHeader?.('X-Content-Type-Options', 'nosniff')
+      res.setHeader('Content-Type', 'application/gzip')
+      res.setHeader('X-Content-Type-Options', 'nosniff')
     }
-    createReadStream(file).pipe(res)
+    pipeFileResponse(file, res, next)
   }
   return {
     name: `serve-${urlPrefix.replace(/\//g, '')}`,
     configureServer(server) {
-      server.middlewares.use(mw)
+      server.middlewares.use(middleware)
     },
     configurePreviewServer(server) {
-      server.middlewares.use(mw)
+      server.middlewares.use(middleware)
     },
   }
 }

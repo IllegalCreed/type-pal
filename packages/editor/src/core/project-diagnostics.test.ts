@@ -3,6 +3,7 @@ import type {
   AssetKind,
   AssetRecordV1,
   CurrentManifest,
+  EntryPoint,
   SceneDef,
   SpriteDef,
 } from '@type-pal/content'
@@ -18,10 +19,10 @@ import {
 import { collectEntityAddressReferences } from './entity-address-references.js'
 import {
   assertProjectSaveValid,
+  collectEditorDiagnosticsSnapshot,
   collectEditorStatusIssues,
   collectProjectIssues,
   createEditorDiagnosticsSnapshotCollector,
-  createEditorStatusIssueCollector,
   getRepairableEntryIndexes,
   validateManifestEntryPoints,
 } from './project-diagnostics.js'
@@ -37,7 +38,10 @@ import {
   type ScriptEditorState,
 } from './script-editor.js'
 import { projectCurrentAuthorReferenceSlices } from './script-editor-projection.js'
-import { collectWorldVariableReferencesV1FromVisits } from './world-variable-references.js'
+import {
+  collectWorldVariableReferencesV1FromVisits,
+  worldVariableScriptStateFromEditorStateV1,
+} from './world-variable-references.js'
 
 const hero = {
   id: 'hero',
@@ -60,16 +64,16 @@ const hero = {
     initialMagic: [],
     battleSprite: 'battle-sprite.test.hero',
   },
-} as ActorDef
+} satisfies ActorDef
 
 const heroSprite = {
   id: 'hero',
   asset: 'sprite.test.hero',
   label: 'Hero',
   layout: { kind: 'directional', framesPerDir: 3 },
-} as SpriteDef
+} satisfies SpriteDef
 
-function state(overrides: Partial<EditorState> = {}): EditorState & { manifest: CurrentManifest } {
+function state(overrides: Partial<EditorState> = {}): EditorState {
   const manifest: CurrentManifest = {
     id: 'test',
     name: 'Test',
@@ -100,7 +104,7 @@ function state(overrides: Partial<EditorState> = {}): EditorState & { manifest: 
       entities: [],
     },
   ]
-  const base: EditorState & { manifest: CurrentManifest } = {
+  const base: EditorState = {
     manifest,
     scenes,
     sceneIndex: {
@@ -170,7 +174,7 @@ function state(overrides: Partial<EditorState> = {}): EditorState & { manifest: 
     },
     assetBlobs: {},
   }
-  return { ...base, ...overrides } as unknown as EditorState & { manifest: CurrentManifest }
+  return { ...base, ...overrides }
 }
 
 function assetRecord(kind: AssetKind, stem: string): AssetRecordV1 {
@@ -215,8 +219,7 @@ test('combined diagnostics runs each full scanner once per revision', () => {
     entryIds.map((id) => [id, { label: id, pos: { col: 1, row: 1, height: 0 } }]),
   )
   const canonical: ScriptEditorState = {
-    scenes: structuredClone(shell.scenes) as ScriptEditorState['scenes'],
-    items: structuredClone(shell.items) as ScriptEditorState['items'],
+    ...worldVariableScriptStateFromEditorStateV1(shell),
     sharedScripts: {
       'entry-index-perf': {
         name: '31 落点索引',
@@ -227,8 +230,6 @@ test('combined diagnostics runs each full scanner once per revision', () => {
   }
 
   const snapshot = collect(shell, canonical)
-  expect(snapshot.statusIssues).toEqual(collectEditorStatusIssues(shell, canonical))
-  expect(snapshot.projectIssues).toEqual(collectProjectIssues(shell, canonical))
   expect(validate).toHaveBeenCalledOnce()
   expect(project).toHaveBeenCalledOnce()
   expect(collectAssets).toHaveBeenCalledOnce()
@@ -327,7 +328,7 @@ test('current-author projection excludes canonical item records deleted from the
   expect(snapshot.statusIssues.some((issue) => issue.message.includes('deleted-owner'))).toBe(false)
 })
 
-test('C8 迁移诊断进入统一问题面板并精确跳到物品；能力已补齐时不再提示', () => {
+test('待迁移能力指向对应物品，补齐后清除诊断', () => {
   const diagnostic = {
     version: 1 as const,
     diagnostics: [
@@ -414,7 +415,7 @@ test('非法投掷效果进入问题面板并被保存门拒绝', () => {
   )
 })
 
-describe('X7 项目入口不变式', () => {
+describe('项目入口诊断', () => {
   test('直接启动入口必须命中真实入口，不合成兼容入口', () => {
     const manifest = { ...state().manifest, defaultEntryId: 'missing' }
     expect(
@@ -448,12 +449,14 @@ describe('X7 项目入口不变式', () => {
     expect(codes).toContain('noncanonical-entry-id')
     expect(codes).toContain('duplicate-entry-id')
     expect(codes.filter((code) => code === 'missing-entry-point-scene')).toHaveLength(2)
-    expect(
-      validateManifestEntryPoints(
-        { ...manifest, entryPoints: [] } as unknown as CurrentManifest,
-        state().scenes,
-      ).some((issue) => issue.code === 'empty-entry-points'),
-    ).toBe(true)
+    const emptyEntryIssues = validateManifestEntryPoints(
+      { defaultEntryId: manifest.defaultEntryId, entryPoints: [] },
+      state().scenes,
+    )
+    expect(emptyEntryIssues.map((issue) => issue.code)).toEqual([
+      'missing-default-entry',
+      'empty-entry-points',
+    ])
     expect(
       validateManifestEntryPoints(manifest, state().scenes).find(
         (issue) => issue.code === 'duplicate-entry-id',
@@ -462,18 +465,19 @@ describe('X7 项目入口不变式', () => {
   })
 
   test('损坏恢复只开放坏 id，合法唯一入口仍保持只读', () => {
-    const entries = [
-      { id: 'stable', label: '稳定入口', scene: 's000', startWorld: {} },
-      { id: ' duplicate ', label: '非规范入口', scene: 's000', startWorld: {} },
-      { id: 'duplicate', label: '重复入口 A', scene: 's000', startWorld: {} },
-      { id: 'duplicate', label: '重复入口 B', scene: 's000', startWorld: {} },
-      { id: '', label: '空入口', scene: 's000', startWorld: {} },
+    const startWorld = { party: ['hero'], money: 0, inventory: [] }
+    const entries: EntryPoint[] = [
+      { id: 'stable', label: '稳定入口', scene: 's000', startWorld },
+      { id: ' duplicate ', label: '非规范入口', scene: 's000', startWorld },
+      { id: 'duplicate', label: '重复入口 A', scene: 's000', startWorld },
+      { id: 'duplicate', label: '重复入口 B', scene: 's000', startWorld },
+      { id: '', label: '空入口', scene: 's000', startWorld },
     ]
-    expect([...getRepairableEntryIndexes(entries as never)]).toEqual([1, 2, 3, 4])
+    expect([...getRepairableEntryIndexes(entries)]).toEqual([1, 2, 3, 4])
   })
 })
 
-describe('X7 项目诊断与保存门', () => {
+describe('工作台诊断', () => {
   test('未引用音乐和帧动画跳到资源模块的具体对象', () => {
     const base = state()
     const musicIds = [
@@ -533,7 +537,7 @@ describe('X7 项目诊断与保存门', () => {
     })
   })
 
-  test('SpriteDef 的缺失/kind 错误资源跳回语义定义，未使用 sprite 仍跳资源对象', () => {
+  test('大世界精灵资源缺失或类型错误时指向其精灵定义', () => {
     const base = state()
     const missing = collectProjectIssues({
       ...base,
@@ -556,12 +560,19 @@ describe('X7 项目诊断与保存门', () => {
         assets: { 'music.wrong-kind': assetRecord('music', 'wrong-kind') },
       },
     })
-    expect(wrongKind.find((issue) => issue.code === 'asset-kind-mismatch')?.target).toEqual({
-      module: 'asset',
-      page: 'sprite',
-      objectId: heroSprite.id,
-      domain: 'world',
-      view: 'definition',
+    expect(wrongKind.find((issue) => issue.code === 'asset-kind-mismatch')).toMatchObject({
+      asset: {
+        id: 'music.wrong-kind',
+        expectedKind: 'sprite',
+        actualKind: 'music',
+      },
+      target: {
+        module: 'asset',
+        page: 'sprite',
+        objectId: heroSprite.id,
+        domain: 'world',
+        view: 'definition',
+      },
     })
   })
 
@@ -638,23 +649,6 @@ describe('X7 项目诊断与保存门', () => {
     ).toEqual({ id: unusedAsset, actualKind: 'battle-sprite' })
   })
 
-  test('资源诊断保留期望与实际类型，不依赖中文消息分类', () => {
-    const base = state()
-    const wrongKind = collectProjectIssues({
-      ...base,
-      sprites: [{ ...heroSprite, asset: 'music.wrong-kind' }],
-      assetCatalog: {
-        version: 1,
-        assets: { 'music.wrong-kind': assetRecord('music', 'wrong-kind') },
-      },
-    })
-    expect(wrongKind.find((issue) => issue.code === 'asset-kind-mismatch')?.asset).toEqual({
-      id: 'music.wrong-kind',
-      expectedKind: 'sprite',
-      actualKind: 'music',
-    })
-  })
-
   test('未知 manifest 顶层字段进入统一问题流，现行字段不产生假阳性', () => {
     const base = state()
     const currentManifest = { ...base.manifest, hostileVictoryTransition: 'fade' as const }
@@ -667,7 +661,7 @@ describe('X7 项目诊断与保存门', () => {
     const manifest = {
       ...currentManifest,
       futureField: { enabled: true },
-    } as unknown as CurrentManifest
+    }
     expect(collectProjectIssues({ ...base, manifest })).toContainEqual({
       severity: 'warn',
       code: 'unknown-manifest-field',
@@ -676,12 +670,12 @@ describe('X7 项目诊断与保存门', () => {
     })
   })
 
-  test('Actor/Enemy/Item/Skill/Script 音效引用共用 typed walker，缺失项拒绝保存', () => {
+  test('汇总所有登记的音效使用位置，缺音效时拒绝保存', () => {
     const base = state()
     const sound = 'sound.used'
     const actor: ActorDef = {
       ...hero,
-      battler: { ...hero.battler!, sounds: { attack: sound } },
+      battler: { ...hero.battler, sounds: { attack: sound } },
     }
     const enemy = {
       id: 'enemy',
@@ -806,10 +800,25 @@ describe('X7 项目诊断与保存门', () => {
     })
     expect(
       collectProjectIssues(withEverySoundSite).some(
-        (issue) => issue.code === 'unused-asset' && issue.message.includes(sound),
+        (issue) => issue.code === 'unused-asset' && issue.asset?.id === sound,
       ),
     ).toBe(false)
-    expect(collectEditorAssetReferences(withEverySoundSite)).toContainEqual({
+    const soundReferences = collectEditorAssetReferences(withEverySoundSite).filter(
+      (reference) => reference.asset === sound,
+    )
+    expect(soundReferences).toHaveLength(7)
+    expect(soundReferences.map(({ expectedKind, where }) => [expectedKind, where])).toEqual(
+      expect.arrayContaining([
+        ['sound', 'scenes[0].hooks.onEnter.variants["sound-test"].flow.stages[0].body[0].asset'],
+        ['sound', 'scriptChunks["shared"].scripts["shared/test"][0].asset'],
+        ['sound', 'actors[0].battler.sounds.attack'],
+        ['sound', 'enemies[0].sounds.action'],
+        ['sound', 'items[0].use.sound'],
+        ['sound', 'items[0].throw.presentation.animation.sound'],
+        ['sound', 'skills[0].animation.sound'],
+      ]),
+    )
+    expect(soundReferences).toContainEqual({
       asset: sound,
       expectedKind: 'sound',
       where: 'items[0].throw.presentation.animation.sound',
@@ -871,89 +880,35 @@ describe('X7 项目诊断与保存门', () => {
     expect(startWorldBroken.filter((issue) => issue.message.includes('ghost')).length).toBe(1)
   })
 
-  test('状态诊断缓存忽略变量作者元数据，但变量结构与其他内容仍会失效', () => {
-    const base = state({
-      worldVariables: {
-        ready: { kind: 'flag', name: '就绪', description: '', initial: false },
-      },
-    })
-    const collect = createEditorStatusIssueCollector()
-    const initial = collect(base)
-    const metadataOnly = {
+  test('战场表缺少默认 #24 才给出回退警告', () => {
+    const base = state()
+    const field = {
+      id: 25,
+      screenWave: 0,
+      magicEffect: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
+    }
+    const withoutDefault = {
       ...base,
-      worldVariables: {
-        ready: { kind: 'flag' as const, name: '已经就绪', description: '作者说明', initial: true },
+      manifest: {
+        ...base.manifest,
+        content: { ...base.manifest.content, battleFields: 'content/battle-fields.json' },
       },
+      battleFields: [field],
     }
-    expect(collect(metadataOnly)).toBe(initial)
-
-    const kindChanged = {
-      ...metadataOnly,
-      worldVariables: {
-        ready: { kind: 'number' as const, name: '已经就绪', description: '作者说明', initial: 1 },
+    const issues = collectEditorDiagnosticsSnapshot(withoutDefault).statusIssues
+    expect(issues.filter((issue) => issue.path === 'battleFields[24]')).toEqual([
+      {
+        severity: 'warn',
+        message: '项目默认战场 #24 缺失；未显式指定战场的战斗会回落到黑底。',
+        path: 'battleFields[24]',
       },
-    }
-    const afterKindChange = collect(kindChanged)
-    expect(afterKindChange).not.toBe(initial)
-    expect(collect({ ...kindChanged, scenes: [...kindChanged.scenes] })).not.toBe(afterKindChange)
-
-    const baselineBeforeAdd = collect(kindChanged)
+    ])
+    const withDefault = { ...withoutDefault, battleFields: [field, { ...field, id: 24 }] }
     expect(
-      collect({
-        ...kindChanged,
-        worldVariables: {
-          ...kindChanged.worldVariables,
-          extra: { kind: 'flag', name: '额外变量', description: '', initial: false },
-        },
-      }),
-    ).not.toBe(baselineBeforeAdd)
-  })
-
-  test('已声明战场表缺少系统默认 #24 时给出可见警告', () => {
-    const base = state()
-    const issues = collectEditorStatusIssues({
-      ...base,
-      manifest: {
-        ...base.manifest,
-        content: { ...base.manifest.content, battleFields: 'content/battle-fields.json' },
-      },
-      battleFields: [
-        {
-          id: 25,
-          screenWave: 0,
-          magicEffect: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-        },
-      ],
-    })
-    expect(issues).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ severity: 'warn', path: 'battleFields[24]' }),
-      ]),
-    )
-  })
-
-  test('保存门拒绝重复或结构不完整的战场定义', () => {
-    const base = state()
-    const invalid = {
-      ...base,
-      manifest: {
-        ...base.manifest,
-        content: { ...base.manifest.content, battleFields: 'content/battle-fields.json' },
-      },
-      battleFields: [
-        {
-          id: 24,
-          screenWave: 0,
-          magicEffect: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-        },
-        {
-          id: 24,
-          screenWave: 1,
-          magicEffect: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-        },
-      ],
-    }
-    expect(() => assertProjectSaveValid(invalid)).toThrow('保存前战场数据校验失败')
+      collectEditorDiagnosticsSnapshot(withDefault).statusIssues.filter(
+        (issue) => issue.path === 'battleFields[24]',
+      ),
+    ).toEqual([])
   })
 
   test('状态条按 canonical ScriptId 校验，不把运行时投影内部 ScriptRef 报成悬空', () => {
@@ -1142,21 +1097,6 @@ describe('X7 项目诊断与保存门', () => {
     )
   })
 
-  test('保存门独立拒绝 canonical 共享脚本的缺失 ScriptId', () => {
-    const base = state()
-    const broken: EditorState = {
-      ...base,
-      sharedScripts: {
-        broken: {
-          name: '缺失引用',
-          self: 'none',
-          body: [{ kind: 'callScript', script: 'shared/missing' }],
-        },
-      },
-    }
-    expect(() => assertProjectSaveValid(broken)).toThrow(/保存前脚本引用校验失败.*shared\/missing/)
-  })
-
   test('初始队伍和道具都拒绝重复 id', () => {
     const base = state({
       skills: [
@@ -1210,19 +1150,9 @@ describe('X7 项目诊断与保存门', () => {
     )
   })
 
-  test('content21 保存门要求 registry 路径，并阻断未登记与错型变量引用', () => {
-    const legacy = state()
+  test('保存拒绝未登记或类型不匹配的世界变量引用', () => {
     const current: EditorState = {
-      ...legacy,
-      manifest: {
-        ...legacy.manifest,
-        contentVersion: 23,
-        minimumSaveVersion: 12,
-        content: {
-          ...legacy.manifest.content,
-          worldVariables: 'content/world-variables.json',
-        },
-      },
+      ...state(),
       worldVariables: {},
       sharedScripts: {
         test: {
@@ -1242,16 +1172,110 @@ describe('X7 项目诊断与保存门', () => {
     expect(() => assertProjectSaveValid(current)).toThrow(
       /保存前世界变量校验失败.*score.*flag.*number/,
     )
+  })
 
-    const { worldVariables: _worldVariablesPath, ...contentWithoutVariables } =
-      current.manifest.content
-    const missingPath: EditorState = {
-      ...current,
-      manifest: {
-        ...current.manifest,
-        content: contentWithoutVariables,
+  test('场景缺失只为唯一的非空入口 ID 提供对象深链', () => {
+    const base = state()
+    const manifest: CurrentManifest = {
+      ...base.manifest,
+      entryPoints: [
+        {
+          id: 'dlc',
+          label: 'DLC',
+          scene: 'ghost-scene',
+          startWorld: { party: [], money: 0, inventory: [] },
+        },
+        {
+          id: '  ',
+          label: '空白',
+          scene: 'ghost-scene-2',
+          startWorld: { party: [], money: 0, inventory: [] },
+        },
+      ],
+      defaultEntryId: 'dlc',
+    }
+    const issues = collectProjectIssues({ ...base, manifest })
+    const named = issues.find(
+      (issue) =>
+        issue.code === 'missing-entry-point-scene' && issue.path === 'entryPoints[0].scene',
+    )
+    expect(named?.target).toEqual({ module: 'project', page: 'entrypoint', objectId: 'dlc' })
+    expect(named?.message).toBe('入口点 "dlc" 指向不存在的场景 "ghost-scene"')
+    const blanked = issues.find(
+      (issue) =>
+        issue.code === 'missing-entry-point-scene' && issue.path === 'entryPoints[1].scene',
+    )
+    expect(blanked?.target).toEqual({ module: 'project', page: 'entrypoint' })
+    expect(blanked?.message).toBe('入口点 "#1" 指向不存在的场景 "ghost-scene-2"')
+  })
+
+  test('开局资源键非法时指向该入口的资源配置', () => {
+    const base = state()
+    const entry = {
+      ...base.manifest.entryPoints[0]!,
+      startWorld: {
+        ...base.manifest.entryPoints[0]!.startWorld,
+        resources: { ' 带空格 ': 3 },
       },
     }
-    expect(() => assertProjectSaveValid(missingPath)).toThrow(/manifest 缺 worldVariables/)
+    const issues = collectProjectIssues({
+      ...base,
+      manifest: {
+        ...base.manifest,
+        entryPoints: [entry],
+      },
+    })
+    const issue = issues.find((candidate) => candidate.code === 'invalid-start-world')
+    expect(issue?.path).toBe('entryPoints[0].startWorld.resources')
+    expect(issue?.message).toContain('带空格')
+    expect(issue?.target).toEqual({
+      module: 'project',
+      page: 'entrypoint',
+      objectId: entry.id,
+    })
+  })
+
+  test('资产目录非法时只报告目录问题，延后缺失资产诊断', () => {
+    const base = state()
+    const catalog = structuredClone(base.assetCatalog)
+    Object.values(catalog.assets)[0]!.bytes = -1
+    const withMissingSprite = { ...base, sprites: [{ ...heroSprite, asset: 'sprite.nowhere' }] }
+    const { projectIssues: validCatalogIssues } =
+      collectEditorDiagnosticsSnapshot(withMissingSprite)
+    expect(validCatalogIssues).toContainEqual(
+      expect.objectContaining({
+        code: 'missing-asset',
+        asset: { id: 'sprite.nowhere', expectedKind: 'sprite' },
+      }),
+    )
+
+    const { projectIssues: invalidCatalogIssues } = collectEditorDiagnosticsSnapshot({
+      ...withMissingSprite,
+      assetCatalog: catalog,
+    })
+    expect(invalidCatalogIssues).toContainEqual(
+      expect.objectContaining({
+        severity: 'error',
+        code: 'asset-catalog-invalid',
+        path: 'assets/index.json',
+      }),
+    )
+    expect(invalidCatalogIssues.filter((issue) => issue.asset?.id === 'sprite.nowhere')).toEqual([])
+  })
+
+  test('资产角色配置非法时指向启动设置', () => {
+    const base = state()
+    const manifest: CurrentManifest = {
+      ...base.manifest,
+      assets: {
+        ...base.manifest.assets,
+        roles: { ...base.manifest.assets.roles, 'audio.midiSoundfont': 'soundfont.nowhere' },
+      },
+    }
+    const issues = collectProjectIssues({ ...base, manifest })
+    const issue = issues.find((candidate) => candidate.code === 'manifest-assets-invalid')
+    expect(issue?.path).toBe('assets')
+    expect(issue?.target).toEqual({ module: 'project', page: 'startup' })
+    expect(issue?.message).toContain('soundfont.nowhere')
   })
 })

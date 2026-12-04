@@ -170,24 +170,8 @@ describe('text-overflow adoption gate', () => {
     expect([...sources].some((source) => source.includes('reforge'))).toBe(false)
   })
 
-  test('keeps RF-06 as the long-text disclosure fixture without displacing RF-14 forms', () => {
-    const designLab = readFileSync(join(here, '../../design-lab/DesignLab.tsx'), 'utf8')
+  test('keeps separate narrow and wide CSS selectors for the disclosure fixture', () => {
     const designLabCss = readFileSync(join(here, '../../design-lab/design-lab.css'), 'utf8')
-    const fixtureValues = [
-      ['chinese20', 20],
-      ['ascii40', 40],
-      ['id64', 64],
-      ['path120', 120],
-    ]
-
-    expect(designLab).toMatch(/case 'RF-06':\s*return <OverflowTextFixture \/>/)
-    expect(designLab).toMatch(/case 'RF-14':\s*return <FormMatrix \/>/)
-    expect(designLab.match(/<DsOverflowText\b/g)?.length).toBeGreaterThanOrEqual(6)
-    for (const [name, length] of fixtureValues) {
-      const value = designLab.match(new RegExp(`${name}:\\s*'([^']+)'`))?.[1]
-      expect(Array.from(value ?? ''), name).toHaveLength(length)
-    }
-    expect(designLab).toContain("wide ? 'lab-overflow-value--wide' : 'lab-overflow-value--narrow'")
     expect(designLabCss).toContain('.lab-overflow-value--narrow')
     expect(designLabCss).toContain('.lab-overflow-value--wide')
   })

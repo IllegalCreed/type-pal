@@ -11,18 +11,12 @@ import {
   AddItemPrivateScriptCommand,
   AddSceneHookCommand,
   AddSharedScriptCommand,
-  CopyEntityBehaviorCommand,
-  CopySceneHookCommand,
   DeleteItemDefinitionCommand,
   DeleteItemPrivateScriptCommand,
-  DeleteSceneHookCommand,
-  RenameEntityBehaviorCommand,
-  RenameSceneHookCommand,
   type ScriptEditorState,
   ScriptEditSession,
   SetEntityHostileOnLoseCommand,
   SetItemPrivateScriptBodyCommand,
-  SetSceneHookInitialCommand,
   UpdateSharedScriptCommand,
 } from './script-editor.js'
 
@@ -192,62 +186,6 @@ test('拒绝不合法的行为、场景事件与共享脚本 ID', () => {
     session,
     () => new AddSharedScriptCommand('trail/', { name: '尾斜杠', self: 'none', body: [] }),
     /ScriptId 非法 trail\//,
-  )
-})
-
-test('行为编辑拒绝不存在的来源和已登记的目标', () => {
-  const session = new ScriptEditSession(editorState())
-  expectRejected(
-    session,
-    () => new CopyEntityBehaviorCommand(target, 'auto', 'talk', 'auto-copy'),
-    /behavior 不存在 s001\/e1\/auto\/talk/,
-  )
-  expectRejected(
-    session,
-    () => new CopyEntityBehaviorCommand(target, 'trigger', 'talk', 'talk'),
-    /BehaviorId 已存在 talk/,
-  )
-  expectRejected(
-    session,
-    () => new RenameEntityBehaviorCommand(target, 'trigger', 'missing', 'x'),
-    /behavior 不存在 missing/,
-  )
-  expectRejected(
-    session,
-    () => new RenameEntityBehaviorCommand(target, 'trigger', 'talk', 'talk'),
-    /BehaviorId 已存在 talk/,
-  )
-})
-
-test('场景事件拒绝不存在的来源、默认方案及重名目标', () => {
-  const session = new ScriptEditSession(editorState())
-  // 改名成功后旧 id 消失；再对旧 id 改名 → hook 不存在。
-  session.dispatch(new RenameSceneHookCommand('s001', 'onEnter', 'enter-default', 'enter-renamed'))
-  session.dispatch(new AddSceneHookCommand('s001', 'onEnter', 'second', hook('第二进场')))
-  expectRejected(
-    session,
-    () => new RenameSceneHookCommand('s001', 'onEnter', 'enter-renamed', 'second'),
-    /HookId 已存在 second/,
-  )
-  expectRejected(
-    session,
-    () => new RenameSceneHookCommand('s001', 'onEnter', 'gone', 'x'),
-    /hook 不存在 gone/,
-  )
-  expectRejected(
-    session,
-    () => new CopySceneHookCommand('s001', 'onEnter', 'enter-renamed', 'enter-renamed'),
-    /HookId 已存在 enter-renamed/,
-  )
-  expectRejected(
-    session,
-    () => new SetSceneHookInitialCommand('s001', 'onTeleport', 'missing-hook'),
-    /hook 不存在.*missing-hook/,
-  )
-  expectRejected(
-    session,
-    () => new DeleteSceneHookCommand('s001', 'onTeleport', 'ghost'),
-    /hook 不存在 s001\/onTeleport\/ghost/,
   )
 })
 

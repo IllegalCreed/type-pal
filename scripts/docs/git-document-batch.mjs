@@ -38,8 +38,10 @@ export function readPinnedGitDocuments(root, pins) {
             .split('\0')
             .filter(Boolean)
             .map((line) => {
-              const [meta, path] = line.split('\t')
-              return [path, meta.split(' ')]
+              // Git separates metadata from the path with the first tab only.
+              const separator = line.indexOf('\t')
+              assert(separator >= 0, 'Git tree framing differs')
+              return [line.slice(separator + 1), line.slice(0, separator).split(' ')]
             }),
         ),
       )
@@ -57,10 +59,11 @@ export function readPinnedGitDocuments(root, pins) {
   const objects = [...new Set([...wanted.values()].map((pin) => pin.gitObject))],
     directory = mkdtempSync(join(tmpdir(), 'git-document-batch-'))
   const input = join(directory, 'objects.txt')
-  writeFileSync(input, `${objects.join('\n')}\n`, { flag: 'wx' })
-  const fd = openSync(input, constants.O_RDONLY | constants.O_NOFOLLOW)
+  let fd
   let result
   try {
+    writeFileSync(input, `${objects.join('\n')}\n`, { flag: 'wx', mode: 0o600 })
+    fd = openSync(input, constants.O_RDONLY | constants.O_NOFOLLOW)
     result = spawnSync('git', ['cat-file', '--batch'], {
       cwd: root,
       stdio: [fd, 'pipe', 'pipe'],
@@ -68,8 +71,11 @@ export function readPinnedGitDocuments(root, pins) {
       timeout: 120000,
     })
   } finally {
-    closeSync(fd)
-    rmSync(directory, { recursive: true })
+    try {
+      if (fd !== undefined) closeSync(fd)
+    } finally {
+      rmSync(directory, { recursive: true, force: true })
+    }
   }
   assert(
     !result.error && !result.signal && result.status === 0 && result.stderr.length === 0,

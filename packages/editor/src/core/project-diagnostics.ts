@@ -1,43 +1,33 @@
 /**
- * 项目工作台共用诊断。
- *
- * 这里不建立第二套资产扫描器：资产引用统一来自 content 的
- * `collectAssetReferences`，入口点的 scene/id/数量约束是 manifest 本地不变式。
- * UI、保存前校验和测试都消费同一组纯函数。
+ * 汇总同一派生版本的项目诊断与引用数据，供工作台和状态条消费。
+ * 资产引用沿用 Content 合同，作者保存另从 project-save-validation 进入。
  */
 import {
   type AssetKind,
   type AssetRole,
   type CurrentManifest,
-  type EntryPoint,
   type Issue,
-  type SceneDef,
-  type StartWorld,
   validateAssetCatalog,
-  validateAuthorDialogueReferences,
-  validateAuthorEnemies,
   validateAuthorItems,
-  validateAuthorScenes,
-  validateAuthorSharedScripts,
-  validateBattleFields,
   validateManifestAssetConfig,
   validateReferences,
-  validateStartWorldResources,
-  validateWorldVariableRegistryV1,
 } from '@type-pal/content'
 import { collectEditorAssetDiagnostics, type EditorAssetDiagnostic } from './asset-diagnostics.js'
 import type { EditorState } from './edit-session.js'
 import {
   collectEditorAssetReferenceSnapshotFromSlices,
-  collectEditorAssetReferences,
   type EditorAssetReferenceSnapshot,
 } from './editor-asset-references.js'
 import {
   collectEntityAddressReferences,
-  collectMissingEntityAddressReferences,
   type EntityAddressReference,
   missingEntityAddressReferencesFrom,
 } from './entity-address-references.js'
+import {
+  collectStartWorldIssues,
+  type ProjectEntryIssue,
+  validateManifestEntryPoints,
+} from './project-entry-validation.js'
 import type { ProjectReferenceSnapshotV1 } from './project-reference.js'
 import {
   buildProjectReferenceSnapshotFromProjection,
@@ -64,15 +54,16 @@ import {
   worldVariableScriptStateFromEditorStateV1,
 } from './world-variable-references.js'
 
+export {
+  getRepairableEntryIndexes,
+  validateManifestEntryPoints,
+} from './project-entry-validation.js'
+export { assertProjectSaveValid } from './project-save-validation.js'
+
 export type ProjectIssueSeverity = 'error' | 'warn'
 
 export type ProjectIssueCode =
-  | 'missing-default-entry'
-  | 'empty-entry-points'
-  | 'blank-entry-id'
-  | 'noncanonical-entry-id'
-  | 'duplicate-entry-id'
-  | 'missing-entry-point-scene'
+  | ProjectEntryIssue['code']
   | 'missing-role-asset'
   | 'role-kind-mismatch'
   | 'missing-asset'
@@ -80,7 +71,6 @@ export type ProjectIssueCode =
   | 'missing-intro-video'
   | 'intro-video-kind-mismatch'
   | 'unused-asset'
-  | 'invalid-start-world'
   | 'asset-catalog-invalid'
   | 'manifest-assets-invalid'
   | 'invalid-item-data'
@@ -124,187 +114,77 @@ const CURRENT_MANIFEST_TOP_LEVEL_KEYS = {
   minimumSaveVersion: true,
 } satisfies Record<keyof ManifestLike, true>
 
-/** 损坏恢复只允许改坏条目；合法唯一 id 仍是稳定引用，不借修复模式开放重命名。 */
-export function getRepairableEntryIndexes(entries: readonly EntryPoint[]): Set<number> {
-  const normalizedIds = entries.map((entry) => entry.id.trim())
-  const counts = new Map<string, number>()
-  for (const id of normalizedIds) {
-    if (id) counts.set(id, (counts.get(id) ?? 0) + 1)
-  }
-  return new Set(
-    entries.flatMap((entry, index) => {
-      const normalized = normalizedIds[index]!
-      return !normalized || entry.id !== normalized || counts.get(normalized) !== 1 ? [index] : []
-    }),
-  )
-}
-
-/** 入口点本地不变式；保存前和问题面板共用。 */
-export function validateManifestEntryPoints(
-  manifest: ManifestLike,
-  scenes: readonly SceneDef[],
-): ProjectIssue[] {
-  const issues: ProjectIssue[] = []
-  const sceneIds = new Set(scenes.map((scene) => scene.id))
-  if (!manifest.entryPoints.some((entry) => entry.id === manifest.defaultEntryId)) {
-    issues.push({
-      severity: 'error',
-      code: 'missing-default-entry',
-      message: `直接启动入口 "${manifest.defaultEntryId}" 不存在`,
-      path: 'defaultEntryId',
-      target: { module: 'project', page: 'entrypoint' },
-    })
-  }
-
-  if (manifest.entryPoints.length === 0) {
-    issues.push({
-      severity: 'error',
-      code: 'empty-entry-points',
-      message: '显式入口点列表不能为空，至少保留一个入口',
-      path: 'entryPoints',
-      target: { module: 'project', page: 'entrypoint' },
-    })
-  }
-
-  const entries = manifest.entryPoints
-  const idCounts = new Map<string, number>()
-  for (const entry of entries) {
-    const id = typeof entry.id === 'string' ? entry.id.trim() : ''
-    if (id) idCounts.set(id, (idCounts.get(id) ?? 0) + 1)
-  }
-  const seen = new Set<string>()
-  for (const [index, entry] of entries.entries()) {
-    const path = `entryPoints[${index}]`
-    const id = typeof entry.id === 'string' ? entry.id.trim() : ''
-    if (!id) {
-      issues.push({
-        severity: 'error',
-        code: 'blank-entry-id',
-        message: '入口点 id 不能为空',
-        path: `${path}.id`,
-        target: { module: 'project', page: 'entrypoint' },
-      })
-    } else if (entry.id !== id) {
-      issues.push({
-        severity: 'error',
-        code: 'noncanonical-entry-id',
-        message: `入口点 id "${entry.id}" 不得包含首尾空格`,
-        path: `${path}.id`,
-        target: { module: 'project', page: 'entrypoint' },
-      })
-    } else if (seen.has(id)) {
-      issues.push({
-        severity: 'error',
-        code: 'duplicate-entry-id',
-        message: `入口点 id "${id}" 重复`,
-        path: `${path}.id`,
-        // 重复 id 不是稳定身份，不能伪造一个会同时命中多条的对象深链。
-        target: { module: 'project', page: 'entrypoint' },
-      })
-    }
-    seen.add(id)
-    if (!sceneIds.has(entry.scene)) {
-      issues.push({
-        severity: 'error',
-        code: 'missing-entry-point-scene',
-        message: `入口点 "${id || `#${index}`}" 指向不存在的场景 "${entry.scene}"`,
-        path: `${path}.scene`,
-        target: {
-          module: 'project',
-          page: 'entrypoint',
-          ...(id && entry.id === id && idCounts.get(id) === 1 ? { objectId: id } : {}),
-        },
-      })
-    }
-  }
-  return issues
-}
-
-function validateSeedStats(
-  startWorld: StartWorld,
-  pathPrefix: string,
-  target: ProjectIssue['target'] = { module: 'project', page: 'entrypoint' },
-): ProjectIssue[] {
-  const issues: ProjectIssue[] = []
-  for (const [actorId, stats] of Object.entries(startWorld.seedStats ?? {})) {
-    for (const key of ['hp', 'mp'] as const) {
-      const value = stats?.[key]
-      if (value !== undefined && (!Number.isInteger(value) || value < 0)) {
-        issues.push({
-          severity: 'error',
-          code: 'invalid-start-world',
-          message: `角色 “${actorId}”的开局当前 ${key.toUpperCase()} 必须是非负整数`,
-          path: `${pathPrefix}.seedStats.${actorId}.${key}`,
-          target,
-        })
-      }
-    }
-  }
-  return issues
-}
-
-function validateStartWorldResourceIssues(
-  startWorld: StartWorld,
-  pathPrefix: string,
-  target: ProjectIssue['target'] = { module: 'project', page: 'entrypoint' },
-): ProjectIssue[] {
-  try {
-    validateStartWorldResources(startWorld, pathPrefix)
-    return []
-  } catch (error) {
-    return [
-      {
-        severity: 'error',
-        code: 'invalid-start-world',
-        message: error instanceof Error ? error.message : String(error),
-        path: `${pathPrefix}.resources`,
-        target,
-      },
-    ]
-  }
-}
-
-function validateStartWorldUniqueness(
-  startWorld: StartWorld,
-  pathPrefix: string,
-  target: ProjectIssue['target'] = { module: 'project', page: 'entrypoint' },
-): ProjectIssue[] {
-  const issues: ProjectIssue[] = []
-  const partySeen = new Set<string>()
-  for (const [index, actorId] of startWorld.party.entries()) {
-    if (partySeen.has(actorId)) {
-      issues.push({
-        severity: 'error',
-        code: 'invalid-start-world',
-        message: `初始队伍角色 "${actorId}" 重复`,
-        path: `${pathPrefix}.party[${index}]`,
-        target,
-      })
-    }
-    partySeen.add(actorId)
-  }
-
-  const itemSeen = new Set<string>()
-  for (const [index, entry] of startWorld.inventory.entries()) {
-    if (itemSeen.has(entry.itemId)) {
-      issues.push({
-        severity: 'error',
-        code: 'invalid-start-world',
-        message: `初始道具 "${entry.itemId}" 重复，请合并数量`,
-        path: `${pathPrefix}.inventory[${index}].itemId`,
-        target,
-      })
-    }
-    itemSeen.add(entry.itemId)
-  }
-
-  return issues
-}
-
 interface EditorDiagnosticScan {
   referenceIssues: readonly Issue[]
-  assetSnapshot: EditorAssetReferenceSnapshot
   assetDiagnostics: readonly EditorAssetDiagnostic[]
+}
+
+const ASSET_PAGE_BY_KIND: Partial<Record<AssetKind, string>> = {
+  music: 'music',
+  sound: 'sound',
+  sprite: 'sprite',
+  'battle-sprite': 'sprite',
+  portrait: 'image',
+  face: 'image',
+  'item-icon': 'image',
+  'battle-background': 'image',
+  video: 'cutscene',
+  'frame-animation': 'cutscene',
+}
+
+function projectAssetIssueTarget(
+  issue: EditorAssetDiagnostic,
+): NonNullable<ProjectIssue['target']> {
+  const { origin, assetId } = issue
+  if (origin?.kind === 'entry-point')
+    return { module: 'project', page: 'entrypoint', ...(origin.id ? { objectId: origin.id } : {}) }
+  if (origin?.kind === 'manifest-role') return { module: 'project', page: 'startup' }
+  if ((origin?.kind === 'world-sprite' || origin?.kind === 'battle-sprite') && origin.id) {
+    return {
+      module: 'asset',
+      page: 'sprite',
+      objectId: origin.id,
+      domain: origin.kind === 'battle-sprite' ? 'battle' : 'world',
+      view: 'definition',
+    }
+  }
+
+  const kind = issue.actualKind ?? issue.expectedKind
+  const page = kind ? ASSET_PAGE_BY_KIND[kind] : undefined
+  if (!assetId || !page) return { module: 'project', page: 'advanced' }
+  const target = { module: 'asset' as const, page, objectId: assetId }
+  if (kind === 'battle-sprite') return { ...target, domain: 'battle', view: 'asset' }
+  if (kind === 'sprite') return { ...target, domain: 'world', view: 'asset' }
+  return target
+}
+
+function projectAssetIssue(closure: EditorAssetDiagnostic): ProjectIssue {
+  const { assetId, expectedKind, actualKind, origin } = closure
+  const mismatch = closure.code === 'kind-mismatch'
+  let code: ProjectIssueCode
+  if (closure.code === 'unused-asset') code = 'unused-asset'
+  else if (origin?.kind === 'entry-point')
+    code = mismatch ? 'intro-video-kind-mismatch' : 'missing-intro-video'
+  else if (origin?.kind === 'manifest-role')
+    code = mismatch ? 'role-kind-mismatch' : 'missing-role-asset'
+  else code = mismatch ? 'asset-kind-mismatch' : 'missing-asset'
+  return {
+    severity: closure.severity,
+    code,
+    message: closure.title,
+    path: closure.where,
+    ...(assetId
+      ? {
+          asset: {
+            id: assetId,
+            ...(expectedKind ? { expectedKind } : {}),
+            ...(actualKind ? { actualKind } : {}),
+          },
+        }
+      : {}),
+    ...(origin?.kind === 'manifest-role' ? { assetRole: origin.role } : {}),
+    target: projectAssetIssueTarget(closure),
+  }
 }
 
 /** 项目页问题汇总；scanner 已由同一 revision 的 orchestrator 统一执行。 */
@@ -312,7 +192,7 @@ function collectProjectIssuesFromScan(
   state: EditorState,
   scan: EditorDiagnosticScan,
 ): ProjectIssue[] {
-  const issues = validateManifestEntryPoints(state.manifest, state.scenes)
+  const issues: ProjectIssue[] = validateManifestEntryPoints(state.manifest, state.scenes)
   for (const key of Object.keys(state.manifest)) {
     if (Object.hasOwn(CURRENT_MANIFEST_TOP_LEVEL_KEYS, key)) continue
     issues.push({
@@ -322,7 +202,6 @@ function collectProjectIssuesFromScan(
       path: key,
     })
   }
-  let catalogValid = true
   try {
     validateAuthorItems(state.items)
   } catch (error) {
@@ -349,7 +228,7 @@ function collectProjectIssuesFromScan(
   }
   for (const [index, entry] of entries.entries()) {
     const normalizedId = entry.id.trim()
-    const target: ProjectIssue['target'] = {
+    const target: ProjectEntryIssue['target'] = {
       module: 'project',
       page: 'entrypoint',
       ...(normalizedId && normalizedId === entry.id && entryIdCounts.get(normalizedId) === 1
@@ -357,11 +236,7 @@ function collectProjectIssuesFromScan(
         : {}),
     }
     const pathPrefix = `entryPoints[${index}].startWorld`
-    issues.push(
-      ...validateSeedStats(entry.startWorld, pathPrefix, target),
-      ...validateStartWorldUniqueness(entry.startWorld, pathPrefix, target),
-      ...validateStartWorldResourceIssues(entry.startWorld, pathPrefix, target),
-    )
+    issues.push(...collectStartWorldIssues(entry.startWorld, pathPrefix, target))
   }
   for (const issue of scan.referenceIssues)
     if (issue.where.startsWith('entryPoints[')) {
@@ -383,6 +258,7 @@ function collectProjectIssuesFromScan(
       })
     }
 
+  let catalogValid = true
   try {
     validateAssetCatalog(state.assetCatalog)
   } catch (error) {
@@ -408,98 +284,9 @@ function collectProjectIssuesFromScan(
     })
   }
 
-  // 调用统一引用收集器 + closure validator，确保诊断覆盖脚本/场景/敌人引用；本页只展示摘要。
-  for (const closure of catalogValid ? scan.assetDiagnostics : []) {
-    const origin = closure.origin
-    const isIntro = origin?.kind === 'entry-point'
-    const isRole = origin?.kind === 'manifest-role'
-    const assetRole = origin?.kind === 'manifest-role' ? origin.role : undefined
-    const isUnused = closure.code === 'unused-asset'
-    const code: ProjectIssueCode = isUnused
-      ? 'unused-asset'
-      : closure.code === 'kind-mismatch'
-        ? isIntro
-          ? 'intro-video-kind-mismatch'
-          : isRole
-            ? 'role-kind-mismatch'
-            : 'asset-kind-mismatch'
-        : isIntro
-          ? 'missing-intro-video'
-          : isRole
-            ? 'missing-role-asset'
-            : 'missing-asset'
-    const assetId = closure.assetId
-    const entryId = origin?.kind === 'entry-point' ? origin.id : undefined
-    const expectedKind = closure.expectedKind
-    const spriteDefinitionId = origin?.kind === 'world-sprite' ? origin.id : undefined
-    const battleSpriteDefinitionId = origin?.kind === 'battle-sprite' ? origin.id : undefined
-    const actualKind = closure.actualKind
-    const targetKind = actualKind ?? expectedKind
-    const assetPage =
-      targetKind === 'music'
-        ? 'music'
-        : targetKind === 'sound'
-          ? 'sound'
-          : targetKind === 'sprite'
-            ? 'sprite'
-            : targetKind === 'battle-sprite'
-              ? 'sprite'
-              : targetKind === 'portrait' ||
-                  targetKind === 'face' ||
-                  targetKind === 'item-icon' ||
-                  targetKind === 'battle-background'
-                ? 'image'
-                : targetKind === 'video' || targetKind === 'frame-animation'
-                  ? 'cutscene'
-                  : undefined
-    issues.push({
-      severity: closure.severity,
-      code,
-      message: closure.title,
-      path: closure.where,
-      ...(assetId
-        ? {
-            asset: {
-              id: assetId,
-              ...(expectedKind ? { expectedKind } : {}),
-              ...(actualKind ? { actualKind } : {}),
-            },
-          }
-        : {}),
-      ...(assetRole ? { assetRole } : {}),
-      target: isIntro
-        ? { module: 'project', page: 'entrypoint', ...(entryId ? { objectId: entryId } : {}) }
-        : isRole
-          ? { module: 'project', page: 'startup' }
-          : battleSpriteDefinitionId
-            ? {
-                module: 'asset',
-                page: 'sprite',
-                objectId: battleSpriteDefinitionId,
-                domain: 'battle',
-                view: 'definition',
-              }
-            : spriteDefinitionId
-              ? {
-                  module: 'asset',
-                  page: 'sprite',
-                  objectId: spriteDefinitionId,
-                  domain: 'world',
-                  view: 'definition',
-                }
-              : assetId && assetPage
-                ? {
-                    module: 'asset',
-                    page: assetPage,
-                    objectId: assetId,
-                    ...(targetKind === 'battle-sprite'
-                      ? { domain: 'battle' as const, view: 'asset' as const }
-                      : targetKind === 'sprite'
-                        ? { domain: 'world' as const, view: 'asset' as const }
-                        : {}),
-                  }
-                : { module: 'project', page: 'advanced' },
-    })
+  // 目录结构无法信任时仅展示验证错误，避免由坏目录推导大批虚假的资产缺失。
+  if (catalogValid) {
+    for (const closure of scan.assetDiagnostics) issues.push(projectAssetIssue(closure))
   }
 
   for (const [index, diagnostic] of (state.migrationDiagnostics?.diagnostics ?? []).entries()) {
@@ -540,7 +327,6 @@ export interface EditorStatusIssue {
 
 function collectEditorStatusIssuesFromScan(
   state: EditorState,
-  canonical: ScriptEditorState | undefined,
   referenceIssues: readonly Issue[],
   projectIssues: readonly ProjectIssue[],
   scriptReferenceIssues: readonly ScriptReferenceIssue[],
@@ -554,7 +340,6 @@ function collectEditorStatusIssuesFromScan(
       message: issue.message,
       path: issue.where,
     }))
-  const canonicalScriptIssues: EditorStatusIssue[] = canonical ? [...scriptReferenceIssues] : []
   const worldVariableIssues: EditorStatusIssue[] = collectWorldVariableRegistryIssuesV1(
     state.worldVariables ?? {},
     worldVariableReferences,
@@ -587,7 +372,7 @@ function collectEditorStatusIssuesFromScan(
   const unique = new Map<string, EditorStatusIssue>()
   for (const issue of [
     ...contentIssues,
-    ...canonicalScriptIssues,
+    ...scriptReferenceIssues,
     ...worldVariableIssues,
     ...entityAddressIssues,
     ...projectStatusIssues,
@@ -652,9 +437,9 @@ export function createEditorDiagnosticsSnapshotCollector(
       : state
     const currentAuthorState: EditorState = {
       ...state,
-      scenes: author.scenes as EditorState['scenes'],
-      items: author.items as EditorState['items'],
-      sharedScripts: author.sharedScripts as EditorState['sharedScripts'],
+      scenes: author.scenes,
+      items: author.items,
+      sharedScripts: author.sharedScripts,
     }
     const scriptState: ScriptEditorState = canonical
       ? scriptEditorStateFromCurrentAuthorSlices(canonical, author)
@@ -710,11 +495,10 @@ export function createEditorDiagnosticsSnapshotCollector(
       canonicalSchemeReferences: canonicalSchemeReferenceIndexes,
       sharedScriptReferences,
     })
-    const scan = { referenceIssues, assetSnapshot, assetDiagnostics }
+    const scan = { referenceIssues, assetDiagnostics }
     const projectIssues = collectProjectIssuesFromScan(currentAuthorState, scan)
     const statusIssues = collectEditorStatusIssuesFromScan(
       currentAuthorState,
-      canonical ? scriptState : undefined,
       referenceIssues,
       projectIssues,
       scriptReferenceIssues,
@@ -743,7 +527,7 @@ export function collectEditorDiagnosticsSnapshot(
   return collectCombinedEditorDiagnostics(state, canonical)
 }
 
-/** Compatibility wrapper for synchronous save/actions and focused pure-function tests. */
+/** Focused tests can select project issues without unpacking the full snapshot. */
 export function collectProjectIssues(
   state: EditorState,
   currentAuthor?: ScriptEditorState,
@@ -751,163 +535,10 @@ export function collectProjectIssues(
   return collectEditorDiagnosticsSnapshot(state, currentAuthor).projectIssues
 }
 
-/** Compatibility wrapper for synchronous save/actions and focused pure-function tests. */
+/** Focused tests can select status issues without unpacking the full snapshot. */
 export function collectEditorStatusIssues(
   state: EditorState,
   canonical?: ScriptEditorState,
 ): EditorStatusIssue[] {
   return collectEditorDiagnosticsSnapshot(state, canonical).statusIssues
-}
-
-function sameWorldVariableDiagnosticShape(
-  left: EditorState['worldVariables'],
-  right: EditorState['worldVariables'],
-): boolean {
-  if (left === right) return true
-  const leftEntries = Object.entries(left ?? {})
-  if (leftEntries.length !== Object.keys(right ?? {}).length) return false
-  return leftEntries.every(([id, definition]) => right?.[id]?.kind === definition.kind)
-}
-
-/**
- * Component-local status collector cache. Author-only world-variable metadata cannot affect any
- * status diagnostic, so those edits reuse the previous result; every other immutable state slice,
- * variable id/kind change, and canonical script change invalidates it.
- */
-export function createEditorStatusIssueCollector(): (
-  state: EditorState,
-  canonical?: ScriptEditorState,
-) => EditorStatusIssue[] {
-  let previousState: EditorState | undefined
-  let previousCanonical: ScriptEditorState | undefined
-  let previousIssues: EditorStatusIssue[] | undefined
-  return (state, canonical) => {
-    const left = previousState as unknown as Record<string, unknown> | undefined
-    const right = state as unknown as Record<string, unknown>
-    const leftKeys = left ? Object.keys(left) : []
-    const rightKeys = Object.keys(right)
-    const sameOtherSlices =
-      left !== undefined &&
-      leftKeys.length === rightKeys.length &&
-      rightKeys.every((key) => key === 'worldVariables' || left[key] === right[key])
-    if (
-      previousIssues &&
-      previousCanonical === canonical &&
-      sameOtherSlices &&
-      sameWorldVariableDiagnosticShape(previousState?.worldVariables, state.worldVariables)
-    )
-      return previousIssues
-    previousState = state
-    previousCanonical = canonical
-    previousIssues = collectEditorStatusIssues(state, canonical)
-    return previousIssues
-  }
-}
-
-/** serializeProject 的 G2 保存门；入口点、角色配置和现有资产引用共用既有 validator。 */
-export function assertProjectSaveValid(state: EditorState): void {
-  const errors = validateManifestEntryPoints(state.manifest, state.scenes).filter(
-    (issue) => issue.severity === 'error',
-  )
-  if (errors.length) throw new Error(`保存前项目校验失败：${errors[0]!.message}`)
-  if (state.manifest.content.battleFields !== undefined || state.battleFields !== undefined) {
-    try {
-      validateBattleFields(state.battleFields ?? [])
-    } catch (error) {
-      throw new Error(
-        `保存前战场数据校验失败：${error instanceof Error ? error.message : String(error)}`,
-      )
-    }
-  }
-  const validateSection = (label: string, validate: () => void): void => {
-    try {
-      validate()
-    } catch (error) {
-      throw new Error(
-        `保存前${label}校验失败：${error instanceof Error ? error.message : String(error)}`,
-      )
-    }
-  }
-  validateSection('世界变量', () => {
-    if (!state.manifest.content.worldVariables)
-      throw new Error('manifest 缺 worldVariables 注册表路径')
-    validateWorldVariableRegistryV1(state.worldVariables ?? {})
-  })
-  validateSection('场景数据', () => validateAuthorScenes(state.scenes))
-  validateSection('物品数据', () => validateAuthorItems(state.items))
-  validateSection('敌人数据', () => validateAuthorEnemies(state.enemies ?? []))
-  const sharedScripts = state.sharedScripts ?? {}
-  validateSection('共享脚本', () => validateAuthorSharedScripts(sharedScripts))
-  validateSection('对话身份', () =>
-    validateAuthorDialogueReferences({
-      scenes: state.scenes as never,
-      items: state.items as never,
-      sharedScripts: sharedScripts as never,
-      enemies: (state.enemies ?? []) as never,
-      actors: state.actors,
-    }),
-  )
-  const currentScriptState = worldVariableScriptStateFromEditorStateV1(state)
-  const currentCommandVisits = collectCanonicalScriptCommandVisits(currentScriptState)
-  const scriptReferenceIssue = collectScriptReferenceIssuesFromVisits(
-    currentScriptState,
-    currentCommandVisits,
-  )[0]
-  if (scriptReferenceIssue)
-    throw new Error(
-      `保存前脚本引用校验失败：${scriptReferenceIssue.path}: ${scriptReferenceIssue.message}`,
-    )
-  const missingEntityAddress = collectMissingEntityAddressReferences(state)[0]
-  if (missingEntityAddress)
-    throw new Error(
-      '保存前实体引用校验失败：' +
-        missingEntityAddress.path +
-        ' 指向不存在的实体 "' +
-        missingEntityAddress.sceneId +
-        '/' +
-        missingEntityAddress.entityId +
-        '"',
-    )
-  const variableIssue = collectWorldVariableRegistryIssuesV1(
-    state.worldVariables ?? {},
-    collectWorldVariableReferencesV1FromVisits(currentScriptState, currentCommandVisits),
-  )[0]
-  if (variableIssue)
-    throw new Error(`保存前世界变量校验失败：${variableIssue.path}: ${variableIssue.message}`)
-
-  const startWorldInvariantErrors = state.manifest.entryPoints.flatMap((entry, index) => [
-    ...validateSeedStats(entry.startWorld, `entryPoints[${index}].startWorld`),
-    ...validateStartWorldUniqueness(entry.startWorld, `entryPoints[${index}].startWorld`),
-    ...validateStartWorldResourceIssues(entry.startWorld, `entryPoints[${index}].startWorld`),
-  ])
-  if (startWorldInvariantErrors.length)
-    throw new Error(`保存前开局数据校验失败：${startWorldInvariantErrors[0]!.message}`)
-  const referenceErrors = validateReferences({
-    ...state,
-    items: currentScriptState.items,
-    entryPoints: state.manifest.entryPoints,
-  }).filter((issue) => issue.severity === 'error')
-  if (referenceErrors.length)
-    throw new Error(`保存前内容引用校验失败：${referenceErrors[0]!.message}`)
-
-  try {
-    validateAssetCatalog(state.assetCatalog)
-  } catch (error) {
-    throw new Error(
-      `保存前资源注册表校验失败：${error instanceof Error ? error.message : String(error)}`,
-    )
-  }
-  try {
-    validateManifestAssetConfig(state.manifest.assets, state.assetCatalog)
-  } catch (error) {
-    throw new Error(
-      `保存前资源角色校验失败：${error instanceof Error ? error.message : String(error)}`,
-    )
-  }
-
-  const references = collectEditorAssetReferences(state)
-  const closureErrors = collectEditorAssetDiagnostics(state.assetCatalog, references).filter(
-    (issue) => issue.severity === 'error',
-  )
-  if (closureErrors.length) throw new Error(`保存前资源引用校验失败：${closureErrors[0]!.title}`)
 }

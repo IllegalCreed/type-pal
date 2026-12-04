@@ -19,8 +19,9 @@ export function checkOrdinaryPath(
   parents = new Map(),
   prefix = reviewDirRelative,
 ) {
+  const descendants = prefix && `${prefix.replace(/\/$/, '')}/`
   demand(
-    relative.startsWith(prefix) &&
+    (relative === prefix || relative.startsWith(descendants)) &&
       !relative.includes('\\') &&
       !relative.split('/').some((part) => !part || part === '.' || part === '..'),
     `unsafe target path: ${relative}`,

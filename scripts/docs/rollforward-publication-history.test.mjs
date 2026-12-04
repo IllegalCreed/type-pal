@@ -94,14 +94,18 @@ test('history normalization cannot launder changed conclusions, signatures or un
 
 test('all205 observations resolve the real f6a publication; forged handles and unavailable Git cannot publish', () => {
   const published = grantRollforwardPlan(rollforwardFixture().plan)
-  assert.deepEqual(verifyRollforwardHistoryPublication(rollforwardTestRoot, published), {
+  const expectedOrigin = {
     publicationRevision: 'f6a956529cfa5efdb79a72af89feef08a21cab60',
     verifiedRows: 205,
-  })
+  }
+  assert.deepEqual(
+    verifyRollforwardHistoryPublication(rollforwardTestRoot, published),
+    expectedOrigin,
+  )
   const repaired = repairRollforwardPublicationHistory(published).records
   assert.deepEqual(
     verifyRollforwardHistoryPublication(rollforwardTestRoot, repaired),
-    verifyRollforwardHistoryPublication(rollforwardTestRoot, published),
+    expectedOrigin,
   )
   assert.throws(() => verifyRollforwardHistoryPublication(tmpdir(), published))
   assert.throws(

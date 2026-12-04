@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto'
-import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { reviewCreditIssues } from './document-integrity.mjs'
 import { loadDocumentLocations } from './document-location.mjs'
 import { checkMigratedDocument } from './document-model.mjs'
@@ -8,7 +9,7 @@ import { loadDocumentRegistry } from './document-registry.mjs'
 import { readDocumentRetirements } from './document-retirements.mjs'
 import { assertReviewRecordSourceUnchanged, loadReviewRecords } from './review-record-storage.mjs'
 
-const repoRoot = resolve(new URL('../..', import.meta.url).pathname)
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const locations = loadDocumentLocations(repoRoot)
 const registryPath = resolve(repoRoot, 'docs/phase-governance/document-registry.json')
 const templateRegistryPath = resolve(repoRoot, 'docs/phase-governance/templates/registry.json')
@@ -66,12 +67,10 @@ for (const entry of activeEntries) {
 
 const reviewGroup = loadReviewRecords({ root: repoRoot })
 const reviewEntries = new Map()
-const reviewDir = resolve(repoRoot, 'docs/phase-governance/reviews')
-for (const file of readdirSync(reviewDir).filter((name) => name.endsWith('.json'))) {
-  const document = reviewGroup.records.get(`docs/phase-governance/reviews/${file}`)
-  for (const entry of document.entries ?? []) {
+for (const document of reviewGroup.records.values()) {
+  for (const entry of document.entries) {
     if (reviewEntries.has(entry.path)) add(`${entry.path}: duplicate content review record`)
-    reviewEntries.set(entry.path, { ...entry, record: file })
+    reviewEntries.set(entry.path, entry)
   }
 }
 
@@ -174,7 +173,7 @@ for (const doc of locations?.additions.values() ?? [])
 locations?.assertUnchanged()
 
 assertReviewRecordSourceUnchanged(reviewGroup.loadedSource)
-const counts = {}
+const counts = Object.create(null)
 for (const entry of activeEntries) {
   const status = reviewEntries.get(entry.path)?.contentReviewStatus ?? 'missing'
   counts[status] = (counts[status] ?? 0) + 1

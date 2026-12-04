@@ -1,7 +1,7 @@
 import type { EditSession } from '../core/edit-session.js'
-import type { EditorDerivedStoreSnapshot } from '../core/editor-derived-store.js'
 import {
   type EditorDerivedStore,
+  editorDerivedDisplayData,
   effectiveEditorDerivedStatus,
 } from '../core/editor-derived-store.js'
 import type { ScriptEditSession } from '../core/script-editor.js'
@@ -11,14 +11,7 @@ import {
   useEditSessionSelector,
   useScriptEditSessionSelector,
 } from './session-selector.js'
-
-function lastKnownDerivedData(snapshot: EditorDerivedStoreSnapshot) {
-  return snapshot.status === 'current'
-    ? snapshot.data
-    : snapshot.status === 'stale' || snapshot.status === 'failed'
-      ? snapshot.lastKnown?.data
-      : undefined
-}
+import type { ProjectOperationNotice } from './use-editor-project-session.js'
 
 export function EditorDiagnosticsBar(props: {
   session: EditSession
@@ -27,19 +20,22 @@ export function EditorDiagnosticsBar(props: {
   activePageLabel: string
   workspaceLabel: string
   workspaceNotice?: { kind: 'info' | 'error'; message: string }
-  saveError?: string
+  projectNotice?: ProjectOperationNotice
   busy?: boolean
 }) {
   const { session, scriptSession, derivedStore } = props
   const mainDirty = useEditSessionSelector(session, (snapshot) => snapshot.dirty)
   const scriptDirty = useScriptEditSessionSelector(scriptSession, (snapshot) => snapshot.dirty)
   const derivedSnapshot = useEditorDerivedSelector(derivedStore, (snapshot) => snapshot)
-  const derivedData = lastKnownDerivedData(derivedSnapshot)
+  const derivedData = editorDerivedDisplayData(derivedSnapshot)
   const derivedStatus = effectiveEditorDerivedStatus(derivedSnapshot, {
     mainHistoryVersion: session.getHistoryVersion(),
     scriptHistoryVersion: scriptSession.getHistoryVersion(),
   })
   const statusIssues = derivedData?.statusIssues ?? []
+  const notice = props.projectNotice
+  const failed = notice?.kind === 'error'
+  const workspaceStatus = `${props.workspaceLabel} · ${mainDirty || scriptDirty ? '未保存改动' : '已保存'}`
 
   return (
     <div className="valbar" inert={props.busy ? true : undefined}>
@@ -89,15 +85,13 @@ export function EditorDiagnosticsBar(props: {
       ) : null}
       <span className="spacer" />
       <span
-        role={props.saveError ? 'alert' : undefined}
+        role={notice ? (failed ? 'alert' : 'status') : undefined}
         style={{
-          color: props.saveError ? 'var(--err)' : 'var(--faint)',
+          color: failed ? 'var(--err)' : 'var(--faint)',
           fontSize: 11,
         }}
       >
-        {props.saveError
-          ? `保存失败: ${props.saveError}`
-          : `${props.workspaceLabel} · ${mainDirty || scriptDirty ? '未保存改动' : '已保存'}`}
+        {failed ? `${notice.title}: ${notice.message}` : (notice?.message ?? workspaceStatus)}
       </span>
     </div>
   )

@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url'
 import type { FileSource } from '@type-pal/reforge'
 import { loadAllAuthorScenes, loadCurrentProjectFrom } from '@type-pal/reforge'
 import { describe, expect, test } from 'vitest'
-import { type ScriptEditorState, ScriptEditSession } from '../src/core/script-editor.js'
+import { ScriptEditSession, visitCanonicalScriptCommands } from '../src/core/script-editor.js'
 
 const projectRoot = resolve(import.meta.dirname, '../../../projects/pal')
 
@@ -41,39 +41,39 @@ function palSource(): FileSource {
   }
 }
 
-function collectZoneFacingTargets(value: unknown): string[] {
-  if (Array.isArray(value)) return value.flatMap(collectZoneFacingTargets)
-  if (!value || typeof value !== 'object') return []
-  const record = value as Record<string, unknown>
-  const targets =
-    record.kind === 'setEntityFacing' && record.target && typeof record.target === 'object'
-      ? [
-          `${String((record.target as Record<string, unknown>).scene)}/${String(
-            (record.target as Record<string, unknown>).entity,
-          )}`,
-        ]
-      : []
-  return targets.concat(Object.values(record).flatMap(collectZoneFacingTargets))
-}
-
 describe('PAL editor boot smoke', () => {
   test('loads every canonical scene and preserves s056/e940 source-derived facing commands', async () => {
     const project = await loadCurrentProjectFrom(palSource())
     const scenes = await loadAllAuthorScenes(project)
-    const canonical: ScriptEditorState = {
-      scenes: structuredClone(scenes),
-      items: structuredClone(project.authorContent.items) as ScriptEditorState['items'],
-      sharedScripts: structuredClone(
-        project.authorContent.sharedScripts,
-      ) as ScriptEditorState['sharedScripts'],
-    }
-
-    const session = new ScriptEditSession(canonical)
-    const e940 = session
-      .getState()
-      .scenes.find((scene) => scene.id === 's056')
+    const session = new ScriptEditSession({
+      scenes,
+      items: project.authorContent.items,
+      sharedScripts: project.authorContent.sharedScripts,
+    })
+    const state = session.getState()
+    expect(state.scenes.map(({ id }) => id)).toEqual(project.sceneIndex.scenes.map(({ id }) => id))
+    const e940 = state.scenes
+      .find((scene) => scene.id === 's056')
       ?.entities.find((entity) => entity.id === 'e940')
-    expect(e940 && 'zone' in e940).toBe(true)
-    expect(collectZoneFacingTargets(e940)).toEqual(Array(4).fill('s056/e940'))
+    expect(e940).toMatchObject({ zone: true })
+    const facingSteps: string[] = []
+    visitCanonicalScriptCommands(state, (command, _path, { owner }) => {
+      if (
+        owner.kind === 'entity-behavior' &&
+        owner.sceneId === 's056' &&
+        owner.entityId === 'e940' &&
+        command.kind === 'setEntityFacing'
+      ) {
+        facingSteps.push(
+          `${owner.channel}:${command.target.scene}/${command.target.entity}:${command.facing}`,
+        )
+      }
+    })
+    expect(facingSteps).toEqual([
+      'auto:s056/e940:down',
+      'auto:s056/e940:down',
+      'auto:s056/e940:down',
+      'auto:s056/e940:down',
+    ])
   })
 })
