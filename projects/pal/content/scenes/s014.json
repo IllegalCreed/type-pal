@@ -441,7 +441,7 @@
             }
           },
           "legacy-003": {
-            "label": "触发行为 3",
+            "label": "灵儿同行返航",
             "order": 3,
             "flow": {
               "kind": "stages",
@@ -522,6 +522,16 @@
                       }
                     },
                     {
+                      "kind": "selectSceneHooks",
+                      "scene": "s005",
+                      "selection": {
+                        "onEnter": {
+                          "kind": "use",
+                          "value": "return-with-linger"
+                        }
+                      }
+                    },
+                    {
                       "kind": "loadScene",
                       "scene": "s005",
                       "transition": {
@@ -531,12 +541,9 @@
                         "color": "black",
                         "evidenceId": "pal-load-scene-5053"
                       }
-                    },
-                    {
-                      "asset": "music.pal.049",
-                      "kind": "playMusic"
                     }
-                  ]
+                  ],
+                  "label": "答话后返回盛渔村码头"
                 }
               ]
             }

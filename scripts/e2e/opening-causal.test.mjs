@@ -864,6 +864,44 @@ test('actual Reforge reopening identical dialogue at the same timestamp is a new
   assert.equal(pages[0].page.pageText, pages[1].page.pageText)
 })
 
+test('native battle slots keep successful draw receipts without a world script caller', async (t) => {
+  const { server, host } = await pageLifecycleRuntime(t)
+  const { DialogBox } = await server.ssrLoadModule('/packages/reforge/src/dialog/dialog-box.ts')
+  const { startDialogue } = await server.ssrLoadModule('/packages/reforge/src/dialogue.ts')
+  const box = new DialogBox({ drawImage() {} }, new Map(), [], new Map())
+  const state = {
+    scene: 's001',
+    actors: {},
+    renderEvidence: { atMs: 100 },
+  }
+  host.__openingMatrixPoint('render:world', state)
+  const open = (slot, text, now, lifetime) => {
+    box.open(
+      startDialogue({ id: '__battle', cues: [{ slot, rows: [{ text, speed: 0 }] }] }),
+      now,
+      lifetime,
+    )
+    box.render(now)
+  }
+  open('bottom', '甲', 102, 'battle')
+  box.advance(103)
+  open('top', '乙', 104, 'battle')
+  const trace = host.__readOpeningMatrix()
+  assert.deepEqual(trace.errors, [])
+  const draw = trace.causes.findLast((event) => event.phase === 'dialogue-presentation')
+  assert.deepEqual(
+    draw.slots.map(({ slot, visibleText, owner }) => [slot, visibleText, owner.kind]),
+    [
+      ['bottom', '甲', 'battle-choreography'],
+      ['top', '乙', 'battle-choreography'],
+    ],
+  )
+
+  box.releaseBattleChoreography()
+  open('top', '丙', 105, 'script')
+  assert.match(host.__readOpeningMatrix().errors[0], /without its opening caller/)
+})
+
 test('real script-cue draws retain source identity and reject early disappearance or missing presentation evidence', async (t) => {
   const { server, host } = await pageLifecycleRuntime(t)
   const { CutsceneController } = await server.ssrLoadModule(

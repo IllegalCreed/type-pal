@@ -16,6 +16,8 @@ const islandComparison = 'scripts/e2e/island-entrance-comparison.mjs'
 const islandAnimation = 'scripts/e2e/island-hostile-animation.mjs'
 const islandReturnSourceAction = 'island-return-hostile-escape'
 const islandReturnIntervalSourceAction = 'island-return-route-interval-source-rebinding'
+const peachGrove = 'projects/pal/content/scenes/s016.json'
+const peachGroveLabelAction = 'inn-door-return-grove-label-source-rebinding'
 const bootstrap = 'packages/reforge/src/main.ts'
 const battleHost = 'packages/reforge/src/battle/battle-host.ts'
 const rewards = 'packages/content/src/rewards.ts'
@@ -40,6 +42,7 @@ const secondaryBindings = new Map([
   ['runtime-world-owners', worldPresentation],
   ['runtime-battle-host', [battleHost]],
   ['e2e-007', [islandComparison]],
+  ['e2e-009', [peachGrove]],
   ['q2-battle-foundation', [rewards, battleHost]],
 ])
 const successors = new Set([...bindings.values(), ...secondaryBindings.values()].flat())
@@ -63,6 +66,8 @@ const receipts = new Map([
   [islandReturnSourceAction, 'cards/E2E-019-1-island-return.md'],
   [islandReturnIntervalSourceAction, 'cards/E2E-019-1-island-return.md'],
   ['palace-farewell-touch-formation-source-rebinding', 'cards/E2E-020-1-palace-farewell.md'],
+  ['inn-door-return-remote-pose-source-rebinding', 'cards/E2E-021-1-inn-door-return.md'],
+  [peachGroveLabelAction, 'cards/E2E-021-1-inn-door-return.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
@@ -92,6 +97,7 @@ const taskReceipts = new Map([
   ],
   ['E2E-019-1-island-return-20261203.json', ['019', 'island-return', 'runtime']],
   ['E2E-020-1-palace-farewell-20261204.json', ['020', 'palace-farewell', 'runtime']],
+  ['E2E-021-1-inn-door-return-20261204.json', ['021', 'inn-door-return', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
@@ -149,6 +155,19 @@ function islandReturnCallerSlice(id, path, source) {
   return source
 }
 
+function checkPeachGroveLabels(base, live) {
+  const scene = parseTerminalJson(base)
+  const exit = scene.entities.find(({ id }) => id === 'e210').behaviors.trigger.default
+  assert.equal(exit.label, '默认触发行为')
+  assert.equal(exit.flow.stages.length, 1)
+  const [step] = exit.flow.stages
+  assert.equal(step.id, 'initial')
+  assert.equal(step.label, undefined)
+  exit.label = '离开桃花林'
+  step.label = '走回迷宫外侧'
+  assert.deepEqual(parseTerminalJson(live), scene, '009 peach grove changed beyond exit labels')
+}
+
 function checkMetadata(before, current, sourcePath, { readSource, readBase, readFixed }) {
   assert.equal(current.sourceRefs.length, before.sourceRefs.length)
   const oldSources = testingBridgeSources(readBase)
@@ -159,11 +178,13 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
   const secondary = (secondaryBindings.get(before.id) ?? []).filter(
     (path) =>
       (path !== battleHost || hasIslandReturn) &&
-      (path !== rewards || !readFixed(path).equals(readBase(path))),
+      (![rewards, peachGrove].includes(path) || !readFixed(path).equals(readBase(path))),
   )
   const paths = [sourcePath, ...secondary]
   for (const path of paths)
     assert(liveSources.read(path)?.equals(readFixed(path)), `story source drift: ${path}`)
+  if (secondary.includes(peachGrove))
+    checkPeachGroveLabels(oldSources.read(peachGrove), liveSources.read(peachGrove))
   const previousRefs = before.sourceRefs.filter((old, index) => {
     const next = current.sourceRefs[index]
     if (!paths.includes(old.path)) {
@@ -240,7 +261,9 @@ function checkMetadata(before, current, sourcePath, { readSource, readBase, read
               ? [sourcePath, battleHost]
               : entry.action === islandReturnIntervalSourceAction
                 ? [errandObserver]
-                : [sourcePath]
+                : entry.action === peachGroveLabelAction
+                  ? [peachGrove]
+                  : [sourcePath]
     assert(
       entry.scope.trim() &&
         entry.previousSourceRefs.length > 0 &&

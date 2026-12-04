@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从水月宫外返回桃花林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,7 +54,8 @@
                         "evidenceId": "pal-load-scene-5198"
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿宫外出口回桃花林"
                 }
               ]
             }

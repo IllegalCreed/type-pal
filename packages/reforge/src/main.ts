@@ -187,7 +187,7 @@ import type {
   StoredAutomaticChaseClaim,
   StoredSavePayload,
 } from './save/types.js'
-import { readOwnEntry, writeSceneEntityValue } from './scene-entity-values.js'
+import { readOwnEntry, writeOwnEntry, writeSceneEntityValue } from './scene-entity-values.js'
 import { type SceneEntryRevealHandle, SceneEntrySession } from './scene-entry-session.js'
 import type { SceneMapAssets } from './scene-map.js'
 import { loadSceneMap } from './scene-map.js'
@@ -3782,6 +3782,45 @@ export async function bootGame(
         automaticWaits.delete(signal)
       }
       return
+    }
+    if (
+      context.timing !== 'auto' &&
+      (command.kind === 'setEntityFacing' || command.kind === 'setEntityFrame')
+    ) {
+      const target = resolveEntityPoseTarget(command.target, context.self)
+      if (target && target.scene !== activeScene.scene.id) {
+        signal.throwIfAborted()
+        // SceneResources.references() has cached every canonical scene before scripts can run.
+        const entity = sceneResources
+          .peek(target.scene)
+          ?.entities.find(({ id }) => id === target.entity)
+        if (!entity) throw new Error(`姿态目标不存在: ${target.scene}/${target.entity}`)
+        // A saved pose must have a position. Preserve one already authored or captured.
+        canonicalScript.entityPos ??= {}
+        const positions = canonicalScript.entityPos
+        if (!readOwnEntry(readOwnEntry(positions, target.scene), target.entity))
+          writeSceneEntityValue(positions, target, entity.pos)
+        const saved: SceneRuntimeState = savedSceneRuntime(target.scene) ?? {
+          entities: {},
+          actions: [],
+          automatic: {},
+          chaseClaims: [],
+        }
+        const pose: SceneRuntimeState['entities'][string] = readOwnEntry(
+          saved.entities,
+          target.entity,
+        ) ?? { motion: {} }
+        if (command.kind === 'setEntityFacing') {
+          pose.facing = command.facing
+        } else {
+          pose.fixedFrame = command.frame
+          pose.motion.explicitAnimation = command.frame
+          delete pose.motion.gait
+        }
+        writeOwnEntry(saved.entities, target.entity, pose)
+        writeOwnEntry(sceneRuntimeStates, target.scene, saved)
+        return
+      }
     }
     const nudgeAfterLanding =
       command.kind === 'nudgeParty' && (touchLandingNeedsPaint || scriptedPartyLandingNeedsPaint)

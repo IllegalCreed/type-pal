@@ -5787,5 +5787,49 @@
         "height": 0
       }
     }
+  },
+  "hooks": {
+    "onEnter": {
+      "variants": {
+        "return-with-linger": {
+          "label": "灵儿同行抵达余杭",
+          "order": 0,
+          "flow": {
+            "kind": "stages",
+            "initial": "initial",
+            "stages": [
+              {
+                "id": "initial",
+                "label": "码头亮屏前接入返村配乐",
+                "entry": {
+                  "prepare": [
+                    {
+                      "asset": "music.pal.049",
+                      "kind": "playMusic"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
+                },
+                "body": [
+                  {
+                    "kind": "selectSceneHooks",
+                    "scene": "s005",
+                    "selection": {
+                      "onEnter": {
+                        "kind": "inherit"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
   }
 }

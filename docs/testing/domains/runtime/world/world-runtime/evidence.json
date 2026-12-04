@@ -14,7 +14,7 @@
       "lines": "433-445",
       "anchor": "const motion = new WorldMotionRuntime",
       "role": "caller",
-      "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+      "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
     },
     {
       "path": "packages/reforge/src/world-motion-runtime.ts",
@@ -885,6 +885,22 @@
         }
       ],
       "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
+    },
+    {
+      "action": "inn-door-return-remote-pose-source-rebinding",
+      "date": "2026-12-04",
+      "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+      "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "433-445",
+          "anchor": "const motion = new WorldMotionRuntime",
+          "role": "caller",
+          "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+        }
+      ],
+      "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
     }
   ],
   "_governance": {

@@ -6514,6 +6514,193 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e021-inn-door-wang-warning",
+      "name": "余杭客栈门外 · 王小虎报信前",
+      "scenes": [
+        {
+          "sceneId": "s004",
+          "entities": [
+            {
+              "entityId": "e76",
+              "pos": {
+                "col": 102,
+                "row": 17,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e83",
+              "pos": {
+                "col": 158,
+                "row": 59.5,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e84",
+              "pos": {
+                "col": 102,
+                "row": 16,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e93",
+              "pos": {
+                "col": 94,
+                "row": 25,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e021-pier-village-departure",
+      "name": "灵儿同行返乡 · 码头出村前",
+      "scenes": [
+        {
+          "sceneId": "s005",
+          "entities": [
+            {
+              "entityId": "e116",
+              "pos": {
+                "col": 126,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e117",
+              "pos": {
+                "col": 124,
+                "row": 23.5,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e121",
+              "pos": {
+                "col": 140.5,
+                "row": 80,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e122",
+              "pos": {
+                "col": 143,
+                "row": 82.5,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e123",
+              "pos": {
+                "col": 122,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e124",
+              "pos": {
+                "col": 122,
+                "row": 57,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e021-pier-arrival-with-linger",
+      "name": "码头市集 · 灵儿同行返航亮屏前",
+      "scenes": [
+        {
+          "sceneId": "s005",
+          "entities": [
+            {
+              "entityId": "e116",
+              "pos": {
+                "col": 126,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e117",
+              "pos": {
+                "col": 124,
+                "row": 36.25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e123",
+              "pos": {
+                "col": 122,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e124",
+              "pos": {
+                "col": 122,
+                "row": 57,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -7293,6 +7480,25 @@
         "stageId": "initial"
       },
       "stateId": "e2e020-palace-grandmother-farewell"
+    },
+    {
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "stateId": "e2e021-inn-door-wang-warning"
+    },
+    {
+      "entry": {
+        "sceneId": "s005",
+        "channel": "onEnter",
+        "schemeId": "return-with-linger",
+        "stageId": "initial"
+      },
+      "stateId": "e2e021-pier-arrival-with-linger"
     }
   ],
   "schemeDefaults": [
@@ -7464,6 +7670,15 @@
         "schemeId": "legacy-004"
       },
       "stateId": "island-return-pier-before-zhang"
+    },
+    {
+      "entry": {
+        "sceneId": "s014",
+        "entityId": "e201",
+        "channel": "trigger",
+        "schemeId": "legacy-003"
+      },
+      "stateId": "e2e012-s014-e201-return-ferry"
     }
   ]
 }

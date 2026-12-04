@@ -107,6 +107,33 @@ test('005 rejects changed render observer bytes even with a matching candidate h
   )
 })
 
+test('009 rejects a changed grove exit under the label-only source rebinding', () => {
+  const grove = 'projects/pal/content/scenes/s016.json'
+  const scene = JSON.parse(readSource(grove))
+  const exit = scene.entities.find(({ id }) => id === 'e210')
+  exit.pos.row += 1
+  const changed = Buffer.from(`${JSON.stringify(scene, null, 2)}\n`)
+  const candidate = JSON.parse(readSource(catalog))
+  const entry = candidate.entries.find(({ id }) => id === 'e2e-009')
+  const digest = createHash('sha256').update(changed).digest('hex')
+  for (const ref of entry.sourceRefs) if (ref.path === grove) ref.sha256 = digest
+  const bytes = Buffer.from(JSON.stringify(candidate))
+  const replacements = new Map([
+    [catalog, bytes],
+    [grove, changed],
+  ])
+  const readCandidate = (path) => replacements.get(path) ?? readSource(path)
+  assert.throws(
+    () =>
+      restoreTestingE2EStoryBindings(catalog, bytes, {
+        ...inputs,
+        readSource: readCandidate,
+        readFixed: readCandidate,
+      }),
+    /009 peach grove changed beyond exit labels/,
+  )
+})
+
 test('007 keeps the independently reviewed chase oracle when replaying its original publication', () => {
   const helper = 'scripts/e2e/island-hostile-animation.mjs'
   assert.throws(

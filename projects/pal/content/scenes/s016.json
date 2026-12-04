@@ -34,7 +34,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "离开桃花林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -55,7 +55,8 @@
                         "evidenceId": "pal-load-scene-5178"
                       }
                     }
-                  ]
+                  ],
+                  "label": "走回迷宫外侧"
                 }
               ]
             }

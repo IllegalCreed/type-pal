@@ -1,0 +1,842 @@
+{
+  "fragment": "021",
+  "status": "review",
+  "executedAt": "2026-12-04T08:36:26.204Z",
+  "scope": "从墓前经仙灵岛返航，完成王小虎首轮报信和秀兰接话，止于客栈门外可控。",
+  "candidate": {
+    "baseRevision": "45dc7180a90809d0896616336d0245a7e397b7b3",
+    "gameReport": "0515f5c7cbca06fa303a94787f4819eeb254c623d74f87d2082c9597a47cfa36",
+    "reforgeReport": "386d7c0759a59c719663c2d6658e66902a6b379e56fde6a5541553f0d1a402a8",
+    "changedSources": {
+      "packages/reforge/src/main.ts": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05",
+      "scripts/e2e/inn-door-return.mjs": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7",
+      "scripts/e2e/script-causal-observer.mjs": "2a4d7d9aaab825dd23a2427b2db80086ebdd141aedecd4547c44f42e78376cc8",
+      "projects/pal/content/scenes/s004.json": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c",
+      "projects/pal/content/scenes/s005.json": "e8e43f2009f03673ac351913ec79275401a34e157ca3aaf538412d8620cf2dcb",
+      "projects/pal/content/scenes/s014.json": "ec7bf2e2d4fa45fbbc36ae35ee0086ef0bff47c4e60843b45d8099d3febf3c10",
+      "projects/pal/content/scenes/s015.json": "5ef22f16a2f5f53161982ed9b70a54f0c4878a8d2f944d063ce2d97f22cfc477",
+      "projects/pal/content/scenes/s016.json": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d",
+      "projects/pal/content/scenes/s018.json": "809ca5cc7ae4db8750e23f4a91715031a0c8b302975dddc374013b392de1ab20",
+      "projects/pal/content/scenes/s019.json": "44ea8e637927de5aa30040dfc2636cc2d6b1971fe9434ad029a7dc4c870ae15d"
+    },
+    "comparisonSources": {
+      "scripts/e2e/inn-door-return-compare.mjs": "c55c22a9a086290b53d460b4809a84b958c7c7e1922df35cc01cad18bc526cf0",
+      "scripts/e2e/inn-door-return-split.mjs": "f7bd884c4247eea7011663fcb94a8b1a9df1cfc64abfe4220eedfd146e304b49",
+      "scripts/e2e/story-comparison-registry.mjs": "2cce8858951c52164c0a9ab19403cc54cecb91bdd40000da78fc2cfd1ad2047c"
+    }
+  },
+  "runtime": {
+    "status": "passed",
+    "engines": {
+      "game": {
+        "predecessorReport": {
+          "path": "build/e2e/020-palace-farewell-20261204/verified/game-final/report.json",
+          "sha256": "bffd5496e1b02533e48af832db7db221bd541ded8eef7f047e68e6cf6d9d2a09",
+          "byteLength": 177575
+        },
+        "predecessorSaveSha256": "31cf0285ce33cb9aef6f76daa88077248f83c3ce2438d0ec30246d0df364781f",
+        "verifyReport": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/report.json",
+          "sha256": "0515f5c7cbca06fa303a94787f4819eeb254c623d74f87d2082c9597a47cfa36",
+          "byteLength": 556329
+        },
+        "trace": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/021-trace.json",
+          "sha256": "a577ac3b92ca107a08fd2e28a81d7d9950c612f4e047e63bbee1366594d1be3f",
+          "byteLength": 32423034
+        },
+        "presentation": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/021-presentation.json",
+          "sha256": "4be134b9881e8f45c4eacfd225665f30f0e9eddceea0131c98c2b189a19e8e51",
+          "byteLength": 5440304
+        },
+        "battle": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/021-escape.json",
+          "sha256": "dccd0c1910a0e62b0cac8638e8e0595a8b3a273b262f9836c4bc271c73a35aa3",
+          "byteLength": 190802
+        },
+        "checkpoint": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/021.end.save.json",
+          "sha256": "a83bca41d1e93bd6f04cab29e86eef212f5a845ccfaa33a82846807ad1a06d21",
+          "byteLength": 1028421
+        },
+        "restoredTrace": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/021-fresh-trace.json",
+          "sha256": "d0854ec63d59dc49f21d2e19e6560a37573806dc99b9007a6619267fd6446542",
+          "byteLength": 2455392
+        },
+        "restoredPresentation": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/game-final/021-fresh-presentation.json",
+          "sha256": "8d12f1eb3992b34d2d639618d5e67030b49f1a49f8c3a11361f7c84e1ef81c7b",
+          "byteLength": 13850
+        },
+        "captureReport": {
+          "path": "build/e2e/021-inn-door-return-20261204/capture/game/report.json",
+          "sha256": "f133ddcf494c61a430766960acbd90a23b9c0c8b967bb4adb4a62793075537a9",
+          "byteLength": 601273
+        },
+        "captureArtifacts": [
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/game/021-presentation.json",
+            "sha256": "4d8b871f4725cbf16d5f49b1fbf228db6632415c3c923f38bbf40f1484d647c7",
+            "byteLength": 6177647
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/game/021-trace.json",
+            "sha256": "7aa5bfdcb9e7ae917d89bc98baf8ad14cd453fa0705ea26f92ed877519fb6829",
+            "byteLength": 33664524
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/game/021-fresh-presentation.json",
+            "sha256": "4f5110d4ec67472a1f69943be2e96b0ac4dda8b508f9f7b4cd307fa466f1e0a4",
+            "byteLength": 9166
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/game/021-fresh-trace.json",
+            "sha256": "649c095ecea8c2984be959751b87d4a58c17e62ebc78b6138b030a0df14c3b1a",
+            "byteLength": 2294857
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/game/021-escape.json",
+            "sha256": "4f650ea219458c17ea16d9223c51d321b9b6ec31e514078e3e90c88eac5f0872",
+            "byteLength": 215864
+          }
+        ],
+        "recording": {
+          "path": "build/e2e/021-inn-door-return-20261204/capture/game/story.mp4",
+          "sha256": "b9cbd6ef24ec50c458f16d2ad4601422d1cce6edbbb0ef575182aeff8ab5523b",
+          "byteLength": 83217772
+        }
+      },
+      "reforge": {
+        "predecessorReport": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-020-final/report.json",
+          "sha256": "46d292edcac99936da13ca0ceb89b7df612a5c1d3cf77c6e6cfd7aad6b9507eb",
+          "byteLength": 189673
+        },
+        "predecessorSaveSha256": "919de98ecee4644a1475ea94a5dd256401ddf87ae176d5a20bac06ebdb9e85d6",
+        "verifyReport": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-final/report.json",
+          "sha256": "386d7c0759a59c719663c2d6658e66902a6b379e56fde6a5541553f0d1a402a8",
+          "byteLength": 599562
+        },
+        "trace": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-final/021-trace.json",
+          "sha256": "da823b6ce140585dd3b8e1102e04d6c6fa97d4f51468e011c3d74f9a8e20d4bc",
+          "byteLength": 55677782
+        },
+        "presentation": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-final/021-presentation.json",
+          "sha256": "8c5788bfdd58a5e6d91b30b1dc539c5539c7b381452957708391685eab52335a",
+          "byteLength": 9970714
+        },
+        "battle": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-final/021-escape.json",
+          "sha256": "027f16d9f92b7963444a8bb7138799f5643e15984c35c2c23a8238f3ecf64fc9",
+          "byteLength": 337469
+        },
+        "checkpoint": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-final/021.end.save.json",
+          "sha256": "a2ad1ce51026b55cd73f3126c9c2e334b2a114b6e838c4b626d32f4996f4322a",
+          "byteLength": 104796
+        },
+        "restoredTrace": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-final/021-fresh-trace.json",
+          "sha256": "51c2dadf4ea0f63421a32039aefec2dc60c2a7f7333d50902dc344ecbb80f09c",
+          "byteLength": 1304015
+        },
+        "restoredPresentation": {
+          "path": "build/e2e/021-inn-door-return-20261204/verified/reforge-final/021-fresh-presentation.json",
+          "sha256": "8b9276202c555aaf76907837b08ee62dabf4e1de4cd312bd0eeb07969ef1cf80",
+          "byteLength": 37648
+        },
+        "captureReport": {
+          "path": "build/e2e/021-inn-door-return-20261204/capture/reforge/report.json",
+          "sha256": "fccb1f9f19ed236597c8a6c26cd7c2df42881355617c4c26a1b5c9679bf25579",
+          "byteLength": 653182
+        },
+        "captureArtifacts": [
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/reforge/021-presentation.json",
+            "sha256": "af6a7d262edd6471169174c007d50094fa8a1098f56023455f36ccc2cf781ce0",
+            "byteLength": 10613119
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/reforge/021-trace.json",
+            "sha256": "21980d5a97453f4fab9f0076ddfb60fa6ad05b13e11d748db1766ea499844ff9",
+            "byteLength": 62746914
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/reforge/021-fresh-presentation.json",
+            "sha256": "34bd05cbf97909cadf1e6c4385de253b5a227512db32111caa2d76fe75e82912",
+            "byteLength": 37302
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/reforge/021-fresh-trace.json",
+            "sha256": "00db6ba85189b687f8da1349b72d7a4121affdfb5016915aea3f7ac888ddbfcd",
+            "byteLength": 1303450
+          },
+          {
+            "path": "build/e2e/021-inn-door-return-20261204/capture/reforge/021-escape.json",
+            "sha256": "38d2cb81e2554bc5fa1ad68d5d6130bfa0cee5cf1c1881dae88884b1883bc873",
+            "byteLength": 428693
+          }
+        ],
+        "recording": {
+          "path": "build/e2e/021-inn-door-return-20261204/capture/reforge/story.mp4",
+          "sha256": "ca04142c34ac1b520828850b9d8a96a06417af1ddc45f3abfc1a31e6aeea4350",
+          "byteLength": 78686767
+        }
+      }
+    },
+    "formalComparison": {
+      "path": "build/e2e/021-inn-door-return-20261204/verified/comparison-final.json",
+      "sha256": "5a8fe59ae0d56ec4867ed897de733a03759f826d5d3f2e181a547d85030693aa",
+      "byteLength": 775013
+    },
+    "checkpointWorld": {
+      "scene": "s004",
+      "position": [102, 18],
+      "facing": "up",
+      "controlReturned": true
+    },
+    "restoredPosition": [102, 19],
+    "scriptEntries": [
+      {
+        "entry": {
+          "sceneId": "s019",
+          "entityId": "e267",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 5198,
+        "gameOrder": 22163,
+        "runId": 86,
+        "order": 32604,
+        "sceneVisit": 4,
+        "firstCommand": {
+          "order": 32605,
+          "path": ["initial", 0]
+        },
+        "note": "从宫外出口步行回桃花林。",
+        "preview": {
+          "stateId": null,
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s016",
+          "entityId": "e210",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 5178,
+        "gameOrder": 26476,
+        "runId": 97,
+        "order": 38467,
+        "sceneVisit": 5,
+        "firstCommand": {
+          "order": 38468,
+          "path": ["initial", 0]
+        },
+        "note": "沿实际开放路线走回迷宫外侧。",
+        "preview": {
+          "stateId": null,
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s018",
+          "entityId": "e264",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 4043,
+        "gameOrder": 28071,
+        "runId": 102,
+        "order": 41156,
+        "sceneVisit": 6,
+        "firstCommand": {
+          "order": 41157,
+          "path": ["initial", 0]
+        },
+        "note": "穿过已打开的迷宫出口，回到仙灵岛入口。",
+        "preview": {
+          "stateId": null,
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s015",
+          "entityId": "e205",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 4039,
+        "gameOrder": 30865,
+        "runId": 110,
+        "order": 44947,
+        "sceneVisit": 7,
+        "firstCommand": {
+          "order": 44948,
+          "path": ["initial", 0]
+        },
+        "note": "小妖退场还权后步行返回渡口。",
+        "preview": {
+          "stateId": null,
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s014",
+          "entityId": "e201",
+          "channel": "trigger",
+          "schemeId": "legacy-003",
+          "stageId": "initial"
+        },
+        "gameIp": 5045,
+        "gameOrder": 31927,
+        "runId": 115,
+        "order": 47226,
+        "sceneVisit": 8,
+        "firstCommand": {
+          "order": 47227,
+          "path": ["initial", 0]
+        },
+        "note": "与张四主动确认返航，准备码头入场。",
+        "changed": "曲目提交移入到岸揭幕前的入场准备。",
+        "preview": {
+          "stateId": "e2e012-s014-e201-return-ferry",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s005",
+          "channel": "onEnter",
+          "schemeId": "return-with-linger",
+          "stageId": "initial"
+        },
+        "gameIp": 5055,
+        "gameOrder": 32026,
+        "runId": 119,
+        "order": 47775,
+        "sceneVisit": 9,
+        "firstCommand": {
+          "order": 47776,
+          "path": ["initial", "entry", "prepare", 0]
+        },
+        "note": "到岸时先换曲，亮屏后恢复常态入场选择。",
+        "changed": "从第一张可见码头画面核对曲目 49。",
+        "preview": {
+          "stateId": "e2e021-pier-arrival-with-linger",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s005",
+          "entityId": "e115",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 1392,
+        "gameOrder": 38453,
+        "runId": 164,
+        "order": 56425,
+        "sceneVisit": 9,
+        "firstCommand": {
+          "order": 56430,
+          "path": ["initial", 0]
+        },
+        "note": "由码头出口步行返回村中。",
+        "preview": {
+          "stateId": "e2e021-pier-village-departure",
+          "selection": "manual"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s004",
+          "entityId": "e76",
+          "channel": "trigger",
+          "schemeId": "legacy-004",
+          "stageId": "initial"
+        },
+        "gameIp": 3390,
+        "gameOrder": 43298,
+        "runId": 223,
+        "order": 62515,
+        "sceneVisit": 10,
+        "firstCommand": {
+          "order": 62516,
+          "path": ["initial", 0]
+        },
+        "note": "王小虎门外七页对白，经玩家确认后清屏还权。",
+        "changed": "接管演出时转向来人并定站姿，随后归还自动行为。",
+        "preview": {
+          "stateId": "e2e021-inn-door-wang-warning",
+          "selection": "default"
+        }
+      }
+    ],
+    "predecessorContinuity": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/020-continuity-final.json",
+      "sha256": "e62696076304ecd18344d8029d455f1457f50c459d94fde63d751c2256a91e10",
+      "byteLength": 12215
+    },
+    "reforgeRebuildLog": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/rebuild-021-reforge.log",
+      "sha256": "4d0ef434b2bd2e2e1bfab6730ac26040b7edbe6f5497af5eb4a840e6f2fcf412",
+      "byteLength": 21640
+    },
+    "unchangedSourceExcerpts": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/021-source-pins.json",
+      "sha256": "e4cf6854eb6a08c4cd8c33e74dac9b9ea21351c9906f5058b982561cea85f59f",
+      "byteLength": 1504
+    },
+    "foregroundPoseApplicability": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/guard-remote-pose-impact.json",
+      "sha256": "330109e8ff1db27d726a0099c0f469fc75d79fb418bf6e52d2d36cf6252998a2",
+      "byteLength": 34267
+    },
+    "reviewedDifferences": [
+      {
+        "id": "s019/party-member-1",
+        "aspect": "native-020-restore-formation-until-third-step",
+        "game": [
+          {
+            "frame": 1,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 9,
+              "position": [1408, 368],
+              "facing": "right",
+              "rect": [1395, 326, 26, 46]
+            }
+          },
+          {
+            "frame": 2,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 11,
+              "position": [1408, 368],
+              "facing": "right",
+              "rect": [1395, 326, 26, 46]
+            }
+          },
+          {
+            "frame": 3,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 9,
+              "position": [1440, 384],
+              "facing": "right",
+              "rect": [1427, 342, 26, 46]
+            }
+          },
+          {
+            "frame": 4,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 4,
+              "position": [1424, 376],
+              "facing": "left",
+              "rect": [1411, 334, 26, 46]
+            }
+          }
+        ],
+        "reforge": [
+          {
+            "frame": 2,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 3,
+              "position": [1440, 384],
+              "facing": "left",
+              "rect": [1427, 342, 26, 46]
+            }
+          },
+          {
+            "frame": 6,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 4,
+              "position": [1440, 384],
+              "facing": "left",
+              "rect": [1427, 342, 26, 46]
+            }
+          },
+          {
+            "frame": 11,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 3,
+              "position": [1440, 384],
+              "facing": "left",
+              "rect": [1427, 342, 26, 46]
+            }
+          },
+          {
+            "frame": 15,
+            "pose": {
+              "id": "party-member-1",
+              "asset": 3,
+              "frame": 5,
+              "position": [1424, 376],
+              "facing": "left",
+              "rect": [1411, 334, 26, 46]
+            }
+          }
+        ]
+      },
+      {
+        "id": "dlg.1256",
+        "aspect": "already-confirmed-old-slot-cursor",
+        "game": {
+          "frame": 1288,
+          "ink": ["cursor", 0, 100, 162]
+        },
+        "reforge": {
+          "frame": 4037
+        }
+      },
+      {
+        "id": "dlg.1260",
+        "aspect": "already-confirmed-old-slot-cursor",
+        "game": {
+          "frame": 1299,
+          "ink": ["cursor", 0, 148, 126]
+        },
+        "reforge": {
+          "frame": 4077
+        }
+      },
+      {
+        "id": "dlg.1265",
+        "aspect": "already-confirmed-old-slot-cursor",
+        "game": {
+          "frame": 1322,
+          "ink": ["cursor", 0, 304, 44]
+        },
+        "reforge": {
+          "frame": 4179
+        }
+      },
+      {
+        "id": "dlg.13105",
+        "aspect": "already-confirmed-old-slot-cursor",
+        "game": {
+          "frame": 642,
+          "ink": ["cursor", 0, 148, 144]
+        },
+        "reforge": {
+          "frame": 2362
+        }
+      },
+      {
+        "id": "dlg.13107",
+        "aspect": "already-confirmed-old-slot-cursor",
+        "game": {
+          "frame": 736,
+          "ink": ["cursor", 0, 228, 126]
+        },
+        "reforge": {
+          "frame": 2506
+        }
+      },
+      {
+        "id": "s014/e203",
+        "aspect": "docked-boat-native-ambient-phase-until-ferry-fade",
+        "game": {
+          "id": "e203",
+          "source": "L_36140–L_36145",
+          "cadence": [
+            {
+              "frame": 1,
+              "from": 0,
+              "atMs": 55582.09999990463,
+              "order": 31083,
+              "cause": 31082,
+              "elapsedMs": null,
+              "expectedMs": 1400
+            },
+            {
+              "frame": 0,
+              "from": 1,
+              "atMs": 56581.59999990463,
+              "order": 31279,
+              "cause": 31278,
+              "elapsedMs": 1000,
+              "expectedMs": 1000
+            },
+            {
+              "frame": 1,
+              "from": 0,
+              "atMs": 57981.09999990463,
+              "order": 31555,
+              "cause": 31554,
+              "elapsedMs": 1400,
+              "expectedMs": 1400
+            },
+            {
+              "frame": 0,
+              "from": 1,
+              "atMs": 58981.5,
+              "order": 31753,
+              "cause": 31752,
+              "elapsedMs": 1000,
+              "expectedMs": 1000
+            }
+          ],
+          "drawn": [
+            {
+              "frame": 954,
+              "atMs": 59183.40000009537,
+              "pose": {
+                "id": "e203",
+                "asset": 196,
+                "frame": 0,
+                "position": [688, 936],
+                "facing": "down",
+                "rect": [618, 860, 141, 83]
+              }
+            }
+          ],
+          "clipped": [
+            {
+              "frame": 953,
+              "camera": [656, 664]
+            }
+          ],
+          "page": {
+            "frame": 965,
+            "pose": {
+              "id": "e203",
+              "asset": 196,
+              "frame": 0,
+              "position": [688, 936],
+              "facing": "down",
+              "rect": [618, 860, 141, 83]
+            }
+          },
+          "held": {
+            "from": 966,
+            "to": 1001,
+            "pose": {
+              "id": "e203",
+              "asset": 196,
+              "frame": 0,
+              "position": [688, 936],
+              "facing": "down",
+              "rect": [618, 860, 141, 83]
+            }
+          }
+        },
+        "reforge": {
+          "id": "e203",
+          "source": "pal-auto-v1-08679dac4d0551b2",
+          "cadence": [
+            {
+              "frame": 1,
+              "from": 0,
+              "atMs": 50411.40000009537,
+              "order": 45420,
+              "cause": 45415,
+              "elapsedMs": 576.4000000953674,
+              "expectedMs": 1400
+            },
+            {
+              "frame": 0,
+              "from": 1,
+              "atMs": 51410.2000002861,
+              "order": 45830,
+              "cause": 45826,
+              "elapsedMs": 998.8000001907349,
+              "expectedMs": 1000
+            },
+            {
+              "frame": 1,
+              "from": 0,
+              "atMs": 52810.2000002861,
+              "order": 46395,
+              "cause": 46391,
+              "elapsedMs": 1400,
+              "expectedMs": 1400
+            },
+            {
+              "frame": 0,
+              "from": 1,
+              "atMs": 53807.5,
+              "order": 46789,
+              "cause": 46785,
+              "elapsedMs": 997.2999997138977,
+              "expectedMs": 1000
+            },
+            {
+              "frame": 1,
+              "from": 0,
+              "atMs": 55206.90000009537,
+              "order": 47345,
+              "cause": 47341,
+              "elapsedMs": 1399.4000000953674,
+              "expectedMs": 1400
+            }
+          ],
+          "drawn": [
+            {
+              "frame": 2943,
+              "atMs": 54260.90000009537,
+              "pose": {
+                "id": "e203",
+                "asset": 196,
+                "frame": 0,
+                "position": [688, 936],
+                "facing": "down",
+                "rect": [618, 860, 141, 83]
+              }
+            },
+            {
+              "frame": 3000,
+              "atMs": 55211,
+              "pose": {
+                "id": "e203",
+                "asset": 196,
+                "frame": 1,
+                "position": [688, 936],
+                "facing": "down",
+                "rect": [618, 860, 141, 83]
+              }
+            }
+          ],
+          "clipped": [],
+          "page": {
+            "frame": 3007,
+            "pose": {
+              "id": "e203",
+              "asset": 196,
+              "frame": 1,
+              "position": [688, 936],
+              "facing": "down",
+              "rect": [618, 860, 141, 83]
+            }
+          },
+          "held": {
+            "from": 3008,
+            "to": 3044,
+            "pose": {
+              "id": "e203",
+              "asset": 196,
+              "frame": 1,
+              "position": [688, 936],
+              "facing": "down",
+              "rect": [618, 860, 141, 83]
+            }
+          }
+        }
+      },
+      {
+        "id": "e206",
+        "aspect": "native-flight-branch-rng-timing",
+        "game": {
+          "value": 24,
+          "atMs": 46799.199999809265,
+          "phase": "battle-queue-assembly"
+        },
+        "reforge": {
+          "value": 24,
+          "atMs": 45434.800000190735,
+          "phase": "after-flight"
+        }
+      }
+    ],
+    "groveSourceRebinding": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/009-scene-label-source-pins.json",
+      "sha256": "e1320df217f22394ff0bd7c9ea3f23cc01f7483edea299a4c3263f20b13da78d",
+      "byteLength": 931
+    }
+  },
+  "counters": {
+    "baseline": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/baseline-comparison.json",
+      "sha256": "a5b648210c37e741f654cb2ad36f9a5a65312dde0278726e7aa666b29baff55a",
+      "byteLength": 900496
+    },
+    "ambientPhaseCounter": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/021-ambient-phase-unclassified.json",
+      "sha256": "0f5cb27822e0b3d5759f88ca1037302324169a9a6731a34f1b56e99e0dff685a",
+      "byteLength": 772490
+    },
+    "profileRejected": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/reforge-original-flight/021-rejected-trace.json",
+      "sha256": "6701ce5132e9eef15803319ad3912f3ce17407c8020f31a664b82308269a148a",
+      "byteLength": 37899568
+    },
+    "offstagePoseBeforeAfter": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/remote-scene-pose-targeted-test.log",
+      "sha256": "8c3a7867b78f256c2f886713b9b4c0f2283e895005d29600488cc6151dfdcf98",
+      "byteLength": 2097
+    }
+  },
+  "editor": {
+    "status": "passed",
+    "live": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/021-editor-live-2026-12-04T08-31-40-024Z/report.json",
+      "sha256": "83a30e545e4d28c8a3e6038aadb8bdf0625cd376863463f1571fc138be72bef9",
+      "byteLength": 16224
+    },
+    "nativeBinding": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/editor-021-final-bindings.json",
+      "sha256": "75b0ccbffd35b1a9e3b2d15519511b641ae66d55e3e4b283bf079e23655def94",
+      "byteLength": 42017
+    },
+    "savedAndReopened": {
+      "path": "build/e2e/021-inn-door-return-20261204/proof/editor-021-native-save-final/report.json",
+      "sha256": "b4d429ba5ce1b96c76529d17060ce5f6f1a7f0eeee158180fc6c71786749aaf0",
+      "byteLength": 527
+    },
+    "scope": "八个地图脚本入口已核初态、起播和重置。四处在切换后回看，另四处在新编辑器会话核验。张四入口完成原生项目保存重开。e206 的战斗实绘保存在双端运行证据。"
+  },
+  "media": {
+    "status": "passed",
+    "speed": 1,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    },
+    "duration": 105.09019999980927,
+    "peaks": [26513, 30597],
+    "split": {
+      "path": "build/e2e/021-inn-door-return-20261204/021-story.mp4",
+      "sha256": "af2a2a9100aa1c5817654515ef92e6a76be50d89cfcc40030fa19b887e91ee2c",
+      "byteLength": 55002651
+    },
+    "decodedComparison": {
+      "path": "build/e2e/021-inn-door-return-20261204/021-split.json",
+      "sha256": "4a34cc3600e33dd7643da9c0f464b51ca4688230023ce1c76648c0549ae47803",
+      "byteLength": 832438
+    }
+  },
+  "user": {
+    "status": "passed",
+    "date": "2026-12-04",
+    "acknowledgedAt": "2026-12-04T08:56:55.988Z",
+    "scope": "021 仙灵岛返航与客栈门外报信原速带声分屏及剧情观感"
+  }
+}

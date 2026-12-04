@@ -510,7 +510,7 @@
             }
           },
           "legacy-004": {
-            "label": "触发行为 4",
+            "label": "客栈门外报信",
             "order": 4,
             "flow": {
               "kind": "stages",
@@ -532,6 +532,28 @@
                           "range": 2
                         }
                       }
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      },
+                      "frame": 0
                     },
                     {
                       "cue": {
@@ -696,7 +718,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "向逍遥与灵儿说明来人"
                 }
               ]
             }

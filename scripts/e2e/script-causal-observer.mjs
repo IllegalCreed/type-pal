@@ -839,10 +839,18 @@ export function createScriptCausalObserver({
     const observedBefore = reforgePage(before)
     if (source === 'open') dialogueInstance++
     const observedAfter = reforgePage(after)
+    const activeSlot =
+      afterSlots?.find((slot) => slot.active) ?? beforeSlots?.find((slot) => slot.active)
+    const activeOwner = activeSlot && presentationOwners.get(`reforge:${activeSlot.presentationId}`)
+    // BattleSession opens this lifetime directly, outside the world script runner.
+    const owner =
+      source === 'open' && lifetime === 'battle'
+        ? { kind: 'battle-choreography' }
+        : (activeOwner ?? dialogOwner)
     if (source === 'open' && afterSlots)
       for (const slot of afterSlots)
         if (!presentationOwners.has(`reforge:${slot.presentationId}`))
-          presentationOwners.set(`reforge:${slot.presentationId}`, dialogOwner)
+          presentationOwners.set(`reforge:${slot.presentationId}`, owner)
     if (
       source !== 'open' &&
       source !== 'advance' &&
@@ -870,7 +878,7 @@ export function createScriptCausalObserver({
             }
           : lifetime,
       },
-      dialogOwner,
+      owner,
     )
   }
   globalThis.__openingCauseDialogueDraw = (engine, value, assets) => {

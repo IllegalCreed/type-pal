@@ -37,6 +37,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-005-1 买虾出门与香兰报信](E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-018-1 — 客栈守门与卧房救人](E2E-018-1-inn-bedroom-rescue.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-020-1 — 水月宫重返与姥姥临终托付](E2E-020-1-palace-farewell.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-021-1 — 仙灵岛返航与客栈门外报信](E2E-021-1-inn-door-return.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |

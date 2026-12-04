@@ -35,6 +35,7 @@ Template: plan-status-v1 / 1.0.0
 | 017 山神庙返回余杭客栈 | Codex | 双端实跑与编辑器重开复核 | 记录庙外天明、白苗使者问路与离场、回村及入店。客栈止于李大娘 824–826 首句，门外终档另开浏览器重走末步复现。 [017 任务卡](../../../tasks/cards/E2E-017-1-temple-return.md) |
 | 018 客栈守门与卧房救人 | Codex | 双端实跑及分屏复核 | 两条路线各自读回 017 终档。守卫拒绝与麻袋实际触发单独取证，两个一次性随从动作由前景负责。柴房短楼梯和暗梯已按作者复核回到原版逐拍节奏。 [018 任务卡](../../../tasks/cards/E2E-018-1-inn-bedroom-rescue.md) |
 | 020 水月宫临终托付 | Codex | 双端复验及编辑器重开已完成 | 宫门、宫内两次触发、跑动自动段与墓前入场共五个调用现场有原生回执。 [020 任务卡](../../../tasks/cards/E2E-020-1-palace-farewell.md) |
+| 021 仙灵岛返航与客栈门外报信 | Codex | 双端复验及八处编辑器预览复验已完成 | 八个地图脚本调用有原生实绘和编辑器初态取证。绿叶小妖保留实际战斗和还权证据。 [021 任务卡](../../../tasks/cards/E2E-021-1-inn-door-return.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -230697,6 +230698,884 @@ node scripts/script-governance/progress-report.mjs --pending --json
         "selection": "default"
       },
       "previewFingerprint": "97839bdcf6bc5df684f08558f4d920d7759e5ba60de8d553583ec514711d8347"
+    },
+    {
+      "id": "e2e021-20261204-s019-e267-trigger-default-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s019",
+        "entityId": "e267",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s019-e267-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "aa85a83d789701aa665729fb006578dfb6f3d28581d806fa5e56cd375d0ed3ee",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s019.json",
+          "sha256": "44ea8e637927de5aa30040dfc2636cc2d6b1971fe9434ad029a7dc4c870ae15d"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s019\",\"e267\",\"trigger\",\"default\",\"initial\"] · Game L_5198 · Reforge visit 4, run 86, first command 32605"
+        }
+      ],
+      "note": "从宫外出口步行回桃花林。"
+    },
+    {
+      "id": "e2e021-20261204-s019-e267-trigger-default-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s019",
+        "entityId": "e267",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s019-e267-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "aa85a83d789701aa665729fb006578dfb6f3d28581d806fa5e56cd375d0ed3ee",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s019.json",
+          "sha256": "44ea8e637927de5aa30040dfc2636cc2d6b1971fe9434ad029a7dc4c870ae15d"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s019\",\"e267\",\"trigger\",\"default\",\"initial\"] · Game L_5198 · Reforge visit 4, run 86, first command 32605"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3"
+    },
+    {
+      "id": "e2e021-20261204-s016-e210-trigger-default-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s016",
+        "entityId": "e210",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s016-e210-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "142df0e8e28fcbae5a36580fdc5da9bb28c2f86ab862c09b5ad0d68ef30fe513",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s016.json",
+          "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s016\",\"e210\",\"trigger\",\"default\",\"initial\"] · Game L_5178 · Reforge visit 5, run 97, first command 38468"
+        }
+      ],
+      "note": "沿实际开放路线走回迷宫外侧。"
+    },
+    {
+      "id": "e2e021-20261204-s016-e210-trigger-default-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s016",
+        "entityId": "e210",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s016-e210-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "142df0e8e28fcbae5a36580fdc5da9bb28c2f86ab862c09b5ad0d68ef30fe513",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s016.json",
+          "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s016\",\"e210\",\"trigger\",\"default\",\"initial\"] · Game L_5178 · Reforge visit 5, run 97, first command 38468"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3"
+    },
+    {
+      "id": "e2e021-20261204-s018-e264-trigger-default-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s018",
+        "entityId": "e264",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s018-e264-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "7816c4e069a3e6f234f17de800ff39f28cc26a3e552c1e555b0a0c359c1a88e7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s018.json",
+          "sha256": "809ca5cc7ae4db8750e23f4a91715031a0c8b302975dddc374013b392de1ab20"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s018\",\"e264\",\"trigger\",\"default\",\"initial\"] · Game L_4043 · Reforge visit 6, run 102, first command 41157"
+        }
+      ],
+      "note": "穿过已打开的迷宫出口，回到仙灵岛入口。"
+    },
+    {
+      "id": "e2e021-20261204-s018-e264-trigger-default-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s018",
+        "entityId": "e264",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s018-e264-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "7816c4e069a3e6f234f17de800ff39f28cc26a3e552c1e555b0a0c359c1a88e7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s018.json",
+          "sha256": "809ca5cc7ae4db8750e23f4a91715031a0c8b302975dddc374013b392de1ab20"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s018\",\"e264\",\"trigger\",\"default\",\"initial\"] · Game L_4043 · Reforge visit 6, run 102, first command 41157"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3"
+    },
+    {
+      "id": "e2e021-20261204-s015-e205-trigger-default-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s015",
+        "entityId": "e205",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s015-e205-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "d7694494cfefbb3dfec425eda978d15756edc6b6fe3fbb755dc02e7197308f35",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s015.json",
+          "sha256": "5ef22f16a2f5f53161982ed9b70a54f0c4878a8d2f944d063ce2d97f22cfc477"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s015\",\"e205\",\"trigger\",\"default\",\"initial\"] · Game L_4039 · Reforge visit 7, run 110, first command 44948"
+        }
+      ],
+      "note": "小妖退场还权后步行返回渡口。"
+    },
+    {
+      "id": "e2e021-20261204-s015-e205-trigger-default-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s015",
+        "entityId": "e205",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s015-e205-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "d7694494cfefbb3dfec425eda978d15756edc6b6fe3fbb755dc02e7197308f35",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s015.json",
+          "sha256": "5ef22f16a2f5f53161982ed9b70a54f0c4878a8d2f944d063ce2d97f22cfc477"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s015\",\"e205\",\"trigger\",\"default\",\"initial\"] · Game L_4039 · Reforge visit 7, run 110, first command 44948"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": null,
+        "selection": "default"
+      },
+      "previewFingerprint": "683929c1a8d41952e9550b55914b3fa889b2ed0052c3edeb521c257c2b5541a3"
+    },
+    {
+      "id": "e2e021-20261204-s014-e201-trigger-legacy-003-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s014",
+        "entityId": "e201",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s014-e201-trigger-legacy-003-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "903e8b376fc22eabfd90995577db8379e00f36bbe872c78c00987e8973f2a0c0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s014.json",
+          "sha256": "ec7bf2e2d4fa45fbbc36ae35ee0086ef0bff47c4e60843b45d8099d3febf3c10"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s014\",\"e201\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_5045 · Reforge visit 8, run 115, first command 47227"
+        }
+      ],
+      "note": "与张四主动确认返航，准备码头入场。"
+    },
+    {
+      "id": "e2e021-20261204-s014-e201-trigger-legacy-003-initial:optimization",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s014",
+        "entityId": "e201",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s014-e201-trigger-legacy-003-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "903e8b376fc22eabfd90995577db8379e00f36bbe872c78c00987e8973f2a0c0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s014.json",
+          "sha256": "ec7bf2e2d4fa45fbbc36ae35ee0086ef0bff47c4e60843b45d8099d3febf3c10"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return-compare.mjs",
+          "sha256": "c55c22a9a086290b53d460b4809a84b958c7c7e1922df35cc01cad18bc526cf0"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s014\",\"e201\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_5045 · Reforge visit 8, run 115, first command 47227"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "曲目提交移入到岸揭幕前的入场准备。"
+    },
+    {
+      "id": "e2e021-20261204-s014-e201-trigger-legacy-003-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s014",
+        "entityId": "e201",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s014-e201-trigger-legacy-003-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "903e8b376fc22eabfd90995577db8379e00f36bbe872c78c00987e8973f2a0c0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s014.json",
+          "sha256": "ec7bf2e2d4fa45fbbc36ae35ee0086ef0bff47c4e60843b45d8099d3febf3c10"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s014\",\"e201\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_5045 · Reforge visit 8, run 115, first command 47227"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e012-s014-e201-return-ferry",
+        "selection": "default"
+      },
+      "previewFingerprint": "84ae98aa8b58b317d36864431f614eeb7c377992f8e11583a19c6cc937ac774f"
+    },
+    {
+      "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "channel": "onEnter",
+        "schemeId": "return-with-linger",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "3c91235cbaa97b9963be6183333ce36ad4bba10fbc4690d11a4aa20dd1807317",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "e8e43f2009f03673ac351913ec79275401a34e157ca3aaf538412d8620cf2dcb"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",null,\"onEnter\",\"return-with-linger\",\"initial\"] · Game L_5055 · Reforge visit 9, run 119, first command 47776"
+        }
+      ],
+      "note": "到岸时先换曲，亮屏后恢复常态入场选择。"
+    },
+    {
+      "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial:optimization",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "channel": "onEnter",
+        "schemeId": "return-with-linger",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "3c91235cbaa97b9963be6183333ce36ad4bba10fbc4690d11a4aa20dd1807317",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "e8e43f2009f03673ac351913ec79275401a34e157ca3aaf538412d8620cf2dcb"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return-compare.mjs",
+          "sha256": "c55c22a9a086290b53d460b4809a84b958c7c7e1922df35cc01cad18bc526cf0"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",null,\"onEnter\",\"return-with-linger\",\"initial\"] · Game L_5055 · Reforge visit 9, run 119, first command 47776"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "从第一张可见码头画面核对曲目 49。"
+    },
+    {
+      "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s005",
+        "channel": "onEnter",
+        "schemeId": "return-with-linger",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "3c91235cbaa97b9963be6183333ce36ad4bba10fbc4690d11a4aa20dd1807317",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "e8e43f2009f03673ac351913ec79275401a34e157ca3aaf538412d8620cf2dcb"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",null,\"onEnter\",\"return-with-linger\",\"initial\"] · Game L_5055 · Reforge visit 9, run 119, first command 47776"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e021-pier-arrival-with-linger",
+        "selection": "default"
+      },
+      "previewFingerprint": "1275026c3fb01b83015d8a2ee7a5f33acbb8587d80c05601ae0d0cd503e5fb64"
+    },
+    {
+      "id": "e2e021-20261204-s005-e115-trigger-default-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e115",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-e115-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ed4afbe2d78b4e1179b1656f784f63fdf0a0a02ce5183ec0ed77e26725d40cc1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "e8e43f2009f03673ac351913ec79275401a34e157ca3aaf538412d8620cf2dcb"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",\"e115\",\"trigger\",\"default\",\"initial\"] · Game L_1392 · Reforge visit 9, run 164, first command 56430"
+        }
+      ],
+      "note": "由码头出口步行返回村中。"
+    },
+    {
+      "id": "e2e021-20261204-s005-e115-trigger-default-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e115",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-e115-trigger-default-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "ed4afbe2d78b4e1179b1656f784f63fdf0a0a02ce5183ec0ed77e26725d40cc1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "e8e43f2009f03673ac351913ec79275401a34e157ca3aaf538412d8620cf2dcb"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",\"e115\",\"trigger\",\"default\",\"initial\"] · Game L_1392 · Reforge visit 9, run 164, first command 56430"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "在同一步切换 021 返村前布置并实际起播与重置。重开时保留原默认。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e021-pier-village-departure",
+        "selection": "manual"
+      },
+      "previewFingerprint": "c8891438de35c653a0b05c9c67209e65dbc4278533c353be0ab8ec8a282cfe1e"
+    },
+    {
+      "id": "e2e021-20261204-s004-e76-trigger-legacy-004-initial:review",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s004-e76-trigger-legacy-004-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "589f2ad31db5d3a510ffc25f6976b361f9e850d8fb337161472aeafb63d31808",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s004\",\"e76\",\"trigger\",\"legacy-004\",\"initial\"] · Game L_3390 · Reforge visit 10, run 223, first command 62516"
+        }
+      ],
+      "note": "王小虎门外七页对白，经玩家确认后清屏还权。"
+    },
+    {
+      "id": "e2e021-20261204-s004-e76-trigger-legacy-004-initial:optimization",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s004-e76-trigger-legacy-004-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "589f2ad31db5d3a510ffc25f6976b361f9e850d8fb337161472aeafb63d31808",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return-compare.mjs",
+          "sha256": "c55c22a9a086290b53d460b4809a84b958c7c7e1922df35cc01cad18bc526cf0"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s004\",\"e76\",\"trigger\",\"legacy-004\",\"initial\"] · Game L_3390 · Reforge visit 10, run 223, first command 62516"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "接管演出时转向来人并定站姿，随后归还自动行为。"
+    },
+    {
+      "id": "e2e021-20261204-s004-e76-trigger-legacy-004-initial:initialState",
+      "at": "2026-12-04T08:36:26.204Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e76",
+        "channel": "trigger",
+        "schemeId": "legacy-004",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s004-e76-trigger-legacy-004-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "589f2ad31db5d3a510ffc25f6976b361f9e850d8fb337161472aeafb63d31808",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "d2d8e177c689f51f3a7c3586764eda0f6109fd3af569be03679fbc6ed7934e91"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s004\",\"e76\",\"trigger\",\"legacy-004\",\"initial\"] · Game L_3390 · Reforge visit 10, run 223, first command 62516"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e021-inn-door-wang-warning",
+        "selection": "default"
+      },
+      "previewFingerprint": "c88a73a49a069ff456f3e3e418f12d8a1fd3aa31584c9741a53035f611930ac7"
     }
   ]
 }
