@@ -119,6 +119,7 @@ export function verifyEntityActionTimelines(
     previousReal = 0,
     frameDt = null,
     frameId = null,
+    sourceExit = null,
     carry = null
   const timeline = [
     ...(trace.causes ?? []),
@@ -130,6 +131,20 @@ export function verifyEntityActionTimelines(
   ].sort((a, b) => a.order - b.order)
   for (const event of timeline) {
     if (event.engine !== 'reforge') continue
+    if (event.phase === 'presentation-start') {
+      const command = event.occurrence?.command?.command
+      if (
+        command?.kind === 'loadScene' &&
+        command.transition?.kind === 'source' &&
+        command.transition.outMs > 0 &&
+        event.presentation?.kind === 'fade' &&
+        event.presentation.to === 1 &&
+        event.presentation.ms === command.transition.outMs
+      )
+        sourceExit = { start: event, end: null }
+    }
+    if (event.phase === 'presentation-end' && sourceExit?.start.effectId === event.effectId)
+      sourceExit.end = event
     if (event.phase === 'proof:world-render') {
       const scene = scenes[event.scene]
       if (scene?.entities.some((entity) => entity.pages?.some((page) => page.animation))) {
@@ -411,9 +426,20 @@ export function verifyEntityActionTimelines(
       assert.equal(input.source, track.state.source, 'action gate uses wrong source')
       assert.equal(input.owner, track.state.owner, 'action gate uses wrong owner')
       assert.equal(event.dtMs, frameDt, 'action gate dt differs from actual gameplay clock')
+      if (input.sourceExitHeld)
+        assert(
+          sourceExit &&
+            sourceExit.start.scene === event.scene &&
+            sourceExit.start.sceneVisit === event.sceneVisit &&
+            (!sourceExit.end ||
+              (sourceExit.end.presentation.error === null &&
+                sourceExit.end.clock.frameId === event.clock.frameId)),
+          'page action pause has no same-visit native source fade',
+        )
       assert.equal(
         event.paused,
-        input.battle ||
+        input.sourceExitHeld === true ||
+          input.battle ||
           !input.present ||
           !input.visible ||
           input.fixed ||

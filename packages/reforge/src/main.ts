@@ -6942,7 +6942,7 @@ export async function bootGame(
     deriveMounts,
     advanceLifecycle: advanceLifecycleWorldStepIfEligible,
     advanceEntityActions: (dt) => {
-      if (sourceExitFadeOwner !== undefined) return
+      const sourceExitHeld = sourceExitFadeOwner !== undefined
       // The target keeps its projected ambient phase until the entry stops owning the reveal.
       const entryHeld =
         autoRunnersPendingForEntry &&
@@ -6954,6 +6954,7 @@ export async function bootGame(
         // remains paused; ordinary script takes and automatic override owners still pause actions.
         const transporting = slot?.kind === 'move' && slot.preserveFacing
         return (
+          sourceExitHeld ||
           battleOwnsScene() ||
           !entity ||
           !entityLifecycleGates(entity).visible ||

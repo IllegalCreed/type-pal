@@ -362,7 +362,7 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
       assert.equal(gate.inputs.ownerHeld, false)
       assert.equal(
         gate.paused,
-        gate.inputs.entryHeld === true || gate.inputs.held,
+        gate.inputs.sourceExitHeld === true || gate.inputs.entryHeld === true || gate.inputs.held,
         'unrelated page cycle was frozen',
       )
     }

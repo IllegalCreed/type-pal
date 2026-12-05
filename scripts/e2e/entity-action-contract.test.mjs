@@ -118,6 +118,7 @@ test('real page action player proves every installed frame, canonical binding, p
   find(ast)
   assert(callback && battleOwnership)
   const sceneEntrySession = { active: null }
+  const sourceExit = { owner: undefined }
   const deps = {
     entityActions: player,
     battleHost: { active: null },
@@ -125,6 +126,7 @@ test('real page action player proves every installed frame, canonical binding, p
     worldBattleEntry: undefined,
     activeScene: { scene: { id: 's009', entities: [entity] } },
     sceneEntrySession,
+    sourceExit,
     autoRunnersPendingForEntry: true,
     entityLifecycleGates: (e) => ({ visible: !e.hidden }),
     worldPresentation: { hasEntityFrame: (id) => fixed.has(id) },
@@ -138,7 +140,9 @@ test('real page action player proves every installed frame, canonical binding, p
   const advance = new Function(
     'deps',
     ts.transpile(
-      `const {${Object.keys(deps).join(',')}}=deps; ${battleOwnership}; return ${callback}`,
+      `const {${Object.keys(deps).join(',')}}=deps; ${battleOwnership}; let sourceExitFadeOwner;
+       const advance=${callback};
+       return (dt)=>{sourceExitFadeOwner=sourceExit.owner; return advance(dt)}`,
       {
         target: ts.ScriptTarget.ES2022,
       },
@@ -173,6 +177,38 @@ test('real page action player proves every installed frame, canonical binding, p
   await frames.tick(1000, ports)
   await frames.tick(1060, ports)
   assert.equal(player.frame('e203'), 0)
+  const runner = {},
+    signal = new AbortController().signal,
+    effect = {},
+    self = { scene: 's009', entity: 'e203' }
+  globalThis.__openingCauseRun(runner, signal, { self, timing: 'interactive', stage: 'initial' })
+  globalThis.__openingCauseStep(runner, {
+    self,
+    timing: 'interactive',
+    path: ['initial', 0],
+    command: {
+      kind: 'leaf',
+      command: {
+        kind: 'loadScene',
+        scene: 's010',
+        transition: { kind: 'source', outMs: 20, inMs: 100, color: 'black' },
+      },
+    },
+  })
+  sourceExit.owner = effect
+  globalThis.__openingCausePresentationStart({}, effect, signal, {
+    kind: 'fade',
+    from: 0,
+    to: 1,
+    start: frames.now,
+    ms: 20,
+  })
+  await frames.tick(1080, ports)
+  assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
+  globalThis.__openingCausePresentationEnd(effect, { value: 1, error: null })
+  sourceExit.owner = undefined
+  globalThis.__openingCauseLeafCompleted(runner)
+  globalThis.__openingCauseEnded(runner, { aborted: false })
   sceneEntrySession.active = { targetSceneId: 's009' }
   await frames.tick(1100, ports)
   assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
@@ -240,6 +276,11 @@ test('real page action player proves every installed frame, canonical binding, p
   }
   const proof = verifyEntityActionTimelines(trace, definitions, scenes)
   assert.equal(proof.tracks.size, 3)
+  const withoutSourceFade = causes.filter((event) => event.phase !== 'presentation-start')
+  assert.throws(
+    () => verifyEntityActionTimelines({ ...trace, causes: withoutSourceFade }, definitions, scenes),
+    /page action pause has no same-visit native source fade/,
+  )
   const fractionalStart = causes.length,
     fractionalFrames = new RuntimeFrameSession(100)
   player.replaceScene([{ entity: 'e203', binding, action }])
