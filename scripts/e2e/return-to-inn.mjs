@@ -509,7 +509,7 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
             : await restore(input, point, '011 terminal restored')
           assert.equal(start.restored.facing, 'up')
           if (!live) report.checks.predecessorRestore = start.proof
-          console.log(`[012/${engine}] formal 011 restored`)
+          console.log(`[012/${engine}] ${live ? 'continued from live 011' : 'restored formal 011'}`)
           await page.evaluate(() => window.__palacePresentation.arm())
           await until(
             () => page.evaluate(() => window.__palacePresentation.hasPaintedWorld()),

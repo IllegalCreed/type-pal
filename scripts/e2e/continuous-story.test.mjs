@@ -11,6 +11,7 @@ import {
   DualTrackBarrier,
   runContinuousStory,
 } from './continuous-story.mjs'
+import { fairyIslandMazeObserverScript } from './fairy-island-maze-reforge-trace.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { liveStoryObservation } from './story-journey.mjs'
 
@@ -237,4 +238,43 @@ test('the first move uses the current collector visit and rejects a switch with 
   } finally {
     runInContext('__routeCancel()', browser)
   }
+})
+
+test('a raft already running enters the maze sampler and its hooks end with the segment', () => {
+  const events = new EventTarget()
+  const browser = createContext({
+    performance,
+    AbortController,
+    structuredClone,
+    TextEncoder,
+    addEventListener: events.addEventListener.bind(events),
+  })
+  const observer = islandEntranceObserverScript(['s017'])
+  runInContext(liveStoryObservation('007', [observer]), browser)
+  runInContext(
+    `__e2eSceneBoundary({ scene: 's017', instance: 3, tick: 10 });
+      const raft = {}, signal = new AbortController().signal;
+      __openingCauseRun(raft, signal, {
+        timing: 'auto', self: { scene: 's017', entity: 'e245' },
+      });`,
+    browser,
+  )
+  runInContext(liveStoryObservation('008', [fairyIslandMazeObserverScript()]), browser)
+  const snapshots = runInContext(
+    `__e2eSceneBoundary({ scene: 's017', instance: 3, tick: 11 });
+      let reads = 0;
+      globalThis.__openingCauseSnapshot = () => { reads++ };
+      const leaf = { path: ['initial', 0], command: { kind: 'leaf', command: { kind: 'wait' } } };
+      for (let i = 0; i < 10; i++) {
+        __openingCauseStep(raft, leaf);
+        __openingCauseLeafCompleted(raft);
+      }
+      reads`,
+    browser,
+  )
+  assert.equal(snapshots, 2)
+  assert.equal(runInContext('typeof __openingCauseCadence', browser), 'undefined')
+  runInContext(liveStoryObservation('009', [observer]), browser)
+  assert.equal(runInContext('typeof __openingCauseCadence', browser), 'function')
+  assert.equal(runInContext('__readErrandStatus().errors.length', browser), 0)
 })

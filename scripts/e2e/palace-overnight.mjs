@@ -301,7 +301,7 @@ ${palacePresentationObserver(engine)}`,
               : restored.restored.actors.e348.visible,
           )
           if (!live) report.checks.predecessorRestore = restored.proof
-          console.log(`[011/${engine}] restored formal 010`)
+          console.log(`[011/${engine}] ${live ? 'continued from live 010' : 'restored formal 010'}`)
           await page.evaluate(() => window.__palacePresentation.arm())
           await until(
             () => page.evaluate(() => window.__palacePresentation.hasPaintedWorld()),

@@ -56,6 +56,7 @@ export function liveStoryObservation(fragment, scripts) {
     .join(';\n')
   return `(() => {
     globalThis.__continuousStoryFragment = ${JSON.stringify(fragment)};
+    globalThis.__liveStoryMapIds ??= new WeakMap();
     ${liveCausalObserverEntry()}
     (${installStoryRouteObservation})(${installCommittedRoutePlayback});
     globalThis.__continuousObservation?.abort();
@@ -75,6 +76,15 @@ export function liveStoryObservation(fragment, scripts) {
     try {
       ${init}
     } finally { globalThis.addEventListener = subscribe; }
+    const presentation = globalThis.__palacePresentation;
+    if (presentation) {
+      const observeWorld = presentation.world;
+      presentation.world = (scene, map, ...args) => {
+        if (globalThis.__liveStoryMapIds.has(map))
+          presentation.map(map, globalThis.__liveStoryMapIds.get(map));
+        return observeWorld(scene, map, ...args);
+      };
+    }
   })()`
 }
 
