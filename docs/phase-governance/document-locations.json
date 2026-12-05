@@ -4030,14 +4030,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/common-issues.md",
       "mode": "reviewed",
-      "afterSha256": "77abf5c7a322f7cbbe80dbc3507870b90ffad2745591f0394ba3e5eda3eea520",
+      "afterSha256": "709f7bab34e20ce18e4a798cb52b8cd6c525d7998fa3e769fdcf66d7fbfbd7e1",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮变更及关联取证范围。",
-        "reviewedLines": 562,
-        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
+        "reviewedLines": 566,
+        "acceptanceScope": "核现行原生裁剪及反控，同时保存早期执行事实、附件及判定。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -6964,14 +6964,14 @@
     {
       "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
       "templateId": "task-card-v1",
-      "afterSha256": "ed4747ae98b0a2c17daa03fea5bbf8fcee88d8ea09b20c8b4263d75395aab3de",
+      "afterSha256": "dfe454dfd5254b3df39a8039cb51fe0cc39efdc175019e43e01c9244199b3cf8",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮正文、对应原件与验收边界。",
-        "reviewedLines": 82,
-        "acceptanceScope": "核归因范围、双端船步、前景入口退役证据与本轮待验条件。"
+        "reviewedLines": 86,
+        "acceptanceScope": "核 13 段报项、失败候选原件、首亮与码头后台接续的归因和验证边界。"
       }
     },
     {

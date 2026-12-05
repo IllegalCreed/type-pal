@@ -10,7 +10,8 @@ export const testingE2EStorySourceBase = '00cb78ca0a8c6eeaf992c78fa4eb190e25bdcc
 const catalogPath = 'docs/testing/catalog.json'
 export const testingE2EStoryContractPath = 'docs/testing/e2e/contract.md'
 const openingOracle = 'scripts/e2e/opening-trace.test.mjs'
-const errandObserver = 'scripts/e2e/errand-observer.mjs'
+export const testingE2EChapterOneErrandSourcePath = 'scripts/e2e/errand-observer.mjs'
+const errandObserver = testingE2EChapterOneErrandSourcePath
 const errandObserverRangeSha256 = 'f52e0634666f4826c1178a3b5b274d1e5c4da52af6a64e3ba3d5cbeb31d26ef9'
 const recompare = 'scripts/e2e/recompare-recording.mjs'
 const islandComparison = 'scripts/e2e/island-entrance-comparison.mjs'
@@ -39,8 +40,10 @@ const bindings = new Map([
   ['runtime-world-owners', bootstrap],
   ['q2-battle-foundation', bootstrap],
 ])
+export const testingE2EChapterOneWorldSourcePath =
+  'packages/reforge/src/world-scene-presentation.ts'
 const worldPresentation = [
-  'packages/reforge/src/world-scene-presentation.ts',
+  testingE2EChapterOneWorldSourcePath,
   'packages/reforge/src/world-scene-presentation.test.ts',
 ]
 const secondaryBindings = new Map([
@@ -155,6 +158,64 @@ export function restoreTestingE2EChapterOneEntrySource(current, previous, admitt
   assert(
     previous?.equals(Buffer.from(restored)),
     'chapter one entry hold changed outside its blocks',
+  )
+  return previous
+}
+
+/** Rebind historical world evidence after the verified event-sprite viewport change. */
+export function restoreTestingE2EChapterOneWorldSource(current, previous, admitted) {
+  assert(current && admitted?.equals(current), 'chapter one world source differs from Git')
+  let restored = decodeTerminalUtf8(current)
+  for (const addition of [
+    '        eventObject: true,\n',
+    `    const eventViewport = {
+      width: this.host.canvas.width / this.host.worldScale,
+      height: this.host.canvas.height / this.host.worldScale,
+    }\n`,
+    '        eventViewport,\n',
+    '        layers: { eventViewport },\n',
+  ]) {
+    const start = restored.indexOf(addition)
+    assert(
+      start >= 0 && start === restored.lastIndexOf(addition),
+      'chapter one viewport block changed',
+    )
+    restored = restored.replace(addition, '')
+  }
+  assert(
+    previous?.equals(Buffer.from(restored)),
+    'chapter one world changed outside its viewport blocks',
+  )
+  return previous
+}
+
+/** Keep the historical errand draw audit tied to its recorded observer. */
+export function restoreTestingE2EChapterOneErrandSource(current, previous, admitted) {
+  assert(current && admitted?.equals(current), 'chapter one errand observer differs from Git')
+  let restored = decodeTerminalUtf8(current)
+  for (const [successor, predecessor] of [
+    [
+      `      hasPass = evidence?.actors !== null && evidence?.actors !== undefined,
+      viewportCull = !drawn && hasPass ? recorder.recordViewportCull(evidence.actors, id) : null`,
+      '      hasPass = evidence?.actors !== null && evidence?.actors !== undefined',
+    ],
+    [
+      `      geometry:
+        drawn?.geometry ?? viewportCull?.geometry ?? evidence?.candidates?.[id]?.geometry ?? null,`,
+      '      geometry: drawn?.geometry ?? evidence?.candidates?.[id]?.geometry ?? null,',
+    ],
+    ['      ...(viewportCull ? { viewportCull } : {}),\n', ''],
+  ]) {
+    const start = restored.indexOf(successor)
+    assert(
+      start >= 0 && start === restored.lastIndexOf(successor),
+      'chapter one errand viewport block changed',
+    )
+    restored = restored.replace(successor, predecessor)
+  }
+  assert(
+    previous?.equals(Buffer.from(restored)),
+    'chapter one errand observer changed outside its viewport blocks',
   )
   return previous
 }

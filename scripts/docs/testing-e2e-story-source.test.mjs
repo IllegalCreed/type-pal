@@ -6,9 +6,11 @@ import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import {
   restoreTestingE2EChapterOneEntrySource,
+  restoreTestingE2EChapterOneWorldSource,
   restoreTestingE2EStoryBindings,
   restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
+  testingE2EChapterOneWorldSourcePath,
   testingE2EStorySourceBase,
   testingE2ESuzhouArrivalReceiptPath,
   testingE2ESuzhouArrivalSourcePath,
@@ -392,10 +394,7 @@ test('chapter one recovers the exact 024 caller and rejects unrelated source cha
     documentLocationAdmission.testingE2ESuzhouArrivalPublicationRevision,
     path,
   )
-  const admitted = readSnapshot(
-    documentLocationAdmission.testingE2EChapterOneEntryHoldRevision,
-    path,
-  )
+  const admitted = readSnapshot(documentLocationAdmission.testingE2EChapterOneSourceRevision, path)
   assert.equal(restoreTestingE2EChapterOneEntrySource(admitted, previous, admitted), previous)
   assert.equal(
     restoreTestingE2ESuzhouArrivalSource(previous, readSource(path), previous),
@@ -415,5 +414,29 @@ test('chapter one recovers the exact 024 caller and rejects unrelated source cha
   assert.throws(
     () => restoreTestingE2EChapterOneEntrySource(unrelatedChange, previous, unrelatedChange),
     /changed outside its blocks/,
+  )
+})
+
+test('chapter one world source replays only its exact event viewport changes', () => {
+  const path = testingE2EChapterOneWorldSourcePath
+  const previous = readSource(path)
+  const admitted = readSnapshot(documentLocationAdmission.testingE2EChapterOneSourceRevision, path)
+  assert.equal(restoreTestingE2EChapterOneWorldSource(admitted, previous, admitted), previous)
+
+  const wrongViewport = Buffer.from(
+    admitted.toString('utf8').replace('layers: { eventViewport }', 'layers: {}'),
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneWorldSource(wrongViewport, previous, admitted),
+    /source differs from Git/,
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneWorldSource(wrongViewport, previous, wrongViewport),
+    /viewport block changed/,
+  )
+  const unrelatedChange = Buffer.concat([admitted, Buffer.from('\n')])
+  assert.throws(
+    () => restoreTestingE2EChapterOneWorldSource(unrelatedChange, previous, unrelatedChange),
+    /changed outside its viewport blocks/,
   )
 })

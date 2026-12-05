@@ -244,11 +244,15 @@ import {
   isTestingE2EStoryReceipt,
   isTestingE2EStorySource,
   restoreTestingE2EChapterOneEntrySource,
+  restoreTestingE2EChapterOneErrandSource,
+  restoreTestingE2EChapterOneWorldSource,
   restoreTestingE2EStoryBindings,
   restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
   storyReceiptTemplateId,
   storyReceiptVariant,
+  testingE2EChapterOneErrandSourcePath,
+  testingE2EChapterOneWorldSourcePath,
   testingE2EStoryContractPath,
   testingE2EStorySourceBase,
   testingE2ESuzhouArrivalReceiptPath,
@@ -801,21 +805,35 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       testingE2ESuzhouArrivalReceiptPath,
       testingE2ESuzhouArrivalSourcePath,
     ])
-  const chapterOneEntryRevision = admission.testingE2EChapterOneEntryHoldRevision
-  if (chapterOneEntryRevision !== undefined)
-    assert(suzhouArrival, 'chapter one entry hold requires the admitted 024 predecessor')
-  const chapterOneEntry =
-    chapterOneEntryRevision &&
-    gitTree(root, chapterOneEntryRevision, [testingE2ESuzhouArrivalSourcePath])
+  const chapterOneRevision = admission.testingE2EChapterOneSourceRevision
+  const chapterOneRecording = ['scripts/e2e/boat-game.mjs', 'scripts/e2e/boat-journey.mjs']
+  if (chapterOneRevision !== undefined)
+    assert(suzhouArrival, 'chapter one source requires the admitted 024 predecessor')
+  const chapterOne =
+    chapterOneRevision &&
+    gitTree(root, chapterOneRevision, [
+      testingE2ESuzhouArrivalSourcePath,
+      testingE2EChapterOneWorldSourcePath,
+      testingE2EChapterOneErrandSourcePath,
+      ...chapterOneRecording,
+    ])
   const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
     restoreSource(path, current, readFixed) {
+      if (chapterOne && path === testingE2EChapterOneWorldSourcePath)
+        return restoreTestingE2EChapterOneWorldSource(
+          current,
+          readFixed(path),
+          chapterOne.read(path),
+        )
+      if (chapterOne && path === testingE2EChapterOneErrandSourcePath)
+        return restoreTestingE2EChapterOneErrandSource(current, readFixed(path), chapterOne.read(path))
       if (!suzhouArrival || path !== testingE2ESuzhouArrivalSourcePath) return current
       const published = suzhouArrival.read(path)
-      const suzhouSource = chapterOneEntry
-        ? restoreTestingE2EChapterOneEntrySource(current, published, chapterOneEntry.read(path))
+      const suzhouSource = chapterOne
+        ? restoreTestingE2EChapterOneEntrySource(current, published, chapterOne.read(path))
         : current
       return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
     },
@@ -2762,10 +2780,17 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     retiredArtifacts: artifactRetirements.entries,
     read,
     readBuffer,
-    readTestingSourcePredecessor: (path) =>
-      suzhouArrival && path === testingE2ESuzhouArrivalSourcePath
-        ? e2eStory.readCandidate(path)
-        : undefined,
+    readTestingSourcePredecessor(path) {
+      if (suzhouArrival && path === testingE2ESuzhouArrivalSourcePath)
+        return e2eStory.readCandidate(path)
+      if (!chapterOne) return undefined
+      if (path === testingE2EChapterOneWorldSourcePath || path === testingE2EChapterOneErrandSourcePath)
+        return e2eStory.readCandidate(path)
+      if (!chapterOneRecording.includes(path)) return undefined
+      const current = readCurrentSource(path)
+      assert(current?.equals(chapterOne.read(path)), `chapter one recorder source drift: ${path}`)
+      return suzhouArrival.read(path)
+    },
     currentPath: (path) => compressed.get(aliases.resolve(path))?.stored ?? aliases.resolve(path),
     artifactAliases: aliases.entries,
     compressedArtifacts: compressed.entries,
