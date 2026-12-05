@@ -244,6 +244,7 @@ import {
   isTestingE2EStoryReceipt,
   isTestingE2EStorySource,
   restoreTestingE2EChapterOneCommonIssues,
+  restoreTestingE2EChapterOneContinuousContract,
   restoreTestingE2EChapterOneEntrySource,
   restoreTestingE2EChapterOneErrandSource,
   restoreTestingE2EChapterOneWorldSource,
@@ -835,11 +836,37 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const chapterOneEntry =
     chapterOneEntryRevision &&
     gitTree(root, chapterOneEntryRevision, [testingE2ESuzhouArrivalSourcePath])
+  const continuousCallers = new Set([
+    'scripts/e2e/island-entrance.mjs',
+    'scripts/e2e/fairy-island-maze-game.mjs',
+    'scripts/e2e/fairy-island-maze-reforge.mjs',
+    'scripts/e2e/fairy-island-pool-game.mjs',
+    'scripts/e2e/fairy-island-pool-reforge.mjs',
+    'scripts/e2e/water-moon-palace-game.mjs',
+    'scripts/e2e/water-moon-palace-reforge.mjs',
+    'scripts/e2e/inn-departure.mjs',
+  ])
+  const continuationRevision = admission.testingE2EChapterOneContinuationRevision
+  if (continuationRevision !== undefined)
+    assert(chapterOne && /^[a-f0-9]{40}$/u.test(continuationRevision))
+  const continuation =
+    continuationRevision && gitTree(root, continuationRevision, [...continuousCallers])
+  function readBeforeContinuation(path, current) {
+    if (!continuation || !continuousCallers.has(path)) return undefined
+    const before = chapterOne.read(path)
+    assert(
+      before && (current ?? readCurrentSource(path))?.equals(continuation.read(path)),
+      `chapter one continuous caller differs from its admitted Git tree: ${path}`,
+    )
+    return before
+  }
   const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
     restoreSource(path, current, readFixed) {
+      const previousCaller = readBeforeContinuation(path, current)
+      if (previousCaller) return previousCaller
       if (chapterOne && chapterOneRenderSources.has(path)) {
         const previous = readFixed(path)
         assert(
@@ -884,8 +911,22 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       if (
         suzhouArrival &&
         (path === testingE2EStoryContractPath || path === testingE2ESuzhouArrivalReceiptPath)
-      )
-        return restoreTestingE2ESuzhouArrivalPublication(path, current, inputs, suzhouArrival.read)
+      ) {
+        const publication =
+          continuation && path === testingE2EStoryContractPath
+            ? restoreTestingE2EChapterOneContinuousContract(
+                current,
+                suzhouArrival.read(path),
+                changes.get(path).afterSha256,
+              )
+            : current
+        return restoreTestingE2ESuzhouArrivalPublication(
+          path,
+          publication,
+          inputs,
+          suzhouArrival.read,
+        )
+      }
       if (innDeparture && path === testingCatalogPath) {
         assert(
           innDeparture.read(path)?.equals(current),
@@ -2824,6 +2865,8 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     read,
     readBuffer,
     readTestingSourcePredecessor(path) {
+      const previousCaller = readBeforeContinuation(path)
+      if (previousCaller) return previousCaller
       if (suzhouArrival && path === testingE2ESuzhouArrivalSourcePath)
         return e2eStory.readCandidate(path)
       if (!chapterOne) return undefined

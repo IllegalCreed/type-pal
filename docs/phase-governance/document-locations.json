@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "7a7ac3cc6f8622c7fb1d914a9f1aae701857186e47c28b74363a391b3ed98c17",
+      "afterSha256": "737bbd2a8030c16bc8b3f2997ccad66f77fac94de4c47da392f36386936139e0",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
         "date": "2026-12-05",
         "conclusion": "独立回读作者验收、已收取的成片、原生回执与第一章终点。",
         "reviewedLines": 629,
-        "acceptanceScope": "024 作者观感验收、第一章范围与逐段整链回执入口。"
+        "acceptanceScope": "原 024 作者验收和章末结论保留。核 017 连续交接至同一客栈门外状态及 018 的原生进门。"
       }
     },
     {
@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "cd5319134c0fe76774a49b4458c1f807f0a9e734c51ff4554a0bc658fb163683",
+      "afterSha256": "084de0734acc38f21e603147af421a39d972337dc8e3993ba774d020373cb6b0",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -738,8 +738,8 @@
         "reviewer": "/root",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮正文、对应原件与验收边界。",
-        "reviewedLines": 199,
-        "acceptanceScope": "核第一章收口任务的唯一看板入口、build 状态、冻结回归范围和待复验边界。"
+        "reviewedLines": 198,
+        "acceptanceScope": "核第一章活动行按终态退出，保留原任务卡与既有验收记录。"
       }
     },
     {
@@ -2595,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "d042ece3602dbff1df627bb7041393f99a070d48c9a6beb83335759530d0b9f4",
+      "afterSha256": "06594d1b04e70391d4cd5a2f69718c3d8eea78b41fe1083c48b1aee5bcce3ca5",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -2604,7 +2604,7 @@
         "date": "2026-12-05",
         "conclusion": "独立复核本轮正文、对应原件与验收边界。",
         "reviewedLines": 692,
-        "acceptanceScope": "核生成索引只加入新任务的路径与顶部状态。"
+        "acceptanceScope": "核第一章任务的生成路径与 done 状态。"
       }
     },
     {
@@ -4016,14 +4016,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "3be8c883a648e717834e1b384e217786ec17d3a421761834ef494db3c6d0cf1e",
+      "afterSha256": "9de88430ff535689db9c95084c0509cdcab7940fd277abd5925c0219fbd40c52",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
         "date": "2026-12-05",
         "conclusion": "独立核对本轮正文及实际来源。",
-        "reviewedLines": 697,
-        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
+        "reviewedLines": 709,
+        "acceptanceScope": "原 024 逐段验收审阅保留。连续入口的增量由 Codex 回读实际调用和原生回执。"
       },
       "templateId": "test-contract-v1"
     },
@@ -6964,14 +6964,14 @@
     {
       "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
       "templateId": "task-card-v1",
-      "afterSha256": "78e82658461dc7af668f9cbf2b68f3c087579e1b689f0d29e435e34182db5ab2",
+      "afterSha256": "00c30a7c5149a62a7bfd89a6399919a844c0cf3e824f4c57f636c1088db102e9",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮正文、对应原件与验收边界。",
-        "reviewedLines": 92,
-        "acceptanceScope": "核对冻结双端原件、13 段归因、源式切场与比较证据、蜂巢继承和待验范围。"
+        "reviewedLines": 106,
+        "acceptanceScope": "核冻结原件及 24 段正式比较，两端单一会话、各一次新游戏、48 份录制与零显式存读档。"
       }
     },
     {

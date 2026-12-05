@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import {
   restoreTestingE2EChapterOneCommonIssues,
+  restoreTestingE2EChapterOneContinuousContract,
   restoreTestingE2EChapterOneEntrySource,
   restoreTestingE2EChapterOneErrandSource,
   restoreTestingE2EChapterOneWorldSource,
@@ -274,6 +275,36 @@ test('024 publication cannot rewrite or add to the previous story contract elsew
         path === contract ? wrongOwner : published(path),
       ),
     /024 contract must add one paragraph with its owner link/,
+  )
+})
+
+test('chapter one continuous workflow preserves the prior 024 contract byte for byte', () => {
+  const { contractBytes } = suzhouPublication()
+  const boundary = '\n### 1. 产品定位与前置关系\n'
+  const section = '\n### 连续剧情验收\n\nUse one live page.\n'
+  const current = Buffer.from(contractBytes.toString('utf8').replace(boundary, section + boundary))
+  const sha256 = (body) => createHash('sha256').update(body).digest('hex')
+  assert.equal(
+    restoreTestingE2EChapterOneContinuousContract(current, contractBytes, sha256(current)),
+    contractBytes,
+  )
+  const diffInSection = Buffer.from(current.toString('utf8').replace('Use one', 'Use two'))
+  assert.throws(
+    () =>
+      restoreTestingE2EChapterOneContinuousContract(diffInSection, contractBytes, sha256(current)),
+    /differs from admission/,
+  )
+  const diffOutsideSection = Buffer.from(
+    current.toString('utf8').replace('片段 `023` 从 022', '片段 `023` 从 021'),
+  )
+  assert.throws(
+    () =>
+      restoreTestingE2EChapterOneContinuousContract(
+        diffOutsideSection,
+        contractBytes,
+        sha256(diffOutsideSection),
+      ),
+    /changed outside the reviewed section/,
   )
 })
 

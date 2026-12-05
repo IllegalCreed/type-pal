@@ -1870,7 +1870,7 @@ test.each([
     const { WorldMotionRuntime } = await import('./world-motion-runtime.js')
     const advanceCadence = WorldMotionRuntime.prototype.advanceCadence
     vi.spyOn(WorldMotionRuntime.prototype, 'advanceCadence').mockImplementation(function (
-      this: WorldMotionRuntime,
+      this: InstanceType<typeof WorldMotionRuntime>,
       dt,
       frozen,
     ) {

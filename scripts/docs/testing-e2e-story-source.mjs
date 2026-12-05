@@ -244,6 +244,22 @@ export function restoreTestingE2EChapterOneCommonIssues(current, previous, admit
   return previous
 }
 
+/** Verify the new workflow section before checking the unchanged 024 publication. */
+export function restoreTestingE2EChapterOneContinuousContract(current, previous, admittedSha256) {
+  const digest = createHash('sha256').update(current).digest('hex')
+  assert.equal(digest, admittedSha256, 'chapter one continuous contract differs from admission')
+  const body = decodeTerminalUtf8(current)
+  const heading = '\n### 连续剧情验收\n'
+  const start = body.indexOf(heading)
+  const end = body.indexOf('\n### 1. 产品定位与前置关系\n', start + heading.length)
+  assert(start >= 0 && start === body.lastIndexOf(heading) && end > start)
+  assert(
+    previous?.equals(Buffer.from(body.slice(0, start) + body.slice(end))),
+    'chapter one continuous contract changed outside the reviewed section',
+  )
+  return previous
+}
+
 /** Recover unchanged historical callers after verifying the exact 024 entry-reveal edits. */
 export function restoreTestingE2ESuzhouArrivalSource(current, previous, published) {
   assert(
