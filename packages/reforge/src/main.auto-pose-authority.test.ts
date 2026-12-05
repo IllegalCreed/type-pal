@@ -1001,8 +1001,17 @@ test('canonical boat boarding never moves the rower away from its source positio
   if (entry?.kind !== 'stages') throw new Error('canonical boat boarding missing')
   const stage = entry.stages.find((value) => value.id === entry.initial)
   if (!stage) throw new Error('canonical boat boarding stage missing')
+  expect(stage.body.slice(-2)).toEqual([
+    { kind: 'loadScene', scene: 's014' },
+    {
+      kind: 'selectEntityBehavior',
+      target: { scene: 's005', entity: 'e117' },
+      channel: 'auto',
+      selection: { kind: 'use', value: 'row-away' },
+    },
+  ])
   const rowerAuto = market?.entities.find((entity) => entity.id === 'e117')?.behaviors?.auto?.[
-    'legacy-001'
+    'row-away'
   ]?.flow
   if (rowerAuto?.kind !== 'stages') throw new Error('canonical rower automatic flow missing')
   const remapRower = (command: AuthorCommand): AuthorCommand => {
@@ -1015,7 +1024,6 @@ test('canonical boat boarding never moves the rower away from its source positio
     { kind: 'wait', ms: 200 },
     ...stage.body.flatMap((command): AuthorCommand[] => {
       if (command.kind === 'takeEntity') return [remapRower(command)]
-      if (command.kind === 'selectEntityBehavior') return [remapRower(command)]
       if (command.kind === 'mountParty')
         return [
           {
@@ -1046,7 +1054,7 @@ test('canonical boat boarding never moves the rower away from its source positio
       facing: 'up',
       behaviors: {
         auto: {
-          'legacy-001': {
+          'row-away': {
             label: 'Canonical rower',
             order: 0,
             flow: {

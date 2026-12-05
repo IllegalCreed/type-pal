@@ -1,8 +1,14 @@
 import assert from 'node:assert/strict'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
-import { archivedGameNpcFrame, gameNpcDrawEligible } from './game-pose-semantics.mjs'
+import { canonicalPosition } from './coordinate-evidence.mjs'
+import {
+  archivedGameNpcFrame,
+  gameNpcDrawEligible,
+  spriteResource,
+} from './game-pose-semantics.mjs'
 import { initialPresentationGait } from './initial-presentation-source.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const actors = ['e54', 'e55', 'e56', 'e59', 'e60', 'e61', 'e73', 'e74']
@@ -69,6 +75,36 @@ export function verifyInnReadyContinuations(trace, moves) {
   return results
 }
 
+function initialCulledInnFrame(trace, id, draw, pose) {
+  const seed = trace.events.findLast(
+    (event) =>
+      event.kind === 'actor' &&
+      event.id === id &&
+      event.scene === draw.scene &&
+      event.sceneVisit === draw.sceneVisit &&
+      event.order < draw.order,
+  )?.state
+  assert(
+    seed?.frameDebug &&
+      ['override', 'gait', 'explicit', 'action'].every((key) => seed.frameDebug[key] === null),
+    `${id}: culled first pose does not have a standing seed`,
+  )
+  assert.deepEqual(
+    [pose.position, pose.facing, pose.visible],
+    [canonicalPosition(seed.position), seed.facing, seed.visible],
+    `${id}: culled first pose differs from its same-visit seed`,
+  )
+  const resource = spriteResource(seed.sprite)
+  const layout = sprites.find((sprite) => sprite.asset === resource)?.layout
+  assert.equal(pose.viewportCull.resourceAssetId, resource, `${id}: wrong initial sprite`)
+  if (layout?.kind === 'static') return 0
+  assert(
+    layout?.kind === 'directional' && layout.framesPerDir === 3 && Object.hasOwn(base, seed.facing),
+    `${id}: unsupported culled initial pose layout`,
+  )
+  return base[seed.facing]
+}
+
 /** Replay only authored pose effects and already independently checked motion commits.
  * Every actual draw, including stationary waits and hidden tails, must match. Raw evidence is untouched.
  */
@@ -97,7 +133,9 @@ export function verifyInnPresentation(trace, renders, moves, motion) {
     const expected = {
       position: initial.position,
       facing: initial.facing,
-      frame: initial.frame,
+      frame: proveReforgeEventCull(initial, draws[0])
+        ? initialCulledInnFrame(trace, id, draws[0], initial)
+        : initial.frame,
       visible: initial.visible,
     }
     let heldFrame = null,
@@ -195,19 +233,18 @@ export function verifyInnPresentation(trace, renders, moves, motion) {
       assert.deepEqual(pose.position, expected.position, `${id}: unexplained drawn displacement`)
       assert.equal(pose.facing, expected.facing, `${id}: unexplained drawn facing`)
       assert.equal(pose.visible, expected.visible, `${id}: unexplained drawn visibility`)
+      const cull = expected.visible && proveReforgeEventCull(pose, draw, expected.frame)
+      const drawn = expected.visible && !cull
+      assert(!pose.viewportCull || cull, `${id}: invalid event viewport rejection`)
       assert.equal(
         pose.frame,
-        expected.visible ? expected.frame : null,
+        drawn ? expected.frame : null,
         `${id}: unexplained actual pose at render ${pose.renderId}`,
       )
-      assert.equal(
-        pose.frameSource,
-        expected.visible ? 'drawn' : 'none',
-        `${id}: missing actual draw source`,
-      )
+      assert.equal(pose.frameSource, drawn ? 'drawn' : 'none', `${id}: missing actual draw source`)
       assert.equal(
         pose.drawStatus,
-        expected.visible ? 'drawn' : 'not-drawn',
+        drawn ? 'drawn' : 'not-drawn',
         `${id}: actual draw status differs`,
       )
       if (expected.visible) {
@@ -228,7 +265,7 @@ export function verifyInnPresentation(trace, renders, moves, motion) {
         )
         assert.equal(rect[1], 8 * (col + row) + 7 - rect[3], `${id}: sprite y detached from actor`)
       }
-      if (heldFrame !== null && gait && heldFrame !== expected.frame)
+      if (drawn && heldFrame !== null && gait && heldFrame !== expected.frame)
         standingOverlays.push({
           id,
           order: pose.order,

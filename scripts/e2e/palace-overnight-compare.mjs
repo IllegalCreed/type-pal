@@ -54,6 +54,7 @@ export async function readPalacePresentation(path, engine) {
   return {
     report,
     presentation: presentation.value,
+    trace: traces[0].value,
     audio: observedAudio(engine, traces[0].value),
     originals: [journey, predecessor, ...bound].map(({ path, sha256, byteLength }) => ({
       path,
@@ -173,6 +174,7 @@ export function inspectPalacePresentation(archive, groups, locale) {
     assert.equal(data.length, width * height, 'invalid sampled image shape')
     return {
       black: data.every((value) => value <= 2),
+      maximum: data.reduce((max, value) => Math.max(max, value), 0),
       textured: data.some((value) => value !== data[0]),
       luminance: data.reduce((sum, value) => sum + value, 0) / data.length,
     }
@@ -338,8 +340,8 @@ export function inspectPalacePresentation(archive, groups, locale) {
   return { issues, cues, rows, reveals, evening, mediaFrames: media.length }
 }
 
-function compareViews(game, reforge, label) {
-  const expected = drawChanges(game, castView)
+function compareViews(game, reforge, label, extraGameFrame) {
+  const expected = drawChanges(game, castView).filter(({ frame }) => frame !== extraGameFrame)
   const actual = drawChanges(reforge, castView)
   const difference = expected.findIndex(
     ({ value }, i) => !isDeepStrictEqual(value, actual[i]?.value),
@@ -359,7 +361,287 @@ function compareViews(game, reforge, label) {
   }
 }
 
-export function comparePalaceWorld(game, reforge, begins = [0, 0]) {
+const weddingCamera = [1024, 1024]
+const xiaoyao = { scene, entity: 'e344' }
+const startingXiaoyao = {
+  id: 'e344',
+  asset: 2,
+  position: [1184, 1184],
+  facing: 'right',
+  frame: 9,
+  rect: [1173, 1141, 22, 50],
+}
+const firstWeddingStep = {
+  ...startingXiaoyao,
+  position: [1188, 1182],
+  facing: 'up',
+  frame: 7,
+  rect: [1177, 1139, 22, 50],
+}
+const witnessView = (frame) =>
+  castView({ ...frame, intentionalMatte: false, image: { ...frame.image, black: false } })
+const weddingPose = (row) => witnessView(row)?.cast.find(({ id }) => id === 'e344')
+
+function weddingOpening(side, origin) {
+  const window = side.rows.filter((row) => row.atMs >= origin)
+  const first = window[0]
+  const light = window.find((row) => row.image.maximum > 0)
+  const move = window.find((row) => !isDeepStrictEqual(weddingPose(row), startingXiaoyao))
+  assert(
+    first && light && move,
+    'missing prepared wedding world, actual first pixels or first step',
+  )
+  assert(first.id < move.id && first.id < light.id, 'first wedding draw must prepare the idle pose')
+  assert.deepEqual(weddingPose(move), firstWeddingStep, 'wrong first wedding step pose')
+  const early = window.filter(
+    (row) => row.id <= Math.max(light.id, move.id, side.reveals[0].through),
+  )
+  const invariantView = (row) => {
+    const view = witnessView(row)
+    return view && { ...view, cast: view.cast.filter(({ id }) => id !== 'e344') }
+  }
+  const composition = invariantView(first)
+  assert(
+    isDeepStrictEqual(composition?.camera, weddingCamera) &&
+      composition?.scene === scene &&
+      composition?.map === map &&
+      early.every(
+        (row, i) =>
+          row.painted &&
+          !row.effects.held &&
+          (!row.intentionalMatte || row.image.maximum === 0) &&
+          !row.slots.length &&
+          !row.ink.length &&
+          isDeepStrictEqual(invariantView(row), composition) &&
+          isDeepStrictEqual(
+            weddingPose(row),
+            row.id < move.id ? startingXiaoyao : firstWeddingStep,
+          ) &&
+          (!i ||
+            (row.atMs - early[i - 1].atMs <= 36 &&
+              row.image.maximum >= early[i - 1].image.maximum)),
+      ),
+    'unbound wedding pixels, camera, cast, cover or early setup',
+  )
+  return { first, light, move, composition, early }
+}
+
+function weddingSpriteResource(trace, row) {
+  const actor = row.world.cast.find(({ id }) => id === 'e344')
+  const resource = trace.resources.find(({ order }) => order === actor.frameResourceId)
+  assert(
+    resource?.kind === 'sprite-frame' &&
+      resource.width === 22 &&
+      resource.height === 50 &&
+      resource.pixels.length === 1100 &&
+      resource.opaque.length === 1100,
+    'missing indexed resource for the actual e344 wedding draw',
+  )
+  return [resource.pixels, resource.opaque]
+}
+
+export function proveWeddingReveal(
+  game,
+  reforge,
+  gameTrace,
+  reforgeTrace,
+  commands,
+  originalActor,
+) {
+  const same = isDeepStrictEqual
+  assert.deepEqual(
+    [
+      originalActor.id,
+      originalActor.autoLabel,
+      originalActor.x,
+      originalActor.y,
+      originalActor.spriteNum,
+      originalActor.direction,
+      originalActor.currentFrameNum,
+      commands[5604].opcode,
+      ...commands[5604].operands,
+    ],
+    [344, 'L_5604', 1184, 1184, 2, 3, 0, 0x11, 38, 73, 0],
+    'original wedding setup or slow-step source changed',
+  )
+  const gameCall = (ip) =>
+    gameTrace.events.filter(
+      (event) =>
+        event.kind === 'command' &&
+        event.scene === scene &&
+        event.channel === 'trigger' &&
+        event.actor === 348 &&
+        event.ip === ip &&
+        same(event.command, commands[ip]),
+    )
+  const arms = gameCall(4616)
+  const fades = gameCall(4621)
+  const [arm] = arms
+  const [fade] = fades
+  assert(
+    arms.length === 1 &&
+      fades.length === 1 &&
+      same(arm.command.operands, [344, 1, 0]) &&
+      arm.command.opcode === 0x49 &&
+      fade.command.opcode === 0x93 &&
+      same(fade.command.operands, [1, 0, 0]) &&
+      arm.order < fade.order &&
+      arm.sceneVisit === fade.sceneVisit &&
+      arm.tick === fade.tick &&
+      Number.isInteger(fade.tick),
+    'Game wedding reveal detached from its native trigger and auto activation',
+  )
+  const nativeGame = gameTrace.events.find(
+    (draw) =>
+      draw.kind === 'world-draw' &&
+      draw.sceneVisit === fade.sceneVisit &&
+      draw.scene === scene &&
+      draw.cursor?.owner === 348 &&
+      draw.cursor.ip === 4621 &&
+      draw.order > fade.order &&
+      draw.tick === fade.tick,
+  )
+  const g = weddingOpening(game, fade.atMs)
+  const lateStep = fade.tick % 2 === 0
+  const nominalStep = lateStep ? 200 : 100
+  assert(
+    nativeGame &&
+      g.first.atMs >= nativeGame.atMs &&
+      g.early.every((row) => row.atMs <= nativeGame.throughAtMs && row.effects.caller === 4621) &&
+      same([nativeGame.camera.x, nativeGame.camera.y], weddingCamera) &&
+      g.first.atMs - fade.atMs <= 36 &&
+      Math.abs(g.light.atMs - fade.atMs - 100) <= 36 &&
+      Math.abs(g.move.atMs - fade.atMs - nominalStep) <= 36 &&
+      g.light.id === game.reveals[0].through &&
+      (lateStep ? g.light.id < g.move.id : g.light.id === g.move.id),
+    'Game first visible pose contradicts the original slow-step tick parity',
+  )
+
+  const root = reforgeTrace.causes.find(
+    (row) =>
+      row.phase === 'run-started' &&
+      row.author?.scene === scene &&
+      row.author.entity === 'e348' &&
+      row.author.channel === 'trigger' &&
+      row.author.behavior === 'default',
+  )
+  const owns = (row) => root && row.runId === root.runId && row.sceneVisit === root.sceneVisit
+  const matchingCues = reforgeTrace.causes.filter(
+    (row) =>
+      owns(row) &&
+      row.phase === 'command' &&
+      row.occurrence?.command?.kind === 'sceneTimeline' &&
+      row.occurrence.path.length === 2 &&
+      row.occurrence.path[0] === 'initial' &&
+      same(
+        row.occurrence.command.cues.slice(0, 2).map(({ track, atMs }) => [track, atMs]),
+        [
+          ['xiaoyao', 100],
+          ['reveal', 100],
+        ],
+      ),
+  )
+  assert.equal(matchingCues.length, 1, 'expected one foreground wedding timeline')
+  const [cue] = matchingCues
+  const [stepCue, fadeCue] = cue.occurrence.command.cues
+  const startStep = reforgeTrace.causes.find(
+    (row) =>
+      owns(row) &&
+      row.phase === 'leaf-completed' &&
+      same(row.occurrence?.path, [
+        ...cue.occurrence.path,
+        'tracks',
+        'xiaoyao',
+        'cues',
+        0,
+        'body',
+        1,
+      ]),
+  )
+  const expected = [
+    { kind: 'setEntityFacing', facing: 'up', target: xiaoyao },
+    { kind: 'nudgeEntity', dx: 4, dy: -2, target: xiaoyao },
+    { kind: 'animEntity', target: xiaoyao },
+  ]
+  assert(
+    startStep &&
+      cue.order > root.order &&
+      startStep.order > cue.order &&
+      stepCue?.atMs === 100 &&
+      fadeCue?.atMs === 100 &&
+      same(
+        stepCue.body.map(({ command }) => command),
+        expected,
+      ) &&
+      same(
+        fadeCue.body.map(({ command }) => command),
+        [{ kind: 'fade', dir: 'in', ms: 6300 }],
+      ) &&
+      same(startStep.occurrence.command.command, expected[1]) &&
+      startStep.clock.now >= cue.clock.now + 100 &&
+      startStep.clock.now <= cue.clock.now + 135 &&
+      !reforgeTrace.causes.some(
+        (row) =>
+          row.phase === 'run-started' &&
+          row.sceneVisit === root.sceneVisit &&
+          row.author?.entity === 'e344' &&
+          row.author.channel === 'auto',
+      ),
+    'Reforge wedding first step detached from the same foreground cue as the fade',
+  )
+  const r = weddingOpening(reforge, cue.atMs)
+  const draw = (row) => reforgeTrace.worldRenders.findLast((event) => event.atMs <= row.atMs)
+  const nativeStep = draw(r.move)
+  const nativeLight = draw(r.light)
+  const comparablyVisible = reforge.rows[reforge.reveals[0].through]
+  assert(
+    r.move.id < r.light.id &&
+      r.light.id <= comparablyVisible.id &&
+      r.move.image.maximum === 0 &&
+      r.move.effects.paletteFade === 1 &&
+      r.light.effects.paletteFade > 0 &&
+      r.light.effects.paletteFade < 1 &&
+      nativeStep?.order > startStep.order &&
+      same(nativeStep.causalFrame, startStep.clock) &&
+      nativeLight?.causalFrame?.frameId === nativeStep.causalFrame.frameId + 1 &&
+      r.early
+        .map(draw)
+        .every(
+          (event) =>
+            event?.scene === scene &&
+            event.sceneVisit === root.sceneVisit &&
+            same([event.view.camera.x, event.view.camera.y], weddingCamera),
+        ) &&
+      same(g.composition, r.composition),
+    'wedding reveal not bound to its first actual frame and complete paired composition',
+  )
+  const originalFrames = {
+    9: weddingSpriteResource(gameTrace, g.first),
+    7: weddingSpriteResource(gameTrace, g.move),
+  }
+  for (const [opening, trace] of [
+    [g, gameTrace],
+    [r, reforgeTrace],
+  ])
+    assert(
+      opening.early.every((row) =>
+        same(weddingSpriteResource(trace, row), originalFrames[weddingPose(row).frame]),
+      ),
+      'wrong actual e344 sprite resource on the first wedding beats',
+    )
+  return {
+    gameFade: fade.order,
+    gameTick: fade.tick,
+    gameFirstLight: g.light.id,
+    gameFirstStep: g.move.id,
+    reforgeCue: cue.order,
+    reforgeStep: startStep.order,
+    reforgeFirstLight: r.light.id,
+    extraGameFrame: lateStep ? g.light.id : null,
+  }
+}
+
+export function comparePalaceWorld(game, reforge, begins = [0, 0], wedding) {
   const issues = []
   if (game.reveals.length !== reforge.reveals.length)
     issues.push({
@@ -370,7 +652,11 @@ export function comparePalaceWorld(game, reforge, begins = [0, 0]) {
   else
     for (const [index, before] of game.reveals.entries()) {
       const after = reforge.reveals[index]
-      if (!isDeepStrictEqual(before.view, after.view))
+      const nativeWeddingPrefix =
+        index === 0 &&
+        wedding?.extraGameFrame === before.through &&
+        wedding.gameFirstLight === before.through
+      if (!nativeWeddingPrefix && !isDeepStrictEqual(before.view, after.view))
         issues.push({ issue: 'different-first-visible-frame', index, game: before, reforge: after })
     }
 
@@ -401,6 +687,7 @@ export function comparePalaceWorld(game, reforge, begins = [0, 0]) {
         game.rows.slice(gameStart, expected.start + 1),
         reforge.rows.slice(reforgeStart, actual.start + 1),
         cue,
+        cue === 'dlg.1728' ? wedding?.extraGameFrame : undefined,
       )
       if (difference) issues.push(difference)
       gameStart = expected.start
@@ -430,8 +717,9 @@ function routePositions({ route: { legs }, engine }) {
 }
 
 export async function comparePalaceOvernight(gamePath, reforgePath) {
-  const [original, locale, game, reforge] = await Promise.all([
+  const [original, originalScene, locale, game, reforge] = await Promise.all([
     readFile(resolve(repoRoot, 'data/extracted/events/all.json'), 'utf8').then(JSON.parse),
+    readFile(resolve(repoRoot, 'data/extracted/data/scene/20.json'), 'utf8').then(JSON.parse),
     readFile(resolve(repoRoot, 'projects/pal/content/locale.json'), 'utf8').then(JSON.parse),
     readPalacePresentation(gamePath, 'game'),
     readPalacePresentation(reforgePath, 'reforge'),
@@ -448,12 +736,28 @@ export async function comparePalaceOvernight(gamePath, reforgePath) {
     inspectPalacePresentation(game.presentation, groups, {}),
     inspectPalacePresentation(reforge.presentation, groups, locale),
   ]
+  let wedding
+  let weddingFinding
+  try {
+    wedding = proveWeddingReveal(
+      sides[0],
+      sides[1],
+      game.trace,
+      reforge.trace,
+      original.segments[0].commands,
+      originalScene.eventObjects.find(({ id }) => id === 344),
+    )
+  } catch (error) {
+    weddingFinding = { issue: 'wedding-reveal-without-native-phase-proof', reason: error.message }
+  }
   const findings = [
+    ...(weddingFinding ? [weddingFinding] : []),
     ...sides[0].issues.map((issue) => ({ engine: 'game', ...issue })),
     ...sides[1].issues.map((issue) => ({ engine: 'reforge', ...issue })),
     ...comparePalaceWorld(
       ...sides,
       [game.report, reforge.report].map(({ storyBounds }) => storyBounds?.startAtMs ?? 0),
+      wedding,
     ),
   ]
   for (const { report } of [game, reforge]) {
@@ -530,6 +834,7 @@ export async function comparePalaceOvernight(gamePath, reforgePath) {
     status: findings.length ? 'needs-review' : 'passed',
     source: { scene, script: [4415, 4777], dialogueGroups: groups.length },
     recordings,
+    wedding,
     findings,
   }
 }

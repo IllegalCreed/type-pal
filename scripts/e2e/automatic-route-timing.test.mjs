@@ -206,8 +206,8 @@ async function runtime(t) {
 
 // Actual automatic op execution is the timing oracle. A move's duration is intentionally
 // opaque: modern vector movement is approved. Pauses are measured FROM the actual arrival.
-function arrivalRelative(events) {
-  let origin = 0
+function arrivalRelative(events, release = 0) {
+  let origin = release
   return events.map((event) => {
     if (event.kind === 'arrival') {
       origin = event.at
@@ -221,7 +221,8 @@ test('Xianglan return preserves each source pose slot, without splitting a singl
   const run = await runtime(t),
     start = { col: 139.5, row: 34, height: 0 }
   const source = run.game(83, 888, start, 35633)
-  const expected = arrivalRelative(source)
+  // Actual release precedes the first eligible source tick at L_888 by one native beat.
+  const expected = arrivalRelative(source, -100)
   const body = village.entities.find((e) => e.id === 'e83').behaviors.auto['legacy-002'].flow
     .stages[0].body
   const actual = await run.reforge(body, start)
@@ -241,6 +242,10 @@ test('Xianglan return preserves each source pose slot, without splitting a singl
     relativeSteps(actual.movements.slice(0, terminal + 1)),
     relativeSteps(sourceSteps),
   )
+  const early = structuredClone(body)
+  early[0].ms = 100
+  const premature = await run.reforge(early, start)
+  assert.notEqual(arrivalRelative(premature.events)[0].afterArrivalMs, expected[0].afterArrivalMs)
   const before = JSON.parse(
     await readFile(
       new URL('../../packages/migrate/baselines/pal/content/scenes/s004.json', import.meta.url),

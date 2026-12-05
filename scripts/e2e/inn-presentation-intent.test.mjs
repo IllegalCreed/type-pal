@@ -90,6 +90,64 @@ test('explicit turn is presented on the first draw and remains correct throughou
   }
 })
 
+test('event viewport can reject the expected pre-draw pose at the native edge only', () => {
+  const { trace, poses, renders } = fixture()
+  const initial = author.entities.find((entity) => entity.id === 'e56')
+  const seed = trace.events.find((event) => event.id === 'e56')
+  const position = [initial.pos.col, initial.pos.row, initial.pos.height]
+  Object.assign(seed.state, {
+    position,
+    facing: initial.facing,
+    visible: true,
+    sprite: 'li-daniang',
+  })
+  const geometry = { worldRect: [1255, 1312, 19, 47] }
+  for (const [index, clock] of trace.worldRenders.entries()) {
+    Object.assign(clock, {
+      tick: index,
+      atMs: 100 + index * 16,
+      view: {
+        camera: { x: 1120, y: 1115 },
+        canvasSize: [1280, 800],
+        transform: [4, 0, 0, 4, 0, 0],
+        pixelRounding: 'round-after-camera',
+      },
+    })
+    Object.assign(poses.e56[index], clock, {
+      position: position.slice(0, 2),
+      facing: 'left',
+      frame: null,
+      frameSource: 'none',
+      drawStatus: 'not-drawn',
+      geometry,
+      viewportCull: {
+        reason: 'event-viewport',
+        position,
+        facing: 'left',
+        frame: 3,
+        assetId: 'sprite-21',
+        resourceAssetId: 'sprite.pal.021',
+        spriteSource: 'sprite-21',
+        geometry,
+        eventViewport: [320, 200],
+        selectedFrameResourceId: 1,
+      },
+    })
+  }
+  assert.equal(verifyInnPresentation(trace, renders, () => [], []).actors.length, 8)
+  poses.e56[0].viewportCull.frame = 4
+  assert.throws(
+    () => verifyInnPresentation(trace, renders, () => [], []),
+    /invalid event viewport rejection/u,
+  )
+  poses.e56[0].viewportCull.frame = 3
+  trace.worldRenders[1].view.camera.y += 8
+  assert.throws(
+    () => verifyInnPresentation(trace, renders, () => [], []),
+    /invalid event viewport rejection/u,
+  )
+})
+
 test('hidden actor cannot reappear in the stationary tail after its hide command', () => {
   const { trace, poses, renders } = fixture()
   const hide = author.entities

@@ -6,6 +6,7 @@ import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
 import { originalSpriteNumber } from './game-pose-semantics.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 
 const commands = original.segments[0].commands
 const directions = ['down', 'left', 'up', 'right']
@@ -363,9 +364,20 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
       assert(input && input.scene === scene && input.sceneVisit === visit)
       const expectedFrame = input.frames[id],
         observation = observations.findLast((event) => event.order < draw.order)
-      assert.equal(observation?.state.frameDebug.action, expectedFrame)
-      assert.equal(observation?.state.frame, expectedFrame)
-      if (draw.drawStatus === 'drawn') assert.equal(draw.frame, expectedFrame)
+      assert.equal(
+        observation?.state.frameDebug.action,
+        expectedFrame,
+        'page cycle action input differs from the actual clock',
+      )
+      // Before the render call the actor cache can still hold the previous selection.
+      // The current draw or its verified renderer rejection proves this pass's selected frame.
+      if (draw.drawStatus === 'drawn')
+        assert.equal(draw.frame, expectedFrame, 'page cycle has the wrong actual drawn frame')
+      else
+        assert(
+          proveReforgeEventCull(draw, world[index], expectedFrame),
+          'page cycle lacks its actual selected frame and viewport rejection',
+        )
     }
     return {
       scene,

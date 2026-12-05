@@ -13,6 +13,7 @@ import {
   verifyOpeningGameDialogue,
   verifyOpeningWaitReceipt,
 } from './opening-hold-intent.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
 import { storyExecutionSpecifications } from './story-execution-specs.mjs'
@@ -154,6 +155,17 @@ function verifyInnTerminals(trace, bindings) {
   })
 }
 
+const standingFrames = { down: 0, left: 3, up: 6, right: 9 }
+
+function assertInnMovementDraw(pose, draw, frame, id) {
+  if (proveReforgeEventCull(pose, draw, frame)) return false
+  assert(
+    pose.frameSource === 'drawn' && pose.drawStatus === 'drawn' && !pose.viewportCull,
+    `${id}: actual movement frame missing`,
+  )
+  return true
+}
+
 /** Compare owed world steps, including each slow rest and explicit take, not polling intervals. */
 export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
   const active = options.actors ?? participants
@@ -263,9 +275,8 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
       assert(
         pose &&
           pose.renderId === draw.renderId &&
-          pose.visible &&
-          pose.frameSource === 'drawn' &&
-          pose.drawStatus === 'drawn',
+          pose.sceneVisit === draw.sceneVisit &&
+          pose.visible,
         `${id}: actual movement frame missing`,
       )
       assert.deepEqual(pose.position, commit.to, `${id}: draw bound to wrong movement`)
@@ -274,13 +285,11 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
       const facing = dy < 0 ? (dx < 0 ? 'left' : 'up') : dx < 0 ? 'down' : 'right'
       assert.equal(pose.facing, facing, `${id}: movement facing differs from target direction`)
       const targetStep = index === actual.length - 1
-      const frame =
-        { down: 0, left: 3, up: 6, right: 9 }[facing] + (targetStep ? 0 : [1, 0, 2, 0][index % 4])
-      assert.equal(
-        pose.frame,
-        heldAt(id, pose.order) ? { down: 0, left: 3, up: 6, right: 9 }[facing] : frame,
-        `${id}: discontinuous actual walking frame`,
-      )
+      const frame = standingFrames[facing] + (targetStep ? 0 : [1, 0, 2, 0][index % 4])
+      const expectedFrame = heldAt(id, pose.order) ? standingFrames[facing] : frame
+      const drawsSprite = assertInnMovementDraw(pose, draw, expectedFrame, id)
+      if (drawsSprite)
+        assert.equal(pose.frame, expectedFrame, `${id}: discontinuous actual walking frame`)
       if (index)
         assert.deepEqual(commit.from, actual[index - 1].to, `${id}: position continuity lost`)
       const speed = { slow: 0.25, normal: 0.375 }[leaf(command).speed]
@@ -315,7 +324,7 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
           const held = heldAt(id, clock.order)
           const painted = poses.find((event) => event.renderId === clock.renderId)
           assert(
-            painted?.visible && painted.frameSource === 'drawn' && painted.drawStatus === 'drawn',
+            painted?.visible && painted.sceneVisit === clock.sceneVisit,
             `${id}: intermediate actual draw missing`,
           )
           assert.deepEqual(
@@ -324,11 +333,13 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
             `${id}: unexplained intermediate displacement`,
           )
           assert.equal(painted.facing, facing, `${id}: unexplained intermediate turn`)
-          assert.equal(
-            painted.frame,
-            held ? { down: 0, left: 3, up: 6, right: 9 }[facing] : frame,
-            `${id}: unexplained intermediate pose/stride reset`,
-          )
+          const expectedFrame = held ? standingFrames[facing] : frame
+          if (assertInnMovementDraw(painted, clock, expectedFrame, id))
+            assert.equal(
+              painted.frame,
+              expectedFrame,
+              `${id}: unexplained intermediate pose/stride reset`,
+            )
         }
       }
       covered.add(commit.order)

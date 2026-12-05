@@ -20,6 +20,8 @@ import {
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
+import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { firstWrongSceneView, requireSceneTransferCoverage } from './scene-handoff.mjs'
@@ -608,6 +610,25 @@ function dialogueInk(mark, locale) {
   ]
 }
 
+export function inspectReturnConfirmation(inputs, shownAtMs, consumedByAtMs, nextPageAtMs) {
+  const within = inputs.filter(
+    ({ key, atMs }) => key === 'Enter' && atMs >= shownAtMs && atMs < consumedByAtMs,
+  )
+  const [down] = within
+  // The native command can execute during keyboard.down, before the driver's keyboard.up.
+  const up = down && inputs.find(({ order }) => order > down.order)
+  const verified =
+    down?.type === 'keydown' &&
+    !down.repeat &&
+    up?.type === 'keyup' &&
+    up.key === down.key &&
+    !up.repeat &&
+    up.atMs >= down.atMs &&
+    up.atMs < nextPageAtMs &&
+    equal(within, up.atMs < consumedByAtMs ? [down, up] : [down])
+  return { verified, down, up, within }
+}
+
 function inspectPages(rows, report, trace, source, callers, issue) {
   const { engine, pages, storyBounds } = report
   const { pages: groups, locale, commands } = source
@@ -690,19 +711,14 @@ function inspectPages(rows, report, trace, source, callers, issue) {
               (engine === 'game' ? event.ip === 5053 : nativeCommand(event)?.kind === 'loadScene'),
           )?.atMs ?? pages[index + 1]?.atMs)
         : pages[index + 1]?.atMs
-    const confirmation = trace.inputs.filter(
-      (input) =>
-        input.key === 'Enter' &&
-        input.atMs >= page.atMs &&
-        input.atMs < (until ?? storyBounds.endAtMs),
+    const nextPageAtMs = pages[index + 1]?.atMs ?? storyBounds.endAtMs
+    const confirmation = inspectReturnConfirmation(
+      trace.inputs,
+      page.atMs,
+      until ?? nextPageAtMs,
+      nextPageAtMs,
     )
-    if (
-      !equal(
-        confirmation.map(({ type }) => type),
-        ['keydown', 'keyup'],
-      ) ||
-      confirmation.some(({ repeat }) => repeat)
-    )
+    if (!confirmation.verified)
       issue('return-page-confirmation-not-consumed-once', row, { id: ids[0], confirmation })
     const previous = groups[index - 1]
     const retained =
@@ -761,7 +777,7 @@ function inspectPages(rows, report, trace, source, callers, issue) {
         slot,
         frame: row.id,
         atMs: row.atMs,
-        confirmedAtMs: confirmation[0]?.atMs,
+        confirmedAtMs: confirmation.down?.atMs,
         rawMarks: row.marks,
         keptCursor,
         marks: orderedInk(
@@ -1021,7 +1037,7 @@ function dockedBoatSource(original, coast, sprites, commands) {
   }
 }
 
-export function inspectDockedBoatDraws(rows, changes, source, engine, issue) {
+export function inspectDockedBoatDraws(rows, changes, source, engine, issue, nativeCulls) {
   const { id } = dockedBoat
   const { asset: sprite, position, facing, rect } = source
   const opportunities = rows.filter((row) => row.lit && row.world?.scene === dockedBoat.scene)
@@ -1029,7 +1045,10 @@ export function inspectDockedBoatDraws(rows, changes, source, engine, issue) {
   const inViewport = (row) => {
     // The original NPC cull uses +11 while its actual sprite anchor uses +7.
     const cullY = position[1] - row.world.camera[1] + 11 - rect[3]
-    return intersects(row) && (engine !== 'game' || (cullY >= -rect[3] && cullY < 200))
+    return (
+      intersects(row) &&
+      (engine === 'game' ? cullY >= -rect[3] && cullY < 200 : !nativeCulls?.has(row.id))
+    )
   }
   const stages = opportunities.filter((row) => actor(row, id) || inViewport(row))
   const incorrect = stages.find((row) => {
@@ -1054,7 +1073,11 @@ export function inspectDockedBoatDraws(rows, changes, source, engine, issue) {
     verified: Boolean(stages.length && !incorrect),
     clipped: opportunities
       .filter((row) => intersects(row) && !inViewport(row))
-      .map(({ id, world }) => ({ frame: id, camera: world.camera })),
+      .map(({ id, world }) => ({
+        frame: id,
+        camera: world.camera,
+        ...(nativeCulls?.get(id) ? { nativeCull: nativeCulls.get(id) } : {}),
+      })),
     frames: stages
       .filter(
         (row, index) => !index || actor(row, id)?.frame !== actor(stages[index - 1], id)?.frame,
@@ -1067,7 +1090,73 @@ export function inspectDockedBoatDraws(rows, changes, source, engine, issue) {
   }
 }
 
-function inspectDockedBoat(rows, trace, ferry, page, engine, commands, source, issue) {
+async function dockedBoatCullReceipts(rows, trace, changes, source, atlas) {
+  const { id, scene } = dockedBoat
+  const culls = new Map()
+  const poses = new Map(
+    renderedPoseEvidence(trace, id, scene)
+      .filter(({ viewportCull }) => viewportCull)
+      .map((pose) => [pose.renderId, pose]),
+  )
+  if (!poses.size) return culls
+  const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
+  const checked = new Map()
+  for (const row of rows) {
+    if (
+      !row.lit ||
+      row.world?.scene !== scene ||
+      !overlaps(source.rect, [...row.world.camera, 320, 200])
+    )
+      continue
+    const pass = trace.worldRenders.findLast(({ atMs }) => atMs <= row.atMs)
+    const pose = poses.get(pass?.renderId)
+    if (
+      !pose ||
+      row.atMs - pass.atMs > 45 ||
+      !equal([pass.view.camera.x, pass.view.camera.y], row.world.camera)
+    )
+      continue
+    const { viewportCull: selected } = pose
+    const frame = changes.findLast(({ atMs }) => atMs <= pass.atMs)?.state.frame
+    if (
+      !Number.isInteger(frame) ||
+      !proveReforgeEventCull(pose, pass, frame) ||
+      selected.assetId !== source.binding.sprite ||
+      selected.resourceAssetId !== `sprite.pal.${String(source.asset).padStart(3, '0')}` ||
+      !equal(
+        [foot(selected.position), selected.facing, selected.geometry.worldRect],
+        [source.position, source.facing, source.rect],
+      )
+    )
+      continue
+
+    const key = `${source.asset}/${frame}`
+    const resourceId = selected.selectedFrameResourceId
+    const bound = `${key}/${resourceId}`
+    if (!checked.has(bound)) {
+      if (!atlas.has(key))
+        atlas.set(
+          key,
+          readWorldSpritePose(source.asset, frame).catch(() => null),
+        )
+      const expected = await atlas.get(key)
+      const resource = resources.get(resourceId)
+      checked.set(
+        bound,
+        expected &&
+          resource?.width === expected.width &&
+          resource.height === expected.height &&
+          equal(resource.pixels, [...expected.pixels]) &&
+          equal(resource.opaque, [...expected.opaque]),
+      )
+    }
+    if (checked.get(bound))
+      culls.set(row.id, { renderId: pass.renderId, order: pose.order, resourceId, frame })
+  }
+  return culls
+}
+
+async function inspectDockedBoat(rows, trace, ferry, page, engine, commands, source, atlas, issue) {
   const { id, scene } = dockedBoat
   if (!ferry?.source || !page) return null
   const game = engine === 'game'
@@ -1163,7 +1252,10 @@ function inspectDockedBoat(rows, trace, ferry, page, engine, commands, source, i
     return null
   }
   const sourceRows = rows.filter(({ id }) => id <= ferry.source.frame)
-  const drawn = inspectDockedBoatDraws(sourceRows, changes, source, engine, issue)
+  const nativeCulls = game
+    ? null
+    : await dockedBoatCullReceipts(sourceRows, trace, changes, source, atlas)
+  const drawn = inspectDockedBoatDraws(sourceRows, changes, source, engine, issue, nativeCulls)
   const pageRow = rows.find(({ id }) => id === page.frame)
   const frozenSource = rows.find(({ id }) => id === ferry.source.frame)
   const expected = actor(frozenSource, id)
@@ -2090,7 +2182,7 @@ async function inspectRecording(reportPath, engine, source) {
     calls[0],
     issue,
   )
-  const ambientBoat = inspectDockedBoat(
+  const ambientBoat = await inspectDockedBoat(
     rows,
     story.value,
     ferry,
@@ -2098,6 +2190,7 @@ async function inspectRecording(reportPath, engine, source) {
     engine,
     source.commands,
     source.dockedBoat,
+    source.atlas,
     issue,
   )
   const arrivalBoat = inspectReturnBoatReveal(

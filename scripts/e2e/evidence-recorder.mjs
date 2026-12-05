@@ -148,6 +148,16 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
     extend,
     fail,
     resources: () => resources,
+    recordViewportCull(draws, id) {
+      // The renderer only publishes these selections for its exact completed draw pass.
+      const candidate = globalThis.__e2eNpcViewportCulls?.get(draws)?.[id]
+      if (!candidate) return null
+      const { decodedFrame, ...selection } = candidate
+      return {
+        ...selection,
+        selectedFrameResourceId: globalThis.__e2eRecordSpriteFrame(decodedFrame),
+      }
+    },
     get nextOrder() {
       return order
     },

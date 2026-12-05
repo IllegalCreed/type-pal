@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import bedroom from '../../projects/pal/content/scenes/s001.json' with { type: 'json' }
 import { verifyReplacedAutomaticWait } from './cancelled-auto-wait.mjs'
 import { verifyDialoguePresentation } from './dialogue-presentation-contract.mjs'
+import { checkPresentationEffects } from './presentation-contract.mjs'
 import {
   firstReforgeTimerEpoch,
   verifyReforgeTimerRegistration,
@@ -271,6 +272,67 @@ function verifySettledWaitGate(start, end, resumed, events, worldRenders) {
   return { gate, ready, take, release, taken, released, completed: completed[0], after }
 }
 
+function verifyFadePaintGate(start, end, firstDraw, resumed, events) {
+  assert.equal(leaf(start).dir, 'out', 'only a fade-out has a curtain paint gate')
+  assert.equal(start.ms, 0, 'fade added gameplay waiting after its actual duration')
+  const owned = events.filter(
+    (event) => event.runId === start.runId && event.occurrence?.id === start.occurrence.id,
+  )
+  const phases = ['command', 'presentation-start', 'presentation-end', 'leaf-completed']
+  const [command, begin, settlement, completion] = phases.map((phase) => {
+    const matches = owned.filter((event) => event.phase === phase)
+    assert.equal(matches.length, 1, `fade paint gate lacks a unique actual ${phase}`)
+    return matches[0]
+  })
+  for (const event of owned) {
+    assert(
+      event.scene === start.scene &&
+        event.sceneVisit === start.sceneVisit &&
+        event.activityId === start.activityId &&
+        same(event.occurrence, start.occurrence),
+      'fade paint gate borrowed another owner, command or scene visit',
+    )
+  }
+  assert(
+    command.order < begin.order &&
+      settlement.order < start.order &&
+      end.order < completion.order &&
+      completion.order < resumed.order &&
+      same(command.clock, begin.clock) &&
+      same(settlement.clock, start.clock) &&
+      same(end.clock, completion.clock),
+    'fade paint gate lost its actual effect/continuation order or clock',
+  )
+  assert.equal(begin.presentation.start, begin.clock.now, 'fade start lost its actual clock')
+  const due = events.find(
+    (event) =>
+      event.phase === 'clock' &&
+      event.order > begin.order &&
+      !event.frozen &&
+      event.now >= begin.presentation.start + leaf(command).ms,
+  )
+  assert(
+    due && due.order < settlement.order && same(due.clock, settlement.clock),
+    'fade did not settle on its first due gameplay frame',
+  )
+  const proof = checkPresentationEffects({ causes: [...owned, resumed] })
+  assert.equal(
+    proof.status,
+    'proved',
+    `fade paint gate lacks its actual effect: ${proof.witness?.rule}`,
+  )
+  assert(
+    firstDraw &&
+      firstDraw.order < end.order &&
+      firstDraw.scene === start.scene &&
+      firstDraw.sceneVisit === start.sceneVisit &&
+      same(firstDraw.causalFrame, start.clock) &&
+      end.clock.frameId === start.clock.frameId + 1,
+    'fade continued without the first native curtain paint',
+  )
+  return { command: command.order, effect: begin.effectId, paint: firstDraw.order }
+}
+
 /** Verify the producer's own clock and its next real continuation/draw, not elapsed-ms equality. */
 export function verifyOpeningWaitReceipt(
   start,
@@ -278,7 +340,7 @@ export function verifyOpeningWaitReceipt(
   worldRenders,
   terminalCursor,
   runtimeHandoffs,
-  { requirePresented = true } = {},
+  { requirePresented = true, allowFadePaintGate = false } = {},
 ) {
   const ends = events.filter((event) => event.phase === 'wait-end' && event.waitId === start.waitId)
   assert.equal(ends.length, 1, `wait ${start.waitId}: missing/duplicate settlement`)
@@ -286,14 +348,19 @@ export function verifyOpeningWaitReceipt(
   assert.equal(end.reason, 'deadline', `wait ${start.waitId}: aborted/cleared is not elapsed`)
   assert.equal(end.runId, start.runId, 'wait owner changed')
   assert(end.order > start.order && end.clock, 'missing wait clock')
+
+  const fadePaintGate =
+    allowFadePaintGate && start.engine === 'reforge' && leaf(start)?.kind === 'fade'
   if (start.engine === 'reforge') {
     const firstFrame = events.find((event) => event.phase === 'clock')
     const beforeFirstFrame = verifyReforgeTimerRegistration(start, firstFrame)
     const epoch = beforeFirstFrame ? firstReforgeTimerEpoch(firstFrame, events) : 0
     assert.equal(end.now, end.clock.now, 'timer end is not its actual gameplay clock')
-    assert.equal(leaf(start)?.kind, 'wait', 'unclassified runtime timer')
+    if (!fadePaintGate) assert.equal(leaf(start)?.kind, 'wait', 'unclassified runtime timer')
     const consumed = runtimeHandoffs?.consumed.find((event) => event.waitId === start.waitId)
-    if (consumed) {
+    if (fadePaintGate) {
+      assert(!consumed, 'fade paint gate cannot restore a gameplay timer')
+    } else if (consumed) {
       assert.equal(consumed.durationMs, leaf(start).ms, 'restored wait changed authored duration')
       assert.equal(consumed.kind, 'command', 'restored wait changed command kind')
       assert.equal(consumed.runId, start.runId, 'restored wait changed invocation')
@@ -456,11 +523,23 @@ export function verifyOpeningWaitReceipt(
     )
   }
   assert(resumed && after, 'ready continuation lacks command/draw')
+  const fadePaint = fadePaintGate
+    ? verifyFadePaintGate(start, end, firstDraw, resumed, events)
+    : null
   const wakeGate =
     resumed.order < after.order
       ? null
       : verifySettledWaitGate(start, end, resumed, events, worldRenders)
-  return { start, end, firstDraw, resumed, after: wakeGate?.after ?? after, wakeGate, replacement }
+  return {
+    start,
+    end,
+    firstDraw,
+    resumed,
+    after: wakeGate?.after ?? after,
+    wakeGate,
+    replacement,
+    fadePaint,
+  }
 }
 
 /** A cold portrait load can span frames; only the actual matching IO lifetime permits it. */

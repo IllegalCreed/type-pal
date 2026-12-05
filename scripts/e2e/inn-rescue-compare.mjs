@@ -21,6 +21,8 @@ import {
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
+import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
@@ -828,6 +830,14 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
   const effects = patrolEffects(trace, cause, commands, draws.at(-1).order, game)
   if (!effects) return null
   const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
+  const cullPoses = new Map(
+    game
+      ? []
+      : renderedPoseEvidence(trace, 'e93', 's004')
+          .filter((pose) => pose.sceneVisit === cause.sceneVisit && pose.viewportCull)
+          .map((pose) => [pose.renderId, pose]),
+  )
+  const culls = []
   const moves = []
   const poses = []
   const history = new Map()
@@ -868,12 +878,13 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
       rect[3] <= 0
     )
       return null
+    const expectedFrame = gameNpcRequestedFrame(layout, phase, currentFacing)
     if (state.drawStatus === 'drawn') {
       const asset = game ? state.assetId : identifier(state.resourceAssetId)
       const resource = resources.get(state.frameResourceId)
       if (
         asset !== actor.sprite ||
-        state.frame !== gameNpcRequestedFrame(layout, phase, currentFacing) ||
+        state.frame !== expectedFrame ||
         !resource ||
         !equal(rect, [
           actual[0] - Math.floor(resource.width / 2),
@@ -883,10 +894,31 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
         ])
       )
         return null
-    } else {
+    } else if (game) {
       const camera = byRender.get(draw.renderId)?.view.camera
       if (state.drawStatus !== 'not-drawn' || !camera || patrolWidth(rect, [camera.x, camera.y]))
         return null
+    } else {
+      const selected = state.viewportCull
+      if (identifier(selected?.resourceAssetId) !== actor.sprite) return null
+      const throughRenderId = Math.min(draw.throughRenderId ?? draw.renderId, lastPass.renderId)
+      for (let renderId = draw.renderId; renderId <= throughRenderId; renderId++) {
+        const pose = cullPoses.get(renderId)
+        const clock = byRender.get(renderId)
+        if (
+          !pose ||
+          !proveReforgeEventCull(pose, clock, expectedFrame) ||
+          patrolWidth(rect, [clock.view.camera.x, clock.view.camera.y])
+        )
+          return null
+      }
+      culls.push({
+        renderId: draw.renderId,
+        throughRenderId,
+        drawOrder: draw.order,
+        selectedFrame: selected.frame,
+        selectedFrameResourceId: selected.selectedFrameResourceId,
+      })
     }
     history.set(draw.order, { actual, effect: effects[lastEffect - 1] })
   }
@@ -938,6 +970,7 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
     throughFrame: village.at(-1).id,
     moves,
     poses,
+    culls,
   }
 }
 

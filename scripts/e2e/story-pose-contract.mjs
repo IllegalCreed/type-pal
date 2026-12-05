@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import actors from '../../projects/pal/content/actors.json' with { type: 'json' }
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
 import { canonicalScenes } from './entity-action-contract.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { assertRestoredPoseHandoff } from './runtime-handoff-contract.mjs'
 import { authoredMotionStep } from './story-motion-contract.mjs'
 
@@ -420,19 +421,37 @@ export function verifyStoryPoses(
             page,
             `${entity}: action selection differs from independent timeline`,
           )
+          const totalFrames = frameCounts[definition.asset]
+          assert(
+            Number.isSafeInteger(totalFrames) && totalFrames > 0,
+            `${scene}/${entity}: sprite frame count lacks resource proof for ${definition.asset}`,
+          )
           const expected = projectAuthoredFrame(
             definition.layout,
             model.facing,
             { ...model, held: authority.has(entity), action: page },
-            frameCounts[definition.asset],
+            totalFrames,
           )
-          assert.equal(
-            pose.frame,
-            expected,
-            `${entity}: incorrect actual rendered frame at ${event.order}`,
+          const culled = proveReforgeEventCull(pose, event, expected)
+          assert(
+            !pose.viewportCull || culled,
+            `${entity}: invalid event viewport rejection at ${event.order}`,
           )
-          assert.equal(pose.frameSource, 'drawn', `${entity}: missing successful draw`)
-          assert.equal(pose.drawStatus, 'drawn', `${entity}: missing successful draw status`)
+          if (culled) {
+            assert.equal(
+              pose.viewportCull.resourceAssetId,
+              definition.asset,
+              `${entity}: culled selection used a different sprite`,
+            )
+          } else {
+            assert.equal(
+              pose.frame,
+              expected,
+              `${entity}: incorrect actual rendered frame at ${event.order}`,
+            )
+            assert.equal(pose.frameSource, 'drawn', `${entity}: missing successful draw`)
+            assert.equal(pose.drawStatus, 'drawn', `${entity}: missing successful draw status`)
+          }
           const rect = pose.geometry?.worldRect
           assert(rect?.length === 4 && rect[2] > 0 && rect[3] > 0, 'sprite bounds missing')
           assert.equal(
@@ -445,7 +464,10 @@ export function verifyStoryPoses(
             8 * (model.position[0] + model.position[1]) - model.position[2] * 16 + 7 - rect[3],
             'sprite y detached from actor',
           )
-        } else assert.equal(pose.frame, null, 'hidden or sprite-less entity was drawn')
+        } else {
+          assert.equal(pose.frame, null, 'hidden or sprite-less entity was drawn')
+          assert(!pose.viewportCull, 'hidden or sprite-less entity supplied a viewport rejection')
+        }
         const entry = result.get(`${scene}/${entity}`) ?? {
           id: entity,
           scene,

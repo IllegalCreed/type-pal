@@ -434,6 +434,18 @@
                     {
                       "kind": "loadScene",
                       "scene": "s014"
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "channel": "auto",
+                      "selection": {
+                        "kind": "use",
+                        "value": "row-away"
+                      }
                     }
                   ],
                   "label": "登船、划出码头并载入仙灵岛"
@@ -454,6 +466,148 @@
       },
       "sprite": "sprite-197",
       "hidden": true,
+      "behaviors": {
+        "auto": {
+          "row-away": {
+            "label": "离开码头后继续向外划行",
+            "order": 1,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
+                {
+                  "id": "initial",
+                  "label": "接上离岸时的划桨进度，维持向外划行",
+                  "body": [
+                    {
+                      "kind": "repeat",
+                      "count": 9,
+                      "body": [
+                        {
+                          "dx": 4,
+                          "dy": -2,
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s005",
+                            "entity": "e117"
+                          }
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "loop",
+                      "mode": "forever",
+                      "body": [
+                        {
+                          "kind": "repeat",
+                          "count": 2,
+                          "body": [
+                            {
+                              "dx": 4,
+                              "dy": -2,
+                              "kind": "nudgeEntity",
+                              "target": {
+                                "scene": "s005",
+                                "entity": "e117"
+                              }
+                            },
+                            {
+                              "kind": "animEntity",
+                              "target": {
+                                "scene": "s005",
+                                "entity": "e117"
+                              }
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
+                              "dx": 4,
+                              "dy": -2,
+                              "kind": "nudgeEntity",
+                              "target": {
+                                "scene": "s005",
+                                "entity": "e117"
+                              }
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
+                              "dx": 4,
+                              "dy": -2,
+                              "kind": "nudgeEntity",
+                              "target": {
+                                "scene": "s005",
+                                "entity": "e117"
+                              }
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            },
+                            {
+                              "dx": 4,
+                              "dy": -2,
+                              "kind": "nudgeEntity",
+                              "target": {
+                                "scene": "s005",
+                                "entity": "e117"
+                              }
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
+                        },
+                        {
+                          "kind": "repeat",
+                          "count": 7,
+                          "body": [
+                            {
+                              "dx": 4,
+                              "dy": -2,
+                              "kind": "nudgeEntity",
+                              "target": {
+                                "scene": "s005",
+                                "entity": "e117"
+                              }
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 100
+                            }
+                          ]
+                        },
+                        {
+                          "dx": 4,
+                          "dy": -2,
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s005",
+                            "entity": "e117"
+                          }
+                        },
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      },
       "label": "张四（船上划桨）"
     },
     {

@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import vm from 'node:vm'
-import { assertBoatMotion, readBoatContract } from './boat-contract.mjs'
+import { assertBoatLeaderApproach, assertBoatMotion, readBoatContract } from './boat-contract.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import {
   assertBoatLeaderHold,
@@ -19,6 +19,7 @@ import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { verifyMountedRowerDraws } from './mounted-rower-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { storyInputPlan } from './story-input-plans.mjs'
 
 /** Drives the actual collector at its adapter boundary. This tests specialized
  * evidence consumption/binding, not execution of the full game's boat storyline.
@@ -66,13 +67,41 @@ function collectBoat(contract, drift = false) {
     }
     host.__errandPoint(source, state)
   }
-  let startOrder, routeStart
+  let startOrder, routeStart, approach
   const rows = contract.dialogue.rows
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index]
     if (row.id === 'dlg.366') {
       state.scene = 's003'
       state.actors.e59 = actor([137, 76, 0], 'left')
+      state.actors.party = actor([132, 51, 0], 'down')
+      state.tick = 0
+      point('commit:scene-ready')
+      state.tick = 1
+      state.actors.e59.position = [137, 75.75, 0]
+      point('commit:entity.pos')
+      const inputPlan = storyInputPlan('006', 'reforge', 'miao-leader-approach')
+      const startOrder = host.__readErrandDrive(-1).order
+      for (const step of inputPlan.steps) {
+        state.tick++
+        if (state.tick % 2 === 1) {
+          state.actors.e59.position[1] -= 0.25
+          point('commit:entity.pos')
+        }
+        state.actors.party.position = step.to
+        point('commit:player.input')
+      }
+      approach = {
+        phase: 'miao-leader',
+        inputPlan,
+        startOrder,
+        endOrder: host.__readErrandDrive(-1).order,
+      }
+      while (state.actors.e59.position[1] > 72.25) {
+        state.tick += 2
+        state.actors.e59.position[1] -= 0.25
+        point('commit:entity.pos')
+      }
     }
     if (row.id === 'dlg.533') {
       state.scene = 's005'
@@ -234,7 +263,7 @@ function collectBoat(contract, drift = false) {
   }
   state.control = true
   point('commit:control')
-  return { raw: host.__readErrandEvidence(), startOrder, routeStart }
+  return { raw: host.__readErrandEvidence(), startOrder, routeStart, approach }
 }
 
 function recordedComposites(terminal) {
@@ -249,8 +278,9 @@ function recordedComposites(terminal) {
     pixels: [Buffer.alloc(2560, 88).toString('base64'), Buffer.alloc(2560).toString('base64')],
     frames: [
       { id: 0, atMs: terminal.steps.at(-2).draw.atMs, painted: true, world: 0, pixels: 0 },
-      { id: 1, atMs: terminal.settlementAtMs, painted: true, world: 1, pixels: 1 },
-      { id: 2, atMs: terminal.settlementAtMs + 17, painted: true, world: 2, pixels: 0 },
+      { id: 1, atMs: terminal.fadeEnd.atMs, painted: true, world: 0, pixels: 1 },
+      { id: 2, atMs: terminal.settlementAtMs, painted: true, world: 1, pixels: 1 },
+      { id: 3, atMs: terminal.settlementAtMs + 17, painted: true, world: 2, pixels: 0 },
     ],
   }
 }
@@ -259,7 +289,7 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
   const directory = await mkdtemp(join(tmpdir(), 'pal-boat-proof-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const contract = await readBoatContract(),
-    { raw, startOrder, routeStart } = collectBoat(contract)
+    { raw, startOrder, routeStart, approach } = collectBoat(contract)
   assert.deepEqual(raw.errors, [])
   const endOrder = npcStoryBoundary(raw).afterOrder,
     motion = boatMotionEvidence(raw, startOrder, endOrder)
@@ -289,7 +319,7 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
     core: { status: 'passed', rows: contract.rows },
     route: {
       status: 'passed',
-      legs: [{ phase: 'island-arrival', startOrder: routeStart, endOrder }],
+      legs: [approach, { phase: 'island-arrival', startOrder: routeStart, endOrder }],
     },
     checks: {
       room: 'passed',
@@ -316,8 +346,15 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
     },
     presentation: await writeEvidenceArtifact(directory, 'presentation.json', composite),
   }
+  report.leaderApproach = assertBoatLeaderApproach(raw, report)
   const path = join(directory, 'report.json')
   assert.equal((await checkBoatRecording(path, report, raw, contract)).status, 'proved')
+  const earlyInput = structuredClone(raw)
+  earlyInput.events.find(({ order }) => order === report.leaderApproach.firstParty).tick--
+  await assert.rejects(
+    checkBoatRecording(path, report, earlyInput, contract),
+    /approach is out of phase/,
+  )
   assert(verifyMountedRowerDraws(raw, renderedPoseEvidence) > 71)
   const wrongStroke = structuredClone(raw)
   const oar = wrongStroke.events.find(
@@ -368,13 +405,19 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
     () => assertBoatRouteTerminal(missingFirstCompletion, 'reforge', { startOrder, endOrder }),
     /completed leaf/,
   )
+  const lateCurtain = structuredClone(composite)
+  lateCurtain.frames[1].pixels = 0
+  assert.throws(
+    () => assertBoatPresentation(lateCurtain, 'reforge', terminal),
+    /lacks a real opaque composite/,
+  )
   const leaked = structuredClone(composite)
-  leaked.frames[1].pixels = 0
+  leaked.frames[2].pixels = 0
   assert.throws(
     () => assertBoatPresentation(leaked, 'reforge', terminal),
     /exposed its hidden terminal step/,
   )
-  leaked.frames[1].pixels = 3
+  leaked.frames[2].pixels = 3
   assert.throws(() => assertBoatPresentation(leaked, 'reforge', terminal), /lacks actual pixels/)
   const lateFinal = structuredClone(report)
   lateFinal.storyScope.end.afterOrder--

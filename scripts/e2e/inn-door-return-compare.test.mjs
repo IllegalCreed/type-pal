@@ -7,6 +7,7 @@ import {
   inspectInnDoorReturnHandoffs,
   inspectInnDoorReturnVillage,
   inspectReturnBoatReveal,
+  inspectReturnConfirmation,
 } from './inn-door-return-compare.mjs'
 
 function canvas(id, scene, position, { black = false, fading = false, slots = [] } = {}) {
@@ -147,6 +148,19 @@ test('both painted grass fighters have to complete the source retreat together',
     inspect().map(({ issue }) => issue),
     ['wrong-synchronized-two-fighter-flight'],
   )
+})
+
+test('ferry confirmation pairs its input release after the native transition starts', () => {
+  const down = { key: 'Enter', type: 'keydown', atMs: 24, order: 10, repeat: false }
+  const up = { key: 'Enter', type: 'keyup', atMs: 38, order: 30, repeat: false }
+  const next = { key: 'ArrowUp', type: 'keydown', atMs: 70, order: 40, repeat: false }
+  const inspect = (inputs, commandAtMs = 30, nextPageAtMs = 72) =>
+    inspectReturnConfirmation(inputs, 20, commandAtMs, nextPageAtMs)
+  assert.deepEqual(inspect([down, up, next]), { verified: true, down, up, within: [down] })
+  assert.equal(inspect([down, next]).verified, false)
+  assert.equal(inspect([down, { ...down, order: 11, repeat: true }, up]).verified, false)
+  assert.equal(inspect([down, up, next], down.atMs).verified, false)
+  assert.equal(inspect([down, up, next], undefined, up.atMs).verified, false)
 })
 
 test('the docked boat must follow its causal animation at every visible frame', () => {

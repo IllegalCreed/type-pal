@@ -150,7 +150,7 @@ export function verifyStoryWaits(trace, handoffs) {
         trace.worldRenders,
         stage ? authoredTerminalCursor(stage) : undefined,
         handoffs,
-        { requirePresented: false },
+        { requirePresented: false, allowFadePaintGate: true },
       )
       results.push({
         start: start.order,
@@ -161,6 +161,7 @@ export function verifyStoryWaits(trace, handoffs) {
         ms: start.ms,
         next: receipt.resumed.order,
         reason: 'deadline',
+        ...(receipt.fadePaint ? { fadePaint: receipt.fadePaint } : {}),
       })
       continue
     }

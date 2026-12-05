@@ -276,6 +276,66 @@ function openingViewportFixture(split) {
   return trace
 }
 
+test('opening terminal retains a culled endpoint only from its own selected frame and world pass', () => {
+  const game = openingViewportFixture(false),
+    reforge = openingViewportFixture(true)
+  for (const clock of reforge.worldRenders) clock.view.pixelRounding = 'round-after-camera'
+  const endpoints = reforge.events.filter(
+    (event) => event.kind === 'actor-render' && event.tick >= 3 && event.state.visible,
+  )
+  assert(endpoints.length > 0)
+  for (const { state } of endpoints) {
+    state.viewportCull = {
+      reason: 'event-viewport',
+      position: [...state.position],
+      facing: state.facing,
+      frame: 0,
+      assetId: 'sprite-021',
+      resourceAssetId: 'sprite.pal.021',
+      spriteSource: 'sprite-021',
+      geometry: state.geometry,
+      eventViewport: [320, 200],
+      selectedFrameResourceId: 1,
+    }
+    state.frame = null
+    state.frameSource = 'none'
+    state.drawStatus = 'not-drawn'
+  }
+  const compare = (trace) => compareNpcStateTraces(game, trace, '001')
+  const ownCase = (trace) =>
+    compare(trace).findings.filter(
+      ({ id, field }) =>
+        id === 'e10' &&
+        [
+          'movement-leg-alignment',
+          'movement-frame',
+          'rendered-pose',
+          'render-evidence-source',
+        ].includes(field),
+    )
+  assert.deepEqual(ownCase(reforge), [])
+  for (const breakEvidence of [
+    (render) => {
+      delete render.state.viewportCull
+    },
+    (render) => {
+      render.state.viewportCull.frame = 1
+    },
+    (render) => {
+      render.state.viewportCull.eventViewport = [321, 200]
+    },
+  ]) {
+    const bad = structuredClone(reforge)
+    breakEvidence(bad.events.find((event) => event.order === endpoints[0].order))
+    assert(ownCase(bad).some(({ field }) => field === 'movement-leg-alignment'))
+  }
+  const broughtIntoView = structuredClone(reforge)
+  broughtIntoView.worldRenders.find(
+    (clock) => clock.renderId === endpoints[0].renderId,
+  ).view.camera.x -= 15
+  assert(ownCase(broughtIntoView).some(({ field }) => field === 'movement-leg-alignment'))
+})
+
 test('approved extra terminal tick explains clipping only with matching geometry and an intact stable tail', () => {
   const game = openingViewportFixture(false),
     reforge = openingViewportFixture(true)

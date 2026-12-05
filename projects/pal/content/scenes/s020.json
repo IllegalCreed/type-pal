@@ -1269,22 +1269,38 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
-                        {
-                          "kind": "clearDialog"
-                        },
-                        {
-                          "dx": 8,
-                          "dy": -4,
-                          "kind": "nudgeParty"
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": 8,
+                      "dy": -4,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "facing": "down",
+                      "gesture": 1,
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": 8,
+                      "dy": -4,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "facing": "down",
+                      "gesture": 0,
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "wait",
@@ -1959,22 +1975,38 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
-                        {
-                          "kind": "clearDialog"
-                        },
-                        {
-                          "dx": -16,
-                          "dy": 8,
-                          "kind": "nudgeParty"
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": -16,
+                      "dy": 8,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "facing": "down",
+                      "gesture": 2,
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": -16,
+                      "dy": 8,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "facing": "down",
+                      "gesture": 0,
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "clearDialog"

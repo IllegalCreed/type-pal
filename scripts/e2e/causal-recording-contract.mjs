@@ -14,10 +14,9 @@ export function checkOccurrenceLineage(trace) {
     {
       id: 'command-receipt-lineage/v2',
       initial: { runs: {}, occurrences: {}, lastId: 0, commands: 0, receipts: 0, order: -1 },
-      // Entries and their canonical evidence are never edited by this model. Only
-      // the two indexes and scalar counters change; deep-copying history per receipt
-      // makes long traces quadratic in the size of authored command bodies.
-      copyState: (s) => ({ ...s, runs: { ...s.runs }, occurrences: { ...s.occurrences } }),
+      // Dispatch writes both shared indexes only after all fallible checks. Receipts
+      // read them, so a failed transition still exposes the exact preceding state.
+      copyState: (s) => ({ ...s }),
       transitions: {
         cause: (s, e) => {
           requireTrace(e.order > s.order, 'causal-order', `>${s.order}`, e.order)
@@ -196,6 +195,14 @@ export function checkGameDialogueCausality(trace, { pagePolicy = 'consecutive' }
         pendingSlot: null,
         endRun: null,
       },
+      // Captured causes and draws are immutable. Only the collections and the latest group change.
+      copyState: (state) => ({
+        ...state,
+        commands: state.commands.slice(),
+        nodes: state.nodes.slice(),
+        groups: state.groups.slice(),
+        seen: state.seen.slice(),
+      }),
       transitions: {
         cause: (s, e) => {
           requireTrace(!s.pending, 'dialogue-first-draw-coverage', s.pending, {
@@ -218,7 +225,7 @@ export function checkGameDialogueCausality(trace, { pagePolicy = 'consecutive' }
               s.shown,
             )
             s.consumptions++
-            s.groups.at(-1).consumed = e.order
+            s.groups[s.groups.length - 1] = { ...s.groups.at(-1), consumed: e.order }
           }
           if (e.phase === 'command' && e.occurrence?.command?.op === 'showDialog')
             s.commands.push({
@@ -352,7 +359,7 @@ export function checkGameDialogueCausality(trace, { pagePolicy = 'consecutive' }
             (pagePolicy !== 'instance' || prior.instance === e.page.instance) &&
             same(prior.rows, rows.slice(0, prior.rows.length))
           )
-            Object.assign(prior, node)
+            s.groups[s.groups.length - 1] = { ...prior, ...node }
           else s.groups.push({ ...node, started: e.order, consumed: null })
           s.shown = {
             lines,

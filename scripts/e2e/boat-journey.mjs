@@ -2,11 +2,12 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import {
+  assertBoatLeaderApproach,
   assertBoatMotion,
   assertBoatReport,
   assertBoatStoryEnd,
   boatArguments,
-  boatLeaderAtContact,
+  boatLeaderAtPatrolRow,
   ISLAND_ARRIVAL_ROWS,
   readBoatContract,
 } from './boat-contract.mjs'
@@ -268,19 +269,28 @@ export async function runBoatJourney() {
         report.checks.room = 'passed'
         await begin('miao-leader')
         await touch('s002', 'e32', (s) => inScene(s, 's003') && ready(s))
+        await until(
+          snapshot,
+          (state) => boatLeaderAtPatrolRow(state, 75.75),
+          'leader first patrol step',
+        )
         await navigate(
           's003',
           'miao-leader-approach',
           (state) => inScene(state, 's003') && ready(state),
         )
-        await until(snapshot, boatLeaderAtContact, 'leader reached the shared patrol contact')
+        await until(
+          snapshot,
+          (state) => boatLeaderAtPatrolRow(state, 72.25),
+          'leader reached the shared patrol contact',
+        )
         await navigate(
           's003',
           'miao-leader-contact',
           (state) =>
             inScene(state, 's003') &&
             Boolean(state.runtime?.dialogue) &&
-            boatLeaderAtContact(state),
+            boatLeaderAtPatrolRow(state, 72.25),
         )
         await dialogue(
           'miao-leader',
@@ -306,6 +316,7 @@ export async function runBoatJourney() {
         report.presentation = await recordBoatPresentation(page, out)
         const npcTrace = await evidence()
         assertErrandCollector(npcTrace, '006')
+        report.leaderApproach = assertBoatLeaderApproach(npcTrace, report)
         const boarding = report.route.legs.find((leg) => leg.phase === 'island-arrival')
         assert(boarding, '006 island-arrival route receipt missing')
         const boatMotion = boatMotionEvidence(npcTrace, boarding.startOrder, Infinity)

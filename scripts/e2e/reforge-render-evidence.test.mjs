@@ -8,7 +8,11 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { gunzipSync } from 'node:zlib'
 import { parseSpriteChunk } from '../../packages/shared/src/rle.ts'
+import { errandCausalObserverScript } from './errand-observer.mjs'
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
+import { innCausalObserverScript } from './inn-observer.mjs'
+import { kitchenCausalObserverScript } from './kitchen-observer.mjs'
+import { openingCausalObserverScript } from './opening-matrix-observer.mjs'
 import { openingTracePlugin } from './opening-trace-plugin.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 
@@ -35,6 +39,7 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
     else globalThis.document = originalDocument
     delete globalThis.__e2eNpcDrawSources
     delete globalThis.__e2eNpcDrawPasses
+    delete globalThis.__e2eNpcViewportCulls
     delete globalThis.__e2eNpcDrawViews
     delete globalThis.__e2eRecordSpriteFrame
     delete globalThis.__e2eBakedSpriteFrames
@@ -142,6 +147,7 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
   const pass = globalThis.__e2eNpcDrawPasses?.get(sprites)
   assert.equal(pass?.e56.frame, 0, 'successful real draw must provide entity evidence')
   assert.deepEqual(Object.keys(pass), ['e56', 'e57'])
+  assert.deepEqual(globalThis.__e2eNpcViewportCulls.get(pass), {})
   assert.deepEqual([pass.e56.assetId, pass.e56.resourceAssetId], ['definition-e56', 'resource-e56'])
   assert.deepEqual([pass.e57.assetId, pass.e57.resourceAssetId], ['definition-e57', 'resource-e57'])
   assert.deepEqual(pass.e56.position, [2, 2, 0])
@@ -167,7 +173,12 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
   input.camera = { x: 500, y: 500 }
   presentation.renderWorld(input)
   assert.equal(draws.length, 2)
-  assert.deepEqual(globalThis.__e2eNpcDrawPasses.get(sprites), {})
+  const offscreenPass = globalThis.__e2eNpcDrawPasses.get(sprites)
+  assert.deepEqual(offscreenPass, {})
+  assert.strictEqual(
+    globalThis.__e2eNpcViewportCulls.get(offscreenPass).e56.decodedFrame,
+    sharedFrame,
+  )
   assert.equal(presentation.renderedEntityFrame('e56'), 0)
   assert.deepEqual(globalThis.__e2eNpcDrawViews.get(sprites).camera, input.camera)
   input.camera = { x: 0, y: 0 }
@@ -179,6 +190,7 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
   assert.equal(draws.length, 4, 'failed pass stops after its second NPC draw')
   assert.equal(globalThis.__e2eNpcDrawPasses.get(sprites), undefined, 'no stale or partial success')
   assert.equal(globalThis.__e2eNpcDrawViews.get(sprites), undefined, 'no stale viewport on failure')
+  assert.equal(globalThis.__e2eNpcViewportCulls.get(offscreenPass), undefined, 'no stale rejection')
   failAt = null
   const replacement = { ...sharedFrame, pixels: new Uint8Array(64), opaque: new Uint8Array(64) }
   sprites[0].frame = replacement
@@ -199,6 +211,105 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
     'cached canvas still draws original baked pixels after source-array mutation',
   )
   assert.deepEqual(renderedResource.pixels, Array(64).fill(0))
+  // At y=196, this sprite has four opaque rows in the logical viewport, but the
+  // native event cull uses y+4 and rejects it. Moving the camera once admits it.
+  input.camera = { x: 0, y: -165 }
+  const drawCount = draws.length
+  presentation.renderWorld(input)
+  assert.equal(draws.length, drawCount)
+  const cullPass = globalThis.__e2eNpcDrawPasses.get(sprites)
+  const cullView = globalThis.__e2eNpcDrawViews.get(sprites)
+  assert.deepEqual(cullPass, {})
+  assert.deepEqual(Object.keys(globalThis.__e2eNpcViewportCulls.get(cullPass)), ['e57', 'e56'])
+  for (const [script, point, read, lane, scene] of [
+    [
+      openingCausalObserverScript(),
+      '__openingMatrixPoint',
+      '__readOpeningMatrix',
+      'renders',
+      's001',
+    ],
+    [innCausalObserverScript(), '__innPoint', '__readInnEvidence', 'events', 's003'],
+    [kitchenCausalObserverScript(), '__kitchenPoint', '__readKitchenEvidence', 'events', 's003'],
+    [
+      errandCausalObserverScript({ compactReforgeScenes: ['s005'] }),
+      '__errandPoint',
+      '__readErrandEvidence',
+      'events',
+      's005',
+    ],
+  ]) {
+    const host = Object.assign(new EventTarget(), {
+      __e2eNpcViewportCulls: globalThis.__e2eNpcViewportCulls,
+    })
+    new Function('globalThis', script)(host)
+    host[point]('render:world', {
+      scene,
+      tick: 17,
+      actors: {
+        e56: { position: [2, 2, 0], facing: 'right', visible: true },
+        e57: { position: [3, 3, 0], facing: 'up', visible: true },
+      },
+      renderEvidence: { engine: 'reforge', actors: cullPass, view: cullView, atMs: 120 },
+      control: false,
+      roomActors: [],
+    })
+    const raw = host[read]()
+    assert.deepEqual(raw.errors, [])
+    assert(!raw.overflow)
+    const row = raw[lane].find((item) => item.kind === 'actor-render' && item.id === 'e56')
+    const { frame, frameSource, drawStatus, drawOrder, geometry, viewportCull } = row.state
+    assert.deepEqual([frame, frameSource, drawStatus, drawOrder], [null, 'none', 'not-drawn', null])
+    assert.ok(viewportCull, `${point} did not retain the native viewport rejection`)
+    assert.deepEqual(geometry, { worldRect: [-4, 31, 8, 8] })
+    const { selectedFrameResourceId, ...selection } = viewportCull
+    assert.deepEqual(selection, {
+      reason: 'event-viewport',
+      position: [2, 2, 0],
+      facing: 'right',
+      frame: 0,
+      assetId: 'definition-e56',
+      resourceAssetId: 'resource-e56',
+      spriteSource: 'definition-e56',
+      geometry,
+      eventViewport: [320, 200],
+    })
+    const world = raw.worldRenders.find((item) => item.renderId === row.renderId)
+    assert.deepEqual(
+      [row.sceneVisit, row.tick, row.atMs],
+      [world.sceneVisit, world.tick, world.atMs],
+    )
+    assert.deepEqual(world.view, cullView)
+    const resource = raw.resources.find((item) => item.order === selectedFrameResourceId)
+    assert.deepEqual(resource.pixels, Array.from(sharedFrame.pixels))
+    assert.deepEqual(resource.opaque, Array.from(sharedFrame.opaque))
+    const other = raw[lane].find((item) => item.kind === 'actor-render' && item.id === 'e57')
+    const otherResource = raw.resources.find(
+      (item) => item.order === other.state.viewportCull.selectedFrameResourceId,
+    )
+    assert.deepEqual(otherResource.pixels, Array.from(replacement.pixels))
+    assert.notDeepEqual(otherResource.pixels, renderedResource.pixels)
+    assert.deepEqual(otherResource.opaque, Array.from(replacement.opaque))
+    const packed = host.__readErrandArchive?.()
+    if (packed) {
+      assert.equal(packed.evidenceFormat, 'snapshot-graph/1')
+      assert.deepEqual(
+        packed.events.find((item) => item.order === row.order),
+        row,
+      )
+      assert.deepEqual(
+        packed.resources.find((item) => item.order === resource.order),
+        resource,
+      )
+    }
+  }
+  input.camera.y++
+  presentation.renderWorld(input)
+  const admittedPass = globalThis.__e2eNpcDrawPasses.get(sprites)
+  assert.deepEqual(Object.keys(admittedPass), ['e56'])
+  assert.equal(draws.length, drawCount + 1)
+  assert.deepEqual(Object.keys(globalThis.__e2eNpcViewportCulls.get(admittedPass)), ['e57'])
+  assert.equal(globalThis.__e2eNpcViewportCulls.get(cullPass), undefined)
   const partyFrames = parseSpriteChunk(
     gunzipSync(readFileSync(new URL('../../data/extracted/data/sprite/2.rle', import.meta.url))),
   )

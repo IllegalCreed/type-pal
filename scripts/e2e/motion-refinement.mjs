@@ -1,5 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util'
 import { gameNpcDrawEligible } from './game-pose-semantics.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { checkTransitionTrace, requireTrace } from './trace-refinement.mjs'
 
 const point = (p) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite)
@@ -120,13 +121,17 @@ export function checkTerminalSubdivision(game, reforge, contract) {
               requireTrace(draws.length > 0, 'substep-first-draw', 'actual draw', draws, 'unknown')
               for (const draw of draws) {
                 const [col, row] = moves[i].to
+                const clock = side.worldRenders.find(
+                  (candidate) => candidate.renderId === draw.renderId,
+                )
                 const drawn =
-                  engine !== 'game' ||
-                  gameNpcDrawEligible(
-                    [16 * (col - row), 8 * (col + row)],
-                    draw.geometry,
-                    side.worldRenders.find((c) => c.renderId === draw.renderId)?.view,
-                  )
+                  engine === 'game'
+                    ? gameNpcDrawEligible(
+                        [16 * (col - row), 8 * (col + row)],
+                        draw.geometry,
+                        clock?.view,
+                      )
+                    : !proveReforgeEventCull(draw, clock, expected[i])
                 requireTrace(
                   same(draw.position, moves[i].to) &&
                     draw.facing === facing &&

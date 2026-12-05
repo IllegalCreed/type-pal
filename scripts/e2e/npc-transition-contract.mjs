@@ -21,7 +21,7 @@ import { checkLoopControl } from './loop-control-contract.mjs'
 
 export { canonicalPosition } from './coordinate-evidence.mjs'
 
-import { originalSpriteNumber } from './game-pose-semantics.mjs'
+import { gameNpcDrawEligible, originalSpriteNumber } from './game-pose-semantics.mjs'
 import { compareInnTimingIntent } from './inn-timing-intent.mjs'
 import { compareKitchenTimingIntent } from './kitchen-timing-intent.mjs'
 import { movementDrawOpportunity } from './movement-draw-opportunity.mjs'
@@ -33,6 +33,7 @@ import {
 } from './opening-terminal-motion.mjs'
 import { checkPersistentEffects } from './persistent-effect-model.mjs'
 import { checkPresentationEffects } from './presentation-contract.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { checkScriptInvocations } from './script-invocation-contract.mjs'
 import { checkStoryExecutions } from './story-execution-contract.mjs'
 import { storyExecutionSpecifications } from './story-execution-specs.mjs'
@@ -284,17 +285,41 @@ export function renderedPoseEvidence(trace, id, onlyScene) {
         spriteSource: event.state.spriteSource ?? null,
         drawStatus: event.state.drawStatus ?? null,
         geometry: event.state.geometry ?? null,
+        ...(event.state.viewportCull ? { viewportCull: event.state.viewportCull } : {}),
       }
-      if (event.throughRenderId === undefined)
+      const project = (clock, identity = clock) => {
+        const projected = screenProjection(pose.geometry, clock.view)
+        const provedViewportCull = proveReforgeEventCull({ ...identity, ...pose }, clock)
+        const [col, row] = pose.position ?? []
+        const nativeGameCulled =
+          projected?.screenVisible === true &&
+          id !== 'party' &&
+          pose.visible === true &&
+          pose.drawStatus === 'not-drawn' &&
+          pose.geometry &&
+          clock.view?.pixelRounding === 'unrounded' &&
+          !gameNpcDrawEligible([16 * (col - row), 8 * (col + row)], pose.geometry, clock.view)
+        return {
+          ...(provedViewportCull ? { provedViewportCull } : {}),
+          screenVisible:
+            provedViewportCull || nativeGameCulled ? false : (projected?.screenVisible ?? null),
+          screenRect: projected?.rect ?? null,
+        }
+      }
+      if (event.throughRenderId === undefined) {
+        const clock =
+          pose.viewportCull && trace.worldRenders?.find((row) => row.renderId === event.renderId)
         return [
           {
             ...pose,
+            ...(clock ? project(clock, event) : {}),
             order: event.order,
             atMs: event.atMs,
             tick: event.tick ?? null,
             renderId: event.renderId ?? null,
           },
         ]
+      }
       const clocks = (trace.worldRenders ?? []).filter(
         (clock) => clock.renderId >= event.renderId && clock.renderId <= event.throughRenderId,
       )
@@ -317,12 +342,7 @@ export function renderedPoseEvidence(trace, id, onlyScene) {
       )
       return clocks.map((clock, index) => ({
         ...pose,
-        ...(() => {
-          const projected = screenProjection(pose.geometry, clock.view)
-          return projected
-            ? { screenVisible: projected.screenVisible, screenRect: projected.rect }
-            : { screenVisible: null, screenRect: null }
-        })(),
+        ...project(clock),
         order: index === 0 ? event.order : clock.order,
         atMs: clock.atMs,
         tick: clock.tick,
@@ -395,7 +415,16 @@ function renderEvidenceSource(evidence) {
   if (!evidence.length) return { observed: false, invalid: [] }
   const invalid = evidence
     .filter(
-      ({ frame, frameSource, drawStatus, geometry, screenVisible }) =>
+      ({
+        frame,
+        frameSource,
+        drawStatus,
+        geometry,
+        screenVisible,
+        viewportCull,
+        provedViewportCull,
+      }) =>
+        (viewportCull && !provedViewportCull) ||
         (geometry !== null && screenVisible === null) ||
         !(
           (frameSource === 'drawn' &&
@@ -1313,7 +1342,15 @@ function compareObservedState(
       const differentWindows = poseWindows.filter(
         (window) =>
           stable(renderedPoseSequence(window.game, window.terminalViewport?.gameAnchor)) !==
-          stable(renderedPoseSequence(window.reforge, window.terminalViewport?.reforgeAnchor)),
+          stable(
+            renderedPoseSequence(
+              window.reforge,
+              window.terminalViewport?.reforgeAnchor,
+              window.terminalViewport?.reforgeCulledAnchor
+                ? [window.terminalViewport.reforgeCulledAnchor]
+                : [],
+            ),
+          ),
       )
       const standing =
         innTiming?.status === 'passed'

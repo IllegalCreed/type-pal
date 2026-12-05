@@ -3023,7 +3023,7 @@
                   "body": [
                     {
                       "kind": "wait",
-                      "ms": 100
+                      "ms": 200
                     },
                     {
                       "kind": "setEntityFacing",

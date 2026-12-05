@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { isDeepStrictEqual as same } from 'node:util'
 import { boatRideSamples } from './boat-observations.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { sourceDialogueText } from './causal-recording-contract.mjs'
@@ -30,13 +31,50 @@ export function boatArguments(args) {
 
 export const ISLAND_ARRIVAL_ROWS = Object.freeze([1886, 1888, 1889, 1890])
 
-/** Use the same real patrol step when approaching the leader from the adjacent square. */
-export function boatLeaderAtContact(state) {
+/** Approach and touch each start from a committed point on the same native patrol. */
+export function boatLeaderAtPatrolRow(state, targetRow) {
   const leader = state.actors.e59
   if (!leader?.visible) return false
   const [col, row] = canonicalPosition(leader.position)
-  assert(col === 137 && row >= 72.25, '006 leader passed the shared patrol contact')
-  return row === 72.25
+  assert(col === 137 && row >= targetRow, '006 leader passed the shared patrol point')
+  return row === targetRow
+}
+
+export function assertBoatLeaderApproach(trace, report) {
+  const leg = report.route.legs.find(({ inputPlan }) => inputPlan?.id === '006:miao-leader-approach')
+  assert(leg, '006 lacks the recorded leader approach')
+  const movement = trace.events.filter(
+    (event) =>
+      event.kind === 'actor' &&
+      event.scene === 's003' &&
+      event.before?.position &&
+      !same(canonicalPosition(event.before.position), canonicalPosition(event.state.position)),
+  )
+  const party = movement.filter(
+    (move) => move.id === 'party' && move.order > leg.startOrder && move.order <= leg.endOrder,
+  )
+  assert.equal(party.length, 23, '006 leader approach misses a party step')
+  const first = party[0]
+  const patrol = movement.filter(
+    (move) =>
+      move.id === 'e59' &&
+      move.sceneVisit === first.sceneVisit &&
+      move.order < first.order &&
+      same(canonicalPosition(move.before.position), [137, 76]) &&
+      same(canonicalPosition(move.state.position), [137, 75.75]),
+  )
+  assert(
+    patrol.length === 1 && Number.isSafeInteger(patrol[0].tick),
+    '006 lacks the first real patrol commit',
+  )
+  assert(
+    party.every(
+      (move, index) =>
+        move.sceneVisit === first.sceneVisit && move.tick === patrol[0].tick + 1 + index,
+    ),
+    '006 leader approach is out of phase with the first native patrol step',
+  )
+  return { patrol: patrol[0].order, firstParty: first.order, lastParty: party.at(-1).order }
 }
 
 export const BOAT_DIALOGUE_ROWS = Object.freeze([

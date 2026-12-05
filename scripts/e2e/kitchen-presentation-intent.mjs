@@ -4,6 +4,7 @@ import kitchen from '../../projects/pal/content/scenes/s001.json' with { type: '
 import hall from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
 import { initialPresentationGait } from './initial-presentation-source.mjs'
 import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { firstReforgeTimerEpoch, verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
@@ -528,19 +529,21 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion)
       assert.deepEqual(pose.position, expected.position, `${id}: unexplained drawn position`)
       assert.equal(pose.facing, expected.facing, `${id}: unexplained drawn facing`)
       assert.equal(pose.visible, expected.visible, `${id}: unexplained drawn visibility`)
+      const cull = expected.visible && proveReforgeEventCull(pose, draw, expected.frame)
+      const drawn = expected.visible && !cull
+      assert(
+        !pose.viewportCull || cull,
+        `${id}: invalid event viewport rejection at render ${draw.renderId}, expected frame ${expected.frame}, selected ${pose.viewportCull?.frame}`,
+      )
       assert.equal(
         pose.frame,
-        expected.visible ? expected.frame : null,
+        drawn ? expected.frame : null,
         `${id}: unexplained actual animation frame at ${draw.order}`,
       )
-      assert.equal(
-        pose.frameSource,
-        expected.visible ? 'drawn' : 'none',
-        `${id}: actual draw source missing`,
-      )
+      assert.equal(pose.frameSource, drawn ? 'drawn' : 'none', `${id}: actual draw source missing`)
       assert.equal(
         pose.drawStatus,
-        expected.visible ? 'drawn' : 'not-drawn',
+        drawn ? 'drawn' : 'not-drawn',
         `${id}: actual draw status missing`,
       )
       if (expected.visible) {

@@ -1,6 +1,11 @@
 import assert from 'node:assert/strict'
 import { dirname } from 'node:path'
-import { assertBoatMotion, assertBoatReport, assertBoatStoryEnd } from './boat-contract.mjs'
+import {
+  assertBoatLeaderApproach,
+  assertBoatMotion,
+  assertBoatReport,
+  assertBoatStoryEnd,
+} from './boat-contract.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import { summarizeBoatMotion } from './boat-observations.mjs'
 import { assertBoatRiderPose } from './boat-rider-pose.mjs'
@@ -64,7 +69,21 @@ export function assertBoatPresentation(presentation, engine, terminal) {
     'boat exposed its hidden terminal step in a real composite',
   )
   const hidden = departure.filter((row) => row.atMs >= terminal.settlementAtMs)
+  let curtain = null
   if (engine === 'reforge') {
+    const beforeFinalCommit = departure.filter(
+      (row) => row.atMs >= terminal.fadeEnd?.atMs && row.atMs < terminal.steps.at(-1).atMs,
+    )
+    curtain = beforeFinalCommit.find(
+      (row) =>
+        row.painted &&
+        row.world?.scene === 's005' &&
+        JSON.stringify(footprint(row)) === JSON.stringify(lastVisible),
+    )
+    assert(
+      curtain && beforeFinalCommit.every((row) => row.black),
+      'boat final move lacks a real opaque composite of the outgoing scene',
+    )
     assert(
       hidden.length && hidden.every((row) => row.black),
       'boat revealed old world after its final hidden step',
@@ -83,6 +102,7 @@ export function assertBoatPresentation(presentation, engine, terminal) {
     lastVisible,
     dark: hidden.filter((row) => row.black).map((row) => row.id),
     arrival: arrival.id,
+    ...(curtain ? { curtain: curtain.id } : {}),
   }
 }
 
@@ -146,6 +166,8 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
     report.engine === 'game' ? [end.x, end.y] : [end.col, end.row, end.height],
   )
   assert.equal(report.endWorld.position.facing, last.facing)
+  const leaderApproach = assertBoatLeaderApproach(raw, report)
+  assert.deepEqual(report.leaderApproach, leaderApproach, 'boat leader approach receipt differs')
   const leaderPosition = assertBoatLeaderHold(raw, report.engine)
   const terminal = assertBoatRouteTerminal(raw, report.engine, { startOrder, endOrder })
   assert(report.presentation?.path, '006 lacks actual composite departure/arrival evidence')
@@ -170,6 +192,7 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
         composite,
       },
       leaderPosition,
+      leaderApproach,
     },
     artifacts: [motion, states, presentation].map(({ path, sha256, byteLength }) => ({
       path,
