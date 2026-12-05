@@ -4,23 +4,18 @@ import { RECOVERY_SCENES } from './inn-recovery-route.mjs'
 import { islandEntranceTracePlugin } from './island-entrance-trace.mjs'
 import { withPalacePresentation } from './palace-overnight-presentation.mjs'
 
-export default withPalacePresentation({
-  ...base,
-  plugins: [
-    ...base.plugins,
-    islandEntranceTracePlugin(RECOVERY_SCENES),
-    {
-      name: 'inn-recovery-use-menu-observation',
-      enforce: 'pre',
-      apply: 'serve',
-      transform(source: string, id: string) {
-        if (!id.endsWith('/packages/reforge/src/main.ts')) return null
-        const anchor = 'const rewardGainQueue = new RewardGainQueue()'
-        assert.equal(source.split(anchor).length, 2)
-        return {
-          code: source.replace(
-            anchor,
-            `${anchor}
+export const recoveryMenuObservation = {
+  name: 'inn-recovery-use-menu-observation',
+  enforce: 'pre',
+  apply: 'serve',
+  transform(source: string, id: string) {
+    if (!id.endsWith('/packages/reforge/src/main.ts')) return null
+    const anchor = 'const rewardGainQueue = new RewardGainQueue()'
+    assert.equal(source.split(anchor).length, 2)
+    return {
+      code: source.replace(
+        anchor,
+        `${anchor}
             globalThis.__observeRecoveryMenu = () => ({
               active: menus.active,
               panel: menus.view.menu.openPanel ?? null,
@@ -30,10 +25,13 @@ export default withPalacePresentation({
               items: menus.view.useMenu.items.map(item => item.id),
             })
           `,
-          ),
-          map: null,
-        }
-      },
-    },
-  ],
+      ),
+      map: null,
+    }
+  },
+}
+
+export default withPalacePresentation({
+  ...base,
+  plugins: [...base.plugins, islandEntranceTracePlugin(RECOVERY_SCENES), recoveryMenuObservation],
 })

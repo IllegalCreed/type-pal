@@ -3096,12 +3096,15 @@ test('instrumented real runner, frame timer and dialogue produce causal receipts
     assert.throws(() => verifyOpeningWaitReceipt(exitWait, events, exitTrace.worldRenders))
   }
   const wrongScene = structuredClone(exitTrace.worldRenders)
-  Object.assign(
-    wrongScene.find((e) => e.order === exitReceipt.after.order),
-    { scene: exitWait.scene, sceneVisit: exitWait.sceneVisit },
-  )
+  const firstDraw = wrongScene.find((e) => e.order === exitReceipt.after.order)
+  firstDraw.scene = exitWait.scene
   assert.throws(
     () => verifyOpeningWaitReceipt(exitWait, exitTrace.causes, wrongScene),
     /same-scene draw/,
+  )
+  firstDraw.sceneVisit = exitWait.sceneVisit
+  assert.throws(
+    () => verifyOpeningWaitReceipt(exitWait, exitTrace.causes, wrongScene),
+    /lacks its same-frame source fade/,
   )
 })

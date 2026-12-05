@@ -9,6 +9,6 @@ export function manualInteractionTarget(action) {
 }
 
 export function continuousJourneyBudget(fragments, hold = false) {
-  assert(Number.isInteger(fragments) && fragments > 0 && fragments <= 6)
+  assert(Number.isInteger(fragments) && fragments > 0 && fragments <= 24)
   return hold ? 12 * 60 * 60 * 1000 : fragments * 240_000
 }

@@ -10,7 +10,7 @@ const plugins = nativeInnProbes.plugins.filter(
 )
 assert.equal(nativeInnProbes.plugins.length - plugins.length, 1)
 
-const battleDraws: Plugin = {
+export const battleDraws: Plugin = {
   name: 'inn-ambush-battle-draws',
   apply: 'serve',
   enforce: 'pre',

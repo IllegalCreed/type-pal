@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { createContext, runInContext } from 'node:vm'
 import {
   assertContinuousCheckpoint,
   CONTINUOUS_SCENE_CHECKPOINTS,
@@ -10,6 +11,8 @@ import {
   DualTrackBarrier,
   runContinuousStory,
 } from './continuous-story.mjs'
+import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
+import { liveStoryObservation } from './story-journey.mjs'
 
 const report = (fragment) => ({ fragment, status: 'passed', case: 'story' })
 
@@ -161,4 +164,77 @@ test('continuous action extraction removes boundary I/O and audit wall time whil
     () => continuousStoryActions({ fragment: '002', case: 'items', actions: [] }),
     /story only/,
   )
+})
+
+test('changing recording segments preserves ownership of a native script already running', () => {
+  const events = new EventTarget()
+  const browser = createContext({
+    performance,
+    AbortController,
+    structuredClone,
+    TextEncoder,
+    addEventListener: events.addEventListener.bind(events),
+  })
+  const observer = islandEntranceObserverScript(['s014'])
+  runInContext(liveStoryObservation('006', [observer]), browser)
+  const start = runInContext(
+    `__e2eSceneBoundary({ scene: 's014', instance: 2, tick: 10 });
+      const runner = {}, owner = new AbortController();
+      __openingCauseRun(runner, owner.signal, { self: { scene: 's014', entity: 'e203' } });
+      __readErrandArchive().causes.find(row => row.phase === 'run-started')`,
+    browser,
+  )
+  assert(start.runId > 0)
+  runInContext(liveStoryObservation('007', [observer]), browser)
+  const end = runInContext(
+    `__e2eSceneBoundary({ scene: 's014', instance: 2, tick: 11 });
+      __openingCauseEnded(runner, { aborted: false });
+      __readErrandArchive().causes.find(row => row.phase === 'run-ended')`,
+    browser,
+  )
+  assert.equal(end.runId, start.runId)
+  assert.equal(end.activityId, start.activityId)
+  assert.equal(runInContext('__readErrandStatus().errors.length', browser), 0)
+})
+
+test('the first move uses the current collector visit and rejects a switch with an armed route', () => {
+  const events = new EventTarget()
+  const browser = createContext({
+    AbortController,
+    structuredClone,
+    setTimeout,
+    clearTimeout,
+    addEventListener: events.addEventListener.bind(events),
+  })
+  runInContext(liveStoryObservation('007', []), browser)
+  runInContext(
+    `const point = (sceneVisit, position) => ({
+        scene: 's017', sceneVisit, actors: { party: { position, facing: 'up' } },
+        routeReady: true, routeDialogue: false,
+      });
+      __routeObserve('observe:causal', point(5, [576, 1152]));
+      const plan = {kind: 'moves', steps: [
+        {scene: 's017', source: 'commit:tickSceneInput', from: [576, 1152], to: [592, 1144]},
+      ]};`,
+    browser,
+  )
+  runInContext(liveStoryObservation('008', []), browser)
+  assert.equal(runInContext('__liveStoryRoute.observed()', browser), false)
+  const firstMove = runInContext(
+    `__routeObserve('before:applyRawOpcode', point(1, [576, 1152]));
+      __routeArm(plan);
+      __routeObserve('commit:tickSceneInput', point(1, [592, 1144]));
+      __routeFinalize()`,
+    browser,
+  )
+  assert.equal(firstMove.value.sceneVisit, 1)
+  runInContext("__routeObserve('observe:causal', point(1, [576, 1152])); __routeArm(plan)", browser)
+  try {
+    assert.throws(
+      () => runInContext(liveStoryObservation('009', []), browser),
+      /story boundary has an armed route/,
+    )
+  } finally {
+    runInContext('__routeCancel()', browser)
+  }
 })

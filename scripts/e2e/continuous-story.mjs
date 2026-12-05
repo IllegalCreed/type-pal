@@ -1,6 +1,31 @@
 import assert from 'node:assert/strict'
 import { assertInputLedger, inputScope } from './input-ledger.mjs'
 
+export const CHAPTER_SCENES = Object.freeze([
+  's000',
+  's001',
+  's002',
+  's003',
+  's004',
+  's005',
+  's006',
+  's007',
+  's008',
+  's009',
+  's010',
+  's011',
+  's012',
+  's013',
+  's014',
+  's015',
+  's016',
+  's017',
+  's018',
+  's019',
+  's020',
+  's021',
+])
+
 export const CONTINUOUS_STORY_FRAGMENTS = Object.freeze([
   { id: '001', title: '开场与密道', runner: 'opening', checkpoints: ['room-control-returned'] },
   {

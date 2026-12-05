@@ -98,7 +98,7 @@ export function waterMoonPalaceObserverScript() {
 
 // The story starts with full pools. Observe the actual production host call so
 // a completed dialogue and unchanged maxima cannot stand in for restoration.
-function observeRecoveryHost(source, file) {
+export function observeRecoveryHost(source, file) {
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const handlers = []
   const visit = (node) => {

@@ -14,7 +14,7 @@ function after(source: string, anchor: string, added: string) {
   return source.replace(anchor, `${anchor}\n${added}`)
 }
 
-const menuObservation = {
+export const travelMenuObservation = {
   name: 'suzhou-travel-menu-observation',
   enforce: 'pre' as const,
   apply: 'serve' as const,
@@ -100,5 +100,5 @@ export default withPalacePresentation({
   cacheDir: fileURLToPath(
     new URL(`../../build/e2e/vite-suzhou-arrival-${engine}`, import.meta.url),
   ),
-  plugins: [...base.plugins, islandEntranceTracePlugin(SUZHOU_SCENES), menuObservation],
+  plugins: [...base.plugins, islandEntranceTracePlugin(SUZHOU_SCENES), travelMenuObservation],
 })

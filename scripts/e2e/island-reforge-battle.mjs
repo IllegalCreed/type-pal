@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 const runtimeId = 'virtual:island-reforge-battle'
 const resolvedRuntimeId = `\0${runtimeId}`
 
-const islandAdmission = {
+export const islandReforgeAdmission = {
   scene: 's015',
   teams: [
     ['e206', ['team-16', 'enemy-499', 'enemy-499']],
@@ -17,7 +17,12 @@ const islandAdmission = {
 function createBattleProtocol(admission) {
   const verify = globalThis.__islandVerify === true
   const hostiles = new WeakMap()
-  const encounters = new Map(admission.teams)
+  const encounters = new Map(
+    (Array.isArray(admission) ? admission : [admission]).map(({ scene, teams }) => [
+      scene,
+      new Map(teams),
+    ]),
+  )
   let serial = 0
   let active = null
 
@@ -67,11 +72,11 @@ function createBattleProtocol(admission) {
       if (!verify) return
       const hostile = hostiles.get(signal)
       hostiles.delete(signal)
-      const [expectedTeam, ...expectedSlots] = encounters.get(hostile?.entityId) ?? []
+      const [expectedTeam, ...expectedSlots] =
+        encounters.get(hostile?.sceneId)?.get(hostile?.entityId) ?? []
       const slots = session.enemySlotDefs()
       const admitted =
-        hostile?.sceneId === admission.scene &&
-        hostile.teamId === teamId &&
+        hostile?.teamId === teamId &&
         expectedTeam === teamId &&
         !options?.auto &&
         !options?.boss &&
@@ -168,9 +173,8 @@ export function resolveIslandVictory(s: BattleState): void {
 }
 
 function instrumentSession(code) {
-  const anchor = '      if (this.pumpScriptExecution(dtMs, pressed)) return\n'
-  const select = `${anchor}      const sel = this.nextSelecting()`
-  const index = uniqueIndex(code, select) + anchor.length
+  const select = '      const sel = this.nextSelecting()'
+  const index = uniqueIndex(code, select)
   const request = `
       if (offerVictory(
         this,
@@ -225,7 +229,7 @@ const sources = new Map([
   ['battle/battle-settlement-presentation.ts', instrumentSettlement],
 ])
 
-export function islandReforgeBattlePlugin(admission = islandAdmission) {
+export function islandReforgeBattlePlugin(admission = islandReforgeAdmission) {
   return {
     name: 'island-reforge-battle',
     apply: 'serve',

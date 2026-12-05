@@ -203,7 +203,7 @@ export function fairyIslandMazeObserverScript() {
   })()`
 }
 
-export function fairyIslandMazeTracePlugin() {
+export function fairyIslandMazeTracePlugin({ scenes = mazeScenes, continuous = false } = {}) {
   return {
     name: 'isolated-fairy-island-maze-trace',
     enforce: 'pre',
@@ -218,13 +218,13 @@ export function fairyIslandMazeTracePlugin() {
         code = replaceAnchor(
           code,
           "['s001','s002','s003','s004','s005','s014']",
-          JSON.stringify(mazeScenes),
+          JSON.stringify(scenes),
           1,
         )
         code = replaceAnchor(
           code,
           'const slot=value=>value?{selection:value.selection,cursor:value.cursor}:null;',
-          `if ((source==='render:world'||source==='before:render') && !globalThis.__mazeCaptureDraw(source,sid,tick,
+          `if (${continuous ? "globalThis.__continuousStoryFragment === '008' && " : ''}(source==='render:world'||source==='before:render') && !globalThis.__mazeCaptureDraw(source,sid,tick,
             !runner&&!dialogBox.active&&!presentation.busy()&&!menus.active&&!battleHost.active&&fadeDriver.value===0&&ditherTransition.active===null,
             dialogBox.active)) return;
           const slot=value=>value?{selection:value.selection,cursor:value.cursor}:null;`,

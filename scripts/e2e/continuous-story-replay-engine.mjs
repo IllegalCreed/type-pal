@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { appendFile, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
+import { boatLeaderAtPatrolRow } from './boat-contract.mjs'
 import { runBrowserJourney } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
 import {
@@ -14,21 +15,31 @@ import { continuousJourneyBudget, manualInteractionTarget } from './continuous-a
 import {
   assertContinuousWorldCheckpoint,
   assertRecordedStoryEndpoint,
+  readContinuousAttendantReturn,
+  readContinuousKitchenHandoff,
 } from './continuous-checkpoint.mjs'
+import { continueLiveStory, liveStoryHandlers } from './continuous-live-story.mjs'
 import { waitContinuousPreflightRelease } from './continuous-preflight-gate.mjs'
 import {
   assertContinuousCheckpoint,
+  CHAPTER_SCENES,
   CONTINUOUS_STORY_FRAGMENTS,
   continuousPlaybackActions,
 } from './continuous-story.mjs'
+import { readBoatGame, readErrandReforge } from './errand-observer.mjs'
+import { readEvidenceArchive } from './evidence-transport.mjs'
 import { innCausalObserverScript, readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, withRecordedInputSession } from './input-ledger.mjs'
-import { readKitchenContract } from './kitchen-contract.mjs'
+import { ISLAND_SCENES, islandEntranceObserverScript } from './island-entrance-trace.mjs'
+import { kitchenHandoffReady, readKitchenContract } from './kitchen-contract.mjs'
+import { decodeLongEvidence, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import { liveStoryObservation, waitLiveRouteObservation } from './story-journey.mjs'
 
 const args = process.argv.slice(2),
   engine = args.includes('--reforge') ? 'reforge' : 'game',
   headless = args.includes('--headless'),
   hold = args.includes('--hold'),
+  chapter = args.includes('--chapter'),
   stopAt = args.includes('--stop-at') ? args[args.indexOf('--stop-at') + 1] : null,
   tapePath = args[args.indexOf('--tape') + 1]
 assert(tapePath, 'continuous replay requires --tape')
@@ -36,8 +47,25 @@ const tape = JSON.parse(await readFile(resolve(tapePath), 'utf8'))
 const acceptance = await assertContinuousAcceptance(tape)
 assert.equal(tape.mode, 'story-only')
 const entries = tape.actions[engine]
+const live = [...liveStoryHandlers.keys()]
+const liveEnd = live.indexOf(stopAt)
+const livePlan = liveEnd >= 0 ? live.slice(0, liveEnd + 1) : chapter && !stopAt ? live : []
+assert(
+  stopAt === null || entries.some(({ fragment }) => fragment === stopAt) || livePlan.length,
+  'unknown continuous story boundary',
+)
 const contract = await readKitchenContract()
 const worldCheckpoints = new Map()
+const titlePaths = ['/extracted/videos/1.mp4', '/extracted/videos/2.mp4']
+if (engine === 'reforge') {
+  const [manifest, catalog] = await Promise.all(
+    ['manifest.json', 'assets/index.json'].map(async (file) =>
+      JSON.parse(await readFile(new URL(`../../projects/pal/${file}`, import.meta.url), 'utf8')),
+    ),
+  )
+  for (const role of ['video.startupTrademark', 'video.startupSplash'])
+    titlePaths.push(`/projects/pal/${catalog.assets[manifest.assets.roles[role]].path}`)
+}
 assert.deepEqual(
   entries.map((entry) => entry.fragment),
   CONTINUOUS_STORY_FRAGMENTS.map(({ id }) => id),
@@ -46,6 +74,37 @@ assert.deepEqual(
 const read =
   engine === 'game' ? () => page.evaluate(readInnGame) : () => page.evaluate(readInnReforge)
 let page
+const rawBoundary = () =>
+  page.evaluate(() => ({
+    order: window.__readErrandDrive(Number.MAX_SAFE_INTEGER).order,
+    document: performance.timeOrigin,
+    address: location.href,
+  }))
+
+async function sealOpeningEvidence(fragment, next, out) {
+  const observation = liveStoryObservation(next, [
+    islandEntranceObserverScript(next === '007' ? ISLAND_SCENES : CHAPTER_SCENES),
+  ])
+  // Switch collectors in one browser task. Keep the old archive available for
+  // transport while the next collector is already recording this same page.
+  await page.evaluate(`(() => {
+    globalThis.__closedContinuousArchive = globalThis.__readErrandArchive;
+    ${observation};
+  })()`)
+  const trace = decodeLongEvidence(await readEvidenceArchive(page, '__closedContinuousArchive'))
+  await page.evaluate(() => {
+    delete window.__closedContinuousArchive
+  })
+  assert.deepEqual(
+    [trace.gameRestores, trace.restoreCommits, trace.saveCaptures, trace.saveCompletions],
+    [[], [], [], []],
+    `continuous ${fragment} dispatched native persistence`,
+  )
+  assert.equal(trace.overflow, false, `continuous ${fragment} recorder overflow`)
+  assert.deepEqual(trace.errors, [], `continuous ${fragment} recorder reported an error`)
+  return writeLongEvidenceArtifact(out, `continuous-${fragment}-trace.json`, trace)
+}
+
 const report = {
   engine,
   mode: 'continuous',
@@ -78,6 +137,11 @@ const stateKey = (state) =>
           menuActive: state.runtime?.menuActive,
         },
   )
+const boatPatrolRows = new Map([
+  ['006:miao-leader-approach', 75.75],
+  ['006:miao-leader-contact', 72.25],
+  ['006:s003/e44', 71.75],
+])
 const isDialogueWaiting = (state) =>
   engine === 'game'
     ? ['waiting-page-key', 'waiting-end-key'].includes(state.dialog?.phase)
@@ -140,15 +204,29 @@ const waitForActionProgress = async (before, action, until) => {
 const waitRelease = (fragment) =>
   new Promise((resolveRelease, reject) => {
     const timer = setTimeout(
-      () => reject(new Error(`barrier release timeout ${fragment}`)),
+      () => finish(new Error(`barrier release timeout ${fragment}`)),
       hold ? 12 * 60 * 60 * 1000 : 180000,
     )
-    process.once('message', (message) => {
-      if (message?.release !== fragment)
-        return reject(new Error(`unexpected barrier release ${message?.release}`))
+    const interrupted = () => finish(new Error(`continuous runner interrupted at ${fragment}`))
+    const onMessage = (message) =>
+      finish(
+        message?.release === fragment
+          ? null
+          : new Error(`unexpected barrier release ${message?.release}`),
+      )
+    const finish = (error) => {
       clearTimeout(timer)
-      resolveRelease()
-    })
+      process.removeListener('message', onMessage)
+      process.removeListener('disconnect', interrupted)
+      process.removeListener('SIGTERM', interrupted)
+      process.removeListener('SIGINT', interrupted)
+      if (error) reject(error)
+      else resolveRelease()
+    }
+    process.once('message', onMessage)
+    process.once('disconnect', interrupted)
+    process.once('SIGTERM', interrupted)
+    process.once('SIGINT', interrupted)
   })
 
 const LAYOUT_STYLE =
@@ -160,16 +238,31 @@ await waitContinuousPreflightRelease()
 await runBrowserJourney({
   name: `continuous-${engine}`,
   packageName: `@type-pal/${engine}`,
-  environment: engine === 'game' ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' },
+  environment: {
+    ...(engine === 'game' ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' }),
+    ...(livePlan.length
+      ? {
+          CONTINUOUS_CHAPTER_ENGINE: engine,
+          Q2_DEFEAT_ENGINE: engine,
+          Q2_BOSS_FOREGROUND: '0',
+          SUZHOU_ARRIVAL_ENGINE: engine,
+        }
+      : {}),
+  },
   arguments: [headless ? '--headless' : '--headed'],
   browserArgs: headless
     ? []
     : [`--window-size=756,982`, `--window-position=${engine === 'game' ? 0 : 756},0`],
   viewport: { width: 756, height: 900 },
-  journeyTimeoutMs: continuousJourneyBudget(entries.length, hold),
-  traceConfig:
-    engine === 'game' ? 'scripts/e2e/game-inn.config.mts' : 'scripts/e2e/reforge-inn.config.mts',
-  initScripts: [innCausalObserverScript(), installCommittedRoutePlayback],
+  journeyTimeoutMs: continuousJourneyBudget(entries.length + livePlan.length, hold),
+  traceConfig: livePlan.length
+    ? 'scripts/e2e/continuous-chapter.config.mts'
+    : engine === 'game'
+      ? 'scripts/e2e/game-inn.config.mts'
+      : 'scripts/e2e/reforge-inn.config.mts',
+  initScripts: livePlan.length
+    ? [liveStoryObservation('001', [islandEntranceObserverScript(CHAPTER_SCENES)])]
+    : [innCausalObserverScript(), installCommittedRoutePlayback],
   sources: [
     'scripts/e2e/continuous-story.mjs',
     'scripts/e2e/continuous-story-replay-engine.mjs',
@@ -219,12 +312,23 @@ await runBrowserJourney({
             async () => {
               const optOut = page.getByRole('button', { name: '拒绝', exact: true })
               if (await optOut.isVisible()) await optOut.click()
+              const enter = page.locator('#boot-loading-enter-btn')
+              if (await enter.isVisible()) await enter.click()
               const overlay = page.getByText('点击屏幕开始 / Click to start', { exact: true })
               if (await overlay.isVisible()) await overlay.click()
-              const video = await page.evaluate(
-                () => document.querySelector('video')?.currentSrc ?? null,
-              )
+              const video = await page.evaluate(() => {
+                const player = document.querySelector('video')
+                return (
+                  player && {
+                    path: player.currentSrc || player.src,
+                    playing: !player.paused && player.currentTime > 0,
+                  }
+                )
+              })
               if (video) {
+                // A newly attached video can have a pending play() even when paused is false.
+                if (!video.playing) return null
+                assert(titlePaths.includes(new URL(video.path).pathname), 'unexpected title video')
                 await execute({
                   key: 'Enter',
                   scope: 'boundary',
@@ -232,8 +336,12 @@ await runBrowserJourney({
                   reason: 'close continuous title prelude',
                 })
                 await until(
-                  () => page.evaluate(() => document.querySelector('video')?.currentSrc ?? null),
-                  (next) => next !== video,
+                  () =>
+                    page.evaluate(() => {
+                      const player = document.querySelector('video')
+                      return player && (player.currentSrc || player.src)
+                    }),
+                  (next) => next !== video.path,
                   'continuous title prelude closes',
                   60000,
                 )
@@ -242,7 +350,8 @@ await runBrowserJourney({
               const state = await read()
               return engine === 'game'
                 ? state.ready && state.menu?.kind === 'opening'
-                : state.boot?.opening?.phase === 'menu' || !!state.runtime
+                : state.boot?.opening?.phase === 'menu' &&
+                    state.boot.opening.selectedId === 'new-game'
             },
             Boolean,
             'continuous browser boot',
@@ -250,11 +359,15 @@ await runBrowserJourney({
           )
           await page.screenshot({ path: resolve(out, 'continuous-title.png') })
           for (const entry of entries) {
+            const independent = tape.plan.fragments.find(
+              (fragment) => fragment.id === entry.fragment,
+            ).engines[engine]
             const fragmentReport = {
               fragment: entry.fragment,
               actions: entry.actions.length,
               startedAt: Date.now(),
               startState: await read(),
+              ...(livePlan.length ? { first: await rawBoundary() } : {}),
             }
             report.fragments.push(fragmentReport)
             for (const action of continuousPlaybackActions(entry.actions)) {
@@ -288,11 +401,49 @@ await runBrowserJourney({
                 )
               }
               if (action.routeReplay) {
+                const route = independent.route?.legs.find(
+                  ({ replay }) => replay?.id === action.routeReplay.id,
+                )
+                const row = boatPatrolRows.get(route?.inputPlan?.id)
                 try {
+                  if (
+                    livePlan.length &&
+                    entry.fragment === '003' &&
+                    route?.phase === 'kitchen-entry'
+                  )
+                    fragmentReport.auntHandoff = await until(
+                      () => page.evaluate(readContinuousKitchenHandoff, engine),
+                      kitchenHandoffReady,
+                      '003 hall aunt finished before kitchen entry',
+                    )
+                  if (
+                    livePlan.length &&
+                    entry.fragment === '004' &&
+                    route?.phase === 'guest-room-exit'
+                  )
+                    fragmentReport.attendantReturn = await until(
+                      () =>
+                        page.evaluate(readContinuousAttendantReturn, {
+                          engine,
+                          after: fragmentReport.first.order,
+                        }),
+                      Boolean,
+                      '004 attendant returned and painted before guest room exit',
+                    )
                   await replayCommittedRoute({
                     page,
                     route: action.routeReplay,
                     health,
+                    beforeFirstInput:
+                      row === undefined
+                        ? undefined
+                        : () =>
+                            until(
+                              () =>
+                                page.evaluate(engine === 'game' ? readBoatGame : readErrandReforge),
+                              (state) => boatLeaderAtPatrolRow(state, row),
+                              '006 native patrol before route',
+                            ),
                     onInput: (event) =>
                       report.actions.push({
                         ...event,
@@ -312,7 +463,10 @@ await runBrowserJourney({
                         action,
                         error: String(error),
                         state: await read(),
-                        evidence: await page.evaluate(() => window.__readInnEvidence()),
+                        evidence: await page.evaluate(
+                          () =>
+                            window.__readErrandRouteEvidence?.() ?? window.__readInnEvidence?.(),
+                        ),
                       },
                       null,
                       2,
@@ -395,9 +549,6 @@ await runBrowserJourney({
               90000,
             )
             const checkpoint = assertContinuousCheckpoint(entry.fragment, engine, state)
-            const independent = tape.plan.fragments.find(
-              (fragment) => fragment.id === entry.fragment,
-            ).engines[engine]
             const world = await readCaptureWorld(page, engine)
             await writeFile(
               resolve(out, `continuous-${entry.fragment}-checkpoint.json`),
@@ -414,6 +565,19 @@ await runBrowserJourney({
             worldCheckpoints.set(entry.fragment, world)
             fragmentReport.state = state
             fragmentReport.checkpoint = checkpoint
+            if (livePlan.length) {
+              fragmentReport.last = await rawBoundary()
+              assert.equal(
+                fragmentReport.last.document,
+                report.fragments[0].first.document,
+                'opening continuation changed its document',
+              )
+              assert.equal(
+                fragmentReport.last.address,
+                report.fragments[0].first.address,
+                'opening continuation navigated',
+              )
+            }
             fragmentReport.finishedAt = Date.now()
             await page.screenshot({
               path: resolve(out, `continuous-${entry.fragment}-checkpoint.png`),
@@ -426,7 +590,36 @@ await runBrowserJourney({
               )
               return
             }
-            if (entry.fragment !== '006') await waitRelease(entry.fragment)
+            if (process.send && (entry.fragment !== '006' || livePlan.length))
+              await waitRelease(entry.fragment)
+            if (livePlan.length) {
+              const next = String(Number(entry.fragment) + 1).padStart(3, '0')
+              fragmentReport.contextTrace = await sealOpeningEvidence(entry.fragment, next, out)
+              await waitLiveRouteObservation(page, until)
+            }
+          }
+          if (livePlan.length) {
+            const added = await continueLiveStory({
+              page,
+              baseURL,
+              engine,
+              read,
+              until,
+              health,
+              out,
+              plan: livePlan,
+              arrive: async (fragment, state) => {
+                if (!process.send) return
+                process.send({ checkpoint: fragment, engine, state })
+                if (fragment !== livePlan.at(-1)) await waitRelease(fragment)
+              },
+            })
+            report.fragments.push(...added)
+            report.actions.push(
+              ...added.flatMap(({ fragment, actions }) =>
+                actions.map((action) => ({ ...action, fragment })),
+              ),
+            )
           }
           if (hold) await waitRelease('finish')
         },

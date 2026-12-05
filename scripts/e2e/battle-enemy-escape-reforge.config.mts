@@ -56,10 +56,13 @@ export default {
           case 'battle/battle-host.ts': {
             const setup = '    const { sessionAssets, sessionOptions } = prepared.commit()'
             const finishNormal = '    this.ports.finishWorld(session, result)'
+            const defaultRng = '      Math.random,'
+            const seededRng = '      globalThis.__defeat?.rng ?? Math.random,'
+            const initializer = source.includes(defaultRng) ? defaultRng : seededRng
             const seeded = replaceOnce(
               source,
-              '      Math.random,',
-              `      globalThis.__enemyEscape?.rng.next ?? Math.random,`,
+              initializer,
+              `      globalThis.__enemyEscape?.rng.next ?? ${initializer.trimStart()}`,
             )
             return after(
               after(seeded, setup, `    globalThis.__enemyEscape?.event('battle-start', {team})`),
@@ -106,7 +109,7 @@ export default {
             )
             return `const escapeSoundAssets = new WeakMap();\n${replaceOnce(
               actual,
-              '      source = this.adapter.play(buffer, ended)',
+              'source = this.adapter.play(buffer, ended)',
               `      escapeSoundAssets.set(ended, asset)\n      source = this.adapter.play(buffer, ended)`,
             )}`
           }

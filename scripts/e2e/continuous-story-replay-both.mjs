@@ -5,9 +5,11 @@ import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { repoRoot } from './browser-journey.mjs'
 import { createContinuousPreflightGate } from './continuous-preflight-gate.mjs'
+import { canonicalPosition } from './coordinate-evidence.mjs'
 
 const args = process.argv.slice(2),
   hold = args.includes('--hold'),
+  chapter = args.includes('--chapter'),
   headless = args.includes('--headless'),
   stopAt = args.includes('--stop-at') ? args[args.indexOf('--stop-at') + 1] : null,
   tape = resolve(args[args.indexOf('--tape') + 1])
@@ -17,9 +19,31 @@ const output = resolve(
   'build/e2e',
   `continuous-both-${new Date().toISOString().replace(/[:.]/g, '-')}`,
 )
+const terminal = stopAt ?? (chapter ? '024' : '006')
+assert(/^(?:00[1-9]|01[0-9]|02[0-4])$/u.test(terminal), 'unknown continuous terminal')
 await mkdir(output, { recursive: true })
 const children = new Map(),
   arrivals = new Map()
+let boundaryFailure
+function assertBoundary(fragment, pair) {
+  const left = pair.get('game')
+  const right = pair.get('reforge')
+  assert(left && right, `continuous ${fragment} missing an engine`)
+  assert.equal(left.scene, Number(right.scene.slice(1)) + 1, `continuous ${fragment} scene differs`)
+  const position = canonicalPosition(left.position)
+  assert.deepEqual(
+    position,
+    canonicalPosition(right.position),
+    `continuous ${fragment} party position differs`,
+  )
+  assert.equal(left.facing, right.runtime.facing, `continuous ${fragment} party facing differs`)
+  if (fragment === '024') {
+    assert.deepEqual([right.scene, position, left.facing], ['s021', [121, 52], 'right'])
+    assert.equal(left.mode, 'explore')
+    assert(!left.dialog && !right.runtime.dialogue && !right.runtime.scriptRunning)
+  }
+  return { scene: right.scene, position, facing: left.facing }
+}
 const preflight = createContinuousPreflightGate((engine, message) => {
   const participant = children.get(engine)
   if (participant?.connected && participant.exitCode === null) participant.send(message, () => {})
@@ -30,6 +54,7 @@ const start = (engine) => {
     [
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
+      ...(chapter ? ['--chapter'] : []),
       ...(stopAt ? ['--stop-at', stopAt] : []),
       ...(hold ? ['--hold'] : []),
       '--tape',
@@ -45,10 +70,22 @@ const start = (engine) => {
     }
     if (!message.checkpoint) return
     const state = arrivals.get(message.checkpoint) ?? new Map()
+    assert(!state.has(engine), `duplicate live handoff ${engine}/${message.checkpoint}`)
     state.set(engine, message.state)
     arrivals.set(message.checkpoint, state)
     if (state.size === 2) {
-      if (!(hold && message.checkpoint === '006'))
+      try {
+        assertBoundary(message.checkpoint, state)
+      } catch (error) {
+        boundaryFailure = {
+          fragment: message.checkpoint,
+          message: error.message,
+          observations: Object.fromEntries(state),
+        }
+        for (const participant of children.values()) participant.kill('SIGTERM')
+        return
+      }
+      if (!(hold && message.checkpoint === terminal))
         for (const participant of children.values())
           if (participant.connected && participant.exitCode === null)
             participant.send({ release: message.checkpoint }, () => {})
@@ -76,12 +113,26 @@ const receipt = {
   mode: 'story-only',
   tape,
   results,
+  terminal,
+  wholeChapter: false,
+  ...(boundaryFailure ? { boundaryFailure } : {}),
   preflight: preflight.receipt(),
   barriers: Object.fromEntries([...arrivals].map(([key, value]) => [key, [...value.keys()]])),
 }
+const boundaries = Array.from({ length: Number(terminal) }, (_, index) =>
+  String(index + 1).padStart(3, '0'),
+)
+if (!boundaryFailure && results.every((result) => result.code === 0)) {
+  assert.deepEqual([...arrivals.keys()], boundaries, 'continuous story missed an ordered boundary')
+  receipt.boundaries = [...arrivals].map(([fragment, pair]) => ({
+    fragment,
+    ...assertBoundary(fragment, pair),
+  }))
+  receipt.wholeChapter = terminal === '024'
+}
 await writeFile(resolve(output, 'continuous-both.json'), `${JSON.stringify(receipt, null, 2)}\n`)
 assert(
-  results.every((result) => result.code === 0),
+  !boundaryFailure && results.every((result) => result.code === 0),
   `continuous story failed: ${JSON.stringify(results)}`,
 )
 console.log(`[continuous both] PASS ${output}`)
