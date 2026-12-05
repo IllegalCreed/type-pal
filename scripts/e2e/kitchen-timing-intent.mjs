@@ -74,8 +74,24 @@ export function compareKitchenTimingIntent(game, reforge, renders, moves, states
     }
   }
   check('automaticTake', () => {
+    const takes = reforge.causes.filter(
+      (event) =>
+        event.phase === 'command' &&
+        event.occurrence?.timing === 'interactive' &&
+        event.occurrence.self?.entity === 'e62' &&
+        leaf(event)?.kind === 'takeEntity' &&
+        leaf(event).target?.entity === 'e62' &&
+        leaf(event).target.scene === event.scene,
+    )
+    assert.equal(takes.length, 1, '003 first Taoist conversation lacks its unique take')
+    const [take] = takes
     const pauses = reforge.causes.filter(
-      (event) => event.phase === 'wait-pause' && event.occurrence?.self?.entity === 'e62',
+      (event) =>
+        event.phase === 'wait-pause' &&
+        event.occurrence?.self?.entity === 'e62' &&
+        event.order > take.order &&
+        event.sceneVisit === take.sceneVisit &&
+        event.clock?.frameId === take.clock?.frameId,
     )
     assert.equal(
       pauses.length,

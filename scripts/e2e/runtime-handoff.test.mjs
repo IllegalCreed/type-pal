@@ -214,6 +214,7 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
     applyWorldEntityPositionToScene() {},
     authority: new Map(),
     hostileBusy: false,
+    sourceExitFadeOwner: undefined,
     worldBattleEntry: undefined,
     battleHost: { active: null },
     asyncIntentAbortError: (message) => new Error(message),

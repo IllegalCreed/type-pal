@@ -9,6 +9,7 @@ import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { firstReforgeTimerEpoch, verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
+import { verifySourceExitAutoWait } from './source-exit-wait.mjs'
 
 const leaf = (e) => e.occurrence?.command?.command
 const base = { down: 0, left: 3, up: 6, right: 9 }
@@ -355,8 +356,65 @@ export function verifyKitchenAutomaticWaits(trace) {
         (e) => e.phase === 'clock' && e.order > start.order && e.order < end.order,
       )
       const epoch = start.clock === null ? firstReforgeTimerEpoch(pending[0], events) : 0
+      const paused = events.filter(
+        (e) =>
+          ['wait-pause', 'wait-resume'].includes(e.phase) &&
+          e.waitId === start.waitId &&
+          e.order > start.order &&
+          e.order < end.order,
+      )
+      let sourceFade
+      if (paused.length) {
+        assert.equal(paused.length, 1, '003 exit wait must have one final pause')
+        const [pause] = paused
+        assert(
+          pause.phase === 'wait-pause' &&
+            pause.runId === start.runId &&
+            pause.activityId === start.activityId &&
+            pause.occurrence.id === start.occurrence.id,
+          '003 outgoing wait changed its automatic owner',
+        )
+        assert.equal(pause.now, pause.clock.now, '003 outgoing wait pause clock differs')
+        assert.equal(
+          pause.remainingMs,
+          start.deadline + epoch - pause.now,
+          '003 outgoing wait lost its remaining time',
+        )
+        assert(pause.remainingMs > 0, '003 outgoing wait paused after its deadline')
+        const proof = verifySourceExitAutoWait(start, pause, end, events, trace.worldRenders)
+        const captures = handoffs.snapshots.filter(
+          (capture) =>
+            capture.phase === 'runtime-captured' &&
+            capture.scene === start.scene &&
+            capture.sceneVisit === start.sceneVisit &&
+            capture.order > proof.finish.order &&
+            capture.order < proof.abort.order,
+        )
+        assert.equal(captures.length, 1, '003 source fade lacks a unique real runtime capture')
+        const [capture] = captures
+        const saved = capture.saved.automatic.e62?.wait
+        const origin = capture.waits.e62?.origin
+        assert(
+          origin?.kind === 'timer' &&
+            origin.waitId === start.waitId &&
+            origin.remaining.settled === false &&
+            origin.remaining.pausedRemaining === pause.remainingMs,
+          '003 captured automatic wait lost its own original timer',
+        )
+        assert.equal(saved?.remainingMs, pause.remainingMs, '003 source fade consumed saved wait')
+        sourceFade = {
+          pause: pause.order,
+          start: proof.begin.order,
+          finish: proof.finish.order,
+          frames: proof.frames,
+          capture: capture.order,
+          remainingMs: pause.remainingMs,
+        }
+      }
       assert(
-        pending.every((e) => e.now < start.deadline + epoch),
+        pending.every(
+          (e) => e.order > (sourceFade?.pause ?? Infinity) || e.now < start.deadline + epoch,
+        ),
         '003 final cycle missed a due frame before leaving',
       )
       results.push({
@@ -366,6 +424,7 @@ export function verifyKitchenAutomaticWaits(trace) {
         exit: exit.order,
         ms: start.ms,
         reason: 'scene-exit',
+        ...(sourceFade ? { sourceFade } : {}),
       })
     }
   }

@@ -43,6 +43,7 @@ import {
 import { resolveSceneSpawn } from '../scene-transition.js'
 import { ScreenShakePresentation } from '../screen-shake-presentation.js'
 import { executeScriptHostEffect, resolveEntityPoseTarget } from '../script-host-adapter.js'
+import { ScriptWakeGate } from '../script-wake-gate.js'
 import { scriptWorkIO } from '../script-work-queue.js'
 import { parseBdfGlyphs } from '../text/glyph.js'
 import { measureSpans } from '../text/text-render.js'
@@ -83,6 +84,8 @@ const restoreBindings = [
   'commitSceneSwitch',
   'switchScene',
   'abortScript',
+  'setSourceExitFadeOwner',
+  'syncAutomaticWaits',
   'currentWorldSnapshot',
   'captureCurrentSavePayload',
   'captureSceneRuntime',
@@ -247,6 +250,9 @@ function harness(
     actorSpriteOverrides: new Map(),
     worldMutationIntent: new AsyncIntentController(),
     sceneSwitchIntent: new AsyncIntentController(),
+    sourceExitFadeOwner: undefined,
+    autoActivations: new Map(),
+    autoWakeGate: new ScriptWakeGate(),
     loadIntent: new AsyncIntentController(),
     battleHost: { cancel: empty },
     hostileEncounter: undefined,
@@ -349,6 +355,7 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
         hostileEncounter: { abort: () => encounter.abort() },
         hostileBusy: true,
         victoryFrame: { signal: encounter.signal },
+        sourceExitFadeOwner: {},
       },
     )
     const result = await h.api.doLoad('quick')
@@ -358,6 +365,7 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
     expect(h.env.hostileEncounter).toBeUndefined()
     expect(h.env.hostileBusy).toBe(false)
     expect(h.env.victoryFrame).toBeUndefined()
+    expect(h.env.sourceExitFadeOwner).toBeUndefined()
     expect(h.events).toEqual([
       // restore's target validation and prepare both read the canonical definition (cached in main).
       'scene-definition:saved-scene',
@@ -896,7 +904,11 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
   })
 
   test('prepare 中调用方取消：AbortError 上抛、live 世界与旧脚本保留', async () => {
-    const h = harness(corrupted(() => {}))
+    const exitOwner = {}
+    const h = harness(
+      corrupted(() => {}),
+      { sourceExitFadeOwner: exitOwner },
+    )
     const entered = deferred<void>()
     const gate = deferred<void>()
     const controller = new AbortController()
@@ -917,6 +929,7 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
     const liveWorld = h.env.world as { script?: { flags: Record<string, unknown> } }
     expect(liveWorld.script?.flags.live).toBe(true)
     expect(h.oldAbort.signal.aborted).toBe(false)
+    expect(h.env.sourceExitFadeOwner).toBe(exitOwner)
   })
 
   test('合法载荷带有限分数坐标：guard 不取整、不移动输入坐标', async () => {

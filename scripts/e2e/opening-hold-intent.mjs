@@ -9,6 +9,7 @@ import {
 } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
+import { verifySourceExitWakeGate } from './source-exit-wait.mjs'
 import { requireTrace } from './trace-refinement.mjs'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -559,7 +560,7 @@ export function verifyOpeningWaitReceipt(
       'terminal flow did not finish before first draw',
     )
   }
-  let replacement
+  let replacement, sourceExit
   if (resumed?.phase === 'run-ended') {
     assert.equal(start.engine, 'reforge', 'unclassified cancelled continuation')
     assert.equal(start.occurrence.timing, 'auto', 'only scene-owned auto can cancel at exit')
@@ -567,7 +568,7 @@ export function verifyOpeningWaitReceipt(
     assert.deepEqual(resumed.occurrence, start.occurrence, 'cancelled continuation command changed')
     assert(after, 'cancelled auto lacks a following draw')
     if (after.sceneVisit === start.sceneVisit && after.scene === start.scene) {
-      assert(
+      if (
         events.some(
           (event) =>
             event.phase === 'command' &&
@@ -576,27 +577,28 @@ export function verifyOpeningWaitReceipt(
             leaf(event)?.kind === 'selectEntityBehavior' &&
             leaf(event).channel === 'auto' &&
             same(leaf(event).target, start.occurrence.self),
-        ),
-        'cancelled auto still has same-scene draw',
+        )
       )
-      replacement = verifyReplacedAutomaticWait(start, end, resumed, after, events)
+        replacement = verifyReplacedAutomaticWait(start, end, resumed, after, events)
+      else sourceExit = verifySourceExitWakeGate(start, end, resumed, events, worldRenders)
     } else
       assert(
         after.sceneVisit !== start.sceneVisit && after.scene !== start.scene,
         'cancelled auto still has same-scene draw',
       )
-    assert.equal(
-      resumed.clock.frameId,
-      end.clock.frameId,
-      'auto cancellation missed its settled frame',
-    )
+    if (!sourceExit)
+      assert.equal(
+        resumed.clock.frameId,
+        end.clock.frameId,
+        'auto cancellation missed its settled frame',
+      )
   }
   assert(resumed && after, 'ready continuation lacks command/draw')
   const fadePaint = fadePaintGate
     ? verifyFadePaintGate(start, end, firstDraw, resumed, events)
     : null
   const wakeGate =
-    resumed.order < after.order
+    sourceExit || resumed.order < after.order
       ? null
       : verifySettledWaitGate(start, end, resumed, events, worldRenders)
   return {
@@ -604,10 +606,11 @@ export function verifyOpeningWaitReceipt(
     end,
     firstDraw,
     resumed,
-    after: wakeGate?.after ?? after,
+    after: sourceExit?.after ?? wakeGate?.after ?? after,
     wakeGate,
     replacement,
     fadePaint,
+    ...(sourceExit ? { sourceExit } : {}),
   }
 }
 

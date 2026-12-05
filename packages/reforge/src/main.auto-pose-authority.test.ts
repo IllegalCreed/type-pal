@@ -1865,7 +1865,20 @@ test.each([
   let departingCol: number | undefined
   let fadeEnded = false
   const duringFade: Array<number | undefined> = []
+  const frozenCadence: Array<{ dt: number; frozen: boolean; stepped: boolean }> = []
   const { h, unchanged } = await boot(first, second, async () => {
+    const { WorldMotionRuntime } = await import('./world-motion-runtime.js')
+    const advanceCadence = WorldMotionRuntime.prototype.advanceCadence
+    vi.spyOn(WorldMotionRuntime.prototype, 'advanceCadence').mockImplementation(function (
+      this: WorldMotionRuntime,
+      dt,
+      frozen,
+    ) {
+      const stepped = advanceCadence.call(this, dt, frozen)
+      if (departingCol !== undefined && !fadeEnded && state().sceneId === 'a')
+        frozenCadence.push({ dt, frozen, stepped })
+      return stepped
+    })
     const { SupersedingFadeDriver } = await import('./fade-driver.js')
     const begin = SupersedingFadeDriver.prototype.begin
     vi.spyOn(SupersedingFadeDriver.prototype, 'begin').mockImplementation(function (
@@ -1892,8 +1905,14 @@ test.each([
   expect(departingCol).toBeGreaterThan(4)
   expect(duringFade.length).toBeGreaterThan(1)
   expect(fadeEnded).toBe(true)
-  if (source) expect(new Set(duringFade)).toEqual(new Set([departingCol]))
-  else expect(duringFade.some((col) => col !== departingCol)).toBe(true)
+  if (source) {
+    expect(new Set(duringFade)).toEqual(new Set([departingCol]))
+    expect(frozenCadence).toEqual(
+      Array.from({ length: duringFade.length }, () => ({ dt: 100, frozen: true, stepped: false })),
+    )
+  } else {
+    expect(duringFade.some((col) => col !== departingCol)).toBe(true)
+  }
   if (variant === 'aborted source') {
     expect(state().sceneId).toBe('a')
     expect(state().entities.find(({ id }) => id === 'target')?.pos.col).toBeGreaterThan(

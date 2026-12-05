@@ -4236,7 +4236,8 @@ export async function bootGame(
   /** D15-1:同一 100ms snapshot 统一规划 entity / hostile / player，再原子提交。 */
   function advanceMoves(dt: number, pressed: ReadonlySet<string>): void {
     if (sourceExitFadeOwner !== undefined) {
-      motion.clearWorldTicks()
+      // Keep the frame's frozen cadence observable without advancing old-scene motion.
+      motion.advanceCadence(dt, true)
       return
     }
     cameraSession.advance(dt)
