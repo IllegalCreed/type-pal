@@ -88,6 +88,6 @@ export const documentLocationAdmission = Object.freeze({
   testingE2EStorySourceRevision: '38c1547c961460a1516760be1f551baba7489ea3',
   testingCatalogInnDeparturePublicationRevision: 'bc10aec88af3f6893e18f717515aa4e5108f4815',
   testingE2ESuzhouArrivalPublicationRevision: 'e2f50483c6e76df67017f75a202f912ad97067d4',
-  testingE2EChapterOneSourceRevision: 'e0d9f728050859698b396de813f3101c8cccd020',
+  testingE2EChapterOneSourceRevision: 'ce8b10153d39076a5915b4d4a242cef3bd268989',
   testingE2EChapterOneEntrySourceRevision: '68d8fd6b448b9a98f293f72499959b1ff6a7e4a1',
 })
