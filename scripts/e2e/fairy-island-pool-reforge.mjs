@@ -19,10 +19,71 @@ import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { captureItemGuardSeed } from './item-acquisition-guard-contract.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
+import {
+  readLongEvidenceArchive,
+  readLongEvidenceArtifact,
+  writeLongEvidenceArtifact,
+} from './long-evidence.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+
+/** Join the original glide activation to its native wake on the same live visit. */
+export function linkLivePoolSlide(previous, trace) {
+  const starts = previous.causes.filter(
+    ({ phase, author }) =>
+      phase === 'run-started' &&
+      author?.scene === 's016' &&
+      author.entity === 'e220' &&
+      author.channel === 'auto',
+  )
+  assert.equal(starts.length, 1, '008 lacks one native activation of the Ling’er slide')
+  const [start] = starts
+  const sameOwner = (event) =>
+    event.runId === start.runId &&
+    event.activityId === start.activityId &&
+    event.scene === start.scene &&
+    event.lifecycle?.sceneSession === start.author.sceneSession
+  const waiting = previous.causes.filter(
+    (event) => sameOwner(event) && event.phase === 'gate-wait' && event.order > start.order,
+  )
+  assert.equal(waiting.length, 1, '008 glide lacks a pending native gate')
+  assert(!previous.causes.some((event) => sameOwner(event) && event.phase === 'run-ended'))
+  const [gate] = waiting
+  const wakes = trace.causes.filter(
+    (event) => sameOwner(event) && event.phase === 'gate-ready' && event.gateId === gate.gateId,
+  )
+  assert.equal(wakes.length, 1, '009 did not resume the same native glide gate')
+  const [wake] = wakes
+  assert(Number.isSafeInteger(gate.gateId) && Number.isSafeInteger(start.activityId))
+  assert.equal(gate.signalActivityId, start.activityId)
+  assert.equal(wake.signalActivityId, gate.signalActivityId)
+  assert.deepEqual(wake.occurrence, gate.occurrence)
+  assert(wake.clock.frameId > gate.clock.frameId, '009 glide clock did not continue from 008')
+  assert(
+    !previous.events.some(
+      (event) =>
+        event.id === 'e219' &&
+        event.source === 'commit:e.pos' &&
+        event.order > start.order &&
+        JSON.stringify(event.before?.position) !== JSON.stringify(event.state.position),
+    ),
+    'the glide already moved Ling’er before the 009 boundary',
+  )
+  // Order is local to each recorder. Give the real preceding start a position
+  // before 009's local order zero for this verifier view. The raw traces stay intact.
+  const priorStart = { ...start, order: start.order - previous.order - 1 }
+  assert(priorStart.order < 0)
+  return {
+    comparison: { ...trace, causes: [priorStart, ...trace.causes] },
+    proof: {
+      runId: start.runId,
+      previousStart: start.order,
+      previousWait: gate.order,
+      wake: wake.order,
+    },
+  }
+}
 
 export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
@@ -330,7 +391,22 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
 
           if (live) {
             const trace = await readLongEvidenceArchive(page)
-            report.checks.causality = verifyFairyIslandPoolTrace(trace)
+            assert.equal(live.previous?.fragment, '008')
+            assert.equal(live.previous.engine, engine)
+            assert.equal(
+              live.previous.session.document,
+              await page.evaluate(() => performance.timeOrigin),
+            )
+            const [reference] = live.previous.contextTraces
+            const { value: previous, binding } = await readLongEvidenceArtifact(out, reference)
+            assert.equal(
+              binding.status,
+              'verified',
+              '008 live evidence lacks its original byte binding',
+            )
+            const linked = linkLivePoolSlide(previous, trace)
+            report.checks.causality = verifyFairyIslandPoolTrace(linked.comparison)
+            report.checks.slideHandoff = { source: reference, ...linked.proof }
             await recordLiveStory({ report, out, point: report.endWorld, archive: () => trace })
             return
           }

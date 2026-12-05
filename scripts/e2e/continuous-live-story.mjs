@@ -105,7 +105,17 @@ export async function continueLiveStory({
     report.startState = await read()
     report.startedAt = Date.now()
     const capture = createLocalCapture({ enabled: false, report, out, health })
-    await handler({ page, baseURL, engine, report, until, health, out, capture })
+    await handler({
+      page,
+      baseURL,
+      engine,
+      report,
+      until,
+      health,
+      out,
+      capture,
+      previous: receipts.at(-1),
+    })
     const end = await census(page)
     for (const field of ['document', 'address', 'saveCaptures', 'saveCompletions'])
       assert.equal(end[field], source[field], `continuous ${fragment} changed live ${field}`)
