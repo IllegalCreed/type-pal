@@ -5,11 +5,15 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import {
+  restoreTestingE2EChapterOneCommonIssues,
   restoreTestingE2EChapterOneEntrySource,
+  restoreTestingE2EChapterOneErrandSource,
   restoreTestingE2EChapterOneWorldSource,
   restoreTestingE2EStoryBindings,
   restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
+  testingE2EChapterOneCommonIssuesPath,
+  testingE2EChapterOneErrandSourcePath,
   testingE2EChapterOneWorldSourcePath,
   testingE2EStorySourceBase,
   testingE2ESuzhouArrivalReceiptPath,
@@ -439,4 +443,21 @@ test('chapter one world source replays only its exact event viewport changes', (
     () => restoreTestingE2EChapterOneWorldSource(unrelatedChange, previous, unrelatedChange),
     /changed outside its viewport blocks/,
   )
+})
+
+test('chapter one preserves historical issue and observer bytes around the verified viewport additions', () => {
+  for (const [path, restore] of [
+    [testingE2EChapterOneCommonIssuesPath, restoreTestingE2EChapterOneCommonIssues],
+    [testingE2EChapterOneErrandSourcePath, restoreTestingE2EChapterOneErrandSource],
+  ]) {
+    const historical = readSnapshot(fixed, path)
+    const admitted = readSnapshot(
+      documentLocationAdmission.testingE2EChapterOneSourceRevision,
+      path,
+    )
+    assert.equal(restore(admitted, historical, admitted), historical)
+    const forged = Buffer.concat([admitted, Buffer.from('\nunreviewed change\n')])
+    assert.throws(() => restore(forged, historical, admitted), /differs from Git/)
+    assert.throws(() => restore(forged, historical, forged), /changed outside/)
+  }
 })

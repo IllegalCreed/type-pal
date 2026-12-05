@@ -2,7 +2,7 @@
 // manifest. A candidate manifest cannot authorize itself by recomputing hashes.
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
-  manifestSha256: 'da0460d72ddc0eece3ff5483b4c5284b2ac685e1203f5e7c616d7a8cfeace008',
+  manifestSha256: 'b2286f1f28bb500863f4fd6bc2401b4396ccb1427840342b87ff57b8ea82b632',
   // Exact accepted E2E catalog bytes precede the separately checked main source bridge.
   testingCatalogMaintenanceRevision: '98628aa7593a2d0867cb85b1d08f2be694e047d3',
   testingCatalogStagePublicationBaseRevision: 'c3273852ec273299d8caf41062bdc2a15442784d',
@@ -88,5 +88,5 @@ export const documentLocationAdmission = Object.freeze({
   testingE2EStorySourceRevision: '38c1547c961460a1516760be1f551baba7489ea3',
   testingCatalogInnDeparturePublicationRevision: 'bc10aec88af3f6893e18f717515aa4e5108f4815',
   testingE2ESuzhouArrivalPublicationRevision: 'e2f50483c6e76df67017f75a202f912ad97067d4',
-  testingE2EChapterOneSourceRevision: '6495d0e50d86184d494f143da639df6b2b493794',
+  testingE2EChapterOneSourceRevision: '68d8fd6b448b9a98f293f72499959b1ff6a7e4a1',
 })

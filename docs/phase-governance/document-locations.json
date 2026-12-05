@@ -6964,14 +6964,14 @@
     {
       "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
       "templateId": "task-card-v1",
-      "afterSha256": "dfe454dfd5254b3df39a8039cb51fe0cc39efdc175019e43e01c9244199b3cf8",
+      "afterSha256": "c9da35c485eb86c95911af4efb4b3265d629d320ab5fca12648197963b3200f6",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮正文、对应原件与验收边界。",
-        "reviewedLines": 86,
-        "acceptanceScope": "核 13 段报项、失败候选原件、首亮与码头后台接续的归因和验证边界。"
+        "reviewedLines": 88,
+        "acceptanceScope": "核 13 段报项、失败候选原件、裁剪同帧时钟、后台接续及定向回执。"
       }
     },
     {

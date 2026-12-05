@@ -243,6 +243,7 @@ import { loadTestingContentVersionRebinding } from './testing-content-version-re
 import {
   isTestingE2EStoryReceipt,
   isTestingE2EStorySource,
+  restoreTestingE2EChapterOneCommonIssues,
   restoreTestingE2EChapterOneEntrySource,
   restoreTestingE2EChapterOneErrandSource,
   restoreTestingE2EChapterOneWorldSource,
@@ -251,6 +252,7 @@ import {
   restoreTestingE2ESuzhouArrivalSource,
   storyReceiptTemplateId,
   storyReceiptVariant,
+  testingE2EChapterOneCommonIssuesPath,
   testingE2EChapterOneErrandSourcePath,
   testingE2EChapterOneWorldSourcePath,
   testingE2EStoryContractPath,
@@ -815,6 +817,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       testingE2ESuzhouArrivalSourcePath,
       testingE2EChapterOneWorldSourcePath,
       testingE2EChapterOneErrandSourcePath,
+      testingE2EChapterOneCommonIssuesPath,
       ...chapterOneRecording,
     ])
   const e2eStory = sourceApplicability({
@@ -842,6 +845,14 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
     },
     restoreBindings(path, current, inputs) {
+      if (chapterOne && path === testingE2EChapterOneCommonIssuesPath) {
+        const previous = restoreTestingE2EChapterOneCommonIssues(
+          current,
+          inputs.readFixed(path),
+          chapterOne.read(path),
+        )
+        return restoreTestingE2EStoryBindings(path, previous, inputs)
+      }
       if (
         suzhouArrival &&
         (path === testingE2EStoryContractPath || path === testingE2ESuzhouArrivalReceiptPath)

@@ -11,6 +11,7 @@ const catalogPath = 'docs/testing/catalog.json'
 export const testingE2EStoryContractPath = 'docs/testing/e2e/contract.md'
 const openingOracle = 'scripts/e2e/opening-trace.test.mjs'
 export const testingE2EChapterOneErrandSourcePath = 'scripts/e2e/errand-observer.mjs'
+export const testingE2EChapterOneCommonIssuesPath = 'docs/testing/e2e/cross-stage/common-issues.md'
 const errandObserver = testingE2EChapterOneErrandSourcePath
 const errandObserverRangeSha256 = 'f52e0634666f4826c1178a3b5b274d1e5c4da52af6a64e3ba3d5cbeb31d26ef9'
 const recompare = 'scripts/e2e/recompare-recording.mjs'
@@ -196,7 +197,10 @@ export function restoreTestingE2EChapterOneErrandSource(current, previous, admit
   for (const [successor, predecessor] of [
     [
       `      hasPass = evidence?.actors !== null && evidence?.actors !== undefined,
-      viewportCull = !drawn && hasPass ? recorder.recordViewportCull(evidence.actors, id) : null`,
+      viewportCull =
+        !drawn && hasPass
+          ? recorder.recordViewportCull(evidence.actors, id, pointRender.atMs)
+          : null`,
       '      hasPass = evidence?.actors !== null && evidence?.actors !== undefined',
     ],
     [
@@ -216,6 +220,21 @@ export function restoreTestingE2EChapterOneErrandSource(current, previous, admit
   assert(
     previous?.equals(Buffer.from(restored)),
     'chapter one errand observer changed outside its viewport blocks',
+  )
+  return previous
+}
+
+/** Restore the historical report after verifying the reviewed chapter one insertion. */
+export function restoreTestingE2EChapterOneCommonIssues(current, previous, admitted) {
+  assert(current && admitted?.equals(current), 'chapter one common issues differs from Git')
+  const body = decodeTerminalUtf8(current)
+  const heading = '\n### 2026-12-05 可见演员的原生出屏裁剪\n'
+  const start = body.indexOf(heading)
+  const end = body.indexOf('\n### 2026-11-04 RF001 观测增补的适用性\n', start + heading.length)
+  assert(start >= 0 && start === body.lastIndexOf(heading) && end > start)
+  assert(
+    previous?.equals(Buffer.from(body.slice(0, start) + body.slice(end))),
+    'chapter one common issues changed outside the reviewed insertion',
   )
   return previous
 }
