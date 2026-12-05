@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "8465ae8edce63a6ae388c28ab1f0999c78bcc12ff7d7d3696260f59f7a71bae9",
+      "afterSha256": "7a7ac3cc6f8622c7fb1d914a9f1aae701857186e47c28b74363a391b3ed98c17",
       "review": {
-        "author": "/root",
-        "reviewer": "/root/document_review",
+        "author": "/root/document_review",
+        "reviewer": "/root",
         "date": "2026-12-05",
-        "conclusion": "独立核对本轮正文及实际来源。",
+        "conclusion": "独立回读作者验收、已收取的成片、原生回执与第一章终点。",
         "reviewedLines": 629,
-        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
+        "acceptanceScope": "024 作者观感验收、第一章范围与逐段整链回执入口。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "6d7b01a1db2973c8ac1f6b583f9a8fad3a89e240ce02d625b7170c107b9c0c74",
+      "afterSha256": "084de0734acc38f21e603147af421a39d972337dc8e3993ba774d020373cb6b0",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "/root",
-        "reviewer": "/root/document_review",
+        "author": "/root/document_review",
+        "reviewer": "/root",
         "date": "2026-12-05",
-        "conclusion": "独立核对本轮正文及实际来源。",
+        "conclusion": "独立回读作者验收、已收取的成片、原生回执与第一章终点。",
         "reviewedLines": 198,
-        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
+        "acceptanceScope": "024 作者观感验收、第一章范围与逐段整链回执入口。"
       }
     },
     {
@@ -6951,14 +6951,14 @@
     {
       "path": "docs/tasks/cards/E2E-024-1-suzhou-arrival.md",
       "templateId": "task-card-v1",
-      "afterSha256": "64da0113a12192e3952763332c4629fd347965c1918b6a6f7922832df6dfb73a",
+      "afterSha256": "85cc23aed006c1cbccf968f9c8a4eba47adb31f62a642ff5018971a9818af018",
       "review": {
-        "author": "/root",
-        "reviewer": "/root/document_review",
+        "author": "/root/document_review",
+        "reviewer": "/root",
         "date": "2026-12-05",
-        "conclusion": "独立核对本轮正文及实际来源。",
-        "reviewedLines": 66,
-        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
+        "conclusion": "独立回读作者验收、已收取的成片、原生回执与第一章终点。",
+        "reviewedLines": 72,
+        "acceptanceScope": "024 作者观感验收、第一章范围与逐段整链回执入口。"
       }
     },
     {
