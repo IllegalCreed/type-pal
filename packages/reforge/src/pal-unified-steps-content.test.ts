@@ -58,7 +58,10 @@ const envoyDepartures = [
   { entity: 'e171', startCol: 103.5 },
   { entity: 'e172', startCol: 105.75 },
 ]
-const weddingXiaoyao = 's020/e344/auto/default'
+const retiredWeddingAutos = ['s020/e344/auto/legacy-001', 's020/e344/auto/default']
+const retiredRowerAuto = 's005/e117/auto/legacy-001'
+const rowerContinuationAuto = 's005/e117/auto/row-away'
+const boundedAutoEffects = 90
 const suzhouArrivalAutos = new Set(['s021/e405/auto/default', 's021/e406/auto/default'])
 const innRescueRetiredAutos = [
   's001/e25/auto/legacy-001',
@@ -79,7 +82,8 @@ const innDepartureArrivals = [
   { scene: 's002', hook: 'inn-departure-aunt-room' },
 ]
 const openingForegroundAutos = [
-  's020/e344/auto/legacy-001',
+  ...retiredWeddingAutos,
+  retiredRowerAuto,
   ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
   ...innRescueRetiredAutos,
   ...innAmbushRetiredAutos,
@@ -370,7 +374,7 @@ async function observe(
       }
       trace.push({ at: now, command: structuredClone(command) })
       if (['moveEntity', 'stepEntity', 'chasePlayer'].includes(command.kind)) advance(100)
-      if (++effects >= (options.effects ?? 90)) stop()
+      if (++effects >= (options.effects ?? boundedAutoEffects)) stop()
     },
     evalCondition: evaluate,
     gameplayNow: () => now,
@@ -410,9 +414,10 @@ test('all current scene scripts project to steps; automatic phases are inside on
     items: validateAuthorItems(itemsJson),
   })
   expect(scenes).toHaveLength(294)
-  expect(autos.size).toBe(
-    oracle.q2.autoCount - openingForegroundAutos.length + envoyDepartures.length,
-  )
+  expect(autos.has(retiredRowerAuto)).toBe(false)
+  expect(autos.has(rowerContinuationAuto)).toBe(true)
+  const openingAutoDelta = envoyDepartures.length + 1 - openingForegroundAutos.length
+  expect(autos.size).toBe(oracle.q2.autoCount + openingAutoDelta)
   let flows = 0
   for (const scene of runtimeScenes) {
     for (const entity of scene.entities)
@@ -444,9 +449,17 @@ test('all current scene scripts project to steps; automatic phases are inside on
       1,
     )
   }
-  const yuhangFerry = scenes
-    .find(({ id }) => id === 's005')
-    ?.entities.find(({ id }) => id === 'e126')
+  const wharf = scenes.find(({ id }) => id === 's005')
+  const islandFerry = wharf?.entities.find(({ id }) => id === 'e116')
+  const islandTrip = islandFerry?.behaviors?.trigger?.['legacy-001']?.flow
+  if (islandTrip?.kind !== 'stages') throw new Error('missing island ferry boarding trigger')
+  expect(islandTrip.stages[0]?.body.at(-1)).toEqual({
+    kind: 'selectEntityBehavior',
+    target: { scene: 's005', entity: 'e117' },
+    channel: 'auto',
+    selection: { kind: 'use', value: 'row-away' },
+  })
+  const yuhangFerry = wharf?.entities.find(({ id }) => id === 'e126')
   const voyage = yuhangFerry?.behaviors?.trigger?.default?.flow
   if (voyage?.kind !== 'stages') throw new Error('missing foreground ferry voyage')
   const trip = voyage.stages[0]
@@ -458,12 +471,7 @@ test('all current scene scripts project to steps; automatic phases are inside on
   ]
   expect(suzhou?.flow.stages[0]?.entry?.reveal).toEqual({ kind: 'fade', outMs: 0, inMs: 600 })
   expect(flows).toBe(
-    oracle.q2.flowCount -
-      openingForegroundAutos.length +
-      envoyDepartures.length +
-      1 +
-      innDepartureArrivals.length +
-      2, // One foreground voyage and one first-arrival hook.
+    oracle.q2.flowCount + openingAutoDelta + 1 + innDepartureArrivals.length + 2, // One foreground voyage and one first-arrival hook.
   )
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
@@ -490,6 +498,12 @@ test('non-script definitions preserve the source except for explicitly asserted 
           victoryFades.push(`${address}|${hostile.enemyTeamId}|${hostile.onVictory.ticks}`)
         }
         const statue = scene.id === 's017' ? mazeAshuraStatues.get(entity.id) : undefined
+        if (address === 's004/e84') {
+          // Original event object 84 starts facing up (direction 2), before L_1350 advances.
+          expect(entity.facing, address).toBe('up')
+          const { facing: _facing, ...original } = entity
+          return original
+        }
         if (scene.id === 's003' && ['e69', 'e72'].includes(entity.id)) {
           expect(entity.initialPage, address).toBe('open')
           expect(entity.pages, address).toEqual([
@@ -743,7 +757,7 @@ const cases = oracle.cases
   .flatMap((row) =>
     oracle.scenarios.map((scenario, index) => ({
       ...scenario,
-      key: row.key,
+      key: row.key === retiredRowerAuto ? rowerContinuationAuto : row.key,
       expected: changedQ2Autos.get(row.key)?.hashes[index] ?? row.hashes[index],
     })),
   )
@@ -828,10 +842,69 @@ test('017 continues both envoys after their own handoff during the four-beat wai
   }
 })
 
+test('011 runs Xiaoyao’s wedding-room walk once in the palace-door trigger', () => {
+  for (const key of retiredWeddingAutos) {
+    expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(
+      oracle.scenarios.length,
+    )
+    expect(autos.has(key)).toBe(false)
+  }
+  const scene = scenes.find(({ id }) => id === 's020')
+  const owner = scene?.entities.find(({ id }) => id === 'e348')
+  const xiaoyao = scene?.entities.find(({ id }) => id === 'e344')
+  if (!xiaoyao) throw new Error('missing Xiaoyao wedding-room actor L_5604')
+  const page = owner?.pages?.find(({ id }) => id === owner.initialPage)
+  expect(page?.triggerActivation).toEqual({ on: 'touch', range: 1 })
+  expect(page?.trigger).toBe('default')
+  expect(xiaoyao.pages?.find(({ id }) => id === xiaoyao.initialPage)?.auto).toBeUndefined()
+  expect(xiaoyao.behaviors?.auto ?? {}).toEqual({})
+  const flow = owner?.behaviors?.trigger?.default?.flow
+  const body = flow?.kind === 'stages' ? flow.stages[0]?.body : undefined
+  if (!body) throw new Error('missing palace gate trigger L_4415')
+  const timelines = body.filter((command) => command.kind === 'sceneTimeline')
+  expect(timelines).toHaveLength(1)
+  const [timeline] = timelines
+  if (!timeline) throw new Error('missing wedding-room timeline')
+  const target = { scene: 's020', entity: 'e344' }
+  const reveal = body.indexOf(timeline)
+  expect(body.slice(reveal - 4, reveal)).toEqual([
+    { kind: 'setEntityState', state: 1, target },
+    { kind: 'setActorSprite', actor: 'li-xiaoyao', sprite: 'sprite-232' },
+    { kind: 'setPartyFacing', facing: 'down' },
+    { kind: 'teleportParty', pos: { col: 108, row: 34, height: 0 } },
+  ])
+  expect(body[reveal + 1]).toMatchObject({
+    kind: 'dialog',
+    cue: { rows: [{ text: 'dlg.1728' }, { text: 'dlg.1729' }] },
+  })
+  // PAL L_5604–L_5615: two eight-stride legs, then four strides and a final turn right.
+  const up = [{ kind: 'nudgeEntity', dx: 4, dy: -2 }, { kind: 'animEntity' }]
+  const down = [{ kind: 'nudgeEntity', dx: -4, dy: 2 }, { kind: 'animEntity' }]
+  const rest = (facing: 'right' | 'up') => [
+    { kind: 'setEntityFacing', facing },
+    { kind: 'setEntityFrame', frame: 0 },
+  ]
+  expect(timeline.tracks.map(({ label: _label, ...track }) => track)).toEqual([
+    {
+      id: 'xiaoyao',
+      target,
+      cues: [
+        { atMs: 100, body: [{ kind: 'setEntityFacing', facing: 'up' }, ...up] },
+        { atMs: 300, repeat: { count: 7, intervalMs: 200 }, body: up },
+        { atMs: 1900, body: rest('right') },
+        { atMs: 2500, body: [{ kind: 'setEntityFacing', facing: 'down' }, ...down] },
+        { atMs: 2700, repeat: { count: 7, intervalMs: 200 }, body: down },
+        { atMs: 4000, body: rest('right') },
+        { atMs: 4200, body: rest('up') },
+        { atMs: 4700, repeat: { count: 4, intervalMs: 200 }, body: up },
+        { atMs: 5500, body: rest('right') },
+      ],
+    },
+    { id: 'reveal', cues: [{ atMs: 100, body: [{ kind: 'fade', dir: 'in', ms: 6300 }] }] },
+  ])
+})
+
 test('011 hands Xiaoyao’s wedding-room pose from e344 to e345 after Ling’er cries', () => {
-  const key = 's020/e344/auto/legacy-001'
-  expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(4)
-  expect(autos.has(key)).toBe(false)
   const owner = scenes.find(({ id }) => id === 's020')?.entities.find(({ id }) => id === 'e348')
   const flow = owner?.behaviors?.trigger?.default?.flow
   const body = flow?.kind === 'stages' ? flow.stages[0]?.body : undefined
@@ -842,8 +915,7 @@ test('011 hands Xiaoyao’s wedding-room pose from e344 to e345 after Ling’er 
   )
   expect(crying).toBeGreaterThanOrEqual(0)
   const target = { scene: 's020', entity: 'e344' }
-  expect(body.slice(crying + 1, crying + 16)).toEqual([
-    { kind: 'selectEntityBehavior', target, channel: 'auto', selection: { kind: 'disabled' } },
+  expect(body.slice(crying + 1, crying + 15)).toEqual([
     { kind: 'clearDialog' },
     { kind: 'setEntityFrame', target, frame: 0 },
     {
@@ -1043,16 +1115,36 @@ test.each(
   const flow = autos.get(entry.key)
   if (!flow || !entry.expected) throw new Error(`missing oracle case ${entry.key}`)
 
-  const openingWait =
-    entry.key === weddingXiaoyao ? 160 : suzhouArrivalAutos.has(entry.key) ? 100 : 0
+  const openingWait = suzhouArrivalAutos.has(entry.key) ? 100 : 0
   if (openingWait) {
-    // The wedding room reveals before the slow walk. At Suzhou the first free frame precedes L_7316 and L_7335.
+    // At Suzhou the first free frame precedes L_7316 and L_7335.
     expect(flow.stages[0]?.body[0]).toEqual({ kind: 'wait', ms: openingWait })
     const actual = await observe(flow, { ...entry, milliseconds: 30_000 + openingWait })
     expect(actual.trace[0]?.at).toBe(openingWait)
     expect(await hash(actual.trace.map((row) => ({ ...row, at: row.at - openingWait })))).toBe(
       entry.expected,
     )
+    return
+  }
+  if (entry.key === rowerContinuationAuto) {
+    const target = { scene: 's005', entity: 'e117' }
+    // 006 and 019 leave the jetty at L_36154. Nine unanimated strides precede the old cycle.
+    const remaining = Array.from({ length: 9 }, (_, index) => ({
+      at: index * 100,
+      command: { kind: 'nudgeEntity', target, dx: 4, dy: -2 },
+    }))
+    const resumeMs = remaining.length * 100
+    const actual = await observe(flow, {
+      ...entry,
+      effects: boundedAutoEffects + remaining.length,
+      milliseconds: 30_000 + resumeMs,
+    })
+    expect(actual.trace.slice(0, remaining.length)).toEqual(remaining)
+    const originalCycle = actual.trace.slice(remaining.length).map((row) => ({
+      ...row,
+      at: row.at - resumeMs,
+    }))
+    expect(await hash(originalCycle)).toBe(entry.expected)
     return
   }
   const lake = openingLakeAutos.get(entry.key)
@@ -1085,6 +1177,37 @@ test.each(
   }
   const pose = pondAutoPoses.get(entry.key)
   const actual = await observe(flow, { ...entry, ...(pose ? { milliseconds: pose.windowMs } : {}) })
+  if (entry.key === 's004/e83/auto/legacy-002') {
+    const target = { scene: 's004', entity: 'e83' }
+    const settled = { col: 140, row: 44, height: 0 }
+    const face = { kind: 'setEntityFacing', target, facing: 'right' }
+    const still = { kind: 'setEntityFrame', target, frame: 0 }
+    // L_888–L_890: face right, stop on the last half-step, then reach the L_890 destination.
+    expect(actual.trace.slice(0, 4)).toEqual([
+      { at: 200, command: face },
+      { at: 200, command: still },
+      {
+        at: 300,
+        command: {
+          kind: 'moveEntity',
+          target,
+          to: { col: 139.5, row: 43.5, height: 0 },
+          speed: 'slow',
+        },
+      },
+      { at: 500, command: { kind: 'moveEntity', target, to: settled, speed: 'fast' } },
+    ])
+    // Rebuild the old three-effect lead-in to verify the entire unchanged tail against its oracle.
+    const previousTrace = [
+      { at: 100, command: face },
+      { at: 100, command: still },
+      { at: 100, command: { kind: 'moveEntity', target, to: settled, speed: 'slow' } },
+      ...actual.trace.slice(4).map((row) => ({ ...row, at: row.at - 400 })),
+    ]
+    expect(await hash(previousTrace)).toBe(entry.expected)
+    expect(actual.cursor?.kind).toBe('completed')
+    return
+  }
   if (entry.key === 's020/e342/auto/legacy-001') {
     // PAL 4949–4950 advance the position and pose together on each 100 ms world tick.
     const target = { scene: 's020', entity: 'e342' }

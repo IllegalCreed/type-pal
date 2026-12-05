@@ -344,21 +344,54 @@ describe('canonical PAL inn participant choreography', () => {
       ...participants.map((id) => `take:${id}`),
       ...participants.map((id) => `release:${id}`),
     ])
-    expect(
-      result.snapshots.filter((entry) => entry.at.startsWith('wait:')).map((entry) => entry.at),
-    ).toEqual([
+    const boundaries = [
+      'dlg.25',
+      'dlg.27',
+      'dlg.29',
+      'dlg.32',
+      'dlg.38',
+      'dlg.40',
+      'dlg.43',
+      'dlg.45',
+      'dlg.51',
+      'dlg.53',
+    ]
+    const schedule = result.commands.flatMap((command, index) => {
+      if (command.kind === 'dialog')
+        return command.cue.rows.flatMap((row) =>
+          'text' in row && boundaries.includes(row.text) ? [row.text] : [],
+        )
+      if (command.kind !== 'wait') return []
+      const previous = result.commands[index - 1]
+      return [`${previous?.kind === 'clearDialog' ? 'clear' : 'wait'}:${command.ms}`]
+    })
+    // The original reception holds the cleared frame at L_301, L_323 and L_331.
+    expect(schedule).toEqual([
+      'dlg.25',
       'wait:100',
       'wait:320',
-      'wait:100',
-      'wait:100',
+      'clear:100',
+      'clear:100',
       'wait:320',
-      'wait:100',
-      'wait:100',
+      'clear:100',
+      'dlg.27',
+      'clear:100',
+      'clear:100',
+      'dlg.29',
       'wait:1000',
       'wait:1500',
-      'wait:100',
+      'dlg.32',
+      'dlg.38',
+      'clear:100',
+      'dlg.40',
+      'dlg.43',
+      'clear:100',
+      'dlg.45',
+      'clear:100',
+      'dlg.51',
       'wait:800',
       'wait:100',
+      'dlg.53',
     ])
     expect(result.held).toEqual([])
   })

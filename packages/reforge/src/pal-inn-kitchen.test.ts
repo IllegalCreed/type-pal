@@ -143,22 +143,22 @@ test.each([
   landing,
 }) => {
   const result = await run(flow('s003', id, 'trigger', 'default'), undefined, landing)
-  expect(result.commands.filter((c) => c.kind === 'runEntityTrigger')).toEqual(
-    landing === 1 ? [{ kind: 'runEntityTrigger', target: { scene: 's003', entity: 'e48' } }] : [],
-  )
-  expect(result.commands.filter((c) => c.kind === 'nudgeParty')).toEqual(
-    Array.from({ length: 12 }, (_, i) => ({
-      kind: 'nudgeParty',
-      dx: sign * (i % 2 ? 6 : 10),
-      dy: sign * (i % 2 ? 6 : 10),
-    })),
-  )
-  expect(result.commands.filter((c) => c.kind === 'wait')).toEqual(
-    Array.from({ length: 12 }, () => ({ kind: 'wait', ms: 100 })),
-  )
-  expect(result.commands.filter((c) => c.kind === 'setPartyFacing')).toEqual([
-    { kind: 'setPartyFacing', facing },
-    { kind: 'setPartyFacing', facing },
+  // A rightward run carries its facing on the first nudge of the two opening four-step groups.
+  // A separate setPartyFacing would settle the walking phase before those nudges.
+  const moves = Array.from({ length: 12 }, (_, index) => {
+    const delta = sign * (index % 2 ? 6 : 10)
+    const nudge = { kind: 'nudgeParty', dx: delta, dy: delta }
+    const wait = { kind: 'wait', ms: 100 }
+    if (index !== 0 && index !== 4) return [nudge, wait]
+    return facing === 'right'
+      ? [{ ...nudge, facing }, wait]
+      : [{ kind: 'setPartyFacing', facing }, nudge, wait]
+  }).flat()
+  expect(result.commands).toEqual([
+    ...moves,
+    ...(landing === 1
+      ? [{ kind: 'runEntityTrigger', target: { scene: 's003', entity: 'e48' } }]
+      : []),
   ])
 })
 
