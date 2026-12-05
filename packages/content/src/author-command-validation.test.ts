@@ -50,6 +50,25 @@ describe('foreground scene timelines', () => {
     )
   })
 
+  test('binds party motion, actor visibility and fade to the same foreground clock', () => {
+    const leader = {
+      id: 'leader',
+      label: '队长',
+      cues: [
+        { atMs: 0, body: [{ kind: 'nudgeParty', dx: -8, dy: 4, facing: 'down' }] },
+        { atMs: 100, body: [{ kind: 'setPartyFacing', facing: 'left', gesture: 3 }] },
+      ],
+    }
+    const guard = actorTrack()
+    guard.cues.push({ atMs: 500, body: [{ kind: 'setEntityState', state: 0 }] })
+    expectAcceptsUnchanged(checkForeground, timeline([leader, guard, curtain(200)]))
+    expectRejectUnchanged(
+      checkForeground,
+      timeline([leader, { ...leader, id: 'other' }]),
+      'commands[0].tracks[1].cues[0].body[0]: 队伍动作须由一条无实体目标的轨道编排',
+    )
+  })
+
   test.each([
     { rootScope: 'script' },
     { rootScope: 'flow', flowOwner: 'auto' },

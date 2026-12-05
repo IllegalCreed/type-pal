@@ -14,14 +14,14 @@
       "lines": "406-413",
       "anchor": "const activeScene = new ActiveScene",
       "role": "caller",
-      "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+      "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
     },
     {
       "path": "packages/reforge/src/main.ts",
       "lines": "445-452",
       "anchor": "const cameraSession = new WorldCamera",
       "role": "caller",
-      "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+      "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
     },
     {
       "path": "packages/reforge/src/active-scene.ts",
@@ -1131,6 +1131,29 @@
         }
       ],
       "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
+    },
+    {
+      "action": "inn-departure-blackout-source-rebinding",
+      "date": "2026-12-05",
+      "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+      "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "406-413",
+          "anchor": "const activeScene = new ActiveScene",
+          "role": "caller",
+          "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+        },
+        {
+          "path": "packages/reforge/src/main.ts",
+          "lines": "445-452",
+          "anchor": "const cameraSession = new WorldCamera",
+          "role": "caller",
+          "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+        }
+      ],
+      "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
     }
   ],
   "_governance": {

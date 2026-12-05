@@ -2111,10 +2111,16 @@ function CanonicalCommandForm(props: {
                           return `${action.dir === 'in' ? '淡入' : '淡出'} ${action.ms} 毫秒`
                         case 'nudgeEntity':
                           return `移动 ${action.dx}, ${action.dy}`
+                        case 'nudgeParty':
+                          return `队伍移动 ${action.dx}, ${action.dy}`
                         case 'setEntityFacing':
                           return `转向 ${action.facing}`
+                        case 'setPartyFacing':
+                          return `队长转向 ${action.facing}`
                         case 'setEntityFrame':
                           return `定姿 ${action.frame}`
+                        case 'setEntityState':
+                          return `实体状态 ${action.state}`
                         case 'animEntity':
                           return '推进步态'
                         case 'cameraPan':

@@ -49,4 +49,11 @@ export const storyComparators = new Map([
       return compareInnAmbush(game, reforge)
     },
   ],
+  [
+    '023',
+    async (game, reforge) => {
+      const { compareInnDeparture } = await import('./inn-departure-compare.mjs')
+      return compareInnDeparture(game, reforge)
+    },
+  ],
 ])

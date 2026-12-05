@@ -198,10 +198,7 @@
     },
     "checkpointWorld": {
       "scene": "s001",
-      "position": [
-        43,
-        -2
-      ],
+      "position": [43, -2],
       "facing": "up",
       "controlReturned": true
     },
@@ -319,13 +316,7 @@
             "resistance": 2
           },
           "rng": {
-            "orders": [
-              650,
-              651,
-              652,
-              653,
-              654
-            ],
+            "orders": [650, 651, 652, 653, 654],
             "decision": 0.4713440854102373,
             "guardRoll": 0.34795377077534795,
             "attackRoll": 0.788090466754511,
@@ -397,13 +388,7 @@
             "resistance": 2
           },
           "rng": {
-            "orders": [
-              870,
-              871,
-              872,
-              873,
-              874
-            ],
+            "orders": [870, 871, 872, 873, 874],
             "decision": 0.4713440854102373,
             "guardRoll": 0.34795377077534795,
             "attackRoll": 0.788090466754511,
@@ -424,10 +409,7 @@
         "game": {
           "actionOrder": 936,
           "frame": 0,
-          "indices": [
-            18,
-            19
-          ],
+          "indices": [18, 19],
           "draws": [
             {
               "order": 902,
@@ -446,10 +428,7 @@
         "reforge": {
           "actionOrder": 1275,
           "frame": 1,
-          "indices": [
-            18,
-            19
-          ],
+          "indices": [18, 19],
           "draws": [
             {
               "order": 1277,
@@ -640,10 +619,7 @@
         "sceneVisit": 4,
         "firstCommand": {
           "order": 1190,
-          "path": [
-            "initial",
-            0
-          ]
+          "path": ["initial", 0]
         },
         "note": "玩家从 s004 走到客栈门触发。",
         "preview": {
@@ -665,12 +641,7 @@
         "sceneVisit": 5,
         "firstCommand": {
           "order": 1794,
-          "path": [
-            "initial",
-            "entry",
-            "prepare",
-            0
-          ]
+          "path": ["initial", "entry", "prepare", 0]
         },
         "note": "以原版入厅首画对照三名苗人的入场站姿。",
         "preview": {
@@ -693,10 +664,7 @@
         "sceneVisit": 5,
         "firstCommand": {
           "order": 2254,
-          "path": [
-            "initial",
-            0
-          ]
+          "path": ["initial", 0]
         },
         "note": "接战、真实取胜、穿云掌与安顿灵儿。",
         "changed": "对白归属本遭遇，前景脚本推进动作。",
@@ -719,12 +687,7 @@
         "sceneVisit": 6,
         "firstCommand": {
           "order": 20653,
-          "path": [
-            "initial",
-            "entry",
-            "prepare",
-            0
-          ]
+          "path": ["initial", "entry", "prepare", 0]
         },
         "note": "客房入场后播放李逍遥末句。",
         "changed": "在黑幕准备场景坐标和配乐，再亮屏。",
@@ -737,15 +700,7 @@
   },
   "ordinaryReplay": {
     "status": "passed",
-    "gameSavedObject": [
-      87,
-      3,
-      0,
-      0,
-      0,
-      0,
-      0
-    ],
+    "gameSavedObject": [87, 3, 0, 0, 0, 0, 0],
     "priorReforge": {
       "path": "build/e2e/022-inn-ambush-20261204/proof/ordinary-replay-old-red/report.json",
       "sha256": "27e1dcc74183b214307250a7977baea8779b5bd7ad35a14c6c00579610155042",

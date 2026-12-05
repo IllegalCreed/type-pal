@@ -19,6 +19,17 @@ function actualFunction(code, name) {
   const matches = []
   const visit = (node) => {
     if (ts.isFunctionDeclaration(node) && node.name?.text === name) matches.push(node)
+    if (
+      ts.isVariableStatement(node) &&
+      node.declarationList.declarations.some(
+        (declaration) =>
+          ts.isIdentifier(declaration.name) &&
+          declaration.name.text === name &&
+          declaration.initializer &&
+          ts.isArrowFunction(declaration.initializer),
+      )
+    )
+      matches.push(node)
     ts.forEachChild(node, visit)
   }
   visit(ast)
@@ -349,11 +360,15 @@ test('real render early returns and failed draws never claim a freshly rendered 
   }
   const renderSource = actualFunction(code, 'render')
   const drawDialogueSource = actualFunction(code, 'drawDialogue')
+  const blackMatteSource = actualFunction(code, 'ownedBlackMatte')
   scope.drawDialogue = new Function(
     'scope',
     `with(scope) { ${drawDialogueSource}; return drawDialogue; }`,
   )(scope)
-  const render = new Function('scope', `with(scope) { ${renderSource}; return render; }`)(scope)
+  const render = new Function(
+    'scope',
+    `with(scope) { ${blackMatteSource}; ${renderSource}; return render; }`,
+  )(scope)
   scope.sceneEntrySession.heldFrame = {}
   render()
   assert.deepEqual(points, ['before:render'])

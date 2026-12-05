@@ -73,6 +73,7 @@ const receipts = new Map([
   ['inn-door-return-remote-pose-source-rebinding', 'cards/E2E-021-1-inn-door-return.md'],
   [peachGroveLabelAction, 'cards/E2E-021-1-inn-door-return.md'],
   [innAmbushSourceAction, 'cards/E2E-022-1-inn-ambush.md'],
+  ['inn-departure-blackout-source-rebinding', 'cards/E2E-023-1-inn-departure.md'],
 ])
 
 export const isTestingE2EStorySource = (path) => successors.has(path)
@@ -109,6 +110,7 @@ const taskReceipts = new Map([
   ['E2E-020-1-palace-farewell-20261204.json', ['020', 'palace-farewell', 'runtime']],
   ['E2E-021-1-inn-door-return-20261204.json', ['021', 'inn-door-return', 'runtime']],
   ['E2E-022-1-inn-ambush-20261204.json', ['022', 'inn-ambush', 'runtime']],
+  ['E2E-023-1-inn-departure-20261205.json', ['023', 'inn-departure', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'

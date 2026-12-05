@@ -242,7 +242,12 @@ function compileTimelineTrack(
     }
     const body = compile(
       cue.body.map((action) => {
-        if (action.kind === 'fade') return action
+        if (
+          action.kind === 'fade' ||
+          action.kind === 'setPartyFacing' ||
+          action.kind === 'nudgeParty'
+        )
+          return action
         if (!track.target) throw new Error('sceneTimeline actor track requires a target')
         return { ...action, target: track.target }
       }),

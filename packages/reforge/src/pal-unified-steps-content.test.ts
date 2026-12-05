@@ -66,11 +66,23 @@ const innRescueRetiredAutos = [
   's001/e26/auto/legacy-002',
 ]
 const innAmbushRetiredAutos = ['s003/e56/auto/legacy-005', 's003/e56/auto/legacy-001']
+const innDepartureRetiredAutos = [
+  's002/e38/auto/legacy-001',
+  's003/e56/auto/legacy-002',
+  's003/e56/auto/legacy-003',
+  's003/e56/auto/legacy-004',
+  's003/e68/auto/legacy-001',
+]
+const innDepartureArrivals = [
+  { scene: 's001', hook: 'inn-departure-morning' },
+  { scene: 's002', hook: 'inn-departure-aunt-room' },
+]
 const openingForegroundAutos = [
   's020/e344/auto/legacy-001',
   ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
   ...innRescueRetiredAutos,
   ...innAmbushRetiredAutos,
+  ...innDepartureRetiredAutos,
 ]
 const openingLakeAutos = new Map<
   string,
@@ -425,8 +437,18 @@ test('all current scene scripts project to steps; automatic phases are inside on
   expect(ferryReturn?.flow.stages[0]?.entry?.prepare).toEqual([
     { kind: 'playMusic', asset: 'music.pal.049' },
   ])
+  for (const { scene, hook } of innDepartureArrivals) {
+    const definition = scenes.find(({ id }) => id === scene)
+    expect(definition?.hooks?.onEnter?.variants[hook]?.flow.stages[0]?.entry?.prepare).toHaveLength(
+      1,
+    )
+  }
   expect(flows).toBe(
-    oracle.q2.flowCount - openingForegroundAutos.length + envoyDepartures.length + 1,
+    oracle.q2.flowCount -
+      openingForegroundAutos.length +
+      envoyDepartures.length +
+      1 +
+      innDepartureArrivals.length,
   )
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
@@ -860,6 +882,7 @@ test('governed auto transitions retain their original oracle evidence while usin
     retiredYangzhouThiefAuto,
     ...innRescueRetiredAutos,
     ...innAmbushRetiredAutos,
+    ...innDepartureRetiredAutos,
   ]) {
     expect(oracle.cases.find((row) => row.key === key)?.hashes).toHaveLength(
       oracle.scenarios.length,

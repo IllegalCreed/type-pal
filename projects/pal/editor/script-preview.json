@@ -7046,6 +7046,312 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e023-hall-aunt-day",
+      "name": "客栈托付：大厅询问",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 71,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e60",
+              "pos": {
+                "col": 138,
+                "row": 65.5,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e61",
+              "pos": {
+                "col": 141.5,
+                "row": 70,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e62",
+              "pos": {
+                "col": 137,
+                "row": 73,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e023-bedroom-at-night",
+      "name": "客栈托付：夜醒",
+      "scenes": [
+        {
+          "sceneId": "s001",
+          "entities": [
+            {
+              "entityId": "e8",
+              "pos": {
+                "col": 61,
+                "row": -25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e10",
+              "pos": {
+                "col": 60,
+                "row": -12,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e11",
+              "pos": {
+                "col": 60,
+                "row": -23,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e30",
+              "pos": {
+                "col": 43,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e023-hall-linger-night",
+      "name": "客栈托付：走廊夜话",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e54",
+              "pos": {
+                "col": 123,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e55",
+              "pos": {
+                "col": 124,
+                "row": 44,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e56",
+              "pos": {
+                "col": 137,
+                "row": 71,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e68",
+              "pos": {
+                "col": 146,
+                "row": 45,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e023-room-aunt-morning",
+      "name": "客栈托付：次晨交付包袱",
+      "scenes": [
+        {
+          "sceneId": "s002",
+          "entities": [
+            {
+              "entityId": "e37",
+              "pos": {
+                "col": 91,
+                "row": -1,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e38",
+              "pos": {
+                "col": 91,
+                "row": 1,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e40",
+              "pos": {
+                "col": 90,
+                "row": -2,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e023-bedroom-morning",
+      "name": "客栈托付：次晨回房",
+      "scenes": [
+        {
+          "sceneId": "s001",
+          "entities": [
+            {
+              "entityId": "e8",
+              "pos": {
+                "col": 61,
+                "row": -25,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e10",
+              "pos": {
+                "col": 60,
+                "row": -12,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e11",
+              "pos": {
+                "col": 60,
+                "row": -23,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e30",
+              "pos": {
+                "col": 43,
+                "row": -4,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e023-aunt-room-arrival",
+      "name": "客栈托付：进大娘房间",
+      "scenes": [
+        {
+          "sceneId": "s002",
+          "entities": [
+            {
+              "entityId": "e37",
+              "pos": {
+                "col": 91,
+                "row": -1,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e38",
+              "pos": {
+                "col": 91,
+                "row": 1,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e40",
+              "pos": {
+                "col": 90,
+                "row": -2,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -7882,6 +8188,63 @@
         "stageId": "initial"
       },
       "stateId": "e2e022-inn-door-entry"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "stateId": "e2e023-hall-aunt-day"
+    },
+    {
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "stateId": "e2e023-bedroom-at-night"
+    },
+    {
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e68",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e023-hall-linger-night"
+    },
+    {
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e38",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e023-room-aunt-morning"
+    },
+    {
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-morning",
+        "stageId": "initial"
+      },
+      "stateId": "e2e023-bedroom-morning"
+    },
+    {
+      "entry": {
+        "sceneId": "s002",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-aunt-room",
+        "stageId": "initial"
+      },
+      "stateId": "e2e023-aunt-room-arrival"
     }
   ],
   "schemeDefaults": [

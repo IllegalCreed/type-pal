@@ -1127,6 +1127,10 @@ export async function bootGame(
     | undefined
   /** 0x76/ShowFBP 的黑屏保持事务；只存在呈现层，不能进入 WorldState/SAVE。 */
   const screenHold = new ScreenHoldTransaction()
+  const ownedBlackMatte = (): boolean => {
+    const hold = screenHold.active
+    return hold !== null && fadeDriver.value === 1 && fadeDriver.ownsValue(hold.owner)
+  }
   // ── W6 氛围(昼夜):全帧 multiply 滤镜(docs/phase2/archive/designs/ambience-design.md)──
   // world.ambience 是权威(随存档);此处只是显示态:当前乘色 + 300ms 切换过渡。
   // 纯视觉、无输入门、自终止 —— 不属于「需要收尾人的 time-based 状态」。
@@ -2946,7 +2950,13 @@ export async function bootGame(
       }
       if ((world.ambience ?? 'day') === id) return
       world.ambience = id
-      ambienceFx = { from: ambienceShown, start: frames.now }
+      const entry = sceneEntrySession.active
+      if (
+        ownedBlackMatte() ||
+        (entry?.phase === 'preparing' && entry.targetSceneId === activeScene.scene.id)
+      )
+        syncAmbience()
+      else ambienceFx = { from: ambienceShown, start: frames.now }
     },
     // 0x80 昼夜切换(扬州夜转昼等):day↔night 翻转,fadeMs 渐变
     // (原版 PaletteFade 真值 3200ms;此前 setAmbience 固定 300ms 过快)
@@ -6352,8 +6362,7 @@ export async function bootGame(
       return
     }
     const showingGameOver = gameOverPresentation.draw(ctx, frames.now)
-    const hold = screenHold.active
-    const onBlackMatte = hold !== null && fadeDriver.value === 1 && fadeDriver.ownsValue(hold.owner)
+    const onBlackMatte = ownedBlackMatte()
     let cinematicLayerDrawn = false
     if (!showingGameOver) {
       // SceneEntry Prepare 从 preflight 起冻结上一张完整 presented frame。fade-out 也在这张

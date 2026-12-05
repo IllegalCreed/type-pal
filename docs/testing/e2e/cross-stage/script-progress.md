@@ -37,6 +37,7 @@ Template: plan-status-v1 / 1.0.0
 | 020 水月宫临终托付 | Codex | 双端复验及编辑器重开已完成 | 宫门、宫内两次触发、跑动自动段与墓前入场共五个调用现场有原生回执。 [020 任务卡](../../../tasks/cards/E2E-020-1-palace-farewell.md) |
 | 021 仙灵岛返航与客栈门外报信 | Codex | 双端复验及八处编辑器预览复验已完成 | 八个地图脚本调用有原生实绘和编辑器初态取证。绿叶小妖保留实际战斗和还权证据。 [021 任务卡](../../../tasks/cards/E2E-021-1-inn-door-return.md) |
 | 022 余杭客栈伏击与安顿灵儿 | Codex | 双端实测和作者分屏均通过 | 四个地图脚本入口均有原生实绘和预览初态。苗人头领战按原生输入取胜，同队普通明雷复验未重播客栈对白。 [022 作者验收](../../../tasks/cards/E2E-022-1-inn-ambush.md#2026-12-05-作者验收) |
+| 023 客栈夜话与赴苗疆托付 | Codex | 双端实测及编辑器复验 | 核大厅询问、卧房夜醒、走廊夜话和次晨交付包袱六个脚本起点。 [023 任务卡](../../../tasks/cards/E2E-023-1-inn-departure.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -232046,6 +232047,1342 @@ node scripts/script-governance/progress-report.mjs --pending --json
         "selection": "default"
       },
       "previewFingerprint": "7b94303fae7c3ec2638d2b830a175ecc027d73b4076d2fee63be1afbd6026b80"
+    },
+    {
+      "id": "e2e022-20261204-s004-e94-trigger-default-initial:review:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s004-e94-trigger-default-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "d21b0bff7166eb9e769d2ec313f2cd816af8fd57acd246471861f6ccf390de2d",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s004\",\"e94\",\"trigger\",\"default\",\"initial\"] · Game L_43 · Reforge visit 4, run 56, first command 1190",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。"
+    },
+    {
+      "id": "e2e022-20261204-s004-e94-trigger-default-initial:initialState:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e94",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s004-e94-trigger-default-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "d21b0bff7166eb9e769d2ec313f2cd816af8fd57acd246471861f6ccf390de2d",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "8fae1e3fc8679ba23d8b35bcceff447c90ca6841588d58e0a267283ee1cf181c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s004\",\"e94\",\"trigger\",\"default\",\"initial\"] · Game L_43 · Reforge visit 4, run 56, first command 1190",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e022-inn-door-entry",
+        "selection": "default"
+      },
+      "previewFingerprint": "5e90fc1977a2fc73c1b99d1e60aa7bfe80a2a2cef11d0b54d0abf75e18b0c2a7"
+    },
+    {
+      "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial:review:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "channel": "onEnter",
+        "schemeId": "miao-ambush-arrival",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "be5e488f0c905246f6d4b8110732169b1e01510aa4fe4c53b4c86221ae7b005f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",null,\"onEnter\",\"miao-ambush-arrival\",\"initial\"] · Game L_44 · Reforge visit 5, run 60, first command 1794",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。"
+    },
+    {
+      "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial:initialState:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "channel": "onEnter",
+        "schemeId": "miao-ambush-arrival",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-scene-onEnter-miao-ambush-arrival-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "be5e488f0c905246f6d4b8110732169b1e01510aa4fe4c53b4c86221ae7b005f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",null,\"onEnter\",\"miao-ambush-arrival\",\"initial\"] · Game L_44 · Reforge visit 5, run 60, first command 1794",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e022-inn-ambush-arrival",
+        "selection": "default"
+      },
+      "previewFingerprint": "c4678bb657d027394bd95204a43a26279d0f81e618671da8f2c092b397d93f71"
+    },
+    {
+      "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial:review:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "5afb166bf512ad6f3c3d48670847cb36efeed1a03cc0ab8f359422c934b266a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",\"e59\",\"trigger\",\"legacy-002\",\"initial\"] · Game L_2719 · Reforge visit 5, run 78, first command 2254",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。"
+    },
+    {
+      "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial:optimization:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "5afb166bf512ad6f3c3d48670847cb36efeed1a03cc0ab8f359422c934b266a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush-compare.mjs",
+          "sha256": "adf20f2a2e8f0a54df91a834cc68eb28d538f34ab9109b761b1c3f8f80505fea"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",\"e59\",\"trigger\",\"legacy-002\",\"initial\"] · Game L_2719 · Reforge visit 5, run 78, first command 2254",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.formalComparison",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。"
+    },
+    {
+      "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial:initialState:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e59",
+        "channel": "trigger",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s003-e59-trigger-legacy-002-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "5afb166bf512ad6f3c3d48670847cb36efeed1a03cc0ab8f359422c934b266a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "86de379278cf2fb01515b32b72245f876539730d47832e9a4ea689507b0fe18c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s003\",\"e59\",\"trigger\",\"legacy-002\",\"initial\"] · Game L_2719 · Reforge visit 5, run 78, first command 2254",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e022-inn-ambush-contact",
+        "selection": "default"
+      },
+      "previewFingerprint": "d6dcac314ea51a2d968bd76124c91fdb48c35a416c0b5576510fb76685b880e5"
+    },
+    {
+      "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial:review:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "267296ca39665ccea5435de7484d4f2693e69b334e832fcf5217cbbf7cdbde0f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ac3e1259b173887d02172d3343af7e357cfb731ee715c98b5cc4a8635829a85b"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_2876 · Reforge visit 6, run 83, first command 20653",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。"
+    },
+    {
+      "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial:optimization:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "267296ca39665ccea5435de7484d4f2693e69b334e832fcf5217cbbf7cdbde0f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ac3e1259b173887d02172d3343af7e357cfb731ee715c98b5cc4a8635829a85b"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush.mjs",
+          "sha256": "4eee13f95c020ab498a5ac3fd2a3552cb5594ec4ed5a70f2d387aeb766cba8c0"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-ambush-compare.mjs",
+          "sha256": "adf20f2a2e8f0a54df91a834cc68eb28d538f34ab9109b761b1c3f8f80505fea"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_2876 · Reforge visit 6, run 83, first command 20653",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.formalComparison",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。"
+    },
+    {
+      "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial:initialState:original-git-bytes",
+      "at": "2026-12-05T04:08:10.637Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e022-20261204-s001-scene-onEnter-legacy-001-initial",
+        "description": "021 客栈门外终档接续，实际打赢苗人头领并走完安顿灵儿，止于客房自由行动。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "267296ca39665ccea5435de7484d4f2693e69b334e832fcf5217cbbf7cdbde0f",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "ac3e1259b173887d02172d3343af7e357cfb731ee715c98b5cc4a8635829a85b"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "233c501bf75f10f8bc506470d1ca9da097de93bffc8a24d7071f2c3681519fa2"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-001\",\"initial\"] · Game L_2876 · Reforge visit 6, run 83, first command 20653",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+          "sha256": "e314e4cab419c75b7901481dbfb1d53a939074bcd215108606ce1bdf697518d3",
+          "selector": "editor.nativeBinding",
+          "revision": "ef481e3b3b0da007b9799b96aca8b6ede85972af"
+        }
+      ],
+      "note": "原生演出和预览证据继续读取既有回执。以固定 Git 版本保留格式治理前的原字节。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e022-guestroom-linger-asleep",
+        "selection": "default"
+      },
+      "previewFingerprint": "7b94303fae7c3ec2638d2b830a175ecc027d73b4076d2fee63be1afbd6026b80"
+    },
+    {
+      "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial:review",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "72e24193f9994bdfe07d79e0460d143d1c3a04bce180cd09893faacf1eeb2d46",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_2887 · Reforge visit 5, run 25, first command 3200"
+        }
+      ],
+      "note": "大厅触碰先转向逍遥，问话后切到黑幕。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial:optimization",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "72e24193f9994bdfe07d79e0460d143d1c3a04bce180cd09893faacf1eeb2d46",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_2887 · Reforge visit 5, run 25, first command 3200"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "转身定帧与夜醒交接由该次互动负责。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial:initialState",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "72e24193f9994bdfe07d79e0460d143d1c3a04bce180cd09893faacf1eeb2d46",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "09fb393e975415fe3f70163439c1745483c57c5255fe4c90a060eab9b515724e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_2887 · Reforge visit 5, run 25, first command 3200"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-hall-aunt-day",
+        "selection": "default"
+      },
+      "previewFingerprint": "2b066198c4933968f7f200fa2f0a05092c6480f90dedbb5527c4bfdad8eb9c9b"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial:review",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "22f3f36e7862c4cb6473e4538ecc47df840523bef8d43f1b989237517bef9644",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_2920 · Reforge visit 6, run 30, first command 4168"
+        }
+      ],
+      "note": "夜间首帧提交躺姿、夜色、脚点。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial:optimization",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "22f3f36e7862c4cb6473e4538ecc47df840523bef8d43f1b989237517bef9644",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_2920 · Reforge visit 6, run 30, first command 4168"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "前景入场准备持有遮罩，正文处理起身和走廊触发。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial:initialState",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "22f3f36e7862c4cb6473e4538ecc47df840523bef8d43f1b989237517bef9644",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "09fb393e975415fe3f70163439c1745483c57c5255fe4c90a060eab9b515724e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_2920 · Reforge visit 6, run 30, first command 4168"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-bedroom-at-night",
+        "selection": "default"
+      },
+      "previewFingerprint": "aaff064cb17b4b432fb4559d073fd2a2ce4a02427ab7dc48beb27b578e9537e8"
+    },
+    {
+      "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial:review",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e68",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "980011333d8aadb1af36093931dc7d4509f3f8a335a5dd3e4930809dc12aa783",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_2939 · Reforge visit 7, run 53, first command 5540"
+        }
+      ],
+      "note": "走廊触碰、问话、三人动作和离场。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial:optimization",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e68",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "980011333d8aadb1af36093931dc7d4509f3f8a335a5dd3e4930809dc12aa783",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_2939 · Reforge visit 7, run 53, first command 5540"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "一次性走位、显隐及淡出共用前景时钟。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial:initialState",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e68",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "980011333d8aadb1af36093931dc7d4509f3f8a335a5dd3e4930809dc12aa783",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "09fb393e975415fe3f70163439c1745483c57c5255fe4c90a060eab9b515724e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_2939 · Reforge visit 7, run 53, first command 5540"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-hall-linger-night",
+        "selection": "default"
+      },
+      "previewFingerprint": "e5f9c8d9804ba650f4757823c354303d7cf403751e6bf36dca22647bed78c78a"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial:review",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-morning",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "104219ba0181b668d13648febf42407741b86b9e4ea8d908b6a1eb3b5993f44b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · Game L_3062 · Reforge visit 8, run 57, first command 15505"
+        }
+      ],
+      "note": "次晨首帧和新配乐。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial:optimization",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-morning",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "104219ba0181b668d13648febf42407741b86b9e4ea8d908b6a1eb3b5993f44b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · Game L_3062 · Reforge visit 8, run 57, first command 15505"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "目标入场准备配乐，揭幕后立即还权。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial:initialState",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-morning",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "104219ba0181b668d13648febf42407741b86b9e4ea8d908b6a1eb3b5993f44b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "09fb393e975415fe3f70163439c1745483c57c5255fe4c90a060eab9b515724e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · Game L_3062 · Reforge visit 8, run 57, first command 15505"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-bedroom-morning",
+        "selection": "default"
+      },
+      "previewFingerprint": "5d981a3690fac375cee3eb58b20d22afacfcb0e143cacb4d0cc3f31c7e3c5478"
+    },
+    {
+      "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial:review",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-aunt-room",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "efe87c9b45f69eb11bf731b76a8beb266aa18f1f5f844c42cebd895cbc7fc7a4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "48c773cec71363de1efadf88096b1e95deb7ef91615bff79a154b853f84daf4c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · Game L_3058 · Reforge visit 10, run 90, first command 18591"
+        }
+      ],
+      "note": "进李大娘房间时使用已核的等候姿势。"
+    },
+    {
+      "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial:optimization",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-aunt-room",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "efe87c9b45f69eb11bf731b76a8beb266aa18f1f5f844c42cebd895cbc7fc7a4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "48c773cec71363de1efadf88096b1e95deb7ef91615bff79a154b853f84daf4c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · Game L_3058 · Reforge visit 10, run 90, first command 18591"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "该次入场显式提交已露出的灵儿静止帧。"
+    },
+    {
+      "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial:initialState",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-aunt-room",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "efe87c9b45f69eb11bf731b76a8beb266aa18f1f5f844c42cebd895cbc7fc7a4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "48c773cec71363de1efadf88096b1e95deb7ef91615bff79a154b853f84daf4c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "09fb393e975415fe3f70163439c1745483c57c5255fe4c90a060eab9b515724e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · Game L_3058 · Reforge visit 10, run 90, first command 18591"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-aunt-room-arrival",
+        "selection": "default"
+      },
+      "previewFingerprint": "82715449d34c702b192927b07d3baa7248e1dfe2116064d5ca89f83f198fdf74"
+    },
+    {
+      "id": "e2e023-20261205-s002-e38-trigger-default-initial:review",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e38",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-e38-trigger-default-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "9c5d04bac99128773b338ecadcb46036a5e93c405568fb6e07762960f4b37cc3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "48c773cec71363de1efadf88096b1e95deb7ef91615bff79a154b853f84daf4c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · Game L_3081 · Reforge visit 10, run 93, first command 18963"
+        }
+      ],
+      "note": "次晨托付、交付包袱及后续关联。"
+    },
+    {
+      "id": "e2e023-20261205-s002-e38-trigger-default-initial:optimization",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e38",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-e38-trigger-default-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "9c5d04bac99128773b338ecadcb46036a5e93c405568fb6e07762960f4b37cc3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "48c773cec71363de1efadf88096b1e95deb7ef91615bff79a154b853f84daf4c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · Game L_3081 · Reforge visit 10, run 93, first command 18963"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "前景负责托付中的两次走位、最后转身和道具交接。"
+    },
+    {
+      "id": "e2e023-20261205-s002-e38-trigger-default-initial:initialState",
+      "at": "2026-12-05T04:37:01.580Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e38",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-e38-trigger-default-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "9c5d04bac99128773b338ecadcb46036a5e93c405568fb6e07762960f4b37cc3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "48c773cec71363de1efadf88096b1e95deb7ef91615bff79a154b853f84daf4c"
+        },
+        {
+          "path": "projects/pal/editor/script-preview.json",
+          "sha256": "09fb393e975415fe3f70163439c1745483c57c5255fe4c90a060eab9b515724e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · Game L_3081 · Reforge visit 10, run 93, first command 18963"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播和重置，已与同一次调用的画内实体及入场现场绑定。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-room-aunt-morning",
+        "selection": "default"
+      },
+      "previewFingerprint": "ea3bb0e76e1e28d2b8b5939f47e4b108ef28220f9899ee1c96b7b845853e8a44"
     }
   ]
 }

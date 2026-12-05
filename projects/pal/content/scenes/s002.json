@@ -2088,6 +2088,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "setEntityTriggerActivation",
                       "target": {
                         "scene": "s002",
@@ -2143,72 +2158,92 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
-                      "facing": "up",
                       "kind": "setEntityFacing",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "facing": "up"
                     },
                     {
-                      "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "frame": 0
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
-                      "facing": "left",
                       "kind": "setEntityFacing",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "facing": "left"
                     },
                     {
-                      "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "frame": 0
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
-                        {
-                          "dx": -8,
-                          "dy": -4,
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s002",
-                            "entity": "e38"
-                          }
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s002",
-                            "entity": "e38"
-                          }
-                        },
-                        {
-                          "kind": "clearDialog"
-                        }
-                      ]
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "dx": -8,
+                      "dy": -4
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "dx": -8,
+                      "dy": -4
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2298,45 +2333,50 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
-                      "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "facing": "down"
                     },
                     {
-                      "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "frame": 0
                     },
                     {
                       "kind": "clearDialog"
                     },
                     {
-                      "facing": "right",
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "setEntityFacing",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "facing": "right"
                     },
                     {
-                      "frame": 0,
                       "kind": "setEntityFrame",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
-                      }
+                      },
+                      "frame": 0
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2621,20 +2661,76 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "selectEntityBehavior",
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "moveEntity",
                       "target": {
                         "scene": "s002",
                         "entity": "e38"
                       },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
+                      "to": {
+                        "col": 90,
+                        "height": 0,
+                        "row": 3
+                      },
+                      "speed": "slow"
                     },
                     {
                       "kind": "wait",
-                      "ms": 1000
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "facing": "right"
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e40"
+                      },
+                      "state": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
+                    },
+                    {
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "facing": "up"
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e38"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 500
                     },
                     {
                       "cue": {
@@ -2759,86 +2855,6 @@
                       "kind": "dialog"
                     }
                   ]
-                }
-              ]
-            }
-          }
-        },
-        "auto": {
-          "legacy-001": {
-            "label": "自动行为 1",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "完成本段自动动作",
-                  "body": [
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 90,
-                        "height": 0,
-                        "row": 3
-                      },
-                      "target": {
-                        "scene": "s002",
-                        "entity": "e38"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s002",
-                        "entity": "e38"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s002",
-                        "entity": "e38"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "state": 0,
-                      "target": {
-                        "scene": "s002",
-                        "entity": "e40"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ],
-                  "next": {
-                    "kind": "complete"
-                  }
                 }
               ]
             }
@@ -3077,5 +3093,45 @@
       "hidden": true,
       "zBias": 5
     }
-  ]
+  ],
+  "hooks": {
+    "onEnter": {
+      "variants": {
+        "inn-departure-aunt-room": {
+          "label": "客栈托付：灵儿等候",
+          "order": 0,
+          "flow": {
+            "kind": "stages",
+            "initial": "initial",
+            "stages": [
+              {
+                "id": "initial",
+                "body": [],
+                "next": {
+                  "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s002",
+                        "entity": "e37"
+                      },
+                      "frame": 1
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 260
+                  }
+                }
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
 }

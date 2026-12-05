@@ -6666,30 +6666,8 @@
                 "id": "initial",
                 "body": [
                   {
-                    "actor": "li-xiaoyao",
-                    "kind": "setActorSprite",
-                    "sprite": "sprite-193"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 57,
-                      "height": 0,
-                      "row": -26
-                    }
-                  },
-                  {
-                    "facing": "down",
-                    "gesture": 11,
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "ambience": "night",
-                    "kind": "setAmbience"
-                  },
-                  {
                     "kind": "wait",
-                    "ms": 400
+                    "ms": 1000
                   },
                   {
                     "cue": {
@@ -6700,7 +6678,8 @@
                         {
                           "text": "dlg.1037"
                         }
-                      ]
+                      ],
+                      "slot": "top"
                     },
                     "kind": "dialog"
                   },
@@ -6806,6 +6785,37 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "actor": "li-xiaoyao",
+                      "kind": "setActorSprite",
+                      "sprite": "sprite-193"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 57,
+                        "height": 0,
+                        "row": -26
+                      }
+                    },
+                    {
+                      "facing": "down",
+                      "gesture": 11,
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "ambience": "night",
+                      "kind": "setAmbience"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
                 }
               }
             ]
@@ -6979,6 +6989,36 @@
                 ],
                 "next": {
                   "kind": "complete"
+                }
+              }
+            ]
+          }
+        },
+        "inn-departure-morning": {
+          "label": "客栈托付：次晨音乐",
+          "order": 1001,
+          "flow": {
+            "kind": "stages",
+            "initial": "initial",
+            "stages": [
+              {
+                "id": "initial",
+                "body": [],
+                "next": {
+                  "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "playMusic",
+                      "asset": "music.pal.008"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
                 }
               }
             ]
