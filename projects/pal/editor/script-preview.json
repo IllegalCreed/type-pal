@@ -7739,16 +7739,6 @@
     },
     {
       "entry": {
-        "sceneId": "s005",
-        "channel": "auto",
-        "schemeId": "legacy-001",
-        "entityId": "e117",
-        "stageId": "initial"
-      },
-      "stateId": "e2e006-s005-e117-auto-initial"
-    },
-    {
-      "entry": {
         "sceneId": "s014",
         "channel": "onEnter",
         "schemeId": "default",
@@ -8633,15 +8623,6 @@
         "schemeId": "default"
       },
       "stateId": "e2e011-s020-e348-palace-door"
-    },
-    {
-      "entry": {
-        "sceneId": "s020",
-        "entityId": "e344",
-        "channel": "auto",
-        "schemeId": "default"
-      },
-      "stateId": "e2e011-s020-e344-wedding-entry"
     },
     {
       "entry": {

@@ -6,6 +6,7 @@ import {
   inspectInnDoorReturnClearance,
   inspectInnDoorReturnHandoffs,
   inspectInnDoorReturnVillage,
+  inspectReturnBoatReveal,
 } from './inn-door-return-compare.mjs'
 
 function canvas(id, scene, position, { black = false, fading = false, slots = [] } = {}) {
@@ -175,4 +176,121 @@ test('the docked boat must follow its causal animation at every visible frame', 
   )
   draws[0].world.camera = [656, 664]
   assert.deepEqual(check(), [])
+})
+
+test('return boat reveal checks the native saved pose and requires the entry gate through full light', () => {
+  const scene = 's005'
+  const id = 'e116'
+  const position = [1184, 1424]
+  const rect = [1114, 1348, 141, 83]
+  const binding = { sprite: 'sprite-196', action: 'bob', loop: true }
+  const steps = [
+    { frame: 0, durationMs: 1300 },
+    { frame: 1, durationMs: 1000 },
+  ]
+  const source = { position, asset: 196, facing: 'down', rect, binding, steps }
+  const saved = { binding, source: 'automatic', stepIndex: 1, elapsedInStepMs: 41 }
+  const prior = { sceneRuntime: { [scene]: { actions: [{ entity: id, base: saved }] } } }
+  const handoff = { firstVisible: { frame: 1 }, settled: { frame: 2 } }
+  const rows = [0, 1, 2].map((index) => {
+    const row = canvas(index, scene, [1104, 1352], { black: index === 0, fading: index < 2 })
+    row.painted = true
+    row.cast.push({ id, ...source, frame: 1, frameResourceId: 3 })
+    return row
+  })
+  const worldRenders = rows.map(({ atMs, id: renderId, world }, index) => ({
+    scene,
+    sceneVisit: 1,
+    renderId,
+    atMs,
+    order: 20 + index * 10,
+    view: { camera: { x: world.camera[0], y: world.camera[1] } },
+  }))
+  const resume = {
+    phase: 'action-gate',
+    scene,
+    sceneVisit: 1,
+    trackId: 7,
+    order: 50,
+    paused: false,
+    inputs: { source: 'automatic', owner: null, entryHeld: false },
+  }
+  const trace = {
+    worldRenders,
+    events: [
+      {
+        kind: 'actor',
+        scene,
+        sceneVisit: 1,
+        id,
+        order: 5,
+        source: 'commit:scene-materialization',
+        state: { frame: 1 },
+      },
+      {
+        kind: 'actor-render',
+        scene,
+        sceneVisit: 1,
+        id,
+        renderId: 0,
+        throughRenderId: 2,
+        state: {
+          drawStatus: 'drawn',
+          facing: 'down',
+          frame: 1,
+          frameResourceId: 3,
+          geometry: { worldRect: rect },
+        },
+      },
+    ],
+    causes: [
+      {
+        phase: 'action-track',
+        trackId: 7,
+        order: 4,
+        state: saved,
+        definition: { steps },
+        origin: {
+          kind: 'restored',
+          entity: id,
+          slot: 'base',
+          preparation: { scene },
+          input: saved,
+        },
+      },
+      {
+        phase: 'action-gate',
+        scene,
+        sceneVisit: 1,
+        trackId: 7,
+        order: 10,
+        paused: true,
+        inputs: { source: 'automatic', owner: null, entryHeld: true },
+      },
+      resume,
+      {
+        phase: 'action-advance-end',
+        scene,
+        sceneVisit: 1,
+        trackId: 7,
+        order: 51,
+        failed: false,
+      },
+    ],
+  }
+  const inspect = () =>
+    probe((issue) => inspectReturnBoatReveal(rows, trace, prior, handoff, source, 'reforge', issue))
+  assert.deepEqual(inspect(), [])
+
+  rows[1].cast[1].frame = 0
+  assert.deepEqual(
+    inspect().map(({ issue, frame, savedFrame }) => [issue, frame, savedFrame]),
+    [['unproved-return-boat-phase-through-reveal', 1, 1]],
+  )
+  rows[1].cast[1].frame = 1
+  resume.order = 39
+  assert.deepEqual(
+    inspect().map(({ issue }) => issue),
+    ['unproved-return-boat-phase-through-reveal'],
+  )
 })

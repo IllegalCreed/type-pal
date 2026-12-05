@@ -419,7 +419,8 @@ export function verifyEntityActionTimelines(
           input.fixed ||
           input.gait ||
           input.explicit ||
-          (input.source === 'automatic' && (input.held || input.ownerHeld)),
+          (input.source === 'automatic' &&
+            (input.entryHeld === true || input.held || input.ownerHeld)),
         'action pause differs from eligibility inputs',
       )
       gates.set(event.trackId, event)

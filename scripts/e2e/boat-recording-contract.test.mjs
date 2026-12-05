@@ -6,13 +6,19 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { assertBoatMotion, readBoatContract } from './boat-contract.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
-import { assertBoatLeaderHold, checkBoatRecording } from './boat-recording-contract.mjs'
+import {
+  assertBoatLeaderHold,
+  assertBoatPresentation,
+  checkBoatRecording,
+} from './boat-recording-contract.mjs'
 import { assertBoatRiderPose } from './boat-rider-pose.mjs'
 import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
 import { errandCausalObserverScript } from './errand-observer.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { verifyMountedRowerDraws } from './mounted-rower-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
+import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 
 /** Drives the actual collector at its adapter boundary. This tests specialized
  * evidence consumption/binding, not execution of the full game's boat storyline.
@@ -29,6 +35,7 @@ function collectBoat(contract, drift = false) {
   const actor = (position, facing = 'up') => ({
     position,
     facing,
+    frame: 0,
     visible: true,
     state: 2,
     behavior: {},
@@ -44,14 +51,17 @@ function collectBoat(contract, drift = false) {
   const point = (source) => {
     if (source === 'render:world') {
       state.renderEvidence = {
-        actors: {
-          party: {
-            position: state.actors.party.position,
-            facing: state.actors.party.facing,
-            frame: 0,
-            frameResourceId: 0,
-          },
-        },
+        actors: Object.fromEntries(
+          Object.entries(state.actors).map(([id, value]) => [
+            id,
+            {
+              position: value.position,
+              facing: value.facing,
+              frame: value.frame ?? 0,
+              frameResourceId: 0,
+            },
+          ]),
+        ),
       }
     }
     host.__errandPoint(source, state)
@@ -130,15 +140,44 @@ function collectBoat(contract, drift = false) {
       state.actors.party.sprite = 'li-xiaoyao'
       point('commit:setPartyFacing')
       host.__openingCauseLeafCompleted(runner)
-      for (const index of [9, 11]) {
+      let mounted = false
+      for (let index = 9; index < body.length; index++) {
         const ride = body[index]
         command(index)
+        if (ride.kind === 'fade') {
+          const driver = {},
+            effect = {}
+          host.__openingCausePresentationStart(driver, effect, signal, {
+            kind: 'fade',
+            from: 0,
+            to: 1,
+            ms: 600,
+            start: 0,
+          })
+          host.__openingCausePresentationDraw(effect, {
+            value: 0.5,
+            now: 300,
+            color: 'black',
+            style: 'rgba(0,0,0,0.500)',
+            alpha: 0.5,
+          })
+          host.__openingCausePresentationEnd(effect, { value: 1, error: null })
+        }
+        if (ride.kind === 'setEntityFrame') {
+          state.actors.e117.frame = ride.frame
+          point('commit:entity.frame')
+        }
+        if (ride.kind === 'mountParty') mounted = true
+        if (ride.kind !== 'ride') {
+          host.__openingCauseLeafCompleted(runner)
+          continue
+        }
         const slot = {
           kind: 'move',
           source: 'script',
           to: ride.to,
           speed: ride.speed,
-          commandEpoch: index === 9 ? 1 : 2,
+          commandEpoch: index,
           sceneSessionId: 's005:1',
           slowRestPending: false,
           slowCadence: false,
@@ -154,18 +193,16 @@ function collectBoat(contract, drift = false) {
           preserveFacing: true,
         }
         host.__openingCauseMotionSlot('registered', slot, input, { resumed: null })
-        point('render:world')
-        for (let step = 0; step < (index === 9 ? 1 : 71); step++) {
-          for (const id of index === 9 ? ['party', 'e116'] : ['party', 'e116', 'e117']) {
+        if (index === 9) point('render:world')
+        while (state.actors.e116.position[1] > ride.to.row) {
+          for (const id of mounted ? ['party', 'e116', 'e117'] : ['party', 'e116']) {
             state.actors[id].position[1] -= 0.25
-            point('commit:entity.pos')
+            point('commit:meta.entity.pos')
           }
-          point('render:world')
+          if (state.actors.e116.position[1] >= 34.25) point('render:world')
         }
         host.__openingCauseMotionSlot('committed', slot, input, {})
         host.__openingCauseMotionSlot('settled', slot, input, {})
-        host.__openingCauseLeafCompleted(runner)
-        command(index + 1)
         host.__openingCauseLeafCompleted(runner)
       }
       host.__openingCauseEnded(runner, { resolved: true })
@@ -200,6 +237,24 @@ function collectBoat(contract, drift = false) {
   return { raw: host.__readErrandEvidence(), startOrder, routeStart }
 }
 
+function recordedComposites(terminal) {
+  const old = (row) => ({ scene: 's005', cast: [{ id: 'e116', position: [126, row, 0] }] })
+  return {
+    engine: 'reforge',
+    width: 64,
+    height: 40,
+    errors: [],
+    overflow: false,
+    worlds: [old(34.25), old(34), { scene: 's014', cast: [] }],
+    pixels: [Buffer.alloc(2560, 88).toString('base64'), Buffer.alloc(2560).toString('base64')],
+    frames: [
+      { id: 0, atMs: terminal.steps.at(-2).draw.atMs, painted: true, world: 0, pixels: 0 },
+      { id: 1, atMs: terminal.settlementAtMs, painted: true, world: 1, pixels: 1 },
+      { id: 2, atMs: terminal.settlementAtMs + 17, painted: true, world: 2, pixels: 0 },
+    ],
+  }
+}
+
 test('006 offline specialization rederives bound boat draws, rejects borrowed final state and checks motion between unchanged dialogue pages', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'pal-boat-proof-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
@@ -208,6 +263,10 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
   assert.deepEqual(raw.errors, [])
   const endOrder = npcStoryBoundary(raw).afterOrder,
     motion = boatMotionEvidence(raw, startOrder, endOrder)
+  const terminal = assertBoatRouteTerminal(raw, 'reforge', { startOrder, endOrder })
+  assert.equal(terminal.legs.length, 13)
+  assert.equal(terminal.steps.filter((step) => step.draw).length, 71)
+  const composite = recordedComposites(terminal)
   const last = {
     scene: 's014',
     position: [74, 27, 0],
@@ -255,10 +314,21 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
       ...(await writeEvidenceArtifact(directory, 'states.json', [{ state: last }])),
       samples: 1,
     },
+    presentation: await writeEvidenceArtifact(directory, 'presentation.json', composite),
   }
   const path = join(directory, 'report.json')
   assert.equal((await checkBoatRecording(path, report, raw, contract)).status, 'proved')
-  const terminal = assertBoatRouteTerminal(raw, 'reforge', { startOrder, endOrder })
+  assert(verifyMountedRowerDraws(raw, renderedPoseEvidence) > 71)
+  const wrongStroke = structuredClone(raw)
+  const oar = wrongStroke.events.find(
+    (event) => event.kind === 'actor-render' && event.id === 'e117' && event.state.frame === 1,
+  )
+  assert(oar, 'rower fixture needs a visible drawn stroke')
+  oar.state.frame = 0
+  assert.throws(
+    () => verifyMountedRowerDraws(wrongStroke, renderedPoseEvidence),
+    /actual draw differs from latest/,
+  )
   const oppositeDraw = structuredClone(raw)
   oppositeDraw.events.find(
     (event) =>
@@ -298,6 +368,14 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
     () => assertBoatRouteTerminal(missingFirstCompletion, 'reforge', { startOrder, endOrder }),
     /completed leaf/,
   )
+  const leaked = structuredClone(composite)
+  leaked.frames[1].pixels = 0
+  assert.throws(
+    () => assertBoatPresentation(leaked, 'reforge', terminal),
+    /exposed its hidden terminal step/,
+  )
+  leaked.frames[1].pixels = 3
+  assert.throws(() => assertBoatPresentation(leaked, 'reforge', terminal), /lacks actual pixels/)
   const lateFinal = structuredClone(report)
   lateFinal.storyScope.end.afterOrder--
   lateFinal.boatMotion.interval.endOrder--

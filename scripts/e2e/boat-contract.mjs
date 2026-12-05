@@ -4,6 +4,7 @@ import { resolve } from 'node:path'
 import { boatRideSamples } from './boat-observations.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { sourceDialogueText } from './causal-recording-contract.mjs'
+import { canonicalPosition } from './coordinate-evidence.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 
 export function boatArguments(args) {
@@ -28,6 +29,15 @@ export function boatArguments(args) {
 }
 
 export const ISLAND_ARRIVAL_ROWS = Object.freeze([1886, 1888, 1889, 1890])
+
+/** Use the same real patrol step when approaching the leader from the adjacent square. */
+export function boatLeaderAtContact(state) {
+  const leader = state.actors.e59
+  if (!leader?.visible) return false
+  const [col, row] = canonicalPosition(leader.position)
+  assert(col === 137 && row >= 72.25, '006 leader passed the shared patrol contact')
+  return row === 72.25
+}
 
 export const BOAT_DIALOGUE_ROWS = Object.freeze([
   342,

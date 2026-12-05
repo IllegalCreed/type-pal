@@ -4,7 +4,12 @@ import { afterEach, expect, test, vi } from 'vitest'
 import type { ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { drain } from './__tests__/runtime-shell/driver.js'
 import { sceneWithCommands, shellProject } from './__tests__/runtime-shell/project.js'
-import { advance, installShellHost, state } from './__tests__/runtime-shell/scenarios.js'
+import {
+  advance,
+  bootScenario,
+  installShellHost,
+  state,
+} from './__tests__/runtime-shell/scenarios.js'
 import { loadCurrentProjectFrom } from './project-loader.js'
 
 let host: ShellHost | undefined
@@ -198,4 +203,57 @@ test('ordinary walking still owns gait presentation over a concurrently authored
   expect(draws.every((draw) => draw.gait !== undefined)).toBe(true)
   expect(new Set(draws.map((draw) => draw.frame)).size).toBeGreaterThan(1)
   expect(state().player.pos).toEqual({ col: 2, row: 2, height: 0 })
+})
+
+test('a mounted crew pose changes on the paint of its completed ride boundary', async () => {
+  host = await installShellHost()
+  const carrier = { scene: 'a', entity: 'carrier' }
+  const rower = { scene: 'a', entity: 'rower' }
+  const point = (row: number) => ({ col: 4, row, height: 0 })
+  const first = sceneWithCommands('a', [
+    { kind: 'mountParty', target: carrier, riders: [{ target: rower, dx: -1, dy: 1 }] },
+    { kind: 'ride', target: carrier, speed: 'slow', to: point(3.5) },
+    { kind: 'setEntityFrame', target: rower, frame: 1 },
+    { kind: 'ride', target: carrier, speed: 'slow', to: point(2.5) },
+    { kind: 'setEntityFrame', target: rower, frame: 0 },
+    { kind: 'ride', target: carrier, speed: 'slow', to: point(2.25) },
+  ])
+  first.entities = [
+    { id: 'carrier', sprite: 'walker', pos: point(4) },
+    { id: 'rower', sprite: 'walker', pos: { col: 3, row: 5, height: 0 } },
+  ]
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const original = WorldScenePresentation.prototype.sprites
+  const draws: { ship: number; rower: number; frame: number }[] = []
+  vi.spyOn(WorldScenePresentation.prototype, 'sprites').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const sprites = original.call(this, input)
+    const hull = input.entities.find(({ id }) => id === carrier.entity)
+    const crew = input.entities.find(({ id }) => id === rower.entity)
+    const frame = this.renderedEntityFrame(rower.entity)
+    if (hull && crew && frame !== undefined)
+      draws.push({ ship: hull.pos.row, rower: crew.pos.row, frame })
+    return sprites
+  })
+  const fixture = await bootScenario(host, { first })
+  await advance(host, () => !state().script.running && state().player.pos.row === 2.25)
+  const distinct = draws.filter(
+    ({ ship, frame }, index) =>
+      ship !== draws[index - 1]?.ship || frame !== draws[index - 1]?.frame,
+  )
+  expect(distinct).toEqual(
+    [
+      { ship: 4, frame: 0 },
+      { ship: 3.75, frame: 0 },
+      { ship: 3.5, frame: 1 },
+      { ship: 3.25, frame: 1 },
+      { ship: 3, frame: 1 },
+      { ship: 2.75, frame: 1 },
+      { ship: 2.5, frame: 0 },
+      { ship: 2.25, frame: 0 },
+    ].map(({ ship, frame }) => ({ ship, rower: ship + 1, frame })),
+  )
+  fixture.assertInputUnchanged()
 })

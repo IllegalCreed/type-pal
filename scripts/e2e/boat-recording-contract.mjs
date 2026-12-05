@@ -11,6 +11,81 @@ import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertMealDialogue } from './meal-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 
+export function assertBoatPresentation(presentation, engine, terminal) {
+  assert.equal(presentation.engine, engine, 'boat presentation belongs to the wrong engine')
+  assert.deepEqual(presentation.errors, [], 'boat presentation recorder errors')
+  assert.equal(presentation.overflow, false, 'boat presentation recorder overflow')
+  assert.deepEqual(
+    [presentation.width, presentation.height],
+    [64, 40],
+    'boat presentation pixel shape differs',
+  )
+  const { frames, worlds, pixels } = presentation
+  assert(frames.length > 0, 'boat composite recording is empty')
+  const blackPixels = pixels.map((sample) => {
+    const luma = Buffer.from(sample, 'base64')
+    assert.equal(luma.length, 2560, 'boat composite pixel sample is incomplete')
+    return luma.every((value) => value === 0)
+  })
+  const rows = frames.map((frame, index) => {
+    assert.equal(frame.id, index, 'boat composite frame is missing or repeated')
+    assert(
+      Number.isFinite(frame.atMs) && (!index || frame.atMs > frames[index - 1].atMs),
+      'boat composite clock is not increasing',
+    )
+    const black = blackPixels[frame.pixels]
+    assert.equal(typeof black, 'boolean', 'boat composite frame lacks actual pixels')
+    return { ...frame, world: worlds[frame.world], black }
+  })
+  const { position: lastVisible, draw: lastVisibleDraw } = terminal.steps.at(-2)
+  const finalDraw = terminal.steps.at(-1).draw
+  const arrival = rows.find(
+    (row) =>
+      row.atMs >= terminal.settlementAtMs &&
+      row.world?.scene === 's014' &&
+      row.painted &&
+      !row.black,
+  )
+  assert(arrival, 'boat lacks a real first lit island composite')
+  const departure = rows.filter(
+    (row) => row.atMs >= lastVisibleDraw.atMs && row.atMs < arrival.atMs,
+  )
+  const sourceRows = departure.filter((row) => row.world?.scene === 's005' && !row.black)
+  const footprint = (row) =>
+    canonicalPosition(row.world?.cast.find((actor) => actor.id === 'e116')?.position)
+  assert(
+    sourceRows.some(
+      (row) => row.painted && JSON.stringify(footprint(row)) === JSON.stringify(lastVisible),
+    ),
+    'boat lost the primary last visible step',
+  )
+  assert(
+    !sourceRows.some((row) => JSON.stringify(footprint(row)) === JSON.stringify(terminal.position)),
+    'boat exposed its hidden terminal step in a real composite',
+  )
+  const hidden = departure.filter((row) => row.atMs >= terminal.settlementAtMs)
+  if (engine === 'reforge') {
+    assert(
+      hidden.length && hidden.every((row) => row.black),
+      'boat revealed old world after its final hidden step',
+    )
+    if (finalDraw) {
+      const composite = hidden.find((row) => row.atMs >= finalDraw.atMs && row.painted)
+      assert(composite?.black, 'boat final native draw lacks a black composite')
+    }
+  } else {
+    assert(
+      hidden.some((row) => row.black),
+      'boat primary handoff lacks a real blackout',
+    )
+  }
+  return {
+    lastVisible,
+    dark: hidden.filter((row) => row.black).map((row) => row.id),
+    arrival: arrival.id,
+  }
+}
+
 /** Recompute the specialized 006 proof from byte-bound raw; report flags are not the oracle. */
 export async function checkBoatRecording(reportPath, report, raw, contract) {
   assertBoatReport(report)
@@ -73,6 +148,10 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
   assert.equal(report.endWorld.position.facing, last.facing)
   const leaderPosition = assertBoatLeaderHold(raw, report.engine)
   const terminal = assertBoatRouteTerminal(raw, report.engine, { startOrder, endOrder })
+  assert(report.presentation?.path, '006 lacks actual composite departure/arrival evidence')
+  const presentation = await readEvidenceArtifact(dirname(reportPath), report.presentation)
+  assert.equal(presentation.binding.status, 'verified', 'boat presentation lacks byte binding')
+  const composite = assertBoatPresentation(presentation.value, report.engine, terminal)
   const riderPose = assertBoatRiderPose(raw, report.engine, terminal)
   const sampledMotion = summarizeBoatMotion(actual)
   return {
@@ -88,10 +167,11 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
         sampledEnd: sampledMotion.end,
         end: terminal.position,
         terminal,
+        composite,
       },
       leaderPosition,
     },
-    artifacts: [motion, states].map(({ path, sha256, byteLength }) => ({
+    artifacts: [motion, states, presentation].map(({ path, sha256, byteLength }) => ({
       path,
       sha256,
       byteLength,

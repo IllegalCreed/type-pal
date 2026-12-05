@@ -89,6 +89,8 @@ export interface SpriteDraw {
   coverSortOffset?: number
   /** 不透明度(编辑器幽灵渲染等;缺省 1)。 */
   alpha?: number
+  /** World event sprite using the event-object screen admission rule. */
+  eventObject?: true
   /** 是否允许局部前景透视：大世界仅主角队伍 true；普通遮挡/深度排序与此标记无关。 */
   occlusionTrigger?: boolean
 }
@@ -188,7 +190,7 @@ function intersectsCover(
   )
 }
 
-/** 渲染层开关(编辑器图层显隐;引擎不传 = 全画)。 */
+/** Render-layer options and optional logical viewport for world event objects. */
 export interface RenderLayerOpts {
   /** 跳过基底 tile(地板)。 */
   skipBase?: boolean
@@ -201,6 +203,7 @@ export interface RenderLayerOpts {
   focusHeight?: number
   showAll?: boolean
   dimAlpha?: number
+  eventViewport?: { width: number; height: number }
 }
 
 export interface Renderer {
@@ -511,11 +514,18 @@ export class Canvas2DRenderer implements Renderer {
       opts?.focusLayerId === undefined &&
       opts?.focusHeight === undefined
     if (!occlusionActive) this.occlusionLatch.reset()
+    const viewport = opts?.eventViewport
     for (const sprite of sprites) {
-      const image = this.bake(sprite.frame)
       const rect = spriteBlitRect(sprite)
       const x = Math.round(rect.x + ox)
       const y = Math.round(rect.y + oy)
+      if (sprite.eventObject && viewport) {
+        // Event-object admission uses the foot offset +11, four pixels below the blit top.
+        const cullTop = y + 4
+        if (x >= viewport.width || x < -rect.w || cullTop >= viewport.height || cullTop < -rect.h)
+          continue
+      }
+      const image = this.bake(sprite.frame)
       const alpha = sprite.alpha
       const candidates = opts?.skipCover ? [] : this.coverTileCandidates(tilesByLattice, sprite)
       const coverKeys = new Set<string>()

@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { gunzipSync } from 'node:zlib'
+import { parsePalSpriteChunk } from '../../packages/shared/src/rle.ts'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
@@ -21,6 +23,13 @@ const cuts = [
   { id: 'inside-temple', from: 's007', to: 's011', actor: 170, ip: 2197, transfer: 2197 },
 ]
 const leaf = (row) => row.occurrence?.command?.command
+const directions = ['down', 'left', 'up', 'right']
+const spriteNumber = (asset) =>
+  typeof asset === 'string' ? Number(asset.split('.').at(-1)) : asset
+const worldPoint = (engine, position) => {
+  const [col, row] = position
+  return engine === 'game' ? position : [16 * (col - row), 8 * (col + row)]
+}
 
 function verifyCuts(engine, trace, route, commands) {
   const foreground =
@@ -62,6 +71,7 @@ function verifyCuts(engine, trace, route, commands) {
     return {
       ...cut,
       atMs: entry.atMs,
+      tick: entry.tick,
       trigger: leg.steps.at(-1).grid,
       arrival: TEMPLE_ROUTE[index].completion.position,
     }
@@ -184,10 +194,6 @@ function verifyTerminal(engine, before, after) {
 function verifyChaseDraws(engine, draws, trace, originalActors) {
   const game = engine === 'game'
   const nativeCommit = game ? 'commit:monsterChasePlayer' : 'commit:meta.entity.pos'
-  const toPixels = (position) => {
-    const [col, row] = position
-    return game ? position : [16 * (col - row), 8 * (col + row)]
-  }
   for (const [id, draw] of Object.entries(draws)) {
     const expected = originalActors.s006[id]
     const events = trace.events.filter(
@@ -199,8 +205,8 @@ function verifyChaseDraws(engine, draws, trace, originalActors) {
     )
     const positions = [expected.start]
     for (const event of events) {
-      const before = toPixels(event.before.position)
-      const after = toPixels(event.state.position)
+      const before = worldPoint(engine, event.before.position)
+      const after = worldPoint(engine, event.state.position)
       if (expected.floating) {
         const [dx, dy] = after.map((axis, i) => Math.abs(axis - before[i]))
         assert.deepEqual(
@@ -218,17 +224,207 @@ function verifyChaseDraws(engine, draws, trace, originalActors) {
     draw.moves = events.length
     draw.positions = new Set(draw.poses.map(({ position }) => JSON.stringify(position))).size
     draw.spriteFrames = [...new Set(draw.poses.map(({ frame }) => frame))]
-    if (!game && events.length === 0) {
-      // Idle poses are drawn from the canonical sprite layout, even if Game's old auto
-      // opcode advances its gait counter when the enemy stays at the same footpoint.
-      const idle = (facing) =>
-        expected.framesPerDir * ['down', 'left', 'up', 'right'].indexOf(facing)
+    if (!game && events.length === 0 && !expected.chase) {
+      const idle = (facing) => expected.framesPerDir * directions.indexOf(facing)
       assert(
         draw.poses.every(({ frame, facing }) => frame === idle(facing)),
         `wrong Reforge idle pose for ${id}`,
       )
     }
   }
+}
+
+function hillsidePaints(presentation, renders, engine) {
+  const black = presentation.pixels.map((sample) =>
+    Buffer.from(sample, 'base64').every((value) => value <= 7),
+  )
+  let index = -1
+  return presentation.frames.flatMap((row) => {
+    while (renders[index + 1]?.atMs <= row.atMs) index++
+    const world = presentation.worlds[row.world]
+    const { held, blackHold, paletteFade } = row.effects
+    const fading = engine === 'game' ? paletteFade != null : paletteFade > 0
+    return row.painted &&
+      world?.scene === 's006' &&
+      !held &&
+      !blackHold &&
+      !fading &&
+      !black[row.pixels]
+      ? [{ frame: row.id, world, render: renders[index] }]
+      : []
+  })
+}
+
+export function verifyStationaryChase({
+  engine,
+  id,
+  trace,
+  paints,
+  expected,
+  atlas,
+  endTick,
+  savedPhase,
+}) {
+  const game = engine === 'game'
+  const first = trace.worldRenders.find(({ scene }) => scene === 's006')
+  assert(first, `${id}: missing hillside visit`)
+  const { sceneVisit } = first
+  const events = trace.events.filter(
+    (event) => event.sceneVisit === sceneVisit && event.scene === 's006' && event.id === id,
+  )
+  const logical = events.filter(({ kind }) => kind === 'actor')
+  const initial = logical.find(
+    ({ source }) => source === (game ? 'commit:scene-materialized' : 'commit:scene-ready'),
+  )
+  const phase = (state) => (game ? state?.frame : state?.frameDebug?.gait)
+  const group = expected.chase.group
+  const period = group || atlas.length
+  assert([0, 2].includes(group) && period > 1, `${id}: wrong original gait group`)
+  assert(
+    initial &&
+      Number.isInteger(phase(initial.state)) &&
+      phase(initial.state) === savedPhase &&
+      (game || initial.state.frameDebug.gaitOwner?.source === 'hostile'),
+    `${id}: missing initial native gait`,
+  )
+  const steps = logical.filter(
+    (event) =>
+      event.order > initial.order &&
+      (game
+        ? event.source === 'commit:monsterChasePlayer'
+        : phase(event.before) !== phase(event.state)),
+  )
+  assert(steps.length > 0, `${id}: missing stationary hostile advances`)
+  if (game) {
+    const callers = trace.causes.filter(
+      (cause) =>
+        cause.sceneVisit === sceneVisit &&
+        cause.scene === 's006' &&
+        cause.phase === 'command' &&
+        cause.channel === 'auto' &&
+        cause.actor === Number(id.slice(1)) &&
+        cause.ip === expected.chase.ip &&
+        equal(cause.command, expected.chase.command),
+    )
+    assert.equal(steps.length, callers.length, `${id}: original chase caller count`)
+    assert(
+      steps.every((step, i) => callers[i].tick === step.tick && callers[i].order < step.order),
+      `${id}: gait advances detached from original chase callers`,
+    )
+  } else {
+    assert.equal(steps.length, endTick - initial.tick, `${id}: missing active hostile tick`)
+  }
+  let previous = phase(initial.state)
+  for (const [index, step] of steps.entries()) {
+    const next = game ? (previous + 1) % period : previous + 1
+    assert(
+      phase(step.before) === previous &&
+        phase(step.state) === next &&
+        equal(worldPoint(engine, step.state.position), expected.start) &&
+        equal(step.before.position, step.state.position) &&
+        (game ||
+          (step.tick === initial.tick + index + 1 &&
+            step.state.frameDebug.gaitOwner?.source === 'hostile' &&
+            step.state.frameDebug.lastMovedWorldTick === step.tick)),
+      `${id}: detached stationary hostile step at order ${step.order}`,
+    )
+    previous = next
+  }
+
+  const taps = events.filter(({ kind }) => kind === 'actor-render')
+  const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
+  const culled = new Set()
+  const clipped = new Set()
+  let painted = 0
+  let opaque = 0
+  for (const { frame, world, render } of paints) {
+    const pose = world.cast.find((actor) => actor.id === id)
+    if (!pose && !game) continue
+    const camera = world.camera
+    assert(
+      render?.scene === world.scene &&
+        render.sceneVisit === sceneVisit &&
+        equal([render.view.camera.x, render.view.camera.y], camera),
+      `${id}: unbound hillside camera at frame ${frame}`,
+    )
+    const bodies = taps.filter(
+      (tap) => tap.renderId <= render.renderId && tap.throughRenderId >= render.renderId,
+    )
+    const body = bodies.length === 1 ? bodies[0].state : null
+    if (!pose) {
+      const height = body?.geometry?.worldRect?.[3]
+      if (
+        body?.visible === true &&
+        body.drawStatus === 'not-drawn' &&
+        equal(body.position, expected.start) &&
+        body.position[1] - camera[1] + 11 - height >= 200
+      )
+        culled.add(JSON.stringify(camera))
+      continue
+    }
+    const state = logical.findLast(
+      (event) => event.order < render.order || event.renderId === render.renderId,
+    )?.state
+    const facing = directions.indexOf(state?.facing)
+    const index = (phase(state) % period) + group * facing
+    const original = atlas[index]
+    const resource = resources.get(pose.frameResourceId)
+    const [x, y, width, height] = pose.rect
+    assert(
+      facing >= 0 &&
+        index === pose.frame &&
+        original &&
+        (game || state.frameDebug.gaitOwner?.source === 'hostile') &&
+        body?.visible === true &&
+        body.drawStatus === 'drawn' &&
+        equal(worldPoint(engine, body.position), pose.position) &&
+        state.facing === pose.facing &&
+        body.facing === pose.facing &&
+        body.frame === pose.frame &&
+        spriteNumber(pose.asset) === expected.sprite &&
+        spriteNumber(body.resourceAssetId ?? body.assetId) === expected.sprite &&
+        body.frameResourceId === pose.frameResourceId &&
+        body.drawOrder === pose.drawOrder &&
+        equal(body.geometry?.worldRect, pose.rect) &&
+        equal([x, y], [pose.position[0] - Math.floor(width / 2), pose.position[1] + 7 - height]) &&
+        equal([width, height], [resource?.width, resource?.height]) &&
+        equal([width, height], [original.width, original.height]) &&
+        equal(resource.pixels, [...original.pixels]) &&
+        equal(resource.opaque, [...original.opaque]),
+      `${id}: drawn sprite detached from its native gait or original resource at frame ${frame}`,
+    )
+    painted++
+    const [cx, cy] = camera
+    const inView = original.opaque.some(
+      (value, offset) =>
+        value !== 0 &&
+        x + (offset % width) >= cx &&
+        x + (offset % width) < cx + 320 &&
+        y + Math.floor(offset / width) >= cy &&
+        y + Math.floor(offset / width) < cy + 200,
+    )
+    if (inView) opaque++
+    else clipped.add(JSON.stringify(camera))
+  }
+  return {
+    advances: steps.length,
+    phase: [phase(initial.state), previous],
+    painted,
+    opaque,
+    clipped: [...clipped],
+    culled: [...culled],
+  }
+}
+
+export function canReviewHillsideCull(draw, proof) {
+  return (
+    draw.moves === 0 &&
+    draw.gameCullMin >= 200 &&
+    proof &&
+    proof.reforge.painted === draw.frames &&
+    proof.reforge.opaque === 0 &&
+    proof.reforge.clipped.every((camera) => proof.game.culled.includes(camera))
+  )
 }
 
 async function readSide(path, engine, commands, originalActors, nightTint) {
@@ -294,26 +490,33 @@ async function readSide(path, engine, commands, originalActors, nightTint) {
     ),
   )
   const storyRoute = route.slice(0, TEMPLE_ROUTE.length)
+  const cutEntries = verifyCuts(engine, story.value, storyRoute, commands)
   const views = inspectTemplePresentation(presentation.value, {
-    cuts: verifyCuts(engine, story.value, storyRoute, commands),
+    cuts: cutEntries,
     originalActors,
     nightTint,
     route: storyRoute,
   })
   verifyChaseDraws(engine, views.hillsideCast, story.value, originalActors)
   return {
-    engine,
-    profile: report.profile,
-    revision: report.revision,
-    sourceChanges,
-    originals: [raw, ...prior.artifacts, ...originals].map(({ path, sha256, byteLength }) => ({
-      path,
-      sha256,
-      byteLength,
-    })),
-    moves: route.map(({ steps }) => steps.map(({ key, grid }) => [key, grid])),
-    sounds: verifyAmbient(engine, story.value, commands, report.storyBounds),
-    ...views,
+    recording: {
+      engine,
+      profile: report.profile,
+      revision: report.revision,
+      sourceChanges,
+      originals: [raw, ...prior.artifacts, ...originals].map(({ path, sha256, byteLength }) => ({
+        path,
+        sha256,
+        byteLength,
+      })),
+      moves: route.map(({ steps }) => steps.map(({ key, grid }) => [key, grid])),
+      sounds: verifyAmbient(engine, story.value, commands, report.storyBounds),
+      ...views,
+    },
+    trace: story.value,
+    paints: hillsidePaints(presentation.value, story.value.worldRenders, engine),
+    endTick: cutEntries[0].tick,
+    checkpoint: prior.payload,
   }
 }
 
@@ -333,7 +536,7 @@ export async function compareMountainTemple(gamePath, reforgePath) {
     sceneData.map(({ sceneId, eventObjects }) => [
       `s${String(sceneId).padStart(3, '0')}`,
       Object.fromEntries(
-        eventObjects.map(({ id, spriteNum, x, y, autoLabel }) => {
+        eventObjects.map(({ id, spriteNum, x, y, autoLabel, nSpriteFrames }) => {
           const chase = autoLabel && commands[Number(autoLabel.slice(2))]
           const layout = layouts.get(spriteNum)
           return [
@@ -342,6 +545,7 @@ export async function compareMountainTemple(gamePath, reforgePath) {
               sprite: spriteNum,
               start: [x, y],
               ...(chase?.opcode === 0x4c && {
+                chase: { ip: Number(autoLabel.slice(2)), command: chase, group: nSpriteFrames },
                 speed: chase.operands[1] || 4,
                 floating: chase.operands[2] !== 0,
               }),
@@ -354,10 +558,11 @@ export async function compareMountainTemple(gamePath, reforgePath) {
   )
   const nightTint = ambiences.find(({ id }) => id === 'night')?.tint
   assert(nightTint)
-  const [game, reforge] = await Promise.all([
+  const sides = await Promise.all([
     readSide(resolve(gamePath), 'game', commands, originalActors, nightTint),
     readSide(resolve(reforgePath), 'reforge', commands, originalActors, nightTint),
   ])
+  const [game, reforge] = sides.map(({ recording }) => recording)
   assert.equal(game.profile, reforge.profile)
   assert.equal(game.revision, reforge.revision)
   assert.deepEqual(game.moves, reforge.moves)
@@ -376,14 +581,53 @@ export async function compareMountainTemple(gamePath, reforgePath) {
   match('temple-actor-position-and-pose', game.temple, reforge.temple)
   match('end-before-jiu-jianxian', game.terminal.cast, reforge.terminal.cast)
   const reviewedDifferences = []
+  const stationaryChase = {}
+  const atlases = new Map()
   for (const id of new Set([
     ...Object.keys(game.hillsideCast),
     ...Object.keys(reforge.hillsideCast),
   ])) {
     const left = game.hillsideCast[id]
     const right = reforge.hillsideCast[id]
+    const expected = originalActors.s006[id]
+    if (expected.chase && !(left?.moves || right?.moves)) {
+      try {
+        if (!atlases.has(expected.sprite)) {
+          const file = resolve(root, `data/extracted/data/sprite/${expected.sprite}.rle`)
+          atlases.set(expected.sprite, parsePalSpriteChunk(gunzipSync(await readFile(file))))
+        }
+        const [gameProof, reforgeProof] = sides.map(
+          ({ recording, trace, paints, endTick, checkpoint }) => {
+            const savedPhase =
+              recording.engine === 'game'
+                ? checkpoint.gs.allEventObjects.find((actor) => actor.id === Number(id.slice(1)))
+                    ?.scriptedFrame
+                : checkpoint.sceneRuntime?.s006?.entities?.[id]?.motion?.gait?.phase
+            return verifyStationaryChase({
+              engine: recording.engine,
+              id,
+              trace,
+              paints,
+              expected,
+              atlas: atlases.get(expected.sprite),
+              endTick,
+              savedPhase,
+            })
+          },
+        )
+        stationaryChase[id] = { game: gameProof, reforge: reforgeProof }
+        match(`${id}-stationary-native-chase-count`, gameProof.advances, reforgeProof.advances)
+      } catch (error) {
+        findings.push({
+          issue: 'unbound-stationary-hostile-gait-or-draw',
+          actor: id,
+          error: error.message,
+        })
+      }
+    }
     if (!left || !right) {
-      if (!left && right.moves === 0 && right.gameCullMin >= 200) {
+      const proof = stationaryChase[id]
+      if (!left && canReviewHillsideCull(right, proof)) {
         reviewedDifferences.push({
           actor: id,
           aspect: 'bottom-edge-culling',
@@ -407,7 +651,7 @@ export async function compareMountainTemple(gamePath, reforgePath) {
       if (!equal(left.spriteFrames, right.spriteFrames))
         reviewedDifferences.push({
           actor: id,
-          aspect: 'idle-sprite-frame',
+          aspect: expected.chase ? 'stationary-hostile-gait-phase' : 'idle-sprite-frame',
           game: left.spriteFrames,
           reforge: right.spriteFrames,
         })
@@ -420,7 +664,7 @@ export async function compareMountainTemple(gamePath, reforgePath) {
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     boundary: TEMPLE_END,
     recordings: [game, reforge],
-    comparison: { findings, reviewedDifferences },
+    comparison: { findings, reviewedDifferences, stationaryChase },
     sourceChanges,
   }
 }

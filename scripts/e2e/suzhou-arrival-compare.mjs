@@ -1186,7 +1186,17 @@ function inspectNativeCauses(trace, engine, source, keys, issue) {
   return calls
 }
 
-function inspectVillageTransfer(rows, first, black, draws, command, call, trace, engine, issue) {
+export function inspectVillageTransfer(
+  rows,
+  first,
+  black,
+  draws,
+  command,
+  call,
+  trace,
+  engine,
+  issue,
+) {
   const game = engine === 'game'
   const target = rows.filter((row) => row.world?.scene === 's004' && row.id >= black?.id)
   const darkFrame = (row) => row.imageSample.every((value) => value === 0)
@@ -1247,15 +1257,20 @@ function inspectVillageTransfer(rows, first, black, draws, command, call, trace,
   const previousBlack = curtain.at(-1)
   const frameClock = (row) => {
     const draw = draws.get(row?.id)
-    return trace.causes.findLast(
+    const clock = trace.causes.findLast(
       (e) => e.phase === 'clock' && e.sceneVisit === draw?.sceneVisit && e.order < draw?.order,
     )?.clock
+    return clock && equal(draw.causalFrame, clock) ? clock : null
   }
   const blackClock = !game && frameClock(previousBlack)
   const lightClock = !game && frameClock(firstLight)
   const firstClockStep = lightClock?.now - blackClock?.now
   const firstOpacity = firstLight?.effects.paletteFade
   const outClockMs = startRamp && completedRamp.clock?.now - startRamp.presentation?.start
+  // Browser samples can straddle the black boundary. Use the completed native fade
+  // and the draw that actually produced the first nonzero target pixels.
+  const holdClockMs = game ? null : lightClock?.now - completedRamp?.clock?.now
+  const measuredHold = game ? holdMs : holdClockMs
   const clocks = game
     ? prep?.order < draws.get(firstLight?.id)?.order && revealMs >= 550 && revealMs <= 635
     : startRamp?.presentation?.ms === 600 &&
@@ -1267,8 +1282,8 @@ function inspectVillageTransfer(rows, first, black, draws, command, call, trace,
       completedRamp.order < prep?.order &&
       prepared?.order < draws.get(previousBlack?.id)?.order &&
       prepared?.order < draws.get(firstLight?.id)?.order &&
-      prepared.clock?.now - prep.clock?.now >= 200 &&
-      prepared.clock?.now - prep.clock?.now <= 235 &&
+      prepared.clock?.now >= prep.clock?.now + 200 &&
+      prepared.clock?.now <= prep.clock?.now + 235 &&
       lightClock?.frameId === blackClock?.frameId + 1 &&
       firstClockStep > 0 &&
       firstClockStep <= 36 &&
@@ -1301,6 +1316,7 @@ function inspectVillageTransfer(rows, first, black, draws, command, call, trace,
     firstVisible: first?.id,
     full: fullyLit?.id,
     holdMs,
+    holdClockMs,
     revealMs,
   }
   if (
@@ -1308,7 +1324,7 @@ function inspectVillageTransfer(rows, first, black, draws, command, call, trace,
     !black ||
     !firstLight ||
     !fullyLit ||
-    !(holdMs >= 255 && holdMs <= 370) ||
+    !(measuredHold >= 255 && measuredHold <= 370) ||
     !(firstLevel > 0) ||
     (game && firstLevel > 0.05) ||
     curtain.length < 3 ||

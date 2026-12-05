@@ -186,6 +186,7 @@ export class WorldScenePresentation {
         coverILayer: effectiveLayer * 8 + 2,
         coverSortOffset: effectiveLayer * 8 + 9,
         baseYBias: effectiveLayer,
+        eventObject: true,
         occlusionTrigger: false,
       })
     }
@@ -291,6 +292,10 @@ export class WorldScenePresentation {
     advanceWaveFrame: boolean
   }): Camera {
     const { camera } = input
+    const eventViewport = {
+      width: this.host.canvas.width / this.host.worldScale,
+      height: this.host.canvas.height / this.host.worldScale,
+    }
     const waveAmplitude = advanceWave(input.vars, input.advanceWaveFrame)
     if (waveAmplitude > 0) {
       const waveCanvas = this.ensureWaveCanvas()
@@ -318,6 +323,7 @@ export class WorldScenePresentation {
       this.host.context.imageSmoothingEnabled = false
       input.scene.renderer.renderScene(input.scene.map, input.scene.room, camera, input.sprites, {
         skipBase: true,
+        eventViewport,
       })
       this.host.context.restore()
     } else {
@@ -327,6 +333,7 @@ export class WorldScenePresentation {
         camera,
         sprites: input.sprites,
         worldScale: this.host.worldScale,
+        layers: { eventViewport },
       })
     }
     return camera

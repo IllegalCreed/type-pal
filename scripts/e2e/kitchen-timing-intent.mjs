@@ -30,9 +30,11 @@ const sourceWaits = [
   [364, 9, 6, 'e56', 600],
   [366, 9, 4, 'e56', 400],
   [368, 9, 2, 'e56', 200],
+  [608, 5, 0, 'e62', 100],
+  [618, 5, 0, 'e62', 100],
 ]
 
-/** Source exploration frames are 100ms; dialog-clearing 0x05 is not an extra delay. */
+/** Pair each source wait with the matching authored beat, including a visible clear-and-redraw. */
 export function verifyKitchenWaitPlan(game, reforge) {
   const a = game.filter((event) => event.phase === 'wait-start')
   const b = reforge.filter(

@@ -2253,6 +2253,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2272,6 +2276,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "stopMusic"
@@ -3034,6 +3042,27 @@
                       "frame": 0
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "moveEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      },
+                      "to": {
+                        "col": 139.5,
+                        "row": 43.5,
+                        "height": 0
+                      },
+                      "speed": "slow"
+                    },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                    {
                       "kind": "moveEntity",
                       "target": {
                         "scene": "s004",
@@ -3044,7 +3073,7 @@
                         "row": 44,
                         "height": 0
                       },
-                      "speed": "slow"
+                    "speed": "fast"
                     },
                     {
                       "kind": "wait",
@@ -4296,7 +4325,8 @@
             }
           }
         }
-      }
+      },
+      "facing": "up"
     },
     {
       "id": "e85",

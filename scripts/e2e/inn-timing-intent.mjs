@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import authorInn from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
 import {
   innDepartureTargets,
   verifyInnGamePresentation,
@@ -16,6 +15,7 @@ import {
 } from './opening-hold-intent.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
+import { storyExecutionSpecifications } from './story-execution-specs.mjs'
 import { requireTrace } from './trace-refinement.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
@@ -24,28 +24,9 @@ const participants = ['e56', 'e59', 'e60', 'e61']
 export function verifyInnExecutionBindings(events) {
   const bindings = verifyFiniteScriptRuns(
     events,
-    [
-      ['e56', 'interactive', 'default', '李大娘接客'],
-      ['e56', 'auto', 'legacy-006', '李大娘离开柜台'],
-      ['e59', 'auto', 'legacy-003', '苗人头领进房'],
-      ['e60', 'auto', 'legacy-003', '苗人开门随从进房'],
-      ['e61', 'auto', 'legacy-003', '苗人随行随从进房'],
-    ].map(([id, timing, plan, label]) => ({
-      name: `002 ${label}`,
-      scene: 's003',
-      self: { scene: 's003', entity: id },
-      timing,
-      author: {
-        kind: 'entity-behavior',
-        scene: 's003',
-        entity: id,
-        channel: timing === 'auto' ? 'auto' : 'trigger',
-        behavior: plan,
-      },
-      flow: authorInn.entities.find((e) => e.id === id).behaviors[
-        timing === 'auto' ? 'auto' : 'trigger'
-      ][plan].flow,
-    })),
+    storyExecutionSpecifications('002')
+      .filter(({ scene }) => scene === 's003')
+      .map((spec) => ({ ...spec, name: `002 ${spec.name}` })),
   )
   const commands = events.filter(
     (e) => e.phase === 'command' && bindings.some((b) => b.runId === e.runId),
@@ -379,9 +360,12 @@ const sourceWaits = [
   [295, 'redraw', 60],
   [296, 'delay', 320],
   [298, 'redraw', 60],
+  [301, 'redraw', 60],
   [303, 'redraw', 60],
   [308, 'frames', 10],
   [312, 'frames', 15],
+  [323, 'redraw', 60],
+  [331, 'redraw', 60],
   [343, 'redraw', 60],
   [346, 'frames', 8],
   [348, 'frames', 1],

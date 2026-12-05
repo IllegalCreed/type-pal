@@ -185,16 +185,13 @@
                   "label": "沿短楼梯走到暗梯前",
                   "body": [
                     {
-                      "facing": "left",
-                      "kind": "setPartyFacing"
-                    },
-                    {
                       "kind": "repeat",
                       "count": 4,
                       "body": [
                         {
                           "dx": -10,
                           "dy": -10,
+                          "facing": "left",
                           "kind": "nudgeParty"
                         },
                         {
@@ -5546,6 +5543,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -5561,6 +5562,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -5654,6 +5659,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "actor",
@@ -5693,6 +5702,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -5713,6 +5726,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -5775,6 +5792,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "actor",
@@ -5827,6 +5848,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "actor": "li-xiaoyao",
@@ -6343,6 +6368,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "actor",
@@ -6479,6 +6508,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "facing": "right",

@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "084de0734acc38f21e603147af421a39d972337dc8e3993ba774d020373cb6b0",
+      "afterSha256": "cd5319134c0fe76774a49b4458c1f807f0a9e734c51ff4554a0bc658fb163683",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
         "date": "2026-12-05",
-        "conclusion": "独立回读作者验收、已收取的成片、原生回执与第一章终点。",
-        "reviewedLines": 198,
-        "acceptanceScope": "024 作者观感验收、第一章范围与逐段整链回执入口。"
+        "conclusion": "独立复核本轮正文、对应原件与验收边界。",
+        "reviewedLines": 199,
+        "acceptanceScope": "核第一章收口任务的唯一看板入口、build 状态、冻结回归范围和待复验边界。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "cf65d18e4a9a44a6440914482fb41344338bf90431edd1443df4d01f598189d6",
+      "afterSha256": "d042ece3602dbff1df627bb7041393f99a070d48c9a6beb83335759530d0b9f4",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "/root",
-        "reviewer": "/root/document_review",
+        "author": "/root/document_review",
+        "reviewer": "/root",
         "date": "2026-12-05",
-        "conclusion": "独立核对本轮正文及实际来源。",
-        "reviewedLines": 691,
-        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
+        "conclusion": "独立复核本轮正文、对应原件与验收边界。",
+        "reviewedLines": 692,
+        "acceptanceScope": "核生成索引只加入新任务的路径与顶部状态。"
       }
     },
     {
@@ -3424,14 +3424,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "cc21ce86915ef73ccc18527c082388044a3cc6207bc4412e51eba7cf8f3b2daf",
+      "afterSha256": "206af930cfa0276fa0b136e576c01401ff6403fe3b99552dc66571f3cb29e0c8",
       "review": {
         "author": "/root",
-        "reviewer": "/root/document_review",
+        "reviewer": "Codex 据双端原件与运行时复核",
         "date": "2026-12-05",
-        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "conclusion": "定向核对变更、现行说明及复验边界。",
         "reviewedLines": 414,
-        "acceptanceScope": "核前景时间轴、幕布持有下换色与目标配乐提交的实际调用。"
+        "acceptanceScope": "核自动页面动画的入场持有边界、淡入完成后的恢复和剧情前景责任，依据公开运行时定向验证。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4973,14 +4973,14 @@
       "mode": "reviewed",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
-      "afterSha256": "ea8033334b27c774488337b7803df283bfebcd5f7bc5e342737676b385c59a49",
+      "afterSha256": "576c1b03ed874887f198f0465af8c6dcbaadc6d847f64f184103a8d3f09575ba",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex 据原件复核",
-        "date": "2026-11-20",
-        "conclusion": "核对回访步骤的入场准备、可编辑边界与精灵资源就绪。",
+        "author": "/root",
+        "reviewer": "Codex 据双端原件与运行时复核",
+        "date": "2026-12-05",
+        "conclusion": "定向核对变更、现行说明及复验边界。",
         "reviewedLines": 94,
-        "acceptanceScope": "镇狱明王入口本次增量。源片段与历史执行按既有固定来源复算。"
+        "acceptanceScope": "核编辑器初态与运行时首亮、满亮及原相位恢复的验收说明。"
       }
     }
   ],
@@ -5053,14 +5053,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "eecaa67e347ada1eee38a115166fd4e38ece8a8cf1440e14bc7da7e5a1ac1d31",
+      "afterSha256": "e9cae9b319712fbae231bb7887e148473b85b2e297dedfca0656350ef1719239",
       "review": {
-        "author": "/root",
-        "reviewer": "/root/document_review",
+        "author": "/root/document_review",
+        "reviewer": "/root",
         "date": "2026-12-05",
-        "conclusion": "独立核对本轮正文及实际来源。",
+        "conclusion": "独立复核本轮正文、对应原件与验收边界。",
         "reviewedLines": 235504,
-        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
+        "acceptanceScope": "核 011 里程碑的当前前景及历史退出边界，逐字节保留既有机器事件。"
       }
     },
     {
@@ -6782,14 +6782,14 @@
     {
       "path": "docs/tasks/cards/E2E-011-1-palace-overnight.md",
       "templateId": "task-card-v1",
-      "afterSha256": "c597f19e3f0d57b6860eca856616c66f65ed5a26ae3380ff5bc1e24dee207ab7",
+      "afterSha256": "8ff441704b34ca864456b458bbbe20e85ba5cbd31874785b81fa625b59cb2a1f",
       "review": {
-        "author": "/root",
-        "reviewer": "/root/document_review",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本次增量及其适用范围。",
-        "reviewedLines": 92,
-        "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮正文、对应原件与验收边界。",
+        "reviewedLines": 100,
+        "acceptanceScope": "核 011 前景接管、当前预览入口与旧婚房手选状态，保留原执行、验收与预览原件。"
       }
     },
     {
@@ -6959,6 +6959,19 @@
         "conclusion": "独立回读作者验收、已收取的成片、原生回执与第一章终点。",
         "reviewedLines": 72,
         "acceptanceScope": "024 作者观感验收、第一章范围与逐段整链回执入口。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "ed4747ae98b0a2c17daa03fea5bbf8fcee88d8ea09b20c8b4263d75395aab3de",
+      "review": {
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮正文、对应原件与验收边界。",
+        "reviewedLines": 82,
+        "acceptanceScope": "核归因范围、双端船步、前景入口退役证据与本轮待验条件。"
       }
     },
     {

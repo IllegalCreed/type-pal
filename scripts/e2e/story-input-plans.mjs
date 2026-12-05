@@ -241,19 +241,18 @@ const boat = {
     's003',
     [132, 51],
   ),
-  's003/e59': route(
+  'miao-leader-approach': route(
     's003',
     [132, 51],
     [
       ['D', 16],
       ['R', 2],
       ['D', 5],
-      ['R', 1],
     ],
     's003',
-    [135, 72],
-    'dialogue',
+    [134, 72],
   ),
+  'miao-leader-contact': route('s003', [134, 72], [['R', 1]], 's003', [135, 72], 'dialogue'),
   's003/e44': route(
     's003',
     [135, 72],

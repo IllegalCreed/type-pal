@@ -1,5 +1,60 @@
 import assert from 'node:assert/strict'
 
+export function verifyReforgeTimerRegistration(start, firstFrame) {
+  const beforeFirstFrame = start.clock === null
+  if (beforeFirstFrame) {
+    assert(
+      !firstFrame || start.order < firstFrame.order,
+      'timer dropped an existing gameplay clock',
+    )
+    assert.equal(start.tick, 0, 'pre-frame timer registered after world progression')
+    // The timer hook records the unset private clock. The runtime's `now` getter
+    // uses zero until its first frame establishes the absolute deadline epoch.
+    assert(
+      start.now === undefined || start.now === 0,
+      'pre-frame timer must use initial gameplay time zero',
+    )
+  } else {
+    assert(Number.isFinite(start.now), 'timer lacks its actual gameplay time')
+    assert.equal(start.now, start.clock?.now, 'timer start is not its actual gameplay clock')
+  }
+  assert(Number.isFinite(start.ms) && start.ms >= 0, 'timer duration is invalid')
+  assert.equal(
+    start.deadline,
+    (beforeFirstFrame ? 0 : start.now) + start.ms,
+    'runtime timer deadline differs',
+  )
+  return beforeFirstFrame
+}
+
+export function firstReforgeTimerEpoch(first, causes) {
+  assert(first?.clock?.frameId === 1, 'pre-frame timer lacks the first actual gameplay frame')
+  assert(Number.isFinite(first.now), 'first gameplay time is missing')
+  assert.equal(first.now, first.clock.now, 'first gameplay time differs from its clock')
+  assert.equal(first.now, first.clock.realNow, 'first gameplay clock did not anchor to real time')
+  if (!first.clock.requested) return first.now
+  const cadence = causes.filter(
+    (event) => event.phase === 'cadence' && event.clock?.frameId === first.clock.frameId,
+  )
+  assert.equal(cadence.length, 1, 'first requested frame lacks its actual step')
+  assert(cadence[0].dt > 0 && cadence[0].dt === cadence[0].stepMs, 'first requested step differs')
+  return first.now - cadence[0].dt
+}
+
+function applyCachedPose(saved, command) {
+  const updated = structuredClone(saved)
+  const id = command.target.entity
+  const pose = updated.entities[id] ?? { motion: {} }
+  if (command.kind === 'setEntityFacing') pose.facing = command.facing
+  else {
+    pose.fixedFrame = command.frame
+    pose.motion.explicitAnimation = command.frame
+    delete pose.motion.gait
+  }
+  updated.entities[id] = pose
+  return updated
+}
+
 /** A finite identity graph, not a duration tolerance. Source wait -> capture -> store/load ->
  * cursor-filtered projection -> one-shot consumption -> actual timer registration. */
 export function verifyRuntimeHandoffs(trace) {
@@ -14,6 +69,11 @@ export function verifyRuntimeHandoffs(trace) {
     captures = []
   const consumedTimers = new Set(),
     consumedImmediate = new Set()
+  const causes = trace.causes ?? []
+  const firstFrame = causes.find((event) => event.engine === 'reforge' && event.phase === 'clock')
+  const preFrameTimers = []
+  const pendingPoses = new Map()
+  const cachedPoseWrites = []
   let pendingSave = null,
     assembled = null
   const key = (snapshotId, entity) => `${snapshotId}/${entity}`
@@ -22,12 +82,50 @@ export function verifyRuntimeHandoffs(trace) {
     assert(snapshots.has(event.snapshotId), 'runtime snapshot origin missing')
     return snapshots.get(event.snapshotId)
   }
-  for (const event of trace.causes ?? []) {
+  for (const event of causes) {
     if (event.engine !== 'reforge') continue
+    const command = event.occurrence?.command?.command
+    const poseWrite =
+      event.occurrence?.timing !== 'auto' &&
+      ['setEntityFacing', 'setEntityFrame'].includes(command?.kind) &&
+      command.target?.scene &&
+      command.target.scene !== event.scene
+    if (poseWrite && event.phase === 'command') {
+      const identity = key(event.runId, event.occurrence.id)
+      assert(!pendingPoses.has(identity), 'cached pose command repeated')
+      pendingPoses.set(identity, event)
+    }
+    if (poseWrite && event.phase === 'leaf-completed') {
+      const identity = key(event.runId, event.occurrence.id)
+      const writer = pendingPoses.get(identity)
+      assert(
+        writer && writer.sceneVisit === event.sceneVisit && writer.order < event.order,
+        'cached pose lacks its actual command',
+      )
+      equal(event.occurrence, writer.occurrence, 'cached pose command changed before completion')
+      const target = command.target.scene
+      const base = current.get(target) ?? {
+        snapshotId: null,
+        saved: { entities: {}, actions: [], automatic: {}, chaseClaims: [] },
+      }
+      current.set(target, { ...base, saved: applyCachedPose(base.saved, command) })
+      cachedPoseWrites.push({
+        command: writer.order,
+        completed: event.order,
+        target: command.target,
+      })
+      pendingPoses.delete(identity)
+    }
     if (event.phase === 'wait-start') {
       assert(!waits.has(event.waitId), 'runtime timer identity repeated')
-      equal(event.deadline, event.now + event.ms, 'runtime timer deadline differs')
-      waits.set(event.waitId, { ...event, settled: false, pausedRemaining: null })
+      const beforeFirstFrame = verifyReforgeTimerRegistration(event, firstFrame)
+      const timer = { ...event, settled: false, pausedRemaining: null }
+      waits.set(event.waitId, timer)
+      if (beforeFirstFrame) preFrameTimers.push(timer)
+    }
+    if (event === firstFrame && preFrameTimers.length) {
+      const epoch = firstReforgeTimerEpoch(firstFrame, causes)
+      for (const timer of preFrameTimers) if (!timer.settled) timer.deadline += epoch
     }
     if (['wait-pause', 'wait-resume', 'wait-end', 'wait-remaining'].includes(event.phase)) {
       const timer = waits.get(event.waitId)
@@ -156,14 +254,15 @@ export function verifyRuntimeHandoffs(trace) {
         'loaded runtime snapshot lacks independently recorded restore payload',
       )
       snapshots.set(event.snapshotId, event)
-      current.set(event.scene, event.snapshotId)
+      current.set(event.scene, { snapshotId: event.snapshotId, saved: event.saved })
     }
     if (event.phase === 'runtime-stored') {
       const origin = snapshot(event)
       equal(event.saved, origin.saved, 'stored runtime snapshot changed')
       equal(event.scene, origin.scene, 'stored runtime snapshot changed scene')
       assert(['save', 'cache'].includes(event.destination), 'unknown runtime destination')
-      if (event.destination === 'cache') current.set(event.scene, event.snapshotId)
+      if (event.destination === 'cache')
+        current.set(event.scene, { snapshotId: event.snapshotId, saved: origin.saved })
       else {
         assert(!pendingSave, 'runtime save assembly missing')
         pendingSave = origin
@@ -172,7 +271,7 @@ export function verifyRuntimeHandoffs(trace) {
     if (event.phase === 'runtime-save-assembled') {
       assert(pendingSave && !assembled, 'runtime assembly lacks unique current capture')
       const expected = Object.fromEntries(
-        [...current].map(([scene, id]) => [scene, snapshots.get(id).saved]),
+        [...current].map(([scene, value]) => [scene, value.saved]),
       )
       expected[pendingSave.scene] = pendingSave.saved
       equal(event.activeScene, pendingSave.scene, 'runtime save active scene differs')
@@ -191,13 +290,22 @@ export function verifyRuntimeHandoffs(trace) {
         assert(!current.has(event.scene), 'stored runtime snapshot ignored')
         continue
       }
-      equal(event.snapshotId, current.get(event.scene), 'runtime projected stale snapshot')
-      const origin = snapshot(event)
-      equal(origin.scene, event.scene, 'runtime projected wrong scene')
+      const stored = current.get(event.scene)
+      assert(stored, 'runtime projected unknown scene state')
+      if (stored.snapshotId === null) {
+        assert(
+          Number.isSafeInteger(event.snapshotId) && !snapshots.has(event.snapshotId),
+          'new cached pose reused a snapshot identity',
+        )
+        stored.snapshotId = event.snapshotId
+        snapshots.set(event.snapshotId, { ...event, saved: stored.saved })
+      }
+      equal(event.snapshotId, stored.snapshotId, 'runtime projected stale snapshot')
+      equal(snapshot(event).scene, event.scene, 'runtime projected wrong scene')
       assert(!projected.get(event.scene)?.pending, 'runtime projection missing its end')
       projected.set(event.scene, {
         ...event,
-        saved: origin.saved,
+        saved: stored.saved,
         pending: true,
         poses: [],
         waits: [],
@@ -308,6 +416,7 @@ export function verifyRuntimeHandoffs(trace) {
     }
   }
   assert(!pendingSave && !assembled, 'runtime save assembly/payload evidence incomplete')
+  assert(!pendingPoses.size, 'cached pose command lacks its actual completion')
   assert(
     [...projected.values()].every((e) => !e.pending),
     'runtime projection evidence incomplete',
@@ -317,6 +426,7 @@ export function verifyRuntimeHandoffs(trace) {
     projections: completedProjections,
     consumed,
     captures,
+    cachedPoseWrites,
   }
 }
 

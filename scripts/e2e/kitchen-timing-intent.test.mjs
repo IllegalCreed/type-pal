@@ -8,7 +8,7 @@ import { verifyKitchenWaitPlan } from './kitchen-timing-intent.mjs'
 function fixture() {
   const ips = [
     35684, 35686, 35688, 35690, 35693, 35695, 35697, 35699, 35701, 35703, 35705, 35707, 356, 364,
-    366, 368,
+    366, 368, 608, 618,
   ]
   const game = ips.map((ip, order) => {
     const command = original.segments[0].commands[ip]
@@ -30,6 +30,7 @@ function fixture() {
   const reforge = [
     ['e47', 'default'],
     ['e56', 'greet-after-guests'],
+    ['e62', 'beggar-first-talk'],
   ].flatMap(([entity, behavior]) => {
     const flow = author.entities.find((actor) => actor.id === entity).behaviors.trigger[behavior]
       .flow
@@ -51,14 +52,16 @@ function fixture() {
 test('003 source one-frame zero operand and canonical greeting waits preserve their intended cadence', () => {
   const { game, reforge } = fixture()
   const receipt = verifyKitchenWaitPlan(game, reforge)
-  assert.equal(receipt.length, 16)
+  assert.equal(receipt.length, 18)
   assert.deepEqual(
-    receipt.slice(-4).map(({ ip, ms }) => [ip, ms]),
+    receipt.slice(-6).map(({ ip, ms }) => [ip, ms]),
     [
       [356, 100],
       [364, 600],
       [366, 400],
       [368, 200],
+      [608, 100],
+      [618, 100],
     ],
   )
   for (const corrupt of [

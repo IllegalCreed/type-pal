@@ -5,7 +5,11 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import { boatRideSamples, summarizeBoatMotion } from './boat-observations.mjs'
-import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
+import {
+  assertBoatRouteTerminal,
+  sourceBoatFrames,
+  sourceRowerWord,
+} from './boat-terminal-contract.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
@@ -188,6 +192,7 @@ function visibleRows(presentation, bounds) {
     assert.equal(pixels.length, 2560)
     return {
       black: pixels.every((value) => value <= 7),
+      zero: pixels.every((value) => value === 0),
       lit: pixels.filter((value) => value >= 15).length / pixels.length,
     }
   })
@@ -671,95 +676,6 @@ function townEntryPatrol(handoff, trace, save, engine) {
   return { pose: npc, cursor, drawOrder: draw.order, resumedAtOrder: cause.order }
 }
 
-function reforgeRideTerminal(trace, board, commands) {
-  const native = trace.causes.filter(
-    ({ runId, order, sceneVisit }) =>
-      runId === board.call.runId &&
-      sceneVisit === board.call.sceneVisit &&
-      order > board.call.order &&
-      order < board.shift.order,
-  )
-  const rides = native.filter(
-    (row) => row.phase === 'command' && originalCommand(row)?.kind === 'ride',
-  )
-  assert.deepEqual(
-    rides.map((row) => row.occurrence.path),
-    [
-      ['initial', 9],
-      ['initial', 11],
-    ],
-  )
-  const poseBefore = (order, id) =>
-    trace.events.findLast(
-      (row) =>
-        row.kind === 'actor' &&
-        row.id === id &&
-        row.sceneVisit === board.call.sceneVisit &&
-        row.order < order,
-    )
-  const [tileX, tileY, half] = commands[1516].operands
-  assert.equal(commands[1516].opcode, 0x3f)
-  const originalPartyGoal = [tileX * 32 + half * 16, tileY * 16 + half * 8]
-  const start = poseBefore(rides[0].order, 'e116').state.position
-  const party = poseBefore(rides[0].order, 'party').state.position
-  const firstStep = foot(party).map((coordinate, axis) => {
-    const remaining = originalPartyGoal[axis] - coordinate
-    return Math.sign(remaining) * Math.min([4, 2][axis], Math.abs(remaining))
-  })
-  const goals = [
-    continuousGrid(
-      foot(start).map((coordinate, axis) => coordinate + firstStep[axis]),
-      'game',
-    ),
-    continuousGrid(originalPartyGoal, 'game').map(
-      (coordinate, axis) => coordinate + start[axis] - party[axis],
-    ),
-  ]
-  const legs = rides.map((call, index) => {
-    const cause = originalCommand(call)
-    const target = goals[index]
-    assert.deepEqual(
-      [cause.target.scene, cause.target.entity, cause.to.col, cause.to.row, cause.to.height],
-      ['s005', 'e116', ...target, 0],
-    )
-    const phases = native.filter(({ occurrence }) => occurrence?.id === call.occurrence.id)
-    const registered = phases.find(({ phase }) => phase === 'motion-slot-registered')
-    const settled = phases.find(({ phase }) => phase === 'motion-slot-settled')
-    const completed = phases.find(({ phase }) => phase === 'leaf-completed')
-    assert(
-      registered?.slot.preserveFacing &&
-        settled?.slotId === registered.slotId &&
-        completed &&
-        call.order < registered.order &&
-        registered.order < settled.order &&
-        settled.order < completed.order &&
-        settled.outcome !== 'droppedByAuthority',
-      'the actual voyage ride did not settle',
-    )
-    const actual = poseBefore(settled.order, 'e116')
-    assert(actual.order > registered.order && actual.source === 'commit:meta.entity.pos')
-    assert.deepEqual(actual.state.position, [...target, 0])
-    const next = native.find((row) => row.phase === 'command' && row.order > completed.order)
-    assert(next)
-    if (index === 0) {
-      const instruction = originalCommand(next)
-      assert.equal(instruction?.kind, 'mountParty')
-      assert.deepEqual(instruction.riders, [
-        { target: { scene: 's005', entity: 'e117' }, dx: -2, dy: 2.25 },
-      ])
-      assert(next.order < rides[1].order)
-    } else
-      assert.deepEqual([originalCommand(next)?.kind, originalCommand(next)?.dir], ['fade', 'out'])
-    return {
-      command: call.order,
-      settlement: settled.order,
-      completion: completed.order,
-      position: target,
-    }
-  })
-  return { status: 'proved', position: goals.at(-1), legs }
-}
-
 function nativeActorFrame(trace, view, id, engine, frameResourceId) {
   if (!view) return null
   const sameWorld = ({ scene, view: native }) =>
@@ -912,25 +828,35 @@ function inspectRevealAmbient(rows, trace, handoff, engine, source, issue) {
 
 function inspectVessel(rows, trace, engine, anchors, source, issue) {
   const { commands, boatIdle, boatOrigin } = source
+  const game = engine === 'game'
   const board = anchors.get('second-voyage')
-  const terminal =
-    engine === 'game'
-      ? assertBoatRouteTerminal(trace, engine, {
-          startOrder: board.call.order - 1,
-          endOrder: board.shift.order,
-        })
-      : reforgeRideTerminal(trace, board, commands)
-  const samples = boatMotionEvidence(trace, board.call.order, board.shift.order)
+  const terminal = assertBoatRouteTerminal(trace, engine, {
+    startOrder: board.call.order - 1,
+    endOrder: board.shift.order,
+  })
+  const outro = trace.causes.find(
+    (event) =>
+      event.runId === board.call.runId &&
+      event.order < board.shift.order &&
+      event.phase === 'command' &&
+      (game
+        ? event.ip === 1517 && equal(event.command, commands[1517])
+        : originalCommand(event)?.kind === 'fade' && originalCommand(event).dir === 'out'),
+  )
+  assert(outro, 'the actual voyage lost its source-scene fade')
+  const samples = boatMotionEvidence(trace, board.call.order, outro.order)
   const ride = boatRideSamples(samples)
   const native = new Map(trace.worldRenders.map((row) => [row.order, row]))
   const windows = [native.get(ride[0].order)?.atMs, native.get(ride.at(-1).order)?.atMs]
   assert(windows.every(Number.isFinite), 'the boat ride is detached from native world submissions')
   const draws = rows.filter(
     (row) =>
-      isLitWorld(row) &&
-      row.world.scene === 's005' &&
+      row.world?.scene === 's005' &&
+      !row.light.zero &&
+      !row.effects.battle &&
+      (row.painted || row.effects.held) &&
       row.atMs >= windows[0] &&
-      row.atMs <= windows[1] + 35,
+      row.atMs <= board.shift.atMs,
   )
   const poses = compact(
     draws.map((row) => {
@@ -954,12 +880,8 @@ function inspectVessel(rows, trace, engine, anchors, source, issue) {
   const observed = changes.map((row) => row.cast.find(({ id }) => id === 'e116')?.position)
   const actual = ride.map(({ e116 }) => continuousGrid(e116, engine))
   const summary = summarizeBoatMotion(samples)
-  const [col, row] = boatOrigin
-  const expected = Array.from({ length: (row - terminal.position[1]) * 4 }, (_, i) => [
-    col,
-    row - (i + 1) / 4,
-  ])
-  if (engine === 'game' && !equal(summary.end, terminal.position)) expected.pop()
+  const row = boatOrigin[1]
+  const expected = terminal.steps.slice(0, -1).map(({ position }) => position)
   if (
     !equal(summary.start, boatOrigin) ||
     !equal(actual, expected) ||
@@ -1012,10 +934,65 @@ function inspectVessel(rows, trace, engine, anchors, source, issue) {
       [20, 0],
     ],
   )
-  const paddle = commands
-    .slice(36147, 36163)
-    .flatMap(({ opcode }, i) => (opcode === 108 ? [i] : []))
+  const paddle = sourceRowerWord().flatMap(({ opcode }, i) => (opcode === 108 ? [i] : []))
   assert.deepEqual(paddle, [0, 4])
+  const rowerFrames = sourceBoatFrames()
+  const wrongPaddle = draws.find((draw) => {
+    const ship = draw.cast.find(({ id }) => id === 'e116')
+    if (!ship) return true
+    const step = (row - continuousGrid(ship.position, 'game')[1]) * 4
+    const frame = rowerFrames[step - 1]
+    return (
+      !Number.isInteger(step) ||
+      step < 1 ||
+      step > expected.length ||
+      draw.cast.find(({ id }) => id === 'e117')?.frame !== frame
+    )
+  })
+  if (wrongPaddle)
+    issue('wrong-painted-rower-phase-at-carrier-step', wrongPaddle, {
+      id: 'e117',
+      actual: atFrame(wrongPaddle),
+    })
+  let hiddenTerminal
+  if (!game) {
+    const { fadeEnd: covered, settlement: settled, settlementAtMs } = terminal
+    const arrival = rows.find(
+      (row) => row.atMs >= board.shift.atMs && row.painted && row.world?.scene === 's014',
+    )
+    const firstBlack = rows.find(
+      (row) =>
+        row.atMs >= outro.atMs &&
+        row.atMs <= settlementAtMs &&
+        row.id < arrival?.id &&
+        row.light.zero,
+    )
+    const protection = rows.filter((row) => row.id >= firstBlack?.id && row.id < arrival?.id)
+    const exposed = protection.find((row) => !row.light.zero)
+    if (
+      !covered ||
+      !settled ||
+      !arrival ||
+      !firstBlack ||
+      !(outro.order < covered.order && covered.order < settled && settled < board.shift.order) ||
+      exposed
+    )
+      issue('unproved-black-screen-at-voyage-terminal', exposed, {
+        id: 'e116',
+        fadeCompleted: covered?.order,
+        settled,
+        first: protection[0]?.id,
+        last: protection.at(-1)?.id,
+        arrival: arrival?.id,
+      })
+    else
+      hiddenTerminal = {
+        fadeCompleted: covered.order,
+        settled,
+        black: [protection[0].id, protection.at(-1).id],
+        arrival: arrival.id,
+      }
+  }
   const phases = [
     [
       'e116',
@@ -1052,6 +1029,7 @@ function inspectVessel(rows, trace, engine, anchors, source, issue) {
   })
   return {
     terminal,
+    hiddenTerminal,
     motion: summary,
     phases,
     poses,
@@ -2181,12 +2159,19 @@ export async function compareIslandReturn(gameReport, reforgeReport) {
     game.vessel.terminal.position,
     reforge.vessel.terminal.position,
   )
-  reviewedDifferences.push({
-    id: 's005/e116/e117',
-    aspect: 'native-idle-and-paddle-phases-on-the-same-verified-voyage',
-    game: { visibleEnd: game.vessel.motion.end, phases: game.vessel.phases },
-    reforge: { visibleEnd: reforge.vessel.motion.end, phases: reforge.vessel.phases },
-  })
+  const hull = (side) => side.vessel.phases.find(({ id }) => id === 'e116')
+  if (
+    !equal(
+      hull(game).actual.map(({ frame }) => frame),
+      hull(reforge).actual.map(({ frame }) => frame),
+    )
+  )
+    reviewedDifferences.push({
+      id: 's005/e116',
+      aspect: 'native-hull-ambient-phase-on-the-same-verified-voyage',
+      game: hull(game),
+      reforge: hull(reforge),
+    })
   match('different-native-encounter-point', 'e207', game.fight.position, reforge.fight.position)
   match('different-native-escape-branch', 'e207', game.fight.roll.value, reforge.fight.roll.value)
   const fighterFoot = (origin) => origin && [origin.slot, origin.x, origin.y, origin.firstWidth]

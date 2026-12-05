@@ -3,24 +3,32 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import authorInn from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
 import { verifyInnWaitPlan, verifyInnWaitRegistrations } from './inn-timing-intent.mjs'
+import { expectedScriptCommands } from './script-execution-contract.mjs'
+import { storyExecutionSpecifications } from './story-execution-specs.mjs'
 
 test('reception wait plan preserves source units, order and every presentation beat', () => {
   const commands = JSON.parse(
     readFileSync(new URL('../../data/extracted/events/all.json', import.meta.url)),
   ).segments[0].commands
-  const waits = [290, 291, 293, 295, 296, 298, 303, 308, 312, 343, 346, 348].map((ip) => {
-    const command = commands[ip]
-    assert.equal(command.op, 'raw')
-    if (command.opcode === 5) return { occurrence: { ip, command }, type: 'redraw', ms: 60 }
-    if (command.opcode === 0x85)
-      return { occurrence: { ip, command }, type: 'delay', ms: command.operands[0] * 80 }
-    assert.equal(command.opcode, 9)
-    return { occurrence: { ip, command }, type: 'frames', frames: command.operands[0] || 1 }
-  })
-  const durations = [100, 320, 100, 100, 320, 100, 100, 1000, 1500, 100, 800, 100]
-  const rf = durations.map((ms) => ({ ms }))
-  assert.equal(verifyInnWaitPlan(waits, rf).length, 12)
-  for (const index of [0, 7, 8, 10, 11]) {
+  const waits = [290, 291, 293, 295, 296, 298, 301, 303, 308, 312, 323, 331, 343, 346, 348].map(
+    (ip) => {
+      const command = commands[ip]
+      assert.equal(command.op, 'raw')
+      if (command.opcode === 5) return { occurrence: { ip, command }, type: 'redraw', ms: 60 }
+      if (command.opcode === 0x85)
+        return { occurrence: { ip, command }, type: 'delay', ms: command.operands[0] * 80 }
+      assert.equal(command.opcode, 9)
+      return { occurrence: { ip, command }, type: 'frames', frames: command.operands[0] || 1 }
+    },
+  )
+  const reception = storyExecutionSpecifications('002').find(
+    (spec) => spec.terminal === 'inn-trigger-replacement',
+  )
+  const rf = expectedScriptCommands(reception)
+    .map(({ command }) => command.command)
+    .filter((command) => command?.kind === 'wait')
+  assert.equal(verifyInnWaitPlan(waits, rf).length, waits.length)
+  for (const index of [0, 6, 8, 9, 10, 11, 13, 14]) {
     const wrong = structuredClone(rf)
     wrong[index].ms *= 0.4
     assert.throws(() => verifyInnWaitPlan(waits, wrong), /wrong duration/u)

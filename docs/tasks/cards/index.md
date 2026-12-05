@@ -41,6 +41,7 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-022-1 — 余杭客栈伏击与安顿灵儿](E2E-022-1-inn-ambush.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-023-1 — 客栈夜话与赴苗疆托付](E2E-023-1-inn-departure.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-024-1 — 客栈启程与苏州码头登陆](E2E-024-1-suzhou-arrival.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-CH1-1 — 第一章双端 E2E 收口](E2E-CH1-1-chapter-one-closeout.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [E2E-PILLAR-CINEMATIC-1 — 末柱至雪崖首句分片返工](E2E-PILLAR-CINEMATIC-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-R4-1 — 路线驱动与合法检查点薄基线](E2E-R4-1-route-and-checkpoint-foundation.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [ED-ENTITY-STATE-PLAN-1 — 实体状态方案、脚本组合与编辑器预览](ED-ENTITY-STATE-PLAN-1.md) | review | 以任务卡当前准入与看板分工为准。 |

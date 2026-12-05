@@ -265,12 +265,9 @@
                       "count": 2,
                       "body": [
                         {
-                          "facing": "right",
-                          "kind": "setPartyFacing"
-                        },
-                        {
                           "dx": 10,
                           "dy": 10,
+                          "facing": "right",
                           "kind": "nudgeParty"
                         },
                         {
@@ -970,6 +967,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "right",
                       "kind": "setEntityFacing",
                       "target": {
@@ -1147,6 +1148,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -1188,6 +1193,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -5725,6 +5734,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "identity": {
@@ -5773,6 +5786,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "selectEntityBehavior",

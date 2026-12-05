@@ -121,6 +121,43 @@ const beforeSuzhouArrivalEntryPlan = suzhouArrivalEntryPlan.replace(
   '              entry,',
   '              entry.reveal,',
 )
+const beforeChapterOneEntryHold = `    advanceEntityActions: (dt) => {
+      entityActions.advance(dt, (id, source, owner) => {`
+const chapterOneEntryHold = `    advanceEntityActions: (dt) => {
+      // The target keeps its projected ambient phase until the entry stops owning the reveal.
+      const entryHeld =
+        autoRunnersPendingForEntry &&
+        sceneEntrySession.active?.targetSceneId === activeScene.scene.id
+      entityActions.advance(dt, (id, source, owner) => {`
+
+/** Preserve the 024 source audit when chapter one holds ambient actions through reveal. */
+export function restoreTestingE2EChapterOneEntrySource(current, previous, admitted) {
+  assert(current && admitted?.equals(current), 'chapter one entry hold source differs from Git')
+  let restored = decodeTerminalUtf8(current)
+  for (const [successor, predecessor] of [
+    [
+      suzhouArrivalReveal.replace('          sceneEntrySession.complete(entry.token)\n', ''),
+      suzhouArrivalReveal,
+    ],
+    [chapterOneEntryHold, beforeChapterOneEntryHold],
+    [
+      `            (entryHeld ||\n              (authority.get(id)?.kind === 'script' && !transporting) ||`,
+      `            ((authority.get(id)?.kind === 'script' && !transporting) ||`,
+    ],
+  ]) {
+    const start = restored.indexOf(successor)
+    assert(
+      start >= 0 && start === restored.lastIndexOf(successor),
+      'chapter one entry hold block changed',
+    )
+    restored = restored.replace(successor, predecessor)
+  }
+  assert(
+    previous?.equals(Buffer.from(restored)),
+    'chapter one entry hold changed outside its blocks',
+  )
+  return previous
+}
 
 /** Recover unchanged historical callers after verifying the exact 024 entry-reveal edits. */
 export function restoreTestingE2ESuzhouArrivalSource(current, previous, published) {

@@ -132,16 +132,12 @@
                       }
                     },
                     {
-                      "kind": "selectEntityBehavior",
+                      "kind": "setEntityFrame",
                       "target": {
                         "scene": "s005",
                         "entity": "e117"
                       },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "use",
-                        "value": "legacy-001"
-                      }
+                      "frame": 0
                     },
                     {
                       "kind": "mountParty",
@@ -192,7 +188,7 @@
                       "to": {
                         "col": 126,
                         "height": 0,
-                        "row": 34
+                        "row": 51.5
                       },
                       "target": {
                         "scene": "s005",
@@ -200,9 +196,236 @@
                       }
                     },
                     {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 50.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 47.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 46.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 43.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 42.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 39.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 38.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 35.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 1
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 34.5
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e117"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 34.25
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 80
+                    },
+                    {
                       "dir": "out",
                       "kind": "fade",
                       "ms": 600
+                    },
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 126,
+                        "height": 0,
+                        "row": 34
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e116"
+                      }
                     },
                     {
                       "facing": "down",
@@ -231,129 +454,6 @@
       },
       "sprite": "sprite-197",
       "hidden": true,
-      "behaviors": {
-        "auto": {
-          "legacy-001": {
-            "label": "渡海途中：连续划桨",
-            "order": 1,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "逐拍划桨，维持船上角色动作",
-                  "body": [
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "kind": "repeat",
-                          "count": 2,
-                          "body": [
-                            {
-                              "dx": 4,
-                              "dy": -2,
-                              "kind": "nudgeEntity",
-                              "target": {
-                                "scene": "s005",
-                                "entity": "e117"
-                              }
-                            },
-                            {
-                              "kind": "animEntity",
-                              "target": {
-                                "scene": "s005",
-                                "entity": "e117"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dx": 4,
-                              "dy": -2,
-                              "kind": "nudgeEntity",
-                              "target": {
-                                "scene": "s005",
-                                "entity": "e117"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dx": 4,
-                              "dy": -2,
-                              "kind": "nudgeEntity",
-                              "target": {
-                                "scene": "s005",
-                                "entity": "e117"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            },
-                            {
-                              "dx": 4,
-                              "dy": -2,
-                              "kind": "nudgeEntity",
-                              "target": {
-                                "scene": "s005",
-                                "entity": "e117"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 7,
-                          "body": [
-                            {
-                              "dx": 4,
-                              "dy": -2,
-                              "kind": "nudgeEntity",
-                              "target": {
-                                "scene": "s005",
-                                "entity": "e117"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dx": 4,
-                          "dy": -2,
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s005",
-                            "entity": "e117"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      },
       "label": "张四（船上划桨）"
     },
     {

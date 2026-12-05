@@ -653,25 +653,38 @@
             "stages": [
               {
                 "id": "initial",
+                "entry": {
+                  "prepare": [
+                    {
+                      "asset": "music.pal.070",
+                      "kind": "playMusic"
+                    },
+                    {
+                      "facing": "down",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 74,
+                        "height": 0,
+                        "row": 27
+                      }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
+                },
                 "body": [
                   {
-                    "asset": "music.pal.070",
-                    "kind": "playMusic"
-                  },
-                  {
-                    "facing": "down",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 74,
-                      "height": 0,
-                      "row": 27
-                    }
-                  },
-                  {
-                    "kind": "clearDialog"
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {

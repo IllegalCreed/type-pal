@@ -117,12 +117,15 @@ test('real page action player proves every installed frame, canonical binding, p
   }
   find(ast)
   assert(callback && battleOwnership)
+  const sceneEntrySession = { active: null }
   const deps = {
     entityActions: player,
     battleHost: { active: null },
     hostileBusy: false,
     worldBattleEntry: undefined,
     activeScene: { scene: { id: 's009', entities: [entity] } },
+    sceneEntrySession,
+    autoRunnersPendingForEntry: true,
     entityLifecycleGates: (e) => ({ visible: !e.hidden }),
     worldPresentation: { hasEntityFrame: (id) => fixed.has(id) },
     motion: { hasGait: () => false, hasExplicitAnimation: () => false },
@@ -170,6 +173,10 @@ test('real page action player proves every installed frame, canonical binding, p
   await frames.tick(1000, ports)
   await frames.tick(1060, ports)
   assert.equal(player.frame('e203'), 0)
+  sceneEntrySession.active = { targetSceneId: 's009' }
+  await frames.tick(1100, ports)
+  assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
+  sceneEntrySession.active = null
   fixed.add('e203')
   await frames.tick(1140, ports)
   assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
@@ -270,7 +277,10 @@ test('real page action player proves every installed frame, canonical binding, p
       events.find((e) => e.phase === 'action-advance-end').state.elapsedInStepMs++
     },
     (events) => {
-      events.find((e) => e.phase === 'action-gate' && e.paused).paused = false
+      events.find((e) => e.phase === 'action-gate' && e.inputs.fixed).paused = false
+    },
+    (events) => {
+      delete events.find((e) => e.phase === 'action-gate' && e.inputs.entryHeld).inputs.entryHeld
     },
     (events) => {
       const at = events.findIndex((e) => e.phase === 'action-advance-end')

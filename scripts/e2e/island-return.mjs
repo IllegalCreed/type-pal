@@ -34,6 +34,7 @@ import {
   PALACE_RENDER_SOURCES,
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
+import { createScriptCausalObserver } from './script-causal-observer.mjs'
 
 const { values } = parseArgs({
   options: {
@@ -127,9 +128,48 @@ function grassWorld(game) {
   }
 }
 
+/** The compact collector still associates the voyage's effect receipts with native actor commits. */
+function recordVoyageActorCommits(install, options) {
+  let voyageRun
+  return install({
+    ...options,
+    append(list, event, limit) {
+      if (event.engine === 'reforge' && event.scene === 's005') {
+        if (
+          event.phase === 'run-started' &&
+          event.author?.kind === 'entity-behavior' &&
+          event.author.entity === 'e116' &&
+          event.author.channel === 'trigger' &&
+          event.author.behavior === 'legacy-001'
+        )
+          voyageRun = event.runId
+        if (
+          voyageRun !== undefined &&
+          voyageRun === event.runId &&
+          ['command', 'leaf-completed', 'motion-slot-settled'].includes(event.phase)
+        ) {
+          const { poses } = options.context(true)
+          const { party, e116, e117 } = poses
+          return options.append(list, { ...event, poses: { party, e116, e117 } }, limit)
+        }
+      }
+      return options.append(list, event, limit)
+    },
+  })
+}
+
 const grassObserver = enemyEscapeObserver({ engine, scene: 's015', owner: 'e207', seed: 1907 })
 const scenes = ISLAND_RETURN_SCENES
 const maps = [12, 10, 1, 2, 3, 7, 25, 119, 8]
+const compactObserver = islandEntranceObserverScript(scenes, { compactReforgeScenes: scenes })
+const causalObserver = String(createScriptCausalObserver)
+assert.equal(compactObserver.split(causalObserver).length, 2, '019 causal observer anchor changed')
+const storyObserver = game
+  ? compactObserver
+  : compactObserver.replace(
+      causalObserver,
+      () => `(options) => (${recordVoyageActorCommits})(${causalObserver}, options)`,
+    )
 
 await runBrowserJourney({
   name: `${engine}-019-island-return${values.capture ? '-capture' : ''}`,
@@ -143,11 +183,7 @@ await runBrowserJourney({
   arguments: values.capture ? ['--headless', '--capture'] : ['--headless'],
   initScripts: [
     installCommittedRoutePlayback,
-    [
-      grassObserver,
-      islandEntranceObserverScript(scenes, { compactReforgeScenes: scenes }),
-      palacePresentationObserver(engine, scenes, !game),
-    ].join(';'),
+    [grassObserver, storyObserver, palacePresentationObserver(engine, scenes, !game)].join(';'),
   ],
   sources: [
     'data/extracted/events/all.json',

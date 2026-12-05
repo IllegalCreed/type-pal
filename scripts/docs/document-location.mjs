@@ -243,6 +243,7 @@ import { loadTestingContentVersionRebinding } from './testing-content-version-re
 import {
   isTestingE2EStoryReceipt,
   isTestingE2EStorySource,
+  restoreTestingE2EChapterOneEntrySource,
   restoreTestingE2EStoryBindings,
   restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
@@ -800,14 +801,23 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       testingE2ESuzhouArrivalReceiptPath,
       testingE2ESuzhouArrivalSourcePath,
     ])
+  const chapterOneEntryRevision = admission.testingE2EChapterOneEntryHoldRevision
+  if (chapterOneEntryRevision !== undefined)
+    assert(suzhouArrival, 'chapter one entry hold requires the admitted 024 predecessor')
+  const chapterOneEntry =
+    chapterOneEntryRevision &&
+    gitTree(root, chapterOneEntryRevision, [testingE2ESuzhouArrivalSourcePath])
   const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
     restoreSource(path, current, readFixed) {
-      return suzhouArrival && path === testingE2ESuzhouArrivalSourcePath
-        ? restoreTestingE2ESuzhouArrivalSource(current, readFixed(path), suzhouArrival.read(path))
+      if (!suzhouArrival || path !== testingE2ESuzhouArrivalSourcePath) return current
+      const published = suzhouArrival.read(path)
+      const suzhouSource = chapterOneEntry
+        ? restoreTestingE2EChapterOneEntrySource(current, published, chapterOneEntry.read(path))
         : current
+      return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
     },
     restoreBindings(path, current, inputs) {
       if (

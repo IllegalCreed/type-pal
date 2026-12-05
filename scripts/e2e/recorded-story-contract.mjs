@@ -50,7 +50,7 @@ export const STORY_PRODUCERS = Object.freeze({
   }),
   '006': (engine) => ({
     entry: `scripts/e2e/boat-${engine}.mjs`,
-    traceConfig: `scripts/e2e/errand-${engine}.config.mts`,
+    traceConfig: 'scripts/e2e/boat-presentation.config.mts',
   }),
 })
 

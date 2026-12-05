@@ -5,6 +5,7 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import {
+  restoreTestingE2EChapterOneEntrySource,
   restoreTestingE2EStoryBindings,
   restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
@@ -383,4 +384,36 @@ test('024 restores only the reviewed Reforge entry reveal to the old caller byte
       () => restoreTestingE2ESuzhouArrivalSource(changed, previous, changed),
       /024 Reforge entry-reveal source is missing an exact successor block/,
     )
+})
+
+test('chapter one recovers the exact 024 caller and rejects unrelated source changes', () => {
+  const path = testingE2ESuzhouArrivalSourcePath
+  const previous = readSnapshot(
+    documentLocationAdmission.testingE2ESuzhouArrivalPublicationRevision,
+    path,
+  )
+  const admitted = readSnapshot(
+    documentLocationAdmission.testingE2EChapterOneEntryHoldRevision,
+    path,
+  )
+  assert.equal(restoreTestingE2EChapterOneEntrySource(admitted, previous, admitted), previous)
+  assert.equal(
+    restoreTestingE2ESuzhouArrivalSource(previous, readSource(path), previous),
+    readSource(path),
+  )
+
+  const brokenHold = Buffer.from(admitted.toString('utf8').replace('(entryHeld ||', '(false ||'))
+  const unrelatedChange = Buffer.concat([admitted, Buffer.from('\n')])
+  assert.throws(
+    () => restoreTestingE2EChapterOneEntrySource(brokenHold, previous, admitted),
+    /source differs from Git/,
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneEntrySource(brokenHold, previous, brokenHold),
+    /entry hold block changed/,
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneEntrySource(unrelatedChange, previous, unrelatedChange),
+    /changed outside its blocks/,
+  )
 })

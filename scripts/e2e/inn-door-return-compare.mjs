@@ -27,6 +27,7 @@ import { readWorldSpritePose } from './world-dialogue-review.mjs'
 
 const fragment = '021'
 const dockedBoat = { id: 'e203', scene: 's014', page: 'dlg.1854' }
+const returnBoat = { id: 'e116', scene: 's005', originalId: 116 }
 const grass = {
   scene: 's015',
   id: 'e206',
@@ -973,7 +974,7 @@ function inspectFerryHandoff(rows, pages, handoffs, trace, engine, commands, cal
 }
 
 function dockedBoatSource(original, coast, sprites, commands) {
-  const owner = coast.entities.find(({ id }) => id === dockedBoat.id)
+  const owner = coast.entities.find(({ id }) => id === `e${original.id}`)
   const binding = owner.pages.find(({ id }) => id === owner.initialPage).animation
   assert.deepEqual(
     [original.spriteNum, original.autoLabel, original.nSpriteFrames],
@@ -1183,6 +1184,140 @@ function inspectDockedBoat(rows, trace, ferry, page, engine, commands, source, i
     clipped: drawn.clipped,
     page: { frame: pageRow.id, pose: pose(actor(pageRow, id)) },
     held: { from: fadeRows[0].id, to: fadeRows.at(-1).id, pose: pose(expected) },
+  }
+}
+
+/** Bind the moored boat to its own saved phase until the target world has fully appeared. */
+export function inspectReturnBoatReveal(rows, trace, predecessor, handoff, source, engine, issue) {
+  if (!handoff?.firstVisible || !handoff.settled) return null
+  const { id, scene, originalId } = returnBoat
+  const game = engine === 'game'
+  const { position, asset: sprite, facing, rect, binding, steps } = source
+  const materialized = trace.events.find(
+    (e) =>
+      e.scene === scene &&
+      e.kind === 'actor' &&
+      e.id === id &&
+      e.source === (game ? 'commit:scene-materialized' : 'commit:scene-materialization'),
+  )
+  const inVisit = (e) => e.scene === scene && e.sceneVisit === materialized?.sceneVisit
+  const boatDraws = trace.events.filter(
+    (e) => inVisit(e) && e.kind === 'actor-render' && e.id === id,
+  )
+  const passes = trace.worldRenders.filter(inVisit)
+  const samples = rows
+    .filter(
+      (row) =>
+        row.world?.scene === scene &&
+        row.id <= handoff.settled.frame &&
+        row.painted &&
+        !row.effects.held,
+    )
+    .map((row) => {
+      const pass = passes.findLast(({ atMs }) => atMs <= row.atMs)
+      const drawn = boatDraws.find(
+        (e) => e.renderId <= pass?.renderId && pass?.renderId <= e.throughRenderId,
+      )
+      return { row, body: actor(row, id), pass, drawn }
+    })
+  const settled = samples.find(({ row }) => row.id === handoff.settled.frame)
+  const saved = game
+    ? predecessor.gs.allEventObjects.find(({ id }) => id === originalId)
+    : predecessor.sceneRuntime[scene]?.actions.find(({ entity }) => entity === id)?.base
+  const frame = game ? saved?.scriptedFrame : steps[saved?.stepIndex]?.frame
+  const wrongDraw = samples.find(({ body, drawn, row, pass }) => {
+    const native = drawn?.state
+    return (
+      !body ||
+      !native ||
+      row.atMs - pass.atMs > 45 ||
+      !equal([pass.view.camera.x, pass.view.camera.y], row.world.camera) ||
+      !equal(
+        [body.asset, body.frame, body.position, body.facing, body.rect],
+        [sprite, frame, position, facing, rect],
+      ) ||
+      native.drawStatus !== 'drawn' ||
+      native.frame !== frame ||
+      native.facing !== facing ||
+      !equal(native.geometry?.worldRect, rect) ||
+      native.frameResourceId !== body.frameResourceId
+    )
+  })
+  let clock
+  if (game) {
+    const resume = trace.causes.find(
+      (e) => inVisit(e) && e.phase === 'auto-step' && e.actor === originalId,
+    )
+    if (
+      resume?.order > settled?.pass?.order &&
+      equal(
+        [resume.before?.ip, resume.before?.idle, resume.before?.frame],
+        [saved?.autoCursor?.ip, saved?.autoCursor?.idleFrameCount, frame],
+      )
+    )
+      clock = { resumed: resume.order, saved: resume.before }
+  } else {
+    const track = trace.causes.findLast(
+      (e) =>
+        e.phase === 'action-track' &&
+        e.order < materialized?.order &&
+        e.origin?.kind === 'restored' &&
+        e.origin.entity === id &&
+        e.origin.slot === 'base' &&
+        e.origin.preparation?.scene === scene,
+    )
+    const gates = trace.causes.filter(
+      (e) => inVisit(e) && e.phase === 'action-gate' && track && e.trackId === track.trackId,
+    )
+    const hold = gates[0]
+    const resume = gates.find((gate) => gate.paused === false)
+    const advance = trace.causes.find(
+      (e) => inVisit(e) && e.phase === 'action-advance-end' && track && e.trackId === track.trackId,
+    )
+    if (
+      track &&
+      equal(track.origin.input, saved) &&
+      equal(track.definition.steps, steps) &&
+      equal(track.state.binding, binding) &&
+      track.state.stepIndex === saved?.stepIndex &&
+      track.state.elapsedInStepMs === saved?.elapsedInStepMs &&
+      hold?.order < samples[0]?.pass?.order &&
+      hold.paused === true &&
+      hold.inputs?.source === 'automatic' &&
+      hold.inputs.owner === null &&
+      hold.inputs?.entryHeld === true &&
+      resume?.order > settled?.pass?.order &&
+      resume.inputs?.entryHeld === false &&
+      advance?.order > resume.order &&
+      advance.failed === false
+    )
+      clock = { track: track.trackId, held: hold.order, resumed: resume.order, saved }
+  }
+  if (
+    ![0, 1].includes(frame) ||
+    materialized?.state.frame !== frame ||
+    !samples.some(({ row }) => row.id === handoff.firstVisible.frame) ||
+    !settled ||
+    wrongDraw ||
+    !clock
+  ) {
+    issue('unproved-return-boat-phase-through-reveal', wrongDraw?.row ?? samples[0]?.row, {
+      id,
+      savedFrame: frame,
+      expectedPhase: saved,
+      drawnFrame: wrongDraw?.body?.frame,
+      materialized: materialized?.order,
+      clock,
+    })
+    return null
+  }
+  return {
+    id,
+    firstVisible: handoff.firstVisible.frame,
+    settled: handoff.settled.frame,
+    frame,
+    draws: samples.length,
+    clock,
   }
 }
 
@@ -1965,6 +2100,15 @@ async function inspectRecording(reportPath, engine, source) {
     source.dockedBoat,
     issue,
   )
+  const arrivalBoat = inspectReturnBoatReveal(
+    rows,
+    story.value,
+    predecessor.payload,
+    handoffs.find(({ id }) => id === returnBoat.scene),
+    source.returnBoat,
+    engine,
+    issue,
+  )
   try {
     verifyDialoguePresentation(
       worldDialogueCauses(story.value.causes, rows, ferry),
@@ -2056,6 +2200,7 @@ async function inspectRecording(reportPath, engine, source) {
     wangProgression,
     ferry,
     ambientBoat,
+    arrivalBoat,
     witnesses,
     initial,
     departure,
@@ -2099,6 +2244,11 @@ function comparePresentations(game, reforge, issue) {
   const bodyTrack = (view, other, anchor) => {
     if (anchor === dockedBoat.page && verifiedAmbientBoat)
       return [view.cast.map(boatGeometry), other.cast.map(boatGeometry)]
+    if (anchor === returnBoat.scene && game.arrivalBoat && reforge.arrivalBoat) {
+      const geometry = ({ cast }) =>
+        cast.map((body) => (body.id === returnBoat.id ? { ...body, frame: null } : body))
+      return [geometry(view), geometry(other)]
+    }
     const omitted = new Set()
     if (anchor === INN_DOOR_RETURN_START.scene) {
       // Each originally restored companion was verified against its own 020 fresh recording.
@@ -2262,6 +2412,18 @@ function reviewedDifferences(game, reforge) {
         ]
       : []),
     ...cursors,
+    ...(game.arrivalBoat &&
+    reforge.arrivalBoat &&
+    game.arrivalBoat.frame !== reforge.arrivalBoat.frame
+      ? [
+          {
+            id: 's005/e116',
+            aspect: 'moored-boat-saved-phase-through-entry-reveal',
+            game: game.arrivalBoat,
+            reforge: reforge.arrivalBoat,
+          },
+        ]
+      : []),
     ...(gameBoat &&
     reforgeBoat &&
     !equal(
@@ -2299,6 +2461,7 @@ export async function compareInnDoorReturn(gamePath, reforgePath) {
     battleSprites,
     enemyTeams,
     coast,
+    wharf,
     sprites,
   ] = await Promise.all([
     read('data/extracted/events/all.json'),
@@ -2308,6 +2471,7 @@ export async function compareInnDoorReturn(gamePath, reforgePath) {
     read('projects/pal/content/battle-sprites.json'),
     read('projects/pal/content/enemy-teams.json'),
     read('projects/pal/content/scenes/s014.json'),
+    read('projects/pal/content/scenes/s005.json'),
     read('projects/pal/content/sprites.json'),
   ])
   const commands = events.segments.find(({ name }) => name === 'all').commands
@@ -2350,6 +2514,7 @@ export async function compareInnDoorReturn(gamePath, reforgePath) {
     idle,
     xiulanRect,
     dockedBoat: dockedBoatSource(objects[203], coast, sprites, commands),
+    returnBoat: dockedBoatSource(objects[returnBoat.originalId], wharf, sprites, commands),
     lake: { authored, objects },
     atlas: new Map(),
   }

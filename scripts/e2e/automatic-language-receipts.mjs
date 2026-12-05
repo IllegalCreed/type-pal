@@ -20,13 +20,15 @@ export const AUTOMATIC_LANGUAGE_BINDINGS = Object.freeze([
     behavior: 'default',
   })),
   { scene: 's004', entity: 'e88', channel: 'auto', behavior: 'legacy-001' },
-  ...[116, 121, 122].map((id) => ({
+  ...[121, 122].map((id) => ({
     scene: 's005',
     entity: `e${id}`,
     channel: 'auto',
     behavior: 'default',
   })),
 ])
+
+const PAGE_CYCLE_BINDINGS = [{ scene: 's005', entity: 'e116' }]
 
 export function automaticLanguageGraphs(binding) {
   const commands = original.segments[0].commands,
@@ -243,10 +245,20 @@ export function verifyAutomaticSourceDraws(game, binding, proofs) {
 }
 
 export function verifyAutomaticLanguageReceipts(game, reforge, participants, receipts) {
-  const bindings = AUTOMATIC_LANGUAGE_BINDINGS.filter((binding) =>
-    participants.some((actor) => actor.scene === binding.scene && actor.entity === binding.entity),
-  )
-  return verifyAutomaticBindings(game, reforge, bindings, receipts, automaticLanguageGraphs)
+  const participates = ({ scene, entity }) =>
+    participants.some((actor) => actor.scene === scene && actor.entity === entity)
+  const bindings = AUTOMATIC_LANGUAGE_BINDINGS.filter(participates)
+  const pageCycles = PAGE_CYCLE_BINDINGS.filter(participates).map(({ scene, entity }) => {
+    const matches = (entry) => entry.scene === scene && entry.entity === entity
+    const receipt = receipts.pageCycles?.proved.find(matches)
+    const failed = receipts.pageCycles?.declined.find(matches)
+    assert(receipt, `${scene}/${entity} page cycle: ${failed?.reason ?? 'no actual proof'}`)
+    return receipt
+  })
+  return {
+    ...verifyAutomaticBindings(game, reforge, bindings, receipts, automaticLanguageGraphs),
+    pageCycles,
+  }
 }
 
 export function verifyAutomaticBindings(game, reforge, bindings, receipts, graphsForBinding) {

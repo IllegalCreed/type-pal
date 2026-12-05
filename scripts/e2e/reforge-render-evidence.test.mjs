@@ -163,24 +163,20 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
     transform: [1, 0, 0, 1, 0, 0],
     pixelRounding: 'round-after-camera',
   })
-  // Canvas still receives these offscreen draws. Keep that fact separate from viewport geometry.
+  // Active actors beyond the event viewport still select poses but submit no canvas draw.
   input.camera = { x: 500, y: 500 }
   presentation.renderWorld(input)
-  assert.deepEqual(
-    draws.slice(-2).map((args) => args.slice(1)),
-    [
-      [-504, -469],
-      [-504, -453],
-    ],
-  )
-  assert.equal(globalThis.__e2eNpcDrawPasses.get(sprites).e56.drawStatus, 'drawn')
+  assert.equal(draws.length, 2)
+  assert.deepEqual(globalThis.__e2eNpcDrawPasses.get(sprites), {})
+  assert.equal(presentation.renderedEntityFrame('e56'), 0)
   assert.deepEqual(globalThis.__e2eNpcDrawViews.get(sprites).camera, input.camera)
+  input.camera = { x: 0, y: 0 }
   failAt = draws.length + 2
   assert.throws(
     () => presentation.renderWorld(input),
     (error) => error === failure,
   )
-  assert.equal(draws.length, 6, 'failed pass stops after its second NPC draw')
+  assert.equal(draws.length, 4, 'failed pass stops after its second NPC draw')
   assert.equal(globalThis.__e2eNpcDrawPasses.get(sprites), undefined, 'no stale or partial success')
   assert.equal(globalThis.__e2eNpcDrawViews.get(sprites), undefined, 'no stale viewport on failure')
   failAt = null

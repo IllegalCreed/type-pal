@@ -104,6 +104,82 @@ test('MHB-ENTRY-REVEAL-1 脚本切场景进入带 fade 入场契约的目标：�
   h.assertInputUnchanged()
 })
 
+test('target entry keeps the page action at its starting phase through the reveal', async () => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const assemble = WorldScenePresentation.prototype.sprites
+  const samples: { frame: number; opacity: number; scriptRunning: boolean }[] = []
+  vi.spyOn(WorldScenePresentation.prototype, 'sprites').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const sprites = assemble.call(this, input)
+    if (input.entities.some(({ id }) => id === 'lantern')) {
+      const frame = this.renderedEntityFrame('lantern')
+      if (frame !== undefined) {
+        const { renderDebug, script } = fadeState()
+        samples.push({ frame, opacity: renderDebug.fadeBlack, scriptRunning: script.running })
+      }
+    }
+    return sprites
+  })
+  const first = sceneWithCommands('a', [{ kind: 'loadScene', scene: 'b' }])
+  const second = sceneWithEntry(
+    'b',
+    { kind: 'fade', outMs: 260, inMs: 260 },
+    [
+      { kind: 'wait', ms: 500 },
+      { kind: 'giveMoney', delta: 9 },
+    ],
+    [{ kind: 'wait', ms: 200 }],
+  )
+  second.entities = [
+    {
+      id: 'lantern',
+      sprite: 'walker',
+      pos: { col: 4, row: 4, height: 0 },
+      initialPage: 'lit',
+      pages: [
+        {
+          id: 'lit',
+          label: 'Lit',
+          animation: { sprite: 'walker', action: 'flicker', loop: true, startAtMs: 75 },
+        },
+      ],
+    },
+  ]
+  const fixture = await bootScenario(host, {
+    first,
+    second,
+    sprites: [
+      {
+        id: 'walker',
+        label: 'Walker',
+        asset: 'sprite',
+        layout: { kind: 'static' },
+        poses: {
+          flicker: {
+            label: 'Flicker',
+            steps: [
+              { frame: 0, durationMs: 100 },
+              { frame: 1, durationMs: 1000 },
+            ],
+            loopFrom: 0,
+          },
+        },
+      },
+    ],
+  })
+  await advance(host, () => samples.some(({ opacity, frame }) => opacity === 0 && frame === 1))
+  const firstClear = samples.findIndex(({ opacity }) => opacity === 0)
+  const reveal = samples.slice(0, firstClear + 1)
+  expect(reveal.some(({ opacity }) => opacity > 0 && opacity < 1)).toBe(true)
+  expect(new Set(reveal.map(({ frame }) => frame))).toEqual(new Set([0]))
+  expect(samples.at(-1)).toEqual({ frame: 1, opacity: 0, scriptRunning: true })
+  await advance(host, () => !state().script.running && state().world.money === 59)
+  fixture.assertInputUnchanged()
+})
+
 test('the authored arrival score is ready behind the curtain before the destination appears', async () => {
   host = await installShellHost()
   const first = sceneWithCommands('a', [{ kind: 'loadScene', scene: 'b' }])

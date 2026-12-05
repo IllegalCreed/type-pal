@@ -6,11 +6,12 @@ import {
   assertBoatReport,
   assertBoatStoryEnd,
   boatArguments,
+  boatLeaderAtContact,
   ISLAND_ARRIVAL_ROWS,
   readBoatContract,
 } from './boat-contract.mjs'
 import { boatMediaEnabled, deliverBoatCheckpoint } from './boat-delivery.mjs'
-import { boatMotionEvidence } from './boat-motion-evidence.mjs'
+import { boatMotionEvidence, recordBoatPresentation } from './boat-motion-evidence.mjs'
 import { runBrowserJourney, sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback, recordFacingInput } from './committed-route.mjs'
 import { assertErrandCollector, readErrandContract, readErrandReceipt } from './errand-contract.mjs'
@@ -25,6 +26,7 @@ import { encodeLongEvidence, readLongEvidenceArchive } from './long-evidence.mjs
 import { assertMealDialogue } from './meal-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
 
@@ -67,10 +69,14 @@ export async function runBoatGame() {
   await runBrowserJourney({
     name: 'game-006',
     packageName: '@type-pal/game',
-    environment: { E2E: '1' },
-    traceConfig: 'scripts/e2e/errand-game.config.mts',
+    environment: { E2E: '1', BOAT_ENGINE: 'game' },
+    traceConfig: 'scripts/e2e/boat-presentation.config.mts',
     arguments: [mode],
-    initScripts: [errandCausalObserverScript(), installCommittedRoutePlayback],
+    initScripts: [
+      errandCausalObserverScript(),
+      installCommittedRoutePlayback,
+      palacePresentationObserver('game', ['s005', 's014']),
+    ],
     sources: [
       ...producerExtraInputs('006', 'game'),
       'scripts/e2e/boat-motion-evidence.mjs',
@@ -224,7 +230,8 @@ export async function runBoatGame() {
           phase,
           report,
           snapshot,
-          evidence: () => page.evaluate(() => window.__readErrandRouteEvidence()),
+          evidence: (order) =>
+            page.evaluate((from) => window.__readErrandRouteInterval(from), order),
           ready,
           finished,
           health,
@@ -329,7 +336,18 @@ export async function runBoatGame() {
         report.checks.room = 'passed'
         await begin('miao-leader')
         await touch('s002', 'e32', (state) => gameScene(state, 's003') && ready(state))
-        await touch('s003', 'e59', (state) => gameScene(state, 's003') && !!state.dialog)
+        await navigate(
+          's003',
+          'miao-leader-approach',
+          (state) => gameScene(state, 's003') && ready(state),
+        )
+        await until(snapshot, boatLeaderAtContact, 'leader reached the shared patrol contact')
+        await navigate(
+          's003',
+          'miao-leader-contact',
+          (state) =>
+            gameScene(state, 's003') && Boolean(state.dialog) && boatLeaderAtContact(state),
+        )
         await dialogue(
           'miao-leader',
           's003',
@@ -341,6 +359,7 @@ export async function runBoatGame() {
         )
         await begin('inn-exit')
         await touch('s003', 'e44', (state) => gameScene(state, 's004') && ready(state))
+        await page.evaluate(() => window.__palacePresentation.arm())
         await touch('s004', 'e95', (state) => gameScene(state, 's005') && ready(state))
         await begin('boat')
         await interact('s005', 'e123')
@@ -352,6 +371,7 @@ export async function runBoatGame() {
         await dialogue('island-arrival', 's014', ISLAND_ARRIVAL_ROWS)
         const islandState = await snapshot()
         assertBoatStoryEnd(islandState, 'game')
+        report.presentation = await recordBoatPresentation(page, out)
         const npcTrace = await evidence()
         assertErrandCollector(npcTrace, '006')
         const boarding = report.route.legs.find((leg) => leg.phase === 'island-arrival')

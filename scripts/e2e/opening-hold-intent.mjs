@@ -2,6 +2,10 @@ import assert from 'node:assert/strict'
 import bedroom from '../../projects/pal/content/scenes/s001.json' with { type: 'json' }
 import { verifyReplacedAutomaticWait } from './cancelled-auto-wait.mjs'
 import { verifyDialoguePresentation } from './dialogue-presentation-contract.mjs'
+import {
+  firstReforgeTimerEpoch,
+  verifyReforgeTimerRegistration,
+} from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
 import { requireTrace } from './trace-refinement.mjs'
@@ -283,15 +287,9 @@ export function verifyOpeningWaitReceipt(
   assert.equal(end.runId, start.runId, 'wait owner changed')
   assert(end.order > start.order && end.clock, 'missing wait clock')
   if (start.engine === 'reforge') {
-    if (start.clock)
-      assert.equal(start.now, start.clock.now, 'timer start is not its actual gameplay clock')
-    else {
-      assert(
-        !events.some((event) => event.phase === 'clock' && event.order < start.order),
-        'timer dropped an existing gameplay clock',
-      )
-      assert.equal(start.now, 0, 'pre-frame timer must use initial gameplay time zero')
-    }
+    const firstFrame = events.find((event) => event.phase === 'clock')
+    const beforeFirstFrame = verifyReforgeTimerRegistration(start, firstFrame)
+    const epoch = beforeFirstFrame ? firstReforgeTimerEpoch(firstFrame, events) : 0
     assert.equal(end.now, end.clock.now, 'timer end is not its actual gameplay clock')
     assert.equal(leaf(start)?.kind, 'wait', 'unclassified runtime timer')
     const consumed = runtimeHandoffs?.consumed.find((event) => event.waitId === start.waitId)
@@ -302,11 +300,11 @@ export function verifyOpeningWaitReceipt(
       assert.equal(consumed.occurrence.id, start.occurrence.id, 'restored wait changed occurrence')
       assert.equal(start.ms, consumed.remainingMs, 'timer differs from proven consumed remainder')
     } else assert.equal(start.ms, leaf(start).ms, 'declared wait differs from actual timer')
-    assert.equal(start.deadline, start.now + start.ms, 'timer deadline differs from declared wait')
     let deadline = start.deadline,
       remaining,
       eligible
     for (const event of events.filter((e) => e.order > start.order && e.order <= end.order)) {
+      if (event === firstFrame) deadline += epoch
       if (['wait-pause', 'wait-resume'].includes(event.phase) && event.waitId === start.waitId) {
         assert.equal(event.runId, start.runId, 'paused wait owner changed')
         assert.equal(event.occurrence?.id, start.occurrence?.id, 'paused wait command changed')
@@ -357,10 +355,29 @@ export function verifyOpeningWaitReceipt(
       'wait resumed later than its first eligible frame',
     )
   } else if (start.type === 'frames') {
-    assert.equal(
-      end.clock.frameId,
-      start.clock.frameId + start.frames,
-      'frame wait lost/added a game update',
+    const command = events.findLast(
+      (event) =>
+        event.phase === 'command' && event.order < start.order && event.runId === start.runId,
+    )
+    assert(
+      command && same(command.occurrence, start.occurrence),
+      'frame wait lost its source dispatch',
+    )
+    assert.equal(command.tick, start.tick, 'frame wait start detached from its source dispatch')
+    assert(Number.isSafeInteger(start.tick), 'frame wait lacks its native start tick')
+    assert(Number.isSafeInteger(start.frames) && start.frames > 0, 'invalid frame wait duration')
+    // Input-triggered dispatch may run before the next clock tap. Its `tick`
+    // is the live frameNum read at registration, and the clock must catch up.
+    const expectedEnd = start.tick + start.frames
+    assert.equal(end.clock.frameId, expectedEnd, 'frame wait lost/added a game update')
+    assert.equal(end.tick, expectedEnd, 'frame wait settlement detached from its native tick')
+    const clocks = events.filter(
+      (event) => event.phase === 'clock' && event.tick >= start.tick && event.order < end.order,
+    )
+    assert.deepEqual(
+      clocks.map((event) => [event.tick, event.clock?.frameId]),
+      Array.from({ length: start.frames + 1 }, (_, i) => [start.tick + i, start.tick + i]),
+      'frame wait lacks native clock coverage',
     )
   } else {
     assert(['redraw', 'delay'].includes(start.type), 'unclassified Game wait')

@@ -461,6 +461,10 @@ export function compareStoryPresentationIntent(
       return { status: 'deferred', reason: 'story hold prerequisites are unresolved' }
     return verifyStoryHolds(reforge, participants, result)
   })
+  if (!result.errors.length)
+    check('pageCycles', () =>
+      pageCycleProgressCertificates(game, reforge, participants, result, { renders, states }),
+    )
   check('automaticLanguages', () =>
     verifyAutomaticLanguageReceipts(game, reforge, participants, result),
   )
@@ -508,10 +512,6 @@ export function compareStoryPresentationIntent(
     check('mountedRower', () => verifyMountedRower(game, reforge, result, { renders, moves }))
   if (!result.errors.length)
     check('reportingRoute', () => verifyReportingRoute(game, reforge, result, { renders, moves }))
-  if (!result.errors.length)
-    check('pageCycles', () =>
-      pageCycleProgressCertificates(game, reforge, participants, result, { renders, states }),
-    )
   result.status = result.errors.length ? 'needs-review' : 'passed'
   const count = (value) => value?.length ?? null
   return {

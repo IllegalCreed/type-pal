@@ -4,6 +4,7 @@ import kitchen from '../../projects/pal/content/scenes/s001.json' with { type: '
 import hall from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
 import { initialPresentationGait } from './initial-presentation-source.mjs'
 import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
+import { firstReforgeTimerEpoch, verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
 
@@ -291,6 +292,7 @@ export function verifyKitchenSourceCycle(
 /** Check complete timers plus the real restore/scene-exit partial cycles, without dropping either. */
 export function verifyKitchenAutomaticWaits(trace) {
   const events = [...(trace.initialCauses ?? []), ...trace.causes]
+  const handoffs = verifyRuntimeHandoffs({ ...trace, causes: events })
   const starts = events.filter(
     (e) =>
       e.phase === 'wait-start' &&
@@ -315,7 +317,13 @@ export function verifyKitchenAutomaticWaits(trace) {
     if (end && end.order <= trace.renderScope.afterOrder) continue
     assert(end, '003 auto wait lacks settlement or scene-exit receipt')
     if (end.reason === 'deadline') {
-      const receipt = verifyOpeningWaitReceipt(start, events, trace.worldRenders)
+      const receipt = verifyOpeningWaitReceipt(
+        start,
+        events,
+        trace.worldRenders,
+        undefined,
+        handoffs,
+      )
       results.push({
         actor: start.occurrence.self.entity,
         start: start.order,
@@ -344,8 +352,9 @@ export function verifyKitchenAutomaticWaits(trace) {
       const pending = trace.causes.filter(
         (e) => e.phase === 'clock' && e.order > start.order && e.order < end.order,
       )
+      const epoch = start.clock === null ? firstReforgeTimerEpoch(pending[0], events) : 0
       assert(
-        pending.every((e) => e.now < start.deadline),
+        pending.every((e) => e.now < start.deadline + epoch),
         '003 final cycle missed a due frame before leaving',
       )
       results.push({
@@ -361,6 +370,59 @@ export function verifyKitchenAutomaticWaits(trace) {
   return results
 }
 
+function initialTaoistFrame(trace, draw) {
+  const events = [...(trace.initialCauses ?? []), ...trace.causes]
+  const projected = events.filter(
+    (event) =>
+      event.phase === 'runtime-projection-pose' &&
+      event.scene === 's003' &&
+      event.entity === 'e62' &&
+      event.sceneVisit === draw.sceneVisit &&
+      event.order < draw.order,
+  )
+  assert.equal(projected.length, 1, '003 Taoist lacks unique same-visit restore projection')
+  const [projection] = projected
+  const loaded = events.filter(
+    (event) =>
+      event.phase === 'runtime-loaded' &&
+      event.scene === 's003' &&
+      event.snapshotId === projection.snapshotId &&
+      event.order < projection.order,
+  )
+  assert.equal(loaded.length, 1, '003 Taoist projection lacks its saved scene runtime')
+  const [restore] = (trace.restoreCommits ?? []).filter(
+    (event) => event.loadId === loaded[0].loadId,
+  )
+  const saved = loaded[0].saved?.entities.e62
+  assert.deepEqual(
+    saved,
+    restore?.inputPayload.sceneRuntime?.s003?.entities.e62,
+    '003 Taoist saved pose differs from actual load input',
+  )
+  assert([0, 1].includes(saved?.fixedFrame), '003 invalid initial automatic pose')
+  assert.equal(projection.fixedFrame, saved.fixedFrame, '003 Taoist projection changed saved frame')
+  const observations = [...(trace.initialEvents ?? []), ...trace.events]
+  const seed = observations.findLast(
+    (event) =>
+      event.kind === 'actor' &&
+      event.id === 'e62' &&
+      event.scene === 's003' &&
+      event.sceneVisit === draw.sceneVisit &&
+      event.order < draw.order,
+  )
+  assert.equal(
+    seed?.state?.frameDebug?.override,
+    saved.fixedFrame,
+    '003 Taoist restore not visible to the actual renderer',
+  )
+  assert.equal(
+    seed.state.frame,
+    saved.fixedFrame,
+    '003 Taoist materialized a different saved frame',
+  )
+  return saved.fixedFrame
+}
+
 /** Independently replay explicit poses and checked motion; every actual draw must be accounted for. */
 export function verifyKitchenPresentation(trace, renders, moves, states, motion) {
   const result = []
@@ -372,21 +434,8 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion)
       position: id === 'e19' ? [89, 45] : id === 'e56' ? [137, 66] : [137, 73],
       facing: id === 'e19' ? 'up' : 'down',
       visible: true,
-      frame:
-        id === 'e19'
-          ? 6
-          : id === 'e56'
-            ? 0
-            : leaf(
-                trace.initialCauses.findLast(
-                  (e) =>
-                    e.phase === 'command' &&
-                    leaf(e)?.target?.entity === id &&
-                    leaf(e)?.kind === 'setEntityFrame',
-                ),
-              )?.frame,
+      frame: id === 'e19' ? 6 : id === 'e56' ? 0 : initialTaoistFrame(trace, draws[0]),
     }
-    if (id === 'e62') assert([0, 1].includes(expected.frame), '003 invalid initial automatic pose')
     assert.deepEqual(
       baseline.position.slice(0, 2),
       expected.position,
@@ -518,6 +567,90 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion)
   return result
 }
 
+function verifyKitchenLandingNudge(trace, events, command) {
+  const visit = (event) => event.scene === command.scene && event.sceneVisit === command.sceneVisit
+  const nativeTick = (event) => visit(event) && event.tick === command.tick
+  const start = events.find(
+    (event) => event.phase === 'run-started' && event.runId === command.runId,
+  )
+  const landing = trace.events.findLast(
+    (event) =>
+      event.id === 'party' &&
+      event.source === 'commit:player.input' &&
+      nativeTick(event) &&
+      event.order < start?.order,
+  )
+  assert(
+    landing && start.clock?.frameId === command.clock?.frameId,
+    '003 nudge paint gate lacks its actual landing input',
+  )
+  const origin = command.poses?.party?.state?.position
+  assert.deepEqual(
+    landing.state.position,
+    origin,
+    '003 landing nudge started at the wrong footpoint',
+  )
+  const completed = events.filter(
+    (event) =>
+      event.phase === 'leaf-completed' &&
+      event.runId === command.runId &&
+      event.occurrence?.id === command.occurrence.id &&
+      visit(event) &&
+      event.order > command.order,
+  )
+  assert.equal(completed.length, 1, '003 landing nudge lacks its actual completion')
+  const commits = trace.events.filter(
+    (event) =>
+      event.id === 'party' &&
+      event.source === 'commit:nudgeParty' &&
+      visit(event) &&
+      event.order > command.order &&
+      event.order < completed[0].order,
+  )
+  assert.equal(commits.length, 1, '003 landing nudge lacks its actual position commit')
+  const [commit] = commits
+  const { dx, dy } = leaf(command)
+  const expected = [origin[0] + dx / 32 + dy / 16, origin[1] - dx / 32 + dy / 16]
+  assert.deepEqual(commit.before.position, origin, '003 landing nudge moved from another footpoint')
+  assert.deepEqual(
+    commit.state.position.slice(0, 2),
+    expected,
+    '003 landing nudge drew the wrong displacement',
+  )
+  const draws = trace.worldRenders.filter(
+    (event) => visit(event) && event.order > command.order && event.order < completed[0].order,
+  )
+  assert.equal(draws.length, 2, '003 landing nudge lost or repeated a paint gate')
+  const [before, after] = draws
+  assert(
+    before.order < commit.order && commit.order < after.order,
+    '003 landing nudge paints are out of order',
+  )
+  assert.equal(before.causalFrame?.frameId, command.clock.frameId)
+  assert.equal(after.causalFrame?.frameId, command.clock.frameId + 1)
+  assert.equal(completed[0].clock?.frameId, after.causalFrame.frameId)
+  for (const [draw, position] of [
+    [before, origin],
+    [after, commit.state.position],
+  ]) {
+    const observed = events.find(
+      (event) =>
+        event.phase === 'dialogue-presentation' &&
+        event.source === 'draw' &&
+        visit(event) &&
+        event.order > draw.order &&
+        event.order < (draw === before ? commit.order : completed[0].order) &&
+        event.clock?.frameId === draw.causalFrame.frameId,
+    )
+    assert.deepEqual(
+      observed?.poses?.party?.state?.position,
+      position,
+      '003 landing nudge paint missed its native footpoint',
+    )
+  }
+  return draws.map((draw) => draw.order)
+}
+
 /** Attribute each frame to an actual wait/dialogue/move or observed stage settlement. */
 export function verifyKitchenHolds(trace, timing) {
   const events = [...(trace.initialCauses ?? []), ...trace.causes]
@@ -529,6 +662,7 @@ export function verifyKitchenHolds(trace, timing) {
     commands.filter((e) => e.runId === id),
   )
   const result = []
+  const landingPaints = new Map()
   for (const draw of trace.worldRenders.filter((e) => within(trace, e))) {
     const causes = []
     for (const run of runs) {
@@ -568,6 +702,13 @@ export function verifyKitchenHolds(trace, timing) {
             (e) => e.command === command.order && draw.order < e.continuation,
           ),
           '003 draw outside checked movement',
+        )
+      } else if (kind === 'nudgeParty' && command.occurrence.self.entity === 'e47') {
+        if (!landingPaints.has(command.order))
+          landingPaints.set(command.order, verifyKitchenLandingNudge(trace, events, command))
+        assert(
+          landingPaints.get(command.order).includes(draw.order),
+          '003 nudge outside the landing paint gate',
         )
       } else assert.fail(`003 unexplained draw after ${kind ?? command.occurrence.command.kind}`)
       causes.push({ run: command.runId, reason: kind, order: command.order })

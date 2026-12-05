@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
+import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
 import { originalSpriteNumber } from './game-pose-semantics.mjs'
@@ -43,6 +44,136 @@ function sourcePageSteps(meta) {
   assert.fail('page cycle exceeds finite source budget')
 }
 
+function verifySourcePageExecution(trace, proof, { scene, id, visit, source, meta, seed, draws }) {
+  assert.equal(seed.source, 'commit:scene-materialized')
+  assert.equal(seed.state.auto, meta.autoLabel)
+  const restored = trace.gameRestores?.findLast((event) => event.order < seed.order)
+  const saved = restored?.payload.gs.allEventObjects.find((event) => event.id === meta.id)
+  const ip = saved?.autoCursor?.ip ?? source.entry
+  const frame = saved?.scriptedFrame ?? meta.currentFrameNum
+  const idle = saved?.autoCursor?.idleFrameCount ?? 0
+  assert(source.domain.has(ip), 'page cycle starts outside its source loop')
+  assert.equal(seed.state.autoIp, ip, 'page cycle materialized the wrong source cursor')
+  assert.equal(seed.state.frame, frame, 'page cycle materialized the wrong source frame')
+  assert(!saved || saved.autoLabel === meta.autoLabel, 'page cycle saved a foreign source label')
+  const sameVisit = (event) => event.scene === scene && event.sceneVisit === visit
+  const calls = proof.gameCycles.filter((event) => sameVisit(event) && event.actor === id)
+  const dispatched = trace.causes.filter(
+    (event) => sameVisit(event) && event.phase === 'auto-before' && event.actor === meta.id,
+  )
+  assert.deepEqual(
+    calls.map((call) => call.from),
+    dispatched.map((call) => call.order),
+    'page cycle lost a source invocation',
+  )
+  let expected = { ip, frame, idle }
+  for (const [index, call] of calls.entries()) {
+    const { before, after } = call
+    assert(
+      source.domain.has(after.ip) && call.commands.every((value) => source.domain.has(value)),
+      'page cycle escaped its source loop',
+    )
+    assert.equal(dispatched[index].poses?.[id]?.state?.auto, meta.autoLabel)
+    assert.deepEqual(
+      { ip: before.ip, frame: before.frame, idle: before.idle },
+      expected,
+      'page cycle lost its source phase',
+    )
+    expected = { ip: after.ip, frame: after.frame, idle: after.idle }
+  }
+  assert(
+    !trace.causes.some(
+      (event) =>
+        sameVisit(event) && event.phase === 'auto-selection-committed' && event.entity === meta.id,
+    ),
+    'page cycle has another source writer',
+  )
+  for (const draw of draws) {
+    const phase = calls.findLast((call) => call.to < draw.order)?.after.frame ?? frame
+    if (draw.drawStatus === 'drawn')
+      assert.equal(draw.frame, phase, 'page cycle source draw has the wrong frame')
+  }
+  return {
+    entry: ip,
+    initialFrame: frame,
+    initialIdle: idle,
+    saveOrder: restored?.order ?? null,
+    calls: calls.length,
+  }
+}
+
+/** The dock page keeps its clock when the same entity becomes the carrier.
+ * Admit only the already proved ride footpoints and actual boarding authority.
+ */
+function pageVoyage(trace, proof, engine, scene, id, visit) {
+  if (scene !== 's005' || id !== 'e116') return null
+  const events = trace.causes.filter((event) => event.scene === scene && event.sceneVisit === visit)
+  if (engine === 'game') {
+    const firstRide = events.find((event) => event.phase === 'command' && event.ip === 1516)
+    if (!firstRide) return null
+    const voyage = assertBoatRouteTerminal(trace, 'game', {
+      startOrder: firstRide.order - 1,
+      endOrder: trace.renderScope.throughOrder,
+    })
+    return { runId: firstRide.runId, positions: voyage.steps }
+  }
+  const run = events.find(
+    (event) =>
+      event.phase === 'run-started' &&
+      event.author?.kind === 'entity-behavior' &&
+      event.author.entity === id &&
+      event.author.channel === 'trigger' &&
+      event.author.behavior === 'legacy-001',
+  )
+  if (!run) return null
+  const routes = proof.motion.filter(
+    (route) =>
+      route.scene === scene &&
+      route.sceneVisit === visit &&
+      route.actor === id &&
+      route.registration.runId === run.runId &&
+      leaf(route.registration)?.kind === 'ride',
+  )
+  assert(routes.length, 'dock carrier lacks independently checked ride positions')
+  const first = routes[0].registration
+  const firstRide = events.find(
+    (event) =>
+      event.phase === 'command' &&
+      event.runId === run.runId &&
+      event.occurrence?.id === first.occurrence.id,
+  )
+  assert(firstRide, 'dock carrier lacks the physical ride command')
+  const claim = events.find(
+    (event) =>
+      event.phase === 'authority-changed' &&
+      event.actor === id &&
+      event.after?.kind === 'script' &&
+      event.before === null &&
+      event.order > firstRide.order &&
+      event.order < first.order,
+  )
+  assert(
+    claim && claim.clock?.frameId === firstRide.clock?.frameId,
+    'dock carrier lacks its boarding authority',
+  )
+  const release = events.find(
+    (event) =>
+      event.phase === 'authority-changed' &&
+      event.actor === id &&
+      event.after === null &&
+      event.order > routes.at(-1).end,
+  )
+  assert(release, 'dock carrier did not release boarding authority')
+  const positions = routes.flatMap((route) =>
+    route.commits.map((commit) => ({
+      order: commit.order,
+      position: canonicalPosition(commit.to),
+    })),
+  )
+  assert(positions.length, 'dock carrier lacks independently checked ride positions')
+  return { runId: run.runId, positions, claim: firstRide.order, release: release.order }
+}
+
 function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
   const entity = canonicalScenes[scene].entities.find((entry) => entry.id === id),
     meta = objects.eventObjects.find((entry) => `e${entry.id}` === id),
@@ -64,6 +195,7 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
   assert.deepEqual(action.steps, source.steps, 'page cycle source/action steps differ')
   const gameDraws = renders(game, id, scene),
     reforgeDraws = renders(reforge, id, scene)
+  let sourceExecution
   for (const [index, trace] of [game, reforge].entries()) {
     const draws = [gameDraws, reforgeDraws][index],
       coverage = [proof.gamePresentation, proof.presentation.actors][index].find(
@@ -91,14 +223,10 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
     assert(draws.length && visits.length === 1, 'page cycle needs a complete single visit')
     assert.equal(coverage?.draws, draws.length, 'page cycle draw coverage incomplete')
     assert(ready && seed, 'page cycle initial state lacks real ready commit and latest observation')
-    assert.equal(seed.state.frame, meta.currentFrameNum)
-    if (index === 0) {
-      assert.equal(seed.source, 'commit:scene-materialized')
-      assert.equal(seed.state.auto, meta.autoLabel)
-      assert.equal(seed.state.autoIp, source.entry)
-    }
     assert.deepEqual([entity.pos.col, entity.pos.row], expected.position)
     assert.equal(entity.facing ?? 'down', expected.facing)
+    const voyage = pageVoyage(trace, proof, index === 0 ? 'game' : 'reforge', scene, id, visit)
+    const boarding = (event) => voyage?.claim < event.order && event.order < voyage.release
     for (const event of observations) {
       assert.deepEqual(
         {
@@ -108,12 +236,21 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
           state: event.state.state,
           sprite: event.state.sprite,
         },
-        expected,
+        {
+          ...expected,
+          position:
+            voyage?.positions.findLast((step) => step.order <= event.order)?.position ??
+            expected.position,
+        },
         'page cycle changed non-frame state',
       )
       if (index === 1) {
         const debug = event.state.frameDebug
-        assert(debug && debug.authority === 'world', 'page cycle has an authority writer')
+        assert(
+          debug &&
+            (debug.authority === 'world' || (boarding(event) && debug.authority === 'script')),
+          'page cycle has an unrelated authority writer',
+        )
         for (const field of ['override', 'gait', 'explicit']) assert.equal(debug[field], null)
       }
     }
@@ -124,30 +261,56 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
     for (const event of trace.causes.filter(
       (event) => event.scene === scene && event.sceneVisit === visit && event.order > ready.order,
     )) {
-      if (event.phase === 'authority-changed') assert.notEqual(event.actor, id)
+      if (event.phase === 'authority-changed' && event.actor === id)
+        assert(
+          voyage && (boarding(event) || [voyage.claim, voyage.release].includes(event.order)),
+          'page cycle has an unrelated authority change',
+        )
       if (event.phase !== 'command') continue
-      if (index === 0) {
+      if (index === 0 && event.actor === meta.id) {
         assert.deepEqual(event.command, commands[event.ip])
-        const command = event.command
-        if (command.op === 'raw' && ![5, 9, 21, 67, 69, 70].includes(command.opcode)) {
-          assert(source.domain.has(event.ip) && event.actor === meta.id)
-          assert.equal(event.channel, 'auto', 'page cycle has a foreground source writer')
-        } else if (command.op !== 'raw')
-          assert(
-            ['end', 'showDialog', 'setDialogStyleBottom', 'setDialogStyleTop'].includes(command.op),
-            'page cycle source incoming command unsupported',
-          )
-      } else {
+        assert(
+          (source.domain.has(event.ip) && event.channel === 'auto') ||
+            (voyage && event.runId === voyage.runId && event.channel === 'trigger'),
+          'page cycle has a foreground source writer',
+        )
+      } else if (index === 1) {
         const command = leaf(event),
           addressed = [command?.target, ...(command?.riders ?? []).map((rider) => rider.target)]
+        const enablesBoarding =
+          voyage &&
+          event.order < voyage.claim &&
+          event.occurrence?.self?.entity === 'e123' &&
+          (command?.kind === 'setEntityTriggerActivation' ||
+            (command?.kind === 'selectEntityBehavior' &&
+              command.channel === 'trigger' &&
+              command.selection?.kind === 'use' &&
+              command.selection.value === 'legacy-001'))
         assert(
-          !addressed.some((target) => target?.scene === scene && target.entity === id) &&
-            event.occurrence?.self?.entity !== id,
+          (!addressed.some((target) => target?.scene === scene && target.entity === id) &&
+            event.occurrence?.self?.entity !== id) ||
+            enablesBoarding ||
+            (voyage &&
+              event.runId === voyage.runId &&
+              !['setEntityFrame', 'setEntityFacing', 'animEntity', 'selectEntityPage'].includes(
+                command?.kind,
+              )),
           'page cycle has an authored script writer',
         )
       }
     }
-    if (index === 0) continue
+    if (index === 0) {
+      sourceExecution = verifySourcePageExecution(trace, proof, {
+        scene,
+        id,
+        visit,
+        source,
+        meta,
+        seed,
+        draws,
+      })
+      continue
+    }
     const installation = trace.causes.findLast(
         (event) =>
           event.phase === 'action-installed' &&
@@ -156,8 +319,14 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
           event.order < draws[0].order &&
           event.installed.some((entry) => entry.entity === id),
       ),
-      trackId = installation?.installed.find((entry) => entry.entity === id).base?.trackId,
-      selection = proof.actions.selections.get(`${visit}/${scene}/${id}`),
+      installedAction = installation?.installed.find((entry) => entry.entity === id).base,
+      trackId = installedAction?.trackId,
+      selection = proof.actions.outputs.find(
+        (event) =>
+          event.phase === 'action-selected' &&
+          event.trackId === trackId &&
+          event.sceneVisit === visit,
+      ),
       gates = trace.causes.filter(
         (event) => event.phase === 'action-gate' && event.trackId === trackId,
       ),
@@ -167,14 +336,26 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
     assert.equal(selection.slot, 'base')
     assert(selection.order < draws[0].order)
     assert.deepEqual(proof.actions.tracks.get(trackId).state.binding, binding)
-    assert(gates.length && advances.length === gates.length, 'page cycle advance coverage missing')
+    assert.equal(
+      seed.state.frameDebug.action,
+      action.steps[installedAction.state.stepIndex].frame,
+      'page cycle materialized the wrong authored frame',
+    )
+    assert(
+      gates.length && advances.length === gates.filter((gate) => !gate.paused).length,
+      'page cycle advance coverage missing',
+    )
     for (const gate of gates) {
       assert.equal(gate.sceneVisit, visit)
       assert.equal(gate.scene, scene)
       assert.equal(gate.entity, id)
-      assert.equal(gate.paused, false, 'unrelated page cycle was frozen')
-      assert.equal(gate.inputs.held, false)
+      assert(!gate.inputs.held || boarding(gate), 'unrelated page cycle lost world authority')
       assert.equal(gate.inputs.ownerHeld, false)
+      assert.equal(
+        gate.paused,
+        gate.inputs.entryHeld === true || gate.inputs.held,
+        'unrelated page cycle was frozen',
+      )
     }
     for (const [index, draw] of draws.entries()) {
       assert.equal(draw.renderId, world[index].renderId)
@@ -198,6 +379,7 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
       selection: selection.order,
       trackId,
       advances: advances.length,
+      sourceExecution,
     }
   }
 }

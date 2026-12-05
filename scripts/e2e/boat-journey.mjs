@@ -6,11 +6,12 @@ import {
   assertBoatReport,
   assertBoatStoryEnd,
   boatArguments,
+  boatLeaderAtContact,
   ISLAND_ARRIVAL_ROWS,
   readBoatContract,
 } from './boat-contract.mjs'
 import { boatMediaEnabled, deliverBoatCheckpoint } from './boat-delivery.mjs'
-import { boatMotionEvidence } from './boat-motion-evidence.mjs'
+import { boatMotionEvidence, recordBoatPresentation } from './boat-motion-evidence.mjs'
 import { runBrowserJourney, sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback, recordFacingInput } from './committed-route.mjs'
 import { assertErrandCollector, readErrandContract, readErrandReceipt } from './errand-contract.mjs'
@@ -23,6 +24,7 @@ import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { kitchenGrid, kitchenReady } from './kitchen-contract.mjs'
 import { encodeLongEvidence, readLongEvidenceArchive } from './long-evidence.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
 
@@ -44,10 +46,14 @@ export async function runBoatJourney() {
   await runBrowserJourney({
     name: 'reforge-006',
     packageName: '@type-pal/reforge',
-    environment: { VITE_PROJECT_ID: 'pal' },
-    traceConfig: 'scripts/e2e/errand-reforge.config.mts',
+    environment: { VITE_PROJECT_ID: 'pal', BOAT_ENGINE: 'reforge' },
+    traceConfig: 'scripts/e2e/boat-presentation.config.mts',
     arguments: [mode],
-    initScripts: [errandCausalObserverScript(), installCommittedRoutePlayback],
+    initScripts: [
+      errandCausalObserverScript(),
+      installCommittedRoutePlayback,
+      palacePresentationObserver('reforge', ['s005', 's014']),
+    ],
     sources: [
       ...producerExtraInputs('006', 'reforge'),
       'scripts/e2e/boat-motion-evidence.mjs',
@@ -138,7 +144,8 @@ export async function runBoatJourney() {
           phase,
           report,
           snapshot,
-          evidence: () => page.evaluate(() => window.__readErrandRouteEvidence()),
+          evidence: (order) =>
+            page.evaluate((from) => window.__readErrandRouteInterval(from), order),
           ready,
           finished,
           health,
@@ -259,8 +266,22 @@ export async function runBoatJourney() {
         await interact('s002', 'e36', 'room-repeat')
         await dialogue('room-repeat-2', 's002', [339, 340])
         report.checks.room = 'passed'
+        await begin('miao-leader')
         await touch('s002', 'e32', (s) => inScene(s, 's003') && ready(s))
-        await touch('s003', 'e59', (s) => inScene(s, 's003') && !!s.runtime?.dialogue)
+        await navigate(
+          's003',
+          'miao-leader-approach',
+          (state) => inScene(state, 's003') && ready(state),
+        )
+        await until(snapshot, boatLeaderAtContact, 'leader reached the shared patrol contact')
+        await navigate(
+          's003',
+          'miao-leader-contact',
+          (state) =>
+            inScene(state, 's003') &&
+            Boolean(state.runtime?.dialogue) &&
+            boatLeaderAtContact(state),
+        )
         await dialogue(
           'miao-leader',
           's003',
@@ -271,6 +292,7 @@ export async function runBoatJourney() {
           ],
         )
         await touch('s003', 'e44', (s) => inScene(s, 's004') && ready(s))
+        await page.evaluate(() => window.__palacePresentation.arm())
         await touch('s004', 'e95', (s) => inScene(s, 's005') && ready(s))
         await interact('s005', 'e123')
         await dialogue('boat', 's005', [533, 534, 535, 536, 538, 539, 540, 542, 543, 544, 546])
@@ -281,6 +303,7 @@ export async function runBoatJourney() {
         await dialogue('island-arrival', 's014', ISLAND_ARRIVAL_ROWS)
         const islandState = await snapshot()
         assertBoatStoryEnd(islandState, 'reforge')
+        report.presentation = await recordBoatPresentation(page, out)
         const npcTrace = await evidence()
         assertErrandCollector(npcTrace, '006')
         const boarding = report.route.legs.find((leg) => leg.phase === 'island-arrival')

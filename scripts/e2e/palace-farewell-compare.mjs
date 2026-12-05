@@ -179,6 +179,19 @@ function witness(row) {
   }
 }
 
+function recordDrawResource(row, pose, resource, atlas, observed) {
+  const { id, asset, frame, frameResourceId } = pose
+  const key = `${asset}/${frame}`
+  if (!atlas.has(key))
+    atlas.set(
+      key,
+      readWorldSpritePose(asset, frame).catch(() => null),
+    )
+  const binding = `${id}/${key}/${frameResourceId}`
+  if (!observed.has(binding))
+    observed.set(binding, { row, id, pose, resource, original: atlas.get(key) })
+}
+
 function bindDraws(rows, trace, atlas, issue) {
   const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
   const observed = new Map()
@@ -213,15 +226,7 @@ function bindDraws(rows, trace, atlas, issue) {
         issue('unbound-actor-resource-or-pose', row, { id, actual: pose })
         continue
       }
-      const key = `${asset}/${frame}`
-      if (!atlas.has(key))
-        atlas.set(
-          key,
-          readWorldSpritePose(asset, frame).catch(() => null),
-        )
-      const binding = `${id}/${key}/${frameResourceId}`
-      if (!observed.has(binding))
-        observed.set(binding, { row, id, pose, resource, original: atlas.get(key) })
+      recordDrawResource(row, pose, resource, atlas, observed)
     }
     if (row.lit && !seen.has('party')) issue('lit-world-has-no-painted-leader', row)
     if (row.slots.some(slotHasInk) && (!row.backdrop || !row.marks.length))
@@ -847,7 +852,64 @@ const nativeWorldRender = (trace, row) =>
     (render) => render.scene === row.world.scene && render.atMs <= row.atMs,
   )
 
-function inspectPalaceOpening(rows, handoffs, predecessor, trace, source, engine, issue) {
+export function bindPalaceDoorFish(row, renders, fish, resources, sprite, engine) {
+  const pass = renders.findLast((render) => render.atMs <= row.atMs)
+  const { scene, camera } = row.world
+  const [cx, cy] = camera
+  const pose = priorActor(row, 'e331')
+  const bodies = fish.filter(
+    (candidate) =>
+      pass &&
+      candidate.scene === scene &&
+      candidate.sceneVisit === pass.sceneVisit &&
+      candidate.renderId <= pass.renderId &&
+      candidate.throughRenderId >= pass.renderId,
+  )
+  const [body] = bodies
+  const state = body?.state
+  const position = state?.position && (engine === 'game' ? state.position : point(state.position))
+  const proof = { pass: pass?.order, body: body?.order, position, state, pose }
+  if (
+    pass?.scene !== scene ||
+    !equal([pass?.view?.camera?.x, pass?.view?.camera?.y], camera) ||
+    bodies.length !== 1 ||
+    state?.visible !== true ||
+    !shape(position, 2)
+  )
+    return proof
+
+  const [fx, fy] = position
+  const rect = state.geometry?.worldRect
+  if (!equal(rect, [fx - 6, fy - 2, 12, 9])) return proof
+  const clipped = !overlaps(rect, [cx, cy, 320, 200])
+  if (state.drawStatus === 'not-drawn') return { ...proof, valid: !pose && clipped }
+
+  const { frame, facing, frameResourceId, drawOrder } = state
+  const resource = resources.get(frameResourceId)
+  if (
+    state.drawStatus !== 'drawn' ||
+    ordinal(state.resourceAssetId ?? state.assetId) !== sprite ||
+    !Number.isInteger(frame) ||
+    frame < 0 ||
+    Math.floor(frame / 2) !== ['down', 'left', 'up', 'right'].indexOf(facing) ||
+    !Number.isInteger(frameResourceId) ||
+    frameResourceId > body.order ||
+    !Number.isInteger(drawOrder) ||
+    !equal([resource?.width, resource?.height], rect.slice(2))
+  )
+    return proof
+
+  const submitted = { id: 'e331', asset: sprite, frame, facing, position, rect, frameResourceId }
+  const valid = pose
+    ? !clipped &&
+      equal(actorPose(pose), actorPose(submitted)) &&
+      pose.frameResourceId === frameResourceId &&
+      pose.drawOrder === drawOrder
+    : clipped
+  return { ...proof, valid, submitted, resource }
+}
+
+function inspectPalaceOpening(rows, handoffs, predecessor, trace, source, engine, issue, observed) {
   const entry = handoffs.find(({ id }) => id === 'enter-palace')
   if (!entry?.fadeOut || !predecessor) return null
   const opening = rows.filter(
@@ -882,6 +944,7 @@ function inspectPalaceOpening(rows, handoffs, predecessor, trace, source, engine
   const fish = fishTrace.events.filter(
     ({ kind, id, scene }) => kind === 'actor-render' && id === 'e331' && scene === 's019',
   )
+  const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
   const states = []
   for (const row of opening) {
     const lead = priorActor(row, 'party'),
@@ -911,45 +974,25 @@ function inspectPalaceOpening(rows, handoffs, predecessor, trace, source, engine
         followerFoot,
         actual: witness(row),
       })
-    const pass = trace.worldRenders.findLast(
-      (render) =>
-        render.scene === row.world.scene &&
-        render.atMs <= row.atMs &&
-        equal([render.view.camera.x, render.view.camera.y], row.world.camera),
+    const binding = bindPalaceDoorFish(
+      row,
+      trace.worldRenders,
+      fish,
+      resources,
+      source.lake.objects[331].spriteNum,
+      engine,
     )
-    const body = fish.find(
-      (candidate) =>
-        candidate.sceneVisit === pass?.sceneVisit &&
-        candidate.renderId <= pass.renderId &&
-        candidate.throughRenderId >= pass.renderId,
-    )
-    const state = body?.state
-    const pose = priorActor(row, 'e331')
-    const position = state?.position && (engine === 'game' ? state.position : point(state.position))
-    const [fx, fy] = position ?? []
-    const [cx, cy] = row.world.camera
-    const clipped = position && !overlaps([fx - 6, fy - 2, 12, 9], [cx, cy, 320, 200])
-    const drawn =
-      pose &&
-      equal(
-        [position, state?.frame, state?.facing, state?.frameResourceId, state?.geometry?.worldRect],
-        [pose.position, pose.frame, pose.facing, pose.frameResourceId, pose.rect],
-      ) &&
-      pose.asset === source.lake.objects[331].spriteNum &&
-      Math.floor(pose.frame / 2) === ['down', 'left', 'up', 'right'].indexOf(pose.facing)
-    if (
-      !(
-        state?.visible &&
-        (pose ? state.drawStatus === 'drawn' && drawn : state.drawStatus === 'not-drawn' && clipped)
-      )
-    )
+    const { valid, pass, body, state, pose, position, submitted, resource } = binding
+    if (!valid)
       issue('unbound-s019-palace-door-fish', row, {
         id: 'e331',
-        pass: pass?.order,
-        body: body?.order,
+        pass,
+        body,
         expected: state,
         actual: pose,
       })
+    else if (!pose && submitted)
+      recordDrawResource(row, submitted, resource, source.atlas, observed)
     const actors = row.cast
       .filter(({ id }) => !crew(id) && id !== 'e331')
       .map(actorPose)
@@ -958,8 +1001,8 @@ function inspectPalaceOpening(rows, handoffs, predecessor, trace, source, engine
       frame: row.id,
       pose: pose ? actorPose(pose) : null,
       position,
-      pass: pass?.order,
-      draw: body?.order,
+      pass,
+      draw: body,
     }
     if (!equal([entry.pose, position], [states.at(-1)?.pose, states.at(-1)?.position]))
       states.push(entry)
@@ -1933,9 +1976,18 @@ async function inspectRecording(path, engine, source) {
       actual: witness(start),
     })
   const observed = bindDraws(rows, story.value, source.atlas, issue)
-  await verifyDrawResources(observed, issue)
   const handoffs = inspectPalaceFarewellHandoffs(rows, issue, engine)
-  const opening = inspectPalaceOpening(rows, handoffs, original, story.value, source, engine, issue)
+  const opening = inspectPalaceOpening(
+    rows,
+    handoffs,
+    original,
+    story.value,
+    source,
+    engine,
+    issue,
+    observed,
+  )
+  await verifyDrawResources(observed, issue)
   const pages = inspectPages(rows, report, source.pages, source.locale, issue)
   const cause = inspectCauses(story.value, engine, source.commands, issue)
   const cues = inspectNativePresentationCues(story.value, engine, source.commands, cause, issue)
