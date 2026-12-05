@@ -244,9 +244,14 @@ import {
   isTestingE2EStoryReceipt,
   isTestingE2EStorySource,
   restoreTestingE2EStoryBindings,
+  restoreTestingE2ESuzhouArrivalPublication,
+  restoreTestingE2ESuzhouArrivalSource,
   storyReceiptTemplateId,
   storyReceiptVariant,
+  testingE2EStoryContractPath,
   testingE2EStorySourceBase,
+  testingE2ESuzhouArrivalReceiptPath,
+  testingE2ESuzhouArrivalSourcePath,
 } from './testing-e2e-story-source.mjs'
 import {
   editorCommandFormSourceBase,
@@ -689,22 +694,27 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     revision,
     baseRevision,
     restoreBindings,
+    restoreSource,
     isSource,
     retiredSource,
   }) {
     if (!revision) return { read: readCurrent, restore: (_path, bytes) => bytes }
     const fixed = gitTree(root, revision, [])
     const base = gitTree(root, baseRevision, [])
+    const readCandidate = restoreSource
+      ? (path) => restoreSource(path, readCurrent(path), fixed.read)
+      : readCurrent
     const restore = (path, bytes) =>
       restoreBindings(path, bytes, {
-        readSource: readCurrent,
+        readSource: readCandidate,
         readBase: base.read,
         readFixed: fixed.read,
       })
     return {
       restore,
+      readCandidate,
       read(path) {
-        const live = readCurrent(path)
+        const live = readCandidate(path)
         if (!isSource(path)) return live && restore(path, live)
         const pinned = fixed.read(path)
         if (path === retiredSource) {
@@ -774,11 +784,37 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     )
   const innDeparture =
     innDepartureRevision && gitTree(root, innDepartureRevision, [testingCatalogPath])
+  const suzhouArrivalRevision = admission.testingE2ESuzhouArrivalPublicationRevision
+  if (suzhouArrivalRevision !== undefined)
+    assert(
+      innDeparture &&
+        typeof suzhouArrivalRevision === 'string' &&
+        /^[a-f0-9]{40}$/u.test(suzhouArrivalRevision) &&
+        changes.get(testingE2EStoryContractPath)?.mode === 'reviewed',
+      '024 publication requires the reviewed story contract and the admitted 023 predecessor',
+    )
+  const suzhouArrival =
+    suzhouArrivalRevision &&
+    gitTree(root, suzhouArrivalRevision, [
+      testingE2EStoryContractPath,
+      testingE2ESuzhouArrivalReceiptPath,
+      testingE2ESuzhouArrivalSourcePath,
+    ])
   const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
+    restoreSource(path, current, readFixed) {
+      return suzhouArrival && path === testingE2ESuzhouArrivalSourcePath
+        ? restoreTestingE2ESuzhouArrivalSource(current, readFixed(path), suzhouArrival.read(path))
+        : current
+    },
     restoreBindings(path, current, inputs) {
+      if (
+        suzhouArrival &&
+        (path === testingE2EStoryContractPath || path === testingE2ESuzhouArrivalReceiptPath)
+      )
+        return restoreTestingE2ESuzhouArrivalPublication(path, current, inputs, suzhouArrival.read)
       if (innDeparture && path === testingCatalogPath) {
         assert(
           innDeparture.read(path)?.equals(current),
@@ -2264,7 +2300,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
         palacePublicationRevision !== undefined)
     const nativeBattle =
       battlePublicationRevision !== undefined && isTestingBattleEvidencePath(row.path)
-    const nativeStory = e2eStoryRevision !== undefined && isTestingE2EStoryReceipt(row.path)
+    const nativeStory =
+      e2eStoryRevision !== undefined &&
+      isTestingE2EStoryReceipt(row.path) &&
+      (row.path !== testingE2ESuzhouArrivalReceiptPath || suzhouArrival !== undefined)
     assert(
       row.path.startsWith('docs/') &&
         (row.path.endsWith('.md') ||
@@ -2285,6 +2324,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     reviewValid(row.review, row.path)
     additions.set(row.path, row)
   }
+  if (suzhouArrival)
+    assert(
+      additions.has(testingE2ESuzhouArrivalReceiptPath),
+      '024 publication requires its admitted receipt',
+    )
   for (const row of manifest.artifacts ?? []) {
     safePath(row.path)
     assert(
@@ -2708,6 +2752,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     retiredArtifacts: artifactRetirements.entries,
     read,
     readBuffer,
+    readTestingSourcePredecessor: (path) =>
+      suzhouArrival && path === testingE2ESuzhouArrivalSourcePath
+        ? e2eStory.readCandidate(path)
+        : undefined,
     currentPath: (path) => compressed.get(aliases.resolve(path))?.stored ?? aliases.resolve(path),
     artifactAliases: aliases.entries,
     compressedArtifacts: compressed.entries,

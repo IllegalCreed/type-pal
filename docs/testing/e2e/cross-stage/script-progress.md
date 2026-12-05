@@ -38,6 +38,7 @@ Template: plan-status-v1 / 1.0.0
 | 021 仙灵岛返航与客栈门外报信 | Codex | 双端复验及八处编辑器预览复验已完成 | 八个地图脚本调用有原生实绘和编辑器初态取证。绿叶小妖保留实际战斗和还权证据。 [021 任务卡](../../../tasks/cards/E2E-021-1-inn-door-return.md) |
 | 022 余杭客栈伏击与安顿灵儿 | Codex | 双端实测和作者分屏均通过 | 四个地图脚本入口均有原生实绘和预览初态。苗人头领战按原生输入取胜，同队普通明雷复验未重播客栈对白。 [022 作者验收](../../../tasks/cards/E2E-022-1-inn-ambush.md#2026-12-05-作者验收) |
 | 023 客栈夜话与赴苗疆托付 | Codex | 双端实测及编辑器复验 | 核大厅询问、卧房夜醒、走廊夜话和次晨交付包袱六个脚本起点。 [023 任务卡](../../../tasks/cards/E2E-023-1-inn-departure.md) |
+| 024 客栈启程与苏州码头登陆 | Codex | 双端实测及编辑器复验 | 核灵儿入队、三个路线切换、出客栈、问船、航行及苏州入场八个步骤。 [024 任务卡](../../../tasks/cards/E2E-024-1-suzhou-arrival.md) |
 | 普通宝箱首开复用 | Codex | 两只箱子定向复验 | 五灵符箱和绣花鞋箱首开已共享，复查仍为各箱单条空箱提示。010 苗刀箱独立。 [抽取与复验证据](../../../tasks/cards/PAL-SHARED-CHEST-1.md#独立验收) |
 | 四类类型化取物 | Codex | 当前内容已接入并复验 | 8 处作者入口、12 个步骤分别记录审查、优化与初态取证；绣花鞋箱仅本轮静态等值，不伪称林家堡剧情实跑。旧开盖试点由完整流程接替，010 特殊箱独立。[N6b 任务](../../../tasks/cards/N6B-ITEM-FLOWS-1.md) |
 | 后续片段与脚本优化持续推进 | Codex | planned | 沿逐步骤合同更新，不以片段总状态替代各轴记录 |
@@ -233383,6 +233384,2108 @@ node scripts/script-governance/progress-report.mjs --pending --json
         "selection": "default"
       },
       "previewFingerprint": "ea3bb0e76e1e28d2b8b5939f47e4b108ef28220f9899ee1c96b7b845853e8a44"
+    },
+    {
+      "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial:review:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "72e24193f9994bdfe07d79e0460d143d1c3a04bce180cd09893faacf1eeb2d46",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_2887 · Reforge visit 5, run 25, first command 3200"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · visit 5, run 25"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial:optimization:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "72e24193f9994bdfe07d79e0460d143d1c3a04bce180cd09893faacf1eeb2d46",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_2887 · Reforge visit 5, run 25, first command 3200"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · visit 5, run 25"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial:initialState:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e56",
+        "channel": "trigger",
+        "schemeId": "legacy-003",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e56-trigger-legacy-003-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "72e24193f9994bdfe07d79e0460d143d1c3a04bce180cd09893faacf1eeb2d46",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · Game L_2887 · Reforge visit 5, run 25, first command 3200"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s003\",\"e56\",\"trigger\",\"legacy-003\",\"initial\"] · visit 5, run 25"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.editor"
+        }
+      ],
+      "note": "按当前作者源真实重跑 023 并复核此入口。编辑器以当前预设实际起播、重置、切换和重开。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-hall-aunt-day",
+        "selection": "default"
+      },
+      "previewFingerprint": "2b066198c4933968f7f200fa2f0a05092c6480f90dedbb5527c4bfdad8eb9c9b"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial:review:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "22f3f36e7862c4cb6473e4538ecc47df840523bef8d43f1b989237517bef9644",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_2920 · Reforge visit 6, run 30, first command 4168"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · visit 6, run 30"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial:optimization:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "22f3f36e7862c4cb6473e4538ecc47df840523bef8d43f1b989237517bef9644",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_2920 · Reforge visit 6, run 30, first command 4168"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · visit 6, run 30"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial:initialState:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-legacy-002-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "22f3f36e7862c4cb6473e4538ecc47df840523bef8d43f1b989237517bef9644",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_2920 · Reforge visit 6, run 30, first command 4168"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s001\",null,\"onEnter\",\"legacy-002\",\"initial\"] · visit 6, run 30"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.editor"
+        }
+      ],
+      "note": "按当前作者源真实重跑 023 并复核此入口。编辑器以当前预设实际起播、重置、切换和重开。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-bedroom-at-night",
+        "selection": "default"
+      },
+      "previewFingerprint": "aaff064cb17b4b432fb4559d073fd2a2ce4a02427ab7dc48beb27b578e9537e8"
+    },
+    {
+      "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial:review:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e68",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "980011333d8aadb1af36093931dc7d4509f3f8a335a5dd3e4930809dc12aa783",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_2939 · Reforge visit 7, run 53, first command 5540"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · visit 7, run 53"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial:optimization:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e68",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "980011333d8aadb1af36093931dc7d4509f3f8a335a5dd3e4930809dc12aa783",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_2939 · Reforge visit 7, run 53, first command 5540"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · visit 7, run 53"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial:initialState:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e68",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s003-e68-trigger-legacy-001-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "980011333d8aadb1af36093931dc7d4509f3f8a335a5dd3e4930809dc12aa783",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_2939 · Reforge visit 7, run 53, first command 5540"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s003\",\"e68\",\"trigger\",\"legacy-001\",\"initial\"] · visit 7, run 53"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.editor"
+        }
+      ],
+      "note": "按当前作者源真实重跑 023 并复核此入口。编辑器以当前预设实际起播、重置、切换和重开。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-hall-linger-night",
+        "selection": "default"
+      },
+      "previewFingerprint": "e5f9c8d9804ba650f4757823c354303d7cf403751e6bf36dca22647bed78c78a"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial:review:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-morning",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "104219ba0181b668d13648febf42407741b86b9e4ea8d908b6a1eb3b5993f44b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · Game L_3062 · Reforge visit 8, run 57, first command 15505"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · visit 8, run 57"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial:optimization:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-morning",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "104219ba0181b668d13648febf42407741b86b9e4ea8d908b6a1eb3b5993f44b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · Game L_3062 · Reforge visit 8, run 57, first command 15505"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · visit 8, run 57"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial:initialState:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s001",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-morning",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s001-scene-onEnter-inn-departure-morning-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "104219ba0181b668d13648febf42407741b86b9e4ea8d908b6a1eb3b5993f44b",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s001.json",
+          "sha256": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · Game L_3062 · Reforge visit 8, run 57, first command 15505"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s001\",null,\"onEnter\",\"inn-departure-morning\",\"initial\"] · visit 8, run 57"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.editor"
+        }
+      ],
+      "note": "按当前作者源真实重跑 023 并复核此入口。编辑器以当前预设实际起播、重置、切换和重开。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-bedroom-morning",
+        "selection": "default"
+      },
+      "previewFingerprint": "5d981a3690fac375cee3eb58b20d22afacfcb0e143cacb4d0cc3f31c7e3c5478"
+    },
+    {
+      "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial:review:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-aunt-room",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "b3b2e59d53f7899efa6a68fbb960604ca5bea8fa5169ddc8bb5018ce44cf79b4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · Game L_3058 · Reforge visit 10, run 90, first command 18591"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · visit 10, run 90"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial:optimization:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-aunt-room",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "b3b2e59d53f7899efa6a68fbb960604ca5bea8fa5169ddc8bb5018ce44cf79b4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · Game L_3058 · Reforge visit 10, run 90, first command 18591"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · visit 10, run 90"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial:initialState:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "channel": "onEnter",
+        "schemeId": "inn-departure-aunt-room",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-scene-onEnter-inn-departure-aunt-room-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "b3b2e59d53f7899efa6a68fbb960604ca5bea8fa5169ddc8bb5018ce44cf79b4",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · Game L_3058 · Reforge visit 10, run 90, first command 18591"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s002\",null,\"onEnter\",\"inn-departure-aunt-room\",\"initial\"] · visit 10, run 90"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.editor"
+        }
+      ],
+      "note": "按当前作者源真实重跑 023 并复核此入口。编辑器以当前预设实际起播、重置、切换和重开。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-aunt-room-arrival",
+        "selection": "default"
+      },
+      "previewFingerprint": "82715449d34c702b192927b07d3baa7248e1dfe2116064d5ca89f83f198fdf74"
+    },
+    {
+      "id": "e2e023-20261205-s002-e38-trigger-default-initial:review:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e38",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-e38-trigger-default-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "d34ae90f54779b2258c364b845f954e20732616fe6c09315ba065f5f100a40f0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · Game L_3081 · Reforge visit 10, run 93, first command 18963"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · visit 10, run 93"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s002-e38-trigger-default-initial:optimization:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e38",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-e38-trigger-default-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "d34ae90f54779b2258c364b845f954e20732616fe6c09315ba065f5f100a40f0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        },
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · Game L_3081 · Reforge visit 10, run 93, first command 18963"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.formalComparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · visit 10, run 93"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.comparison"
+        }
+      ],
+      "note": "本轮重跑 023 并重算双端回执。记录当前指纹及原方案状态，保留既有步骤审查依据。"
+    },
+    {
+      "id": "e2e023-20261205-s002-e38-trigger-default-initial:initialState:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e38",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e023-20261205-s002-e38-trigger-default-initial",
+        "description": "从 022 客房终档接续，走完大厅询问、夜间演出和次晨托付，以李大娘房内清屏还权收段。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "d34ae90f54779b2258c364b845f954e20732616fe6c09315ba065f5f100a40f0",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "runtime.scriptEntries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · Game L_3081 · Reforge visit 10, run 93, first command 18963"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+          "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+          "selector": "editor.nativeBinding"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.entries [\"s002\",\"e38\",\"trigger\",\"default\",\"initial\"] · visit 10, run 93"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorStoryContinuity.editor"
+        }
+      ],
+      "note": "按当前作者源真实重跑 023 并复核此入口。编辑器以当前预设实际起播、重置、切换和重开。",
+      "reviewer": "/root/document_review",
+      "preview": {
+        "stateId": "e2e023-room-aunt-morning",
+        "selection": "default"
+      },
+      "previewFingerprint": "ea3bb0e76e1e28d2b8b5939f47e4b108ef28220f9899ee1c96b7b845853e8a44"
+    },
+    {
+      "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial:review:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "channel": "onEnter",
+        "schemeId": "return-with-linger",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "review",
+      "from": "in-review",
+      "to": "in-review",
+      "sourceFingerprint": "8de19672300ed464941c2dc5c50d5b456580f4753ab2d62279c3ea1e7f272b31",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",null,\"onEnter\",\"return-with-linger\",\"initial\"] · Game L_5055 · Reforge visit 9, run 119, first command 47776"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorSceneEntryClock.returnToInn"
+        }
+      ],
+      "note": "021 复跑双端后重算比较；按原路径回航，在当前 s005 入场复核原有归档步骤。"
+    },
+    {
+      "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial:optimization:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "channel": "onEnter",
+        "schemeId": "return-with-linger",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "optimization",
+      "from": "changed",
+      "to": "changed",
+      "sourceFingerprint": "8de19672300ed464941c2dc5c50d5b456580f4753ab2d62279c3ea1e7f272b31",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return.mjs",
+          "sha256": "b020efa8174503227d892968f982ffd6251e418aeaa5f48dc0208c7d91406bb7"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/inn-door-return-compare.mjs",
+          "sha256": "c55c22a9a086290b53d460b4809a84b958c7c7e1922df35cc01cad18bc526cf0"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",null,\"onEnter\",\"return-with-linger\",\"initial\"] · Game L_5055 · Reforge visit 9, run 119, first command 47776"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.formalComparison"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorSceneEntryClock.returnToInn"
+        }
+      ],
+      "note": "021 复跑双端后重算比较；按原路径回航，在当前 s005 入场复核原有归档步骤。"
+    },
+    {
+      "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial:initialState:current",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "/root/e2e018_source",
+      "entry": {
+        "sceneId": "s005",
+        "channel": "onEnter",
+        "schemeId": "return-with-linger",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e021-20261204-s005-scene-onEnter-return-with-linger-initial",
+        "description": "020 墓前终档接续，实跑返航和客栈门外报信，止于自由行动。"
+      },
+      "axis": "initialState",
+      "from": "verified",
+      "to": "verified",
+      "sourceFingerprint": "8de19672300ed464941c2dc5c50d5b456580f4753ab2d62279c3ea1e7f272b31",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "runtime.scriptEntries [\"s005\",null,\"onEnter\",\"return-with-linger\",\"initial\"] · Game L_5055 · Reforge visit 9, run 119, first command 47776"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+          "sha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+          "selector": "editor.nativeBinding"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.priorSceneEntryClock.pierPreview"
+        }
+      ],
+      "note": "021 回航入口在当前原生实测与编辑器起播、重置、重开后逐值相同。",
+      "reviewer": "Codex",
+      "preview": {
+        "stateId": "e2e021-pier-arrival-with-linger",
+        "selection": "default"
+      },
+      "previewFingerprint": "1275026c3fb01b83015d8a2ee7a5f33acbb8587d80c05601ae0d0cd503e5fb64"
+    },
+    {
+      "id": "e2e024-20261205-s002-e37-trigger-default-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e37",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s002-e37-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "9683270c281418c2d6e9ff86db5d666100a4e74fa63bef0e450ebadd69496428",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s002\",\"e37\",\"trigger\",\"default\",\"initial\"] · Game L_3196 · Reforge visit 4, run 8, first command 2192"
+        }
+      ],
+      "note": "确认选择后灵儿加入，首帧采用原跟随脚点。"
+    },
+    {
+      "id": "e2e024-20261205-s002-e37-trigger-default-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e37",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s002-e37-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "9683270c281418c2d6e9ff86db5d666100a4e74fa63bef0e450ebadd69496428",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s002\",\"e37\",\"trigger\",\"default\",\"initial\"] · Game L_3196 · Reforge visit 4, run 8, first command 2192"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播、重置和重开与原生触发时的角色状态绑定。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s002-e37",
+        "selection": "default"
+      },
+      "previewFingerprint": "7ea9bad65affe41a4137716dca14767b00d53429bdeb130ca5f6740c22afd254"
+    },
+    {
+      "id": "e2e024-20261205-s002-e32-trigger-default-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e32",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s002-e32-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "5b0cb3aba010989ac404a43b79c1b433cec6312dc76a02d7f2a9a43bca94b3a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s002\",\"e32\",\"trigger\",\"default\",\"initial\"] · Game L_51 · Reforge visit 4, run 11, first command 2830"
+        }
+      ],
+      "note": "房内出口实碰进入客栈大厅。"
+    },
+    {
+      "id": "e2e024-20261205-s002-e32-trigger-default-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e32",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s002-e32-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "5b0cb3aba010989ac404a43b79c1b433cec6312dc76a02d7f2a9a43bca94b3a3",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s002.json",
+          "sha256": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s002\",\"e32\",\"trigger\",\"default\",\"initial\"] · Game L_51 · Reforge visit 4, run 11, first command 2830"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播、重置和重开与原生触发时的角色状态绑定。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s002-e32",
+        "selection": "default"
+      },
+      "previewFingerprint": "73c5256c128b16cf196b42b4dbc9fe05377fcd19d670d02f5218605fe00dd2a5"
+    },
+    {
+      "id": "e2e024-20261205-s003-e44-trigger-default-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e44",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s003-e44-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "ea7484fa9cf18ba8689f2c0b5b140697737ba25538c580ca0aa70d5e315e6c59",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s003\",\"e44\",\"trigger\",\"default\",\"initial\"] · Game L_1649 · Reforge visit 5, run 31, first command 5003"
+        }
+      ],
+      "note": "近门路线实碰离开客栈。"
+    },
+    {
+      "id": "e2e024-20261205-s003-e44-trigger-default-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s003",
+        "entityId": "e44",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s003-e44-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "ea7484fa9cf18ba8689f2c0b5b140697737ba25538c580ca0aa70d5e315e6c59",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s003.json",
+          "sha256": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s003\",\"e44\",\"trigger\",\"default\",\"initial\"] · Game L_1649 · Reforge visit 5, run 31, first command 5003"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "手选本段布置并实际起播与重置。重开后保留原默认。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s003-e44",
+        "selection": "manual"
+      },
+      "previewFingerprint": "2aca7577cf5b3536e8ff25d359ce3e717d6fb581125d951705ca7160049a6ef4"
+    },
+    {
+      "id": "e2e024-20261205-s004-scene-onEnter-legacy-002-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s004-scene-onEnter-legacy-002-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "29b2663d462f74ab71eb17d840a2f7e6754eb9bda9bc44100f75b84e66261d3e",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "23ba9350b1090e4a7a68ef8dc9065ed701b74fe5ad0c054c41efff8e198a2d8e"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s004\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_3531 · Reforge visit 6, run 35, first command 5492"
+        }
+      ],
+      "note": "退出客栈后四个半步，结束后显示村口对白。"
+    },
+    {
+      "id": "e2e024-20261205-s004-scene-onEnter-legacy-002-initial:optimization",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s004-scene-onEnter-legacy-002-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "29b2663d462f74ab71eb17d840a2f7e6754eb9bda9bc44100f75b84e66261d3e",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "23ba9350b1090e4a7a68ef8dc9065ed701b74fe5ad0c054c41efff8e198a2d8e"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival-compare.mjs",
+          "sha256": "d41ecd09e855e06285714188bc76abd7c85318fc769799ada284c11e81a66c0e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s004\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_3531 · Reforge visit 6, run 35, first command 5492"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "首亮前准备第一步和黑幕停留，按原盘节拍完成余下三步。"
+    },
+    {
+      "id": "e2e024-20261205-s004-scene-onEnter-legacy-002-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s004-scene-onEnter-legacy-002-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "29b2663d462f74ab71eb17d840a2f7e6754eb9bda9bc44100f75b84e66261d3e",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "23ba9350b1090e4a7a68ef8dc9065ed701b74fe5ad0c054c41efff8e198a2d8e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s004\",null,\"onEnter\",\"legacy-002\",\"initial\"] · Game L_3531 · Reforge visit 6, run 35, first command 5492"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播、重置和重开与原生触发时的角色状态绑定。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s004-legacy-002",
+        "selection": "default"
+      },
+      "previewFingerprint": "dc3556ed88073da1b084a3287e29e3443598bfc1d5d063d910830f136eef8fd1"
+    },
+    {
+      "id": "e2e024-20261205-s004-e95-trigger-legacy-001-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e95",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s004-e95-trigger-legacy-001-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "274d8700d1d4cc85a1a6d5cd746c80a3ef71af818f04172f5dee07a441322337",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "23ba9350b1090e4a7a68ef8dc9065ed701b74fe5ad0c054c41efff8e198a2d8e"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s004\",\"e95\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_1388 · Reforge visit 6, run 92, first command 10725"
+        }
+      ],
+      "note": "下码头道路实碰触发场景切换。"
+    },
+    {
+      "id": "e2e024-20261205-s004-e95-trigger-legacy-001-initial:optimization",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e95",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s004-e95-trigger-legacy-001-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "274d8700d1d4cc85a1a6d5cd746c80a3ef71af818f04172f5dee07a441322337",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "23ba9350b1090e4a7a68ef8dc9065ed701b74fe5ad0c054c41efff8e198a2d8e"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival-compare.mjs",
+          "sha256": "d41ecd09e855e06285714188bc76abd7c85318fc769799ada284c11e81a66c0e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s004\",\"e95\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_1388 · Reforge visit 6, run 92, first command 10725"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "实际运行分支沿用原盘淡变顺序和节拍。"
+    },
+    {
+      "id": "e2e024-20261205-s004-e95-trigger-legacy-001-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e95",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s004-e95-trigger-legacy-001-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "274d8700d1d4cc85a1a6d5cd746c80a3ef71af818f04172f5dee07a441322337",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s004.json",
+          "sha256": "23ba9350b1090e4a7a68ef8dc9065ed701b74fe5ad0c054c41efff8e198a2d8e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s004\",\"e95\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_1388 · Reforge visit 6, run 92, first command 10725"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播、重置和重开与原生触发时的角色状态绑定。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s004-e95",
+        "selection": "default"
+      },
+      "previewFingerprint": "7ed5b0a167b336418c28ac08123dbe20d4d98d184217a7945a538d4d66a16895"
+    },
+    {
+      "id": "e2e024-20261205-s005-e125-trigger-legacy-001-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e125",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s005-e125-trigger-legacy-001-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "c35ef7efcb1d67120f505c3222e5d9251d94981fcbc2cd5de497773fa5d829c7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s005\",\"e125\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_3485 · Reforge visit 7, run 139, first command 23623"
+        }
+      ],
+      "note": "接洽、四页对白、登船和讲完即开船。"
+    },
+    {
+      "id": "e2e024-20261205-s005-e125-trigger-legacy-001-initial:optimization",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e125",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s005-e125-trigger-legacy-001-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "c35ef7efcb1d67120f505c3222e5d9251d94981fcbc2cd5de497773fa5d829c7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival-compare.mjs",
+          "sha256": "d41ecd09e855e06285714188bc76abd7c85318fc769799ada284c11e81a66c0e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s005\",\"e125\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_3485 · Reforge visit 7, run 139, first command 23623"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "转身和两处清屏留出独立画帧，船上淡入与停船分开，前景负责起航交接。"
+    },
+    {
+      "id": "e2e024-20261205-s005-e125-trigger-legacy-001-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e125",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s005-e125-trigger-legacy-001-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "c35ef7efcb1d67120f505c3222e5d9251d94981fcbc2cd5de497773fa5d829c7",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s005\",\"e125\",\"trigger\",\"legacy-001\",\"initial\"] · Game L_3485 · Reforge visit 7, run 139, first command 23623"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播、重置和重开与原生触发时的角色状态绑定。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s005-e125",
+        "selection": "default"
+      },
+      "previewFingerprint": "11d9ccbaf921f52d0f9acb5678428f8c43690638f6715212cdc0972e19e5946a"
+    },
+    {
+      "id": "e2e024-20261205-s005-e126-trigger-default-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e126",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s005-e126-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "0720a3807f261ffbac88a4bede750898cdd5a801771485f1b7ef0040990b73be",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s005\",\"e126\",\"trigger\",\"default\",\"initial\"] · Game L_3509 · Reforge visit 7, run 144, first command 31446"
+        }
+      ],
+      "note": "船与领队同帧沿原方向移动，靠岸后退役该触发。"
+    },
+    {
+      "id": "e2e024-20261205-s005-e126-trigger-default-initial:optimization",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e126",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s005-e126-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "0720a3807f261ffbac88a4bede750898cdd5a801771485f1b7ef0040990b73be",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival-compare.mjs",
+          "sha256": "d41ecd09e855e06285714188bc76abd7c85318fc769799ada284c11e81a66c0e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s005\",\"e126\",\"trigger\",\"default\",\"initial\"] · Game L_3509 · Reforge visit 7, run 144, first command 31446"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "一次性剧情拥有船体，末步与切图在黑幕提交。"
+    },
+    {
+      "id": "e2e024-20261205-s005-e126-trigger-default-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e126",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s005-e126-trigger-default-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "0720a3807f261ffbac88a4bede750898cdd5a801771485f1b7ef0040990b73be",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s005.json",
+          "sha256": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s005\",\"e126\",\"trigger\",\"default\",\"initial\"] · Game L_3509 · Reforge visit 7, run 144, first command 31446"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播、重置和重开与原生触发时的角色状态绑定。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s005-e126",
+        "selection": "default"
+      },
+      "previewFingerprint": "3f9e6cfd5922893bd10c51bd18138dc35bc502331b53228fe1df78db78a795d5"
+    },
+    {
+      "id": "e2e024-20261205-s021-scene-onEnter-from-yuhang-ferry-initial:review",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s021",
+        "channel": "onEnter",
+        "schemeId": "from-yuhang-ferry",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s021-scene-onEnter-from-yuhang-ferry-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "review",
+      "from": "unreviewed",
+      "to": "in-review",
+      "sourceFingerprint": "95e6f040011b8f90cb93dfcae9215b3c0925466b9826e667673dcf583ecd22f1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s021.json",
+          "sha256": "af4e124af75752ad62cca0f2e6444708353503119d1651794f111e855fff3e82"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s021\",null,\"onEnter\",\"from-yuhang-ferry\",\"initial\"] · Game L_3515 · Reforge visit 8, run 148, first command 48146"
+        }
+      ],
+      "note": "抵港首亮前布置两名队员和方老板，末页后还权。"
+    },
+    {
+      "id": "e2e024-20261205-s021-scene-onEnter-from-yuhang-ferry-initial:optimization",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s021",
+        "channel": "onEnter",
+        "schemeId": "from-yuhang-ferry",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s021-scene-onEnter-from-yuhang-ferry-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "optimization",
+      "from": "unassessed",
+      "to": "changed",
+      "sourceFingerprint": "95e6f040011b8f90cb93dfcae9215b3c0925466b9826e667673dcf583ecd22f1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s021.json",
+          "sha256": "af4e124af75752ad62cca0f2e6444708353503119d1651794f111e855fff3e82"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival.mjs",
+          "sha256": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494"
+        },
+        {
+          "path": "data/extracted/events/all.json",
+          "sha256": "37b55883397bc19664d213a94cb3bb4591b64c07d8c10919392d2a4928b0a885"
+        },
+        {
+          "path": "scripts/e2e/suzhou-arrival-compare.mjs",
+          "sha256": "d41ecd09e855e06285714188bc76abd7c85318fc769799ada284c11e81a66c0e"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s021\",null,\"onEnter\",\"from-yuhang-ferry\",\"initial\"] · Game L_3515 · Reforge visit 8, run 148, first command 48146"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.formalComparison"
+        }
+      ],
+      "note": "首次入场采用原镜头、角色帧和曲目，清屏还权后留出方老板转身前的一拍。"
+    },
+    {
+      "id": "e2e024-20261205-s021-scene-onEnter-from-yuhang-ferry-initial:initialState",
+      "at": "2026-12-05T07:28:58.600Z",
+      "actor": "Codex",
+      "entry": {
+        "sceneId": "s021",
+        "channel": "onEnter",
+        "schemeId": "from-yuhang-ferry",
+        "stageId": "initial"
+      },
+      "context": {
+        "id": "e2e024-20261205-s021-scene-onEnter-from-yuhang-ferry-initial",
+        "description": "从 023 李大娘房内终档接续，使用包袱和手卷、装备铁剑，和灵儿一同搭船至苏州清屏还权。"
+      },
+      "axis": "initialState",
+      "from": "unreviewed",
+      "to": "verified",
+      "sourceFingerprint": "95e6f040011b8f90cb93dfcae9215b3c0925466b9826e667673dcf583ecd22f1",
+      "dependencies": [
+        {
+          "path": "projects/pal/content/scenes/s021.json",
+          "sha256": "af4e124af75752ad62cca0f2e6444708353503119d1651794f111e855fff3e82"
+        }
+      ],
+      "evidence": [
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "runtime.scriptEntries [\"s021\",null,\"onEnter\",\"from-yuhang-ferry\",\"initial\"] · Game L_3515 · Reforge visit 8, run 148, first command 48146"
+        },
+        {
+          "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+          "sha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+          "selector": "editor.nativeBinding"
+        }
+      ],
+      "note": "编辑器实际起播、重置和重开与原生触发时的角色状态绑定。",
+      "reviewer": "/root/e2e022_review",
+      "preview": {
+        "stateId": "e2e024-s021-from-yuhang-ferry",
+        "selection": "default"
+      },
+      "previewFingerprint": "a428f7194cc41b37075dad4467306ddc586d9e8c56b121a7fc0b5921dc554c52"
     }
   ]
 }

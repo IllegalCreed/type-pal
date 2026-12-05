@@ -7352,6 +7352,298 @@
           ]
         }
       ]
+    },
+    {
+      "id": "e2e024-s002-e37",
+      "name": "赴苏州 · 与灵儿会合",
+      "scenes": [
+        {
+          "sceneId": "s002",
+          "entities": [
+            {
+              "entityId": "e37",
+              "pos": {
+                "col": 91,
+                "row": -1,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e38",
+              "pos": {
+                "col": 90,
+                "row": 3,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e024-s002-e32",
+      "name": "赴苏州 · 李大娘房间出口",
+      "scenes": [
+        {
+          "sceneId": "s002",
+          "entities": [
+            {
+              "entityId": "e32",
+              "pos": {
+                "col": 86,
+                "row": 12,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e37",
+              "pos": {
+                "col": 91,
+                "row": -1,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e38",
+              "pos": {
+                "col": 90,
+                "row": 3,
+                "height": 0
+              },
+              "facing": "up",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e024-s003-e44",
+      "name": "赴苏州 · 离开客栈大厅",
+      "scenes": [
+        {
+          "sceneId": "s003",
+          "entities": [
+            {
+              "entityId": "e44",
+              "pos": {
+                "col": 137,
+                "row": 76,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e70",
+              "pos": {
+                "col": 131,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e71",
+              "pos": {
+                "col": 132,
+                "row": 50,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e024-s004-legacy-002",
+      "name": "赴苏州 · 走出客栈与灵儿同行",
+      "scenes": [
+        {
+          "sceneId": "s004",
+          "entities": [
+            {
+              "entityId": "e76",
+              "pos": {
+                "col": 102,
+                "row": 17,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e91",
+              "pos": {
+                "col": 94.25,
+                "row": 27.5,
+                "height": 0
+              },
+              "facing": "left",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e94",
+              "pos": {
+                "col": 95,
+                "row": 14,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e024-s004-e95",
+      "name": "赴苏州 · 进码头市集",
+      "scenes": [
+        {
+          "sceneId": "s004",
+          "entities": [
+            {
+              "entityId": "e94",
+              "pos": {
+                "col": 95,
+                "row": 14,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e95",
+              "pos": {
+                "col": 140,
+                "row": 26,
+                "height": 0
+              },
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e024-s005-e125",
+      "name": "赴苏州 · 向方老板问船",
+      "scenes": [
+        {
+          "sceneId": "s005",
+          "entities": [
+            {
+              "entityId": "e125",
+              "pos": {
+                "col": 112,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            },
+            {
+              "entityId": "e126",
+              "pos": {
+                "col": 114,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e024-s005-e126",
+      "name": "赴苏州 · 航行及靠岸",
+      "scenes": [
+        {
+          "sceneId": "s005",
+          "entities": [
+            {
+              "entityId": "e125",
+              "pos": {
+                "col": 112,
+                "row": 39,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": true,
+              "collide": false
+            },
+            {
+              "entityId": "e126",
+              "pos": {
+                "col": 114,
+                "row": 36,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "e2e024-s021-from-yuhang-ferry",
+      "name": "赴苏州 · 抵达苏州码头",
+      "scenes": [
+        {
+          "sceneId": "s021",
+          "entities": [
+            {
+              "entityId": "e405",
+              "pos": {
+                "col": 130,
+                "row": 54,
+                "height": 0
+              },
+              "facing": "down",
+              "hidden": false,
+              "collide": false
+            },
+            {
+              "entityId": "e406",
+              "pos": {
+                "col": 124,
+                "row": 52,
+                "height": 0
+              },
+              "facing": "right",
+              "hidden": false,
+              "collide": true
+            }
+          ]
+        }
+      ]
     }
   ],
   "bindings": [
@@ -8245,6 +8537,74 @@
         "stageId": "initial"
       },
       "stateId": "e2e023-aunt-room-arrival"
+    },
+    {
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e37",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e024-s002-e37"
+    },
+    {
+      "entry": {
+        "sceneId": "s002",
+        "entityId": "e32",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e024-s002-e32"
+    },
+    {
+      "entry": {
+        "sceneId": "s004",
+        "channel": "onEnter",
+        "schemeId": "legacy-002",
+        "stageId": "initial"
+      },
+      "stateId": "e2e024-s004-legacy-002"
+    },
+    {
+      "entry": {
+        "sceneId": "s004",
+        "entityId": "e95",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e024-s004-e95"
+    },
+    {
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e125",
+        "channel": "trigger",
+        "schemeId": "legacy-001",
+        "stageId": "initial"
+      },
+      "stateId": "e2e024-s005-e125"
+    },
+    {
+      "entry": {
+        "sceneId": "s005",
+        "entityId": "e126",
+        "channel": "trigger",
+        "schemeId": "default",
+        "stageId": "initial"
+      },
+      "stateId": "e2e024-s005-e126"
+    },
+    {
+      "entry": {
+        "sceneId": "s021",
+        "channel": "onEnter",
+        "schemeId": "from-yuhang-ferry",
+        "stageId": "initial"
+      },
+      "stateId": "e2e024-s021-from-yuhang-ferry"
     }
   ],
   "schemeDefaults": [

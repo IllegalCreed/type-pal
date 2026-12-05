@@ -59,6 +59,7 @@ const envoyDepartures = [
   { entity: 'e172', startCol: 105.75 },
 ]
 const weddingXiaoyao = 's020/e344/auto/default'
+const suzhouArrivalAutos = new Set(['s021/e405/auto/default', 's021/e406/auto/default'])
 const innRescueRetiredAutos = [
   's001/e25/auto/legacy-001',
   's001/e26/auto/legacy-001',
@@ -443,12 +444,26 @@ test('all current scene scripts project to steps; automatic phases are inside on
       1,
     )
   }
+  const yuhangFerry = scenes
+    .find(({ id }) => id === 's005')
+    ?.entities.find(({ id }) => id === 'e126')
+  const voyage = yuhangFerry?.behaviors?.trigger?.default?.flow
+  if (voyage?.kind !== 'stages') throw new Error('missing foreground ferry voyage')
+  const trip = voyage.stages[0]
+  expect(trip?.body[0]?.kind).toBe('ride')
+  expect(trip?.next).toEqual({ kind: 'complete' })
+  expect(yuhangFerry?.behaviors?.auto).toBeUndefined()
+  const suzhou = scenes.find(({ id }) => id === 's021')?.hooks?.onEnter?.variants[
+    'from-yuhang-ferry'
+  ]
+  expect(suzhou?.flow.stages[0]?.entry?.reveal).toEqual({ kind: 'fade', outMs: 0, inMs: 600 })
   expect(flows).toBe(
     oracle.q2.flowCount -
       openingForegroundAutos.length +
       envoyDepartures.length +
       1 +
-      innDepartureArrivals.length,
+      innDepartureArrivals.length +
+      2, // One foreground voyage and one first-arrival hook.
   )
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
@@ -711,8 +726,10 @@ test.each(
   const flow = autos.get(row.key)
   const stage = flow?.stages.find((value) => value.id === row.stage)
   if (!stage) throw new Error(row.key)
+  const arrivalHold = suzhouArrivalAutos.has(row.key)
+  if (arrivalHold) expect(stage.body[0]).toEqual({ kind: 'wait', ms: 100 })
   let found = false
-  walkCommands(stage.body, (command, siblings, index, path) => {
+  walkCommands(arrivalHold ? stage.body.slice(1) : stage.body, (command, siblings, index, path) => {
     if (JSON.stringify(path) !== JSON.stringify(row.path)) return
     found = true
     expect(command).toMatchObject({ kind: 'setEntityState', state: 0 })
@@ -1026,12 +1043,14 @@ test.each(
   const flow = autos.get(entry.key)
   if (!flow || !entry.expected) throw new Error(`missing oracle case ${entry.key}`)
 
-  if (entry.key === weddingXiaoyao) {
-    // The wedding-room reveal precedes L_5604's slow walk by 160 ms in the 011 capture.
-    expect(flow.stages[0]?.body[0]).toEqual({ kind: 'wait', ms: 160 })
-    const actual = await observe(flow, { ...entry, milliseconds: 30_160 })
-    expect(actual.trace[0]?.at).toBe(160)
-    expect(await hash(actual.trace.map((row) => ({ ...row, at: row.at - 160 })))).toBe(
+  const openingWait =
+    entry.key === weddingXiaoyao ? 160 : suzhouArrivalAutos.has(entry.key) ? 100 : 0
+  if (openingWait) {
+    // The wedding room reveals before the slow walk. At Suzhou the first free frame precedes L_7316 and L_7335.
+    expect(flow.stages[0]?.body[0]).toEqual({ kind: 'wait', ms: openingWait })
+    const actual = await observe(flow, { ...entry, milliseconds: 30_000 + openingWait })
+    expect(actual.trace[0]?.at).toBe(openingWait)
+    expect(await hash(actual.trace.map((row) => ({ ...row, at: row.at - openingWait })))).toBe(
       entry.expected,
     )
     return

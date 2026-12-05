@@ -1,0 +1,5208 @@
+{
+  "fragment": "024",
+  "status": "review",
+  "executedAt": "2026-12-05T07:28:58.600Z",
+  "scope": "从 023 李大娘房内终档续接，使用包袱、学习手卷、装备铁剑、和赵灵儿会合，至苏州码头清屏还权。",
+  "candidate": {
+    "baseRevision": "7df46bbb3ade180e3baa7f802897370164a39245",
+    "changedSources": {
+      "packages/reforge/src/main.ts": "b36bc5e149797a66167cd31ae3e25731c0c55685ae92702c91e9a310b8a1c176",
+      "packages/reforge/src/fade-driver.ts": "625cbd4de1153db92977b5fd8d80162e36828e7423982736ee5e46fc35927fca",
+      "packages/reforge/src/follower.ts": "91d102e44d4930cb07bf14fa59dd8d529948ffcbf26882c559e0d44182027eaf",
+      "packages/reforge/src/scene-entry-session.ts": "17d508f93dd0de68da700c7714b61ccbdac064705f774b87df48c6140c21b711",
+      "packages/reforge/src/scene-preparer.ts": "7a6e9b8abc6295fb395a1f984a5ffbc75884531e4995eefadcd7b8d1e56ae709",
+      "packages/reforge/src/runtime-project-view.ts": "30edca84acd5ce77004a9acbed1745c4bbf34ea799aaef775d0f51655367ef8e",
+      "projects/pal/content/items.json": "fdd855df70b4e5b2eb8ea3d03a8ce20a12a15bdae3ad28e7fc71b5ee219da103",
+      "projects/pal/content/scenes/s002.json": "6eda4c0a908103929edfed53830136f085336039ca51a0bc6d1f60b95e9ab61c",
+      "projects/pal/content/scenes/s003.json": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5",
+      "projects/pal/content/scenes/s004.json": "23ba9350b1090e4a7a68ef8dc9065ed701b74fe5ad0c054c41efff8e198a2d8e",
+      "projects/pal/content/scenes/s005.json": "ae90016aec6b913a397509a6d4c48fc090f8589229ef511afa0c3553e25052f5",
+      "projects/pal/content/scenes/s021.json": "af4e124af75752ad62cca0f2e6444708353503119d1651794f111e855fff3e82",
+      "scripts/e2e/suzhou-arrival.mjs": "951330ed96ad255d0cf77a903b11851fb7b9cf22c2b28c00f647e05c5225e494",
+      "scripts/e2e/suzhou-arrival.config.mts": "cbc9ffb4a3e916a3d276a1a8d4a71dc6a9590922986bda789d6b8fd366d8ef47",
+      "scripts/e2e/suzhou-arrival-menu.mjs": "9bdb472c21398215d314e0b70ad02bb773dbcc81ff10a22a24f6f118edb6aa57",
+      "scripts/e2e/suzhou-arrival-route.mjs": "1c2876e120f0784c600f3380f6bdf3718ab5b9d329e33583905c9eaa9d5b18fa"
+    },
+    "verifiers": {
+      "scripts/e2e/suzhou-arrival-compare.mjs": "d41ecd09e855e06285714188bc76abd7c85318fc769799ada284c11e81a66c0e",
+      "scripts/e2e/suzhou-arrival-split.mjs": "514a3440388eac88998bd3f2d95d10b435edce5fc7280c3b68962eaf4e3b9a90"
+    }
+  },
+  "runtime": {
+    "status": "passed",
+    "game": {
+      "verify": {
+        "report": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/verified/game/report.json",
+          "sha256": "203defc9f0adc4de201fdc25fa053882a761609a5ee27689827bbfe6d16d67d0",
+          "byteLength": 323731
+        },
+        "predecessor": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/game/report.json",
+          "sha256": "e4e92d46a3f5aa1082b45e015223cc4a17704e7c64ebb1811460b7bfb5362407",
+          "byteLength": 276685
+        },
+        "predecessorSave": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/game/023.end.save.json",
+          "sha256": "7bd196fe324d65c761a98acd4c4a5cbc18fbc49d3f431c2768fe0fcf08fcceec",
+          "byteLength": 1024819
+        },
+        "artifacts": [
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/verified/game/024-presentation.json",
+            "sha256": "651921630a66deb73917017d75ee64546ec9b32764573e97cef2a28eccd762fa",
+            "byteLength": 3253422
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/verified/game/024-fresh-presentation.json",
+            "sha256": "46b958b6ed798bcff9592f953ac66ffeaf018f513e192ed478aa6f04b5626157",
+            "byteLength": 17400
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/verified/game/024-trace.json",
+            "sha256": "481797c0d8165af9cc9a99f37999d9e863f08e088e2a56af4414199cf2d45cec",
+            "byteLength": 18937325
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/verified/game/024-fresh-trace.json",
+            "sha256": "929fb7c141cd84667fee3773075aad9f82653ca5d5213b0187641b0ffc0e77fc",
+            "byteLength": 2430693
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/verified/game/024.end.save.json",
+            "sha256": "c5b28fd1cf977cb998b1fc526ccb368d3c3581d7018b5e176d1eeee0250799fb",
+            "byteLength": 1029456
+          }
+        ],
+        "firstFrames": [
+          {
+            "scene": "s002",
+            "frame": 1,
+            "camera": [1232, 616]
+          },
+          {
+            "scene": "s003",
+            "frame": 172,
+            "camera": [1136, 1352]
+          },
+          {
+            "scene": "s004",
+            "frame": 282,
+            "camera": [1080, 788]
+          },
+          {
+            "scene": "s005",
+            "frame": 451,
+            "camera": [96, 1536]
+          },
+          {
+            "scene": "s021",
+            "frame": 772,
+            "camera": [944, 1272]
+          }
+        ],
+        "nativeDraws": {
+          "story": 609,
+          "fresh": 4,
+          "sprites": {
+            "bindings": 44,
+            "sources": {
+              "data/extracted/data/sprite/244.rle": "72c844e06fc04d6a63eaf25f704cb8e9007f78f8c94b25afab4444b9053ab2b5",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f",
+              "data/extracted/data/sprite/21.rle": "6e7135ea5c05d5e9a0ff8390531f8392be1d68005278f13eeab5cb2d16a9b43c",
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1",
+              "data/extracted/data/sprite/54.rle": "803b9b282f4fcce608dd2ed617ba4b7192a87869cf8b3af529d0b848765b8a4a",
+              "data/extracted/data/sprite/53.rle": "a89dcfe41db1aa5506d80b87d40a73fc6dce99e3ba438eacf146d3501cc855a9",
+              "data/extracted/data/sprite/4.rle": "032fa11fc4a13d0d4ca5a6813454fb2a7651885f223c19a44ebad0d49a497754",
+              "data/extracted/data/sprite/32.rle": "8183d0473fa854d0c19e1ae2250d9561cbbbdbc6411cd446e96865470f19446a",
+              "data/extracted/data/sprite/317.rle": "1f841196a58b99c54ba62c709513182eddf87fd9e018f72daa4f6796cbd06207",
+              "data/extracted/data/sprite/127.rle": "1a76c485b791ada707d7b8748ab561239de828a6d8f6c7134d68c83bb4a6b6e7",
+              "data/extracted/data/sprite/51.rle": "82d924080a35c6684a87d1df11e745d2e5ebfeeb1ed623a81b0acdcc8b9d9c66",
+              "data/extracted/data/sprite/90.rle": "7c6e2cbcfed659f141e2f0edd05b3587264482a2b3feede0bd9251c83fde50ce",
+              "data/extracted/data/sprite/196.rle": "4717bbf0df0c4f73f8d46f6e27e072cdc55d9393a521adb8acbe8bb81b8261bf",
+              "data/extracted/data/sprite/13.rle": "e25c3a8a11e1454c9467f767acc30c9b917d8c5e009b9f343a3a3d2445787a5a",
+              "data/extracted/data/sprite/231.rle": "d8934f087b029f927ea9d8e678bc91cd240cad9f521ec9558d9bec466ff952e4",
+              "data/extracted/data/sprite/40.rle": "89199fb4c68818b0cff1131575d727e19f321849e0ee1726a40830b45ee6e818",
+              "data/extracted/data/sprite/232.rle": "fe4ce3e4fee81b74fd57e4aaa061ba186def48082342f3d249d4c078767fe867"
+            }
+          },
+          "restoredSprites": {
+            "bindings": 7,
+            "sources": {
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1",
+              "data/extracted/data/sprite/231.rle": "d8934f087b029f927ea9d8e678bc91cd240cad9f521ec9558d9bec466ff952e4",
+              "data/extracted/data/sprite/40.rle": "89199fb4c68818b0cff1131575d727e19f321849e0ee1726a40830b45ee6e818"
+            }
+          }
+        }
+      },
+      "capture": {
+        "report": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/report.json",
+          "sha256": "0c003f744632d186d651e44649f9f4e65dc4dc717e920eb0d0c1c4aed04e972f",
+          "byteLength": 365734
+        },
+        "predecessor": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/game/report.json",
+          "sha256": "e4e92d46a3f5aa1082b45e015223cc4a17704e7c64ebb1811460b7bfb5362407",
+          "byteLength": 276685
+        },
+        "predecessorSave": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/game/023.end.save.json",
+          "sha256": "7bd196fe324d65c761a98acd4c4a5cbc18fbc49d3f431c2768fe0fcf08fcceec",
+          "byteLength": 1024819
+        },
+        "artifacts": [
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/024-presentation.json",
+            "sha256": "2d9a4380964bda97b854bad60e9e3551a44dfe9fe63c576871a994cf03acb761",
+            "byteLength": 4224312
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/024-fresh-presentation.json",
+            "sha256": "debdecb8266040f328670b011e3423d478114bfe41005c01af662c1d4f33c66f",
+            "byteLength": 12522
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/024-trace.json",
+            "sha256": "58b7d400d6ed89c04450e1fa3b15c9e8c0d78ebc070556b086eec493c99859f8",
+            "byteLength": 25184211
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/024-fresh-trace.json",
+            "sha256": "c9274488ed7d43b2b12f0e07b9d0c7d875b49097afdf7eb037e589bfde0d6d6b",
+            "byteLength": 2247948
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/024.end.save.json",
+            "sha256": "feb71d55703ee17620eb0c7f4509a44a7f5edb5ca91d2c91f133166b2a80ff55",
+            "byteLength": 1029458
+          }
+        ],
+        "firstFrames": [
+          {
+            "scene": "s002",
+            "frame": 0,
+            "camera": [1232, 616]
+          },
+          {
+            "scene": "s003",
+            "frame": 375,
+            "camera": [1136, 1352]
+          },
+          {
+            "scene": "s004",
+            "frame": 485,
+            "camera": [1080, 788]
+          },
+          {
+            "scene": "s005",
+            "frame": 664,
+            "camera": [96, 1536]
+          },
+          {
+            "scene": "s021",
+            "frame": 1054,
+            "camera": [944, 1272]
+          }
+        ],
+        "nativeDraws": {
+          "story": 926,
+          "fresh": 4,
+          "sprites": {
+            "bindings": 44,
+            "sources": {
+              "data/extracted/data/sprite/244.rle": "72c844e06fc04d6a63eaf25f704cb8e9007f78f8c94b25afab4444b9053ab2b5",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f",
+              "data/extracted/data/sprite/21.rle": "6e7135ea5c05d5e9a0ff8390531f8392be1d68005278f13eeab5cb2d16a9b43c",
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1",
+              "data/extracted/data/sprite/54.rle": "803b9b282f4fcce608dd2ed617ba4b7192a87869cf8b3af529d0b848765b8a4a",
+              "data/extracted/data/sprite/53.rle": "a89dcfe41db1aa5506d80b87d40a73fc6dce99e3ba438eacf146d3501cc855a9",
+              "data/extracted/data/sprite/4.rle": "032fa11fc4a13d0d4ca5a6813454fb2a7651885f223c19a44ebad0d49a497754",
+              "data/extracted/data/sprite/32.rle": "8183d0473fa854d0c19e1ae2250d9561cbbbdbc6411cd446e96865470f19446a",
+              "data/extracted/data/sprite/317.rle": "1f841196a58b99c54ba62c709513182eddf87fd9e018f72daa4f6796cbd06207",
+              "data/extracted/data/sprite/127.rle": "1a76c485b791ada707d7b8748ab561239de828a6d8f6c7134d68c83bb4a6b6e7",
+              "data/extracted/data/sprite/51.rle": "82d924080a35c6684a87d1df11e745d2e5ebfeeb1ed623a81b0acdcc8b9d9c66",
+              "data/extracted/data/sprite/90.rle": "7c6e2cbcfed659f141e2f0edd05b3587264482a2b3feede0bd9251c83fde50ce",
+              "data/extracted/data/sprite/196.rle": "4717bbf0df0c4f73f8d46f6e27e072cdc55d9393a521adb8acbe8bb81b8261bf",
+              "data/extracted/data/sprite/13.rle": "e25c3a8a11e1454c9467f767acc30c9b917d8c5e009b9f343a3a3d2445787a5a",
+              "data/extracted/data/sprite/231.rle": "d8934f087b029f927ea9d8e678bc91cd240cad9f521ec9558d9bec466ff952e4",
+              "data/extracted/data/sprite/40.rle": "89199fb4c68818b0cff1131575d727e19f321849e0ee1726a40830b45ee6e818",
+              "data/extracted/data/sprite/232.rle": "fe4ce3e4fee81b74fd57e4aaa061ba186def48082342f3d249d4c078767fe867"
+            }
+          },
+          "restoredSprites": {
+            "bindings": 5,
+            "sources": {
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1"
+            }
+          }
+        },
+        "recording": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/story.mp4",
+          "sha256": "35208810b912d592c85d0326c7200b7c0fd6b260740d47f34a55ebe73a163cf7",
+          "byteLength": 32937575
+        },
+        "browserCapture": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/capture/game/capture.json",
+          "sha256": "e2586c4f649d18350b4a0c485e00bd57894579df19df80f2d7c540a9f5535baa",
+          "byteLength": 40966
+        }
+      }
+    },
+    "reforge": {
+      "verify": {
+        "report": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024/report.json",
+          "sha256": "7f59db2a28d8d7c9ecb18c4b69430de68d8ca6625a52aee3d4629557591eeba3",
+          "byteLength": 349399
+        },
+        "predecessor": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/reforge/023/report.json",
+          "sha256": "6af3a7f5638b53476410724a2d1f7a2d44693bf123ece4e44480d16884173b6a",
+          "byteLength": 295331
+        },
+        "predecessorSave": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/reforge/023/023.end.save.json",
+          "sha256": "14f158a0bdb67c06dc693537b19ac43885a7e9adf3540aaf7039f36e10dcb20b",
+          "byteLength": 107663
+        },
+        "artifacts": [
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024/024-presentation.json",
+            "sha256": "c40510321cc93f1299c1b0445dbf8c836be51018c01c380846657213cb187085",
+            "byteLength": 5985642
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024/024-fresh-presentation.json",
+            "sha256": "f6bdf2349cbba154c67ebb86d87adc8c1032a898a95e766dd97fbcc9e37cac6c",
+            "byteLength": 40885
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024/024-trace.json",
+            "sha256": "71bfac0d9281ca14378c119a979754db8f217d4c645a00b5a5da82167fe85292",
+            "byteLength": 40312199
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024/024-fresh-trace.json",
+            "sha256": "a3aca73d72552c502db9de6de821339555f5e32b7d503f66d91fe4eb7c24a720",
+            "byteLength": 1067795
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024/024.end.save.json",
+            "sha256": "dd6bd13679e0350b37208d450849a619eafcd009ee927104441273ab4eb403f0",
+            "byteLength": 110978
+          }
+        ],
+        "firstFrames": [
+          {
+            "scene": "s002",
+            "frame": 4,
+            "camera": [1232, 616]
+          },
+          {
+            "scene": "s003",
+            "frame": 568,
+            "camera": [1136, 1352]
+          },
+          {
+            "scene": "s004",
+            "frame": 821,
+            "camera": [1080, 788]
+          },
+          {
+            "scene": "s005",
+            "frame": 1401,
+            "camera": [96, 1536]
+          },
+          {
+            "scene": "s021",
+            "frame": 2455,
+            "camera": [944, 1272]
+          }
+        ],
+        "nativeDraws": {
+          "story": 2452,
+          "fresh": 20,
+          "sprites": {
+            "bindings": 44,
+            "sources": {
+              "data/extracted/data/sprite/244.rle": "72c844e06fc04d6a63eaf25f704cb8e9007f78f8c94b25afab4444b9053ab2b5",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f",
+              "data/extracted/data/sprite/21.rle": "6e7135ea5c05d5e9a0ff8390531f8392be1d68005278f13eeab5cb2d16a9b43c",
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1",
+              "data/extracted/data/sprite/54.rle": "803b9b282f4fcce608dd2ed617ba4b7192a87869cf8b3af529d0b848765b8a4a",
+              "data/extracted/data/sprite/53.rle": "a89dcfe41db1aa5506d80b87d40a73fc6dce99e3ba438eacf146d3501cc855a9",
+              "data/extracted/data/sprite/4.rle": "032fa11fc4a13d0d4ca5a6813454fb2a7651885f223c19a44ebad0d49a497754",
+              "data/extracted/data/sprite/32.rle": "8183d0473fa854d0c19e1ae2250d9561cbbbdbc6411cd446e96865470f19446a",
+              "data/extracted/data/sprite/317.rle": "1f841196a58b99c54ba62c709513182eddf87fd9e018f72daa4f6796cbd06207",
+              "data/extracted/data/sprite/127.rle": "1a76c485b791ada707d7b8748ab561239de828a6d8f6c7134d68c83bb4a6b6e7",
+              "data/extracted/data/sprite/51.rle": "82d924080a35c6684a87d1df11e745d2e5ebfeeb1ed623a81b0acdcc8b9d9c66",
+              "data/extracted/data/sprite/90.rle": "7c6e2cbcfed659f141e2f0edd05b3587264482a2b3feede0bd9251c83fde50ce",
+              "data/extracted/data/sprite/196.rle": "4717bbf0df0c4f73f8d46f6e27e072cdc55d9393a521adb8acbe8bb81b8261bf",
+              "data/extracted/data/sprite/13.rle": "e25c3a8a11e1454c9467f767acc30c9b917d8c5e009b9f343a3a3d2445787a5a",
+              "data/extracted/data/sprite/231.rle": "d8934f087b029f927ea9d8e678bc91cd240cad9f521ec9558d9bec466ff952e4",
+              "data/extracted/data/sprite/40.rle": "89199fb4c68818b0cff1131575d727e19f321849e0ee1726a40830b45ee6e818",
+              "data/extracted/data/sprite/232.rle": "fe4ce3e4fee81b74fd57e4aaa061ba186def48082342f3d249d4c078767fe867"
+            }
+          },
+          "restoredSprites": {
+            "bindings": 6,
+            "sources": {
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f",
+              "data/extracted/data/sprite/231.rle": "d8934f087b029f927ea9d8e678bc91cd240cad9f521ec9558d9bec466ff952e4",
+              "data/extracted/data/sprite/40.rle": "89199fb4c68818b0cff1131575d727e19f321849e0ee1726a40830b45ee6e818"
+            }
+          }
+        }
+      },
+      "capture": {
+        "report": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/report.json",
+          "sha256": "42d84d16dbd26605db5d932de77d7e91496fbaafd7cf94265449812c1de225a8",
+          "byteLength": 401929
+        },
+        "predecessor": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/reforge/023/report.json",
+          "sha256": "6af3a7f5638b53476410724a2d1f7a2d44693bf123ece4e44480d16884173b6a",
+          "byteLength": 295331
+        },
+        "predecessorSave": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/reforge/023/023.end.save.json",
+          "sha256": "14f158a0bdb67c06dc693537b19ac43885a7e9adf3540aaf7039f36e10dcb20b",
+          "byteLength": 107663
+        },
+        "artifacts": [
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/024-presentation.json",
+            "sha256": "100e35374bc7aa239e85d128c0d835e0c007e37cf40be15f7f4c8adac67c302b",
+            "byteLength": 7813507
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/024-fresh-presentation.json",
+            "sha256": "6e40428c32d0e8e70130bcceeb459b72a9804a4fe5735cb47668109e2948b07c",
+            "byteLength": 25049
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/024-trace.json",
+            "sha256": "564e9187222f40161a73b15b97ba1b1f4934cbc824261aa9a3a4aea9eeca7994",
+            "byteLength": 62493640
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/024-fresh-trace.json",
+            "sha256": "0e62d6673f8dde924178b0c3e768ca8a7e3dc6fe272cde84929271289624cc6a",
+            "byteLength": 751294
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/024.end.save.json",
+            "sha256": "16017b26a0d1d933e44cbeaeb47d3dfa1427f41005b69ae082490e3867498dfa",
+            "byteLength": 110465
+          }
+        ],
+        "firstFrames": [
+          {
+            "scene": "s002",
+            "frame": 3,
+            "camera": [1232, 616]
+          },
+          {
+            "scene": "s003",
+            "frame": 1847,
+            "camera": [1136, 1352]
+          },
+          {
+            "scene": "s004",
+            "frame": 2108,
+            "camera": [1080, 788]
+          },
+          {
+            "scene": "s005",
+            "frame": 2681,
+            "camera": [96, 1536]
+          },
+          {
+            "scene": "s021",
+            "frame": 4106,
+            "camera": [944, 1272]
+          }
+        ],
+        "nativeDraws": {
+          "story": 4296,
+          "fresh": 17,
+          "sprites": {
+            "bindings": 44,
+            "sources": {
+              "data/extracted/data/sprite/244.rle": "72c844e06fc04d6a63eaf25f704cb8e9007f78f8c94b25afab4444b9053ab2b5",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f",
+              "data/extracted/data/sprite/21.rle": "6e7135ea5c05d5e9a0ff8390531f8392be1d68005278f13eeab5cb2d16a9b43c",
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1",
+              "data/extracted/data/sprite/54.rle": "803b9b282f4fcce608dd2ed617ba4b7192a87869cf8b3af529d0b848765b8a4a",
+              "data/extracted/data/sprite/53.rle": "a89dcfe41db1aa5506d80b87d40a73fc6dce99e3ba438eacf146d3501cc855a9",
+              "data/extracted/data/sprite/4.rle": "032fa11fc4a13d0d4ca5a6813454fb2a7651885f223c19a44ebad0d49a497754",
+              "data/extracted/data/sprite/32.rle": "8183d0473fa854d0c19e1ae2250d9561cbbbdbc6411cd446e96865470f19446a",
+              "data/extracted/data/sprite/317.rle": "1f841196a58b99c54ba62c709513182eddf87fd9e018f72daa4f6796cbd06207",
+              "data/extracted/data/sprite/127.rle": "1a76c485b791ada707d7b8748ab561239de828a6d8f6c7134d68c83bb4a6b6e7",
+              "data/extracted/data/sprite/51.rle": "82d924080a35c6684a87d1df11e745d2e5ebfeeb1ed623a81b0acdcc8b9d9c66",
+              "data/extracted/data/sprite/90.rle": "7c6e2cbcfed659f141e2f0edd05b3587264482a2b3feede0bd9251c83fde50ce",
+              "data/extracted/data/sprite/196.rle": "4717bbf0df0c4f73f8d46f6e27e072cdc55d9393a521adb8acbe8bb81b8261bf",
+              "data/extracted/data/sprite/13.rle": "e25c3a8a11e1454c9467f767acc30c9b917d8c5e009b9f343a3a3d2445787a5a",
+              "data/extracted/data/sprite/231.rle": "d8934f087b029f927ea9d8e678bc91cd240cad9f521ec9558d9bec466ff952e4",
+              "data/extracted/data/sprite/40.rle": "89199fb4c68818b0cff1131575d727e19f321849e0ee1726a40830b45ee6e818",
+              "data/extracted/data/sprite/232.rle": "fe4ce3e4fee81b74fd57e4aaa061ba186def48082342f3d249d4c078767fe867"
+            }
+          },
+          "restoredSprites": {
+            "bindings": 4,
+            "sources": {
+              "data/extracted/data/sprite/3.rle": "49050c5defff3bba5ba71df242362ab9d3d360c86d81b99d8fe0869b60c342e1",
+              "data/extracted/data/palette/0.json": "c07d1ae9d6dede23379aeda7cfc04ee37663abb7b8cb9069a6e3d00d9f6cfca9",
+              "data/extracted/data/sprite/2.rle": "53a0a3687f899238dc7e22e318b33c612c7afbebdaef40dda39da721748cf14f"
+            }
+          }
+        },
+        "recording": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/story.mp4",
+          "sha256": "61e62befcee3bca79aac6d505306901212be45f0313b5ced1a8cf720233923bf",
+          "byteLength": 36191154
+        },
+        "browserCapture": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/selected-hook/024-capture/capture.json",
+          "sha256": "d8ee7e851f322c698843052b12339db7de0e292c5b28cc1c6bc51a3666a7f353",
+          "byteLength": 51231
+        }
+      }
+    },
+    "formalComparison": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/recheck/comparison-024-final.json",
+      "sha256": "716ac0dc6c2e57589c818af28d6608c438e6df657c3b1ca688f6cfd8fa1dfd00",
+      "byteLength": 1626143
+    },
+    "pages": 14,
+    "checkpointWorld": {
+      "scene": "s021",
+      "position": [121, 52],
+      "facing": "right",
+      "controlReturned": true
+    },
+    "freshWalk": [122, 52],
+    "freshFormation": {
+      "game": [
+        {
+          "stage": "first",
+          "frame": 0,
+          "atMs": 3995.800000190735,
+          "scene": "s021",
+          "camera": [944, 1272],
+          "party": [
+            {
+              "id": "party",
+              "asset": 2,
+              "position": [1104, 1384],
+              "facing": "right",
+              "frame": 9,
+              "size": [22, 50]
+            },
+            {
+              "id": "party-member-1",
+              "asset": 3,
+              "position": [1120, 1392],
+              "facing": "left",
+              "frame": 9,
+              "size": [26, 46]
+            }
+          ]
+        },
+        {
+          "stage": "start",
+          "frame": 1,
+          "atMs": 4113.10000038147,
+          "scene": "s021",
+          "camera": [944, 1272],
+          "party": [
+            {
+              "id": "party",
+              "asset": 2,
+              "position": [1104, 1384],
+              "facing": "right",
+              "frame": 9,
+              "size": [22, 50]
+            },
+            {
+              "id": "party-member-1",
+              "asset": 3,
+              "position": [1120, 1392],
+              "facing": "left",
+              "frame": 9,
+              "size": [26, 46]
+            }
+          ]
+        },
+        {
+          "stage": "step",
+          "frame": 3,
+          "atMs": 4297.5,
+          "scene": "s021",
+          "camera": [960, 1280],
+          "party": [
+            {
+              "id": "party",
+              "asset": 2,
+              "position": [1120, 1392],
+              "facing": "right",
+              "frame": 9,
+              "size": [22, 50]
+            },
+            {
+              "id": "party-member-1",
+              "asset": 3,
+              "position": [1120, 1392],
+              "facing": "left",
+              "frame": 3,
+              "size": [26, 46]
+            }
+          ]
+        }
+      ],
+      "reforge": [
+        {
+          "stage": "first",
+          "frame": 0,
+          "atMs": 1883.4000000953674,
+          "scene": "s021",
+          "camera": [944, 1272],
+          "party": [
+            {
+              "id": "party",
+              "asset": 2,
+              "position": [1104, 1384],
+              "facing": "right",
+              "frame": 9,
+              "size": [22, 50]
+            },
+            {
+              "id": "party-member-1",
+              "asset": 3,
+              "position": [1088, 1376],
+              "facing": "right",
+              "frame": 9,
+              "size": [26, 46]
+            }
+          ]
+        },
+        {
+          "stage": "start",
+          "frame": 7,
+          "atMs": 1995.2999997138977,
+          "scene": "s021",
+          "camera": [944, 1272],
+          "party": [
+            {
+              "id": "party",
+              "asset": 2,
+              "position": [1104, 1384],
+              "facing": "right",
+              "frame": 9,
+              "size": [22, 50]
+            },
+            {
+              "id": "party-member-1",
+              "asset": 3,
+              "position": [1088, 1376],
+              "facing": "right",
+              "frame": 9,
+              "size": [26, 46]
+            }
+          ]
+        },
+        {
+          "stage": "step",
+          "frame": 16,
+          "atMs": 2163.4000000953674,
+          "scene": "s021",
+          "camera": [960, 1280],
+          "party": [
+            {
+              "id": "party",
+              "asset": 2,
+              "position": [1120, 1392],
+              "facing": "right",
+              "frame": 9,
+              "size": [22, 50]
+            },
+            {
+              "id": "party-member-1",
+              "asset": 3,
+              "position": [1088, 1376],
+              "facing": "right",
+              "frame": 9,
+              "size": [26, 46]
+            }
+          ]
+        }
+      ]
+    },
+    "priorStoryContinuity": {
+      "status": "passed",
+      "comparison": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/recheck/comparison-023.json",
+        "sha256": "8176f7cc2c282b1f2bbd2ee6645e959ae21700db5bc15bf942ddaa0ac717d682",
+        "byteLength": 595661
+      },
+      "editor": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/recheck/023-editor-binding.json",
+        "sha256": "63296e16ebcb26f8ae0149d0909bf230fe7fb9dc99fbf8d14eecce4c18d77df8",
+        "byteLength": 6635
+      },
+      "entries": [
+        {
+          "entry": {
+            "sceneId": "s003",
+            "entityId": "e56",
+            "channel": "trigger",
+            "schemeId": "legacy-003",
+            "stageId": "initial"
+          },
+          "preview": {
+            "stateId": "e2e023-hall-aunt-day",
+            "selection": "default"
+          },
+          "root": {
+            "order": 3269,
+            "atMs": 9302.900000095367,
+            "sceneVisit": 5,
+            "runId": 25,
+            "author": {
+              "kind": "entity-behavior",
+              "scene": "s003",
+              "entity": "e56",
+              "channel": "trigger",
+              "behavior": "legacy-003",
+              "sceneSession": "s003:3"
+            }
+          }
+        },
+        {
+          "entry": {
+            "sceneId": "s001",
+            "channel": "onEnter",
+            "schemeId": "legacy-002",
+            "stageId": "initial"
+          },
+          "preview": {
+            "stateId": "e2e023-bedroom-at-night",
+            "selection": "default"
+          },
+          "root": {
+            "order": 4257,
+            "atMs": 11366.799999713898,
+            "sceneVisit": 6,
+            "runId": 30,
+            "author": {
+              "kind": "scene-hook",
+              "scene": "s001",
+              "slot": "onEnter",
+              "hook": "legacy-002",
+              "sceneSession": "s001:4"
+            }
+          }
+        },
+        {
+          "entry": {
+            "sceneId": "s003",
+            "entityId": "e68",
+            "channel": "trigger",
+            "schemeId": "legacy-001",
+            "stageId": "initial"
+          },
+          "preview": {
+            "stateId": "e2e023-hall-linger-night",
+            "selection": "default"
+          },
+          "root": {
+            "order": 5632,
+            "atMs": 15320.900000095367,
+            "sceneVisit": 7,
+            "runId": 53,
+            "author": {
+              "kind": "entity-behavior",
+              "scene": "s003",
+              "entity": "e68",
+              "channel": "trigger",
+              "behavior": "legacy-001",
+              "sceneSession": "s003:5"
+            }
+          }
+        },
+        {
+          "entry": {
+            "sceneId": "s001",
+            "channel": "onEnter",
+            "schemeId": "inn-departure-morning",
+            "stageId": "initial"
+          },
+          "preview": {
+            "stateId": "e2e023-bedroom-morning",
+            "selection": "default"
+          },
+          "root": {
+            "order": 15633,
+            "atMs": 36664.90000009537,
+            "sceneVisit": 8,
+            "runId": 57,
+            "author": {
+              "kind": "scene-hook",
+              "scene": "s001",
+              "slot": "onEnter",
+              "hook": "inn-departure-morning",
+              "sceneSession": "s001:6"
+            }
+          }
+        },
+        {
+          "entry": {
+            "sceneId": "s002",
+            "channel": "onEnter",
+            "schemeId": "inn-departure-aunt-room",
+            "stageId": "initial"
+          },
+          "preview": {
+            "stateId": "e2e023-aunt-room-arrival",
+            "selection": "default"
+          },
+          "root": {
+            "order": 18668,
+            "atMs": 43574.40000009537,
+            "sceneVisit": 10,
+            "runId": 90,
+            "author": {
+              "kind": "scene-hook",
+              "scene": "s002",
+              "slot": "onEnter",
+              "hook": "inn-departure-aunt-room",
+              "sceneSession": "s002:8"
+            }
+          }
+        },
+        {
+          "entry": {
+            "sceneId": "s002",
+            "entityId": "e38",
+            "channel": "trigger",
+            "schemeId": "default",
+            "stageId": "initial"
+          },
+          "preview": {
+            "stateId": "e2e023-room-aunt-morning",
+            "selection": "default"
+          },
+          "root": {
+            "order": 19038,
+            "atMs": 44867.59999990463,
+            "sceneVisit": 10,
+            "runId": 93,
+            "author": {
+              "kind": "entity-behavior",
+              "scene": "s002",
+              "entity": "e38",
+              "channel": "trigger",
+              "behavior": "default",
+              "sceneSession": "s002:8"
+            }
+          }
+        }
+      ]
+    },
+    "priorSceneEntryClock": {
+      "status": "passed",
+      "rejected": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/022-024-impact-comparison.json",
+        "sha256": "95fcb42ba9e75f329991c1d1970de9b933a3fd227996ce8dc5d2d3c71579ea12",
+        "byteLength": 721483
+      },
+      "returnToInn": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/recheck/comparison-021.json",
+        "sha256": "f9c1c00bbb3d5572ac13ff473b3fbe19db9b9e11996179154a9ea6797f97b147",
+        "byteLength": 774509
+      },
+      "innAmbush": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/recheck/comparison-022-final.json",
+        "sha256": "df1884bcf5957eb626f47e8ab16eeec7f19882a270b059fbe0fb35ee65e99e82",
+        "byteLength": 697542
+      },
+      "previewImpact": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/021-022-024-entry-fingerprint-audit.json",
+        "sha256": "2bd039d36b6bd7066ee990a7943009b620d9e67aa5a0ecc33fc99ebe4963c29e",
+        "byteLength": 3474
+      },
+      "pierPreview": {
+        "binding": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/recheck/021-pier-editor-binding.json",
+          "sha256": "6200cdfbe9ef96e933449469fd2107c61e1e067656f913855647a3bd80eace9d",
+          "byteLength": 1939
+        },
+        "entry": {
+          "sceneId": "s005",
+          "channel": "onEnter",
+          "schemeId": "return-with-linger",
+          "stageId": "initial"
+        },
+        "root": {
+          "order": 48031,
+          "sceneVisit": 9,
+          "runId": 119
+        },
+        "preview": {
+          "stateId": "e2e021-pier-arrival-with-linger",
+          "selection": "default"
+        }
+      },
+      "replay": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/reforge-024-after-clock-isolation.log",
+        "sha256": "644852b569ef199e40a1c962ff702c3a5fa562b35cb3477022cf0d7fbfc4c4e7",
+        "byteLength": 4647
+      },
+      "exactHookReplay": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-selected-author-hook.log",
+        "sha256": "2e18dd766cca25305cff83826e8235af9b545d22e06a82ea7ef5c4846fc94229",
+        "byteLength": 1995
+      }
+    },
+    "kit": {
+      "money": [988, 1488],
+      "readScrollSkills": ["377", "307"],
+      "equipped": "168",
+      "consumedItems": ["280", "293"],
+      "returnedSword": "166",
+      "party": ["li-xiaoyao", "zhao-linger"]
+    },
+    "boat": {
+      "from": [1248, 1200],
+      "lastVisible": [964, 1058],
+      "rest": [960, 1056],
+      "visiblePositions": 72
+    },
+    "differences": {
+      "verify": [
+        {
+          "id": "open-bag",
+          "reason": "game-shared-inventory-and-reforge-filtered-inventory",
+          "game": [140, 76],
+          "reforge": [40, 40],
+          "gameSource": "packages/game/src/core/menu/inventory-menu.ts",
+          "reforgeSource": "packages/reforge/src/menu/use-menu-state.ts"
+        },
+        {
+          "id": "learn-scroll",
+          "reason": "game-shared-inventory-and-reforge-filtered-inventory",
+          "game": [40, 94],
+          "reforge": [240, 40],
+          "gameSource": "packages/game/src/core/menu/inventory-menu.ts",
+          "reforgeSource": "packages/reforge/src/menu/use-menu-state.ts"
+        },
+        {
+          "id": "equip-iron-sword",
+          "reason": "game-shared-inventory-and-reforge-filtered-inventory",
+          "game": [240, 94],
+          "reforge": [40, 22],
+          "gameSource": "packages/game/src/core/menu/inventory-menu.ts",
+          "reforgeSource": "packages/reforge/src/menu/equip-menu-state.ts"
+        },
+        {
+          "id": "normal-field-stride",
+          "reason": "legal-native-walk-cycle-phase-during-the-same-physical-hold",
+          "receipts": [
+            {
+              "id": "party",
+              "phase": "leave-aunt-room",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 1509,
+                "up": 1833,
+                "frames": [
+                  [115, 0],
+                  [116, 2],
+                  [117, 0],
+                  [118, 1],
+                  [119, 0],
+                  [120, 2],
+                  [121, 0],
+                  [122, 1],
+                  [123, 0],
+                  [124, 2],
+                  [125, 0]
+                ]
+              },
+              "reforge": {
+                "down": 2535,
+                "up": 2832,
+                "frames": [
+                  [469, 2],
+                  [475, 0],
+                  [481, 1],
+                  [487, 0],
+                  [493, 2],
+                  [499, 0],
+                  [505, 1],
+                  [511, 0],
+                  [517, 2],
+                  [523, 0],
+                  [529, 1]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "leave-aunt-room",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 1509,
+                "up": 1833,
+                "frames": [
+                  [115, 3],
+                  [116, 5],
+                  [117, 0],
+                  [118, 1],
+                  [119, 0],
+                  [120, 2],
+                  [121, 0],
+                  [122, 1],
+                  [123, 0],
+                  [124, 2],
+                  [125, 0]
+                ]
+              },
+              "reforge": {
+                "down": 2535,
+                "up": 2832,
+                "frames": [
+                  [469, 5],
+                  [475, 3],
+                  [481, 1],
+                  [487, 0],
+                  [493, 2],
+                  [499, 0],
+                  [505, 1],
+                  [511, 0],
+                  [517, 2],
+                  [523, 0],
+                  [529, 1]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 5502,
+                "up": 5806,
+                "frames": [[351, 2], [352, 0], [353, 1], [354, 0], [355, 2]]
+              },
+              "reforge": {
+                "down": 7730,
+                "up": 7987,
+                "frames": [[1054, 1], [1060, 0], [1066, 2], [1071, 0], [1077, 1]]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 5502,
+                "up": 5806,
+                "frames": [[351, 11], [352, 9], [353, 1], [354, 0], [355, 2]]
+              },
+              "reforge": {
+                "down": 7730,
+                "up": 7987,
+                "frames": [[1054, 10], [1060, 9], [1066, 2], [1071, 0], [1077, 1]]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 2,
+              "game": {
+                "down": 5807,
+                "up": 6594,
+                "frames": [
+                  [356, 9],
+                  [357, 10],
+                  [358, 9],
+                  [359, 11],
+                  [360, 9],
+                  [361, 10],
+                  [362, 9],
+                  [363, 11],
+                  [364, 9],
+                  [365, 10],
+                  [366, 9],
+                  [367, 11],
+                  [368, 9]
+                ]
+              },
+              "reforge": {
+                "down": 8021,
+                "up": 8737,
+                "frames": [
+                  [1083, 11],
+                  [1089, 9],
+                  [1095, 10],
+                  [1101, 9],
+                  [1107, 11],
+                  [1113, 9],
+                  [1119, 10],
+                  [1125, 9],
+                  [1131, 11],
+                  [1137, 9],
+                  [1143, 10],
+                  [1149, 9],
+                  [1155, 11]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 2,
+              "game": {
+                "down": 5807,
+                "up": 6594,
+                "frames": [
+                  [356, 0],
+                  [357, 1],
+                  [358, 9],
+                  [359, 11],
+                  [360, 9],
+                  [361, 10],
+                  [362, 9],
+                  [363, 11],
+                  [364, 9],
+                  [365, 10],
+                  [366, 9],
+                  [367, 11],
+                  [368, 9]
+                ]
+              },
+              "reforge": {
+                "down": 8021,
+                "up": 8737,
+                "frames": [
+                  [1083, 2],
+                  [1089, 0],
+                  [1095, 10],
+                  [1101, 9],
+                  [1107, 11],
+                  [1113, 9],
+                  [1119, 10],
+                  [1125, 9],
+                  [1131, 11],
+                  [1137, 9],
+                  [1143, 10],
+                  [1149, 9],
+                  [1155, 11]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 4,
+              "game": {
+                "down": 7626,
+                "up": 8050,
+                "frames": [[386, 9], [387, 11], [388, 9], [389, 10], [390, 9], [391, 11], [392, 9]]
+              },
+              "reforge": {
+                "down": 9659,
+                "up": 10038,
+                "frames": [
+                  [1250, 11],
+                  [1255, 9],
+                  [1261, 10],
+                  [1267, 9],
+                  [1273, 11],
+                  [1279, 9],
+                  [1285, 10]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 4,
+              "game": {
+                "down": 7626,
+                "up": 8050,
+                "frames": [[386, 0], [387, 2], [388, 9], [389, 10], [390, 9], [391, 11], [392, 9]]
+              },
+              "reforge": {
+                "down": 9659,
+                "up": 10038,
+                "frames": [
+                  [1250, 2],
+                  [1255, 0],
+                  [1261, 10],
+                  [1267, 9],
+                  [1273, 11],
+                  [1279, 9],
+                  [1285, 10]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowUp",
+              "index": 5,
+              "game": {
+                "down": 8051,
+                "up": 8780,
+                "frames": [
+                  [393, 7],
+                  [394, 6],
+                  [395, 8],
+                  [396, 6],
+                  [397, 7],
+                  [398, 6],
+                  [399, 8],
+                  [400, 6],
+                  [401, 7],
+                  [402, 6],
+                  [403, 8],
+                  [404, 6]
+                ]
+              },
+              "reforge": {
+                "down": 10047,
+                "up": 10727,
+                "frames": [
+                  [1291, 8],
+                  [1297, 6],
+                  [1303, 7],
+                  [1309, 6],
+                  [1315, 8],
+                  [1321, 6],
+                  [1327, 7],
+                  [1333, 6],
+                  [1339, 8],
+                  [1345, 6],
+                  [1351, 7],
+                  [1357, 6]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowUp",
+              "index": 5,
+              "game": {
+                "down": 8051,
+                "up": 8780,
+                "frames": [
+                  [393, 10],
+                  [394, 9],
+                  [395, 8],
+                  [396, 6],
+                  [397, 7],
+                  [398, 6],
+                  [399, 8],
+                  [400, 6],
+                  [401, 7],
+                  [402, 6],
+                  [403, 8],
+                  [404, 6]
+                ]
+              },
+              "reforge": {
+                "down": 10047,
+                "up": 10727,
+                "frames": [
+                  [1291, 11],
+                  [1297, 9],
+                  [1303, 7],
+                  [1309, 6],
+                  [1315, 8],
+                  [1321, 6],
+                  [1327, 7],
+                  [1333, 6],
+                  [1339, 8],
+                  [1345, 6],
+                  [1351, 7],
+                  [1357, 6]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "approach-boat-owner",
+              "key": "ArrowRight",
+              "index": 1,
+              "game": {
+                "down": 12651,
+                "up": 12772,
+                "frames": [[516, 11]]
+              },
+              "reforge": {
+                "down": 18718,
+                "up": 18786,
+                "frames": [[1623, 10]]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "approach-boat-owner",
+              "key": "ArrowRight",
+              "index": 1,
+              "game": {
+                "down": 12651,
+                "up": 12772,
+                "frames": [[516, 8]]
+              },
+              "reforge": {
+                "down": 18718,
+                "up": 18786,
+                "frames": [[1623, 7]]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "approach-boat-owner",
+              "key": "ArrowUp",
+              "index": 2,
+              "game": {
+                "down": 12773,
+                "up": 15547,
+                "frames": [
+                  [517, 6],
+                  [518, 7],
+                  [519, 6],
+                  [520, 8],
+                  [521, 6],
+                  [522, 7],
+                  [523, 6],
+                  [524, 8],
+                  [525, 6],
+                  [526, 7],
+                  [527, 6],
+                  [528, 8],
+                  [529, 6],
+                  [530, 7],
+                  [531, 6],
+                  [532, 8],
+                  [533, 6],
+                  [534, 7],
+                  [535, 6],
+                  [536, 8],
+                  [537, 6],
+                  [538, 7]
+                ]
+              },
+              "reforge": {
+                "down": 18970,
+                "up": 23686,
+                "frames": [
+                  [1628, 8],
+                  [1634, 6],
+                  [1640, 7],
+                  [1645, 6],
+                  [1651, 8],
+                  [1657, 6],
+                  [1662, 7],
+                  [1668, 6],
+                  [1674, 8],
+                  [1680, 6],
+                  [1686, 7],
+                  [1692, 6],
+                  [1698, 8],
+                  [1704, 6],
+                  [1710, 7],
+                  [1716, 6],
+                  [1722, 8],
+                  [1728, 6],
+                  [1734, 7],
+                  [1740, 6],
+                  [1746, 8],
+                  [1752, 6]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "approach-boat-owner",
+              "key": "ArrowUp",
+              "index": 2,
+              "game": {
+                "down": 12773,
+                "up": 15547,
+                "frames": [
+                  [517, 6],
+                  [518, 10],
+                  [519, 6],
+                  [520, 8],
+                  [521, 6],
+                  [522, 7],
+                  [523, 6],
+                  [524, 8],
+                  [525, 6],
+                  [526, 7],
+                  [527, 6],
+                  [528, 8],
+                  [529, 6],
+                  [530, 7],
+                  [531, 6],
+                  [532, 8],
+                  [533, 6],
+                  [534, 7],
+                  [535, 6],
+                  [536, 8],
+                  [537, 6],
+                  [538, 7]
+                ]
+              },
+              "reforge": {
+                "down": 18970,
+                "up": 23686,
+                "frames": [
+                  [1628, 8],
+                  [1634, 9],
+                  [1640, 7],
+                  [1645, 6],
+                  [1651, 8],
+                  [1657, 6],
+                  [1662, 7],
+                  [1668, 6],
+                  [1674, 8],
+                  [1680, 6],
+                  [1686, 7],
+                  [1692, 6],
+                  [1698, 8],
+                  [1704, 6],
+                  [1710, 7],
+                  [1716, 6],
+                  [1722, 8],
+                  [1728, 6],
+                  [1734, 7],
+                  [1740, 6],
+                  [1746, 8],
+                  [1752, 6]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "unheld-field-direction-change",
+          "reason": "standing-draw-after-release-and-before-the-next-native-direction-key",
+          "receipts": [
+            {
+              "game": {
+                "phase": "leave-aunt-room",
+                "index": 0,
+                "keys": ["ArrowLeft", "ArrowDown"],
+                "actors": [
+                  [["party", 2, [1376, 688], "left"], ["party-member-1", 3, [1424, 712], "left"]],
+                  [["party", 2, [1360, 696], "down"], ["party-member-1", 3, [1408, 704], "left"]]
+                ],
+                "up": {
+                  "order": 1508,
+                  "atMs": 15219.800000190735
+                },
+                "down": {
+                  "order": 1509,
+                  "atMs": 15224.300000190735
+                },
+                "before": 114,
+                "after": 115,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "leave-aunt-room",
+                "index": 0,
+                "keys": ["ArrowLeft", "ArrowDown"],
+                "actors": [
+                  [["party", 2, [1376, 688], "left"], ["party-member-1", 3, [1424, 712], "left"]],
+                  [["party", 2, [1360, 696], "down"], ["party-member-1", 3, [1408, 704], "left"]]
+                ],
+                "up": {
+                  "order": 2528,
+                  "atMs": 10269.599999904633
+                },
+                "down": {
+                  "order": 2535,
+                  "atMs": 10283.5
+                },
+                "before": 463,
+                "after": 469,
+                "neutralActors": {
+                  "party": [
+                    {
+                      "frame": 464,
+                      "draw": 2532,
+                      "state": 2531
+                    }
+                  ],
+                  "party-member-1": [
+                    {
+                      "frame": 464,
+                      "draw": 2532,
+                      "state": 2531
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 1,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1568, 1120], "down"], ["party", 2, [1520, 1144], "down"]],
+                  [["party-member-1", 3, [1552, 1128], "down"], ["party", 2, [1536, 1152], "right"]]
+                ],
+                "up": {
+                  "order": 5806,
+                  "atMs": 26324.300000190735
+                },
+                "down": {
+                  "order": 5807,
+                  "atMs": 26327.5
+                },
+                "before": 355,
+                "after": 356,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 1,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1568, 1120], "down"], ["party", 2, [1520, 1144], "down"]],
+                  [["party-member-1", 3, [1552, 1128], "down"], ["party", 2, [1536, 1152], "right"]]
+                ],
+                "up": {
+                  "order": 7987,
+                  "atMs": 20668.599999904633
+                },
+                "down": {
+                  "order": 8021,
+                  "atMs": 20719.699999809265
+                },
+                "before": 1077,
+                "after": 1083,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 1078,
+                      "draw": 7993,
+                      "state": 7992
+                    },
+                    {
+                      "frame": 1079,
+                      "draw": 8000,
+                      "state": 7992
+                    },
+                    {
+                      "frame": 1080,
+                      "draw": 8017,
+                      "state": 8010
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 1078,
+                      "draw": 7993,
+                      "state": 7992
+                    },
+                    {
+                      "frame": 1079,
+                      "draw": 8000,
+                      "state": 7992
+                    },
+                    {
+                      "frame": 1080,
+                      "draw": 8017,
+                      "state": 8010
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 2,
+                "keys": ["ArrowRight", "ArrowDown"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1680, 1224], "right"],
+                    ["party", 2, [1728, 1248], "right"]
+                  ],
+                  [["party-member-1", 3, [1696, 1232], "right"], ["party", 2, [1712, 1256], "down"]]
+                ],
+                "up": {
+                  "order": 6594,
+                  "atMs": 27624.300000190735
+                },
+                "down": {
+                  "order": 6595,
+                  "atMs": 27627.300000190735
+                },
+                "before": 368,
+                "after": 369,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 2,
+                "keys": ["ArrowRight", "ArrowDown"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1680, 1224], "right"],
+                    ["party", 2, [1728, 1248], "right"]
+                  ],
+                  [["party-member-1", 3, [1696, 1232], "right"], ["party", 2, [1712, 1256], "down"]]
+                ],
+                "up": {
+                  "order": 8737,
+                  "atMs": 21970.099999904633
+                },
+                "down": {
+                  "order": 8758,
+                  "atMs": 22024.5
+                },
+                "before": 1155,
+                "after": 1160,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 1156,
+                      "draw": 8743,
+                      "state": 8742
+                    },
+                    {
+                      "frame": 1157,
+                      "draw": 8750,
+                      "state": 8742
+                    },
+                    {
+                      "frame": 1158,
+                      "draw": 8756,
+                      "state": 8742
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 1156,
+                      "draw": 8743,
+                      "state": 8742
+                    },
+                    {
+                      "frame": 1157,
+                      "draw": 8750,
+                      "state": 8742
+                    },
+                    {
+                      "frame": 1158,
+                      "draw": 8756,
+                      "state": 8742
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 3,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1504, 1360], "down"], ["party", 2, [1456, 1384], "down"]],
+                  [["party-member-1", 3, [1488, 1368], "down"], ["party", 2, [1472, 1392], "right"]]
+                ],
+                "up": {
+                  "order": 7625,
+                  "atMs": 29324.400000095367
+                },
+                "down": {
+                  "order": 7626,
+                  "atMs": 29328.5
+                },
+                "before": 385,
+                "after": 386,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 3,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1504, 1360], "down"], ["party", 2, [1456, 1384], "down"]],
+                  [["party-member-1", 3, [1488, 1368], "down"], ["party", 2, [1472, 1392], "right"]]
+                ],
+                "up": {
+                  "order": 9627,
+                  "atMs": 23665.799999713898
+                },
+                "down": {
+                  "order": 9659,
+                  "atMs": 23715.5
+                },
+                "before": 1244,
+                "after": 1250,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 1245,
+                      "draw": 9633,
+                      "state": 9632
+                    },
+                    {
+                      "frame": 1246,
+                      "draw": 9651,
+                      "state": 9644
+                    },
+                    {
+                      "frame": 1247,
+                      "draw": 9657,
+                      "state": 9644
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 1245,
+                      "draw": 9633,
+                      "state": 9632
+                    },
+                    {
+                      "frame": 1246,
+                      "draw": 9651,
+                      "state": 9644
+                    },
+                    {
+                      "frame": 1247,
+                      "draw": 9657,
+                      "state": 9644
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 4,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1520, 1416], "right"],
+                    ["party", 2, [1568, 1440], "right"]
+                  ],
+                  [["party-member-1", 3, [1536, 1424], "right"], ["party", 2, [1584, 1432], "up"]]
+                ],
+                "up": {
+                  "order": 8050,
+                  "atMs": 30027.200000286102
+                },
+                "down": {
+                  "order": 8051,
+                  "atMs": 30034.700000286102
+                },
+                "before": 392,
+                "after": 393,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 4,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1520, 1416], "right"],
+                    ["party", 2, [1568, 1440], "right"]
+                  ],
+                  [["party-member-1", 3, [1536, 1424], "right"], ["party", 2, [1584, 1432], "up"]]
+                ],
+                "up": {
+                  "order": 10038,
+                  "atMs": 24353.099999904633
+                },
+                "down": {
+                  "order": 10047,
+                  "atMs": 24369.39999961853
+                },
+                "before": 1285,
+                "after": 1291,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 1286,
+                      "draw": 10044,
+                      "state": 10043
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 1286,
+                      "draw": 10044,
+                      "state": 10043
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "approach-boat-owner",
+                "index": 1,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [["party", 2, [752, 1416], "right"], ["party-member-1", 3, [704, 1424], "up"]],
+                  [["party-member-1", 3, [720, 1400], "up"], ["party", 2, [768, 1408], "up"]]
+                ],
+                "up": {
+                  "order": 12772,
+                  "atMs": 35934
+                },
+                "down": {
+                  "order": 12773,
+                  "atMs": 35937.90000009537
+                },
+                "before": 516,
+                "after": 517,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "approach-boat-owner",
+                "index": 1,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [["party", 2, [752, 1416], "right"], ["party-member-1", 3, [704, 1424], "up"]],
+                  [["party-member-1", 3, [720, 1400], "up"], ["party", 2, [768, 1408], "up"]]
+                ],
+                "up": {
+                  "order": 18786,
+                  "atMs": 30131.099999904633
+                },
+                "down": {
+                  "order": 18970,
+                  "atMs": 30191.89999961853
+                },
+                "before": 1623,
+                "after": 1628,
+                "neutralActors": {
+                  "party": [
+                    {
+                      "frame": 1624,
+                      "draw": 18869,
+                      "state": 18837
+                    },
+                    {
+                      "frame": 1625,
+                      "draw": 18887,
+                      "state": 18837
+                    },
+                    {
+                      "frame": 1626,
+                      "draw": 18965,
+                      "state": 18938
+                    }
+                  ],
+                  "party-member-1": [
+                    {
+                      "frame": 1624,
+                      "draw": 18869,
+                      "state": 18837
+                    },
+                    {
+                      "frame": 1625,
+                      "draw": 18887,
+                      "state": 18837
+                    },
+                    {
+                      "frame": 1626,
+                      "draw": 18965,
+                      "state": 18938
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "directed-field-walking",
+          "reason": "native-direction-key-before-first-movement-with-unchanged-feet-and-camera",
+          "reforge": [
+            {
+              "scene": "s002",
+              "phase": "approach-linger",
+              "key": "ArrowUp",
+              "keyOrder": 2123,
+              "keyAtMs": 9071.099999904633,
+              "prior": {
+                "frame": 391,
+                "drawOrder": 2118,
+                "pose": {
+                  "id": "party",
+                  "position": [1424, 744],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1413, 701, 22, 50],
+                  "drawOrder": 20
+                }
+              },
+              "moved": {
+                "frame": 397,
+                "drawOrder": 2151,
+                "pose": {
+                  "id": "party",
+                  "position": [1440, 736],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 8,
+                  "frameResourceId": 2150,
+                  "rect": [1429, 693, 22, 50],
+                  "drawOrder": 13
+                },
+                "commitOrder": 2149
+              },
+              "frames": [
+                {
+                  "frame": 392,
+                  "drawOrder": 2128,
+                  "atMs": 9084.199999809265
+                },
+                {
+                  "frame": 393,
+                  "drawOrder": 2133,
+                  "atMs": 9100.799999713898
+                },
+                {
+                  "frame": 394,
+                  "drawOrder": 2137,
+                  "atMs": 9116.599999904633
+                },
+                {
+                  "frame": 395,
+                  "drawOrder": 2141,
+                  "atMs": 9133.099999904633
+                },
+                {
+                  "frame": 396,
+                  "drawOrder": 2145,
+                  "atMs": 9149.89999961853
+                }
+              ]
+            },
+            {
+              "scene": "s002",
+              "phase": "leave-aunt-room",
+              "key": "ArrowLeft",
+              "keyOrder": 2394,
+              "keyAtMs": 9821.699999809265,
+              "prior": {
+                "frame": 436,
+                "drawOrder": 2392,
+                "pose": {
+                  "id": "party",
+                  "position": [1456, 728],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 6,
+                  "frameResourceId": 2127,
+                  "rect": [1445, 685, 22, 50],
+                  "drawOrder": 11
+                }
+              },
+              "moved": {
+                "frame": 439,
+                "drawOrder": 2412,
+                "pose": {
+                  "id": "party",
+                  "position": [1440, 720],
+                  "facing": "left",
+                  "asset": "sprite.pal.002",
+                  "frame": 4,
+                  "frameResourceId": 2410,
+                  "rect": [1429, 677, 22, 50],
+                  "drawOrder": 11
+                },
+                "commitOrder": 2408
+              },
+              "frames": [
+                {
+                  "frame": 437,
+                  "drawOrder": 2399,
+                  "atMs": 9834.89999961853
+                },
+                {
+                  "frame": 438,
+                  "drawOrder": 2404,
+                  "atMs": 9850.89999961853
+                }
+              ]
+            },
+            {
+              "scene": "s002",
+              "phase": "leave-aunt-room",
+              "key": "ArrowDown",
+              "keyOrder": 2535,
+              "keyAtMs": 10283.5,
+              "prior": {
+                "frame": 464,
+                "drawOrder": 2532,
+                "pose": {
+                  "id": "party",
+                  "position": [1376, 688],
+                  "facing": "left",
+                  "asset": "sprite.pal.002",
+                  "frame": 3,
+                  "frameResourceId": 2398,
+                  "rect": [1365, 645, 22, 50],
+                  "drawOrder": 0
+                }
+              },
+              "moved": {
+                "frame": 469,
+                "drawOrder": 2560,
+                "pose": {
+                  "id": "party",
+                  "position": [1360, 696],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 2,
+                  "frameResourceId": 2559,
+                  "rect": [1349, 653, 22, 50],
+                  "drawOrder": 0
+                },
+                "commitOrder": 2557
+              },
+              "frames": [
+                {
+                  "frame": 465,
+                  "drawOrder": 2540,
+                  "atMs": 10299.599999904633
+                },
+                {
+                  "frame": 466,
+                  "drawOrder": 2545,
+                  "atMs": 10316.39999961853
+                },
+                {
+                  "frame": 467,
+                  "drawOrder": 2549,
+                  "atMs": 10333.099999904633
+                },
+                {
+                  "frame": 468,
+                  "drawOrder": 2553,
+                  "atMs": 10349.39999961853
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "keyOrder": 4380,
+              "keyAtMs": 14220.89999961853,
+              "prior": {
+                "frame": 698,
+                "drawOrder": 4376,
+                "pose": {
+                  "id": "party",
+                  "position": [1040, 1592],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 2539,
+                  "rect": [1029, 1549, 22, 50],
+                  "drawOrder": 62
+                }
+              },
+              "moved": {
+                "frame": 704,
+                "drawOrder": 4430,
+                "pose": {
+                  "id": "party",
+                  "position": [1056, 1600],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 10,
+                  "frameResourceId": 2091,
+                  "rect": [1045, 1557, 22, 50],
+                  "drawOrder": 59
+                },
+                "commitOrder": 4425
+              },
+              "frames": [
+                {
+                  "frame": 699,
+                  "drawOrder": 4388,
+                  "atMs": 14234.799999713898
+                },
+                {
+                  "frame": 700,
+                  "drawOrder": 4397,
+                  "atMs": 14250.699999809265
+                },
+                {
+                  "frame": 701,
+                  "drawOrder": 4405,
+                  "atMs": 14267.199999809265
+                },
+                {
+                  "frame": 702,
+                  "drawOrder": 4413,
+                  "atMs": 14282.599999904633
+                },
+                {
+                  "frame": 703,
+                  "drawOrder": 4421,
+                  "atMs": 14300.89999961853
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowDown",
+              "keyOrder": 4484,
+              "keyAtMs": 14421.599999904633,
+              "prior": {
+                "frame": 710,
+                "drawOrder": 4480,
+                "pose": {
+                  "id": "party",
+                  "position": [1072, 1608],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1061, 1565, 22, 50],
+                  "drawOrder": 69
+                }
+              },
+              "moved": {
+                "frame": 716,
+                "drawOrder": 4535,
+                "pose": {
+                  "id": "party",
+                  "position": [1056, 1616],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 2,
+                  "frameResourceId": 2559,
+                  "rect": [1045, 1573, 22, 50],
+                  "drawOrder": 82
+                },
+                "commitOrder": 4529
+              },
+              "frames": [
+                {
+                  "frame": 711,
+                  "drawOrder": 4492,
+                  "atMs": 14434.699999809265
+                },
+                {
+                  "frame": 712,
+                  "drawOrder": 4501,
+                  "atMs": 14452.199999809265
+                },
+                {
+                  "frame": 713,
+                  "drawOrder": 4509,
+                  "atMs": 14469.39999961853
+                },
+                {
+                  "frame": 714,
+                  "drawOrder": 4517,
+                  "atMs": 14484.599999904633
+                },
+                {
+                  "frame": 715,
+                  "drawOrder": 4525,
+                  "atMs": 14501.099999904633
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "keyOrder": 4739,
+              "keyAtMs": 14920.199999809265,
+              "prior": {
+                "frame": 740,
+                "drawOrder": 4735,
+                "pose": {
+                  "id": "party",
+                  "position": [992, 1648],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 2,
+                  "frameResourceId": 2559,
+                  "rect": [981, 1605, 22, 50],
+                  "drawOrder": 79
+                }
+              },
+              "moved": {
+                "frame": 746,
+                "drawOrder": 4790,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1656],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [997, 1613, 22, 50],
+                  "drawOrder": 70
+                },
+                "commitOrder": 4785
+              },
+              "frames": [
+                {
+                  "frame": 741,
+                  "drawOrder": 4748,
+                  "atMs": 14931.39999961853
+                },
+                {
+                  "frame": 742,
+                  "drawOrder": 4757,
+                  "atMs": 14947.39999961853
+                },
+                {
+                  "frame": 743,
+                  "drawOrder": 4765,
+                  "atMs": 14963.5
+                },
+                {
+                  "frame": 744,
+                  "drawOrder": 4773,
+                  "atMs": 14980.89999961853
+                },
+                {
+                  "frame": 745,
+                  "drawOrder": 4781,
+                  "atMs": 14997.39999961853
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowDown",
+              "keyOrder": 4844,
+              "keyAtMs": 15117.299999713898,
+              "prior": {
+                "frame": 752,
+                "drawOrder": 4840,
+                "pose": {
+                  "id": "party",
+                  "position": [1024, 1664],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 10,
+                  "frameResourceId": 2091,
+                  "rect": [1013, 1621, 22, 50],
+                  "drawOrder": 63
+                }
+              },
+              "moved": {
+                "frame": 758,
+                "drawOrder": 4894,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1672],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 2539,
+                  "rect": [997, 1629, 22, 50],
+                  "drawOrder": 63
+                },
+                "commitOrder": 4889
+              },
+              "frames": [
+                {
+                  "frame": 753,
+                  "drawOrder": 4852,
+                  "atMs": 15131
+                },
+                {
+                  "frame": 754,
+                  "drawOrder": 4861,
+                  "atMs": 15147
+                },
+                {
+                  "frame": 755,
+                  "drawOrder": 4869,
+                  "atMs": 15163.799999713898
+                },
+                {
+                  "frame": 756,
+                  "drawOrder": 4877,
+                  "atMs": 15180.699999809265
+                },
+                {
+                  "frame": 757,
+                  "drawOrder": 4885,
+                  "atMs": 15197.599999904633
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "keyOrder": 4898,
+              "keyAtMs": 15217.799999713898,
+              "prior": {
+                "frame": 758,
+                "drawOrder": 4894,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1672],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 2539,
+                  "rect": [997, 1629, 22, 50],
+                  "drawOrder": 63
+                }
+              },
+              "moved": {
+                "frame": 764,
+                "drawOrder": 4948,
+                "pose": {
+                  "id": "party",
+                  "position": [1024, 1680],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 4747,
+                  "rect": [1013, 1637, 22, 50],
+                  "drawOrder": 61
+                },
+                "commitOrder": 4943
+              },
+              "frames": [
+                {
+                  "frame": 759,
+                  "drawOrder": 4906,
+                  "atMs": 15230.199999809265
+                },
+                {
+                  "frame": 760,
+                  "drawOrder": 4915,
+                  "atMs": 15247
+                },
+                {
+                  "frame": 761,
+                  "drawOrder": 4923,
+                  "atMs": 15264.299999713898
+                },
+                {
+                  "frame": 762,
+                  "drawOrder": 4931,
+                  "atMs": 15280.89999961853
+                },
+                {
+                  "frame": 763,
+                  "drawOrder": 4939,
+                  "atMs": 15297.5
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowDown",
+              "keyOrder": 4952,
+              "keyAtMs": 15317.699999809265,
+              "prior": {
+                "frame": 764,
+                "drawOrder": 4948,
+                "pose": {
+                  "id": "party",
+                  "position": [1024, 1680],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 4747,
+                  "rect": [1013, 1637, 22, 50],
+                  "drawOrder": 61
+                }
+              },
+              "moved": {
+                "frame": 770,
+                "drawOrder": 5007,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1688],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 2539,
+                  "rect": [997, 1645, 22, 50],
+                  "drawOrder": 58
+                },
+                "commitOrder": 4997
+              },
+              "frames": [
+                {
+                  "frame": 765,
+                  "drawOrder": 4960,
+                  "atMs": 15331
+                },
+                {
+                  "frame": 766,
+                  "drawOrder": 4969,
+                  "atMs": 15347.199999809265
+                },
+                {
+                  "frame": 767,
+                  "drawOrder": 4977,
+                  "atMs": 15363.299999713898
+                },
+                {
+                  "frame": 768,
+                  "drawOrder": 4985,
+                  "atMs": 15379.799999713898
+                },
+                {
+                  "frame": 769,
+                  "drawOrder": 4993,
+                  "atMs": 15396.699999809265
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "keyOrder": 6357,
+              "keyAtMs": 17804.699999809265,
+              "prior": {
+                "frame": 907,
+                "drawOrder": 6355,
+                "pose": {
+                  "id": "party",
+                  "position": [1216, 912],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 2539,
+                  "rect": [1205, 869, 22, 50],
+                  "drawOrder": 27
+                }
+              },
+              "moved": {
+                "frame": 910,
+                "drawOrder": 6389,
+                "pose": {
+                  "id": "party",
+                  "position": [1232, 920],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 4747,
+                  "rect": [1221, 877, 22, 50],
+                  "drawOrder": 27
+                },
+                "commitOrder": 6375
+              },
+              "frames": [
+                {
+                  "frame": 908,
+                  "drawOrder": 6363,
+                  "atMs": 17821.299999713898
+                },
+                {
+                  "frame": 909,
+                  "drawOrder": 6370,
+                  "atMs": 17836.5
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "keyOrder": 7730,
+              "keyAtMs": 20210.599999904633,
+              "prior": {
+                "frame": 1051,
+                "drawOrder": 7728,
+                "pose": {
+                  "id": "party",
+                  "position": [1600, 1104],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1589, 1061, 22, 50],
+                  "drawOrder": 24
+                }
+              },
+              "moved": {
+                "frame": 1054,
+                "drawOrder": 7772,
+                "pose": {
+                  "id": "party",
+                  "position": [1584, 1112],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 1,
+                  "frameResourceId": 2615,
+                  "rect": [1573, 1069, 22, 50],
+                  "drawOrder": 24
+                },
+                "commitOrder": 7759
+              },
+              "frames": [
+                {
+                  "frame": 1052,
+                  "drawOrder": 7736,
+                  "atMs": 20226.799999713898
+                },
+                {
+                  "frame": 1053,
+                  "drawOrder": 7754,
+                  "atMs": 20244.199999809265
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "keyOrder": 8021,
+              "keyAtMs": 20719.699999809265,
+              "prior": {
+                "frame": 1080,
+                "drawOrder": 8017,
+                "pose": {
+                  "id": "party",
+                  "position": [1520, 1144],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 2539,
+                  "rect": [1509, 1101, 22, 50],
+                  "drawOrder": 29
+                }
+              },
+              "moved": {
+                "frame": 1083,
+                "drawOrder": 8052,
+                "pose": {
+                  "id": "party",
+                  "position": [1536, 1152],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 4747,
+                  "rect": [1525, 1109, 22, 50],
+                  "drawOrder": 27
+                },
+                "commitOrder": 8039
+              },
+              "frames": [
+                {
+                  "frame": 1081,
+                  "drawOrder": 8027,
+                  "atMs": 20735.199999809265
+                },
+                {
+                  "frame": 1082,
+                  "drawOrder": 8034,
+                  "atMs": 20751.699999809265
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "keyOrder": 8758,
+              "keyAtMs": 22024.5,
+              "prior": {
+                "frame": 1158,
+                "drawOrder": 8756,
+                "pose": {
+                  "id": "party",
+                  "position": [1728, 1248],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1717, 1205, 22, 50],
+                  "drawOrder": 35
+                }
+              },
+              "moved": {
+                "frame": 1160,
+                "drawOrder": 8793,
+                "pose": {
+                  "id": "party",
+                  "position": [1712, 1256],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 1,
+                  "frameResourceId": 2615,
+                  "rect": [1701, 1213, 22, 50],
+                  "drawOrder": 29
+                },
+                "commitOrder": 8780
+              },
+              "frames": [
+                {
+                  "frame": 1159,
+                  "drawOrder": 8774,
+                  "atMs": 22041.89999961853
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "keyOrder": 9659,
+              "keyAtMs": 23715.5,
+              "prior": {
+                "frame": 1247,
+                "drawOrder": 9657,
+                "pose": {
+                  "id": "party",
+                  "position": [1456, 1384],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 2539,
+                  "rect": [1445, 1341, 22, 50],
+                  "drawOrder": 27
+                }
+              },
+              "moved": {
+                "frame": 1250,
+                "drawOrder": 9692,
+                "pose": {
+                  "id": "party",
+                  "position": [1472, 1392],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 4747,
+                  "rect": [1461, 1349, 22, 50],
+                  "drawOrder": 30
+                },
+                "commitOrder": 9688
+              },
+              "frames": [
+                {
+                  "frame": 1248,
+                  "drawOrder": 9675,
+                  "atMs": 23732.599999904633
+                },
+                {
+                  "frame": 1249,
+                  "drawOrder": 9684,
+                  "atMs": 23748.699999809265
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowUp",
+              "keyOrder": 10047,
+              "keyAtMs": 24369.39999961853,
+              "prior": {
+                "frame": 1286,
+                "drawOrder": 10044,
+                "pose": {
+                  "id": "party",
+                  "position": [1568, 1440],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1557, 1397, 22, 50],
+                  "drawOrder": 44
+                }
+              },
+              "moved": {
+                "frame": 1291,
+                "drawOrder": 10091,
+                "pose": {
+                  "id": "party",
+                  "position": [1584, 1432],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 8,
+                  "frameResourceId": 2150,
+                  "rect": [1573, 1389, 22, 50],
+                  "drawOrder": 36
+                },
+                "commitOrder": 10087
+              },
+              "frames": [
+                {
+                  "frame": 1287,
+                  "drawOrder": 10053,
+                  "atMs": 24384.199999809265
+                },
+                {
+                  "frame": 1288,
+                  "drawOrder": 10060,
+                  "atMs": 24400.299999713898
+                },
+                {
+                  "frame": 1289,
+                  "drawOrder": 10066,
+                  "atMs": 24417.39999961853
+                },
+                {
+                  "frame": 1290,
+                  "drawOrder": 10083,
+                  "atMs": 24435.89999961853
+                }
+              ]
+            },
+            {
+              "scene": "s005",
+              "phase": "approach-boat-owner",
+              "key": "ArrowRight",
+              "keyOrder": 18718,
+              "keyAtMs": 30080,
+              "prior": {
+                "frame": 1620,
+                "drawOrder": 18713,
+                "pose": {
+                  "id": "party",
+                  "position": [736, 1408],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 6,
+                  "frameResourceId": 2127,
+                  "rect": [725, 1365, 22, 50],
+                  "drawOrder": 82
+                }
+              },
+              "moved": {
+                "frame": 1623,
+                "drawOrder": 18776,
+                "pose": {
+                  "id": "party",
+                  "position": [752, 1416],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 10,
+                  "frameResourceId": 2091,
+                  "rect": [741, 1373, 22, 50],
+                  "drawOrder": 89
+                },
+                "commitOrder": 18755
+              },
+              "frames": [
+                {
+                  "frame": 1621,
+                  "drawOrder": 18733,
+                  "atMs": 30095.5
+                },
+                {
+                  "frame": 1622,
+                  "drawOrder": 18749,
+                  "atMs": 30111.599999904633
+                }
+              ]
+            },
+            {
+              "scene": "s005",
+              "phase": "approach-boat-owner",
+              "key": "ArrowUp",
+              "keyOrder": 18970,
+              "keyAtMs": 30191.89999961853,
+              "prior": {
+                "frame": 1626,
+                "drawOrder": 18965,
+                "pose": {
+                  "id": "party",
+                  "position": [752, 1416],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [741, 1373, 22, 50],
+                  "drawOrder": 89
+                }
+              },
+              "moved": {
+                "frame": 1628,
+                "drawOrder": 19013,
+                "pose": {
+                  "id": "party",
+                  "position": [768, 1408],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 8,
+                  "frameResourceId": 2150,
+                  "rect": [757, 1365, 22, 50],
+                  "drawOrder": 83
+                },
+                "commitOrder": 18992
+              },
+              "frames": [
+                {
+                  "frame": 1627,
+                  "drawOrder": 18985,
+                  "atMs": 30207.599999904633
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s021/party-member-1",
+          "reason": "landing-uses-the-same-original-drawn-frame",
+          "game": {
+            "id": "party-member-1",
+            "asset": 3,
+            "position": [1120, 1392],
+            "facing": "left",
+            "frame": 9,
+            "size": [26, 46]
+          },
+          "reforge": {
+            "id": "party-member-1",
+            "asset": 3,
+            "position": [1120, 1392],
+            "facing": "right",
+            "frame": 9,
+            "size": [26, 46]
+          }
+        },
+        {
+          "id": "s005/e116",
+          "reason": "independently-restored-ambient-boat-loop-phase",
+          "game": {
+            "passed": true,
+            "origin": {
+              "id": 116,
+              "x": 1184,
+              "y": 1424,
+              "spriteNum": 196,
+              "triggerMode": 0,
+              "sState": 1,
+              "sVanishTime": 0,
+              "sLayer": -9,
+              "nSpriteFrames": 0,
+              "scriptedFrame": 1,
+              "facing": "down",
+              "autoLabel": "L_36140",
+              "autoCursor": {
+                "ip": 36143,
+                "idleFrameCount": 1
+              },
+              "nSpriteFramesAuto": 2,
+              "triggerLabel": "L_0"
+            },
+            "frames": [
+              {
+                "canvas": 529,
+                "frame": 0,
+                "expected": 0,
+                "drawOrder": 14336
+              },
+              {
+                "canvas": 532,
+                "frame": 1,
+                "expected": 1,
+                "drawOrder": 14702
+              }
+            ]
+          },
+          "reforge": {
+            "passed": true,
+            "origin": {
+              "binding": {
+                "sprite": "sprite-196",
+                "action": "pal-auto-v1-08679dac4d0551b2",
+                "loop": true
+              },
+              "source": "automatic",
+              "awaited": false,
+              "stepIndex": 1,
+              "elapsedInStepMs": 497.3000000000211,
+              "finished": false
+            },
+            "frames": [
+              {
+                "canvas": 1698,
+                "frame": 1,
+                "expected": 1,
+                "drawOrder": 21565
+              },
+              {
+                "canvas": 1710,
+                "frame": 0,
+                "expected": 0,
+                "drawOrder": 21925
+              }
+            ]
+          }
+        }
+      ],
+      "capture": [
+        {
+          "id": "open-bag",
+          "reason": "game-shared-inventory-and-reforge-filtered-inventory",
+          "game": [140, 76],
+          "reforge": [40, 40],
+          "gameSource": "packages/game/src/core/menu/inventory-menu.ts",
+          "reforgeSource": "packages/reforge/src/menu/use-menu-state.ts"
+        },
+        {
+          "id": "learn-scroll",
+          "reason": "game-shared-inventory-and-reforge-filtered-inventory",
+          "game": [40, 94],
+          "reforge": [240, 40],
+          "gameSource": "packages/game/src/core/menu/inventory-menu.ts",
+          "reforgeSource": "packages/reforge/src/menu/use-menu-state.ts"
+        },
+        {
+          "id": "equip-iron-sword",
+          "reason": "game-shared-inventory-and-reforge-filtered-inventory",
+          "game": [240, 94],
+          "reforge": [40, 22],
+          "gameSource": "packages/game/src/core/menu/inventory-menu.ts",
+          "reforgeSource": "packages/reforge/src/menu/equip-menu-state.ts"
+        },
+        {
+          "id": "normal-field-stride",
+          "reason": "legal-native-walk-cycle-phase-during-the-same-physical-hold",
+          "receipts": [
+            {
+              "id": "party",
+              "phase": "approach-linger",
+              "key": "ArrowUp",
+              "index": 1,
+              "game": {
+                "down": 2389,
+                "up": 2452,
+                "frames": [[280, 8], [281, 6]]
+              },
+              "reforge": {
+                "down": 6692,
+                "up": 6739,
+                "frames": [[1538, 7], [1544, 6]]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "leave-aunt-room",
+              "key": "ArrowLeft",
+              "index": 0,
+              "game": {
+                "down": 2740,
+                "up": 2893,
+                "frames": [[313, 4], [314, 3], [315, 5], [316, 3], [317, 4]]
+              },
+              "reforge": {
+                "down": 7496,
+                "up": 7634,
+                "frames": [[1717, 5], [1723, 3], [1729, 4], [1735, 3], [1741, 5]]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "leave-aunt-room",
+              "key": "ArrowLeft",
+              "index": 0,
+              "game": {
+                "down": 2740,
+                "up": 2893,
+                "frames": [[313, 7], [314, 6], [315, 5], [316, 3], [317, 4]]
+              },
+              "reforge": {
+                "down": 7496,
+                "up": 7634,
+                "frames": [[1717, 8], [1723, 6], [1729, 4], [1735, 3], [1741, 5]]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "leave-aunt-room",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 2894,
+                "up": 3218,
+                "frames": [
+                  [318, 0],
+                  [319, 2],
+                  [320, 0],
+                  [321, 1],
+                  [322, 0],
+                  [323, 2],
+                  [324, 0],
+                  [325, 1],
+                  [326, 0],
+                  [327, 2],
+                  [328, 0]
+                ]
+              },
+              "reforge": {
+                "down": 7649,
+                "up": 7938,
+                "frames": [
+                  [1747, 1],
+                  [1753, 0],
+                  [1759, 2],
+                  [1765, 0],
+                  [1771, 1],
+                  [1777, 0],
+                  [1783, 2],
+                  [1789, 0],
+                  [1795, 1],
+                  [1801, 0],
+                  [1807, 2]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "leave-aunt-room",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 2894,
+                "up": 3218,
+                "frames": [
+                  [318, 3],
+                  [319, 5],
+                  [320, 0],
+                  [321, 1],
+                  [322, 0],
+                  [323, 2],
+                  [324, 0],
+                  [325, 1],
+                  [326, 0],
+                  [327, 2],
+                  [328, 0]
+                ]
+              },
+              "reforge": {
+                "down": 7649,
+                "up": 7938,
+                "frames": [
+                  [1747, 4],
+                  [1753, 3],
+                  [1759, 2],
+                  [1765, 0],
+                  [1771, 1],
+                  [1777, 0],
+                  [1783, 2],
+                  [1789, 0],
+                  [1795, 1],
+                  [1801, 0],
+                  [1807, 2]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "index": 1,
+              "game": {
+                "down": 4205,
+                "up": 4296,
+                "frames": [[426, 10], [427, 9]]
+              },
+              "reforge": {
+                "down": 9574,
+                "up": 9655,
+                "frames": [[1990, 11], [1996, 9]]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "index": 1,
+              "game": {
+                "down": 4205,
+                "up": 4296,
+                "frames": [[426, 1], [427, 0]]
+              },
+              "reforge": {
+                "down": 9574,
+                "up": 9655,
+                "frames": [[1990, 2], [1996, 0]]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 6957,
+                "up": 7261,
+                "frames": [[564, 2], [565, 0], [566, 1], [567, 0], [568, 2]]
+              },
+              "reforge": {
+                "down": 13128,
+                "up": 13350,
+                "frames": [[2375, 1], [2380, 0], [2385, 2], [2391, 0], [2395, 1]]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "index": 1,
+              "game": {
+                "down": 6957,
+                "up": 7261,
+                "frames": [[564, 11], [565, 9], [566, 1], [567, 0], [568, 2]]
+              },
+              "reforge": {
+                "down": 13128,
+                "up": 13350,
+                "frames": [[2375, 10], [2380, 9], [2385, 2], [2391, 0], [2395, 1]]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 2,
+              "game": {
+                "down": 7262,
+                "up": 8049,
+                "frames": [
+                  [569, 9],
+                  [570, 10],
+                  [571, 9],
+                  [572, 11],
+                  [573, 9],
+                  [574, 10],
+                  [575, 9],
+                  [576, 11],
+                  [577, 9],
+                  [578, 10],
+                  [579, 9],
+                  [580, 11],
+                  [581, 9]
+                ]
+              },
+              "reforge": {
+                "down": 13394,
+                "up": 14014,
+                "frames": [
+                  [2400, 11],
+                  [2405, 9],
+                  [2410, 10],
+                  [2416, 9],
+                  [2422, 11],
+                  [2427, 9],
+                  [2432, 10],
+                  [2437, 9],
+                  [2441, 11],
+                  [2446, 9],
+                  [2450, 10],
+                  [2454, 9],
+                  [2458, 11]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 2,
+              "game": {
+                "down": 7262,
+                "up": 8049,
+                "frames": [
+                  [569, 0],
+                  [570, 1],
+                  [571, 9],
+                  [572, 11],
+                  [573, 9],
+                  [574, 10],
+                  [575, 9],
+                  [576, 11],
+                  [577, 9],
+                  [578, 10],
+                  [579, 9],
+                  [580, 11],
+                  [581, 9]
+                ]
+              },
+              "reforge": {
+                "down": 13394,
+                "up": 14014,
+                "frames": [
+                  [2400, 2],
+                  [2405, 0],
+                  [2410, 10],
+                  [2416, 9],
+                  [2422, 11],
+                  [2427, 9],
+                  [2432, 10],
+                  [2437, 9],
+                  [2441, 11],
+                  [2446, 9],
+                  [2450, 10],
+                  [2454, 9],
+                  [2458, 11]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 4,
+              "game": {
+                "down": 9081,
+                "up": 9505,
+                "frames": [[599, 9], [600, 11], [601, 9], [602, 10], [603, 9], [604, 11], [605, 9]]
+              },
+              "reforge": {
+                "down": 14877,
+                "up": 15250,
+                "frames": [
+                  [2543, 11],
+                  [2548, 9],
+                  [2553, 10],
+                  [2559, 9],
+                  [2565, 11],
+                  [2571, 9],
+                  [2577, 10]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "index": 4,
+              "game": {
+                "down": 9081,
+                "up": 9505,
+                "frames": [[599, 0], [600, 2], [601, 9], [602, 10], [603, 9], [604, 11], [605, 9]]
+              },
+              "reforge": {
+                "down": 14877,
+                "up": 15250,
+                "frames": [
+                  [2543, 2],
+                  [2548, 0],
+                  [2553, 10],
+                  [2559, 9],
+                  [2565, 11],
+                  [2571, 9],
+                  [2577, 10]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "walk-to-market",
+              "key": "ArrowUp",
+              "index": 5,
+              "game": {
+                "down": 9506,
+                "up": 10235,
+                "frames": [
+                  [606, 7],
+                  [607, 6],
+                  [608, 8],
+                  [609, 6],
+                  [610, 7],
+                  [611, 6],
+                  [612, 8],
+                  [613, 6],
+                  [614, 7],
+                  [615, 6],
+                  [616, 8],
+                  [617, 6]
+                ]
+              },
+              "reforge": {
+                "down": 15265,
+                "up": 15896,
+                "frames": [
+                  [2583, 8],
+                  [2589, 6],
+                  [2595, 7],
+                  [2601, 6],
+                  [2607, 8],
+                  [2612, 6],
+                  [2617, 7],
+                  [2622, 6],
+                  [2627, 8],
+                  [2632, 6],
+                  [2637, 7],
+                  [2642, 6]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "walk-to-market",
+              "key": "ArrowUp",
+              "index": 5,
+              "game": {
+                "down": 9506,
+                "up": 10235,
+                "frames": [
+                  [606, 10],
+                  [607, 9],
+                  [608, 8],
+                  [609, 6],
+                  [610, 7],
+                  [611, 6],
+                  [612, 8],
+                  [613, 6],
+                  [614, 7],
+                  [615, 6],
+                  [616, 8],
+                  [617, 6]
+                ]
+              },
+              "reforge": {
+                "down": 15265,
+                "up": 15896,
+                "frames": [
+                  [2583, 11],
+                  [2589, 9],
+                  [2595, 7],
+                  [2601, 6],
+                  [2607, 8],
+                  [2612, 6],
+                  [2617, 7],
+                  [2622, 6],
+                  [2627, 8],
+                  [2632, 6],
+                  [2637, 7],
+                  [2642, 6]
+                ]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "approach-boat-owner",
+              "key": "ArrowRight",
+              "index": 1,
+              "game": {
+                "down": 14105,
+                "up": 14227,
+                "frames": [[729, 11]]
+              },
+              "reforge": {
+                "down": 23424,
+                "up": 23491,
+                "frames": [[2876, 10]]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "approach-boat-owner",
+              "key": "ArrowRight",
+              "index": 1,
+              "game": {
+                "down": 14105,
+                "up": 14227,
+                "frames": [[729, 8]]
+              },
+              "reforge": {
+                "down": 23424,
+                "up": 23491,
+                "frames": [[2876, 7]]
+              }
+            },
+            {
+              "id": "party",
+              "phase": "approach-boat-owner",
+              "key": "ArrowUp",
+              "index": 2,
+              "game": {
+                "down": 14228,
+                "up": 17005,
+                "frames": [
+                  [730, 6],
+                  [731, 7],
+                  [732, 6],
+                  [733, 8],
+                  [734, 6],
+                  [735, 7],
+                  [736, 6],
+                  [737, 8],
+                  [738, 6],
+                  [739, 7],
+                  [740, 6],
+                  [741, 8],
+                  [742, 6],
+                  [743, 7],
+                  [744, 6],
+                  [745, 8],
+                  [746, 6],
+                  [747, 7],
+                  [748, 6],
+                  [749, 8],
+                  [750, 6],
+                  [751, 7]
+                ]
+              },
+              "reforge": {
+                "down": 23555,
+                "up": 28161,
+                "frames": [
+                  [2880, 8],
+                  [2885, 6],
+                  [2890, 7],
+                  [2895, 6],
+                  [2900, 8],
+                  [2904, 6],
+                  [2909, 7],
+                  [2914, 6],
+                  [2919, 8],
+                  [2924, 6],
+                  [2929, 7],
+                  [2934, 6],
+                  [2940, 8],
+                  [2946, 6],
+                  [2952, 7],
+                  [2958, 6],
+                  [2964, 8],
+                  [2970, 6],
+                  [2976, 7],
+                  [2982, 6],
+                  [2988, 8],
+                  [2994, 6]
+                ]
+              }
+            },
+            {
+              "id": "party-member-1",
+              "phase": "approach-boat-owner",
+              "key": "ArrowUp",
+              "index": 2,
+              "game": {
+                "down": 14228,
+                "up": 17005,
+                "frames": [
+                  [730, 6],
+                  [731, 10],
+                  [732, 6],
+                  [733, 8],
+                  [734, 6],
+                  [735, 7],
+                  [736, 6],
+                  [737, 8],
+                  [738, 6],
+                  [739, 7],
+                  [740, 6],
+                  [741, 8],
+                  [742, 6],
+                  [743, 7],
+                  [744, 6],
+                  [745, 8],
+                  [746, 6],
+                  [747, 7],
+                  [748, 6],
+                  [749, 8],
+                  [750, 6],
+                  [751, 7]
+                ]
+              },
+              "reforge": {
+                "down": 23555,
+                "up": 28161,
+                "frames": [
+                  [2880, 8],
+                  [2885, 9],
+                  [2890, 7],
+                  [2895, 6],
+                  [2900, 8],
+                  [2904, 6],
+                  [2909, 7],
+                  [2914, 6],
+                  [2919, 8],
+                  [2924, 6],
+                  [2929, 7],
+                  [2934, 6],
+                  [2940, 8],
+                  [2946, 6],
+                  [2952, 7],
+                  [2958, 6],
+                  [2964, 8],
+                  [2970, 6],
+                  [2976, 7],
+                  [2982, 6],
+                  [2988, 8],
+                  [2994, 6]
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "unheld-field-direction-change",
+          "reason": "standing-draw-after-release-and-before-the-next-native-direction-key",
+          "receipts": [
+            {
+              "game": {
+                "phase": "leave-aunt-room",
+                "index": 0,
+                "keys": ["ArrowLeft", "ArrowDown"],
+                "actors": [
+                  [["party", 2, [1376, 688], "left"], ["party-member-1", 3, [1424, 712], "left"]],
+                  [["party", 2, [1360, 696], "down"], ["party-member-1", 3, [1408, 704], "left"]]
+                ],
+                "up": {
+                  "order": 2893,
+                  "atMs": 35333.09999990463
+                },
+                "down": {
+                  "order": 2894,
+                  "atMs": 35348.2000002861
+                },
+                "before": 317,
+                "after": 318,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "leave-aunt-room",
+                "index": 0,
+                "keys": ["ArrowLeft", "ArrowDown"],
+                "actors": [
+                  [["party", 2, [1376, 688], "left"], ["party-member-1", 3, [1424, 712], "left"]],
+                  [["party", 2, [1360, 696], "down"], ["party-member-1", 3, [1408, 704], "left"]]
+                ],
+                "up": {
+                  "order": 7634,
+                  "atMs": 31777.5
+                },
+                "down": {
+                  "order": 7649,
+                  "atMs": 31824.700000286102
+                },
+                "before": 1741,
+                "after": 1747,
+                "neutralActors": {
+                  "party": [
+                    {
+                      "frame": 1742,
+                      "draw": 7638,
+                      "state": 7637
+                    },
+                    {
+                      "frame": 1743,
+                      "draw": 7643,
+                      "state": 7637
+                    },
+                    {
+                      "frame": 1744,
+                      "draw": 7647,
+                      "state": 7637
+                    }
+                  ],
+                  "party-member-1": [
+                    {
+                      "frame": 1742,
+                      "draw": 7638,
+                      "state": 7637
+                    },
+                    {
+                      "frame": 1743,
+                      "draw": 7643,
+                      "state": 7637
+                    },
+                    {
+                      "frame": 1744,
+                      "draw": 7647,
+                      "state": 7637
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 1,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1568, 1120], "down"], ["party", 2, [1520, 1144], "down"]],
+                  [["party-member-1", 3, [1552, 1128], "down"], ["party", 2, [1536, 1152], "right"]]
+                ],
+                "up": {
+                  "order": 7261,
+                  "atMs": 47439.7000002861
+                },
+                "down": {
+                  "order": 7262,
+                  "atMs": 47447
+                },
+                "before": 568,
+                "after": 569,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 1,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1568, 1120], "down"], ["party", 2, [1520, 1144], "down"]],
+                  [["party-member-1", 3, [1552, 1128], "down"], ["party", 2, [1536, 1152], "right"]]
+                ],
+                "up": {
+                  "order": 13350,
+                  "atMs": 43435.300000190735
+                },
+                "down": {
+                  "order": 13394,
+                  "atMs": 43498.300000190735
+                },
+                "before": 2395,
+                "after": 2400,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 2396,
+                      "draw": 13366,
+                      "state": 13359
+                    },
+                    {
+                      "frame": 2397,
+                      "draw": 13384,
+                      "state": 13377
+                    },
+                    {
+                      "frame": 2398,
+                      "draw": 13392,
+                      "state": 13377
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 2396,
+                      "draw": 13366,
+                      "state": 13359
+                    },
+                    {
+                      "frame": 2397,
+                      "draw": 13384,
+                      "state": 13377
+                    },
+                    {
+                      "frame": 2398,
+                      "draw": 13392,
+                      "state": 13377
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 2,
+                "keys": ["ArrowRight", "ArrowDown"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1680, 1224], "right"],
+                    ["party", 2, [1728, 1248], "right"]
+                  ],
+                  [["party-member-1", 3, [1696, 1232], "right"], ["party", 2, [1712, 1256], "down"]]
+                ],
+                "up": {
+                  "order": 8049,
+                  "atMs": 48739.09999990463
+                },
+                "down": {
+                  "order": 8050,
+                  "atMs": 48748.90000009537
+                },
+                "before": 581,
+                "after": 582,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 2,
+                "keys": ["ArrowRight", "ArrowDown"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1680, 1224], "right"],
+                    ["party", 2, [1728, 1248], "right"]
+                  ],
+                  [["party-member-1", 3, [1696, 1232], "right"], ["party", 2, [1712, 1256], "down"]]
+                ],
+                "up": {
+                  "order": 14014,
+                  "atMs": 44741.5
+                },
+                "down": {
+                  "order": 14046,
+                  "atMs": 44808.300000190735
+                },
+                "before": 2458,
+                "after": 2463,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 2459,
+                      "draw": 14020,
+                      "state": 14019
+                    },
+                    {
+                      "frame": 2460,
+                      "draw": 14038,
+                      "state": 14031
+                    },
+                    {
+                      "frame": 2461,
+                      "draw": 14044,
+                      "state": 14031
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 2459,
+                      "draw": 14020,
+                      "state": 14019
+                    },
+                    {
+                      "frame": 2460,
+                      "draw": 14038,
+                      "state": 14031
+                    },
+                    {
+                      "frame": 2461,
+                      "draw": 14044,
+                      "state": 14031
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 3,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1504, 1360], "down"], ["party", 2, [1456, 1384], "down"]],
+                  [["party-member-1", 3, [1488, 1368], "down"], ["party", 2, [1472, 1392], "right"]]
+                ],
+                "up": {
+                  "order": 9080,
+                  "atMs": 50439.2000002861
+                },
+                "down": {
+                  "order": 9081,
+                  "atMs": 50454.800000190735
+                },
+                "before": 598,
+                "after": 599,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 3,
+                "keys": ["ArrowDown", "ArrowRight"],
+                "actors": [
+                  [["party-member-1", 3, [1504, 1360], "down"], ["party", 2, [1456, 1384], "down"]],
+                  [["party-member-1", 3, [1488, 1368], "down"], ["party", 2, [1472, 1392], "right"]]
+                ],
+                "up": {
+                  "order": 14845,
+                  "atMs": 46432.300000190735
+                },
+                "down": {
+                  "order": 14877,
+                  "atMs": 46488.90000009537
+                },
+                "before": 2537,
+                "after": 2543,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 2538,
+                      "draw": 14851,
+                      "state": 14850
+                    },
+                    {
+                      "frame": 2539,
+                      "draw": 14858,
+                      "state": 14850
+                    },
+                    {
+                      "frame": 2540,
+                      "draw": 14875,
+                      "state": 14868
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 2538,
+                      "draw": 14851,
+                      "state": 14850
+                    },
+                    {
+                      "frame": 2539,
+                      "draw": 14858,
+                      "state": 14850
+                    },
+                    {
+                      "frame": 2540,
+                      "draw": 14875,
+                      "state": 14868
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "walk-to-market",
+                "index": 4,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1520, 1416], "right"],
+                    ["party", 2, [1568, 1440], "right"]
+                  ],
+                  [["party-member-1", 3, [1536, 1424], "right"], ["party", 2, [1584, 1432], "up"]]
+                ],
+                "up": {
+                  "order": 9505,
+                  "atMs": 51138.09999990463
+                },
+                "down": {
+                  "order": 9506,
+                  "atMs": 51145.5
+                },
+                "before": 605,
+                "after": 606,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "walk-to-market",
+                "index": 4,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [
+                    ["party-member-1", 3, [1520, 1416], "right"],
+                    ["party", 2, [1568, 1440], "right"]
+                  ],
+                  [["party-member-1", 3, [1536, 1424], "right"], ["party", 2, [1584, 1432], "up"]]
+                ],
+                "up": {
+                  "order": 15250,
+                  "atMs": 47126.2000002861
+                },
+                "down": {
+                  "order": 15265,
+                  "atMs": 47158.09999990463
+                },
+                "before": 2577,
+                "after": 2583,
+                "neutralActors": {
+                  "party-member-1": [
+                    {
+                      "frame": 2578,
+                      "draw": 15256,
+                      "state": 15255
+                    },
+                    {
+                      "frame": 2579,
+                      "draw": 15263,
+                      "state": 15255
+                    }
+                  ],
+                  "party": [
+                    {
+                      "frame": 2578,
+                      "draw": 15256,
+                      "state": 15255
+                    },
+                    {
+                      "frame": 2579,
+                      "draw": 15263,
+                      "state": 15255
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "game": {
+                "phase": "approach-boat-owner",
+                "index": 1,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [["party", 2, [752, 1416], "right"], ["party-member-1", 3, [704, 1424], "up"]],
+                  [["party-member-1", 3, [720, 1400], "up"], ["party", 2, [768, 1408], "up"]]
+                ],
+                "up": {
+                  "order": 14227,
+                  "atMs": 57046.5
+                },
+                "down": {
+                  "order": 14228,
+                  "atMs": 57066.2000002861
+                },
+                "before": 729,
+                "after": 730,
+                "neutralActors": {}
+              },
+              "reforge": {
+                "phase": "approach-boat-owner",
+                "index": 1,
+                "keys": ["ArrowRight", "ArrowUp"],
+                "actors": [
+                  [["party", 2, [752, 1416], "right"], ["party-member-1", 3, [704, 1424], "up"]],
+                  [["party-member-1", 3, [720, 1400], "up"], ["party", 2, [768, 1408], "up"]]
+                ],
+                "up": {
+                  "order": 23491,
+                  "atMs": 52927.90000009537
+                },
+                "down": {
+                  "order": 23555,
+                  "atMs": 52993
+                },
+                "before": 2876,
+                "after": 2880,
+                "neutralActors": {
+                  "party": [
+                    {
+                      "frame": 2877,
+                      "draw": 23519,
+                      "state": 23513
+                    },
+                    {
+                      "frame": 2878,
+                      "draw": 23538,
+                      "state": 23513
+                    },
+                    {
+                      "frame": 2879,
+                      "draw": 23553,
+                      "state": 23513
+                    }
+                  ],
+                  "party-member-1": [
+                    {
+                      "frame": 2877,
+                      "draw": 23519,
+                      "state": 23513
+                    },
+                    {
+                      "frame": 2878,
+                      "draw": 23538,
+                      "state": 23513
+                    },
+                    {
+                      "frame": 2879,
+                      "draw": 23553,
+                      "state": 23513
+                    }
+                  ]
+                }
+              }
+            }
+          ]
+        },
+        {
+          "id": "directed-field-walking",
+          "reason": "native-direction-key-before-first-movement-with-unchanged-feet-and-camera",
+          "reforge": [
+            {
+              "scene": "s002",
+              "phase": "approach-linger",
+              "key": "ArrowUp",
+              "keyOrder": 6692,
+              "keyAtMs": 28339.300000190735,
+              "prior": {
+                "frame": 1535,
+                "drawOrder": 6690,
+                "pose": {
+                  "id": "party",
+                  "position": [1424, 744],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1413, 701, 22, 50],
+                  "drawOrder": 20
+                }
+              },
+              "moved": {
+                "frame": 1538,
+                "drawOrder": 6709,
+                "pose": {
+                  "id": "party",
+                  "position": [1440, 736],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 7,
+                  "frameResourceId": 6708,
+                  "rect": [1429, 693, 22, 50],
+                  "drawOrder": 13
+                },
+                "commitOrder": 6706
+              },
+              "frames": [
+                {
+                  "frame": 1536,
+                  "drawOrder": 6697,
+                  "atMs": 28352.900000095367
+                },
+                {
+                  "frame": 1537,
+                  "drawOrder": 6702,
+                  "atMs": 28369
+                }
+              ]
+            },
+            {
+              "scene": "s002",
+              "phase": "leave-aunt-room",
+              "key": "ArrowLeft",
+              "keyOrder": 7496,
+              "keyAtMs": 31317.800000190735,
+              "prior": {
+                "frame": 1713,
+                "drawOrder": 7494,
+                "pose": {
+                  "id": "party",
+                  "position": [1456, 728],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 6,
+                  "frameResourceId": 6696,
+                  "rect": [1445, 685, 22, 50],
+                  "drawOrder": 11
+                }
+              },
+              "moved": {
+                "frame": 1717,
+                "drawOrder": 7518,
+                "pose": {
+                  "id": "party",
+                  "position": [1440, 720],
+                  "facing": "left",
+                  "asset": "sprite.pal.002",
+                  "frame": 5,
+                  "frameResourceId": 7516,
+                  "rect": [1429, 677, 22, 50],
+                  "drawOrder": 11
+                },
+                "commitOrder": 7514
+              },
+              "frames": [
+                {
+                  "frame": 1714,
+                  "drawOrder": 7501,
+                  "atMs": 31331.099999904633
+                },
+                {
+                  "frame": 1715,
+                  "drawOrder": 7506,
+                  "atMs": 31346.300000190735
+                },
+                {
+                  "frame": 1716,
+                  "drawOrder": 7510,
+                  "atMs": 31362.200000286102
+                }
+              ]
+            },
+            {
+              "scene": "s002",
+              "phase": "leave-aunt-room",
+              "key": "ArrowDown",
+              "keyOrder": 7649,
+              "keyAtMs": 31824.700000286102,
+              "prior": {
+                "frame": 1744,
+                "drawOrder": 7647,
+                "pose": {
+                  "id": "party",
+                  "position": [1376, 688],
+                  "facing": "left",
+                  "asset": "sprite.pal.002",
+                  "frame": 3,
+                  "frameResourceId": 7500,
+                  "rect": [1365, 645, 22, 50],
+                  "drawOrder": 0
+                }
+              },
+              "moved": {
+                "frame": 1747,
+                "drawOrder": 7666,
+                "pose": {
+                  "id": "party",
+                  "position": [1360, 696],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 1,
+                  "frameResourceId": 7665,
+                  "rect": [1349, 653, 22, 50],
+                  "drawOrder": 0
+                },
+                "commitOrder": 7663
+              },
+              "frames": [
+                {
+                  "frame": 1745,
+                  "drawOrder": 7654,
+                  "atMs": 31839.099999904633
+                },
+                {
+                  "frame": 1746,
+                  "drawOrder": 7659,
+                  "atMs": 31856.099999904633
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "keyOrder": 9574,
+              "keyAtMs": 35913,
+              "prior": {
+                "frame": 1987,
+                "drawOrder": 9572,
+                "pose": {
+                  "id": "party",
+                  "position": [1040, 1592],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 7653,
+                  "rect": [1029, 1549, 22, 50],
+                  "drawOrder": 62
+                }
+              },
+              "moved": {
+                "frame": 1990,
+                "drawOrder": 9602,
+                "pose": {
+                  "id": "party",
+                  "position": [1056, 1600],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 9601,
+                  "rect": [1045, 1557, 22, 50],
+                  "drawOrder": 59
+                },
+                "commitOrder": 9595
+              },
+              "frames": [
+                {
+                  "frame": 1988,
+                  "drawOrder": 9582,
+                  "atMs": 35935.09999990463
+                },
+                {
+                  "frame": 1989,
+                  "drawOrder": 9591,
+                  "atMs": 35952.09999990463
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowDown",
+              "keyOrder": 9681,
+              "keyAtMs": 36129,
+              "prior": {
+                "frame": 1999,
+                "drawOrder": 9679,
+                "pose": {
+                  "id": "party",
+                  "position": [1072, 1608],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1061, 1565, 22, 50],
+                  "drawOrder": 69
+                }
+              },
+              "moved": {
+                "frame": 2001,
+                "drawOrder": 9701,
+                "pose": {
+                  "id": "party",
+                  "position": [1056, 1616],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 2,
+                  "frameResourceId": 7721,
+                  "rect": [1045, 1573, 22, 50],
+                  "drawOrder": 82
+                },
+                "commitOrder": 9694
+              },
+              "frames": [
+                {
+                  "frame": 2000,
+                  "drawOrder": 9689,
+                  "atMs": 36143.300000190735
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "keyOrder": 9905,
+              "keyAtMs": 36558.90000009537,
+              "prior": {
+                "frame": 2025,
+                "drawOrder": 9901,
+                "pose": {
+                  "id": "party",
+                  "position": [992, 1648],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 2,
+                  "frameResourceId": 7721,
+                  "rect": [981, 1605, 22, 50],
+                  "drawOrder": 79
+                }
+              },
+              "moved": {
+                "frame": 2031,
+                "drawOrder": 9955,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1656],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [997, 1613, 22, 50],
+                  "drawOrder": 70
+                },
+                "commitOrder": 9950
+              },
+              "frames": [
+                {
+                  "frame": 2026,
+                  "drawOrder": 9913,
+                  "atMs": 36569.5
+                },
+                {
+                  "frame": 2027,
+                  "drawOrder": 9922,
+                  "atMs": 36586.7000002861
+                },
+                {
+                  "frame": 2028,
+                  "drawOrder": 9930,
+                  "atMs": 36603
+                },
+                {
+                  "frame": 2029,
+                  "drawOrder": 9938,
+                  "atMs": 36619.90000009537
+                },
+                {
+                  "frame": 2030,
+                  "drawOrder": 9946,
+                  "atMs": 36636.300000190735
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowDown",
+              "keyOrder": 10009,
+              "keyAtMs": 36758.09999990463,
+              "prior": {
+                "frame": 2037,
+                "drawOrder": 10005,
+                "pose": {
+                  "id": "party",
+                  "position": [1024, 1664],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 10,
+                  "frameResourceId": 6647,
+                  "rect": [1013, 1621, 22, 50],
+                  "drawOrder": 63
+                }
+              },
+              "moved": {
+                "frame": 2043,
+                "drawOrder": 10059,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1672],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 7653,
+                  "rect": [997, 1629, 22, 50],
+                  "drawOrder": 63
+                },
+                "commitOrder": 10054
+              },
+              "frames": [
+                {
+                  "frame": 2038,
+                  "drawOrder": 10017,
+                  "atMs": 36769.2000002861
+                },
+                {
+                  "frame": 2039,
+                  "drawOrder": 10026,
+                  "atMs": 36787.800000190735
+                },
+                {
+                  "frame": 2040,
+                  "drawOrder": 10034,
+                  "atMs": 36804
+                },
+                {
+                  "frame": 2041,
+                  "drawOrder": 10042,
+                  "atMs": 36819.59999990463
+                },
+                {
+                  "frame": 2042,
+                  "drawOrder": 10050,
+                  "atMs": 36836.09999990463
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowRight",
+              "keyOrder": 10063,
+              "keyAtMs": 36856.5,
+              "prior": {
+                "frame": 2043,
+                "drawOrder": 10059,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1672],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 7653,
+                  "rect": [997, 1629, 22, 50],
+                  "drawOrder": 63
+                }
+              },
+              "moved": {
+                "frame": 2049,
+                "drawOrder": 10113,
+                "pose": {
+                  "id": "party",
+                  "position": [1024, 1680],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 9601,
+                  "rect": [1013, 1637, 22, 50],
+                  "drawOrder": 61
+                },
+                "commitOrder": 10108
+              },
+              "frames": [
+                {
+                  "frame": 2044,
+                  "drawOrder": 10071,
+                  "atMs": 36869.300000190735
+                },
+                {
+                  "frame": 2045,
+                  "drawOrder": 10080,
+                  "atMs": 36886.40000009537
+                },
+                {
+                  "frame": 2046,
+                  "drawOrder": 10088,
+                  "atMs": 36902.800000190735
+                },
+                {
+                  "frame": 2047,
+                  "drawOrder": 10096,
+                  "atMs": 36920.09999990463
+                },
+                {
+                  "frame": 2048,
+                  "drawOrder": 10104,
+                  "atMs": 36936.09999990463
+                }
+              ]
+            },
+            {
+              "scene": "s003",
+              "phase": "leave-inn",
+              "key": "ArrowDown",
+              "keyOrder": 10117,
+              "keyAtMs": 36956.59999990463,
+              "prior": {
+                "frame": 2049,
+                "drawOrder": 10113,
+                "pose": {
+                  "id": "party",
+                  "position": [1024, 1680],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 9601,
+                  "rect": [1013, 1637, 22, 50],
+                  "drawOrder": 61
+                }
+              },
+              "moved": {
+                "frame": 2055,
+                "drawOrder": 10172,
+                "pose": {
+                  "id": "party",
+                  "position": [1008, 1688],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 7653,
+                  "rect": [997, 1645, 22, 50],
+                  "drawOrder": 58
+                },
+                "commitOrder": 10162
+              },
+              "frames": [
+                {
+                  "frame": 2050,
+                  "drawOrder": 10125,
+                  "atMs": 36969.59999990463
+                },
+                {
+                  "frame": 2051,
+                  "drawOrder": 10134,
+                  "atMs": 36986.90000009537
+                },
+                {
+                  "frame": 2052,
+                  "drawOrder": 10142,
+                  "atMs": 37002.40000009537
+                },
+                {
+                  "frame": 2053,
+                  "drawOrder": 10150,
+                  "atMs": 37019.40000009537
+                },
+                {
+                  "frame": 2054,
+                  "drawOrder": 10158,
+                  "atMs": 37036.300000190735
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "keyOrder": 11767,
+              "keyAtMs": 40577.7000002861,
+              "prior": {
+                "frame": 2233,
+                "drawOrder": 11765,
+                "pose": {
+                  "id": "party",
+                  "position": [1216, 912],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 7653,
+                  "rect": [1205, 869, 22, 50],
+                  "drawOrder": 27
+                }
+              },
+              "moved": {
+                "frame": 2236,
+                "drawOrder": 11801,
+                "pose": {
+                  "id": "party",
+                  "position": [1232, 920],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 9601,
+                  "rect": [1221, 877, 22, 50],
+                  "drawOrder": 27
+                },
+                "commitOrder": 11797
+              },
+              "frames": [
+                {
+                  "frame": 2234,
+                  "drawOrder": 11784,
+                  "atMs": 40598.300000190735
+                },
+                {
+                  "frame": 2235,
+                  "drawOrder": 11793,
+                  "atMs": 40622.5
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "keyOrder": 13128,
+              "keyAtMs": 42993.40000009537,
+              "prior": {
+                "frame": 2373,
+                "drawOrder": 13126,
+                "pose": {
+                  "id": "party",
+                  "position": [1600, 1104],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1589, 1061, 22, 50],
+                  "drawOrder": 24
+                }
+              },
+              "moved": {
+                "frame": 2375,
+                "drawOrder": 13165,
+                "pose": {
+                  "id": "party",
+                  "position": [1584, 1112],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 1,
+                  "frameResourceId": 7665,
+                  "rect": [1573, 1069, 22, 50],
+                  "drawOrder": 24
+                },
+                "commitOrder": 13152
+              },
+              "frames": [
+                {
+                  "frame": 2374,
+                  "drawOrder": 13144,
+                  "atMs": 43013.09999990463
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "keyOrder": 13394,
+              "keyAtMs": 43498.300000190735,
+              "prior": {
+                "frame": 2398,
+                "drawOrder": 13392,
+                "pose": {
+                  "id": "party",
+                  "position": [1520, 1144],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 7653,
+                  "rect": [1509, 1101, 22, 50],
+                  "drawOrder": 29
+                }
+              },
+              "moved": {
+                "frame": 2400,
+                "drawOrder": 13409,
+                "pose": {
+                  "id": "party",
+                  "position": [1536, 1152],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 9601,
+                  "rect": [1525, 1109, 22, 50],
+                  "drawOrder": 27
+                },
+                "commitOrder": 13405
+              },
+              "frames": [
+                {
+                  "frame": 2399,
+                  "drawOrder": 13400,
+                  "atMs": 43515.800000190735
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowDown",
+              "keyOrder": 14046,
+              "keyAtMs": 44808.300000190735,
+              "prior": {
+                "frame": 2461,
+                "drawOrder": 14044,
+                "pose": {
+                  "id": "party",
+                  "position": [1728, 1248],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1717, 1205, 22, 50],
+                  "drawOrder": 35
+                }
+              },
+              "moved": {
+                "frame": 2463,
+                "drawOrder": 14073,
+                "pose": {
+                  "id": "party",
+                  "position": [1712, 1256],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 1,
+                  "frameResourceId": 7665,
+                  "rect": [1701, 1213, 22, 50],
+                  "drawOrder": 29
+                },
+                "commitOrder": 14069
+              },
+              "frames": [
+                {
+                  "frame": 2462,
+                  "drawOrder": 14062,
+                  "atMs": 44828.800000190735
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowRight",
+              "keyOrder": 14877,
+              "keyAtMs": 46488.90000009537,
+              "prior": {
+                "frame": 2540,
+                "drawOrder": 14875,
+                "pose": {
+                  "id": "party",
+                  "position": [1456, 1384],
+                  "facing": "down",
+                  "asset": "sprite.pal.002",
+                  "frame": 0,
+                  "frameResourceId": 7653,
+                  "rect": [1445, 1341, 22, 50],
+                  "drawOrder": 27
+                }
+              },
+              "moved": {
+                "frame": 2543,
+                "drawOrder": 14910,
+                "pose": {
+                  "id": "party",
+                  "position": [1472, 1392],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 11,
+                  "frameResourceId": 9601,
+                  "rect": [1461, 1349, 22, 50],
+                  "drawOrder": 30
+                },
+                "commitOrder": 14906
+              },
+              "frames": [
+                {
+                  "frame": 2541,
+                  "drawOrder": 14893,
+                  "atMs": 46507
+                },
+                {
+                  "frame": 2542,
+                  "drawOrder": 14902,
+                  "atMs": 46525.90000009537
+                }
+              ]
+            },
+            {
+              "scene": "s004",
+              "phase": "walk-to-market",
+              "key": "ArrowUp",
+              "keyOrder": 15265,
+              "keyAtMs": 47158.09999990463,
+              "prior": {
+                "frame": 2579,
+                "drawOrder": 15263,
+                "pose": {
+                  "id": "party",
+                  "position": [1568, 1440],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 9,
+                  "frameResourceId": 131,
+                  "rect": [1557, 1397, 22, 50],
+                  "drawOrder": 44
+                }
+              },
+              "moved": {
+                "frame": 2583,
+                "drawOrder": 15303,
+                "pose": {
+                  "id": "party",
+                  "position": [1584, 1432],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 8,
+                  "frameResourceId": 15302,
+                  "rect": [1573, 1389, 22, 50],
+                  "drawOrder": 36
+                },
+                "commitOrder": 15289
+              },
+              "frames": [
+                {
+                  "frame": 2580,
+                  "drawOrder": 15271,
+                  "atMs": 47171.7000002861
+                },
+                {
+                  "frame": 2581,
+                  "drawOrder": 15278,
+                  "atMs": 47191.2000002861
+                },
+                {
+                  "frame": 2582,
+                  "drawOrder": 15284,
+                  "atMs": 47205.2000002861
+                }
+              ]
+            },
+            {
+              "scene": "s005",
+              "phase": "approach-boat-owner",
+              "key": "ArrowRight",
+              "keyOrder": 23424,
+              "keyAtMs": 52884.09999990463,
+              "prior": {
+                "frame": 2874,
+                "drawOrder": 23422,
+                "pose": {
+                  "id": "party",
+                  "position": [736, 1408],
+                  "facing": "up",
+                  "asset": "sprite.pal.002",
+                  "frame": 6,
+                  "frameResourceId": 6696,
+                  "rect": [725, 1365, 22, 50],
+                  "drawOrder": 82
+                }
+              },
+              "moved": {
+                "frame": 2876,
+                "drawOrder": 23481,
+                "pose": {
+                  "id": "party",
+                  "position": [752, 1416],
+                  "facing": "right",
+                  "asset": "sprite.pal.002",
+                  "frame": 10,
+                  "frameResourceId": 6647,
+                  "rect": [741, 1373, 22, 50],
+                  "drawOrder": 89
+                },
+                "commitOrder": 23457
+              },
+              "frames": [
+                {
+                  "frame": 2875,
+                  "drawOrder": 23449,
+                  "atMs": 52902.90000009537
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "s021/party-member-1",
+          "reason": "landing-uses-the-same-original-drawn-frame",
+          "game": {
+            "id": "party-member-1",
+            "asset": 3,
+            "position": [1120, 1392],
+            "facing": "left",
+            "frame": 9,
+            "size": [26, 46]
+          },
+          "reforge": {
+            "id": "party-member-1",
+            "asset": 3,
+            "position": [1120, 1392],
+            "facing": "right",
+            "frame": 9,
+            "size": [26, 46]
+          }
+        },
+        {
+          "id": "s005/e116",
+          "reason": "independently-restored-ambient-boat-loop-phase",
+          "game": {
+            "passed": true,
+            "origin": {
+              "id": 116,
+              "x": 1184,
+              "y": 1424,
+              "spriteNum": 196,
+              "triggerMode": 0,
+              "sState": 1,
+              "sVanishTime": 0,
+              "sLayer": -9,
+              "nSpriteFrames": 0,
+              "scriptedFrame": 1,
+              "facing": "down",
+              "autoLabel": "L_36140",
+              "autoCursor": {
+                "ip": 36143,
+                "idleFrameCount": 1
+              },
+              "nSpriteFramesAuto": 2,
+              "triggerLabel": "L_0"
+            },
+            "frames": [
+              {
+                "canvas": 742,
+                "frame": 0,
+                "expected": 0,
+                "drawOrder": 15796
+              },
+              {
+                "canvas": 745,
+                "frame": 1,
+                "expected": 1,
+                "drawOrder": 16159
+              }
+            ]
+          },
+          "reforge": {
+            "passed": true,
+            "origin": {
+              "binding": {
+                "sprite": "sprite-196",
+                "action": "pal-auto-v1-08679dac4d0551b2",
+                "loop": true
+              },
+              "source": "automatic",
+              "awaited": false,
+              "stepIndex": 1,
+              "elapsedInStepMs": 497.3000000000211,
+              "finished": false
+            },
+            "frames": [
+              {
+                "canvas": 2940,
+                "frame": 1,
+                "expected": 1,
+                "drawOrder": 26030
+              },
+              {
+                "canvas": 2952,
+                "frame": 0,
+                "expected": 0,
+                "drawOrder": 26507
+              }
+            ]
+          }
+        }
+      ],
+      "inheritedInventory": []
+    },
+    "originalFailures": {
+      "menu": {
+        "report": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-rejected-menu/report.json",
+          "sha256": "d2cc5a22dd76248ed0ea7bc6e4c46bbb86333744b81072a14ca4cf09272745f2",
+          "byteLength": 134068
+        },
+        "log": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/proof/reforge-024-baseline.log",
+          "sha256": "4a82ce93c50e227a71edbed57be08dd7e1acb359667bf7d3f20cddfde0608abd",
+          "byteLength": 451
+        },
+        "originals": [
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-rejected-menu/024-rejected-trace.json",
+            "sha256": "9e884e87a1595277633868cdc10d25a915b1fa79b3614adab5ab1ac3e902abc6",
+            "byteLength": 11592779
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-rejected-menu/024-rejected-presentation.json",
+            "sha256": "dacd30e91cb8ff97b8c5df0f70ea29c07c33633a87244e299916656d451b1085",
+            "byteLength": 1755103
+          }
+        ]
+      },
+      "boarding": {
+        "report": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-rejected-boarding/report.json",
+          "sha256": "01191c1e5b28efcdef90f412630056fc9587c6e58294605ecc68bb2c9512c65b",
+          "byteLength": 351575
+        },
+        "log": {
+          "path": "build/e2e/024-suzhou-arrival-20261205/proof/reforge-024-original-menu-through-ship.log",
+          "sha256": "392207935d8628af2c12d51f19f6b79bdf28cb2a0182ae4269365aeff8d27998",
+          "byteLength": 827
+        },
+        "originals": [
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-rejected-boarding/024-rejected-trace.json",
+            "sha256": "e57bb66f59aebadda5ab3a745e25b1058ca54d04b0fa4c678f76b411d2598a75",
+            "byteLength": 27018009
+          },
+          {
+            "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-rejected-boarding/024-rejected-presentation.json",
+            "sha256": "847ca10275c0cc4e4fd07e04b6e3eecc30861d51b0579db6f14776ab38906686",
+            "byteLength": 4405350
+          }
+        ]
+      }
+    },
+    "focusedBoarding": {
+      "report": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-direct-boarding-reviewed/report.json",
+        "sha256": "51bf0ad5f1957edfec0631a84505b9f234afab52b8857abfd8b9893cb2be6087",
+        "byteLength": 111886
+      },
+      "presentation": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-direct-boarding-reviewed/presentation.json",
+        "sha256": "28b9b95309533cd56c5f48e0fb5601541ba9fad89c219b0a1b3d4f1b841a0feb",
+        "byteLength": 2012952
+      }
+    },
+    "visualCorrections": {
+      "previousArrival": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-harbor-before-release-fix.json",
+        "sha256": "e187c5c53738b72296e9f5b27f3443ddd0c5f5a239e20500c12d4f9a014e47b6",
+        "byteLength": 20850
+      },
+      "previousVillage": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-independent-dialogue-village-boundaries.json",
+        "sha256": "5bda4a7cdbb91a09aad34fdc45153cb15a57e555ac3c1368f8836a37411a1368",
+        "byteLength": 30121
+      },
+      "correctedVillage": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-direct-village-final/report.json",
+        "sha256": "ae703a1759b71d7f38baef23a2880b72942ed68097bf177d7c8bda26dc90ae30",
+        "byteLength": 119543
+      },
+      "correctedArrival": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-direct-pier-final/report.json",
+        "sha256": "72d3fe80eb52075da083c0673ac61cbdeeb08217aec9b2e1a79b0daae0ec6a79",
+        "byteLength": 112191
+      },
+      "occlusionMask": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-s004-first-visible-occlusion-audit.json",
+        "sha256": "313c9bffd6cde42597e46f904ba9edb943210e10094f59978ac19c8829671896",
+        "byteLength": 27632
+      },
+      "rejectedNativeCadence": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/recheck/comparison-024-retake.json",
+        "sha256": "b5807bd3773d27af3c2537a979083db9b44b80423fa9d6d52fca3a282e2dd7da",
+        "byteLength": 1619363
+      },
+      "rejectedCaptureCadence": {
+        "path": "build/e2e/024-suzhou-arrival-20261205/recheck/comparison-024-capture.json",
+        "sha256": "891b8f0e9e73c0e92420ad094585d5a9c94072f1585f9d2cc3d5c023553a392d",
+        "byteLength": 1650934
+      }
+    },
+    "correctionRebuild": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/proof/reforge-rebuild-final-024.log",
+      "sha256": "4187c2b965dc3f210610dfabef6d687fce384a5973af965e810adccce5debe7f",
+      "byteLength": 25808
+    },
+    "scriptEntries": [
+      {
+        "entry": {
+          "sceneId": "s002",
+          "entityId": "e37",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 3196,
+        "gameOrder": 1240,
+        "order": 2191,
+        "runId": 8,
+        "sceneVisit": 4,
+        "firstCommand": {
+          "order": 2192,
+          "path": ["initial", 0]
+        },
+        "note": "确认选择后灵儿加入，首帧采用原跟随脚点。",
+        "preview": {
+          "stateId": "e2e024-s002-e37",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s002",
+          "entityId": "e32",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 51,
+        "gameOrder": 1845,
+        "order": 2829,
+        "runId": 11,
+        "sceneVisit": 4,
+        "firstCommand": {
+          "order": 2830,
+          "path": ["initial", 0]
+        },
+        "note": "房内出口实碰进入客栈大厅。",
+        "preview": {
+          "stateId": "e2e024-s002-e32",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s003",
+          "entityId": "e44",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 1649,
+        "gameOrder": 3385,
+        "order": 4998,
+        "runId": 31,
+        "sceneVisit": 5,
+        "firstCommand": {
+          "order": 5003,
+          "path": ["initial", 0]
+        },
+        "note": "近门路线实碰离开客栈。",
+        "preview": {
+          "stateId": "e2e024-s003-e44",
+          "selection": "manual"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s004",
+          "channel": "onEnter",
+          "schemeId": "legacy-002",
+          "stageId": "initial"
+        },
+        "gameIp": 3531,
+        "gameOrder": 3514,
+        "order": 5491,
+        "runId": 35,
+        "sceneVisit": 6,
+        "firstCommand": {
+          "order": 5492,
+          "path": ["initial", "entry", "prepare", 0]
+        },
+        "note": "退出客栈后四个半步，结束后显示村口对白。",
+        "changed": "首亮前准备第一步和黑幕停留，按原盘节拍完成余下三步。",
+        "preview": {
+          "stateId": "e2e024-s004-legacy-002",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s004",
+          "entityId": "e95",
+          "channel": "trigger",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 1388,
+        "gameOrder": 8792,
+        "order": 10722,
+        "runId": 92,
+        "sceneVisit": 6,
+        "firstCommand": {
+          "order": 10725,
+          "path": ["initial", 0]
+        },
+        "note": "下码头道路实碰触发场景切换。",
+        "changed": "实际运行分支沿用原盘淡变顺序和节拍。",
+        "preview": {
+          "stateId": "e2e024-s004-e95",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s005",
+          "entityId": "e125",
+          "channel": "trigger",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 3485,
+        "gameOrder": 15563,
+        "order": 23604,
+        "runId": 139,
+        "sceneVisit": 7,
+        "firstCommand": {
+          "order": 23623,
+          "path": ["initial", 0]
+        },
+        "note": "接洽、四页对白、登船和讲完即开船。",
+        "changed": "转身和两处清屏留出独立画帧，船上淡入与停船分开，前景负责起航交接。",
+        "preview": {
+          "stateId": "e2e024-s005-e125",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s005",
+          "entityId": "e126",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 3509,
+        "gameOrder": 16101,
+        "order": 31444,
+        "runId": 144,
+        "sceneVisit": 7,
+        "firstCommand": {
+          "order": 31446,
+          "path": ["initial", 0]
+        },
+        "note": "船与领队同帧沿原方向移动，靠岸后退役该触发。",
+        "changed": "一次性剧情拥有船体，末步与切图在黑幕提交。",
+        "preview": {
+          "stateId": "e2e024-s005-e126",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s021",
+          "channel": "onEnter",
+          "schemeId": "from-yuhang-ferry",
+          "stageId": "initial"
+        },
+        "gameIp": 3515,
+        "gameOrder": 24800,
+        "order": 48145,
+        "runId": 148,
+        "sceneVisit": 8,
+        "firstCommand": {
+          "order": 48146,
+          "path": ["initial", "entry", "prepare", 0]
+        },
+        "note": "抵港首亮前布置两名队员和方老板，末页后还权。",
+        "changed": "首次入场采用原镜头、角色帧和曲目，清屏还权后留出方老板转身前的一拍。",
+        "preview": {
+          "stateId": "e2e024-s021-from-yuhang-ferry",
+          "selection": "default"
+        }
+      }
+    ]
+  },
+  "editor": {
+    "status": "passed",
+    "live": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/proof/024-editor-live-bound-2026-12-05T07-19-19-361Z/report.json",
+      "sha256": "21309e8b6b20ed2c830dc0a633254b786e55b210fafe25dd814ed3f504baf7de",
+      "byteLength": 43338
+    },
+    "nativeBinding": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/recheck/024-editor-native-binding.json",
+      "sha256": "1f9dabbee653d42fd7bc7872a7d01b9057af8ce9207cf392da23be968e5321bb",
+      "byteLength": 65995
+    },
+    "privateItemPreview": {
+      "items": ["280", "293"],
+      "status": "unsupported-persistent-initial-state",
+      "checked": "item-private editor exposes body editing; persistent presets have only scene/entity entry channels",
+      "runtimeContext": "s002 actual use menu before each item action"
+    }
+  },
+  "media": {
+    "status": "passed",
+    "split": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/recheck/024-story.mp4",
+      "sha256": "dfe8f1826057b338a357869513fd1e08fb8aeea80b352c0788deed2aaa739da2",
+      "byteLength": 27569908
+    },
+    "receipt": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/recheck/024-split.json",
+      "sha256": "dc30bd4d3dbf988431eedf0c431acac33c9a1f8b0e66b7c48ccf371d10b3bf75",
+      "byteLength": 1713262
+    },
+    "originalAudio": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/recheck/024-original-audio.json",
+      "sha256": "25193397c05f78b582896046dafa8dead1317f7ce76132204f809ce9ab06d08e",
+      "byteLength": 554
+    },
+    "visualReview": {
+      "path": "build/e2e/024-suzhou-arrival-20261205/recheck/024-visual-inspection.json",
+      "sha256": "26f0b44cc6d0bd239210ff9febd4065e7539354715c5ecf0378ce5ebca756dd1",
+      "byteLength": 4433
+    },
+    "duration": 80.35723300009536,
+    "speed": 1,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    }
+  },
+  "user": {
+    "status": "pending"
+  }
+}

@@ -1,7 +1,8 @@
-import { emptyWorldScriptState } from '@type-pal/content'
+import { type BaseSceneEntryPresentation, emptyWorldScriptState } from '@type-pal/content'
 import { expect, test, vi } from 'vitest'
 import { shellScene } from './__tests__/runtime-shell/project.js'
 import { deferredScene, scenePreparationFixture } from './__tests__/scene-preparation-fixture.js'
+import { SceneEntrySession } from './scene-entry-session.js'
 
 test('preparer creates a complete legal plan including hidden sprites and page actions without mutation or pruning', async () => {
   const f = await scenePreparationFixture(),
@@ -27,6 +28,32 @@ test('preparer creates a complete legal plan including hidden sprites and page a
   plan.def.entities[0]!.pos.col = 99
   expect(f.project.entryScene.entities[0]!.pos.col).toBe(3)
   f.assertInputs()
+})
+
+test('the selected on-enter step keeps its authored black hold for the first rendered fade frame', async () => {
+  const scene = shellScene('b')
+  const entry = {
+    prepare: [{ kind: 'wait', ms: 200 }],
+    reveal: { kind: 'fade', outMs: 600, inMs: 600 },
+  } satisfies BaseSceneEntryPresentation
+  scene.hooks = {
+    onEnter: {
+      initial: 'arrival',
+      variants: {
+        arrival: {
+          label: 'Arrival',
+          order: 0,
+          flow: { kind: 'stages', initial: 'start', stages: [{ id: 'start', entry, body: [] }] },
+        },
+      },
+    },
+  }
+  const fixture = await scenePreparationFixture(scene)
+  const plan = await fixture.preparer.prepare(scene.id, fixture.world)
+  expect(plan.onEnterEntry).toEqual(entry)
+  const session = new SceneEntrySession<string>()
+  session.begin('a', 'b', 'last source frame', plan.onEnterEntry!)
+  expect(session.startReveal('b', entry.reveal)?.fadeFromFirstFrame).toBe(true)
 })
 
 test.each([

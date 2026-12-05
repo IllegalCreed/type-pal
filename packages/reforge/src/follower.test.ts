@@ -77,6 +77,16 @@ describe('computeFollowerPos —— 间距校准(phase-1 live 实测:m1=队长�
     expect(p.pos).toEqual(g(12, 10))
   })
 
+  test('a follower joining after the leader stops uses the original departure slot', () => {
+    const trail = seedFormationTrail(g(91, 2), 'right')
+    pushTrail(trail, g(91, 1), 'up')
+    pushTrail(trail, g(91, 0), 'up')
+
+    const joined = state(trail, false)
+    expect(trail[1]?.pos).toEqual(g(91, 1))
+    expect(computeFollowerPos(joined, 1, walkable)?.pos).toEqual(g(91, 2))
+  })
+
   test('pushTrail 离开方向语义:回写旧头 dir;同格不记(原地转身)', () => {
     const trail: TrailEntry[] = []
     pushTrail(trail, g(10, 10), 'right')

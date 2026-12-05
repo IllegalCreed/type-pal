@@ -1962,7 +1962,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "与灵儿会合启程",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -1970,6 +1970,7 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "交谈后灵儿入队",
                   "body": [
                     {
                       "kind": "selectSceneHooks",

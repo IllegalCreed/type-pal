@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { isDeepStrictEqual as same } from 'node:util'
+import { markdownLinks } from './markdown.mjs'
 import { decodeTerminalUtf8, parseTerminalJson } from './terminal-json.mjs'
 import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
 
 export const testingE2EStorySourceBase = '00cb78ca0a8c6eeaf992c78fa4eb190e25bdcc7b'
 
 const catalogPath = 'docs/testing/catalog.json'
-const contractPath = 'docs/testing/e2e/contract.md'
+export const testingE2EStoryContractPath = 'docs/testing/e2e/contract.md'
 const openingOracle = 'scripts/e2e/opening-trace.test.mjs'
 const errandObserver = 'scripts/e2e/errand-observer.mjs'
 const errandObserverRangeSha256 = 'f52e0634666f4826c1178a3b5b274d1e5c4da52af6a64e3ba3d5cbeb31d26ef9'
@@ -84,6 +85,68 @@ function primaryBinding(id, { readBase, readFixed }) {
 }
 
 const receiptDirectory = 'docs/tasks/evidence/'
+const suzhouArrivalReceipt = 'E2E-024-1-suzhou-arrival-20261205.json'
+const suzhouArrivalOwner = 'docs/tasks/cards/E2E-024-1-suzhou-arrival.md'
+export const testingE2ESuzhouArrivalReceiptPath = `${receiptDirectory}${suzhouArrivalReceipt}`
+export const testingE2ESuzhouArrivalSourcePath = bootstrap
+const beforeSuzhouArrivalReveal = `        case 'fade':
+          // fade-out 已在切换逻辑世界前完成；这里先露出黑幕后的 target，再 fade-in。
+          sceneEntrySession.complete(entry.token)
+          await hostFade('in', reveal.inMs, 'black', signal)
+          break
+        case 'cut':
+          sceneEntrySession.complete(entry.token)
+          break`
+const suzhouArrivalReveal = `        case 'fade':
+          fadeCurtain = 'black'
+          fadeDirection = 'in'
+          sceneEntrySession.complete(entry.token)
+          await fadeDriver.begin(
+            0,
+            entry.fadeFromFirstFrame ? undefined : frames.now,
+            reveal.inMs,
+            signal,
+          )
+          break
+        case 'cut':
+          sceneEntrySession.complete(entry.token)
+          break`
+const suzhouArrivalEntryPlan = `            sceneEntrySession.begin(
+              fromSceneId,
+              sceneId,
+              sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),
+              entry,
+            )`
+const beforeSuzhouArrivalEntryPlan = suzhouArrivalEntryPlan.replace(
+  '              entry,',
+  '              entry.reveal,',
+)
+
+/** Recover unchanged historical callers after verifying the exact 024 entry-reveal edits. */
+export function restoreTestingE2ESuzhouArrivalSource(current, previous, published) {
+  assert(
+    current && published?.equals(current),
+    '024 Reforge entry-reveal source differs from its reviewed Git source',
+  )
+  let restored = decodeTerminalUtf8(current)
+  for (const [successor, predecessor] of [
+    [suzhouArrivalReveal, beforeSuzhouArrivalReveal],
+    [suzhouArrivalEntryPlan, beforeSuzhouArrivalEntryPlan],
+  ]) {
+    const start = restored.indexOf(successor)
+    assert(
+      start >= 0 && start === restored.lastIndexOf(successor),
+      '024 Reforge entry-reveal source is missing an exact successor block',
+    )
+    restored = restored.replace(successor, predecessor)
+  }
+  assert(
+    previous?.equals(Buffer.from(restored)),
+    '024 Reforge entry-reveal source changed outside its admitted blocks',
+  )
+  return previous
+}
+
 const taskReceipts = new Map([
   ['E2E-011-1-blackout-narration-color-20261128.json', ['011', 'palace-overnight', 'originals']],
   ['E2E-011-1-palace-overnight-20261128.json', ['011', 'palace-overnight', 'archive']],
@@ -111,6 +174,7 @@ const taskReceipts = new Map([
   ['E2E-021-1-inn-door-return-20261204.json', ['021', 'inn-door-return', 'runtime']],
   ['E2E-022-1-inn-ambush-20261204.json', ['022', 'inn-ambush', 'runtime']],
   ['E2E-023-1-inn-departure-20261205.json', ['023', 'inn-departure', 'runtime']],
+  [suzhouArrivalReceipt, ['024', 'suzhou-arrival', 'runtime']],
 ])
 export const storyReceiptTemplateId = 'evidence-receipt-v1'
 export const storyReceiptVariant = 'historical-evidence-receipt-artifact-native-v1'
@@ -136,6 +200,65 @@ function assertStoryReceipt(path, bytes, { readSource, readFixed }) {
     bytes.equals(readFixed(path)),
     `story receipt differs from its reviewed Git source: ${path}`,
   )
+  return receipt
+}
+
+function hasDirectLink(markdown, target) {
+  return markdownLinks(markdown, { positions: true }).some(
+    (link) =>
+      link.target === target &&
+      markdown.slice(link.start - 2, link.start) === '](' &&
+      markdown[link.end] === ')',
+  )
+}
+
+/** Admit only the fixed 024 receipt and its one paragraph over the 023 contract. */
+export function restoreTestingE2ESuzhouArrivalPublication(path, bytes, inputs, readPublished) {
+  if (path === testingE2ESuzhouArrivalReceiptPath) {
+    const receipt = assertStoryReceipt(path, bytes, { ...inputs, readFixed: readPublished })
+    for (const readOwner of [inputs.readSource, readPublished]) {
+      const owner = readOwner(suzhouArrivalOwner)
+      assert(
+        owner && hasDirectLink(decodeTerminalUtf8(owner), `../evidence/${suzhouArrivalReceipt}`),
+        `024 story receipt owner link missing: ${suzhouArrivalOwner}`,
+      )
+    }
+    assert.equal(receipt.runtime.status, 'passed', '024 must have passed its formal comparison')
+    assert.equal(receipt.media?.status, 'passed', '024 must have passed its recording comparison')
+    return bytes
+  }
+
+  assert.equal(path, testingE2EStoryContractPath)
+  assert(bytes.equals(readPublished(path)), '024 contract differs from its reviewed Git source')
+  const predecessor = inputs.readFixed(path)
+  const previous = decodeTerminalUtf8(predecessor).split('\n')
+  const anchor = previous.findIndex((line) => line.startsWith('片段 `023` '))
+  const insertion = anchor + 2
+  assert(
+    anchor >= 0 &&
+      previous[anchor + 1] === '' &&
+      previous[insertion]?.startsWith('逐段任务卡引用这条命令的原件和结果。'),
+    '024 contract insertion point after 023 is missing',
+  )
+  const current = decodeTerminalUtf8(bytes).split('\n')
+  const paragraph = current[insertion]
+  const card = '../../tasks/cards/E2E-024-1-suzhou-arrival.md'
+  const fragment = '片段 `024` '
+  const link = ` [024 任务卡](${card})`
+  assert(
+    paragraph?.startsWith(fragment) &&
+      !paragraph.includes('\r') &&
+      paragraph.endsWith(link) &&
+      paragraph.slice(fragment.length, -link.length).trim() &&
+      hasDirectLink(paragraph, card) &&
+      current[insertion + 1] === '',
+    '024 contract must add one paragraph with its owner link after 023',
+  )
+  assert(
+    Buffer.from(current.toSpliced(insertion, 2).join('\n')).equals(predecessor),
+    '024 contract changed outside its admitted paragraph',
+  )
+  return restoreTestingE2EStoryBindings(path, predecessor, inputs)
 }
 
 const pointer = ({ path, lines }) => `${path}:${lines}`
@@ -321,7 +444,7 @@ export function restoreTestingE2EStoryBindings(path, bytes, inputs) {
     assertStoryReceipt(path, bytes, inputs)
     return bytes
   }
-  if (path === contractPath) {
+  if (path === testingE2EStoryContractPath) {
     assert(bytes.equals(inputs.readFixed(path)), 'reviewed story E2E contract drift')
     return inputs.readBase(path)
   }

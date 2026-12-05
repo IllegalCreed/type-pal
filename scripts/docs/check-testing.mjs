@@ -3,7 +3,8 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { dirname, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
-import { currentDocumentPath } from './document-location.mjs'
+import { currentDocumentPath, loadDocumentLocations } from './document-location.mjs'
+import { documentLocationAdmission } from './document-location-admission.mjs'
 import { loadCatalog, renderIndexes } from './generate-testing-index.mjs'
 import { testingEvidenceLineageIssues } from './testing-evidence-lineage.mjs'
 import { safeTestingPath as safePath, testingSourceRefIssues } from './testing-source-refs.mjs'
@@ -74,10 +75,10 @@ export function parseTestingFrontMatter(text) {
   return fields
 }
 
-function sourceRefIssues(refs, prefix, sourceRoot = repoRoot) {
+function sourceRefIssues(refs, prefix, sourceRoot, readTestingSourcePredecessor) {
   return testingSourceRefIssues(refs, prefix, {
     has: (path) => existsSync(resolve(sourceRoot, path)),
-    read: (path) => readFileSync(resolve(sourceRoot, path)),
+    read: (path) => readTestingSourcePredecessor?.(path) ?? readFileSync(resolve(sourceRoot, path)),
   })
 }
 
@@ -151,6 +152,10 @@ export function validateTestingOrphans(catalog, root = testingRoot) {
 }
 
 export function validateCanonicalEvidence(entry, root = testingRoot, sourceRoot = repoRoot) {
+  return canonicalEvidenceIssues(entry, root, sourceRoot)
+}
+
+function canonicalEvidenceIssues(entry, root, sourceRoot, readTestingSourcePredecessor) {
   const issues = testingEvidenceLineageIssues(entry, (path) =>
     readFileSync(resolve(root, path)),
   ).map((issue) => `${entry.id}: ${issue}`)
@@ -201,7 +206,9 @@ export function validateCanonicalEvidence(entry, root = testingRoot, sourceRoot 
     !Number.isInteger(revision.minimumSaveVersion)
   )
     issues.push(`${entry.id}: canonical metadata missing content/save version`)
-  issues.push(...sourceRefIssues(metadata.sourceRefs, entry.id, sourceRoot))
+  issues.push(
+    ...sourceRefIssues(metadata.sourceRefs, entry.id, sourceRoot, readTestingSourcePredecessor),
+  )
   for (const field of [
     'sourceRefs',
     'publicCallers',
@@ -241,7 +248,14 @@ export function validateCanonicalEvidence(entry, root = testingRoot, sourceRoot 
     issues.push(`${entry.id}: evidence/catalog version mismatch`)
   if (!isDeepStrictEqual(evidence.history, entry.revision?.history))
     issues.push(`${entry.id}: evidence/catalog history mismatch`)
-  issues.push(...sourceRefIssues(evidence.sourceRefs, `${entry.id} evidence`, sourceRoot))
+  issues.push(
+    ...sourceRefIssues(
+      evidence.sourceRefs,
+      `${entry.id} evidence`,
+      sourceRoot,
+      readTestingSourcePredecessor,
+    ),
+  )
   for (const field of ['publicCallers', 'legalInputs'])
     if (!Array.isArray(evidence[field]) || evidence[field].length === 0)
       issues.push(`${entry.id} evidence: missing ${field}`)
@@ -565,13 +579,21 @@ export function auditTestingDocs({ root = testingRoot, today } = {}) {
   const catalog = loadCatalog(root)
   const catalogIssues = validateCatalog(catalog, root)
   if (catalogIssues.length) return catalogIssues
-  return [
-    ...catalog.entries.flatMap((entry) => validateCanonicalEvidence(entry, root)),
+  const locations =
+    root === testingRoot && documentLocationAdmission.testingE2ESuzhouArrivalPublicationRevision
+      ? loadDocumentLocations(repoRoot)
+      : undefined
+  const issues = [
+    ...catalog.entries.flatMap((entry) =>
+      canonicalEvidenceIssues(entry, root, repoRoot, locations?.readTestingSourcePredecessor),
+    ),
     ...validateTestingOrphans(catalog, root),
     ...validateIndexes(catalog, root),
     ...validateLegacyFlat(root, today),
     ...validateLegacyClassification(root),
   ]
+  locations?.assertUnchanged()
+  return issues
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

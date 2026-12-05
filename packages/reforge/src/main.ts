@@ -1735,9 +1735,15 @@ export async function bootGame(
           )
           break
         case 'fade':
-          // fade-out 已在切换逻辑世界前完成；这里先露出黑幕后的 target，再 fade-in。
+          fadeCurtain = 'black'
+          fadeDirection = 'in'
           sceneEntrySession.complete(entry.token)
-          await hostFade('in', reveal.inMs, 'black', signal)
+          await fadeDriver.begin(
+            0,
+            entry.fadeFromFirstFrame ? undefined : frames.now,
+            reveal.inMs,
+            signal,
+          )
           break
         case 'cut':
           sceneEntrySession.complete(entry.token)
@@ -2602,7 +2608,7 @@ export async function bootGame(
               fromSceneId,
               sceneId,
               sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),
-              entry.reveal,
+              entry,
             )
             if (entry.reveal.kind === 'fade') {
               markSceneLoad(fromSceneId, sceneId, 'entry-fade-out')

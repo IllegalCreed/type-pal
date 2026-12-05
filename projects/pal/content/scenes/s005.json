@@ -3281,7 +3281,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "向方老板问船",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -3289,7 +3289,27 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "交谈、登船和起航",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e125"
+                      }
+                    },
+                    {
+                      "frame": 0,
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e125"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -3302,12 +3322,17 @@
                           {
                             "text": "dlg.1305"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -3332,6 +3357,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -3375,6 +3404,10 @@
                       "ms": 600
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "facing": "down",
                       "kind": "teleportParty",
                       "pos": {
                         "col": 114,
@@ -3385,31 +3418,13 @@
                     {
                       "actor": "li-xiaoyao",
                       "kind": "setActorSprite",
-                      "sprite": "sprite-232"
-                    },
-                    {
-                      "facing": "down",
-                      "kind": "setPartyFacing"
+                      "sprite": "sprite-232-f0"
                     },
                     {
                       "kind": "setParty",
                       "members": [
                         "li-xiaoyao"
                       ]
-                    },
-                    {
-                      "kind": "setEntityTriggerActivation",
-                      "target": {
-                        "scene": "s005",
-                        "entity": "e126"
-                      },
-                      "selection": {
-                        "kind": "use",
-                        "value": {
-                          "on": "touch",
-                          "range": 4
-                        }
-                      }
                     },
                     {
                       "kind": "setEntityState",
@@ -3422,10 +3437,32 @@
                     {
                       "kind": "fade",
                       "dir": "in",
-                      "ms": 600
+                      "ms": 700
                     },
                     {
-                      "kind": "clearDialog"
+                      "kind": "wait",
+                      "ms": 300
+                    },
+                    {
+                      "kind": "runEntityTrigger",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e126"
+                      }
+                    },
+                    {
+                      "kind": "selectSceneHooks",
+                      "scene": "s021",
+                      "selection": {
+                        "onEnter": {
+                          "kind": "use",
+                          "value": "from-yuhang-ferry"
+                        }
+                      }
+                    },
+                    {
+                      "kind": "loadScene",
+                      "scene": "s021"
                     }
                   ]
                 }
@@ -3443,7 +3480,74 @@
         "height": 0
       },
       "sprite": "sprite-231",
-      "zBias": -9
+      "zBias": -9,
+      "pages": [
+        {
+          "id": "default",
+          "label": "默认模式",
+          "trigger": "default"
+        }
+      ],
+      "initialPage": "default",
+      "behaviors": {
+        "trigger": {
+          "default": {
+            "label": "登船后驶离余杭",
+            "order": 0,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
+                {
+                  "id": "initial",
+                  "body": [
+                    {
+                      "kind": "ride",
+                      "speed": "slow",
+                      "to": {
+                        "col": 96.25,
+                        "height": 0,
+                        "row": 36
+                      },
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e126"
+                      }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 80
+                    },
+                    {
+                      "kind": "fade",
+                      "dir": "out",
+                      "ms": 600
+                    },
+                    {
+                      "kind": "nudgeEntity",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e126"
+                      },
+                      "dx": -4,
+                      "dy": -2
+                    },
+                    {
+                      "kind": "nudgeParty",
+                      "dx": -4,
+                      "dy": -2
+                    }
+                  ],
+                  "next": {
+                    "kind": "complete"
+                  },
+                  "label": "航行及靠岸交接"
+                }
+              ]
+            }
+          }
+        }
+      }
     },
     {
       "id": "e127",

@@ -6,7 +6,11 @@ import { fileURLToPath } from 'node:url'
 import { documentLocationAdmission } from './document-location-admission.mjs'
 import {
   restoreTestingE2EStoryBindings,
+  restoreTestingE2ESuzhouArrivalPublication,
+  restoreTestingE2ESuzhouArrivalSource,
   testingE2EStorySourceBase,
+  testingE2ESuzhouArrivalReceiptPath,
+  testingE2ESuzhouArrivalSourcePath,
 } from './testing-e2e-story-source.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -168,4 +172,215 @@ test('a native task receipt retains its accepted bytes and the owner card must s
       /story receipt owner link missing/,
     )
   }
+})
+
+const suzhouOwner = 'docs/tasks/cards/E2E-024-1-suzhou-arrival.md'
+const suzhouReceipt = testingE2ESuzhouArrivalReceiptPath
+const suzhouOwnerLink = '[原生回执](../evidence/E2E-024-1-suzhou-arrival-20261205.json)'
+const suzhouParagraph =
+  '片段 `024` 从各自 023 终档接续，核包袱、灵儿会合、乘船至苏州码头及首亮。 [024 任务卡](../../tasks/cards/E2E-024-1-suzhou-arrival.md)'
+
+function suzhouPublication() {
+  const contractBytes = Buffer.from(
+    readSource(contract)
+      .toString('utf8')
+      .replace('逐段任务卡引用这条命令的原件和结果。', `${suzhouParagraph}\n\n$&`),
+  )
+  const receipt = {
+    fragment: '024',
+    status: 'review',
+    runtime: { status: 'passed' },
+    media: { status: 'passed' },
+  }
+  const receiptBytes = Buffer.from(JSON.stringify(receipt))
+  const pinned = new Map([
+    [contract, contractBytes],
+    [suzhouReceipt, receiptBytes],
+    [suzhouOwner, Buffer.from(`# 客栈启程\n\n${suzhouOwnerLink}\n`)],
+  ])
+  const published = (path) => pinned.get(path)
+  const publicationInputs = {
+    ...inputs,
+    readSource: (path) => published(path) ?? readSource(path),
+  }
+  return { contractBytes, receipt, receiptBytes, published, publicationInputs }
+}
+
+test('024 admits its owned receipt and replays the exact previous story contract', () => {
+  const { contractBytes, receiptBytes, published, publicationInputs } = suzhouPublication()
+  assert.equal(
+    restoreTestingE2ESuzhouArrivalPublication(
+      contract,
+      contractBytes,
+      publicationInputs,
+      published,
+    ),
+    inputs.readBase(contract),
+  )
+  assert.equal(
+    restoreTestingE2ESuzhouArrivalPublication(
+      suzhouReceipt,
+      receiptBytes,
+      publicationInputs,
+      published,
+    ),
+    receiptBytes,
+  )
+  const priorReceipt = 'docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json'
+  assert.equal(
+    restoreTestingE2EStoryBindings(priorReceipt, readSource(priorReceipt), inputs),
+    readSource(priorReceipt),
+  )
+})
+
+test('024 publication cannot rewrite or add to the previous story contract elsewhere', () => {
+  const { contractBytes, published, publicationInputs } = suzhouPublication()
+  const changeOutside024 = Buffer.from(
+    contractBytes.toString('utf8').replace('片段 `023` 从 022', '片段 `023` 从 021'),
+  )
+  const extra024 = Buffer.concat([contractBytes, Buffer.from(`\n${suzhouParagraph}\n`)])
+  assert.throws(
+    () =>
+      restoreTestingE2ESuzhouArrivalPublication(
+        contract,
+        changeOutside024,
+        publicationInputs,
+        published,
+      ),
+    /024 contract differs from its reviewed Git source/,
+  )
+  for (const changed of [changeOutside024, extra024]) {
+    assert.throws(
+      () =>
+        restoreTestingE2ESuzhouArrivalPublication(contract, changed, publicationInputs, (path) =>
+          path === contract ? changed : published(path),
+        ),
+      /024 contract changed outside its admitted paragraph/,
+    )
+  }
+  const wrongOwner = Buffer.from(
+    contractBytes.toString('utf8').replace(' [024 任务卡]', ' [023 任务卡]'),
+  )
+  assert.throws(
+    () =>
+      restoreTestingE2ESuzhouArrivalPublication(contract, wrongOwner, publicationInputs, (path) =>
+        path === contract ? wrongOwner : published(path),
+      ),
+    /024 contract must add one paragraph with its owner link/,
+  )
+})
+
+test('024 receipt requires its immutable bytes, visible owner link and passed comparisons', () => {
+  const { receipt, receiptBytes, publicationInputs, published } = suzhouPublication()
+  assert.throws(
+    () =>
+      restoreTestingE2ESuzhouArrivalPublication(
+        suzhouReceipt,
+        Buffer.concat([receiptBytes, Buffer.from('\n')]),
+        publicationInputs,
+        published,
+      ),
+    /story receipt differs from its reviewed Git source/,
+  )
+  const fencedOwner = Buffer.from(`# 客栈启程\n\n\`\`\`markdown\n${suzhouOwnerLink}\n\`\`\`\n`)
+  const fencedCurrent = (path) =>
+    path === suzhouOwner ? fencedOwner : publicationInputs.readSource(path)
+  assert.throws(
+    () =>
+      restoreTestingE2ESuzhouArrivalPublication(
+        suzhouReceipt,
+        receiptBytes,
+        { ...publicationInputs, readSource: fencedCurrent },
+        published,
+      ),
+    /024 story receipt owner link missing/,
+  )
+  assert.throws(
+    () =>
+      restoreTestingE2ESuzhouArrivalPublication(
+        suzhouReceipt,
+        receiptBytes,
+        publicationInputs,
+        (path) => (path === suzhouOwner ? Buffer.from('# 客栈启程\n') : published(path)),
+      ),
+    /024 story receipt owner link missing/,
+  )
+  for (const [gate, error] of [
+    ['runtime', /must have passed its formal comparison/],
+    ['media', /must have passed its recording comparison/],
+  ]) {
+    const rejected = Buffer.from(JSON.stringify({ ...receipt, [gate]: { status: 'blocked' } }))
+    assert.throws(
+      () =>
+        restoreTestingE2ESuzhouArrivalPublication(
+          suzhouReceipt,
+          rejected,
+          publicationInputs,
+          (path) => (path === suzhouReceipt ? rejected : published(path)),
+        ),
+      error,
+    )
+  }
+})
+
+test('024 restores only the reviewed Reforge entry reveal to the old caller bytes', () => {
+  const sourcePath = testingE2ESuzhouArrivalSourcePath
+  const previous = readSource(sourcePath)
+  const approved = previous
+    .toString('utf8')
+    .replace(
+      '          // fade-out 已在切换逻辑世界前完成；这里先露出黑幕后的 target，再 fade-in。\n',
+      "          fadeCurtain = 'black'\n          fadeDirection = 'in'\n",
+    )
+    .replace(
+      "          await hostFade('in', reveal.inMs, 'black', signal)\n",
+      `          await fadeDriver.begin(
+            0,
+            entry.fadeFromFirstFrame ? undefined : frames.now,
+            reveal.inMs,
+            signal,
+          )\n`,
+    )
+    .replace(
+      'sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),\n              entry.reveal,',
+      'sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),\n              entry,',
+    )
+  const candidate = Buffer.from(approved)
+  assert.equal(approved.split('\n').length, previous.toString('utf8').split('\n').length + 6)
+  const historical = restoreTestingE2ESuzhouArrivalSource(candidate, previous, candidate)
+  assert.equal(historical, previous)
+  assert.equal(
+    restoreTestingE2EStoryBindings(catalog, readSource(catalog), {
+      ...inputs,
+      readSource: (path) => (path === sourcePath ? historical : readSource(path)),
+    }),
+    inputs.readBase(catalog),
+  )
+
+  const changedTimedFade = Buffer.from(
+    approved.replace('const paletteFadeMs = 600', 'const paletteFadeMs = 599'),
+  )
+  assert(!changedTimedFade.equals(candidate))
+  assert.throws(
+    () => restoreTestingE2ESuzhouArrivalSource(changedTimedFade, previous, candidate),
+    /024 Reforge entry-reveal source differs from its reviewed Git source/,
+  )
+  assert.throws(
+    () => restoreTestingE2ESuzhouArrivalSource(changedTimedFade, previous, changedTimedFade),
+    /024 Reforge entry-reveal source changed outside its admitted blocks/,
+  )
+  const changedReveal = Buffer.from(
+    approved.replace('entry.fadeFromFirstFrame ? undefined : frames.now', 'undefined'),
+  )
+  const changedPlan = Buffer.from(
+    approved.replace(
+      'sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),\n              entry,',
+      'sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),\n              entry.reveal,',
+    ),
+  )
+  for (const changed of [changedReveal, changedPlan])
+    assert.throws(
+      () => restoreTestingE2ESuzhouArrivalSource(changed, previous, changed),
+      /024 Reforge entry-reveal source is missing an exact successor block/,
+    )
 })
