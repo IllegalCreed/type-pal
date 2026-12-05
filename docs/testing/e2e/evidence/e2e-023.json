@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 2,
+  "id": "e2e-023",
+  "kind": "runtime-execution",
+  "status": "verified",
+  "candidateSha": "38c1547c961460a1516760be1f551baba7489ea3",
+  "versions": {
+    "content": 23,
+    "minimumSave": 12,
+    "gameSave": 1
+  },
+  "sourceRefs": [
+    {
+      "path": "scripts/e2e/inn-departure.mjs",
+      "lines": "38-69",
+      "anchor": "023 requires the same-engine formal 022 report",
+      "role": "caller",
+      "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+    },
+    {
+      "path": "scripts/e2e/inn-departure-route.mjs",
+      "lines": "30-40",
+      "anchor": "export const INN_DEPARTURE_ROUTE",
+      "role": "route-contract",
+      "sha256": "0c0662c0782202ed4f64cab7dfe6e1fd95a232034d2323265bbc647c004db955"
+    },
+    {
+      "path": "scripts/e2e/inn-departure-compare.mjs",
+      "lines": "919-937",
+      "anchor": "export async function compareInnDeparture",
+      "role": "oracle",
+      "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+    },
+    {
+      "path": "scripts/e2e/inn-departure-split.mjs",
+      "lines": "17-30",
+      "anchor": "need both verify reports, both capture reports, an MP4 and a receipt",
+      "role": "media-oracle",
+      "sha256": "c636e600bf8636bc00f9c87117e68f6d67b3053823ea7299d76099810e4ad6d7"
+    },
+    {
+      "path": "projects/pal/manifest.json",
+      "lines": "4-5",
+      "anchor": "\"contentVersion\": 23",
+      "role": "version",
+      "sha256": "ec4b4ceb924edcf4e30756c22295c84474d38204602b93f2d4830052021820c4"
+    }
+  ],
+  "publicCallers": [
+    "node scripts/e2e/inn-departure.mjs --engine ENGINE --from SAME_ENGINE_022_REPORT",
+    "node scripts/e2e/recompare-recording.mjs 023 GAME_REPORT REFORGE_REPORT NEW_COMPARISON_JSON",
+    "node scripts/e2e/inn-departure-split.mjs GAME_REPORT REFORGE_REPORT GAME_CAPTURE REFORGE_CAPTURE NEW_MP4 NEW_SPLIT_JSON"
+  ],
+  "legalInputs": [
+    "Game 和 Reforge 各用已读回复验的 022 正式报告和原生存档，从客房 s001 [43,-2] 朝上恢复。",
+    "由锁定路线提交走格、门扇交互与逐页确认；录制使用各自正式前驱，以 --capture 独立执行。",
+    "离线比较读取绑定的实际原件；只有正式与录制均通过才出原速双声道分屏。"
+  ],
+  "businessOracle": {
+    "type": "native-story-replay-and-presentation",
+    "assertions": [
+      "双端逐页绘制 43 页，覆盖七处场景首帧、演员姿态、遮挡、两个字幕色窗、走廊退场和配乐。",
+      "走廊的 32 点逍遥位姿序列完整。仅接受原版实测的整体起脚相位变化，脚点、站姿和转身继续精确比较。",
+      "包袱各增加一个。末页清屏后在 s002 [89,2] 朝右还权，独立会话读档可走到 [88,2]。",
+      "六个实际调用现场有正式前态、持久化预设、实际起播、重置和重开绑定。"
+    ]
+  },
+  "dedupe": {
+    "result": "唯一 023 正式报告；复用共同剧情合同、机器原件和原时点回执。",
+    "against": ["e2e-contract", "E2E-023-1 任务卡及固定原生回执"]
+  },
+  "execution": {
+    "commands": [
+      [
+        "node",
+        "scripts/e2e/inn-departure.mjs",
+        "--engine",
+        "game",
+        "--from",
+        "/Users/zhangxu/illegal/type-pal/build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json"
+      ],
+      [
+        "node",
+        "scripts/e2e/inn-departure.mjs",
+        "--engine",
+        "game",
+        "--from",
+        "/Users/zhangxu/illegal/type-pal/build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+        "--capture"
+      ],
+      [
+        "node",
+        "scripts/e2e/inn-departure.mjs",
+        "--engine",
+        "reforge",
+        "--from",
+        "/Users/zhangxu/illegal/type-pal/build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json"
+      ],
+      [
+        "node",
+        "scripts/e2e/inn-departure.mjs",
+        "--engine",
+        "reforge",
+        "--from",
+        "/Users/zhangxu/illegal/type-pal/build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json",
+        "--capture"
+      ]
+    ],
+    "cwd": "/Users/zhangxu/.codex/worktrees/e2e-011-016-closeout/type-pal",
+    "startedAt": "2026-12-05T03:15:38.276Z",
+    "startTimeSource": "各原生运行器的 UTC 输出目录分配时点。",
+    "producerRevision": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+    "sourceSnapshot": "38c1547c961460a1516760be1f551baba7489ea3",
+    "resultSource": "原生报告及其检查结果。命令按入口、profile 和实际前驱复列。",
+    "runs": [
+      {
+        "engine": "game",
+        "profile": "verify",
+        "allocatedAt": "2026-12-05T03:15:38.276Z",
+        "cwd": "/Users/zhangxu/.codex/worktrees/e2e-011-016-closeout/type-pal",
+        "argv": [
+          "node",
+          "scripts/e2e/inn-departure.mjs",
+          "--engine",
+          "game",
+          "--from",
+          "/Users/zhangxu/illegal/type-pal/build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json"
+        ],
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/game/report.json",
+          "sha256": "e4e92d46a3f5aa1082b45e015223cc4a17704e7c64ebb1811460b7bfb5362407",
+          "byteLength": 276685
+        },
+        "predecessor": {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+          "sha256": "6fb252f4423567ff83fc3715acfce282454e9471e898326b1edb506186d0f7b5",
+          "byteLength": 220311
+        },
+        "predecessorSaveSha256": "a4cf1cc94e7ae97b20f50275edb266f3a50b50ae1621bc91cb125fd5ca5d99fa",
+        "terminal": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/game/023.end.save.json",
+          "sha256": "7bd196fe324d65c761a98acd4c4a5cbc18fbc49d3f431c2768fe0fcf08fcceec"
+        },
+        "result": "passed"
+      },
+      {
+        "engine": "game",
+        "profile": "capture",
+        "allocatedAt": "2026-12-05T03:18:14.433Z",
+        "cwd": "/Users/zhangxu/.codex/worktrees/e2e-011-016-closeout/type-pal",
+        "argv": [
+          "node",
+          "scripts/e2e/inn-departure.mjs",
+          "--engine",
+          "game",
+          "--from",
+          "/Users/zhangxu/illegal/type-pal/build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+          "--capture"
+        ],
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/game/report.json",
+          "sha256": "b3045558876cb04a14b2ec9fc9c603ec460376b1bcf395d0757888b862451d6c",
+          "byteLength": 317967
+        },
+        "predecessor": {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+          "sha256": "6fb252f4423567ff83fc3715acfce282454e9471e898326b1edb506186d0f7b5",
+          "byteLength": 220311
+        },
+        "predecessorSaveSha256": "a4cf1cc94e7ae97b20f50275edb266f3a50b50ae1621bc91cb125fd5ca5d99fa",
+        "terminal": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/game/023.end.save.json",
+          "sha256": "53c589f6ddf54a28cfdce3edd8e7341efd087207b1e42d27f6b21b0e691ebdde"
+        },
+        "result": "passed"
+      },
+      {
+        "engine": "reforge",
+        "profile": "verify",
+        "allocatedAt": "2026-12-05T04:28:47.838Z",
+        "cwd": "/Users/zhangxu/.codex/worktrees/e2e-011-016-closeout/type-pal",
+        "argv": [
+          "node",
+          "scripts/e2e/inn-departure.mjs",
+          "--engine",
+          "reforge",
+          "--from",
+          "/Users/zhangxu/illegal/type-pal/build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json"
+        ],
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/reforge/report.json",
+          "sha256": "38f9ca409cb8e2c6923c3bb1fa6365442a756fd38fe280a454b7bf56bf1956cd",
+          "byteLength": 295364
+        },
+        "predecessor": {
+          "path": "build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json",
+          "sha256": "93b91936e2fe3916aeeb0dabe01007e2b8494c554ea60f4f2727de938891997f",
+          "byteLength": 217217
+        },
+        "predecessorSaveSha256": "6068b756f6b9f7b7c8e92e6358ba6820337636e6ea1cd08086d97c92f7a0f71a",
+        "terminal": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/reforge/023.end.save.json",
+          "sha256": "bc82566a9922aeaeb52cb289f6fbdc150b4609eedf31578642856c08d5c96e76"
+        },
+        "result": "passed"
+      },
+      {
+        "engine": "reforge",
+        "profile": "capture",
+        "allocatedAt": "2026-12-05T04:29:58.803Z",
+        "cwd": "/Users/zhangxu/.codex/worktrees/e2e-011-016-closeout/type-pal",
+        "argv": [
+          "node",
+          "scripts/e2e/inn-departure.mjs",
+          "--engine",
+          "reforge",
+          "--from",
+          "/Users/zhangxu/illegal/type-pal/build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json",
+          "--capture"
+        ],
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/reforge/report.json",
+          "sha256": "0eba75873b6123ec52963df0d9469ff8b12311dc7e0a3c4f54f58ba7194cb773",
+          "byteLength": 346258
+        },
+        "predecessor": {
+          "path": "build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json",
+          "sha256": "93b91936e2fe3916aeeb0dabe01007e2b8494c554ea60f4f2727de938891997f",
+          "byteLength": 217217
+        },
+        "predecessorSaveSha256": "6068b756f6b9f7b7c8e92e6358ba6820337636e6ea1cd08086d97c92f7a0f71a",
+        "terminal": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/reforge/023.end.save.json",
+          "sha256": "bc82566a9922aeaeb52cb289f6fbdc150b4609eedf31578642856c08d5c96e76"
+        },
+        "result": "passed"
+      }
+    ]
+  },
+  "runtimeExecution": {
+    "performed": true,
+    "date": "2026-12-05",
+    "engines": ["game", "reforge"],
+    "producerRevision": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+    "sourceSnapshot": "38c1547c961460a1516760be1f551baba7489ea3",
+    "technicalResult": "passed",
+    "continuous": false,
+    "userReviewCurrent": "accepted"
+  },
+  "steps": [
+    {
+      "name": "真实输入与正式终档读回",
+      "result": "passed",
+      "evidence": [
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#runtime.game.verify",
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#runtime.reforge.verify"
+      ]
+    },
+    {
+      "name": "正式双端比较与重新计算录制",
+      "result": "passed",
+      "evidence": [
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#runtime.formalComparison",
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#media.receipt"
+      ]
+    },
+    {
+      "name": "六个实际调用的编辑器初态与重开",
+      "result": "passed",
+      "evidence": ["docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#editor.nativeBinding"]
+    },
+    {
+      "name": "成片解码和双声道原声",
+      "result": "passed",
+      "evidence": [
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#media.split",
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#media.originalAudio"
+      ]
+    }
+  ],
+  "hashes": {
+    "nativeReceipt": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+    "formalComparison": "af7a12d1f44b0fe38ffeed88e7d9f5187a64a9afdcf7d9641dc1daf298c399fe",
+    "split": "46c6839a84ef8361b10deb79c26e36d5a07e259f51479b1d95f46b7df7be7866"
+  },
+  "artifacts": [
+    {
+      "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+      "sha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+      "gitRevision": "38c1547c961460a1516760be1f551baba7489ea3",
+      "role": "固定原生回执。其路径和摘要定位逐次运行、首轮反例、编辑器绑定和成片。"
+    }
+  ],
+  "claims": [
+    {
+      "id": "e2e-023-formal-route-and-presentation",
+      "result": "runtime-backed",
+      "evidence": [
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#runtime.formalComparison",
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#runtime.checkpointWorld"
+      ]
+    },
+    {
+      "id": "e2e-023-observed-editor-starts",
+      "result": "runtime-backed",
+      "evidence": [
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#editor.live",
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#editor.nativeBinding"
+      ]
+    },
+    {
+      "id": "e2e-023-original-speed-and-sound",
+      "result": "runtime-backed",
+      "evidence": [
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#media.receipt",
+        "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json#media.originalAudio"
+      ]
+    }
+  ],
+  "failures": [
+    {
+      "result": "needs-review",
+      "evidence": {
+        "path": "build/e2e/023-inn-departure-20261205/proof/023-first-full-comparison.json",
+        "sha256": "63749838e67776ff43e65b874d1971dd16c3a44b229750893548e0d371299dc4",
+        "byteLength": 596002,
+        "findings": 51
+      }
+    },
+    {
+      "result": "needs-review",
+      "evidence": {
+        "path": "build/e2e/023-inn-departure-20261205/proof/023-publish-split.log",
+        "sha256": "33dcb739e190437c27b12535bdfffbbf989789b4097b1f156a0e17d58d9a3c6a",
+        "byteLength": 6246,
+        "context": "夜间走廊的 Game 正式和独立录制展现两个起脚相位。两端 32 个姿态点的脚点、朝向及站姿逐一复核。",
+        "equivalent": [
+          {
+            "id": "night-hall/party",
+            "reason": "opposite-native-starting-foot"
+          }
+        ]
+      },
+      "resolution": "同版 Game 实测两种起脚相位。按单一整体相位规则重算录制。"
+    }
+  ],
+  "cleanup": {
+    "scope": "录制报告各自记录浏览器资源清理。保留正式终档、复算所需原件、有效反例及作者所验成片。",
+    "retained": ["docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json"],
+    "localEvidenceBase": "build/e2e/023-inn-departure-20261205"
+  },
+  "history": [
+    {
+      "revision": "38c1547c961460a1516760be1f551baba7489ea3",
+      "date": "2026-12-05",
+      "action": "formal-stage-publication",
+      "executionBase": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+      "evidence": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+      "scope": "接入已核的 023 原生执行、六个预览初态和作者验收，保留首次失败及原执行身份。"
+    }
+  ],
+  "_governance": {
+    "templateId": "test-machine-evidence-v1",
+    "templateVersion": "1.5.0",
+    "variant": "execution",
+    "lastReviewed": "2026-12-05",
+    "owner": "Codex",
+    "provenance": [
+      "固定 023 原生回执及其独立复核",
+      "正式比较与独立录制",
+      "实际编辑器预设绑定及作者分屏验收"
+    ],
+    "sourceSha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+    "sourceGitObject": "78cbd761a55e97f0ad3639fe49cd160991355c4f",
+    "sourceGitRevision": "38c1547c961460a1516760be1f551baba7489ea3",
+    "scope": "023 双端主线、原生存读、比较、六个预览初态与所验分屏。",
+    "beforeAfter": "书面配对现有执行证据。原执行、首轮失败和出片时的验收待验字段保留。",
+    "stopLine": "次晨包袱入袋，李大娘房间末页清屏，s002 [89,2] 朝右还权。",
+    "nextStep": "024 用每个引擎的正式校验终档接续。三处旧通用方案名和逐步审查状态另按台账处理。"
+  }
+}

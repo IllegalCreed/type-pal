@@ -256,12 +256,14 @@ import {
 } from './testing-editor-command-form-source.mjs'
 import {
   assertTestingChestSourceBridge,
+  assertTestingInnDepartureStagePublication,
   assertTestingPalaceStagePublication,
   assertTestingSourceBridge,
   assertTestingStageEvidence,
   assertTestingStagePublication,
   isPublishedTestingStagePath,
   isTestingChestSourceBridgePath,
+  isTestingInnDepartureStagePath,
   isTestingSourceBridgePath,
   isTestingStageEvidencePath,
   testingChestSourcePath,
@@ -762,11 +764,32 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const e2eStoryRevision = admission.testingE2EStorySourceRevision
   if (e2eStoryRevision)
     assert(editorCommandFormRevision && /^[a-f0-9]{40}$/u.test(e2eStoryRevision))
+  const innDepartureRevision = admission.testingCatalogInnDeparturePublicationRevision
+  if (innDepartureRevision !== undefined)
+    assert(
+      e2eStoryRevision &&
+        /^[a-f0-9]{40}$/u.test(innDepartureRevision) &&
+        changes.get(testingCatalogPath)?.mode === 'testing-source-bridge',
+      '023 stage publication requires a fixed story catalog predecessor',
+    )
+  const innDeparture =
+    innDepartureRevision && gitTree(root, innDepartureRevision, [testingCatalogPath])
   const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
-    restoreBindings: restoreTestingE2EStoryBindings,
+    restoreBindings(path, current, inputs) {
+      if (innDeparture && path === testingCatalogPath) {
+        assert(
+          innDeparture.read(path)?.equals(current),
+          '023 stage publication differs from its fixed catalog',
+        )
+        const previous = inputs.readFixed(path)
+        assertTestingInnDepartureStagePublication(previous, current, additions)
+        return restoreTestingE2EStoryBindings(path, previous, inputs)
+      }
+      return restoreTestingE2EStoryBindings(path, current, inputs)
+    },
     isSource: isTestingE2EStorySource,
   })
   const editorCommandForm = sourceApplicability({
@@ -2236,6 +2259,7 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     const nativeStage =
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
+      (!isTestingInnDepartureStagePath(row.path) || innDeparture !== undefined) &&
       (row.path !== 'docs/testing/e2e/evidence/e2e-010.json' ||
         palacePublicationRevision !== undefined)
     const nativeBattle =
@@ -2398,6 +2422,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     }
     const addition = additions.get(path)
     if (addition) {
+      if (isTestingInnDepartureStagePath(path))
+        assert(
+          innDeparture?.read(path)?.equals(current),
+          `023 stage publication differs from its fixed carrier: ${path}`,
+        )
       if (postPalace && isPublishedTestingStagePath(path)) {
         const older = beforeProjectVictory(path, beforePartyPose(path, priorVersionBody))
         const predecessor = acquisitionPrevious(path, older)
