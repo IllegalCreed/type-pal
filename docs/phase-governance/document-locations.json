@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "5afe70e7b2567832dddb470bf3f0b24072b764bc72b60d3e474bef388ff4ff5f",
+      "afterSha256": "8465ae8edce63a6ae388c28ab1f0999c78bcc12ff7d7d3696260f59f7a71bae9",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e022_review",
+        "reviewer": "/root/document_review",
         "date": "2026-12-05",
         "conclusion": "独立核对本轮正文及实际来源。",
-        "reviewedLines": 622,
-        "acceptanceScope": "核 023 作者确认、正式报告链接和 024 开工范围。"
+        "reviewedLines": 629,
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "0ff164df1fe7e14af4b254a7e0d814b6dde4287e7514316f02d62be699075c0f",
+      "afterSha256": "6d7b01a1db2973c8ac1f6b583f9a8fad3a89e240ce02d625b7170c107b9c0c74",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e022_review",
+        "reviewer": "/root/document_review",
         "date": "2026-12-05",
         "conclusion": "独立核对本轮正文及实际来源。",
         "reviewedLines": 198,
-        "acceptanceScope": "核 023 作者确认、正式报告链接和 024 开工范围。"
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "3157f91d01fe8b370ee9ad9530e2ad7a75875159b9bb82461fef717e93ce3460",
+      "afterSha256": "cf65d18e4a9a44a6440914482fb41344338bf90431edd1443df4d01f598189d6",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e022_review",
+        "reviewer": "/root/document_review",
         "date": "2026-12-05",
         "conclusion": "独立核对本轮正文及实际来源。",
         "reviewedLines": 691,
-        "acceptanceScope": "核 023 作者确认、正式报告链接和 024 开工范围。"
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
       }
     },
     {
@@ -4016,14 +4016,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "410e43756e8195ffec372c1180f8212cd728d3e0d85e45cf420ec34469c345f8",
+      "afterSha256": "3be8c883a648e717834e1b384e217786ec17d3a421761834ef494db3c6d0cf1e",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
         "date": "2026-12-05",
-        "conclusion": "独立复核本轮变更及关联取证范围。",
-        "reviewedLines": 695,
-        "acceptanceScope": "核 023 运行和展示复核入口。"
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 697,
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
       },
       "templateId": "test-contract-v1"
     },
@@ -5053,14 +5053,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "927586d630104198ce52b40dbb663d292ad04178441eab2f07ef4a62b5397938",
+      "afterSha256": "eecaa67e347ada1eee38a115166fd4e38ece8a8cf1440e14bc7da7e5a1ac1d31",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
         "date": "2026-12-05",
-        "conclusion": "独立复核本轮变更及关联取证范围。",
-        "reviewedLines": 233401,
-        "acceptanceScope": "追加 023 实测和可重开的预览证据，保留历史行。"
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 235504,
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
       }
     },
     {
@@ -6951,14 +6951,14 @@
     {
       "path": "docs/tasks/cards/E2E-024-1-suzhou-arrival.md",
       "templateId": "task-card-v1",
-      "afterSha256": "f97c740f76577c49175fd5c681b728166aa7296f753ab4e4601eae783ed27f0c",
+      "afterSha256": "64da0113a12192e3952763332c4629fd347965c1918b6a6f7922832df6dfb73a",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e022_review",
+        "reviewer": "/root/document_review",
         "date": "2026-12-05",
         "conclusion": "独立核对本轮正文及实际来源。",
-        "reviewedLines": 32,
-        "acceptanceScope": "核 023 作者确认、正式报告链接和 024 开工范围。"
+        "reviewedLines": 66,
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
       }
     },
     {
@@ -7197,6 +7197,20 @@
         "conclusion": "独立复核本轮变更及关联取证范围。",
         "reviewedLines": 436,
         "acceptanceScope": "复核双端原生执行、分屏、脚本与编辑器初态原件。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 5209,
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
       }
     }
   ],
