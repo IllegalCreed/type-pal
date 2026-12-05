@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import {
   assertBoatLeaderApproach,
+  assertBoatLeaderDeparture,
   assertBoatMotion,
   assertBoatReport,
   assertBoatStoryEnd,
@@ -226,6 +227,15 @@ export async function runBoatGame() {
           page,
           engine: 'game',
           plan: storyInputPlan('006', 'game', planId),
+          beforeFirstInput:
+            planId === 's003/e44'
+              ? () =>
+                  until(
+                    snapshot,
+                    (state) => boatLeaderAtPatrolRow(state, 71.75),
+                    'leader reached the shared inn departure pose',
+                  )
+              : undefined,
           scene: sid,
           id: report.route.legs.length,
           phase,
@@ -387,6 +397,7 @@ export async function runBoatGame() {
         const npcTrace = await evidence()
         assertErrandCollector(npcTrace, '006')
         report.leaderApproach = assertBoatLeaderApproach(npcTrace, report)
+        report.leaderDeparture = assertBoatLeaderDeparture(npcTrace, report)
         const boarding = report.route.legs.find((leg) => leg.phase === 'island-arrival')
         assert(boarding, '006 island-arrival route receipt missing')
         const motion = boatMotionEvidence(npcTrace, boarding.startOrder, Infinity)

@@ -266,7 +266,13 @@ async function withRouteGuard(page, body) {
   return result
 }
 
-export async function replayCommittedRoute({ page, route, health = () => {}, onInput = () => {} }) {
+export async function replayCommittedRoute({
+  page,
+  route,
+  health = () => {},
+  onInput = () => {},
+  beforeFirstInput,
+}) {
   const groups = []
   for (const step of route.steps) {
     if (groups.at(-1)?.key === step.key) groups.at(-1).steps.push(step)
@@ -277,9 +283,10 @@ export async function replayCommittedRoute({ page, route, health = () => {}, onI
     assert(!result.error, result.error)
   }
   await withRouteGuard(page, async () => {
-    for (const group of groups) {
+    for (const [index, group] of groups.entries()) {
       health()
       await page.evaluate((steps) => window.__routeArm({ kind: 'moves', steps }), group.steps)
+      if (index === 0) await beforeFirstInput?.()
       await withRecordedKey({ keyboard: page.keyboard, key: group.key, body: wait, onInput })
       // Re-check after actual key-up; a previously resolved arrival does not
       // authorize additional player commits while the browser releases input.

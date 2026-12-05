@@ -118,19 +118,20 @@ export function checkAuthoredOwnership(trace) {
   const causes = [...(trace.initialCauses ?? []), ...(trace.causes ?? [])].sort(
     (a, b) => a.order - b.order,
   )
-  const commands = (trace.causes ?? []).filter(
-    (e) =>
-      e.phase === 'command' &&
-      e.occurrence?.timing === 'interactive' &&
-      e.occurrence.command?.kind === 'leaf',
-  )
+  const interactiveLeaf = (event) =>
+    event.phase === 'command' &&
+    event.occurrence?.timing === 'interactive' &&
+    event.occurrence.command?.kind === 'leaf'
+  const commands = (trace.causes ?? []).filter(interactiveLeaf)
+  const contenders = causes.filter(interactiveLeaf)
+  const boundaries = new Map()
+  for (const event of causes) {
+    if (!['command', 'stage-settled', 'run-ended'].includes(event.phase)) continue
+    if (!boundaries.has(event.runId)) boundaries.set(event.runId, [])
+    boundaries.get(event.runId).push(event)
+  }
   const nextBoundary = (start) =>
-    causes.find(
-      (e) =>
-        e.order > start.order &&
-        e.runId === start.runId &&
-        ['command', 'stage-settled', 'run-ended'].includes(e.phase),
-    )
+    boundaries.get(start.runId)?.find((event) => event.order > start.order)
   return checkTransitionTrace(
     {
       id: 'authored-ownership/v1',
@@ -165,15 +166,12 @@ export function checkAuthoredOwnership(trace) {
               end.lifecycle.authority,
             )
           for (const [actor, owner] of Object.entries(expected)) {
-            const competing = causes.find(
+            const competing = contenders.find(
               (e) =>
-                e.phase === 'command' &&
                 e.runId !== start.runId &&
                 e.order < end.order &&
-                (nextBoundary(e)?.order ?? Infinity) > start.order &&
                 e.sceneVisit === start.sceneVisit &&
-                e.occurrence?.timing === 'interactive' &&
-                e.occurrence.command?.kind === 'leaf' &&
+                (nextBoundary(e)?.order ?? Infinity) > start.order &&
                 Object.hasOwn(authoredOwnership(e.occurrence.command.command, e), actor),
             )
             requireTrace(

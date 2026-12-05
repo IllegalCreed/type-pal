@@ -234,17 +234,58 @@ test('event replay holds a straight line once and awaits exact control restorati
     },
   }
   let done = false
-  const run = replayCommittedRoute({ page, route }).then(() => {
+  const run = replayCommittedRoute({
+    page,
+    route,
+    beforeFirstInput: async () => keys.push('first input ready'),
+  }).then(() => {
     done = true
   })
   await new Promise((resolve) => setImmediate(resolve))
   assert.equal(done, false, 'coordinate alone is not script completion')
   point([131, 52, 0], { source: 'render:world', ready: true })
   await run
-  assert.deepEqual(keys, ['down:ArrowLeft', 'up:ArrowLeft', 'down:ArrowDown', 'up:ArrowDown'])
+  assert.deepEqual(keys, [
+    'first input ready',
+    'down:ArrowLeft',
+    'up:ArrowLeft',
+    'down:ArrowDown',
+    'up:ArrowDown',
+  ])
   // Already delivered endpoint is checked at registration too, without waiting for another move.
   host.__routeArm({ kind: 'end', target: route.completion })
   assert((await host.__routeWait()).value.ready)
+  host.__routeCancel()
+})
+
+test('rejecting the first input phase clears the armed route without sending a key', async () => {
+  const { host, point, evaluate } = browser()
+  point([126, 46, 0])
+  const route = {
+    steps: [
+      {
+        scene: 's003',
+        source: 'commit:player.input',
+        key: 'ArrowLeft',
+        from: [126, 46, 0],
+        to: [125, 46, 0],
+      },
+    ],
+    completion: { scene: 's003', position: [125, 46, 0], mode: 'ready' },
+  }
+  let keys = 0
+  await assert.rejects(
+    replayCommittedRoute({
+      page: { evaluate, keyboard: { down: () => keys++, up: () => keys++ } },
+      route,
+      beforeFirstInput: () => {
+        throw new Error('departing actor passed its patrol pose')
+      },
+    }),
+    /departing actor passed its patrol pose/,
+  )
+  assert.equal(keys, 0)
+  assert.doesNotThrow(() => host.__routeArm({ kind: 'moves', steps: route.steps }))
   host.__routeCancel()
 })
 

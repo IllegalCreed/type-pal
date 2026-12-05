@@ -598,6 +598,7 @@ export async function bootGame(
   const worldMutationIntent = new AsyncIntentController()
   const loadIntent = new AsyncIntentController()
   const sceneSwitchIntent = new AsyncIntentController()
+  let sourceExitFadeOwner: FadeOwner | undefined
   const scriptMutationIntent = new AsyncIntentController()
   const partyMutationIntent = new AsyncIntentController()
   const actorSpriteMutationIntents = new Map<string, AsyncIntentController>()
@@ -1025,6 +1026,7 @@ export async function bootGame(
     useActorOverrides = true,
   ): Promise<void> {
     const sceneToken = sceneSwitchIntent.begin()
+    setSourceExitFadeOwner(undefined)
     const worldToken = worldMutationIntent.capture()
     const worldView = world
     const plan = await prepareSceneSwitch(sceneId, worldView, spawn, useActorOverrides)
@@ -1229,7 +1231,7 @@ export async function bootGame(
     const ownerId = activation.entityId
     if (autoActivations.get(ownerId) !== activation)
       throw asyncIntentAbortError(`auto 实体 ${ownerId} activation 已被替换`)
-    if (battleOwnsScene()) return false
+    if (sourceExitFadeOwner !== undefined || battleOwnsScene()) return false
     const entity = activeScene.scene.entities.find((candidate) => candidate.id === ownerId)
     if (!entity) throw asyncIntentAbortError(`auto 实体 ${ownerId} 已离场`)
     return (
@@ -1331,12 +1333,12 @@ export async function bootGame(
             : undefined)
         if (!entry) return undefined
         worldBattleEntry = entry
-        syncBattleAutomaticWaits()
+        syncAutomaticWaits()
         const clearEntry = () => {
           signal.removeEventListener('abort', clearEntry)
           if (worldBattleEntry === entry) {
             worldBattleEntry = undefined
-            if (!battleHost.active) syncBattleAutomaticWaits()
+            if (!battleHost.active) syncAutomaticWaits()
           }
         }
         signal.addEventListener('abort', clearEntry, { once: true })
@@ -1407,7 +1409,7 @@ export async function bootGame(
       recoverVictory: () => recoverBattleParty(world.party),
       restoreSceneSounds: () => prepareSceneSounds(activeScene.scene, world),
       publishDebug: (session) => {
-        syncBattleAutomaticWaits()
+        syncAutomaticWaits()
         if (import.meta.env.DEV) (window as { __rfBattle?: unknown }).__rfBattle = session
       },
       reportReadiness: (team, stage, error, fatal) =>
@@ -1802,7 +1804,9 @@ export async function bootGame(
     return hostileBusy || worldBattleEntry !== undefined || battleHost.active !== null
   }
   function automaticWaitPaused(id: string): boolean {
-    return battleOwnsScene() || authority.get(id)?.kind === 'script'
+    return (
+      sourceExitFadeOwner !== undefined || battleOwnsScene() || authority.get(id)?.kind === 'script'
+    )
   }
   function syncAutomaticWait(id: string): void {
     const activation = autoActivations.get(id)
@@ -2554,6 +2558,7 @@ export async function bootGame(
     loadScene: async (sceneId, spawn, signal, transition) => {
       assertRunnerActive(signal, `脚本切场景 ${sceneId} 的 runner 已取消`)
       const sceneToken = sceneSwitchIntent.begin()
+      setSourceExitFadeOwner(undefined)
       const visualOwner = {}
       const worldToken = worldMutationIntent.capture()
       const worldView = world
@@ -2617,6 +2622,8 @@ export async function bootGame(
             }
           } else {
             markSceneLoad(fromSceneId, sceneId, 'fade-out')
+            if (transition?.kind === 'source' && transition.outMs > 0)
+              setSourceExitFadeOwner(visualOwner)
             await hostFade('out', transition?.outMs ?? 260, 'black', signal, visualOwner)
           }
         },
@@ -2642,6 +2649,7 @@ export async function bootGame(
           markSceneLoad(fromSceneId, sceneId, 'error')
         },
       }).finally(() => {
+        if (sourceExitFadeOwner === visualOwner) setSourceExitFadeOwner(undefined)
         if (sourceFrame && fadingSourceFrame === sourceFrame) fadingSourceFrame = undefined
       })
       const targetBinding = plan.onEnterBinding
@@ -4227,6 +4235,10 @@ export async function bootGame(
 
   /** D15-1:同一 100ms snapshot 统一规划 entity / hostile / player，再原子提交。 */
   function advanceMoves(dt: number, pressed: ReadonlySet<string>): void {
+    if (sourceExitFadeOwner !== undefined) {
+      motion.clearWorldTicks()
+      return
+    }
     cameraSession.advance(dt)
     // A passive-yield landing may have occurred while another script occupied the single runner.
     // Try delivery before accepting any new party movement; suspended targets keep the claim until
@@ -5129,16 +5141,22 @@ export async function bootGame(
     pendingChaseTerminal.delete(entityId)
   }
   let hostileBusy = false // 遇敌处理中(开战/演出),暂停所有 hostile 追逐
-  function syncBattleAutomaticWaits(): void {
-    // The map stays suspended while battle and its own scripts keep using gameplay time.
+  function setSourceExitFadeOwner(owner: FadeOwner | undefined): void {
+    if (sourceExitFadeOwner === owner) return
+    sourceExitFadeOwner = owner
+    syncAutomaticWaits()
+  }
+  function syncAutomaticWaits(): void {
+    // The local world can be suspended while rendering and foreground scripts keep their clock.
     for (const id of autoActivations.keys()) syncAutomaticWait(id)
     autoWakeGate.notify()
   }
   function setHostileBusy(busy: boolean): void {
     hostileBusy = busy
-    syncBattleAutomaticWaits()
+    syncAutomaticWaits()
   }
   const hostileMotionGateOpen = (): boolean =>
+    sourceExitFadeOwner === undefined &&
     !hostileBusy &&
     !pendingTouchTrigger.pending &&
     !presentation.busy() &&
@@ -5634,6 +5652,7 @@ export async function bootGame(
   /** 强停脚本(读档/dev 切场景):abort 全树 + 兑现悬挂 driver + 清演出态。 */
   function abortScript(): void {
     sceneSwitchIntent.invalidate()
+    setSourceExitFadeOwner(undefined)
     worldMutationIntent.invalidate()
     invalidatePendingScriptMutations()
     battleHost.cancel()
@@ -6923,6 +6942,7 @@ export async function bootGame(
     deriveMounts,
     advanceLifecycle: advanceLifecycleWorldStepIfEligible,
     advanceEntityActions: (dt) => {
+      if (sourceExitFadeOwner !== undefined) return
       // The target keeps its projected ambient phase until the entry stops owning the reveal.
       const entryHeld =
         autoRunnersPendingForEntry &&

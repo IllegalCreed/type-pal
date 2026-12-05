@@ -333,6 +333,62 @@ function verifyFadePaintGate(start, end, firstDraw, resumed, events) {
   return { command: command.order, effect: begin.effectId, paint: firstDraw.order }
 }
 
+function firstOrderAfter(rows, order) {
+  let first = 0,
+    end = rows.length
+  while (first < end) {
+    const middle = Math.floor((first + end) / 2)
+    if (rows[middle].order <= order) first = middle + 1
+    else end = middle
+  }
+  return first
+}
+
+/** Index immutable recordings once before checking a large set of waits. */
+export function indexWaitReceipts(events, worldRenders) {
+  for (const rows of [events, worldRenders])
+    assert(
+      rows.every(
+        (row, index) =>
+          Number.isSafeInteger(row.order) && (index === 0 || row.order > rows[index - 1].order),
+      ),
+      'wait evidence is not in native record order',
+    )
+  const endings = new Map(),
+    starts = new Map(),
+    continuations = new Map()
+  let firstClock
+  for (const event of events) {
+    if (event.phase === 'clock') firstClock ??= event
+    if (event.phase === 'run-started' && !starts.has(event.runId)) starts.set(event.runId, event)
+    if (event.phase === 'wait-end') {
+      if (!endings.has(event.waitId)) endings.set(event.waitId, [])
+      endings.get(event.waitId).push(event)
+    }
+    if (['command', 'stage-settled', 'run-ended'].includes(event.phase)) {
+      if (!continuations.has(event.runId)) continuations.set(event.runId, [])
+      continuations.get(event.runId).push(event)
+    }
+  }
+  return {
+    events,
+    worldRenders,
+    firstClock,
+    starts,
+    endings,
+    through(from, through) {
+      return events.slice(firstOrderAfter(events, from), firstOrderAfter(events, through))
+    },
+    nextDraw(order) {
+      return worldRenders[firstOrderAfter(worldRenders, order)]
+    },
+    nextContinuation(runId, order) {
+      const rows = continuations.get(runId) ?? []
+      return rows[firstOrderAfter(rows, order)]
+    },
+  }
+}
+
 /** Verify the producer's own clock and its next real continuation/draw, not elapsed-ms equality. */
 export function verifyOpeningWaitReceipt(
   start,
@@ -340,9 +396,12 @@ export function verifyOpeningWaitReceipt(
   worldRenders,
   terminalCursor,
   runtimeHandoffs,
-  { requirePresented = true, allowFadePaintGate = false } = {},
+  { requirePresented = true, allowFadePaintGate = false, waitIndex } = {},
 ) {
-  const ends = events.filter((event) => event.phase === 'wait-end' && event.waitId === start.waitId)
+  if (waitIndex) assert(waitIndex.events === events && waitIndex.worldRenders === worldRenders)
+  const ends = waitIndex
+    ? (waitIndex.endings.get(start.waitId) ?? [])
+    : events.filter((event) => event.phase === 'wait-end' && event.waitId === start.waitId)
   assert.equal(ends.length, 1, `wait ${start.waitId}: missing/duplicate settlement`)
   const end = ends[0]
   assert.equal(end.reason, 'deadline', `wait ${start.waitId}: aborted/cleared is not elapsed`)
@@ -352,7 +411,9 @@ export function verifyOpeningWaitReceipt(
   const fadePaintGate =
     allowFadePaintGate && start.engine === 'reforge' && leaf(start)?.kind === 'fade'
   if (start.engine === 'reforge') {
-    const firstFrame = events.find((event) => event.phase === 'clock')
+    const firstFrame = waitIndex
+      ? waitIndex.firstClock
+      : events.find((event) => event.phase === 'clock')
     const beforeFirstFrame = verifyReforgeTimerRegistration(start, firstFrame)
     const epoch = beforeFirstFrame ? firstReforgeTimerEpoch(firstFrame, events) : 0
     assert.equal(end.now, end.clock.now, 'timer end is not its actual gameplay clock')
@@ -370,7 +431,10 @@ export function verifyOpeningWaitReceipt(
     let deadline = start.deadline,
       remaining,
       eligible
-    for (const event of events.filter((e) => e.order > start.order && e.order <= end.order)) {
+    const lifetime = waitIndex
+      ? waitIndex.through(start.order, end.order)
+      : events.filter((event) => event.order > start.order && event.order <= end.order)
+    for (const event of lifetime) {
       if (event === firstFrame) deadline += epoch
       if (['wait-pause', 'wait-resume'].includes(event.phase) && event.waitId === start.waitId) {
         assert.equal(event.runId, start.runId, 'paused wait owner changed')
@@ -459,15 +523,22 @@ export function verifyOpeningWaitReceipt(
       'Game delay resumed after eligible tick',
     )
   }
-  const firstDraw = worldRenders.find((draw) => draw.order > start.order)
+  const firstDraw = waitIndex
+    ? waitIndex.nextDraw(start.order)
+    : worldRenders.find((draw) => draw.order > start.order)
   if (requirePresented)
     assert(firstDraw && firstDraw.order < end.order, 'wait pose never actually displayed')
-  const resumed = events.find(
-    (event) =>
-      ['command', 'stage-settled', 'run-ended'].includes(event.phase) &&
-      event.runId === start.runId &&
-      event.order > end.order,
-  )
+  const resumed = waitIndex
+    ? waitIndex.nextContinuation(start.runId, end.order)
+    : events.find(
+        (event) =>
+          ['command', 'stage-settled', 'run-ended'].includes(event.phase) &&
+          event.runId === start.runId &&
+          event.order > end.order,
+      )
+  const after = waitIndex
+    ? waitIndex.nextDraw(end.order)
+    : worldRenders.find((draw) => draw.order > end.order)
   if (resumed?.phase === 'stage-settled') {
     assert.equal(resumed.engine, 'reforge', 'unclassified terminal receipt')
     assert.deepEqual(resumed.occurrence, start.occurrence, 'terminal belongs to another command')
@@ -483,13 +554,11 @@ export function verifyOpeningWaitReceipt(
     const ended = events.find(
       (e) => e.phase === 'run-ended' && e.runId === start.runId && e.order > resumed.order,
     )
-    const draw = worldRenders.find((e) => e.order > end.order)
     assert(
-      ended && ended.aborted === false && draw && ended.order < draw.order,
+      ended && ended.aborted === false && after && ended.order < after.order,
       'terminal flow did not finish before first draw',
     )
   }
-  const after = worldRenders.find((draw) => draw.order > end.order)
   let replacement
   if (resumed?.phase === 'run-ended') {
     assert.equal(start.engine, 'reforge', 'unclassified cancelled continuation')
@@ -601,7 +670,13 @@ export function verifyDialoguePreparation(command, opened, events, draws) {
 }
 
 /** Dialogue dwell is controlled by actual typing/consumption, never by total wall duration. */
-export function verifyOpeningDialogue(events, worldRenders, pages, terminalSpecifications = []) {
+export function verifyOpeningDialogue(
+  events,
+  worldRenders,
+  pages,
+  terminalSpecifications = [],
+  sceneEvents = [],
+) {
   const commands = events.filter(
     (event) => event.phase === 'command' && leaf(event)?.kind === 'dialog',
   )
@@ -730,7 +805,7 @@ export function verifyOpeningDialogue(events, worldRenders, pages, terminalSpeci
     const draw = worldRenders.find((event) => event.order > closed.order)
     let terminal
     if (!next) {
-      finiteRuns ??= verifyFiniteScriptRuns(events, terminalSpecifications)
+      finiteRuns ??= verifyFiniteScriptRuns(events, terminalSpecifications, sceneEvents)
       const run = finiteRuns.find(
         (run) => run.runId === command.runId && run.command.order === command.order,
       )

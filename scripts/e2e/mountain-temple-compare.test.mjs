@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { canReviewHillsideCull, verifyStationaryChase } from './mountain-temple-compare.mjs'
+import {
+  canReviewHillsideCull,
+  verifyHillsideInputPause,
+  verifyStationaryChase,
+} from './mountain-temple-compare.mjs'
 
 function hillside(engine) {
   const game = engine === 'game'
@@ -151,4 +155,117 @@ test('wrong gait, stale draw or substituted original frame bytes cannot establis
   const wrongCaller = hillside('game')
   wrongCaller.trace.causes[0].ip++
   assert.throws(() => verifyStationaryChase(wrongCaller), /original chase caller count/)
+})
+
+function turn(engine) {
+  const source = engine === 'game'
+  const scene = 's006'
+  const sceneVisit = 4
+  const position = [1472, 1296]
+  const camera = [1312, 1184]
+  const routeSteps = [
+    { key: 'ArrowUp', position, order: 10 },
+    { key: 'ArrowLeft', position: [1456, 1288], order: 30 },
+  ]
+  const first = {
+    scene,
+    sceneVisit,
+    tick: 12,
+    renderId: 1,
+    order: 11,
+    view: { camera: { x: camera[0], y: camera[1] } },
+  }
+  const second = { ...first, tick: source ? 13 : 12, renderId: 2, order: 22 }
+  return {
+    routeSteps,
+    trace: {
+      inputs: [
+        { key: 'ArrowUp', type: 'keydown', seq: 0, order: 1, repeat: false },
+        { key: 'ArrowUp', type: 'keyup', seq: 1, order: 13, repeat: false },
+        { key: 'ArrowLeft', type: 'keydown', seq: 2, order: 23, repeat: false },
+      ],
+      events: [
+        { id: 'party', kind: 'actor', scene, sceneVisit, tick: 12, order: 10 },
+        { id: 'party', kind: 'actor', scene, sceneVisit, tick: source ? 14 : 13, order: 30 },
+      ],
+      causes: source
+        ? [{ phase: 'clock', scene, sceneVisit, tick: 13, order: 14, clock: { frameId: 13 } }]
+        : [],
+      worldRenders: [first, second],
+    },
+    paints: [first, second].map((render) => ({
+      frame: render.renderId,
+      render,
+      sample: 'same sample',
+      world: { camera, cast: [{ id: 'party', position }] },
+    })),
+  }
+}
+
+test('a single native idle beat needs the same verified turn and complete unchanged source paint', () => {
+  const game = turn('game')
+  const reforge = turn('reforge')
+  const witness = verifyHillsideInputPause(game, reforge)
+  assert.deepEqual([witness?.routeStep, witness?.game.tick, witness?.reforge.tick], [1, 13, 12])
+  assert.equal(witness.game.paints[0].frame, 2)
+  for (const change of [
+    (side) => {
+      side.trace.inputs[2].order = 14
+    },
+    (side) => {
+      side.trace.inputs[1].key = 'ArrowDown'
+    },
+    (side) => {
+      side.trace.causes[0].clock.frameId = 12
+    },
+    (side) => {
+      side.paints.pop()
+    },
+    (side) => {
+      side.paints[1].sample = 'changed pixels'
+    },
+    (side) => {
+      side.paints[1].world.camera = [1313, 1184]
+    },
+    (side) => {
+      side.trace.events[1].tick = 15
+    },
+  ]) {
+    const counter = turn('game')
+    change(counter)
+    assert.equal(verifyHillsideInputPause(counter, reforge), undefined)
+  }
+  const differentTurn = turn('reforge')
+  differentTurn.routeSteps[1].key = 'ArrowRight'
+  assert.equal(verifyHillsideInputPause(game, differentTurn), undefined)
+})
+
+test('crediting an idle beat requires each same-render actor to be outside even its sprite rectangle', () => {
+  for (const engine of ['game', 'reforge']) {
+    const side = hillside(engine)
+    const proof = side.paints[0]
+    const draw = side.trace.events[2].state
+    side.pause = { tick: 1, paints: [proof] }
+    proof.world.cast = []
+    proof.world.camera = [1308, 1184]
+    proof.render.view.camera.x = 1308
+    draw.drawStatus = 'not-drawn'
+    assert.deepEqual(verifyStationaryChase(side).inputPause, {
+      tick: 1,
+      step: 12,
+      spriteFrame: 1,
+      rect: [1629, 1383, 6, 48],
+      draws: [{ frame: 454, renderId: 1, actorDrawOrder: 16 }],
+    })
+    proof.world.camera[0] = 1312
+    proof.render.view.camera.x = 1312
+    assert.equal(verifyStationaryChase(side).inputPause, undefined)
+    proof.world.camera[0] = 1308
+    proof.render.view.camera.x = 1308
+    draw.drawStatus = 'drawn'
+    assert.equal(verifyStationaryChase(side).inputPause, undefined)
+    draw.drawStatus = 'not-drawn'
+    side.trace.events[2].throughRenderId = 0
+    assert.equal(verifyStationaryChase(side).inputPause, undefined)
+  }
 })

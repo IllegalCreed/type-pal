@@ -4,7 +4,12 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import vm from 'node:vm'
-import { assertBoatLeaderApproach, assertBoatMotion, readBoatContract } from './boat-contract.mjs'
+import {
+  assertBoatLeaderApproach,
+  assertBoatLeaderDeparture,
+  assertBoatMotion,
+  readBoatContract,
+} from './boat-contract.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import {
   assertBoatLeaderHold,
@@ -25,12 +30,13 @@ import { storyInputPlan } from './story-input-plans.mjs'
  * evidence consumption/binding, not execution of the full game's boat storyline.
  */
 function collectBoat(contract, drift = false) {
+  const listeners = new Map()
   const host = vm.createContext({
     structuredClone,
     performance,
     TextEncoder,
     AbortController,
-    addEventListener() {},
+    addEventListener: (type, listener) => listeners.set(type, listener),
   })
   vm.runInContext(errandCausalObserverScript(), host)
   const actor = (position, facing = 'up') => ({
@@ -67,7 +73,7 @@ function collectBoat(contract, drift = false) {
     }
     host.__errandPoint(source, state)
   }
-  let startOrder, routeStart, approach
+  let startOrder, routeStart, approach, departure
   const rows = contract.dialogue.rows
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index]
@@ -104,6 +110,25 @@ function collectBoat(contract, drift = false) {
       }
     }
     if (row.id === 'dlg.533') {
+      const inputPlan = storyInputPlan('006', 'reforge', 's003/e44')
+      const [step] = inputPlan.steps
+      state.actors.party.position = step.from
+      point('commit:party.pos')
+      const startOrder = host.__readErrandDrive(-1).order
+      state.actors.e59.position[1] = 71.75
+      point('commit:entity.pos')
+      listeners.get('keydown')({ key: step.key, repeat: false })
+      state.actors.party.position = step.to
+      point('commit:player.input')
+      const first = host
+        .__readErrandEvidence()
+        .events.findLast((event) => event.kind === 'actor' && event.id === 'party')
+      listeners.get('keyup')({ key: step.key, repeat: false })
+      departure = {
+        inputPlan,
+        startOrder,
+        replay: { steps: [{ key: step.key, order: first.order }] },
+      }
       state.scene = 's005'
       delete state.actors.e59
     }
@@ -263,7 +288,7 @@ function collectBoat(contract, drift = false) {
   }
   state.control = true
   point('commit:control')
-  return { raw: host.__readErrandEvidence(), startOrder, routeStart, approach }
+  return { raw: host.__readErrandEvidence(), startOrder, routeStart, approach, departure }
 }
 
 function recordedComposites(terminal) {
@@ -289,7 +314,7 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
   const directory = await mkdtemp(join(tmpdir(), 'pal-boat-proof-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const contract = await readBoatContract(),
-    { raw, startOrder, routeStart, approach } = collectBoat(contract)
+    { raw, startOrder, routeStart, approach, departure } = collectBoat(contract)
   assert.deepEqual(raw.errors, [])
   const endOrder = npcStoryBoundary(raw).afterOrder,
     motion = boatMotionEvidence(raw, startOrder, endOrder)
@@ -319,7 +344,7 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
     core: { status: 'passed', rows: contract.rows },
     route: {
       status: 'passed',
-      legs: [approach, { phase: 'island-arrival', startOrder: routeStart, endOrder }],
+      legs: [approach, departure, { phase: 'island-arrival', startOrder: routeStart, endOrder }],
     },
     checks: {
       room: 'passed',
@@ -347,6 +372,7 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
     presentation: await writeEvidenceArtifact(directory, 'presentation.json', composite),
   }
   report.leaderApproach = assertBoatLeaderApproach(raw, report)
+  report.leaderDeparture = assertBoatLeaderDeparture(raw, report)
   const path = join(directory, 'report.json')
   assert.equal((await checkBoatRecording(path, report, raw, contract)).status, 'proved')
   const earlyInput = structuredClone(raw)
@@ -354,6 +380,14 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
   await assert.rejects(
     checkBoatRecording(path, report, earlyInput, contract),
     /approach is out of phase/,
+  )
+  const earlyDeparture = structuredClone(raw)
+  earlyDeparture.events.find(
+    ({ order }) => order === report.leaderDeparture.leader,
+  ).state.position[1] = 72
+  await assert.rejects(
+    checkBoatRecording(path, report, earlyDeparture, contract),
+    /inn departure did not begin at the shared leader patrol pose/,
   )
   assert(verifyMountedRowerDraws(raw, renderedPoseEvidence) > 71)
   const wrongStroke = structuredClone(raw)

@@ -15,6 +15,7 @@ export function checkStoryExecutions(
 ) {
   const events = trace.causes ?? []
   const lineage = [...(trace.initialCauses ?? []), ...events]
+  const scenes = [...(trace.initialEvents ?? []), ...(trace.events ?? [])]
   return checkTransitionTrace(
     {
       id: 'required-story-executions/v1',
@@ -30,11 +31,11 @@ export function checkStoryExecutions(
           )
           let binding
           try {
-            ;[binding] = verifyFiniteScriptRuns(events, [spec])
+            ;[binding] = verifyFiniteScriptRuns(events, [spec], scenes)
           } catch (error) {
             requireTrace(false, 'required-author-execution', spec.name, String(error))
           }
-          const { runId, command, stage } = binding
+          const { runId, command, stage, continuation } = binding
           const ends = events.filter((e) => e.phase === 'run-ended' && e.runId === runId)
           requireTrace(ends.length === 1, 'required-run-ended', spec.name, ends.length, 'unknown')
           const end = ends[0]
@@ -61,7 +62,7 @@ export function checkStoryExecutions(
             )
             const leaf = command.occurrence.command.command
             requireTrace(leaf?.kind === 'loadScene', 'scene-exit-author', 'loadScene', leaf)
-            const boundaries = [...(trace.initialEvents ?? []), ...(trace.events ?? [])]
+            const boundaries = scenes
               .filter(
                 (e) =>
                   e.order > command.order && e.order < end.order && e.kind === 'scene-lifecycle',
@@ -127,6 +128,21 @@ export function checkStoryExecutions(
               'unknown',
             )
             const settled = settlements[0]
+            if (continuation) {
+              requireTrace(
+                continuation.completed < settled.order &&
+                  [settled, end].every(
+                    (e) =>
+                      e.activityId === command.activityId &&
+                      e.runnerId === command.runnerId &&
+                      e.scene === continuation.scene &&
+                      e.sceneVisit === continuation.sceneVisit,
+                  ),
+                'arrival-continuation-termination',
+                continuation,
+                { stage: settled.order, end: end.order },
+              )
+            }
             let decision = 'continue'
             if (spec.terminal === 'inn-trigger-replacement') {
               try {
@@ -157,6 +173,7 @@ export function checkStoryExecutions(
             first: binding.occurrences[0].order,
             last: command.order,
             end: end.order,
+            ...(continuation ? { continuation } : {}),
           })
           return state
         },

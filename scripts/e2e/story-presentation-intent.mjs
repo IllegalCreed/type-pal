@@ -9,9 +9,11 @@ import { canonicalScenes, verifyEntityActionTimelines } from './entity-action-co
 import { verifyGameAutoBatches, verifyGameAutoCycles } from './game-auto-contract.mjs'
 import { verifyInnGamePresentation } from './inn-presentation-intent.mjs'
 import { verifyInterruptedMiaoRoute } from './interrupted-route-contract.mjs'
+import { verifyLandingNudgePaints } from './landing-nudge-paint.mjs'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
 import { verifyMountedRower } from './mounted-rower-contract.mjs'
 import {
+  indexWaitReceipts,
   verifyOpeningDialogue,
   verifyOpeningDrawClocks,
   verifyOpeningWaitReceipt,
@@ -124,15 +126,15 @@ export function isRestoredAutomaticCandidate(binding) {
 export function verifyStoryWaits(trace, handoffs) {
   const events = trace.causes,
     results = []
+  let waitIndex
   for (const start of events.filter((event) => event.phase === 'wait-start')) {
-    const end = events.find((event) => event.phase === 'wait-end' && event.waitId === start.waitId)
     const command = start.occurrence?.command?.command
     // The fade owns its declared duration. A second gameplay wait is an un-authored pause.
     assert.notEqual(command?.kind, 'loadScene', 'un-authored scene-load gameplay wait')
+    waitIndex ??= indexWaitReceipts(events, trace.worldRenders)
+    const end = waitIndex.endings.get(start.waitId)?.[0]
     if (end?.reason === 'deadline') {
-      const run = events.find(
-        (event) => event.phase === 'run-started' && event.runId === start.runId,
-      )
+      const run = waitIndex.starts.get(start.runId)
       const author = run?.author,
         scene = canonicalScenes[author?.scene]
       const flow =
@@ -150,7 +152,7 @@ export function verifyStoryWaits(trace, handoffs) {
         trace.worldRenders,
         stage ? authoredTerminalCursor(stage) : undefined,
         handoffs,
-        { requirePresented: false, allowFadePaintGate: true },
+        { requirePresented: false, allowFadePaintGate: true, waitIndex },
       )
       results.push({
         start: start.order,
@@ -186,9 +188,7 @@ export function verifyStoryWaits(trace, handoffs) {
     }
     let deadline = start.deadline,
       paused = false
-    for (const event of events.filter(
-      (e) => e.order > start.order && e.order < (end?.order ?? Infinity),
-    )) {
+    for (const event of waitIndex.through(start.order, end ? end.order - 1 : Infinity)) {
       if (event.waitId === start.waitId && event.phase === 'wait-pause') paused = true
       if (event.waitId === start.waitId && event.phase === 'wait-resume') {
         paused = false
@@ -236,6 +236,7 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
     if (!byRun.has(event.runId)) byRun.set(event.runId, [])
     byRun.get(event.runId).push(event)
   }
+  const landingPaints = new Map()
   const runs = [...new Set(writes.map((event) => event.runId))]
   for (let index = 0; index < runs.length; index++)
     for (const child of events.filter(
@@ -358,8 +359,17 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           event.order < draw.order,
       )
       assert(!completed, `run ${runId}: completed ${kind} missed its ready continuation`)
+      const activeWork = waiting || dialog || moving || io || effect || resource || child
+      if (!activeWork && kind === 'nudgeParty') {
+        if (!landingPaints.has(current.order))
+          landingPaints.set(current.order, verifyLandingNudgePaints(trace, events, current))
+        if (landingPaints.get(current.order).includes(draw.order)) {
+          reasons.push({ runId, kind: 'landing-paint', order: current.order })
+          continue
+        }
+      }
       assert(
-        waiting || dialog || moving || io || effect || resource || child,
+        activeWork,
         `run ${runId}: unexplained draw after ${kind ?? current.occurrence.command.kind}`,
       )
       reasons.push({
@@ -433,6 +443,7 @@ export function compareStoryPresentationIntent(
       reforge.worldRenders,
       reforge.pages.filter((event) => event.page),
       terminalSpecifications,
+      reforge.events,
     ),
   )
   check('gameBatches', () => verifyGameAutoBatches(game))

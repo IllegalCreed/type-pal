@@ -12,6 +12,7 @@ import { errandCausalObserverScript } from './errand-observer.mjs'
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { kitchenCausalObserverScript } from './kitchen-observer.mjs'
+import { mealCausalObserverScript } from './meal-observer.mjs'
 import { openingCausalObserverScript } from './opening-matrix-observer.mjs'
 import { openingTracePlugin } from './opening-trace-plugin.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
@@ -231,6 +232,7 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
     ],
     [innCausalObserverScript(), '__innPoint', '__readInnEvidence', 'events', 's003'],
     [kitchenCausalObserverScript(), '__kitchenPoint', '__readKitchenEvidence', 'events', 's003'],
+    [mealCausalObserverScript(), '__mealPoint', '__readMealEvidence', 'events', 's001'],
     [
       errandCausalObserverScript({ compactReforgeScenes: ['s005'] }),
       '__errandPoint',

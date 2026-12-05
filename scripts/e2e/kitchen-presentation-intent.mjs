@@ -3,6 +3,7 @@ import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import kitchen from '../../projects/pal/content/scenes/s001.json' with { type: 'json' }
 import hall from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
 import { initialPresentationGait } from './initial-presentation-source.mjs'
+import { verifyLandingNudgePaints } from './landing-nudge-paint.mjs'
 import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { firstReforgeTimerEpoch, verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
@@ -570,90 +571,6 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion)
   return result
 }
 
-function verifyKitchenLandingNudge(trace, events, command) {
-  const visit = (event) => event.scene === command.scene && event.sceneVisit === command.sceneVisit
-  const nativeTick = (event) => visit(event) && event.tick === command.tick
-  const start = events.find(
-    (event) => event.phase === 'run-started' && event.runId === command.runId,
-  )
-  const landing = trace.events.findLast(
-    (event) =>
-      event.id === 'party' &&
-      event.source === 'commit:player.input' &&
-      nativeTick(event) &&
-      event.order < start?.order,
-  )
-  assert(
-    landing && start.clock?.frameId === command.clock?.frameId,
-    '003 nudge paint gate lacks its actual landing input',
-  )
-  const origin = command.poses?.party?.state?.position
-  assert.deepEqual(
-    landing.state.position,
-    origin,
-    '003 landing nudge started at the wrong footpoint',
-  )
-  const completed = events.filter(
-    (event) =>
-      event.phase === 'leaf-completed' &&
-      event.runId === command.runId &&
-      event.occurrence?.id === command.occurrence.id &&
-      visit(event) &&
-      event.order > command.order,
-  )
-  assert.equal(completed.length, 1, '003 landing nudge lacks its actual completion')
-  const commits = trace.events.filter(
-    (event) =>
-      event.id === 'party' &&
-      event.source === 'commit:nudgeParty' &&
-      visit(event) &&
-      event.order > command.order &&
-      event.order < completed[0].order,
-  )
-  assert.equal(commits.length, 1, '003 landing nudge lacks its actual position commit')
-  const [commit] = commits
-  const { dx, dy } = leaf(command)
-  const expected = [origin[0] + dx / 32 + dy / 16, origin[1] - dx / 32 + dy / 16]
-  assert.deepEqual(commit.before.position, origin, '003 landing nudge moved from another footpoint')
-  assert.deepEqual(
-    commit.state.position.slice(0, 2),
-    expected,
-    '003 landing nudge drew the wrong displacement',
-  )
-  const draws = trace.worldRenders.filter(
-    (event) => visit(event) && event.order > command.order && event.order < completed[0].order,
-  )
-  assert.equal(draws.length, 2, '003 landing nudge lost or repeated a paint gate')
-  const [before, after] = draws
-  assert(
-    before.order < commit.order && commit.order < after.order,
-    '003 landing nudge paints are out of order',
-  )
-  assert.equal(before.causalFrame?.frameId, command.clock.frameId)
-  assert.equal(after.causalFrame?.frameId, command.clock.frameId + 1)
-  assert.equal(completed[0].clock?.frameId, after.causalFrame.frameId)
-  for (const [draw, position] of [
-    [before, origin],
-    [after, commit.state.position],
-  ]) {
-    const observed = events.find(
-      (event) =>
-        event.phase === 'dialogue-presentation' &&
-        event.source === 'draw' &&
-        visit(event) &&
-        event.order > draw.order &&
-        event.order < (draw === before ? commit.order : completed[0].order) &&
-        event.clock?.frameId === draw.causalFrame.frameId,
-    )
-    assert.deepEqual(
-      observed?.poses?.party?.state?.position,
-      position,
-      '003 landing nudge paint missed its native footpoint',
-    )
-  }
-  return draws.map((draw) => draw.order)
-}
-
 /** Attribute each frame to an actual wait/dialogue/move or observed stage settlement. */
 export function verifyKitchenHolds(trace, timing) {
   const events = [...(trace.initialCauses ?? []), ...trace.causes]
@@ -708,7 +625,7 @@ export function verifyKitchenHolds(trace, timing) {
         )
       } else if (kind === 'nudgeParty' && command.occurrence.self.entity === 'e47') {
         if (!landingPaints.has(command.order))
-          landingPaints.set(command.order, verifyKitchenLandingNudge(trace, events, command))
+          landingPaints.set(command.order, verifyLandingNudgePaints(trace, events, command))
         assert(
           landingPaints.get(command.order).includes(draw.order),
           '003 nudge outside the landing paint gate',

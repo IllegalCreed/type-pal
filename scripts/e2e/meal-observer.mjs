@@ -75,16 +75,22 @@ export function installMealObserver(createCausalObserver, createRecorder) {
     if (!pointRender) return
     const evidence = state.renderEvidence,
       drawn = evidence?.actors?.[id],
-      hasPass = evidence?.actors !== null && evidence?.actors !== undefined
+      hasPass = evidence?.actors !== null && evidence?.actors !== undefined,
+      viewportCull =
+        !drawn && hasPass
+          ? recorder.recordViewportCull(evidence.actors, id, pointRender.atMs)
+          : null
     const rendered = {
       position: drawn?.position ?? actor.position,
       facing: drawn?.facing ?? actor.facing,
       visible: actor.visible,
-      geometry: drawn?.geometry ?? evidence?.candidates?.[id]?.geometry ?? null,
+      geometry:
+        drawn?.geometry ?? viewportCull?.geometry ?? evidence?.candidates?.[id]?.geometry ?? null,
       drawOrder: drawn?.drawOrder ?? null,
       frame: drawn?.frame ?? null,
       frameSource: drawn ? 'drawn' : hasPass ? 'none' : 'unknown',
       drawStatus: drawn ? 'drawn' : hasPass ? 'not-drawn' : 'unknown',
+      ...(viewportCull ? { viewportCull } : {}),
       ...(drawn
         ? {
             assetId: drawn.assetId ?? null,

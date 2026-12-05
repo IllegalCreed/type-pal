@@ -197,6 +197,7 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
   const gameDraws = renders(game, id, scene),
     reforgeDraws = renders(reforge, id, scene)
   let sourceExecution
+  const voyageMovements = {}
   for (const [index, trace] of [game, reforge].entries()) {
     const draws = [gameDraws, reforgeDraws][index],
       coverage = [proof.gamePresentation, proof.presentation.actors][index].find(
@@ -226,7 +227,9 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
     assert(ready && seed, 'page cycle initial state lacks real ready commit and latest observation')
     assert.deepEqual([entity.pos.col, entity.pos.row], expected.position)
     assert.equal(entity.facing ?? 'down', expected.facing)
-    const voyage = pageVoyage(trace, proof, index === 0 ? 'game' : 'reforge', scene, id, visit)
+    const engine = index === 0 ? 'game' : 'reforge'
+    const voyage = pageVoyage(trace, proof, engine, scene, id, visit)
+    if (voyage) voyageMovements[engine] = voyage.positions.map((step) => step.order)
     const boarding = (event) => voyage?.claim < event.order && event.order < voyage.release
     for (const event of observations) {
       assert.deepEqual(
@@ -278,6 +281,15 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
       } else if (index === 1) {
         const command = leaf(event),
           addressed = [command?.target, ...(command?.riders ?? []).map((rider) => rider.target)]
+        const editsPagePose =
+          ['setEntityFrame', 'setEntityFacing', 'animEntity', 'selectEntityPage'].includes(
+            command?.kind,
+          ) &&
+          !(
+            command.target?.scene &&
+            command.target?.entity &&
+            (command.target.scene !== scene || command.target.entity !== id)
+          )
         const enablesBoarding =
           voyage &&
           event.order < voyage.claim &&
@@ -291,11 +303,7 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
           (!addressed.some((target) => target?.scene === scene && target.entity === id) &&
             event.occurrence?.self?.entity !== id) ||
             enablesBoarding ||
-            (voyage &&
-              event.runId === voyage.runId &&
-              !['setEntityFrame', 'setEntityFacing', 'animEntity', 'selectEntityPage'].includes(
-                command?.kind,
-              )),
+            (voyage && event.runId === voyage.runId && !editsPagePose),
           'page cycle has an authored script writer',
         )
       }
@@ -392,6 +400,7 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
       trackId,
       advances: advances.length,
       sourceExecution,
+      ...(voyageMovements.game && voyageMovements.reforge ? { voyageMovements } : {}),
     }
   }
 }

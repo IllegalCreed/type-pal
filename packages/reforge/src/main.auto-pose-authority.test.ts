@@ -1830,3 +1830,78 @@ test.each([
   expect(actions.capture()).toEqual(atReturn)
   unchanged()
 })
+
+test.each([
+  'source',
+  'modern',
+  'authored',
+  'aborted source',
+] as const)('%s presentation keeps its own outgoing-world and recovery semantics', async (variant) => {
+  const source = variant === 'source' || variant === 'aborted source'
+  const transition: AuthorCommand =
+    variant === 'authored'
+      ? { kind: 'fade', dir: 'out', ms: 600 }
+      : {
+          kind: 'loadScene',
+          scene: 'b',
+          transition: source
+            ? {
+                kind: 'source',
+                outMs: 600,
+                inMs: 600,
+                color: 'black',
+                evidenceId: 'pal-load-scene-1650',
+              }
+            : { kind: 'modern', outMs: 260, inMs: 260, color: 'black' },
+        }
+  const first = sceneWithCommands('a', [{ kind: 'wait', ms: 400 }, transition])
+  first.entities = [
+    automatic('target', [
+      { kind: 'moveEntity', target, to: { col: 30, row: 4, height: 0 }, speed: 'slow' },
+    ]),
+  ]
+  const second = shellScene('b')
+  second.entities = [automatic('target', [{ kind: 'giveMoney', delta: 9 }])]
+  let departingCol: number | undefined
+  let fadeEnded = false
+  const duringFade: Array<number | undefined> = []
+  const { h, unchanged } = await boot(first, second, async () => {
+    const { SupersedingFadeDriver } = await import('./fade-driver.js')
+    const begin = SupersedingFadeDriver.prototype.begin
+    vi.spyOn(SupersedingFadeDriver.prototype, 'begin').mockImplementation(function (
+      this: InstanceType<typeof SupersedingFadeDriver>,
+      ...args
+    ) {
+      const result = begin.apply(this, args)
+      if (args[0] !== 1 || state().sceneId !== 'a') return result
+      departingCol = state().entities.find(({ id }) => id === 'target')?.pos.col
+      return result.then(() => {
+        fadeEnded = true
+        if (variant === 'aborted source')
+          throw new DOMException('scene exit cancelled', 'AbortError')
+      })
+    })
+  })
+  for (let tick = 0; tick < 25; tick++) {
+    await h.frame(100)
+    await drain()
+    if (departingCol !== undefined && !fadeEnded)
+      duringFade.push(state().entities.find(({ id }) => id === 'target')?.pos.col)
+  }
+  if (departingCol === undefined) throw new Error('outgoing fade did not start')
+  expect(departingCol).toBeGreaterThan(4)
+  expect(duringFade.length).toBeGreaterThan(1)
+  expect(fadeEnded).toBe(true)
+  if (source) expect(new Set(duringFade)).toEqual(new Set([departingCol]))
+  else expect(duringFade.some((col) => col !== departingCol)).toBe(true)
+  if (variant === 'aborted source') {
+    expect(state().sceneId).toBe('a')
+    expect(state().entities.find(({ id }) => id === 'target')?.pos.col).toBeGreaterThan(
+      departingCol,
+    )
+  } else if (variant !== 'authored') {
+    expect(state().sceneId).toBe('b')
+    expect(state().world.money).toBe(59)
+  }
+  unchanged()
+})

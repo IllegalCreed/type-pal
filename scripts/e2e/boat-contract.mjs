@@ -79,6 +79,33 @@ export function assertBoatLeaderApproach(trace, report) {
   return { patrol: patrol[0].order, firstParty: first.order, lastParty: party.at(-1).order }
 }
 
+export function assertBoatLeaderDeparture(trace, report) {
+  const leg = report.route.legs.find(({ inputPlan }) => inputPlan?.id === '006:s003/e44')
+  assert(leg, '006 lacks the recorded inn departure')
+  const [right] = leg.replay.steps
+  assert.equal(right?.key, 'ArrowRight', '006 inn departure first input changed')
+  const party = trace.events.find(({ id, order }) => id === 'party' && order === right.order)
+  assert(party, '006 lacks the actual first inn departure step')
+  const input = trace.inputs.findLast(
+    ({ key, type, order }) =>
+      key === right.key && type === 'keydown' && order > leg.startOrder && order < party.order,
+  )
+  assert(input, '006 inn departure has no first native input')
+  const pose = trace.events.findLast(
+    (event) =>
+      event.kind === 'actor' &&
+      event.id === 'e59' &&
+      event.scene === 's003' &&
+      event.sceneVisit === party.sceneVisit &&
+      event.order < input.order,
+  )
+  assert(
+    pose && boatLeaderAtPatrolRow({ actors: { e59: pose.state } }, 71.75),
+    '006 inn departure did not begin at the shared leader patrol pose',
+  )
+  return { input: input.order, leader: pose.order, party: party.order }
+}
+
 export const BOAT_DIALOGUE_ROWS = Object.freeze([
   342,
   343,

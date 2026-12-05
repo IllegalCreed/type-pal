@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { dirname } from 'node:path'
 import {
   assertBoatLeaderApproach,
+  assertBoatLeaderDeparture,
   assertBoatMotion,
   assertBoatReport,
   assertBoatStoryEnd,
@@ -168,6 +169,8 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
   assert.equal(report.endWorld.position.facing, last.facing)
   const leaderApproach = assertBoatLeaderApproach(raw, report)
   assert.deepEqual(report.leaderApproach, leaderApproach, 'boat leader approach receipt differs')
+  const leaderDeparture = assertBoatLeaderDeparture(raw, report)
+  assert.deepEqual(report.leaderDeparture, leaderDeparture, 'boat leader departure receipt differs')
   const leaderPosition = assertBoatLeaderHold(raw, report.engine)
   const terminal = assertBoatRouteTerminal(raw, report.engine, { startOrder, endOrder })
   assert(report.presentation?.path, '006 lacks actual composite departure/arrival evidence')
@@ -193,6 +196,7 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
       },
       leaderPosition,
       leaderApproach,
+      leaderDeparture,
     },
     artifacts: [motion, states, presentation].map(({ path, sha256, byteLength }) => ({
       path,

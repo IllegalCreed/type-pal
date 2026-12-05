@@ -21,7 +21,11 @@ import { checkLoopControl } from './loop-control-contract.mjs'
 
 export { canonicalPosition } from './coordinate-evidence.mjs'
 
-import { gameNpcDrawEligible, originalSpriteNumber } from './game-pose-semantics.mjs'
+import {
+  gameNpcDrawEligible,
+  originalSpriteNumber,
+  spriteResource,
+} from './game-pose-semantics.mjs'
 import { compareInnTimingIntent } from './inn-timing-intent.mjs'
 import { compareKitchenTimingIntent } from './kitchen-timing-intent.mjs'
 import { movementDrawOpportunity } from './movement-draw-opportunity.mjs'
@@ -42,6 +46,8 @@ import {
   storyParticipants,
   storyProofPrefix,
 } from './story-presentation-intent.mjs'
+
+import { TraceObligation } from './trace-refinement.mjs'
 
 const sourceCommands = source.segments[0].commands
 const ACTOR_FIELDS = [
@@ -811,70 +817,192 @@ function fieldDifference(game, reforge, id, field) {
   return { type: 'actor-field', id, field, game: left, reforge: right }
 }
 
-/**
- * A scene-materialization pose may exist only in the non-visible prefix of one engine.
- * Accept it only when a later observed setter establishes the other engine's first pose,
- * every prefix render has independently-proved offscreen geometry, and the first common
- * visible state still agrees. This is a certificate, never an actor-id allowlist.
- */
+function initialFacingWriter(trace, seed, setter, id) {
+  const actor = Number(id.slice(1))
+  const matches = (event) =>
+    event.actor === actor && event.scene === seed.scene && event.sceneVisit === seed.sceneVisit
+  const command = trace.causes?.findLast(
+    (event) =>
+      matches(event) &&
+      event.phase === 'command' &&
+      event.channel === 'auto' &&
+      event.order > seed.order &&
+      event.order < setter.order,
+  )
+  const direction = ['down', 'left', 'up', 'right'].indexOf(setter.state.facing)
+  assert(
+    command &&
+      setter.source === 'commit:applyRawOpcode' &&
+      setter.tick === command.tick &&
+      Number.isSafeInteger(command.autoCallId) &&
+      command.command?.op === 'raw' &&
+      command.command.opcode === 15 &&
+      stable(command.command.operands) === stable([direction, 0, 0]) &&
+      stable(command.command) === stable(sourceCommands[command.ip]) &&
+      command.command.label === seed.state.auto,
+    'initial facing lacks its primary automatic writer',
+  )
+  const settled = trace.causes.find(
+    (event) =>
+      matches(event) &&
+      event.phase === 'auto-step' &&
+      event.autoCallId === command.autoCallId &&
+      event.runId === command.runId &&
+      event.order > setter.order,
+  )
+  assert(
+    settled &&
+      settled.tick === setter.tick &&
+      settled.before?.facing === seed.state.facing &&
+      settled.after?.facing === setter.state.facing &&
+      stable(settled.before.position) === stable(seed.state.position) &&
+      stable(settled.after.position) === stable(setter.state.position),
+    'initial facing lacks its actual automatic settlement',
+  )
+  return { command: command.order, ip: command.ip, settlement: settled.order }
+}
+
+function facingPrefixDraws(trace, renders, transitions, engine) {
+  const { scene, sceneVisit, order } = transitions[0]
+  const first = renders.findIndex((pose) => pose.screenVisible === true)
+  const visible = renders[first]
+  assert(visible && first > 0 && visible.sceneVisit === sceneVisit)
+  const scope = trace.renderScope
+  const clocks = (trace.worldRenders ?? []).filter(
+    (clock) =>
+      clock.scene === scene &&
+      clock.sceneVisit === sceneVisit &&
+      clock.order > order &&
+      (!scope || (clock.order > scope.afterOrder && clock.order <= scope.throughOrder)) &&
+      clock.renderId <= visible.renderId,
+  )
+  const prefix = renders.slice(0, first)
+  assert.equal(clocks.length, first + 1, 'initial facing draw coverage differs')
+  const projectionOf = (pose, clock) => {
+    assert(
+      ['renderId', 'scene', 'sceneVisit', 'tick', 'atMs'].every((key) => pose[key] === clock[key]),
+      'initial facing pose refers to a different world draw',
+    )
+    const projection = screenProjection(pose.geometry, clock.view)
+    assert(projection && pose.visible === true, 'initial facing draw lacks real sprite geometry')
+    return projection
+  }
+  for (const [index, pose] of prefix.entries()) {
+    const clock = clocks[index]
+    const projection = projectionOf(pose, clock)
+    assert(pose.screenVisible === false, 'initial facing prefix could have been visible')
+    if (pose.drawStatus === 'drawn') {
+      assert(pose.frameSource === 'drawn' && projection.screenVisible === false)
+    } else {
+      assert(pose.drawStatus === 'not-drawn' && pose.frameSource === 'none' && pose.frame === null)
+      const [col, row] = pose.position ?? []
+      assert(
+        engine === 'game'
+          ? !gameNpcDrawEligible([16 * (col - row), 8 * (col + row)], pose.geometry, clock.view)
+          : proveReforgeEventCull(pose, clock),
+        'initial facing lacks a native viewport rejection',
+      )
+    }
+  }
+  const clock = clocks.at(-1)
+  const sample = trace.resources?.find((entry) => entry.order === visible.frameResourceId)
+  const committed = transitions.findLast(
+    (event) => event.sceneVisit === sceneVisit && event.order < visible.order,
+  )
+  assert(
+    projectionOf(visible, clock).screenVisible &&
+      visible.drawStatus === 'drawn' &&
+      visible.frameSource === 'drawn' &&
+      committed &&
+      committed.state.facing === visible.facing &&
+      stable(canonicalPosition(committed.state.position)) === stable(visible.position) &&
+      Number.isSafeInteger(visible.frame) &&
+      visible.frame >= 0 &&
+      sample?.kind === 'sprite-frame' &&
+      sample.order < visible.order &&
+      sample.width > 0 &&
+      sample.height > 0 &&
+      Array.isArray(sample.pixels) &&
+      sample.pixels.length === sample.width * sample.height &&
+      Array.isArray(sample.opaque) &&
+      sample.opaque.length === sample.pixels.length &&
+      stable([sample.width, sample.height]) === stable(visible.geometry.worldRect.slice(2)),
+    'initial facing first visible pose lacks its actual paint',
+  )
+  const view = clock.view
+  const camera = Array.isArray(view.camera) ? view.camera : [view.camera.x, view.camera.y]
+  return { prefix, visible, camera, sample }
+}
+
+/** A scene-materialization pose may exist only in an independently observed
+ * offscreen prefix. Admit its removal only at the real native facing write. */
 export function invisibleInitialFacingProjection({
+  game,
+  reforge,
   gameTransitions,
   reforgeTransitions,
   gameRenders,
   reforgeRenders,
   id,
 }) {
-  const gameInitial = gameTransitions[0],
-    reforgeInitial = reforgeTransitions[0]
-  if (!gameInitial || !reforgeInitial) return null
-  const gameFacing = gameInitial.state.facing,
-    reforgeFacing = reforgeInitial.state.facing
-  if (!gameFacing || !reforgeFacing || gameFacing === reforgeFacing) return null
-  const canonicalPositionValue = canonicalPosition(gameInitial.state.position)
-  if (
-    !canonicalPositionValue ||
-    stable(canonicalPositionValue) !== stable(canonicalPosition(reforgeInitial.state.position))
-  )
+  const g = gameTransitions[0],
+    r = reforgeTransitions[0]
+  if (!game || !reforge || !g || !r || g.state.facing === r.state.facing) return null
+  try {
+    assert(g.scene === r.scene && g.state.facing && r.state.facing)
+    for (const seed of [g, r]) {
+      assert(seed.source === 'commit:scene-ready' && seed.before === null)
+      assert(Number.isSafeInteger(seed.sceneVisit))
+    }
+    const position = canonicalPosition(g.state.position)
+    assert(position && stable(position) === stable(canonicalPosition(r.state.position)))
+    const index = gameTransitions.findIndex((event) => event.state.facing !== g.state.facing)
+    const setter = gameTransitions[index]
+    assert(index > 0 && setter.sceneVisit === g.sceneVisit && setter.scene === g.scene)
+    const facingWord = (states) => compact(states.map((event) => event.state.facing))
+    assert.deepEqual(facingWord(gameTransitions.slice(index)), facingWord(reforgeTransitions))
+    const writer = initialFacingWriter(game, g, setter, id)
+    for (const field of ['position', 'visible', 'state', 'frame', 'sprite']) {
+      const left =
+        field === 'position' ? canonicalPosition(setter.state[field]) : setter.state[field]
+      const right = field === 'position' ? canonicalPosition(r.state[field]) : r.state[field]
+      assert.deepEqual(left, right)
+    }
+    const left = facingPrefixDraws(game, gameRenders, gameTransitions, 'game')
+    const right = facingPrefixDraws(reforge, reforgeRenders, reforgeTransitions, 'reforge')
+    assert(left.prefix.some((pose) => pose.order < setter.order))
+    assert(left.visible.order > setter.order)
+    const fields = (pose) => [pose.position, pose.facing, pose.frame, pose.geometry.worldRect]
+    assert.deepEqual(fields(left.visible), fields(right.visible))
+    assert.deepEqual(left.camera, right.camera)
+    const asset = spriteResource(setter.state.sprite)
+    assert(asset && right.visible.resourceAssetId === asset)
+    if (left.visible.resourceAssetId) assert.equal(left.visible.resourceAssetId, asset)
+    assert.deepEqual(left.sample.pixels, right.sample.pixels)
+    assert.deepEqual(left.sample.opaque, right.sample.opaque)
+    return {
+      type: 'invisible-initial-facing-projection',
+      id,
+      game: {
+        initial: { order: g.order, facing: g.state.facing },
+        setter: { order: setter.order, facing: setter.state.facing, ...writer },
+        prefixRenders: left.prefix.length,
+      },
+      reforge: {
+        initial: { order: r.order, facing: r.state.facing },
+        prefixRenders: right.prefix.length,
+      },
+      firstVisible: {
+        game: left.visible.renderId,
+        reforge: right.visible.renderId,
+        camera: left.camera,
+        frame: left.visible.frame,
+        asset,
+      },
+    }
+  } catch (error) {
+    if (!(error instanceof assert.AssertionError || error instanceof TraceObligation)) throw error
     return null
-  const setter = gameTransitions.find(
-    (event, index) =>
-      index > 0 &&
-      event.state.facing === reforgeFacing &&
-      gameTransitions[index - 1]?.state.facing === gameFacing &&
-      typeof event.source === 'string' &&
-      event.source.startsWith('commit:'),
-  )
-  if (!setter) return null
-  const gamePrefix = gameRenders.filter((event) => event.order < setter.order),
-    firstReforgeDraw = reforgeRenders.findIndex((event) => event.drawStatus === 'drawn'),
-    reforgePrefix =
-      firstReforgeDraw < 0 ? reforgeRenders : reforgeRenders.slice(0, firstReforgeDraw + 1)
-  if (
-    gamePrefix.length === 0 ||
-    gamePrefix.some((event) => event.screenVisible !== false) ||
-    reforgePrefix.some((event) => event.screenVisible !== false)
-  )
-    return null
-  const common = reforgeTransitions.find((event) => event.state.facing === reforgeFacing)
-  if (!common) return null
-  for (const field of ['position', 'visible', 'state', 'frame', 'sprite']) {
-    const left = field === 'position' ? canonicalPosition(setter.state[field]) : setter.state[field]
-    const right =
-      field === 'position' ? canonicalPosition(common.state[field]) : common.state[field]
-    if (stable(left) !== stable(right)) return null
-  }
-  return {
-    type: 'invisible-initial-facing-projection',
-    id,
-    game: {
-      initial: { order: gameInitial.order, facing: gameFacing },
-      setter: { order: setter.order, facing: setter.state.facing },
-      prefixRenders: gamePrefix.length,
-    },
-    reforge: {
-      initial: { order: reforgeInitial.order, facing: reforgeFacing },
-      prefixRenders: reforgePrefix.length,
-    },
   }
 }
 
@@ -950,6 +1078,8 @@ function compareObservedState(
             storyTiming,
           }) ??
           invisibleInitialFacingProjection({
+            game: gameTrace,
+            reforge: reforgeTrace,
             gameTransitions: left.transitions,
             reforgeTransitions: right.transitions,
             gameRenders: renderedGame,
@@ -1515,6 +1645,14 @@ function compareObservedState(
           sceneByActor[id],
           !alignedMoves,
         )
+        const pageCycleMovement =
+          !frameParity.missing &&
+          alignedMoves &&
+          pageCycle?.voyageMovements &&
+          stable(pageCycle.voyageMovements.game) ===
+            stable(movement.transitions.map((move) => move.order)) &&
+          stable(pageCycle.voyageMovements.reforge) ===
+            stable(otherMovement.transitions.map((move) => move.order))
         const mountedRower = storyTiming?.status === 'passed' && storyTiming.mountedRower
         const mountedFrameProgress =
           !frameParity.missing &&
@@ -1526,6 +1664,13 @@ function compareObservedState(
             stable(movement.transitions.map((move) => move.order)) &&
           stable(mountedRower.movements.reforge) ===
             stable(otherMovement.transitions.map((move) => move.order))
+        if (pageCycleMovement && !frameParity.equal)
+          acceptedDifferences.push({
+            type: 'causal-voyage-page-cycle',
+            id,
+            reason: '双端逐步提交与完整页面原生帧均已核，载具步态沿用各自页面时钟的真实相位。',
+            evidence: pageCycle.voyageMovements,
+          })
         if (mountedFrameProgress && !frameParity.equal)
           acceptedDifferences.push({
             type: 'causal-mounted-rower-frame-progress',
@@ -1582,6 +1727,7 @@ function compareObservedState(
           !interruptedRoute &&
           !restoredAutomaticCycle &&
           !automaticLanguageProgress &&
+          !pageCycleMovement &&
           !mountedFrameProgress
         )
           findings.push({

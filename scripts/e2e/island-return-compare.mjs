@@ -27,8 +27,12 @@ import {
 } from './island-return-route.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
+import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
+import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 import { readWorldSpritePose } from './world-dialogue-review.mjs'
@@ -725,7 +729,177 @@ function nativeActorFrame(trace, view, id, engine, frameResourceId) {
   return { pose, pass: draw.order, draw: body.order }
 }
 
-function inspectRevealAmbient(rows, trace, handoff, engine, source, issue) {
+function verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, events) {
+  assert(worldDraw && rendered?.pose, 'town restore lacks a native reveal')
+  const { scene, sceneVisit } = worldDraw
+  const id = rendered.pose.id
+  const saved = predecessor.sceneRuntime[scene]
+  const priorPose = saved?.entities[id]
+  const priorAutomatic = saved?.automatic[id]
+  assert(priorPose && priorAutomatic?.cursor.resume, 'town pose or cursor not saved by 018')
+
+  const handoffs = verifyRuntimeHandoffs(trace)
+  const projections = handoffs.projections.filter(
+    (row) => row.scene === scene && row.sceneVisit === sceneVisit && row.endOrder < worldDraw.order,
+  )
+  assert.equal(projections.length, 1, 'town pose has no unique actual projection')
+  const [projection] = projections
+  const snapshot = handoffs.snapshots.find(({ snapshotId }) => snapshotId === projection.snapshotId)
+  assert.equal(
+    snapshot?.phase,
+    'runtime-loaded',
+    'town projection did not come from the loaded save',
+  )
+  assert.deepEqual(snapshot.saved.entities[id], priorPose, 'town projected a different saved pose')
+  assert.deepEqual(
+    snapshot.saved.automatic[id],
+    priorAutomatic,
+    'town projected a different saved wait or cursor',
+  )
+  const poseOrder = projection.poseReceipts?.find(({ entity }) => entity === id)?.order
+  const ready = events.find((row) => row.source === 'commit:scene-ready')
+  assert(
+    ready && poseOrder < ready.order && ready.order < worldDraw.order,
+    'town pose was not ready before the reveal',
+  )
+  assert.deepEqual(
+    [ready.state.frame, ready.state.frameDebug?.override, ready.state.facing],
+    [priorPose.fixedFrame, priorPose.fixedFrame, priorPose.facing],
+    'town ready pose does not equal the saved phase',
+  )
+
+  const causes = trace.causes
+  const runs = causes.filter(
+    (row) =>
+      row.scene === scene &&
+      row.sceneVisit === sceneVisit &&
+      row.phase === 'run-started' &&
+      row.author?.entity === id &&
+      row.author.channel === 'auto' &&
+      row.author.behavior === 'default',
+  )
+  assert.equal(runs.length, 1, 'town restore lacks its actual automatic invocation')
+  const [run] = runs
+  assert(run.order > worldDraw.order, 'town automatic phase advanced before the first reveal')
+  assert.deepEqual(
+    run.resume,
+    priorAutomatic.cursor.resume,
+    'town resumed a different saved cursor',
+  )
+  const setter = causes.find((event) => {
+    const command = originalCommand(event)
+    return (
+      event.runId === run.runId &&
+      event.phase === 'command' &&
+      command?.kind === 'setEntityFrame' &&
+      equal(command.target, { scene, entity: id }) &&
+      command.frame !== priorPose.fixedFrame
+    )
+  })
+  assert(setter, 'town resumed without its first changed frame command')
+
+  const consumed = handoffs.consumed.filter(
+    (event) => event.origin?.snapshotId === projection.snapshotId && event.entity === id,
+  )
+  assert.equal(
+    consumed.length,
+    priorAutomatic.wait ? 1 : 0,
+    'town saved wait consumption is incomplete',
+  )
+  const [remainder] = consumed
+  const timers = causes.filter(
+    (event) =>
+      event.runId === run.runId && event.phase === 'wait-start' && event.order < setter.order,
+  )
+  if (remainder) {
+    assert(
+      remainder.runId === run.runId && remainder.order < setter.order,
+      'town consumed the wait on another invocation',
+    )
+    if (remainder.waitId !== null)
+      assert(
+        timers.some(({ waitId }) => waitId === remainder.waitId),
+        'town remainder has no actual timer',
+      )
+  }
+  const waits = timers.map((timer) => {
+    const receipt = verifyOpeningWaitReceipt(timer, causes, trace.worldRenders, undefined, handoffs)
+    return { start: timer.order, end: receipt.end.order, ms: timer.ms }
+  })
+  const passes = trace.worldRenders.filter(
+    (row) => row.scene === scene && row.sceneVisit === sceneVisit,
+  )
+  const byId = new Map(
+    renderedPoseEvidence(trace, id, scene)
+      .filter((row) => row.sceneVisit === sceneVisit)
+      .map((row) => [row.renderId, row]),
+  )
+  const seed = passes.filter((row) => row.order < setter.order)
+  assert(seed.includes(worldDraw), 'town restore lacks its initial native world paint')
+  assert(
+    seed
+      .filter(({ order }) => order > run.order)
+      .every(({ order }) => waits.some((wait) => wait.start < order && order < wait.end)),
+    'town painted an unexplained frame after the saved phase resumed',
+  )
+  for (const pass of seed) {
+    const pose = byId.get(pass.renderId)
+    assert(
+      pass.order > projection.endOrder && pose?.visible,
+      'town world was drawn before its saved pose was ready',
+    )
+    assert.deepEqual(
+      [foot(pose.position), pose.facing, pose.geometry?.worldRect],
+      [rendered.pose.position, priorPose.facing, rendered.pose.rect],
+      'town pose shifted before the first automatic change',
+    )
+    assert(
+      pose.drawStatus === 'drawn'
+        ? pose.frame === priorPose.fixedFrame &&
+            asset(pose.resourceAssetId ?? pose.assetId) === rendered.pose.sprite
+        : proveReforgeEventCull(pose, pass, priorPose.fixedFrame),
+      'town published a different initial frame before automatic motion',
+    )
+  }
+  const completion = causes.find(
+    (event) =>
+      event.phase === 'leaf-completed' &&
+      event.runId === setter.runId &&
+      event.occurrence?.id === setter.occurrence.id,
+  )
+  const next = passes.find((pass) => pass.order > setter.order)
+  const nextPose = byId.get(next?.renderId)
+  assert(
+    completion && nextPose?.visible && completion.order < next.order,
+    'town change lacks its next native paint',
+  )
+  assert.deepEqual(
+    [foot(nextPose.position), nextPose.facing],
+    [rendered.pose.position, priorPose.facing],
+    'town shifted when its restored phase advanced',
+  )
+  const nextFrame = originalCommand(setter).frame
+  assert(
+    nextPose.drawStatus === 'drawn'
+      ? nextPose.frame === nextFrame
+      : proveReforgeEventCull(nextPose, next, nextFrame),
+    'town first automatic frame did not appear on the next native paint',
+  )
+  return {
+    ready: ready.order,
+    projected: poseOrder,
+    snapshot: snapshot.order,
+    resumed: run.order,
+    remainingMs: remainder?.remainingMs ?? null,
+    waits,
+    firstDraw: seed[0].order,
+    firstChangedDraw: next.order,
+    setter: setter.order,
+    activeMs: setter.clock.now - run.clock.now,
+  }
+}
+
+function inspectRevealAmbient(rows, trace, handoff, engine, source, issue, predecessor) {
   const game = engine === 'game'
   const { id: actor, entity, original, periods } = source.ambient[handoff.id]
   const first = handoff.firstVisible
@@ -741,7 +915,20 @@ function inspectRevealAmbient(rows, trace, handoff, engine, source, issue) {
     (row) =>
       withinVisit(row) && row.kind === 'actor' && row.id === actor && row.state.frame != null,
   )
-  const changes = events.filter((row, index) => row.state.frame !== events[index - 1]?.state.frame)
+  const townRestore = !game && actor === 'e86'
+  let restore, restoreError
+  if (townRestore) {
+    try {
+      restore = verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, events)
+    } catch (error) {
+      restoreError = error.message
+    }
+  }
+  // Before the verified ready commit the entity model is still being assembled.
+  const observed = restore ? events.filter(({ order }) => order >= restore.ready) : events
+  const changes = observed.filter(
+    (row, index) => row.state.frame !== observed[index - 1]?.state.frame,
+  )
   const causes = trace.causes.filter(withinVisit)
   const ticks = new Map()
   if (game)
@@ -789,7 +976,9 @@ function inspectRevealAmbient(rows, trace, handoff, engine, source, issue) {
       wallMs: row.atMs - previous.atMs,
       activeMs: game
         ? (ticks.get(row.tick) - ticks.get(previous.tick)) * 100
-        : row.atMs - previous.atMs,
+        : index === 0 && restore
+          ? restore.activeMs
+          : row.atMs - previous.atMs,
       expectedMs: periods.get(`${from}/${frame}`),
     }
   })
@@ -810,6 +999,7 @@ function inspectRevealAmbient(rows, trace, handoff, engine, source, issue) {
         equal(game ? state.position : foot(state.position), expectedPosition),
     ) &&
     cadence.length >= 3 &&
+    (!townRestore || restore?.setter === cadence[0].cause) &&
     cadence.every(
       ({ expectedMs, activeMs, cause }, index) =>
         Number.isInteger(expectedMs) && cause && (!index || Math.abs(activeMs - expectedMs) <= 45),
@@ -820,10 +1010,11 @@ function inspectRevealAmbient(rows, trace, handoff, engine, source, issue) {
       scene: first?.scene,
       rendered,
       cadence,
+      ...(restoreError ? { restoreError } : {}),
     })
     return null
   }
-  return { actor, rendered, source: entry, cadence }
+  return { actor, rendered, source: entry, cadence, ...(restore ? { restore } : {}) }
 }
 
 function inspectVessel(rows, trace, engine, anchors, source, issue) {
@@ -1817,7 +2008,7 @@ async function readSide(path, engine, source) {
       .filter(({ id }) => source.ambient[id])
       .map((handoff) => [
         handoff.id,
-        inspectRevealAmbient(rows, story.value, handoff, engine, source, issue),
+        inspectRevealAmbient(rows, story.value, handoff, engine, source, issue, prior.payload),
       ]),
   )
   const townPatrol = townEntryPatrol(

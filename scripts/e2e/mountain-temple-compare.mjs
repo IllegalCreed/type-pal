@@ -250,9 +250,187 @@ function hillsidePaints(presentation, renders, engine) {
       !blackHold &&
       !fading &&
       !black[row.pixels]
-      ? [{ frame: row.id, world, render: renders[index] }]
+      ? [{ frame: row.id, world, render: renders[index], sample: presentation.pixels[row.pixels] }]
       : []
   })
+}
+
+function hillsideMoves(side) {
+  const commits = new Map(
+    side.trace.events
+      .filter(({ kind, id, scene }) => kind === 'actor' && id === 'party' && scene === 's006')
+      .map((event) => [event.order, event]),
+  )
+  return side.routeSteps.map((step) => {
+    const commit = commits.get(step.order)
+    return { ...step, tick: commit?.tick, visit: commit?.sceneVisit }
+  })
+}
+
+function hillsideTurnInputs(trace, before, after) {
+  const inputs = trace.inputs.filter(({ order }) => order > before.order && order < after.order)
+  const [release, press] = inputs
+  if (
+    inputs.length === 2 &&
+    !release.repeat &&
+    !press.repeat &&
+    release.type === 'keyup' &&
+    release.key === before.key &&
+    press.type === 'keydown' &&
+    press.key === after.key &&
+    press.seq === release.seq + 1
+  )
+    return { release, press }
+}
+
+function hillsidePaintWindow(side, before, after, tick) {
+  const renders = side.trace.worldRenders.filter(
+    (row) =>
+      row.scene === 's006' &&
+      row.sceneVisit === before.visit &&
+      row.tick === tick &&
+      row.order > before.order &&
+      row.order < after.order,
+  )
+  const accepted = new Set(renders)
+  const paints = side.paints.filter(({ render }) => accepted.has(render))
+  if (renders.length && new Set(paints.map(({ render }) => render)).size === renders.length)
+    return paints
+}
+
+export function verifyHillsideInputPause(game, reforge) {
+  const left = hillsideMoves(game)
+  const right = hillsideMoves(reforge)
+  if (
+    !left.length ||
+    !equal(
+      left.map(({ key, position }) => [key, position]),
+      right.map(({ key, position }) => [key, position]),
+    )
+  )
+    return
+  let index
+  for (let i = 1; i < left.length; i++) {
+    const sourceTicks = left[i].tick - left[i - 1].tick
+    const candidateTicks = right[i].tick - right[i - 1].tick
+    if (sourceTicks === 1 && candidateTicks === 1) continue
+    if (index !== undefined || sourceTicks !== 2 || candidateTicks !== 1) return
+    index = i
+  }
+  if (index === undefined) return
+  const before = left[index - 1]
+  const after = left[index]
+  const peerBefore = right[index - 1]
+  const peerAfter = right[index]
+  if (
+    before.key === after.key ||
+    before.visit !== after.visit ||
+    peerBefore.visit !== peerAfter.visit
+  )
+    return
+  const sourceInput = hillsideTurnInputs(game.trace, before, after)
+  const peerInput = hillsideTurnInputs(reforge.trace, peerBefore, peerAfter)
+  if (!sourceInput || !peerInput) return
+  const tick = before.tick + 1
+  const clocks = game.trace.causes.filter(
+    (row) =>
+      row.phase === 'clock' &&
+      row.scene === 's006' &&
+      row.sceneVisit === before.visit &&
+      row.tick === tick &&
+      row.clock?.frameId === tick,
+  )
+  const [clock] = clocks
+  if (
+    clocks.length !== 1 ||
+    clock.order <= sourceInput.release.order ||
+    clock.order >= sourceInput.press.order
+  )
+    return
+  const held = new Set()
+  for (const input of game.trace.inputs) {
+    if (input.order >= clock.order) break
+    if (!input.key?.startsWith('Arrow')) continue
+    if (input.type === 'keydown') held.add(input.key)
+    if (input.type === 'keyup') held.delete(input.key)
+  }
+  if (held.size) return
+  const shifted = game.trace.events.some(
+    (row) =>
+      row.kind === 'actor' &&
+      row.id === 'party' &&
+      row.scene === 's006' &&
+      row.sceneVisit === before.visit &&
+      row.tick === tick &&
+      row.before &&
+      !equal(row.before.position, row.state.position),
+  )
+  if (shifted) return
+  const preceding = hillsidePaintWindow(game, before, after, before.tick)?.at(-1)
+  const paused = hillsidePaintWindow(game, before, after, tick)
+  const peer = hillsidePaintWindow(reforge, peerBefore, peerAfter, peerBefore.tick)
+  if (!preceding || !paused || !peer || !preceding.sample) return
+  const camera = preceding.world.camera
+  if (
+    paused.some(({ sample }) => sample !== preceding.sample) ||
+    [preceding, ...paused, ...peer].some(
+      ({ world, render }) =>
+        !equal(world.camera, camera) ||
+        !equal([render.view.camera.x, render.view.camera.y], camera) ||
+        !equal(world.cast.find(({ id }) => id === 'party')?.position, before.position),
+    )
+  )
+    return
+  return {
+    routeStep: index,
+    camera,
+    game: {
+      tick,
+      clockOrder: clock.order,
+      precedingFrame: preceding.frame,
+      input: sourceInput,
+      paints: paused,
+    },
+    reforge: { tick: peerBefore.tick, input: peerInput, paints: peer },
+  }
+}
+
+function stationaryPauseEvidence(
+  pause,
+  steps,
+  drawingAt,
+  { engine, id, phase, group, period, atlas },
+) {
+  const witnesses = steps.filter(({ tick }) => tick === pause.tick)
+  const [step] = witnesses
+  if (witnesses.length !== 1) return
+  const position = worldPoint(engine, step.state.position)
+  const facing = directions.indexOf(step.state.facing)
+  const frame = (phase(step.state) % period) + group * facing
+  const sprite = atlas[frame]
+  if (facing < 0 || !sprite) return
+  const { width, height } = sprite
+  const x = position[0] - Math.floor(width / 2)
+  const y = position[1] + 7 - height
+  const rect = [x, y, width, height]
+  const draws = []
+  for (const { frame: presentationFrame, world, render } of pause.paints) {
+    const [cx, cy] = world.camera
+    const draw = drawingAt(render.renderId)
+    if (
+      step.order >= render.order ||
+      world.cast.some((actor) => actor.id === id) ||
+      draw?.state.visible !== true ||
+      draw.state.drawStatus !== 'not-drawn' ||
+      !equal(worldPoint(engine, draw.state.position), position) ||
+      draw.state.facing !== step.state.facing ||
+      !equal(draw.state.geometry?.worldRect, rect) ||
+      !(x + width <= cx || y + height <= cy || x >= cx + 320 || y >= cy + 200)
+    )
+      return
+    draws.push({ frame: presentationFrame, renderId: render.renderId, actorDrawOrder: draw.order })
+  }
+  return { tick: pause.tick, step: step.order, spriteFrame: frame, rect, draws }
 }
 
 export function verifyStationaryChase({
@@ -264,6 +442,7 @@ export function verifyStationaryChase({
   atlas,
   endTick,
   savedPhase,
+  pause,
 }) {
   const game = engine === 'game'
   const first = trace.worldRenders.find(({ scene }) => scene === 's006')
@@ -332,6 +511,10 @@ export function verifyStationaryChase({
   }
 
   const taps = events.filter(({ kind }) => kind === 'actor-render')
+  const drawingAt = (id) => {
+    const bodies = taps.filter((tap) => tap.renderId <= id && tap.throughRenderId >= id)
+    return bodies.length === 1 ? bodies[0] : undefined
+  }
   const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
   const culled = new Set()
   const clipped = new Set()
@@ -347,10 +530,7 @@ export function verifyStationaryChase({
         equal([render.view.camera.x, render.view.camera.y], camera),
       `${id}: unbound hillside camera at frame ${frame}`,
     )
-    const bodies = taps.filter(
-      (tap) => tap.renderId <= render.renderId && tap.throughRenderId >= render.renderId,
-    )
-    const body = bodies.length === 1 ? bodies[0].state : null
+    const body = drawingAt(render.renderId)?.state
     if (!pose) {
       const height = body?.geometry?.worldRect?.[3]
       if (
@@ -406,9 +586,20 @@ export function verifyStationaryChase({
     if (inView) opaque++
     else clipped.add(JSON.stringify(camera))
   }
+  const pauseProof =
+    pause &&
+    stationaryPauseEvidence(pause, steps, drawingAt, {
+      engine,
+      id,
+      phase,
+      group,
+      period,
+      atlas,
+    })
   return {
     advances: steps.length,
     phase: [phase(initial.state), previous],
+    ...(pauseProof && { inputPause: pauseProof }),
     painted,
     opaque,
     clipped: [...clipped],
@@ -515,6 +706,7 @@ async function readSide(path, engine, commands, originalActors, nightTint) {
     },
     trace: story.value,
     paints: hillsidePaints(presentation.value, story.value.worldRenders, engine),
+    routeSteps: storyRoute[0].steps,
     endTick: cutEntries[0].tick,
     checkpoint: prior.payload,
   }
@@ -582,6 +774,8 @@ export async function compareMountainTemple(gamePath, reforgePath) {
   match('end-before-jiu-jianxian', game.terminal.cast, reforge.terminal.cast)
   const reviewedDifferences = []
   const stationaryChase = {}
+  const inputPause = verifyHillsideInputPause(...sides)
+  const pausedActors = ['e154', 'e156', 'e158']
   const atlases = new Map()
   for (const id of new Set([
     ...Object.keys(game.hillsideCast),
@@ -612,11 +806,11 @@ export async function compareMountainTemple(gamePath, reforgePath) {
               atlas: atlases.get(expected.sprite),
               endTick,
               savedPhase,
+              pause: inputPause?.[recording.engine],
             })
           },
         )
         stationaryChase[id] = { game: gameProof, reforge: reforgeProof }
-        match(`${id}-stationary-native-chase-count`, gameProof.advances, reforgeProof.advances)
       } catch (error) {
         findings.push({
           issue: 'unbound-stationary-hostile-gait-or-draw',
@@ -656,6 +850,34 @@ export async function compareMountainTemple(gamePath, reforgePath) {
           reforge: right.spriteFrames,
         })
     }
+  }
+  const pauseProved =
+    inputPause &&
+    pausedActors.every((id) => {
+      const proof = stationaryChase[id]
+      return (
+        proof?.game.inputPause &&
+        proof.reforge.inputPause &&
+        proof.game.advances === proof.reforge.advances + 1
+      )
+    })
+  for (const [id, proof] of Object.entries(stationaryChase)) {
+    if (!pauseProved || !pausedActors.includes(id))
+      match(`${id}-stationary-native-chase-count`, proof.game.advances, proof.reforge.advances)
+  }
+  if (pauseProved) {
+    reviewedDifferences.push({
+      aspect: 'native-input-pause-with-stationary-actors-outside-the-viewport',
+      actors: pausedActors,
+      routeStep: inputPause.routeStep,
+      camera: inputPause.camera,
+      game: {
+        clockOrder: inputPause.game.clockOrder,
+        precedingFrame: inputPause.game.precedingFrame,
+        ...inputPause.game.input,
+      },
+      reforge: inputPause.reforge.input,
+    })
   }
   const sourceChanges = [...game.sourceChanges, ...reforge.sourceChanges]
   return {

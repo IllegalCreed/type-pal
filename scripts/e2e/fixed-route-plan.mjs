@@ -46,6 +46,7 @@ export async function executeFixedRoute({
   ready,
   finished,
   health,
+  beforeFirstInput,
 }) {
   const lastOrder = (trace) =>
     trace.throughOrder ??
@@ -59,6 +60,7 @@ export async function executeFixedRoute({
   if (plan.steps.length) assert.equal(plan.steps[0].scene, scene, 'fixed route scene mismatch')
   let inputCount = 0
   await replayCommittedRoute({
+    beforeFirstInput,
     page,
     route: plan,
     health,

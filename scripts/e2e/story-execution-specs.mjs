@@ -130,7 +130,7 @@ function mainExecutions(fragment) {
         entity('s005', 'e123', 'trigger', 'legacy-002', '张四答应送往仙灵岛'),
         {
           ...entity('s005', 'e116', 'trigger', 'legacy-001', '上船驶向仙灵岛'),
-          terminal: 'scene-transition',
+          continuationScene: 's014',
         },
         hook('s014', 'default', '上岛后逍遥与张四告别'),
       ]

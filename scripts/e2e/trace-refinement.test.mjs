@@ -717,6 +717,124 @@ test('finite author model accepts actual compiler/runner entry and nested repeti
   assert.throws(() => verifyFiniteScriptRuns([], specifications), /required finite run/)
 })
 
+test('a scene continuation must select a source automatic behavior after the same load settles', () => {
+  const self = { scene: 'dock', entity: 'boat' }
+  const target = { scene: 'dock', entity: 'rower' }
+  const load = { kind: 'loadScene', scene: 'island' }
+  const select = {
+    kind: 'selectEntityBehavior',
+    channel: 'auto',
+    target,
+    selection: { kind: 'use', value: 'row-away' },
+  }
+  const author = { kind: 'entity-behavior', ...self, channel: 'trigger', behavior: 'depart' }
+  const spec = {
+    name: 'dock departure',
+    scene: 'dock',
+    self,
+    timing: 'interactive',
+    author,
+    continuationScene: 'island',
+    flow: { initial: 'depart', stages: [{ id: 'depart', body: [load, select] }] },
+  }
+  const runner = { engine: 'reforge', runId: 1, activityId: 2, runnerId: 3 }
+  const cause = (order, phase, scene, sceneVisit) => ({
+    ...runner,
+    order,
+    phase,
+    scene,
+    sceneVisit,
+  })
+  const occurrence = (index, command) => ({
+    id: index + 1,
+    self,
+    timing: 'interactive',
+    scope: 'flow',
+    path: ['depart', index],
+    command: { kind: 'leaf', command },
+  })
+  const observedSelection = (selection) => ({
+    script: { behaviors: { entities: { dock: { rower: { auto: { selection } } } } } },
+  })
+  const loading = { ...cause(2, 'command', 'dock', 1), occurrence: occurrence(0, load) }
+  const pending = {
+    ...cause(7, 'command', 'island', 2),
+    occurrence: occurrence(1, select),
+    world: observedSelection({ kind: 'disabled' }),
+  }
+  const causes = [
+    { ...cause(1, 'run-started', 'dock', 1), author },
+    loading,
+    { ...loading, ...cause(6, 'leaf-completed', 'island', 2), source: 'script-runner-core' },
+    pending,
+    {
+      ...pending,
+      ...cause(8, 'leaf-completed', 'island', 2),
+      source: 'script-runner-core',
+      world: observedSelection(select.selection),
+    },
+  ]
+  const boundaries = ['materialized', 'ready'].map((phase, index) => ({
+    kind: 'scene-lifecycle',
+    phase,
+    scene: 'island',
+    sceneVisit: 2,
+    order: 3 + index,
+    source: `commit:scene-${phase}`,
+  }))
+  const [proved] = verifyFiniteScriptRuns(causes, [spec], boundaries)
+  assert.deepEqual(proved.continuation, {
+    scene: 'island',
+    sceneVisit: 2,
+    load: 2,
+    materialized: 3,
+    ready: 4,
+    loaded: 6,
+    command: 7,
+    completed: 8,
+  })
+  assert.throws(
+    () => verifyFiniteScriptRuns(causes, [spec], boundaries.slice(0, 1)),
+    /arrival-lifecycle/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns(
+        causes.map((e) => (e === pending ? { ...e, order: 5 } : e)),
+        [spec],
+        boundaries,
+      ),
+    /arrival-order/,
+  )
+  assert.throws(
+    () => verifyFiniteScriptRuns([...causes, { ...loading, runId: 99 }], [spec], boundaries),
+    /arrival-owner/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns(
+        causes.map((e) => (e === pending ? { ...e, runnerId: 6 } : e)),
+        [spec],
+        boundaries,
+      ),
+    /arrival-runner/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns([...causes, { ...pending, order: 5, runId: 99 }], [spec], boundaries),
+    /arrival-selection/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns(
+        causes.map((e) => (e.order === 8 ? { ...e, world: pending.world } : e)),
+        [spec],
+        boundaries,
+      ),
+    /arrival-selection/,
+  )
+})
+
 test('all six independent author paths are supported before any matching recording is available', () => {
   for (const fragment of ['001', '002', '003', '004', '005', '006']) {
     for (const spec of storyExecutionSpecifications(fragment))
