@@ -41,7 +41,9 @@ export function boatLeaderAtPatrolRow(state, targetRow) {
 }
 
 export function assertBoatLeaderApproach(trace, report) {
-  const leg = report.route.legs.find(({ inputPlan }) => inputPlan?.id === '006:miao-leader-approach')
+  const leg = report.route.legs.find(
+    ({ inputPlan }) => inputPlan?.id === '006:miao-leader-approach',
+  )
   assert(leg, '006 lacks the recorded leader approach')
   const movement = trace.events.filter(
     (event) =>

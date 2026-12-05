@@ -829,7 +829,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           chapterOne.read(path),
         )
       if (chapterOne && path === testingE2EChapterOneErrandSourcePath)
-        return restoreTestingE2EChapterOneErrandSource(current, readFixed(path), chapterOne.read(path))
+        return restoreTestingE2EChapterOneErrandSource(
+          current,
+          readFixed(path),
+          chapterOne.read(path),
+        )
       if (!suzhouArrival || path !== testingE2ESuzhouArrivalSourcePath) return current
       const published = suzhouArrival.read(path)
       const suzhouSource = chapterOne
@@ -2784,7 +2788,10 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       if (suzhouArrival && path === testingE2ESuzhouArrivalSourcePath)
         return e2eStory.readCandidate(path)
       if (!chapterOne) return undefined
-      if (path === testingE2EChapterOneWorldSourcePath || path === testingE2EChapterOneErrandSourcePath)
+      if (
+        path === testingE2EChapterOneWorldSourcePath ||
+        path === testingE2EChapterOneErrandSourcePath
+      )
         return e2eStory.readCandidate(path)
       if (!chapterOneRecording.includes(path)) return undefined
       const current = readCurrentSource(path)
