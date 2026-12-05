@@ -1737,7 +1737,6 @@ export async function bootGame(
         case 'fade':
           fadeCurtain = 'black'
           fadeDirection = 'in'
-          sceneEntrySession.complete(entry.token)
           await fadeDriver.begin(
             0,
             entry.fadeFromFirstFrame ? undefined : frames.now,
@@ -6924,6 +6923,10 @@ export async function bootGame(
     deriveMounts,
     advanceLifecycle: advanceLifecycleWorldStepIfEligible,
     advanceEntityActions: (dt) => {
+      // The target keeps its projected ambient phase until the entry stops owning the reveal.
+      const entryHeld =
+        autoRunnersPendingForEntry &&
+        sceneEntrySession.active?.targetSceneId === activeScene.scene.id
       entityActions.advance(dt, (id, source, owner) => {
         const entity = activeScene.scene.entities.find((candidate) => candidate.id === id)
         const slot = scriptMotionSlots.get(id)
@@ -6938,7 +6941,8 @@ export async function bootGame(
           motion.hasGait(id) ||
           motion.hasExplicitAnimation(id) ||
           (source === 'automatic' &&
-            ((authority.get(id)?.kind === 'script' && !transporting) ||
+            (entryHeld ||
+              (authority.get(id)?.kind === 'script' && !transporting) ||
               (owner !== undefined && authority.get(owner)?.kind === 'script')))
         )
       })
