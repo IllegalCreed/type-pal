@@ -135,9 +135,14 @@ const chapterOneEntryHold = `    advanceEntityActions: (dt) => {
       entityActions.advance(dt, (id, source, owner) => {`
 
 /** Preserve the 024 source audit when chapter one holds ambient actions through reveal. */
-export function restoreTestingE2EChapterOneEntrySource(current, previous, admitted) {
+export function restoreTestingE2EChapterOneEntrySource(
+  current,
+  previous,
+  admitted,
+  entrySource = admitted,
+) {
   assert(current && admitted?.equals(current), 'chapter one entry hold source differs from Git')
-  let restored = decodeTerminalUtf8(current)
+  let restored = decodeTerminalUtf8(entrySource)
   for (const [successor, predecessor] of [
     [
       suzhouArrivalReveal.replace('          sceneEntrySession.complete(entry.token)\n', ''),

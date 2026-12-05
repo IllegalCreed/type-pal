@@ -809,6 +809,14 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     ])
   const chapterOneRevision = admission.testingE2EChapterOneSourceRevision
   const chapterOneRecording = ['scripts/e2e/boat-game.mjs', 'scripts/e2e/boat-journey.mjs']
+  const chapterOneRenderSources = new Set([
+    'scripts/e2e/evidence-recorder.mjs',
+    'scripts/e2e/inn-observer.mjs',
+    'scripts/e2e/kitchen-observer.mjs',
+    'scripts/e2e/meal-observer.mjs',
+    'scripts/e2e/npc-transition-contract.mjs',
+    'scripts/e2e/opening-matrix-observer.mjs',
+  ])
   if (chapterOneRevision !== undefined)
     assert(suzhouArrival, 'chapter one source requires the admitted 024 predecessor')
   const chapterOne =
@@ -819,12 +827,27 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       testingE2EChapterOneErrandSourcePath,
       testingE2EChapterOneCommonIssuesPath,
       ...chapterOneRecording,
+      ...chapterOneRenderSources,
     ])
+  const chapterOneEntryRevision = admission.testingE2EChapterOneEntrySourceRevision
+  if (chapterOneEntryRevision !== undefined)
+    assert(chapterOne && /^[a-f0-9]{40}$/u.test(chapterOneEntryRevision))
+  const chapterOneEntry =
+    chapterOneEntryRevision &&
+    gitTree(root, chapterOneEntryRevision, [testingE2ESuzhouArrivalSourcePath])
   const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
     restoreSource(path, current, readFixed) {
+      if (chapterOne && chapterOneRenderSources.has(path)) {
+        const previous = readFixed(path)
+        assert(
+          current && chapterOne.read(path)?.equals(current) && previous,
+          `chapter one render source drift: ${path}`,
+        )
+        return previous
+      }
       if (chapterOne && path === testingE2EChapterOneWorldSourcePath)
         return restoreTestingE2EChapterOneWorldSource(
           current,
@@ -840,7 +863,12 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       if (!suzhouArrival || path !== testingE2ESuzhouArrivalSourcePath) return current
       const published = suzhouArrival.read(path)
       const suzhouSource = chapterOne
-        ? restoreTestingE2EChapterOneEntrySource(current, published, chapterOne.read(path))
+        ? restoreTestingE2EChapterOneEntrySource(
+            current,
+            published,
+            chapterOne.read(path),
+            chapterOneEntry ? chapterOneEntry.read(path) : undefined,
+          )
         : current
       return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
     },
@@ -2801,7 +2829,8 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       if (!chapterOne) return undefined
       if (
         path === testingE2EChapterOneWorldSourcePath ||
-        path === testingE2EChapterOneErrandSourcePath
+        path === testingE2EChapterOneErrandSourcePath ||
+        chapterOneRenderSources.has(path)
       )
         return e2eStory.readCandidate(path)
       if (!chapterOneRecording.includes(path)) return undefined

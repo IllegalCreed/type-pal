@@ -398,7 +398,19 @@ test('chapter one recovers the exact 024 caller and rejects unrelated source cha
     documentLocationAdmission.testingE2ESuzhouArrivalPublicationRevision,
     path,
   )
-  const admitted = readSnapshot(documentLocationAdmission.testingE2EChapterOneSourceRevision, path)
+  const admitted = readSnapshot(
+    documentLocationAdmission.testingE2EChapterOneEntrySourceRevision,
+    path,
+  )
+  const outgoing = readSnapshot(documentLocationAdmission.testingE2EChapterOneSourceRevision, path)
+  assert.equal(
+    restoreTestingE2EChapterOneEntrySource(outgoing, previous, outgoing, admitted),
+    previous,
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneEntrySource(admitted, previous, outgoing, admitted),
+    /source differs from Git/,
+  )
   assert.equal(restoreTestingE2EChapterOneEntrySource(admitted, previous, admitted), previous)
   assert.equal(
     restoreTestingE2ESuzhouArrivalSource(previous, readSource(path), previous),
