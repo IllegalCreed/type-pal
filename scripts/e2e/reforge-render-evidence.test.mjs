@@ -281,6 +281,8 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
     )
     assert.deepEqual(world.view, cullView)
     const resource = raw.resources.find((item) => item.order === selectedFrameResourceId)
+    assert.equal(resource.atMs, world.atMs, `${point} stamped lazy pixels after the native draw`)
+    assert(world.order < resource.order && resource.order < row.order)
     assert.deepEqual(resource.pixels, Array.from(sharedFrame.pixels))
     assert.deepEqual(resource.opaque, Array.from(sharedFrame.opaque))
     const other = raw[lane].find((item) => item.kind === 'actor-render' && item.id === 'e57')

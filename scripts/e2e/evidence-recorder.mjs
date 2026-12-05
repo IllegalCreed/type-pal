@@ -93,7 +93,7 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
     receipt.height === frame.height &&
     pixels.every((value, index) => value === receipt.pixels[index]) &&
     opaque.every((value, index) => value === receipt.opaque[index])
-  globalThis.__e2eRecordSpriteFrame = (frame) => {
+  const recordSpriteFrame = (frame, renderedAtMs) => {
     try {
       const pixels = frame?.pixels ?? frame?.indices,
         opaque = frame?.opaque
@@ -125,7 +125,7 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
         resources,
         {
           kind: 'sprite-frame',
-          atMs: performance.now(),
+          atMs: renderedAtMs ?? performance.now(),
           width: frame.width,
           height: frame.height,
           pixels: Array.from(pixels),
@@ -143,19 +143,21 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
       return null
     }
   }
+  globalThis.__e2eRecordSpriteFrame = (frame) => recordSpriteFrame(frame)
   return {
     append,
     extend,
     fail,
     resources: () => resources,
-    recordViewportCull(draws, id) {
+    recordViewportCull(draws, id, atMs) {
       // The renderer only publishes these selections for its exact completed draw pass.
       const candidate = globalThis.__e2eNpcViewportCulls?.get(draws)?.[id]
       if (!candidate) return null
+      if (!Number.isFinite(atMs)) throw new Error('viewport cull lacks a completed draw clock')
       const { decodedFrame, ...selection } = candidate
       return {
         ...selection,
-        selectedFrameResourceId: globalThis.__e2eRecordSpriteFrame(decodedFrame),
+        selectedFrameResourceId: recordSpriteFrame(decodedFrame, atMs),
       }
     },
     get nextOrder() {

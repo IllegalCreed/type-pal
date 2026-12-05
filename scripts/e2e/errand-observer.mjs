@@ -84,7 +84,10 @@ export function installErrandObserver(
     const evidence = state.renderEvidence,
       drawn = evidence?.actors?.[id],
       hasPass = evidence?.actors !== null && evidence?.actors !== undefined,
-      viewportCull = !drawn && hasPass ? recorder.recordViewportCull(evidence.actors, id) : null
+      viewportCull =
+        !drawn && hasPass
+          ? recorder.recordViewportCull(evidence.actors, id, pointRender.atMs)
+          : null
     const rendered = {
       position: drawn?.position ?? actor.position,
       facing: drawn?.facing ?? actor.facing,
