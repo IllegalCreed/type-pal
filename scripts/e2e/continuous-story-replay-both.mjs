@@ -10,6 +10,7 @@ import { canonicalPosition } from './coordinate-evidence.mjs'
 const args = process.argv.slice(2),
   hold = args.includes('--hold'),
   chapter = args.includes('--chapter'),
+  record = args.includes('--record'),
   headless = args.includes('--headless'),
   stopAt = args.includes('--stop-at') ? args[args.indexOf('--stop-at') + 1] : null,
   tape = resolve(args[args.indexOf('--tape') + 1])
@@ -23,6 +24,7 @@ const terminal = stopAt ?? (chapter ? '024' : '006')
 assert(/^(?:00[1-9]|01[0-9]|02[0-4])$/u.test(terminal), 'unknown continuous terminal')
 await mkdir(output, { recursive: true })
 const children = new Map(),
+  engineReports = new Map(),
   arrivals = new Map()
 let boundaryFailure
 function assertBoundary(fragment, pair) {
@@ -55,6 +57,7 @@ const start = (engine) => {
       engine === 'game' ? '--game' : '--reforge',
       headless ? '--headless' : '--headed',
       ...(chapter ? ['--chapter'] : []),
+      ...(record ? ['--record'] : []),
       ...(stopAt ? ['--stop-at', stopAt] : []),
       ...(hold ? ['--hold'] : []),
       '--tape',
@@ -66,6 +69,10 @@ const start = (engine) => {
   child.on('message', (message) => {
     if (message.preflightReady === true) {
       preflight.ready(engine)
+      return
+    }
+    if (message.report) {
+      engineReports.set(engine, message.report)
       return
     }
     if (!message.checkpoint) return
@@ -115,6 +122,7 @@ const receipt = {
   results,
   terminal,
   wholeChapter: false,
+  ...(record ? { engineReports: Object.fromEntries(engineReports) } : {}),
   ...(boundaryFailure ? { boundaryFailure } : {}),
   preflight: preflight.receipt(),
   barriers: Object.fromEntries([...arrivals].map(([key, value]) => [key, [...value.keys()]])),
@@ -123,6 +131,7 @@ const boundaries = Array.from({ length: Number(terminal) }, (_, index) =>
   String(index + 1).padStart(3, '0'),
 )
 if (!boundaryFailure && results.every((result) => result.code === 0)) {
+  if (record) assert.equal(engineReports.size, 2, 'continuous recording lacks browser reports')
   assert.deepEqual([...arrivals.keys()], boundaries, 'continuous story missed an ordered boundary')
   receipt.boundaries = [...arrivals].map(([fragment, pair]) => ({
     fragment,

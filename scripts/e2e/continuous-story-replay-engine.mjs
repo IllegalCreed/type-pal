@@ -21,6 +21,10 @@ import {
 import { continueLiveStory, liveStoryHandlers } from './continuous-live-story.mjs'
 import { waitContinuousPreflightRelease } from './continuous-preflight-gate.mjs'
 import {
+  continuousRecordingScript,
+  createContinuousRecording,
+} from './continuous-story-recording.mjs'
+import {
   assertContinuousCheckpoint,
   CHAPTER_SCENES,
   CONTINUOUS_STORY_FRAGMENTS,
@@ -40,6 +44,7 @@ const args = process.argv.slice(2),
   headless = args.includes('--headless'),
   hold = args.includes('--hold'),
   chapter = args.includes('--chapter'),
+  record = args.includes('--record'),
   stopAt = args.includes('--stop-at') ? args[args.indexOf('--stop-at') + 1] : null,
   tapePath = args[args.indexOf('--tape') + 1]
 assert(tapePath, 'continuous replay requires --tape')
@@ -57,6 +62,7 @@ assert(
 const contract = await readKitchenContract()
 const worldCheckpoints = new Map()
 const titlePaths = ['/extracted/videos/1.mp4', '/extracted/videos/2.mp4']
+let introPath = '/extracted/videos/3.mp4'
 if (engine === 'reforge') {
   const [manifest, catalog] = await Promise.all(
     ['manifest.json', 'assets/index.json'].map(async (file) =>
@@ -65,6 +71,11 @@ if (engine === 'reforge') {
   )
   for (const role of ['video.startupTrademark', 'video.startupSplash'])
     titlePaths.push(`/projects/pal/${catalog.assets[manifest.assets.roles[role]].path}`)
+  if (record) {
+    const entry = manifest.entryPoints.find(({ id }) => id === 'new-game')
+    assert(entry?.introVideo, 'PAL new-game entry video is missing')
+    introPath = `/projects/pal/${catalog.assets[entry.introVideo].path}`
+  }
 }
 assert.deepEqual(
   entries.map((entry) => entry.fragment),
@@ -250,9 +261,19 @@ await runBrowserJourney({
       : {}),
   },
   arguments: [headless ? '--headless' : '--headed'],
-  browserArgs: headless
-    ? []
-    : [`--window-size=756,982`, `--window-position=${engine === 'game' ? 0 : 756},0`],
+  browserArgs: [
+    ...(headless
+      ? []
+      : ['--window-size=756,982', `--window-position=${engine === 'game' ? 0 : 756},0`]),
+    ...(record
+      ? [
+          '--mute-audio',
+          '--disable-background-timer-throttling',
+          '--disable-renderer-backgrounding',
+          '--disable-backgrounding-occluded-windows',
+        ]
+      : []),
+  ],
   viewport: { width: 756, height: 900 },
   journeyTimeoutMs: continuousJourneyBudget(entries.length + livePlan.length, hold),
   traceConfig: livePlan.length
@@ -260,9 +281,12 @@ await runBrowserJourney({
     : engine === 'game'
       ? 'scripts/e2e/game-inn.config.mts'
       : 'scripts/e2e/reforge-inn.config.mts',
-  initScripts: livePlan.length
-    ? [liveStoryObservation('001', [islandEntranceObserverScript(CHAPTER_SCENES)])]
-    : [innCausalObserverScript(), installCommittedRoutePlayback],
+  initScripts: [
+    ...(record ? [continuousRecordingScript()] : []),
+    ...(livePlan.length
+      ? [liveStoryObservation('001', [islandEntranceObserverScript(CHAPTER_SCENES)])]
+      : [innCausalObserverScript(), installCommittedRoutePlayback]),
+  ],
   sources: [
     'scripts/e2e/continuous-story.mjs',
     'scripts/e2e/continuous-story-replay-engine.mjs',
@@ -282,6 +306,7 @@ await runBrowserJourney({
   ],
   journey: async ({ newPage, baseURL, out, until, health }) => {
     page = await newPage(`continuous-${engine}`)
+    const recording = record ? createContinuousRecording({ page, out, engine, health }) : null
     try {
       await withRecordedInputSession({
         keyboard: page.keyboard,
@@ -358,6 +383,7 @@ await runBrowserJourney({
             60000,
           )
           await page.screenshot({ path: resolve(out, 'continuous-title.png') })
+          await recording?.arm(introPath)
           for (const entry of entries) {
             const independent = tape.plan.fragments.find(
               (fragment) => fragment.id === entry.fragment,
@@ -579,6 +605,7 @@ await runBrowserJourney({
               )
             }
             fragmentReport.finishedAt = Date.now()
+            await recording?.mark(entry.fragment)
             await page.screenshot({
               path: resolve(out, `continuous-${entry.fragment}-checkpoint.png`),
             })
@@ -609,6 +636,7 @@ await runBrowserJourney({
               out,
               plan: livePlan,
               arrive: async (fragment, state) => {
+                await recording?.mark(fragment)
                 if (!process.send) return
                 process.send({ checkpoint: fragment, engine, state })
                 if (fragment !== livePlan.at(-1)) await waitRelease(fragment)
@@ -625,10 +653,14 @@ await runBrowserJourney({
         },
       })
       assertInputLedger(report.actions, { requireReceipts: true })
+      await recording?.finish()
       report.status = 'passed'
     } catch (error) {
       report.status = 'failed'
       report.error = String(error)
+      await recording?.abort().catch((cleanup) => {
+        report.recordingCleanupError = String(cleanup)
+      })
       throw error
     } finally {
       await writeFile(
