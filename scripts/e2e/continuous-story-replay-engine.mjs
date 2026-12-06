@@ -21,15 +21,15 @@ import {
 import { continueLiveStory, liveStoryHandlers } from './continuous-live-story.mjs'
 import { waitContinuousPreflightRelease } from './continuous-preflight-gate.mjs'
 import {
-  continuousRecordingScript,
-  createContinuousRecording,
-} from './continuous-story-recording.mjs'
-import {
   assertContinuousCheckpoint,
   CHAPTER_SCENES,
   CONTINUOUS_STORY_FRAGMENTS,
   continuousPlaybackActions,
 } from './continuous-story.mjs'
+import {
+  continuousRecordingScript,
+  createContinuousRecording,
+} from './continuous-story-recording.mjs'
 import { readBoatGame, readErrandReforge } from './errand-observer.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
 import { innCausalObserverScript, readInnGame, readInnReforge } from './inn-observer.mjs'
@@ -274,7 +274,7 @@ await runBrowserJourney({
         ]
       : []),
   ],
-  viewport: { width: 756, height: 900 },
+  viewport: { width: record ? 1360 : 756, height: 900 },
   journeyTimeoutMs: continuousJourneyBudget(entries.length + livePlan.length, hold),
   traceConfig: livePlan.length
     ? 'scripts/e2e/continuous-chapter.config.mts'
@@ -312,27 +312,25 @@ await runBrowserJourney({
         keyboard: page.keyboard,
         record: (action) => report.actions.push(action),
         body: async (execute) => {
-          // Install before navigation so the title menu, boot overlay, video handoff and scene all
-          // share the same half-window geometry; a post-load style briefly exposes the 1280×800 RF
-          // default (and the 960×600 game default) on the main menu.
-          await page.addInitScript((css) => {
-            const install = () => {
-              if (!document.documentElement) return
-              if (document.getElementById('continuous-layout')) return
-              const style = document.createElement('style')
-              style.id = 'continuous-layout'
-              style.textContent = css
-              document.head?.appendChild(style)
-            }
-            install()
-            if (document.documentElement)
-              new MutationObserver(install).observe(document.documentElement, { childList: true })
-            else document.addEventListener('DOMContentLoaded', install, { once: true })
-          }, LAYOUT_STYLE)
+          // Live demo windows use a compact layout. The recorder uses the game's desktop
+          // presentation, where touch controls stay outside the captured surface.
+          if (!record)
+            await page.addInitScript((css) => {
+              const install = () => {
+                if (!document.documentElement) return
+                if (document.getElementById('continuous-layout')) return
+                const style = document.createElement('style')
+                style.id = 'continuous-layout'
+                style.textContent = css
+                document.head?.appendChild(style)
+              }
+              install()
+              if (document.documentElement)
+                new MutationObserver(install).observe(document.documentElement, { childList: true })
+              else document.addEventListener('DOMContentLoaded', install, { once: true })
+            }, LAYOUT_STYLE)
           await page.goto(engine === 'reforge' ? `${baseURL}/?menu` : baseURL)
-          await page.addStyleTag({
-            content: LAYOUT_STYLE,
-          })
+          if (!record) await page.addStyleTag({ content: LAYOUT_STYLE })
           await until(
             async () => {
               const optOut = page.getByRole('button', { name: '拒绝', exact: true })
