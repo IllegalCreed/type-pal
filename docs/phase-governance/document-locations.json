@@ -4016,14 +4016,14 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "9de88430ff535689db9c95084c0509cdcab7940fd277abd5925c0219fbd40c52",
+      "afterSha256": "307ff69163db0b422e2518bcf0152f995d25e8acbf6952a967d22182ad09884b",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
         "date": "2026-12-05",
         "conclusion": "独立核对本轮正文及实际来源。",
-        "reviewedLines": 709,
-        "acceptanceScope": "原 024 逐段验收审阅保留。连续入口的增量由 Codex 回读实际调用和原生回执。"
+        "reviewedLines": 715,
+        "acceptanceScope": "原 024 逐段验收审阅保留。后续按实际调用核连续入口、原生回执和整章带声分屏。"
       },
       "templateId": "test-contract-v1"
     },
@@ -6964,14 +6964,14 @@
     {
       "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
       "templateId": "task-card-v1",
-      "afterSha256": "00c30a7c5149a62a7bfd89a6399919a844c0cf3e824f4c57f636c1088db102e9",
+      "afterSha256": "1e6db3c7966680ae8ab2c49c64fb8b97803ee927a3b5b58af9cc654fab0dd4ca",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
         "date": "2026-12-05",
         "conclusion": "独立复核本轮正文、对应原件与验收边界。",
-        "reviewedLines": 106,
-        "acceptanceScope": "核冻结原件及 24 段正式比较，两端单一会话、各一次新游戏、48 份录制与零显式存读档。"
+        "reviewedLines": 114,
+        "acceptanceScope": "核冻结原件及 24 段正式比较，两端单一会话、各一次新游戏、48 份录制与零显式存读档。 复核整章带声分屏和解码回执。"
       }
     },
     {

@@ -74,6 +74,12 @@ node scripts/e2e/recompare-recording.mjs FRAGMENT GAME_REPORT REFORGE_REPORT NEW
 node scripts/e2e/continuous-story-replay-both.mjs --chapter --tape ACCEPTED_001_006_TAPE_JSON
 ```
 
+整章验收回放在上述命令上加 `--record`。两端在各自的运行页面上录制同一趟操控的画面和原声。分屏对齐“新的故事”输入，保留实际节奏，左画面和左声道为 Game，右画面和右声道为 Reforge。导出前核同页与存读档原件，解码后核 24 个交接画面及双声道。
+
+```sh
+node scripts/e2e/continuous-story-split.mjs CONTINUOUS_BOTH_JSON OUTPUT_MP4 OUTPUT_JSON
+```
+
 下文 001–003 的范围记录 2026-10-08 初次接入。后续 001–006 接受见[冻结连续链](../../tasks/archive/done/E2E-CONTINUOUS-001-006.md)，第一章执行记录及双端原始日志入口见[第一章收口卡](../../tasks/cards/E2E-CH1-1-chapter-one-closeout.md)。
 
 ### 1. 产品定位与前置关系
