@@ -223,11 +223,12 @@ export function projectCurrentLedgerControls(root, changes, readBuffer, publicat
   return outputs
 }
 
-function prepareLedgerProposal({ root, plan, planSha256 }, publication, native = false) {
-  const prefix = native ? 'current-native-control' : 'current-ledger'
-  const allowedUpgrades = native ? currentReviewStorageUpgrades : [currentLedgerStorageUpgrade]
+function prepareLedgerProposal(
+  { root, plan, planSha256 },
+  { kind, validate, allowedUpgrades = [currentLedgerStorageUpgrade], publication = false },
+) {
   demand(
-    plan?.kind === `${prefix}-${publication ? 'publication' : 'candidate'}/1.0.0` &&
+    plan?.kind === kind &&
       plan.creditGranted === 0 &&
       /^\d{4}-\d{2}-\d{2}$/u.test(plan.date ?? '') &&
       currentLedgerEntryHash(plan) === planSha256,
@@ -236,15 +237,7 @@ function prepareLedgerProposal({ root, plan, planSha256 }, publication, native =
   root = resolve(root)
   const readBuffer = (path) => readFileSync(join(root, path)),
     group = loadReviewRecords({ root }),
-    validated = (
-      native
-        ? publication
-          ? validateCurrentNativeControlPublication
-          : validateCurrentNativeControlChanges
-        : publication
-          ? validateCurrentLedgerPublication
-          : validateCurrentLedgerChanges
-    )(plan.changes, group.records),
+    validated = validate(plan.changes, group.records),
     records = new Map([...group.records].map(([path, record]) => [path, structuredClone(record)])),
     dirty = new Set(),
     retired = []
@@ -334,7 +327,7 @@ function prepareLedgerProposal({ root, plan, planSha256 }, publication, native =
       return cache.get(key)
     },
     virtualGroup = { ...group, records }
-  // Read planned manifests/shards through the real materializer before acquiring any write capability.
+  // Validate candidate semantics against proposed records and control bytes. The transaction materializes the staged files.
   for (const c of plan.changes) {
     const issues = checkMigratedDocument(
       {
@@ -371,11 +364,18 @@ function prepareLedgerProposal({ root, plan, planSha256 }, publication, native =
 }
 
 export function prepareCurrentLedgerCandidate(options) {
-  return prepareLedgerProposal(options, false)
+  return prepareLedgerProposal(options, {
+    kind: 'current-ledger-candidate/1.0.0',
+    validate: validateCurrentLedgerChanges,
+  })
 }
 
 export function prepareCurrentLedgerPublication(options) {
-  return prepareLedgerProposal(options, true)
+  return prepareLedgerProposal(options, {
+    kind: 'current-ledger-publication/1.0.0',
+    validate: validateCurrentLedgerPublication,
+    publication: true,
+  })
 }
 
 function writeLedgerProposal(handle, kind) {
@@ -396,10 +396,19 @@ export function publishCurrentLedgerReviews(handle) {
 }
 
 export function prepareCurrentNativeControlCandidate(options) {
-  return prepareLedgerProposal(options, false, true)
+  return prepareLedgerProposal(options, {
+    kind: 'current-native-control-candidate/1.0.0',
+    validate: validateCurrentNativeControlChanges,
+    allowedUpgrades: currentReviewStorageUpgrades,
+  })
 }
 export function prepareCurrentNativeControlPublication(options) {
-  return prepareLedgerProposal(options, true, true)
+  return prepareLedgerProposal(options, {
+    kind: 'current-native-control-publication/1.0.0',
+    validate: validateCurrentNativeControlPublication,
+    allowedUpgrades: currentReviewStorageUpgrades,
+    publication: true,
+  })
 }
 export function writeCurrentNativeControlCandidate(handle) {
   return writeLedgerProposal(handle, 'current-native-control-candidate/1.0.0')

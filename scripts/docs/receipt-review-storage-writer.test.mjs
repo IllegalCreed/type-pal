@@ -24,6 +24,7 @@ import {
   receiptReadbackPaths,
   receiptReviewSources,
 } from './receipt-review-storage-writer.mjs'
+import { withShortPublicationWrite } from './review-publication-faults.test-support.mjs'
 import {
   inspectPublishedReviewSemanticDelta,
   prepareReviewSemanticDelta,
@@ -147,6 +148,23 @@ function inventory(directory) {
   walk(directory)
   return result
 }
+
+test('a short receipt storage lock write leaves original receipts and permits retry', (t) => {
+  const f = fixture(t)
+  const handle = f.prepare()
+  const before = inventory(f.directory)
+  assert.throws(
+    () =>
+      withShortPublicationWrite(
+        (path) => path.endsWith('/.storage.lock'),
+        () => publishReceiptReviewStorage(handle, { allowWrite: true }),
+      ),
+    { code: 'ENOSPC' },
+  )
+  assert.deepEqual(inventory(f.directory), before)
+  assert.equal(f.inspect().state, 'original')
+  assert.equal(publishReceiptReviewStorage(handle, { allowWrite: true }).lockReleased, true)
+})
 
 test('actual four-source transaction independently preserves thirteen objects and all protected carriers', (t) => {
   const f = fixture(t)

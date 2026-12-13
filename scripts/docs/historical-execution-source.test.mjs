@@ -75,11 +75,10 @@ function fixture(t, target) {
   const baselineText = readGitDocumentSource(root, frozenDocumentBaseline).text
   write(path, sourceText)
   git('init', '-q')
-  storeObject('blob', readFileSync(join(root, '.gitattributes')))
   commitSource()
-  // Copy only the frozen commit and trees/blobs on the two approved paths.
+  // Install the frozen attributes before Git validates the trees that reference them.
   // No repository checkout, parent history, or product files enter the fixture.
-  const specs = new Set([pin.revision, `${pin.revision}^{tree}`])
+  const specs = new Set([`${pin.revision}:.gitattributes`, pin.revision, `${pin.revision}^{tree}`])
   for (const documentPath of [path, baselinePath]) {
     const parts = documentPath.split('/')
     for (let length = 1; length <= parts.length; length++)

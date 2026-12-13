@@ -1,6 +1,15 @@
 // Filesystem boundaries shared by initial and current-generation review transactions.
 // Callers own the lock and exact expected inventory; these functions grant no write authority.
-import { lstatSync, readdirSync, readFileSync } from 'node:fs'
+import {
+  linkSync,
+  lstatSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  unlinkSync,
+  writeFileSync,
+} from 'node:fs'
 import { join } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { reviewDirRelative } from './review-record-storage.mjs'
@@ -94,4 +103,32 @@ export function inspectShardInventory(root, expected) {
       }
     }
   }
+}
+
+/** Claim exclusively using a fresh, private staging directory on the destination filesystem. */
+export function installReviewStorageLock(stage, lock, bytes) {
+  const stagedLock = join(stage, '.storage.lock')
+  try {
+    writeFileSync(stagedLock, bytes, { flag: 'wx' })
+    linkSync(stagedLock, lock)
+  } catch (error) {
+    rmSync(stage, { recursive: true })
+    throw error
+  }
+  // Drop the private name before callers snapshot the lock inode for later checks.
+  // If this fails, the complete public lock and its staging directory must be retained.
+  try {
+    unlinkSync(stagedLock)
+  } catch (error) {
+    throw new Error(`review storage lock held and staging retained at ${stage}: ${error.message}`, {
+      cause: error,
+    })
+  }
+}
+
+/** Keep the last complete recovery checkpoint if a later write fails. */
+export function writeReviewRecoveryCheckpoint(stage, recovery) {
+  const next = join(stage, 'recovery.next.json')
+  writeFileSync(next, `${JSON.stringify(recovery, null, 2)}\n`, { flag: 'wx' })
+  renameSync(next, join(stage, 'recovery.json'))
 }

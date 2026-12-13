@@ -14,7 +14,6 @@ import {
   rmSync,
   writeFileSync,
 } from 'node:fs'
-import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { readGitDocumentSnapshot } from './git-document-snapshot.mjs'
@@ -32,6 +31,8 @@ import {
   directoryIdentity,
   fileState,
   inspectShardInventory,
+  installReviewStorageLock,
+  writeReviewRecoveryCheckpoint,
 } from './review-record-storage-io.mjs'
 import {
   biomeFormat,
@@ -348,17 +349,12 @@ export function publishReviewStorageGroup(prepared, targetRoot, options = {}) {
   const reviewDir = join(base, reviewDirRelative)
   mkdirSync(reviewDir, { recursive: true })
   checkOrdinaryPath(base, reviewDirRelative, 'directory', parents)
-  const stagingDir = mkdtempSync(join(tmpdir(), 'rrs-publish-')),
+  // Keep staged outputs and the exclusive lock claim on the destination filesystem.
+  const stagingDir = mkdtempSync(join(reviewDir, '.storage-stage-')),
     lock = join(reviewDir, '.storage.lock')
-  try {
-    writeFileSync(lock, `${new Date().toISOString()}\n`, { flag: 'wx' })
-  } catch (error) {
-    rmSync(stagingDir, { recursive: true, force: true })
-    throw error
-  }
+  installReviewStorageLock(stagingDir, lock, `${new Date().toISOString()}\n`)
   const recovery = { source: plan.snapshot, targetRoot: base, written: [], state: 'locked' }
-  const saveRecovery = () =>
-    writeFileSync(join(stagingDir, 'recovery.json'), `${JSON.stringify(recovery, null, 2)}\n`)
+  const saveRecovery = () => writeReviewRecoveryCheckpoint(stagingDir, recovery)
   try {
     saveRecovery()
     sourceCheck()

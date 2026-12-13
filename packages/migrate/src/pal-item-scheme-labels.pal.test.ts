@@ -29,7 +29,7 @@ function projectContent() {
 }
 
 describe('PAL item scheme author labels', () => {
-  test('the author project preserves the seed scheme ownership except for the retired handkerchief auto', () => {
+  test('author publication preserves seed scheme ownership after the four approved retirements', () => {
     const baseline = inspectPalItemSchemeRoots({
       ...baselineContent(),
       expectedSchemes: 49,
@@ -39,7 +39,7 @@ describe('PAL item scheme author labels', () => {
     const before = structuredClone(current)
     const project = inspectPalItemSchemeRoots({
       ...current,
-      expectedSchemes: 48,
+      expectedSchemes: 45,
       expectedItemRoots: 11,
     })
 
@@ -49,11 +49,17 @@ describe('PAL item scheme author labels', () => {
       opaqueLabels: 0,
     })
     expect(project).toMatchObject({
-      schemes: 48,
+      schemes: 45,
       itemRoots: 11,
       opaqueLabels: 0,
     })
-    const retired = 'scenes.s273.entities.e4724.behaviors.auto.c8-a0ab54723b62'
+    const retiredSchemes = [
+      ['scenes.s003.entities.e59.behaviors.auto.c8-9013d2e11d8c', '273', '紫金丹剧情方案 6'],
+      ['scenes.s003.entities.e60.behaviors.auto.c8-460397709cd4', '273', '紫金丹剧情方案 7'],
+      ['scenes.s003.entities.e61.behaviors.auto.c8-714c2db7894a', '273', '紫金丹剧情方案 8'],
+      ['scenes.s273.entities.e4724.behaviors.auto.c8-a0ab54723b62', '292', '凤纹手绢剧情方案 3'],
+    ]
+    const retiredPaths = new Set(retiredSchemes.map(([path]) => path))
     const authoredNames = new Map([
       ['scenes.s001.entities.e19.behaviors.trigger.c8-74bc98f07f8e', '赠酒后：给钱托逍遥买鲜虾'],
       ['scenes.s003.entities.e62.behaviors.trigger.c8-321c0a7d7de1', '赠桂花酒：约定山神庙学剑'],
@@ -63,14 +69,15 @@ describe('PAL item scheme author labels', () => {
         '船商接过凤纹手绢，现出灵月宫主',
       ],
     ])
-    expect(baseline.labels.find(({ path }) => path === retired)).toMatchObject({
-      itemId: '292',
-      label: '凤纹手绢剧情方案 3',
-    })
+    expect(
+      baseline.labels
+        .filter(({ path }) => retiredPaths.has(path))
+        .map(({ path, itemId, label }) => [path, itemId, label]),
+    ).toEqual(retiredSchemes)
     expect(baseline.labels.filter((entry) => authoredNames.has(entry.path))).toHaveLength(4)
     expect(project.labels).toEqual(
       baseline.labels
-        .filter(({ path }) => path !== retired)
+        .filter(({ path }) => !retiredPaths.has(path))
         .map((entry) => ({ ...entry, label: authoredNames.get(entry.path) ?? entry.label })),
     )
     expect(current).toEqual(before)
@@ -95,7 +102,7 @@ describe('PAL item scheme author labels', () => {
     expect(() =>
       inspectPalItemSchemeRoots({
         ...current,
-        expectedSchemes: 48,
+        expectedSchemes: 45,
         expectedItemRoots: 11,
       }),
     ).toThrow('PAL 物品剧情方案悬空引用')

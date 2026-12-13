@@ -180,8 +180,9 @@ test('changed semantics, source or history and restored old/runtime/child credit
   ]) {
     const f = fixture()
     mutate(f.row)
-    f.row.afterSha256 = '0'.repeat(64)
-    assert(f.issues().length > 0)
+    assert.deepEqual(f.issues(), [
+      'current ledger promotion requires exact scoped non-author evidence and separate Owner grant',
+    ])
   }
 })
 

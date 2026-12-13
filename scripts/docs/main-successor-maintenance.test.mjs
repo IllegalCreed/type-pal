@@ -97,6 +97,8 @@ test('only balanced current inventory counts may change; signatures, table and h
     false,
   )
   assert.equal(isCodeLedgerInventoryProjection(target.path, Buffer.from([0xff]), accepted), false)
+  const withBom = Buffer.concat([Buffer.from([0xef, 0xbb, 0xbf]), Buffer.from(projected)])
+  assert.equal(isCodeLedgerInventoryProjection(target.path, withBom, accepted), false)
 })
 
 test('the real Markdown primary carrier needs an unbroken zero-credit maintenance chain', () => {

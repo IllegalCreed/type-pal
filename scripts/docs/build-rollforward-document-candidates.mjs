@@ -11,6 +11,7 @@ import {
 } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import {
   assertRollforwardManifest,
   assertRollforwardOwnerPilot,
@@ -305,10 +306,7 @@ export function runRollforwardCandidates(argv) {
     closeSync(fd)
   }
 }
-if (
-  process.argv[1] &&
-  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
-) {
+if (isDirectCommand(import.meta.url)) {
   try {
     runRollforwardCandidates(process.argv.slice(2))
   } catch (error) {

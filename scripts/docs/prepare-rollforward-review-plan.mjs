@@ -7,6 +7,7 @@ import { lstatSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { collectRollforwardSources } from './build-rollforward-document-candidates.mjs'
+import { isDirectCommand } from './direct-command.mjs'
 import { loadDocumentRegistry } from './document-registry.mjs'
 import { rehearseRollforwardStorage } from './rehearse-rollforward-storage.mjs'
 import { assertReviewRecordSourceUnchanged, loadReviewRecords } from './review-record-storage.mjs'
@@ -272,10 +273,7 @@ export function runRollforwardReviewPlan(argv) {
   )
   return result
 }
-if (
-  process.argv[1] &&
-  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
-) {
+if (isDirectCommand(import.meta.url)) {
   try {
     runRollforwardReviewPlan(process.argv.slice(2))
   } catch (error) {

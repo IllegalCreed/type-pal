@@ -25,7 +25,13 @@ import {
   materializeReviewRecord,
   reviewDirRelative,
 } from './review-record-storage.mjs'
-import { checkOrdinaryPath, fileState, inspectShardInventory } from './review-record-storage-io.mjs'
+import {
+  checkOrdinaryPath,
+  fileState,
+  inspectShardInventory,
+  installReviewStorageLock,
+  writeReviewRecoveryCheckpoint,
+} from './review-record-storage-io.mjs'
 import {
   biomeFormat,
   packReviewStorageRecord,
@@ -516,16 +522,11 @@ export function publishReviewSemanticDelta(handle, { allowWrite = false } = {}) 
   for (const [path, output] of expected) transitional.set(path, output)
   inspectShardInventory(root, published ? expected : transitional)
   const stage = mkdtempSync(join(root, reviewDirRelative, '.semantic-stage-'))
-  try {
-    writeFileSync(
-      lock,
-      `${JSON.stringify({ kind: handle.kind, stage, baseRevision: handle.baseRevision, changesSha256: handle.changesSha256, outputs: plan.outputs.map((output) => ({ path: output.path, sha256: digest(output.bytes) })), retiredFiles: handle.retiredFiles })}\n`,
-      { flag: 'wx' },
-    )
-  } catch (error) {
-    rmSync(stage, { recursive: true })
-    throw error
-  }
+  installReviewStorageLock(
+    stage,
+    lock,
+    `${JSON.stringify({ kind: handle.kind, stage, baseRevision: handle.baseRevision, changesSha256: handle.changesSha256, outputs: plan.outputs.map((output) => ({ path: output.path, sha256: digest(output.bytes) })), retiredFiles: handle.retiredFiles })}\n`,
+  )
   const recovery = {
     kind: handle.kind,
     baseRevision: handle.baseRevision,
@@ -535,8 +536,7 @@ export function publishReviewSemanticDelta(handle, { allowWrite = false } = {}) 
     retired: [],
     state: 'locked',
   }
-  const save = () =>
-    writeFileSync(join(stage, 'recovery.json'), `${JSON.stringify(recovery, null, 2)}\n`)
+  const save = () => writeReviewRecoveryCheckpoint(stage, recovery)
   const live = new Map(),
     ownedLock = new Map([
       [`${reviewDirRelative}/.storage.lock`, fileState(root, `${reviewDirRelative}/.storage.lock`)],

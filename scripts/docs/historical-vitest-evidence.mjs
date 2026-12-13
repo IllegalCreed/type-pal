@@ -78,6 +78,7 @@ export function historicalVitestEvidenceIssues(row, native, readBuffer) {
           continue
         }
         const bytes = readBuffer(pin.path)
+        const lines = Buffer.isBuffer(bytes) ? bytes.toString('utf8').split('\n') : []
         if (
           !Buffer.isBuffer(bytes) ||
           digest(bytes) !== pin.sha256 ||
@@ -86,11 +87,10 @@ export function historicalVitestEvidenceIssues(row, native, readBuffer) {
           !pin.lines.every(Number.isSafeInteger) ||
           pin.lines[0] < 1 ||
           pin.lines[1] < pin.lines[0] ||
+          pin.lines[1] > lines.length ||
           typeof pin.quote !== 'string' ||
           !pin.quote.length ||
-          !bytes
-            .toString('utf8')
-            .split('\n')
+          !lines
             .slice(pin.lines[0] - 1, pin.lines[1])
             .join('\n')
             .includes(pin.quote)

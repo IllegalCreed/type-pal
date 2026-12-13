@@ -118,6 +118,7 @@ describe('PAL 作者工程的显式入场分类', () => {
       's001/onEnter/c8-731fd69bc3f4/stage-1 fade',
       's001/onEnter/default/initial dither',
       's003/onEnter/miao-ambush-arrival/initial fade',
+      's014/onEnter/legacy-001/initial fade',
       's018/onEnter/default/initial dither',
       's034/onEnter/default/initial fade',
       's037/onEnter/legacy-002/initial cut',
@@ -159,6 +160,15 @@ describe('PAL 作者工程的显式入场分类', () => {
       's268/onEnter/c8-e8b842591a52/stage-1 cut',
       's273/onEnter/c8-440a584eee79/stage-1 fade',
     ])
+    const boarding = sites.find(({ ownerPath }) => ownerPath === 's014/onEnter/legacy-001/initial')
+    expect(boarding?.entry).toEqual({
+      prepare: [
+        { kind: 'setParty', members: ['zhao-linger', 'li-xiaoyao'] },
+        { kind: 'playMusic', asset: 'music.pal.070' },
+      ],
+      reveal: { kind: 'fade', outMs: 260, inMs: 260 },
+    })
+    expect(boarding?.body).toEqual([])
     for (const { entry } of sites) {
       expect(entry.prepare.some((command) => command.kind === 'ditherScreen')).toBe(false)
     }

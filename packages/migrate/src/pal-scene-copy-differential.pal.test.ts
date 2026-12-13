@@ -74,8 +74,8 @@ describe('PAL full-tree scene copy differential', () => {
     expect(withSelf).toHaveLength(245)
     expect([...selfCounts].sort((left, right) => right.count - left.count).slice(0, 5)).toEqual([
       { id: 's108', count: 3128 },
-      // The palace guide now finishes in its trigger flow and no longer selects the auto behavior.
-      { id: 's019', count: 2097 },
+      // The merged Fairy Island route replaces the repeated palace-side self targets.
+      { id: 's019', count: 1338 },
       { id: 's176', count: 883 },
       { id: 's052', count: 760 },
       { id: 's168', count: 710 },

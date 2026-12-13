@@ -85,7 +85,11 @@ PR40的109份gzip及17个别名旧映射可从[固定eb223位置合同](https://
 
 ### 历史专用工具
 
-`scripts/docs`中固定20261004布局的`build/apply/enrich/finalize-ops-governance-plan`、封闭批次的publication工具，以及DOCS-RECORD-INTEGRITY-1的capture/inspect/audit脚本只用于按固定提交隔离回放。其旧路径和接受指纹属于历史身份；不能直接在当前树调用，也不将输出重定向后覆盖历史原件。日常维护使用上列现行检查入口；新写入工具另核具体任务、范围和消费者。
+20261004 布局的 15 个迁移专用工具已退出当前工作树。按 [原始脚本目录](https://github.com/IllegalCreed/type-pal/tree/af4b2968faacd3651717ec775fc2975adbea6d75/scripts/docs) 恢复脚本，连同原任务注明的输入在隔离目录回放。准确路径、原 Git 对象和读取边界见[本次复审](../../tasks/cards/QUALITY-REVIEW-PUBLICATION-1.md#历史布局工具退役)。
+
+四个旧扁平评审 writer、其专用守卫和旧测试，以及语义补录、运行留痕与 R65/R66 机械对照脚本也已退出当前树。固定前态保留这些工具和旧合同。仍适用的路径范围与整组拒绝用例迁入现行存储写入和登记同步专测。
+
+封闭批次的 publication 工具与固定调查的 inspect/audit 脚本按原任务指定的提交和输入隔离回放。日常维护使用现行检查入口。新写入工具须核对任务范围与实际消费者。
 
 关闭质量窗口中 `docs/tasks/evidence/**/verify*.mjs`、`native-archives.mjs` 等也按原回执的完整源候选和依赖隔离复验；先恢复脚本、索引、所需输入和记录的源码/测试边界，再按原合同运行。仅恢复固定159中的附件不保证旧测试名、外部输入或环境已经恢复。旧README中的“默认快检”不表示现行流水线入口；发现固定pin已漂移或原输入不可得时明确报过期/不能复验，不能改脚本补读当前替代物或把回放算新执行信用。
 

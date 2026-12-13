@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "8573454347ee9926ca4777406e7c9056f8cb0cfcea3abcee310992d126041958",
+      "afterSha256": "752f73d44acc2941a34078cba21ce4f0ed2cc050977a3f29996251a99e466a8a",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
-        "author": "Codex",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
-        "reviewedLines": 2884,
-        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
+        "author": "/root",
+        "reviewer": "Codex 核新增路径及状态计数",
+        "date": "2026-12-13",
+        "conclusion": "按 Git 暂存清单核对第一章新增的 107 个待核路径。",
+        "reviewedLines": 2974,
+        "acceptanceScope": "核对 4023 个路径及 2778 已闭合、2 待审、1243 待核的汇总，沿用原表逐路径裁定。"
       }
     },
     {
@@ -2097,17 +2097,17 @@
     {
       "path": "docs/ops/guides/documentation.md",
       "mode": "reviewed",
-      "afterSha256": "280fa1df202c2c5e19c65b2f071be085c69922c3db6a33098f8adfcd960f90f4",
+      "afterSha256": "ef1d3c368e84c0ffbe9a9618ec5ab599dc82b127e0cd7d9ab695ef8b052d7c53",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-03",
-        "conclusion": "独立核当前增量、候选指纹和实际验收边界后接受。",
-        "reviewedLines": 109,
-        "acceptanceScope": "现行重定位的预检命令、输入路径所有权与源字节的证据。"
+        "date": "2026-12-04",
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 113,
+        "acceptanceScope": "非作者核24个历史路径退役、固定Git恢复入口、现行可点击引用及两项承接专测。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "bc42ac553232d4c4cc04c312e8914bcdca742a1f727d559bde9f16c245524d5e",
+      "afterSha256": "1d452bf1f2cee8b1ae898d7fa97e2812427629f88b34a5b3ceb38770624b0f80",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "Codex 核看板和任务卡生成投影",
         "date": "2026-12-13",
-        "conclusion": "复核第一章主线与支线卡转为完成。",
-        "reviewedLines": 696,
-        "acceptanceScope": "按看板和两张卡复算任务索引，核仅两行状态与归类改变。"
+        "conclusion": "核第一章和主线评审发布任务合并后的索引。",
+        "reviewedLines": 698,
+        "acceptanceScope": "按各卡顶部状态重新生成索引。核第一章主支线、紫金丹发布校验和治理工具复审任务的状态与链接。"
       }
     },
     {
@@ -6992,13 +6992,13 @@
     {
       "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
       "templateId": "task-card-v1",
-      "afterSha256": "63c1def53f82c089e5fc948dd70029864699fb0be72606c07dada93f9de25baf",
+      "afterSha256": "723642b4abf177293204cac5717ca64a2f6167ac667a90d521506e7be02bc468",
       "review": {
         "author": "/root",
         "reviewer": "Codex 核源代码、运行时回归与双端原件",
         "date": "2026-12-13",
-        "conclusion": "核逐段复用、同页裁定、读回、分屏和清理后的原件。",
-        "reviewedLines": 147,
+        "conclusion": "核双端接续、读回、分屏、清理和合并后的编辑器引用。",
+        "reviewedLines": 153,
         "acceptanceScope": "按双端原始输入和原生交接核实，保留录制失败记录与首轮 Git 恢复入口。"
       }
     },
@@ -7291,6 +7291,32 @@
         "conclusion": "核第一章支线、商铺、初态与主线证据的不同适用范围。",
         "reviewedLines": 219,
         "acceptanceScope": "核 13 案原件和实际预览入口。纯传送沿用正式转场，独立支线沿用各自业务证据。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-REVIEW-PUBLICATION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "07089e2537fe5ceac929a20659b074814f792c5798c83c9e00ef8ea0ceb85e90",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-04",
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 51,
+        "acceptanceScope": "独立核冻结终态草案的 107 原文件裁定、两项留审、真实问题、105 项收口的范围和失败恢复。核 audit/08、09、原件一致及 181 条库存提示，外部 CI 另行验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/PAL-PUBLICATION-PURPLE-PILL-SCHEMES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "8aa3418cc958ec33b8aaa85a5a28cb9f16696c7585579ea2d2413a247afa8e2e",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-04",
+        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
+        "reviewedLines": 31,
+        "acceptanceScope": "独立核用户批准、已刊作者和种子来源、45 与 49 的精确退役及失败保护。正式回归和 dry-run 的实际范围含 181 项未引用库存，作者文件保持原身份。"
       }
     }
   ],
@@ -9332,6 +9358,12 @@
       "sha256": "d7d4dbf86ee23aa3fbda4ce91a73b63ef757de776f282ba54d9d79fb799e85e7",
       "bytes": 36994,
       "purpose": "第一章同页验收前次记录、25 次中止的原始裁定索引和复验。无损解码 SHA-256 为 ad99a06ba5575fe8af35990820a753ac4eda6456db24a81c3696c3511ef54a55。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-REVIEW-PUBLICATION-1.tar.gz",
+      "sha256": "e279a626db21f204322f2c2f3a36927fd1b418bc1931f6639b55168eaca1b95b",
+      "bytes": 2978978,
+      "purpose": "评审发布和文档工具逐文件八维、固定输入、测试去向及原始验证。"
     }
   ],
   "artifactAliases": [],

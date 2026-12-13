@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from './direct-command.mjs'
 import {
   inspectPublishedReviewSemanticDelta,
   prepareReviewSemanticDelta,
@@ -93,7 +93,7 @@ export function updateNativeVitestReviews(args, cwd = process.cwd()) {
   return result
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (isDirectCommand(import.meta.url)) {
   try {
     console.log(JSON.stringify(updateNativeVitestReviews(process.argv.slice(2))))
   } catch (error) {

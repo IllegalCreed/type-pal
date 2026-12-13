@@ -114,7 +114,19 @@ describe('ED-3 PAL project reference index', () => {
     // centralizes the three entrance scripts, and the village side stories add authored targets.
     // The fish seller takes and releases her own pose for that dialogue.
     // The pond timeline targets Ling’er once and retires the invisible slide controller.
-    expect(diagnostics.entityAddressReferences).toHaveLength(21_520)
+    // The inn stairs now hand control to the next touch zone. This removes
+    // e47's two explicit reads of e48 and e48's direct call to e46.
+    expect(diagnostics.entityAddressReferences).toHaveLength(21_517)
+    expect(
+      diagnostics.entityAddressReferences.filter(
+        ({ sceneId, entityId, locator }) =>
+          sceneId === 's003' &&
+          locator.kind === 'scene-entity' &&
+          locator.sceneId === 's003' &&
+          ((locator.entityId === 'e47' && entityId === 'e48') ||
+            (locator.entityId === 'e48' && entityId === 'e46')),
+      ),
+    ).toEqual([])
     expect(
       diagnostics.entityAddressReferences.some(
         ({ sceneId, entityId }) => sceneId === 's016' && entityId === 'e220',
@@ -220,8 +232,23 @@ describe('ED-3 PAL project reference index', () => {
           reference.path.includes('.behaviors.trigger.take-dishes.flow.'),
       ),
     ).toHaveLength(5) // Four pose targets plus the unchanged post-pickup behavior selection.
-    // The shared inn ambush, ferry handoffs, and side-story actor cues affect external blockers.
-    expect(actualEntityBlockers).toHaveLength(4_741)
+    // Moving the secret passage cover adds one external blocker. The descent
+    // still updates e9's own activation first, which is a self-reference.
+    expect(
+      diagnostics.entityAddressReferences
+        .filter(
+          ({ locator, path }) =>
+            locator.kind === 'scene-entity' &&
+            locator.sceneId === 's001' &&
+            locator.entityId === 'e9' &&
+            path.includes('.behaviors.trigger.legacy-002.flow.stages[1].'),
+        )
+        .map(({ sceneId, entityId }) => [sceneId, entityId]),
+    ).toEqual([
+      ['s001', 'e9'],
+      ['s001', 'e8'],
+    ])
+    expect(actualEntityBlockers).toHaveLength(4_739)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
@@ -657,6 +684,19 @@ describe('ED-3 PAL project reference index', () => {
     )
     const battleSpriteEdges = edges.filter((edge) => edge.relation.kind === 'battle-sprite-use')
     expect(worldSpriteEdges).toHaveLength(3_842)
+    // The woodshed descent explicitly sets the climbing sprite and restores the normal one.
+    expect(
+      worldSpriteEdges
+        .filter((edge) =>
+          edge.where.startsWith(
+            'scenes.s001.entities.e9.behaviors.trigger.legacy-002.flow.stages.descend.',
+          ),
+        )
+        .map((edge) => edge.target),
+    ).toEqual([
+      { kind: 'world-sprite', id: 'sprite-193' },
+      { kind: 'world-sprite', id: 'li-xiaoyao' },
+    ])
     expect(
       worldSpriteEdges
         .filter(
@@ -1260,8 +1300,8 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_504)
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_493)
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_502)
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_491)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

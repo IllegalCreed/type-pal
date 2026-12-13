@@ -1,8 +1,7 @@
-import { createHash } from 'node:crypto'
 import { isDeepStrictEqual as same } from 'node:util'
+import { currentReviewContentDigest } from './current-review-content-digest.mjs'
 import { currentLedgerContentAcceptance } from './current-review-ledger-acceptance.mjs'
 import { currentReviewLedgerBaseline } from './current-review-ledger-admission.mjs'
-import { canonicalTerminalJson } from './terminal-json.mjs'
 
 const eventKind = 'current-ledger-publication'
 const hex = (value, length) =>
@@ -11,22 +10,7 @@ const publicationEvents = (row) => (row.history ?? []).filter((h) => h.kind === 
 
 /** Current after pins may change; reviewed explanation, source and prior withdrawal may not. */
 export function currentLedgerContentSha256(row) {
-  const value = structuredClone(row),
-    events = publicationEvents(row)
-  const withdrawal = row.claimCorrection ?? events[0]?.priorClaimCorrection ?? null
-  for (const key of [
-    'afterSha256',
-    'maintenanceDeltas',
-    'currentIndependentAcceptance',
-    'contentReviewStatus',
-    'templateCompliance',
-    'claimCorrection',
-  ])
-    delete value[key]
-  value.history = (row.history ?? []).filter((h) => h.kind !== eventKind)
-  return createHash('sha256')
-    .update(canonicalTerminalJson({ content: value, withdrawal }))
-    .digest('hex')
+  return currentReviewContentDigest(row, eventKind)
 }
 
 function admittedAcceptance(a, binding) {

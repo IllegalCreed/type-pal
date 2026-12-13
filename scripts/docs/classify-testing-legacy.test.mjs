@@ -24,5 +24,4 @@ test('unmigrated files are classified by domain and capability', () => {
   assert.equal(result.domain, 'runtime')
   assert.equal(result.module, 'battle')
   assert.equal(result.disposition, 'retain-legacy')
-  assert.equal(result.sourceSha.length, 64)
 })

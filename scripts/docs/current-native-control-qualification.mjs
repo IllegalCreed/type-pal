@@ -1,27 +1,12 @@
-import { createHash } from 'node:crypto'
 import { isDeepStrictEqual as same } from 'node:util'
 import { currentNativeControlAcceptance } from './current-native-control-acceptance.mjs'
-import { canonicalTerminalJson } from './terminal-json.mjs'
+import { currentReviewContentDigest } from './current-review-content-digest.mjs'
 
 const kind = 'current-native-control-publication'
 const events = (row) => (row.history ?? []).filter((e) => e.kind === kind)
 const hex = (v, n) => typeof v === 'string' && new RegExp(`^[a-f\\d]{${n}}$`, 'u').test(v)
 export function currentNativeControlContentSha256(row) {
-  const value = structuredClone(row)
-  const withdrawal = row.claimCorrection ?? events(row)[0]?.priorClaimCorrection ?? null
-  for (const k of [
-    'afterSha256',
-    'maintenanceDeltas',
-    'currentIndependentAcceptance',
-    'contentReviewStatus',
-    'templateCompliance',
-    'claimCorrection',
-  ])
-    delete value[k]
-  value.history = (row.history ?? []).filter((e) => e.kind !== kind)
-  return createHash('sha256')
-    .update(canonicalTerminalJson({ content: value, withdrawal }))
-    .digest('hex')
+  return currentReviewContentDigest(row, kind)
 }
 function admitted(a, b) {
   return (

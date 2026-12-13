@@ -22,7 +22,6 @@ const source = (pin) => {
   if (!sourceCache.has(key)) sourceCache.set(key, readGitDocumentSnapshot(root, pin))
   return sourceCache.get(key)
 }
-const initial = loadReviewRecords({ root })
 const templates = JSON.parse(
   readFileSync(join(root, 'docs/phase-governance/templates/registry.json')),
 )
@@ -50,7 +49,6 @@ function fixture(t) {
   for (const path of fixturePaths)
     write(path, source({ path, revision: currentReviewLedgerBaseline }).buffer)
   const readBuffer = (p) => readFileSync(join(directory, p))
-  const rows = new Map()
   for (const binding of currentReviewLedgerPilots) {
     const path = binding.reviewRecord
     const owner = JSON.parse(readBuffer(path))
@@ -100,7 +98,6 @@ function fixture(t) {
       },
     })
     write(path, owner)
-    rows.set(binding.path, { path, index: binding.index })
   }
   function editMeta(binding, mutate) {
     const owner = JSON.parse(readBuffer(binding.reviewRecord))
@@ -130,7 +127,7 @@ function fixture(t) {
       ...override,
     })
   }
-  return { write, readBuffer, check, editMeta, editNative }
+  return { readBuffer, check, editMeta, editNative }
 }
 
 test('actual public model admits nonempty, five-transfer empty and real manifest-backed current controls', (t) => {
@@ -156,31 +153,49 @@ test('header and member-source changes reject even when the observed after pin i
 })
 
 test('unique review ownership, observed bytes and pilot partial status are independent gates', (t) => {
-  for (const mutate of [
-    (r) => {
-      r.afterSha256 = '0'.repeat(64)
-    },
-    (r, owner) => {
-      owner.entries.push(structuredClone(r))
-    },
-    (r) => {
-      r.contentReviewStatus = 'content-reviewed'
-      r.templateCompliance = 'template-compliant'
-    },
-    (r) => {
-      r.evidence.childSemanticAcceptanceGranted = true
-    },
-    (r) => {
-      r.fieldRoles.governance = ['borrowed-review#entries/0']
-    },
-    (r) => {
-      r.fieldRoles.physical = []
-    },
+  for (const [mutate, reason] of [
+    [
+      (r) => {
+        r.afterSha256 = '0'.repeat(64)
+      },
+      'current control review identity/observed byte pin mismatch',
+    ],
+    [
+      (r, owner) => {
+        owner.entries.push(structuredClone(r))
+      },
+      'current control requires one exact review owner/position',
+    ],
+    [
+      (r) => {
+        r.contentReviewStatus = 'content-reviewed'
+        r.templateCompliance = 'template-compliant'
+      },
+      'current ledger promotion requires exact scoped non-author evidence and separate Owner grant',
+    ],
+    [
+      (r) => {
+        r.evidence.childSemanticAcceptanceGranted = true
+      },
+      'current ledger integrity must not grant child semantics or execution credit',
+    ],
+    [
+      (r) => {
+        r.fieldRoles.governance = ['borrowed-review#entries/0']
+      },
+      'current control concrete authority/input/oracle/history sections incomplete',
+    ],
+    [
+      (r) => {
+        r.fieldRoles.physical = []
+      },
+      'current control concrete authority/input/oracle/history sections incomplete',
+    ],
   ]) {
-    const f = fixture(t),
-      binding = currentReviewLedgerPilots[0]
+    const f = fixture(t)
+    const binding = currentReviewLedgerPilots[0]
     f.editMeta(binding, mutate)
-    assert(f.check(binding).length > 0)
+    assert.deepEqual(f.check(binding), [`current review ledger: ${reason}`])
   }
 })
 
@@ -205,18 +220,27 @@ test('a declared transfer requires the real old blob and current unique destinat
 test('protected snapshot capability and current bytes are mandatory; a plain fabricated group is refused', (t) => {
   const f = fixture(t),
     binding = currentReviewLedgerPilots[0]
-  assert(
+  assert.deepEqual(
     f.check(binding, {
-      reviewGroupReader: () => ({ records: initial.records, loadedSource: { files: [] } }),
-    }).length > 0,
+      reviewGroupReader: () => ({ records: new Map(), loadedSource: { files: [] } }),
+    }),
+    [
+      'current review ledger: review-record-storage: loadedSource is not an actual protected read snapshot',
+    ],
   )
-  assert(f.check(binding, { reviewGroupReader: undefined }).length > 0)
+  assert.deepEqual(f.check(binding, { reviewGroupReader: undefined }), [
+    'current review ledger requires protected full-group and Git byte providers',
+  ])
 })
 
 test('authorized child-status maintenance can change control bytes without freezing or accepting child meaning', (t) => {
   const f = fixture(t),
     binding = currentReviewLedgerPilots[0],
     before = sha(f.readBuffer(binding.path))
+  assert.equal(
+    JSON.parse(f.readBuffer(binding.path)).entries[0].contentReviewStatus,
+    'content-reviewed',
+  )
   f.editNative(binding, (v) => {
     v.entries[0].contentReviewStatus = 'partial-review-unknown'
     v.maintenanceHistory = [{ scope: 'isolated fixture; no child semantic acceptance' }]

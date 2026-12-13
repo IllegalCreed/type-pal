@@ -155,6 +155,15 @@ test('native edits, fake Git identities and borrowed review positions are reject
   }
 })
 
+test('the native document model requires a declared template role in the review row', () => {
+  const f = fixture()
+  assert.deepEqual(f.check(), [])
+  f.row.templateId = 'constructor'
+  f.row.docType = 'constructor'
+  delete f.row.templateVariant
+  assert.deepEqual(f.check(), ['native artifact identity/type/source axes mismatch'])
+})
+
 test('wrong native witness, erased source witness, stale input and self-granted acceptance fail before any write', () => {
   for (const mutate of [
     (f) => {

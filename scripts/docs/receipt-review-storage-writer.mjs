@@ -12,7 +12,13 @@ import {
   readReviewRecordObject,
   reviewDirRelative,
 } from './review-record-storage.mjs'
-import { checkOrdinaryPath, fileState, inspectShardInventory } from './review-record-storage-io.mjs'
+import {
+  checkOrdinaryPath,
+  fileState,
+  inspectShardInventory,
+  installReviewStorageLock,
+  writeReviewRecoveryCheckpoint,
+} from './review-record-storage-io.mjs'
 import {
   biomeFormat,
   packReviewStorageRecord,
@@ -306,16 +312,11 @@ export function publishReceiptReviewStorage(handle, { allowWrite = false } = {})
   const lockPath = `${reviewDirRelative}/.storage.lock`
   demand(!fileState(root, lockPath, parents).buffer, 'publication lock already present')
   const stage = mkdtempSync(join(root, reviewDirRelative, '.receipt-stage-'))
-  try {
-    writeFileSync(
-      join(root, lockPath),
-      `${JSON.stringify({ kind: handle.kind, sourceRevision: handle.sourceRevision, stage, outputs: handle.outputs, before: handle.beforeSources, retired: [] })}\n`,
-      { flag: 'wx' },
-    )
-  } catch (error) {
-    rmSync(stage, { recursive: true })
-    throw error
-  }
+  installReviewStorageLock(
+    stage,
+    join(root, lockPath),
+    `${JSON.stringify({ kind: handle.kind, sourceRevision: handle.sourceRevision, stage, outputs: handle.outputs, before: handle.beforeSources, retired: [] })}\n`,
+  )
   const lock = new Map([[lockPath, fileState(root, lockPath, parents)]])
   const recovery = {
     kind: handle.kind,
@@ -326,8 +327,7 @@ export function publishReceiptReviewStorage(handle, { allowWrite = false } = {})
     before: handle.beforeSources,
     outputs: handle.outputs,
   }
-  const save = () =>
-    writeFileSync(join(stage, 'recovery.json'), `${JSON.stringify(recovery, null, 2)}\n`)
+  const save = () => writeReviewRecoveryCheckpoint(stage, recovery)
   const guard = () => {
     assertStates(root, lock, parents)
     assertStates(root, states, parents)

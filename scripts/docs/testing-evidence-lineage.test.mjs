@@ -92,6 +92,12 @@ test('a pinned former machine publication remains paired without acquiring curre
       'replacement evidence requires exact historical backlink',
     ),
   )
+  writeFileSync(join(root, entry.evidence), 'null')
+  assert.deepEqual(validateTestingOrphans({ entries: [entry] }, root), [
+    'stage-a: replacement evidence identity differs from catalog',
+    'stage-a: replacement evidence requires exact historical backlink',
+    'orphan evidence is not paired with catalog: e2e/evidence/old.json',
+  ])
   writeFileSync(join(root, entry.evidence), current)
   const template = {
     templateId: 'fixture',

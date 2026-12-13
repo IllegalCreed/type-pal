@@ -77,7 +77,8 @@ export function validateNativeArtifactChanges(changes, records, readBuffer) {
       before?.path === c.path && nativeArtifactEntryHash(before) === c.beforeEntrySha256,
       `before row changed: ${c.path}`,
     )
-    demand(sha(readBuffer(c.path)) === b.carrierSha256, `native bytes changed: ${c.path}`)
+    const bytes = readBuffer(c.path)
+    demand(sha(bytes) === b.carrierSha256, `native bytes changed: ${c.path}`)
     const after = c.after
     demand(after && !hasLossyJsonValue(after), 'lossless complete after row required')
     if (b.existingVariant) {
@@ -121,7 +122,7 @@ export function validateNativeArtifactChanges(changes, records, readBuffer) {
         same(after.revision.history.slice(0, oldRevision.history.length), oldRevision.history),
       'revision history prefix changed',
     )
-    const issues = nativeArtifactReviewIssues(after, b, parseTerminalJson(readBuffer(c.path)))
+    const issues = nativeArtifactReviewIssues(after, b, parseTerminalJson(bytes))
     demand(issues.length === 0, `${c.path}: ${issues.join('; ')}`)
   }
   return { targets: changes.length, existingContractReused: retained, creditGranted: 0 }
@@ -140,7 +141,7 @@ function controls(root, changes, readBuffer) {
     demand(sha(before) === descriptor.sha256, 'registry source descriptor mismatch')
     for (const row of shard.entries) {
       const after = byPath.get(row.path)
-      if (after && !nativeArtifactAdmission(row.path).existingVariant)
+      if (after && !nativeArtifactAdmission(row.path).existingVariant) {
         for (const key of [
           'docType',
           'templateId',
@@ -151,12 +152,8 @@ function controls(root, changes, readBuffer) {
           'reviewDepth',
         ])
           row[key] = after[key]
-      if (
-        after &&
-        !nativeArtifactAdmission(row.path).existingVariant &&
-        Object.hasOwn(row, 'artifactEnvelope')
-      )
-        row.artifactEnvelope = false
+        if (Object.hasOwn(row, 'artifactEnvelope')) row.artifactEnvelope = false
+      }
       all.push(row)
     }
     const bytes = biomeFormat(shard, path, { repoRoot: root })
