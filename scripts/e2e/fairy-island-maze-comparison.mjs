@@ -12,6 +12,7 @@ import { assertFairyMazeGameTrace } from './fairy-island-maze-game-observer.mjs'
 import { verifyMazeCausality } from './fairy-island-maze-reforge-trace.mjs'
 import { FAIRY_MAZE_LOOT, FAIRY_MAZE_STATUES, fairyMazePlan } from './fairy-island-maze-route.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
+import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const fragment = '008'
 const rawPath = 'data/extracted/events/all.json'
@@ -59,9 +60,11 @@ function measureRoute({ report, trace }) {
   )
   const [start, gate, end] = boundaries
   const restore = engine === 'game' ? trace.gameRestores[0] : trace.restoreCommits[0]
-  assert(restore, '008 story lacks native predecessor restore')
-  // A Reforge boot may already publish control before replacing that world with the checkpoint.
-  const storyStart = Math.max(start.order, restore.order)
+  const continuous = report.profile === 'continuous'
+  if (continuous) assert.equal(restore, undefined, '008 same-page story crossed a restore')
+  else assert(restore, '008 story lacks native predecessor restore')
+  // A Reforge boot may publish control before replacing that world with the checkpoint.
+  const storyStart = restore ? Math.max(start.order, restore.order) : start.order
   const delivered = report.actions
     .filter(({ scope }) => scope === 'story')
     .flatMap((action) => (action.kind === 'press' ? action.execution.dispatches : [action]))
@@ -488,16 +491,22 @@ function verifyTerminal(recording, boundary) {
   for (const id of FAIRY_MAZE_STATUES) assert.equal(state(terminal, id), 0)
   assert.equal(state(terminal, 236), state(predecessor, 236))
   assert.equal(state(terminal, 262), 1)
+  const reforgePosition = terminal.position?.pos ?? terminal.position
   const pos = game
     ? continuousGrid([terminal.gs.party.x, terminal.gs.party.y], engine)
-    : [terminal.position.pos.col, terminal.position.pos.row]
+    : [reforgePosition.col, reforgePosition.row]
   assert.equal(game ? terminal.gs.wNumScene : terminal.position.sceneId, game ? 17 : 's016')
   assert.deepEqual(pos, [61, 42])
   assert.equal(game ? terminal.gs.party.facing : terminal.position.facing, 'up')
   assert.equal(report.endWorld.controlReturned, true)
   assert.deepEqual(continuousGrid(report.endWorld.position, engine), pos)
   assert.deepEqual(footpointAt(recording, boundary), { position: pos, facing: 'up' })
-  return { readyOrder: boundary.order, position: pos, facing: 'up', freshRestore: 'proved' }
+  return {
+    readyOrder: boundary.order,
+    position: pos,
+    facing: 'up',
+    ...(report.profile !== 'continuous' && { freshRestore: 'proved' }),
+  }
 }
 
 function compareGate(game, reforge, gameRoute, reforgeRoute) {
@@ -547,67 +556,77 @@ function prove(check) {
   }
 }
 
-export async function recompareFairyIslandMaze(root, gamePath, reforgePath) {
-  const [game, reforge] = await Promise.all([
-    readRecording(gamePath, 'game'),
-    readRecording(reforgePath, 'reforge'),
-  ])
+export async function compareFairyIslandMazeStory(root, game, reforge, semanticSources) {
+  assertFairyMazeGameTrace(game.trace, '008 story')
+  assertErrandCollector(reforge.trace, '008 story')
   const [raw, objects] = await Promise.all(
     [rawPath, originalObjects].map((path) => readFile(resolve(root, path))),
   )
   const objectsSha = createHash('sha256').update(objects).digest('hex')
   const sha256 = createHash('sha256').update(raw).digest('hex')
+  if (semanticSources)
+    assert.equal(semanticSources[rawPath], sha256, '008 original script changed during comparison')
+  const gameRoute = measureRoute(game)
+  const reforgeRoute = measureRoute(reforge)
+  const proofs = { route: prove(() => compareRoute(gameRoute, reforgeRoute)) }
+  if (proofs.route.status === 'proved') {
+    proofs.actions = prove(() => {
+      assert.equal(
+        game.report.hashes[rawPath],
+        sha256,
+        '008 original script differs from Game recording',
+      )
+      return compareActions(game, reforge, JSON.parse(raw).segments[0].commands)
+    })
+    if (proofs.actions.status === 'proved') {
+      proofs.riderFacing = prove(() => compareRiderTurns(proofs.actions))
+      proofs.gate = prove(() => compareGate(game, reforge, gameRoute, reforgeRoute))
+    }
+    proofs.statuePresentation = prove(() => {
+      if (semanticSources) assert.equal(objectsSha, semanticSources[originalObjects])
+      assert.equal(objectsSha, game.report.hashes[originalObjects])
+      return compareStatues(game, reforge, JSON.parse(objects).eventObjects)
+    })
+  }
+  const worldResources = await compareStoryWorldResources(root, [
+    { engine: 'game', trace: game.trace },
+    { engine: 'reforge', trace: reforge.trace },
+  ])
+  return {
+    ...proofs,
+    worldResources: worldResources.proofs,
+    findings: Object.entries(proofs)
+      .flatMap(([field, proof]) =>
+        proof.status === 'proved'
+          ? []
+          : [
+              {
+                type: 'fairy-maze',
+                field,
+                status: proof.status,
+                reason: proof.reason,
+                ...(proof.firstDifference ? { firstDifference: proof.firstDifference } : {}),
+              },
+            ],
+      )
+      .concat(worldResources.findings),
+  }
+}
+
+export async function recompareFairyIslandMaze(root, gamePath, reforgePath) {
+  const [game, reforge] = await Promise.all([
+    readRecording(gamePath, 'game'),
+    readRecording(reforgePath, 'reforge'),
+  ])
   return recompareBoundStory({
     root,
+    verifierModule: import.meta.url,
     fragment,
     recordings: [game, reforge],
     semanticPaths: [rawPath, originalObjects],
     scope:
       '008 native directions and footpoints, rider trajectories and turns, six statues’ original drawn poses, two pickups, the flashing plate, and checkpoint restores.',
-    compare: ({ semanticSources }) => {
-      assert.equal(
-        semanticSources[rawPath],
-        sha256,
-        '008 original script changed during comparison',
-      )
-      const gameRoute = measureRoute(game)
-      const reforgeRoute = measureRoute(reforge)
-      const proofs = { route: prove(() => compareRoute(gameRoute, reforgeRoute)) }
-      if (proofs.route.status === 'proved') {
-        proofs.actions = prove(() => {
-          assert.equal(
-            game.report.hashes[rawPath],
-            sha256,
-            '008 original script differs from Game recording',
-          )
-          return compareActions(game, reforge, JSON.parse(raw).segments[0].commands)
-        })
-        if (proofs.actions.status === 'proved') {
-          proofs.riderFacing = prove(() => compareRiderTurns(proofs.actions))
-          proofs.gate = prove(() => compareGate(game, reforge, gameRoute, reforgeRoute))
-        }
-        proofs.statuePresentation = prove(() => {
-          assert.equal(objectsSha, semanticSources[originalObjects])
-          assert.equal(objectsSha, game.report.hashes[originalObjects])
-          return compareStatues(game, reforge, JSON.parse(objects).eventObjects)
-        })
-      }
-      return {
-        ...proofs,
-        findings: Object.entries(proofs).flatMap(([field, proof]) =>
-          proof.status === 'proved'
-            ? []
-            : [
-                {
-                  type: 'fairy-maze',
-                  field,
-                  status: proof.status,
-                  reason: proof.reason,
-                  ...(proof.firstDifference ? { firstDifference: proof.firstDifference } : {}),
-                },
-              ],
-        ),
-      }
-    },
+    compare: ({ semanticSources }) =>
+      compareFairyIslandMazeStory(root, game, reforge, semanticSources),
   })
 }

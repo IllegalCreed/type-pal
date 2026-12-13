@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
+import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import test from 'node:test'
 import { createContext, runInContext } from 'node:vm'
+import { withContinuousChapterProbes } from './continuous-chapter-probes.mjs'
 import {
   assertContinuousCheckpoint,
   CONTINUOUS_SCENE_CHECKPOINTS,
@@ -11,11 +15,46 @@ import {
   DualTrackBarrier,
   runContinuousStory,
 } from './continuous-story.mjs'
+import { errandTracePlugin } from './errand-trace-plugin.mjs'
 import { fairyIslandMazeObserverScript } from './fairy-island-maze-reforge-trace.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
-import { liveStoryObservation } from './story-journey.mjs'
+import { liveStoryObservation, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
 const report = (fragment) => ({ fragment, status: 'passed', case: 'story' })
+
+test('a byte-bound diagnostic load stays in the archive and cannot enter a chapter recording', async () => {
+  const restore = { loadId: 1, order: 10, source: 'commit:restorePayload' }
+  const trace = {
+    errors: [],
+    overflow: false,
+    restoreCommits: [restore],
+    saveCaptures: [],
+    saveCompletions: [],
+    inputs: [{ order: 20, type: 'keydown', key: 'ArrowRight' }],
+  }
+  const record = (profile, evidence, diagnosticRestore = restore) =>
+    recordLiveStory({
+      report: { engine: 'reforge', fragment: '009', profile, route: {} },
+      out: 'unused',
+      point: { scene: 's016', position: [114, 48, 0], facing: 'up' },
+      archive: async () => evidence,
+      diagnosticRestore,
+      persist: async (_out, _name, recorded) => {
+        assert.strictEqual(recorded, trace)
+        return { path: '009-live-trace.json' }
+      },
+    })
+  await record('continuous-diagnostic', trace)
+  await assert.rejects(record('continuous', trace), /same-page runs must not restore/)
+  await assert.rejects(
+    record('continuous-diagnostic', { ...trace, restoreCommits: [] }),
+    /exactly one actual load/,
+  )
+  await assert.rejects(
+    record('continuous-diagnostic', { ...trace, inputs: [{ ...trace.inputs[0], order: 9 }] }),
+    /precede the recorded route inputs/,
+  )
+})
 
 test('continuous story registry is six ordered story fragments with no specialist cases', () => {
   assert.deepEqual(
@@ -177,7 +216,11 @@ test('changing recording segments preserves ownership of a native script already
     addEventListener: events.addEventListener.bind(events),
   })
   const observer = islandEntranceObserverScript(['s014'])
-  runInContext(liveStoryObservation('006', [observer]), browser)
+  assert.throws(
+    () => runInContext(liveStoryObservation('006', [observer]), browser),
+    /missing prior continuous causal capture/,
+  )
+  runInContext(liveStoryObservation('006', [observer], { diagnosticStart: true }), browser)
   const start = runInContext(
     `__e2eSceneBoundary({ scene: 's014', instance: 2, tick: 10 });
       const runner = {}, owner = new AbortController();
@@ -186,7 +229,16 @@ test('changing recording segments preserves ownership of a native script already
     browser,
   )
   assert(start.runId > 0)
-  runInContext(liveStoryObservation('007', [observer]), browser)
+  assert.throws(
+    () => runInContext(liveStoryObservation('007', [observer], { diagnosticStart: true }), browser),
+    /diagnostic entry requires a fresh causal observer/,
+  )
+  runInContext(
+    liveStoryObservation('007', [observer], {
+      prior: { fragment: '006', last: start.chapterCauseOrder },
+    }),
+    browser,
+  )
   const end = runInContext(
     `__e2eSceneBoundary({ scene: 's014', instance: 2, tick: 11 });
       __openingCauseEnded(runner, { aborted: false });
@@ -198,6 +250,68 @@ test('changing recording segments preserves ownership of a native script already
   assert.equal(runInContext('__readErrandStatus().errors.length', browser), 0)
 })
 
+test('a timed first input precedes the previous archive export and a failed journey retains its tail', async (t) => {
+  const events = new EventTarget()
+  const browser = createContext({
+    performance,
+    AbortController,
+    addEventListener: events.addEventListener.bind(events),
+  })
+  runInContext('globalThis.window = globalThis; globalThis.exportsStarted = 0', browser)
+  const observer = `globalThis.__liveCausality.bind({
+    context: () => ({scene: 's004'}), scenes: ['s004'],
+    append: (rows, row) => rows.push(row),
+    expandCausalRecords: rows => { exportsStarted++; return rows }
+  }, { clockSnapshots: false })`
+  runInContext(liveStoryObservation('005', [observer], { diagnosticStart: true }), browser)
+  runInContext(
+    "__openingCauseFrame({now: 0, mark: 'cut'}); __openingCauseFrame({now: 1, mark: 'tail'})",
+    browser,
+  )
+  const page = {
+    evaluate(operation, input) {
+      browser.input = input
+      return runInContext(
+        typeof operation === 'string' ? operation : `(${operation})(input)`,
+        browser,
+      )
+    },
+    evaluateHandle(reader, name) {
+      const archive = this.evaluate(reader, name)
+      return { evaluate: (read, arg) => read(archive, arg), dispose() {} }
+    },
+  }
+  const out = await mkdtemp(join(tmpdir(), 'pal-handoff-export-'))
+  t.after(() => rm(out, { recursive: true, force: true }))
+  const report = { fragment: '006' }
+  const routeFailure = new Error('route stopped after the first input')
+  await assert.rejects(
+    runStoryJourney(
+      {
+        startsAtTitle: true,
+        initScripts: [observer],
+        journey() {
+          assert.equal(browser.exportsStarted, 0)
+          runInContext("__openingCauseFrame({now: 2, mark: 'new-input'})", browser)
+          throw routeFailure
+        },
+      },
+      { page, out, report, previous: { causalRange: { fragment: '005', last: 0 } } },
+    ),
+    (error) => error === routeFailure,
+  )
+  assert.equal(browser.exportsStarted, 1)
+  const bridge = JSON.parse(await readFile(join(out, report.causalBridge.path), 'utf8'))
+  assert.deepEqual(
+    [bridge.from, bridge.to, bridge.afterOrdinal, bridge.throughOrdinal],
+    ['005', '006', 0, 1],
+  )
+  assert.deepEqual(
+    bridge.causes.map((row) => [row.chapterCauseOrder, row.mark]),
+    [[1, 'tail']],
+  )
+})
+
 test('the first move uses the current collector visit and rejects a switch with an armed route', () => {
   const events = new EventTarget()
   const browser = createContext({
@@ -207,7 +321,7 @@ test('the first move uses the current collector visit and rejects a switch with 
     clearTimeout,
     addEventListener: events.addEventListener.bind(events),
   })
-  runInContext(liveStoryObservation('007', []), browser)
+  runInContext(liveStoryObservation('007', [], { diagnosticStart: true }), browser)
   runInContext(
     `const point = (sceneVisit, position) => ({
         scene: 's017', sceneVisit, actors: { party: { position, facing: 'up' } },
@@ -250,7 +364,7 @@ test('a raft already running enters the maze sampler and its hooks end with the 
     addEventListener: events.addEventListener.bind(events),
   })
   const observer = islandEntranceObserverScript(['s017'])
-  runInContext(liveStoryObservation('007', [observer]), browser)
+  runInContext(liveStoryObservation('007', [observer], { diagnosticStart: true }), browser)
   runInContext(
     `__e2eSceneBoundary({ scene: 's017', instance: 3, tick: 10 });
       const raft = {}, signal = new AbortController().signal;
@@ -277,4 +391,42 @@ test('a raft already running enters the maze sampler and its hooks end with the 
   runInContext(liveStoryObservation('009', [observer]), browser)
   assert.equal(runInContext('typeof __openingCauseCadence', browser), 'function')
   assert.equal(runInContext('__readErrandStatus().errors.length', browser), 0)
+})
+
+test('both native chapter draw sites call the current fragment observer with their original payload', async () => {
+  const events = new EventTarget()
+  const frames = []
+  const browser = createContext({
+    AbortController,
+    addEventListener: events.addEventListener.bind(events),
+    recordFrame: (...args) => frames.push(args),
+  })
+  const probe = withContinuousChapterProbes(errandTracePlugin())
+  const sources = [
+    '../../packages/game/src/present/present.ts',
+    '../../packages/reforge/src/world-scene-presentation.ts',
+  ]
+  const callers = await Promise.all(
+    sources.map(async (path) => {
+      const url = new URL(path, import.meta.url)
+      const { code } = probe.transform(await readFile(url, 'utf8'), url.pathname)
+      const [draw] = code.match(
+        /globalThis\.__chapterObservationHook\?\.\('PartyFrame'\)\?\.\('\w+'/u,
+      )
+      return `${draw}, { frameIndex: 9 })`
+    }),
+  )
+  runInContext(
+    liveStoryObservation('003', ['globalThis.__kitchenPartyFrame = recordFrame'], {
+      diagnosticStart: true,
+    }),
+    browser,
+  )
+  for (const call of callers) runInContext(call, browser)
+  runInContext(liveStoryObservation('008', []), browser)
+  for (const call of callers) runInContext(call, browser)
+  assert.deepEqual(structuredClone(frames), [
+    ['game', { frameIndex: 9 }],
+    ['reforge', { frameIndex: 9 }],
+  ])
 })

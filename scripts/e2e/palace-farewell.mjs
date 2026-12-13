@@ -295,8 +295,17 @@ export async function runPalaceFarewell(args = process.argv.slice(2), live) {
           return writeEvidenceArtifact(out, name, rendered)
         }
         try {
+          let diagnosticRestore
           if (live) {
             await control(PALACE_FAREWELL_START)
+            if (live.diagnosticStart && !game) {
+              const handoff = live.previous.diagnosticHandoff
+              const payload = handoff.sceneRuntimeRef
+                ? { ...handoff.payload, sceneRuntime: live.previous.world.sceneRuntime }
+                : handoff.payload
+              diagnosticRestore = verifyTempleRestore(engine, await archive(), payload)
+              report.checks.predecessorRestore = diagnosticRestore
+            }
             await page.evaluate(() => window.__palacePresentation.arm())
           } else {
             report.checks.predecessorRestore = await restore(
@@ -342,7 +351,13 @@ export async function runPalaceFarewell(args = process.argv.slice(2), live) {
           const recordTerminal = async () => {
             report.presentation = await savePresentation('020-presentation.json')
             if (live) {
-              await recordLiveStory({ report, out, point: PALACE_FAREWELL_END, archive })
+              await recordLiveStory({
+                report,
+                out,
+                point: PALACE_FAREWELL_END,
+                archive,
+                diagnosticRestore,
+              })
               return
             }
             phase = 'terminal-save'

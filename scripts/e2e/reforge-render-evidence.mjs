@@ -83,7 +83,7 @@ export function instrumentReforgeRenderEvidence(code, file) {
         ts.isContinueStatement(node) &&
         ts.isIfStatement(node.parent) &&
         node.parent.expression.getText(ast) ===
-          'x >= viewport.width || x < -rect.w || cullTop >= viewport.height || cullTop < -rect.h'
+          'sprite.eventObject && viewport && !eventObjectInViewport(x, y, rect.w, rect.h, viewport)'
       ) {
         count('npcViewportCull')
         insert(

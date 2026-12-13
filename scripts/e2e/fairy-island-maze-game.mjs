@@ -9,6 +9,7 @@ import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
 import {
+  assertFairyMazeGameFreshTrace,
   assertFairyMazeGameTrace,
   FAIRY_MAZE_GAME_TRACE_TARGETS,
   installFairyMazeGameObserver,
@@ -417,6 +418,7 @@ export async function runFairyMazeGame(args = process.argv.slice(2), live) {
               report,
               snapshot,
               evidence,
+              releaseOnCommit: true,
               ready: (s) => s.ready,
               health,
               finished: (s) => (kind === 'exit' ? !!s.dialog : s.ready),
@@ -593,8 +595,7 @@ export async function runFairyMazeGame(args = process.argv.slice(2), live) {
           )
           const fresh = await archive.read()
           assert.deepEqual(await saveStatus(), { captures: 1, completions: 1 })
-          assert(!fresh.events.some(({ kind }) => kind === 'actor'))
-          assert(!fresh.inputs.some(({ key }) => key === 'F5'))
+          assertFairyMazeGameFreshTrace(fresh)
           assert.equal((await snapshot()).facing, end.facing)
           await waitForOpeningFrame(page, until)
           await page.screenshot({ path: resolve(out, '008-peach-grove-restored.png') })

@@ -1,4 +1,4 @@
-import { resolveDialogueRowText } from '@type-pal/content'
+import { parseRichText, resolveDialogueRowText } from '@type-pal/content'
 /**
  * 演出预览画布(v0)—— 事件模式内嵌:播放/暂停/单步/重置/倍速 + 对话条。
  * 渲染复用 reforge renderSceneFrame;演出态来自 Playback.view(overlay,不碰编辑数据)。
@@ -25,9 +25,11 @@ import { gridToPixel, lookupText, resolveEntitySpriteId, spriteScreenY } from '@
 import type { AssetBase, ProjectMap, SpriteDraw } from '@type-pal/reforge'
 import {
   actualFrameIndex,
+  dialogColorRgb,
   drawScriptFade,
   idleFrameIndex,
   renderSceneFrame,
+  WorldCamera,
   walkFrameIndex,
 } from '@type-pal/reforge'
 import {
@@ -51,6 +53,7 @@ import { DsButton, DsSelect, DsTag, DsToolbar } from './design-system/index.js'
 import {
   drawGridBlocked,
   drawTriggerHighlight,
+  mapBoxOf,
   prepareSceneAssets,
   type StageAssets,
   type StageView,
@@ -240,7 +243,7 @@ export function PreviewCanvas(props: {
   sourceKey: string
   /** Content transport and workspace save identity are supplied together, never guessed here. */
   playIdentity: EditorPlayIdentity
-  /** 当前源的触发实体(未播时镜头对准它;onEnter 源 undefined = 对准玩家)。 */
+  /** 当前源的触发实体。预览未指定玩家起点时，待机镜头对准此实体。 */
   focusEntityId: string | undefined
   /** 焦点实体当前 canonical 页的静态触发方式，用于共享黄色范围高亮。 */
   focusTriggerActivation?: TriggerActivation
@@ -332,6 +335,7 @@ export function PreviewCanvas(props: {
             sceneEntry: canonicalSceneEntry,
             sharedScripts: canonicalSharedScripts,
             self: focusEntityId ? { scene: scene.id, entity: focusEntityId } : undefined,
+            playerStart: playback.initialPlayer?.pos,
           })
         : { tracks: [], notes: [] },
     [
@@ -341,6 +345,7 @@ export function PreviewCanvas(props: {
       canonicalSceneEntry,
       canonicalSharedScripts,
       focusEntityId,
+      playback.initialPlayer,
     ],
   )
   const [framedMovement, setFramedMovement] = useState<ScriptMovementPreview>()
@@ -387,11 +392,14 @@ export function PreviewCanvas(props: {
     return sid ? spriteById.get(sid) : undefined
   }
   // 预载:全部实体(含 hidden,演出会显形)+ 玩家 + 换装表
+  const previewSpriteId = playback.initialPlayer?.spriteId
   // biome-ignore lint/correctness/useExhaustiveDependencies: entityDef 为 spriteById/actorsById 纯派生
   const spriteAssets = useMemo(() => {
     const assets = new Set<string>()
     const lead = leaderSpriteId ? spriteById.get(leaderSpriteId) : undefined
     if (lead) assets.add(lead.asset)
+    const preview = previewSpriteId ? spriteById.get(previewSpriteId) : undefined
+    if (preview) assets.add(preview.asset)
     for (const e of scene.entities) {
       const d = entityDef(e)
       if (d) assets.add(d.asset)
@@ -405,7 +413,15 @@ export function PreviewCanvas(props: {
       if (d) assets.add(d.asset)
     }
     return [...assets]
-  }, [canonicalFlow, canonicalSharedScripts, scene, stages, spriteById, leaderSpriteId])
+  }, [
+    canonicalFlow,
+    canonicalSharedScripts,
+    scene,
+    stages,
+    spriteById,
+    leaderSpriteId,
+    previewSpriteId,
+  ])
   const { status, err, loadedRef } = useSceneAssets({
     canvasRef,
     assetBase,
@@ -495,11 +511,17 @@ export function PreviewCanvas(props: {
     const leadDef = leaderSpriteId ? spriteById.get(leaderSpriteId) : undefined
     // 相机中心(世界像素):向兴趣点平滑趋近;首帧直达(免开场长飘)
     let cam: { x: number; y: number } | null = null
+    const bounds = mapBoxOf(map, undefined)
+    const gameCamera = new WorldCamera(
+      () => playback.presentation.view.player.pos,
+      () => bounds,
+    )
 
     /** 镜头目标:播放中 = Playback.poi(命令即导演);未播 = 选中源的触发实体(看得见主体)。 */
     const camTarget = (): { x: number; y: number } => {
       if (!presenting && routeFramed && routeFrame) return routeFrame.center
       const v = playback.presentation.view
+      if (!presenting && playback.initialPlayer) return gridToPixel(v.player.pos)
       if (playback.poi) {
         const g = playback.poiPos()
         return gridToPixel(g)
@@ -587,7 +609,9 @@ export function PreviewCanvas(props: {
                 idleFrameIndex(pdef.layout, v.player.facing, psp.frames.length) + v.player.gesture,
                 psp.frames.length,
               )
-            : idleFrameIndex(pdef.layout, v.player.facing, psp.frames.length)
+            : v.player.walkStep !== undefined
+              ? walkFrameIndex(pdef.layout, v.player.facing, v.player.walkStep, psp.frames.length)
+              : idleFrameIndex(pdef.layout, v.player.facing, psp.frames.length)
         const f = psp.frames[fi]
         if (f) {
           const p = gridToPixel(v.player.pos)
@@ -601,12 +625,17 @@ export function PreviewCanvas(props: {
         }
       }
       // 相机 = 导演(POI 平滑趋近)+ 用户偏移(拖拽/缩放,共享视图态);首帧直达
-      const tgt = camTarget()
-      if (!cam) cam = { ...tgt }
-      else {
-        const k = 1 - Math.exp(-dt / 160)
-        cam.x += (tgt.x - cam.x) * k
-        cam.y += (tgt.y - cam.y) * k
+      if (presenting && v.followPartyCamera) {
+        gameCamera.update()
+        cam = gameCamera.center
+      } else {
+        const target = camTarget()
+        if (!cam) cam = { ...target }
+        else {
+          const k = 1 - Math.exp(-dt / 160)
+          cam.x += (target.x - cam.x) * k
+          cam.y += (target.y - cam.y) * k
+        }
       }
       const { zoom, panX, panY } = viewRef.current
       const camera = {
@@ -905,7 +934,22 @@ export function PreviewCanvas(props: {
         {shownCue || v.confirm ? (
           <div className="preview-dialog">
             {speaker ? <span className="spk">{speaker}</span> : null}
-            {text ? <span className="txt">{text}</span> : null}
+            {text ? (
+              <span className="txt">
+                {parseRichText(text).map((span, index) =>
+                  span.color ? (
+                    <span
+                      key={index}
+                      style={{ color: `rgb(${dialogColorRgb(span.color).join(', ')})` }}
+                    >
+                      {span.text}
+                    </span>
+                  ) : (
+                    span.text
+                  ),
+                )}
+              </span>
+            ) : null}
             {v.confirm ? (
               <fieldset className="preview-confirm-actions">
                 <legend className="visually-hidden">脚本二选一</legend>

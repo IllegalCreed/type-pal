@@ -15,10 +15,90 @@ import {
 import { MotionCompletionRecord } from './motion-batch.js'
 import { MotionRuntimeCoordinator } from './motion-runtime-coordinator.js'
 import { teardownMotionRuntime } from './motion-runtime-wiring.js'
+import type { BaseRuntimeLeafCommand } from './script-compiler-core.js'
 import type { MoveEntityCommitControl } from './script-project-core.js'
 import { scriptWorkWait } from './script-work-queue.js'
 
 export type EntityMoveSource = 'script' | 'auto'
+
+/** Keep one actor's foreground movement and explicit poses on the authored timeline.
+ * The host still owns the wait and must present every pose. Never carry lateness into a
+ * different actor, an unrelated hold or a command that resumed on a different frame. */
+export class ForegroundPoseCadence {
+  private beat?: {
+    scene: string
+    entity: string | null
+    frame: number
+    deadline: number
+    armed: boolean
+  }
+
+  clear(): void {
+    this.beat = undefined
+  }
+
+  observeForeground(
+    command: BaseRuntimeLeafCommand,
+    now: number,
+    scene: string,
+    screen: { battle: boolean; dialogVisible: boolean; heldDialog: boolean; uncovered: boolean },
+  ) {
+    // A confirmed page can still own the picture. Its holds have the full
+    // authored duration and must not pass lateness to the uncovered world.
+    if (
+      now === 0 ||
+      screen.battle ||
+      screen.dialogVisible ||
+      screen.heldDialog ||
+      !screen.uncovered
+    ) {
+      this.clear()
+      return
+    }
+    return this.observe(command, now, scene)
+  }
+
+  observe(command: BaseRuntimeLeafCommand, now: number, scene: string) {
+    if (this.beat?.frame !== now || this.beat.scene !== scene) this.clear()
+    const beat = this.beat
+    // A null owner denotes the party leader. A turn without an explicit
+    // gesture and a change of speaker are independent holds.
+    if (
+      (command.kind === 'nudgeEntity' && command.target.scene === scene) ||
+      command.kind === 'nudgeParty' ||
+      (command.kind === 'setPartyFacing' && !command.member && command.gesture !== undefined)
+    ) {
+      const entity = command.kind === 'nudgeEntity' ? command.target.entity : null
+      if (beat && beat.entity === entity) beat.armed = true
+      else this.beat = { scene, entity, frame: now, deadline: now, armed: true }
+      return
+    }
+    if (!beat || command.kind === 'clearDialog') return
+    if (command.kind === 'playSound' && beat.entity !== null) {
+      beat.armed = true
+      return
+    }
+    if (
+      command.kind === 'setEntityLayer' &&
+      command.target.scene === scene &&
+      command.target.entity === beat.entity
+    )
+      return
+    if (command.kind !== 'wait' || command.alignWorldCadence || command.ms <= 0 || !beat.armed) {
+      this.clear()
+      return
+    }
+    // As with frame animations, a long stall must not eat the next pose.
+    beat.deadline = Math.max(beat.deadline + command.ms, now + command.ms / 2)
+    beat.armed = false
+    return {
+      ms: beat.deadline - now,
+      settled(at: number) {
+        beat.frame = at
+      },
+    }
+  }
+}
 
 /** Semantic locomotion phase only; promises, authority epochs and scene tokens are rebuilt. */
 export interface EntityMotionSnapshot {
@@ -181,6 +261,7 @@ export class WorldMotionRuntime {
     string,
     {
       phase: number
+      slowStepPhase?: number
       pos: GridPos
       sceneSessionId: string
       authorityEpoch: number
@@ -217,6 +298,19 @@ export class WorldMotionRuntime {
 
   get worldTicksThisFrame(): number {
     return this.ticksInFrame
+  }
+
+  /** Credit only the part of this beat already elapsed when a self-step landed.
+   * A blocked, superseded or deferred step cannot shorten a later wait. */
+  autoStepCarry(id: string, commandEpoch: number): number {
+    const owner = this.gaitOwner(id)
+    return this.ticksInFrame &&
+      this.lastMovedWorldTick(id) === this.tick &&
+      owner?.source === 'auto' &&
+      owner.epoch === commandEpoch &&
+      this.gaitActivationOwner(id) === id
+      ? this.moveAccumulator
+      : 0
   }
 
   get partyMove(): PartyMoveSlot | null {
@@ -590,11 +684,17 @@ export class WorldMotionRuntime {
     pos: GridPos,
     sceneSessionId: string,
     activation: { ownerId: string; epoch: number },
+    previousStepWasSlow = false,
   ): void {
     const phase = (this.walkPhases.get(id) ?? 0) + 1
+    const explicit = this.explicitAnimations.get(id)
+    this.clearExplicitAnimation(id)
     this.clearGait(id)
     this.scriptGaitHandoffs.set(id, {
       phase,
+      ...(previousStepWasSlow
+        ? { slowStepPhase: explicit === undefined ? phase : explicit + 1 }
+        : {}),
       pos: { ...pos },
       sceneSessionId,
       authorityEpoch: this.coordinator.epoch(id),
@@ -620,7 +720,10 @@ export class WorldMotionRuntime {
       (pos.col === slot.to.col && pos.row === slot.to.row && pos.height === slot.to.height)
     )
       return
-    this.walkPhases.set(id, handoff.phase)
+    if (slot.speed === 'slow' && slot.slowCadence && handoff.slowStepPhase !== undefined) {
+      this.walkPhases.set(id, handoff.slowStepPhase)
+      slot.slowRestPending = true
+    } else this.walkPhases.set(id, handoff.phase)
     this.gaitOwners.set(id, { source: 'auto', epoch: slot.commandEpoch })
     if (slot.activationOwnerId) this.gaitActivationOwners.set(id, slot.activationOwnerId)
     this.lastMovedTicks.set(id, this.tick)

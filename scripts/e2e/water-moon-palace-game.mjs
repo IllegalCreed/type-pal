@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { continuousScene } from './continuous-route.mjs'
 import {
   readCheckpointInput,
@@ -279,13 +279,14 @@ export async function runWaterMoonPalaceGame(args = process.argv.slice(2), live)
             await press('Enter', 'confirm actual native dialogue')
           }
         }
-        const walk = async (plan, owner) => {
+        const walk = async (plan, owner, beforeFirstInput) => {
           const { scene, position } = plan.completion
           phase = plan.id
           const result = await executeFixedRoute({
             page,
             engine: 'game',
             plan,
+            beforeFirstInput,
             scene: plan.steps[0].scene,
             id: plan.id,
             phase,
@@ -324,7 +325,13 @@ export async function runWaterMoonPalaceGame(args = process.argv.slice(2), live)
             )
           }
           await walk(routes.exterior)
-          await walk(routes.guide, 270)
+          report.checks.guideStartGait = await recordStandingPartyInput(
+            page,
+            'game',
+            2,
+            routes.guide.steps[0].key,
+            (beforeFirstInput) => walk(routes.guide, 270, beforeFirstInput),
+          )
           phase = 'exterior-guide'
           await settle(
             270,

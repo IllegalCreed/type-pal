@@ -1,0 +1,99 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { inspectHiveNotices } from './temple-return-battle-compare.mjs'
+
+// Two disjoint bands stand for the field and the verified notice. The
+// 205 peak distinguishes the two blend rules at level 31 (99 vs 100).
+function reward(engine, count) {
+  const game = engine === 'game'
+  const colors = Array.from({ length: 256 }, (_, i) => [i, i, i])
+  const oracle = {
+    colors,
+    rewardScroll: [
+      [598, 205],
+      [599, 0],
+    ],
+  }
+  const samples = []
+  const rows = []
+  const text = '获得一个蜂巢'
+  const slots = [{ slot: 'narration', lines: [text] }]
+  function sample(peak, field) {
+    const b = Buffer.alloc(2560, field)
+    b[598] = peak
+    b[599] = 0
+    return samples.push(b.toString('base64')) - 1
+  }
+  const full = sample(205, 128)
+  const battle = {
+    engine,
+    hive: count,
+    rewardText: text,
+    confirmationTimes: [60],
+    rewardWindows: [],
+  }
+  const add = (atMs, pixels, shown, effects) =>
+    rows.push({
+      id: rows.length,
+      atMs,
+      pixels,
+      effects,
+      painted: false,
+      marks: [],
+      dialogue: shown ? 1 : null,
+      slots: shown ? slots : [],
+    })
+  const start = 100,
+    end = start + count * 1400
+  if (!game) for (let i = start; i < end; i += 1400) battle.rewardWindows.push([i, i + 1400])
+  for (let time = start; time < end; time += 40) add(time, full, true, { battle: game })
+  const fade = rows.length
+  if (count) {
+    const held = game ? { caller: 41128, held: true, paletteFade: 'out' } : { victoryReturn: true }
+    for (const [ms, peak, field] of [
+      [0, 188, 118],
+      [140, 144, 90],
+      [285, game ? 99 : 100, 62],
+      [450, 48, 30],
+      [590, 0, 0],
+    ])
+      add(end + ms, sample(peak, field), game, held)
+  }
+  add(end + 610, sample(0, 0), false, game ? { paletteFade: 'in' } : { victoryReturn: true })
+  Object.assign(rows.at(-1), { painted: true, solidBlack: true })
+  battle.endAtMs = end + 1250
+  const inspect = () => inspectHiveNotices(rows, battle, (msg) => assert.fail(msg), samples, oracle)
+  return { rows, inspect, fade, full, sample }
+}
+
+test('017 keeps one frozen fade separate from each full reward and rejects a stale, changed or uncleared picture', () => {
+  for (const engine of ['game', 'reforge']) {
+    for (const count of [1, 2, 3]) {
+      const { inspect } = reward(engine, count)
+      const [notice] = inspect()
+      assert.equal(notice.lastMs - notice.firstMs, count * 1400 - 40)
+      assert.deepEqual(notice.fade.levels, [59, 45, 31, 15, 0])
+    }
+    const { rows, fade, full, inspect, sample } = reward(engine, 1)
+    const badFrame = (index, pixels) => {
+      const prior = rows[index].pixels
+      rows[index].pixels = pixels
+      assert.throws(inspect)
+      rows[index].pixels = prior
+    }
+    badFrame(fade, full)
+    badFrame(fade + 1, sample(205, 90))
+    badFrame(fade + 1, sample(144, 128))
+    badFrame(fade + 3, rows[fade + 1].pixels)
+    badFrame(fade - 2, rows[fade].pixels)
+    rows.at(-1).slots = rows[0].slots
+    assert.throws(inspect, /reward must clear/)
+  }
+})
+
+test('017 cannot attribute an unearned reward to a battle fade', () => {
+  const { rows, inspect, full } = reward('game', 0)
+  assert.deepEqual(inspect(), [])
+  rows[0].pixels = full
+  assert.throws(inspect, /wrong-honeycomb-narration-or-lifetime/)
+})

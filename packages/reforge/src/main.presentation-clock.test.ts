@@ -50,7 +50,11 @@ function pauseWorld() {
   input.click()
   expect(input.checked).toBe(true)
 }
-async function harness(body: AuthorCommand[], debug = false) {
+async function harness(
+  body: AuthorCommand[],
+  debug = false,
+  trigger: 'interact' | 'touch' = 'interact',
+) {
   host = await installShellHost(debug ? '?debug' : '')
   const h = host
   let wall = 0,
@@ -88,7 +92,7 @@ async function harness(body: AuthorCommand[], debug = false) {
           id: 'normal',
           label: 'Normal',
           trigger: 'show',
-          triggerActivation: { on: 'interact', range: 2 },
+          triggerActivation: { on: trigger, range: trigger === 'touch' ? 0 : 2 },
         },
       ],
       behaviors: {
@@ -106,6 +110,19 @@ async function harness(body: AuthorCommand[], debug = false) {
       },
     },
   ]
+  if (trigger === 'touch') {
+    const screen = document.querySelector('canvas')
+    if (!screen) throw new Error('missing game canvas')
+    screen.width = 1280
+    screen.height = 800
+    first.entities.push({
+      id: 'guest',
+      sprite: 'walker',
+      pos: { col: 4, row: 3, height: 0 },
+      facing: 'down',
+      collide: false,
+    })
+  }
   const fixture = await bootScenario(h, {
     first,
     sharedScripts: { cancelFilm: { name: 'Cancelable presentation', self: 'none', body } },
@@ -440,6 +457,66 @@ test('ordinary page skip and next-page typing retain real-time start after a lag
   await key(r.h, 'Enter', 0)
   await r.frame(0)
   expect(dialogue()).toBeNull()
+  expect(state().world.money).toBe(57)
+  r.fixture.assertInputUnchanged()
+})
+
+const hideLandingGuest: AuthorCommand = {
+  kind: 'setEntityState',
+  target: { scene: 'a', entity: 'guest' },
+  state: 0,
+}
+
+test('a touch draws the committed foot and its visible guest before the hide writes', async () => {
+  const r = await harness([hideLandingGuest, tail], false, 'touch')
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const draws = vi.spyOn(WorldScenePresentation.prototype, 'renderWorld')
+  await r.frame(0)
+  draws.mockClear()
+
+  await key(r.h, 'ArrowRight')
+  expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
+  expect(draws.mock.lastCall?.[0].sprites.filter((sprite) => sprite.eventObject)).toHaveLength(1)
+  expect(state().world.script?.entityState.a?.guest).toBeUndefined()
+  // A static zone scans on the next world tick and starts its body on the following one.
+  await r.frame(100)
+  expect(draws.mock.lastCall?.[0].sprites.filter((sprite) => sprite.eventObject)).toHaveLength(1)
+  expect(state().world.script?.entityState.a?.guest).toBeUndefined()
+  expect(state().world.money).toBe(50)
+  await r.frame(100)
+  expect(state().world.script?.entityState.a?.guest).toBe(0)
+  expect(state().world.money).toBe(57)
+
+  await r.frame(0)
+  expect(draws.mock.lastCall?.[0].sprites.filter((sprite) => sprite.eventObject)).toHaveLength(0)
+  r.fixture.assertInputUnchanged()
+})
+
+test('the same touch can hide during an authored black hold and then reveal', async () => {
+  const r = await harness(
+    [
+      { kind: 'holdScreen', color: 'black', token: 'guest-exit' },
+      hideLandingGuest,
+      { kind: 'revealScreen', token: 'guest-exit', ditherMs: 40 },
+      tail,
+    ],
+    false,
+    'touch',
+  )
+  await r.frame(0)
+  await key(r.h, 'ArrowRight')
+  await r.frame(100)
+  expect(state().world.script?.entityState.a?.guest).toBeUndefined()
+  expect(dither().active).toBe(false)
+  await r.frame(100)
+  expect(state().world.script?.entityState.a?.guest).toBeUndefined()
+  await r.frame(0)
+  expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
+  expect(state().world.script?.entityState.a?.guest).toBe(0)
+  expect(state().world.money).toBe(50)
+  expect(dither()).toMatchObject({ active: true, step: 0 })
+  await r.frame(40)
+  expect(dither().active).toBe(false)
   expect(state().world.money).toBe(57)
   r.fixture.assertInputUnchanged()
 })

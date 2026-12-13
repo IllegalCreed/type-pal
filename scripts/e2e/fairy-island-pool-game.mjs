@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import {
   readCheckpointInput,
   readEvidenceArtifact,
@@ -15,11 +15,18 @@ import {
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
 import {
+  assertFairyMazeGameFreshTrace,
+  assertFairyMazeGameTrace,
+} from './fairy-island-maze-game-observer.mjs'
+import {
   assertFairyPoolGameTrace,
   FAIRY_POOL_GAME_TRACE_TARGETS,
   installFairyPoolGameObserver,
 } from './fairy-island-pool-game-observer.mjs'
-import { assertFairyPoolGameStory } from './fairy-island-pool-game-oracle.mjs'
+import {
+  assertFairyPoolGameStory,
+  assertFairyPoolGameTerminalSave,
+} from './fairy-island-pool-game-oracle.mjs'
 import { fairyPoolRoutes } from './fairy-island-pool-route.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
@@ -95,10 +102,11 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
               'verified',
               '008 native trace lacks its byte binding',
             )
-            assertFairyPoolGameTrace(artifact.value)
             return artifact.value
           }),
         )
+        assertFairyMazeGameTrace(previousStory)
+        assertFairyMazeGameFreshTrace(previousRestored)
         const previousCapture = previousStory.saveCaptures.at(-1)
         const previousAck = previousStory.saveCompletions.at(-1)
         assert.equal(previousCapture.order, previous.checkpoint.captureProof.inputOrder)
@@ -109,7 +117,6 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
         assert.equal(previousAck.captureSeq, previousCapture.seq)
         assert(previousCapture.order < previousAck.order)
         assertBoatGameSaveCapture(predecessor, previousCapture.payload)
-        assert.equal(previousRestored.gameRestores.length, 1)
         assert.equal(previousRestored.gameRestores[0].source, 'commit:loadGameFromSlot')
         assertBoatGameRestore(predecessor, previousRestored.gameRestores[0].payload)
         const inputBytes = await readFile(predecessorSave.path)
@@ -278,7 +285,7 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
           }
         }
 
-        const walk = (plan, finished) =>
+        const walk = (plan, finished, beforeFirstInput) =>
           executeFixedRoute({
             page,
             engine: 'game',
@@ -292,6 +299,7 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
             ready: (s) => s.ready,
             finished,
             health,
+            beforeFirstInput,
           })
 
         try {
@@ -368,12 +376,21 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
           }
           console.log('[game-009] first pool cutscene returned control')
           phase = 'return-to-pool'
-          const returned = await walk(
-            routeBackToPool,
-            (s) =>
-              s?.dialog && s.cursor?.owner === 213 && samePosition(s.position, secondPoolStart),
+          report.checks.returnStartGait = await recordStandingPartyInput(
+            page,
+            'game',
+            2,
+            'ArrowRight',
+            async (beforeFirstInput) => {
+              const returned = await walk(
+                routeBackToPool,
+                (s) =>
+                  s?.dialog && s.cursor?.owner === 213 && samePosition(s.position, secondPoolStart),
+                beforeFirstInput,
+              )
+              assert.equal(returned.objects[213].state, 0)
+            },
           )
-          assert.equal(returned.objects[213].state, 0)
           phase = 'pool-lightning-and-plea'
           const secondPool = await settle(
             (s) => at(s, poolEnd) && s.objects[216].state === 0 && s.objects[221].auto >= 5596,
@@ -448,6 +465,7 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
           assert.equal(ack.captureSeq, capture.seq)
           assert(capture.order < ack.order)
           report.storyProof = assertFairyPoolGameStory(trace, report)
+          assertFairyPoolGameTerminalSave(trace, report.storyProof.departure)
           const payload = JSON.parse(bytes)
           assert.equal(payload.gs.wNumScene, sceneNumber)
           assert.deepEqual(payloadPosition(payload), poolEnd)

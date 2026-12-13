@@ -21,7 +21,7 @@ afterEach(async () => {
 const target = { scene: 'a', entity: 'npc' }
 const initialPos = { col: 4, row: 4, height: 0 }
 
-test('the two temple envoys complete each private foreground beat and continue walking after control returns', async () => {
+test('the two temple envoys depart on consecutive world beats and continue walking after control returns', async () => {
   const [authored] = validateAuthorScenes([templeGrounds])
   const ids = ['e172', 'e171']
   const envoys = ids.map((id) => {
@@ -58,7 +58,10 @@ test('the two temple envoys complete each private foreground beat and continue w
   }
   const feet = () => ids.map((id) => state().entities.find((entity) => entity.id === id)?.pos.col)
   expect(feet()).toEqual([105.25, 103])
-  // A delayed callback cannot spend its surplus on the next script update.
+  // The first late frame lands 14ms into the next beat. Later steps still belong
+  // to the same 100ms world cadence, including the handoff to the automatic walk.
+  let elapsed = 0
+  let due = 100
   for (const positions of [
     [105.5, 103],
     [105.5, 103.25],
@@ -66,11 +69,12 @@ test('the two temple envoys complete each private foreground beat and continue w
     [105.75, 103.5],
   ]) {
     const prior = feet()
-    await frame(54)
-    await frame(37)
+    await frame(due - elapsed - 1)
     expect(feet()).toEqual(prior)
-    await frame(23)
+    await frame(15)
     expect(feet()).toEqual(positions)
+    elapsed = due + 14
+    due += 100
   }
   expect(state().script.running).toBe(false)
   await frame(100)

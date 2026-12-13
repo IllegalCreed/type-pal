@@ -17,19 +17,27 @@ export function installFairyMazeGameObserver(_causal, createRecorder) {
     gameRestores = [],
     errors = []
   let overflow = false,
-    previous,
-    previousNpcs,
-    sceneVisit = 0,
+    ready = false,
     floorFrame
   const recorder = createRecorder({
-    context: () => ({ atMs: performance.now() }),
+    context: (value) => draws.context(value),
     errors,
     onOverflow: () => {
       overflow = true
     },
   })
   const { append, resources } = recorder
-  const drawnActors = new Map()
+  const committed = new Map()
+  const draws = recorder.createWorldDrawRecorder({
+    append,
+    poses: events,
+    poseLimit: 16_000,
+    causalClock: () => null,
+    onVisit: () => {
+      ready = false
+      committed.clear()
+    },
+  })
   const position = ({ x, y }) => [x, y]
   const npcState = (npc) =>
     npc && {
@@ -76,12 +84,27 @@ export function installFairyMazeGameObserver(_causal, createRecorder) {
     if (!gs || ![17, 18, 19].includes(gs.wNumScene)) return
     try {
       const scene = `s${String(gs.wNumScene - 1).padStart(3, '0')}`
-      if (scene !== previous?.scene || gs.npcs !== previousNpcs) {
-        sceneVisit++
-        previousNpcs = gs.npcs
+      const tick = gs.frameNum
+      draws.sceneBoundary({ scene, tick, instance: gs.npcs })
+      const { sceneVisit } = draws
+      const party = { ...recorder.gameParty(gs), visible: true }
+      const actors = {}
+      if (scene === 's017') {
+        for (const npc of gs.npcs) {
+          if (npc.id < 237 || npc.id > 242) continue
+          actors[`e${npc.id}`] = {
+            ...npcState(npc),
+            sprite: npc.spriteNum,
+            facing: npc.facing ?? 'down',
+            visible: (npc.sState === undefined || npc.sState > 0) && (npc.sVanishTime ?? 0) <= 0,
+          }
+        }
       }
+      // The rider commit stays immediately before the raft-motion row in the same call.
+      actors.party = party
+      const state = { scene, tick, actors, renderEvidence: render }
+      draws.startPoint(source, state)
       const { routeReady, routeDialogue } = globalThis.__routeGameReadiness(gs)
-      const party = { position: position(gs.party), facing: gs.party.facing }
       globalThis.__routeObserve(source, {
         scene,
         sceneVisit,
@@ -89,43 +112,17 @@ export function installFairyMazeGameObserver(_causal, createRecorder) {
         routeReady,
         routeDialogue,
       })
-      const context = { source, scene, sceneVisit, tick: gs.frameNum }
-      const moved =
-        previous?.scene === scene &&
-        previous.party.position.some((value, index) => value !== party.position[index])
-      if (moved) {
-        append(events, {
-          ...context,
-          kind: 'actor',
-          id: 'party',
-          before: previous.party,
-          state: party,
-        })
-      }
-      if (routeReady && (!previous?.ready || previous.scene !== scene)) {
-        append(events, {
-          ...context,
-          kind: 'ready',
-          position: party.position,
-          facing: party.facing,
-        })
+      const context = { source, scene, sceneVisit, tick }
+      for (const [id, actor] of Object.entries(actors)) {
+        const before = committed.get(id) ?? null
+        if (JSON.stringify(before) !== JSON.stringify(actor)) {
+          const row = append(events, { ...context, kind: 'actor', id, before, state: actor })
+          if (row) committed.set(id, row.state)
+        }
+        if (source === 'render:world') draws.retainRender(source, state, id, actor)
       }
       const cursor = gs.eventCursor,
         owner = cursor?.triggerOwnerId
-      if (scene === 's017' && source === 'render:world' && render) {
-        const tracked = ['e237', 'e238', 'e239', 'e240', 'e241', 'e242']
-        if (owner >= 243 && owner <= 259) tracked.push('party')
-        for (const id of tracked) {
-          const draw = render.actors[id]
-          if (!draw) continue
-          const { position, facing, frame, assetId, frameResourceId } = draw
-          const state = { position, facing, frame, assetId, frameResourceId, drawStatus: 'drawn' }
-          const snapshot = JSON.stringify([sceneVisit, state])
-          if (drawnActors.get(id) === snapshot) continue
-          drawnActors.set(id, snapshot)
-          append(events, { ...context, kind: 'actor-render', id, state })
-        }
-      }
       if (
         owner >= 243 &&
         owner <= 259 &&
@@ -140,6 +137,15 @@ export function installFairyMazeGameObserver(_causal, createRecorder) {
           raft: position(gs.npcs.find(({ id }) => id === owner)),
         })
       }
+      if (routeReady && !ready) {
+        append(events, {
+          ...context,
+          kind: 'ready',
+          position: party.position,
+          facing: party.facing,
+        })
+      }
+      ready = routeReady
       if (scene === 's017') {
         const floor = gs.npcs.find(({ id }) => id === 262)
         if (
@@ -151,9 +157,10 @@ export function installFairyMazeGameObserver(_causal, createRecorder) {
           append(events, { ...context, kind: 'floor-frame', id: floor.id, frame: floorFrame })
         }
       }
-      previous = { scene, party, ready: routeReady }
     } catch (error) {
       recorder.fail(error)
+    } finally {
+      draws.finishPoint()
     }
   }
   globalThis.__errandError = recorder.fail
@@ -188,6 +195,7 @@ export function installFairyMazeGameObserver(_causal, createRecorder) {
     saveCaptures,
     saveCompletions,
     gameRestores,
+    worldRenders: draws.worldRenders,
     resources: resources(),
     errors,
     overflow,
@@ -199,6 +207,7 @@ export function assertFairyMazeGameTrace(trace) {
   assert.deepEqual(trace.errors, [], '008 Game trace observer error')
   const ordered = []
   const lists = ['events', 'inputs', 'saveCaptures', 'saveCompletions', 'gameRestores']
+  if (trace.worldRenders !== undefined) lists.push('worldRenders')
   if (trace.resources !== undefined) lists.push('resources')
   for (const name of lists) {
     trace[name].forEach((event, index) => {
@@ -210,4 +219,14 @@ export function assertFairyMazeGameTrace(trace) {
   ordered.forEach(({ order }, index) => {
     assert.equal(order, index, '008 Game trace has a gap')
   })
+}
+
+export function assertFairyMazeGameFreshTrace(trace) {
+  assertFairyMazeGameTrace(trace)
+  assert.equal(trace.gameRestores.length, 1, '008 fresh context did not restore once')
+  assert(
+    !trace.events.some(({ kind, before }) => kind === 'actor' && before),
+    '008 fresh context changed an actor after its native initial state',
+  )
+  assert(!trace.inputs.some(({ key }) => key === 'F5'), '008 fresh context issued a save key')
 }

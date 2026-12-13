@@ -38,6 +38,60 @@ import { createScriptCausalObserver } from './script-causal-observer.mjs'
 
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
+/** The compact collector still associates the voyage's effect receipts with native actor commits. */
+function recordVoyageActorCommits(install, options) {
+  let voyageRun
+  return install({
+    ...options,
+    append(list, event, limit) {
+      if (event.engine === 'reforge' && event.scene === 's005') {
+        if (
+          event.phase === 'run-started' &&
+          event.author?.kind === 'entity-behavior' &&
+          event.author.entity === 'e116' &&
+          event.author.channel === 'trigger' &&
+          event.author.behavior === 'legacy-001'
+        )
+          voyageRun = event.runId
+        if (
+          voyageRun !== undefined &&
+          voyageRun === event.runId &&
+          ['command', 'leaf-completed', 'motion-slot-settled'].includes(event.phase)
+        ) {
+          const { poses } = options.context(true)
+          const { party, e116, e117 } = poses
+          return options.append(list, { ...event, poses: { party, e116, e117 } }, limit)
+        }
+      }
+      return options.append(list, event, limit)
+    },
+  })
+}
+
+export function islandReturnObservation(engine) {
+  const grassObserver = enemyEscapeObserver({ engine, scene: 's015', owner: 'e207', seed: 1907 })
+  const scenes = ISLAND_RETURN_SCENES
+  const compactObserver = islandEntranceObserverScript(scenes, { compactReforgeScenes: scenes })
+  const causalObserver = String(createScriptCausalObserver)
+  assert.equal(
+    compactObserver.split(causalObserver).length,
+    2,
+    '019 causal observer anchor changed',
+  )
+  const storyObserver =
+    engine === 'game'
+      ? compactObserver
+      : compactObserver.replace(
+          causalObserver,
+          () => `(options) => (${recordVoyageActorCommits})(${causalObserver}, options)`,
+        )
+  return [
+    grassObserver,
+    storyObserver,
+    palacePresentationObserver(engine, scenes, engine !== 'game'),
+  ].join(';')
+}
+
 export async function runIslandReturn(args = process.argv.slice(2), live) {
   const { values } = parseArgs({
     args,
@@ -142,52 +196,8 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
     }
   }
 
-  /** The compact collector still associates the voyage's effect receipts with native actor commits. */
-  function recordVoyageActorCommits(install, options) {
-    let voyageRun
-    return install({
-      ...options,
-      append(list, event, limit) {
-        if (event.engine === 'reforge' && event.scene === 's005') {
-          if (
-            event.phase === 'run-started' &&
-            event.author?.kind === 'entity-behavior' &&
-            event.author.entity === 'e116' &&
-            event.author.channel === 'trigger' &&
-            event.author.behavior === 'legacy-001'
-          )
-            voyageRun = event.runId
-          if (
-            voyageRun !== undefined &&
-            voyageRun === event.runId &&
-            ['command', 'leaf-completed', 'motion-slot-settled'].includes(event.phase)
-          ) {
-            const { poses } = options.context(true)
-            const { party, e116, e117 } = poses
-            return options.append(list, { ...event, poses: { party, e116, e117 } }, limit)
-          }
-        }
-        return options.append(list, event, limit)
-      },
-    })
-  }
-
-  const grassObserver = enemyEscapeObserver({ engine, scene: 's015', owner: 'e207', seed: 1907 })
   const scenes = ISLAND_RETURN_SCENES
   const maps = [12, 10, 1, 2, 3, 7, 25, 119, 8]
-  const compactObserver = islandEntranceObserverScript(scenes, { compactReforgeScenes: scenes })
-  const causalObserver = String(createScriptCausalObserver)
-  assert.equal(
-    compactObserver.split(causalObserver).length,
-    2,
-    '019 causal observer anchor changed',
-  )
-  const storyObserver = game
-    ? compactObserver
-    : compactObserver.replace(
-        causalObserver,
-        () => `(options) => (${recordVoyageActorCommits})(${causalObserver}, options)`,
-      )
 
   await runStoryJourney(
     {
@@ -200,10 +210,7 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
       traceConfig: 'scripts/e2e/island-return.config.mts',
       journeyTimeoutMs: 360_000,
       arguments: values.capture ? ['--headless', '--capture'] : ['--headless'],
-      initScripts: [
-        installCommittedRoutePlayback,
-        [grassObserver, storyObserver, palacePresentationObserver(engine, scenes, !game)].join(';'),
-      ],
+      initScripts: [installCommittedRoutePlayback, islandReturnObservation(engine)],
       sources: [
         'data/extracted/events/all.json',
         ...scenes.flatMap((id) => [
@@ -494,9 +501,18 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
         }
 
         try {
+          let diagnosticRestore
           if (live) {
             const start = await control(ISLAND_RETURN_START)
             assert.equal(start.facing, ISLAND_RETURN_START.facing)
+            if (live.diagnosticStart && !game) {
+              const handoff = live.previous.diagnosticHandoff
+              const payload = handoff.sceneRuntimeRef
+                ? { ...handoff.payload, sceneRuntime: live.previous.world.sceneRuntime }
+                : handoff.payload
+              diagnosticRestore = verifyTempleRestore(engine, await archive(), payload)
+              report.checks.predecessorRestore = diagnosticRestore
+            }
           } else {
             report.checks.predecessorRestore = await restore(
               original,
@@ -588,7 +604,13 @@ export async function runIslandReturn(args = process.argv.slice(2), live) {
               await battleTrace(),
             )
             if (live) {
-              await recordLiveStory({ report, out, point: ISLAND_RETURN_END, archive })
+              await recordLiveStory({
+                report,
+                out,
+                point: ISLAND_RETURN_END,
+                archive,
+                diagnosticRestore,
+              })
               return
             }
             phase = 'terminal-save'

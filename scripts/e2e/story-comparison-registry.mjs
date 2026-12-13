@@ -1,6 +1,20 @@
 // New story slices register here without changing the archived entry-point fingerprints.
 export const storyComparators = new Map([
   [
+    '011',
+    async (game, reforge) => {
+      const { recomparePalaceOvernight } = await import('./palace-overnight-compare.mjs')
+      return recomparePalaceOvernight(game, reforge)
+    },
+  ],
+  [
+    '012',
+    async (game, reforge) => {
+      const { recompareReturnToInn } = await import('./return-to-inn-compare.mjs')
+      return recompareReturnToInn(game, reforge)
+    },
+  ],
+  [
     '017',
     async (game, reforge) => {
       const { compareTempleReturn } = await import('./temple-return-compare.mjs')
@@ -63,4 +77,24 @@ export const storyComparators = new Map([
       return compareSuzhouArrival(game, reforge)
     },
   ],
+  ...[
+    '005-shoes',
+    '005-shoes-revisit',
+    '005-fence-day',
+    '005-blacksmith',
+    '005-huangfu',
+    '006-doctor',
+    '007-sailor',
+    '014-doctor',
+    '014-night-market',
+    '017-carpenter',
+    '024-pharmacy',
+    '024-farewell',
+  ].map((fragment) => [
+    fragment,
+    async (game, reforge) => {
+      const { compareSideStory } = await import('./side-stories/compare.mjs')
+      return compareSideStory(fragment, game, reforge)
+    },
+  ]),
 ])

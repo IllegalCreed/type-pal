@@ -12,12 +12,14 @@ import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
 import { islandChaseAnimation, islandChaseClocks } from './island-hostile-animation.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
+import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const scene = 's015'
 const eventPath = 'data/extracted/data/event-objects.json'
 const scriptPath = 'data/extracted/events/all.json'
 const assetsPath = 'projects/pal/assets/index.json'
 const enemyIds = [206, 207, 208, 209]
+export const islandEntranceSemanticPaths = Object.freeze([eventPath, scriptPath, assetsPath])
 
 async function readRecording(path, engine) {
   const result = await readBoundStoryRecording({
@@ -34,7 +36,17 @@ async function readRecording(path, engine) {
   return result
 }
 
-function measuredRoute({ report, trace, terminal }) {
+function nativeEndpoint(engine, payload, continuous) {
+  if (engine === 'game') {
+    const { wNumScene, party, Exp } = payload.gs
+    return { scene: wNumScene, position: [party.x, party.y], exp: Exp.rgPrimaryExp[0].wExp }
+  }
+  const { position, world } = payload
+  const { col, row } = continuous ? position : position.pos
+  return { scene: position.sceneId, position: [col, row], exp: world.party[0].exp }
+}
+
+function measuredRoute({ report, trace, endpoint }) {
   const game = report.engine === 'game'
   const grid = (point) => continuousGrid(point, report.engine)
   assert.equal(report.route.legs.length, 2)
@@ -56,6 +68,10 @@ function measuredRoute({ report, trace, terminal }) {
   )
   const routes = [dock, island].map((leg, i) => {
     const { startOrder, endOrder, inputPlan } = leg
+    assert(
+      Array.isArray(inputPlan?.steps) && inputPlan.completion,
+      `007 ${report.engine} ${leg.phase} lacks its expanded authored input plan`,
+    )
     const ready = trace.events.find((e) => e.order === endOrder)
     assert.equal(ready?.scene, inputPlan.completion.scene)
     const last = trace.events.findLast(
@@ -105,17 +121,14 @@ function measuredRoute({ report, trace, terminal }) {
     }
   })
   const end = report.endWorld
-  const position = game
-    ? [terminal.gs.party.x, terminal.gs.party.y]
-    : [terminal.position.pos.col, terminal.position.pos.row]
-  assert.equal(game ? terminal.gs.wNumScene : terminal.position.sceneId, game ? 18 : 's017')
+  assert.equal(endpoint.scene, game ? 18 : 's017')
   assert.equal(end.controlReturned, true)
   assert.deepEqual(routes[1].completion, {
     scene: end.scene,
     position: grid(end.position),
     mode: 'ready',
   })
-  assert.deepEqual(grid(position), routes[1].completion.position)
+  assert.deepEqual(grid(endpoint.position), routes[1].completion.position)
   return routes
 }
 
@@ -145,7 +158,7 @@ function compareRoute(left, right) {
   return { status: legs.some((leg) => leg.firstDifference) ? 'rejected' : 'proved', legs }
 }
 
-function normalizedBattles({ report, trace, terminal }, route, originals) {
+function normalizedBattles({ report, trace, endpoint }, route, originals) {
   const game = report.engine === 'game'
   const grid = (point) => continuousGrid(point, report.engine)
   const leg = report.route.legs[1]
@@ -217,8 +230,7 @@ function normalizedBattles({ report, trace, terminal }, route, originals) {
     }
   })
   const last = report.encounters.at(-1)?.after
-  const exp = game ? terminal.gs.Exp.rgPrimaryExp[0].wExp : terminal.world.party[0].exp
-  assert.equal(last?.exp, exp, 'checkpoint lost actual settlement EXP')
+  assert.equal(last?.exp, endpoint.exp, 'actual endpoint lost battle settlement EXP')
   return encounters
 }
 
@@ -269,12 +281,11 @@ function pursuit({ report, trace }, route, original) {
   })
 }
 
-async function originalHostiles(root, report, semanticSources) {
+async function originalHostiles(root, semanticSources) {
   const readPinned = async (path) => {
     const bytes = await readFile(resolve(root, path))
     const digest = createHash('sha256').update(bytes).digest('hex')
     assert.equal(digest, semanticSources[path])
-    assert.equal(digest, report.hashes[path])
     return JSON.parse(bytes)
   }
   const [{ eventObjects }, { segments }] = await Promise.all([
@@ -308,9 +319,9 @@ async function originalHostiles(root, report, semanticSources) {
 
 async function compareChase(root, game, reforge, left, right, originals, semanticSources) {
   const clocks = [game, reforge].map((r) => islandChaseClocks(r.trace, r.report.engine, originals))
-  const catalog = JSON.parse(await readFile(resolve(root, assetsPath)))
-  for (const r of [game, reforge])
-    assert.equal(r.report.hashes[assetsPath], semanticSources[assetsPath])
+  const catalogBytes = await readFile(resolve(root, assetsPath))
+  assert.equal(createHash('sha256').update(catalogBytes).digest('hex'), semanticSources[assetsPath])
+  const catalog = JSON.parse(catalogBytes)
   const strips = new Map()
   for (const { sprite } of originals.values()) {
     if (strips.has(sprite)) continue
@@ -366,52 +377,97 @@ export async function recompareIslandEntrance(root, gamePath, reforgePath) {
   ])
   return recompareBoundStory({
     root,
+    verifierModule: import.meta.url,
     fragment: '007',
     recordings: [game, reforge],
-    semanticPaths: [eventPath, scriptPath, assetsPath],
+    semanticPaths: islandEntranceSemanticPaths,
     scope:
       '007 committed route, ordinary battle triggers and settlements, hostile pursuit and actual sprite draws, and native checkpoint handoff.',
-    async compare({ semanticSources }) {
-      const originals = await originalHostiles(root, game.report, semanticSources)
-      const left = measuredRoute(game)
-      const right = measuredRoute(reforge)
-      const route = compareRoute(left, right)
-      const battles = [
-        normalizedBattles(game, left[1], originals),
-        normalizedBattles(reforge, right[1], originals),
-      ]
-      const firstEncounterDifference = firstDifference(...battles, (a, b) =>
-        same(a?.outcome, b?.outcome),
-      )
-      const firstContactDifference = firstDifference(
-        ...battles,
-        (a, b) => a?.outcome.entityId !== b?.outcome.entityId || same(a?.enemyAt, b?.enemyAt),
-      )
-      const encounters = {
-        status: firstEncounterDifference || firstContactDifference ? 'rejected' : 'proved',
-        firstEncounterDifference,
-        firstContactDifference,
-        game: battles[0],
-        reforge: battles[1],
-      }
-      const chase = await compareChase(
-        root,
-        game,
-        reforge,
-        left[1],
-        right[1],
-        originals,
-        semanticSources,
-      )
-      const proofs = { route, encounters, chase }
-      return {
-        ...proofs,
-        findings: Object.entries(proofs).flatMap(([field, proof]) =>
-          proof.status === 'proved'
-            ? []
-            : [{ type: 'island-entrance', field, status: proof.status }],
-        ),
-      }
+    compare({ semanticSources }) {
+      const pair = [game, reforge].map((recording) => ({
+        ...recording,
+        sources: recording.report.hashes,
+        endpoint: nativeEndpoint(recording.report.engine, recording.terminal, false),
+      }))
+      return compareIslandEntranceStory(root, pair, semanticSources)
     },
   })
+}
+
+/** The existing route, settlement and original-sprite oracles with a detached live endpoint. */
+export function compareIslandEntranceLive(root, pair, semanticSources) {
+  const evidence = pair.map(({ report, trace, sources }) => {
+    assert.equal(report.profile, 'continuous')
+    assert.equal(report.fragment, '007')
+    assertErrandCollector(trace, '007 live story')
+    return { report, trace, sources, endpoint: nativeEndpoint(report.engine, report.world, true) }
+  })
+  return compareIslandEntranceStory(root, evidence, semanticSources)
+}
+
+async function compareIslandEntranceStory(root, [game, reforge], semanticSources) {
+  assert.deepEqual([game.report.engine, reforge.report.engine], ['game', 'reforge'])
+  for (const path of islandEntranceSemanticPaths) {
+    assert.match(semanticSources[path], /^[a-f0-9]{64}$/u)
+    assert.equal(
+      game.sources[path],
+      semanticSources[path],
+      `007 Game recorder does not pin ${path}`,
+    )
+  }
+  assert.equal(
+    reforge.sources[assetsPath],
+    semanticSources[assetsPath],
+    '007 Reforge recorder does not pin asset index',
+  )
+  const originals = await originalHostiles(root, semanticSources)
+  const left = measuredRoute(game)
+  const right = measuredRoute(reforge)
+  const route = compareRoute(left, right)
+  const battles = [
+    normalizedBattles(game, left[1], originals),
+    normalizedBattles(reforge, right[1], originals),
+  ]
+  const firstEncounterDifference = firstDifference(...battles, (a, b) =>
+    same(a?.outcome, b?.outcome),
+  )
+  const firstContactDifference = firstDifference(
+    ...battles,
+    (a, b) => a?.outcome.entityId !== b?.outcome.entityId || same(a?.enemyAt, b?.enemyAt),
+  )
+  const encounters = {
+    status: firstEncounterDifference || firstContactDifference ? 'rejected' : 'proved',
+    firstEncounterDifference,
+    firstContactDifference,
+    game: battles[0],
+    reforge: battles[1],
+  }
+  const chase = await compareChase(
+    root,
+    game,
+    reforge,
+    left[1],
+    right[1],
+    originals,
+    semanticSources,
+  )
+  const worldResources = await compareStoryWorldResources(
+    root,
+    [game, reforge].map(({ report, trace }, index) => ({
+      engine: report.engine,
+      trace,
+      coveredDrawOrders: chase.actors.flatMap(({ animation }) => animation[index].provedDrawOrders),
+    })),
+  )
+  const proofs = { route, encounters, chase }
+  return {
+    ...proofs,
+    worldResources: worldResources.proofs,
+    findings: [
+      ...Object.entries(proofs).flatMap(([field, proof]) =>
+        proof.status === 'proved' ? [] : [{ type: 'island-entrance', field, status: proof.status }],
+      ),
+      ...worldResources.findings,
+    ],
+  }
 }

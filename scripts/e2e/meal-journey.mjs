@@ -1,10 +1,15 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { runBrowserJourney, sha256 } from './browser-journey.mjs'
-import { installCommittedRoutePlayback, recordFacingInput } from './committed-route.mjs'
+import { sha256 } from './browser-journey.mjs'
+import {
+  installCommittedRoutePlayback,
+  recordFacingInput,
+  recordStandingPartyInput,
+} from './committed-route.mjs'
+import { readEarlyStoryHandoff, recordEarlyLiveStory } from './early-live-story.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
-import { executeFixedRoute } from './fixed-route-plan.mjs'
+import { executeFixedRoute, executeFixedRouteHandoff } from './fixed-route-plan.mjs'
 import { readWorld } from './game-observer.mjs'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
@@ -21,6 +26,7 @@ import {
   assertMealHealth,
   assertMealPhase,
   assertMealRestored,
+  MEAL_KITCHEN_EXIT_STANDING_PHASE,
   MEAL_ROWS,
   mealArguments,
   mealCasePlan,
@@ -42,6 +48,7 @@ import { waitForOpeningFrame } from './opening-frame.mjs'
 import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
+import { runStoryJourney } from './story-journey.mjs'
 
 /** A hidden serving zone is not success: prove this leg actually entered its original body. */
 export function mealGameServingStarted(trace, startOrder, cursor) {
@@ -144,12 +151,12 @@ export async function finalizeMealEvidence({ failure, diagnose, verifySources, s
   }
 }
 
-export async function runMealJourney(engine) {
-  const options = mealArguments(process.argv.slice(2)),
+export async function runMealJourney(engine, live) {
+  const options = live ? { case: 'story', headless: true } : mealArguments(process.argv.slice(2)),
     plan = mealCasePlan(options.case),
-    predecessor = await readMealPredecessor(options['--from'], engine),
+    predecessor = live ? null : await readMealPredecessor(options['--from'], engine),
     contract = await readMealContract()
-  await runBrowserJourney({
+  const journey = {
     name: `${engine}-004-${options.case}`,
     packageName: `@type-pal/${engine}`,
     environment: engine === 'game' ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' },
@@ -172,36 +179,38 @@ export async function runMealJourney(engine) {
     journey: async ({ newPage, baseURL, out, report, until, health, capture: mediaCapture }) => {
       report.fragment = '004'
       report.engine = engine
-      report.kind = mediaCapture.enabled ? 'capture' : 'verify'
+      report.kind = live ? 'continuous' : mediaCapture.enabled ? 'capture' : 'verify'
       report.case = options.case
       report.scope = plan.scope
       report.checks = {}
       report.rpc = []
-      report.predecessor = {
-        report: predecessor.reportPath,
-        revision: predecessor.revision,
-        sha256: predecessor.sha256,
-        source: predecessor.source,
+      if (!live) {
+        report.predecessor = {
+          report: predecessor.reportPath,
+          revision: predecessor.revision,
+          sha256: predecessor.sha256,
+          source: predecessor.source,
+        }
+        report.predecessorSourceDifferences = Object.entries(predecessor.report.hashes)
+          .filter(([f, h]) => contract.hashes[f] && contract.hashes[f] !== h)
+          .map(([f, h]) => ({ file: f, predecessor: h, current: contract.hashes[f] }))
+        if (engine === 'game')
+          assert(
+            report.predecessorSourceDifferences.every(
+              ({ file }) =>
+                !file.startsWith('packages/game/') &&
+                !file.startsWith('data/extracted/') &&
+                !file.startsWith('packages/shared/'),
+            ),
+            'first-stage predecessor gameplay source changed',
+          )
       }
-      report.predecessorSourceDifferences = Object.entries(predecessor.report.hashes)
-        .filter(([f, h]) => contract.hashes[f] && contract.hashes[f] !== h)
-        .map(([f, h]) => ({ file: f, predecessor: h, current: contract.hashes[f] }))
-      if (engine === 'game')
-        assert(
-          report.predecessorSourceDifferences.every(
-            ({ file }) =>
-              !file.startsWith('packages/game/') &&
-              !file.startsWith('data/extracted/') &&
-              !file.startsWith('packages/shared/'),
-          ),
-          'first-stage predecessor gameplay source changed',
-        )
-      report.pending = ['capture video/audio']
+      if (!live) report.pending = ['capture video/audio']
       report.route = { status: 'running', inputs: [], steps: [], legs: [] }
       report.milestones = {}
       report.contextTraces = []
       report.core = { status: 'running', rows: [] }
-      let page,
+      let page = live?.page,
         lastKey,
         phase = 'bootstrap',
         contextLabel,
@@ -406,8 +415,8 @@ export async function runMealJourney(engine) {
         })
         return t
       }
-      const finishCase = async (label) => {
-        const trace = await saveTrace(label)
+      const finishCase = async (label, nativeTrace) => {
+        const trace = nativeTrace ?? (await saveTrace(label))
         const partition = partitionInnMoves(
           committedInnMoves(trace, -1),
           report.route.legs.filter((l) => l.context === contextLabel),
@@ -418,23 +427,26 @@ export async function runMealJourney(engine) {
         report.core.status = 'passed'
         report.core.sourceHashes = contract.hashes
       }
-      const navigate = async (sid, finished, routePhase = phase) =>
-        executeFixedRoute({
+      const routeEvidence = () =>
+        rpc('route-evidence', () => page.evaluate(() => window.__readMealRouteEvidence()))
+      const navigate = async (sid, finished, routePhase = phase) => {
+        const plan = storyInputPlan('004', engine, routePhase, options.case)
+        return executeFixedRoute({
           page,
           engine,
-          plan: storyInputPlan('004', engine, routePhase, options.case),
+          plan,
           scene: sid,
           id: report.route.legs.length,
           phase: routePhase,
           context: contextLabel,
           report,
           snapshot,
-          evidence: () =>
-            rpc('route-evidence', () => page.evaluate(() => window.__readMealRouteEvidence())),
+          evidence: routeEvidence,
           ready,
           finished,
           health,
         })
+      }
       const beginPhase = async (label) => {
         phase = label
         const marker = await rpc('input-phase', () =>
@@ -682,11 +694,17 @@ export async function runMealJourney(engine) {
         return { world, worldHash: sha256(JSON.stringify(world)), frame }
       }
       try {
-        await bootstrap('003-real-predecessor', predecessor.bytes)
-        const t = await evidence()
-        if (engine === 'game')
-          assert.deepEqual(await page.evaluate(readWorld), predecessor.report.endWorld)
-        else assertInnRestoreCommitted(t, predecessor.report.endWorld)
+        const input = live
+          ? readEarlyStoryHandoff(live, await snapshot(), '003', 's001')
+          : predecessor.payload
+        if (live) contextLabel = '004-live-from-003'
+        else {
+          await bootstrap('003-real-predecessor', predecessor.bytes)
+          const trace = await evidence()
+          if (engine === 'game')
+            assert.deepEqual(await page.evaluate(readWorld), predecessor.report.endWorld)
+          else assertInnRestoreCommitted(trace, predecessor.report.endWorld)
+        }
         if (mediaCapture.enabled) {
           const frame = await waitForOpeningFrame(page, until)
           await mediaCapture.arm(page, {
@@ -770,14 +788,39 @@ export async function runMealJourney(engine) {
           report.checks.carryRestore = 'passed'
         }
         await beginPhase('kitchen-exit')
-        await navigate('s001', (s) => inScene(s, 's003') && ready(s))
-        await beginPhase('stairs-up')
-        await navigate(
-          's003',
-          (s) =>
-            inScene(s, 's003') &&
-            ready(s) &&
-            JSON.stringify(kitchenGrid(s.position, engine)) === '[121,49]',
+        const kitchenExit = storyInputPlan('004', engine, 'kitchen-exit', options.case)
+        const stairsUp = storyInputPlan('004', engine, 'stairs-up', options.case)
+        const firstRouteId = report.route.legs.length
+        report.kitchenExitGait = await recordStandingPartyInput(
+          page,
+          engine,
+          MEAL_KITCHEN_EXIT_STANDING_PHASE,
+          kitchenExit.steps[0].key,
+          (beforeFirstInput) =>
+            executeFixedRouteHandoff({
+              page,
+              engine,
+              entering: kitchenExit,
+              departing: stairsUp,
+              phase,
+              context: contextLabel,
+              routeIdentities: [
+                { id: firstRouteId, phase: 'kitchen-exit' },
+                { id: firstRouteId + 1, phase: 'stairs-up' },
+              ],
+              report,
+              snapshot,
+              evidence: routeEvidence,
+              ready,
+              health,
+              beforeFirstInput,
+              beforeDepartureInput: () => beginPhase('stairs-up'),
+              consecutiveSteps: true,
+              finished: (s) =>
+                inScene(s, 's003') &&
+                ready(s) &&
+                JSON.stringify(kitchenGrid(s.position, engine)) === '[121,49]',
+            }),
         )
         await beginPhase('stairs-upper-landing')
         await navigate(
@@ -981,9 +1024,7 @@ export async function runMealJourney(engine) {
           assertMealEndWorld(world, engine)
           assert.deepEqual(
             engine === 'game' ? world.inventory : world.world.inventory,
-            engine === 'game'
-              ? predecessor.payload.gs.inventory
-              : predecessor.payload.world.inventory,
+            engine === 'game' ? input.gs.inventory : input.world.inventory,
             '004 left unexpected inventory changes',
           )
           report.checks.end = 'passed'
@@ -991,6 +1032,14 @@ export async function runMealJourney(engine) {
           report.storyEndWorldHash = sha256(JSON.stringify(world))
           report.endFrame = await waitForOpeningFrame(page, until)
           await page.screenshot({ path: resolve(out, '004-story-end.png') })
+          if (live) {
+            const trace = await evidence()
+            assertMealCollector(trace)
+            assertMealAttendantReturn(trace, engine, report.attendantReturn)
+            await finishCase('004-story', trace)
+            await recordEarlyLiveStory({ page, report, out, state: await snapshot(), trace })
+            return
+          }
           await finishCase('004-story')
           if (mediaCapture.enabled) {
             await mediaCapture.finish(page, {
@@ -1077,5 +1126,6 @@ export async function runMealJourney(engine) {
         }
       }
     },
-  })
+  }
+  await runStoryJourney(journey, live)
 }

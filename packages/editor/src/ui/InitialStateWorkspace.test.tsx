@@ -10,10 +10,12 @@ import { EditSession } from '../core/edit-session.js'
 import { createEditorAssetReader } from '../core/editor-asset-reader.js'
 import { EditorHistoryCoordinator } from '../core/editor-history-coordinator.js'
 import { assertProjectSaveValid } from '../core/project-diagnostics.js'
-import { toEditorState } from '../core/project-io.js'
+import { serializeProjectWithMapCopies, toEditorState } from '../core/project-io.js'
 import { ScriptEditSession } from '../core/script-editor.js'
 import {
+  loadScriptPreviewLibrary,
   parseScriptPreviewLibrary,
+  SCRIPT_PREVIEW_PATH,
   type ScriptPreviewUsage,
 } from '../core/script-preview-library.js'
 import { buildBlankProject } from '../core/seed.js'
@@ -135,7 +137,7 @@ async function workspace(
   }
   await act(async () => root.render(<Harness />))
   inspector = host.querySelector<HTMLDivElement>('[data-ds-inspector-host]')!
-  return { main, script, before, actors: project.actorsById }
+  return { main, script, before, actors: project.actorsById, source: project.source }
 }
 async function click(label: string, scope: ParentNode = document.body) {
   await act(async () => buttonByLabel(scope, label).click())
@@ -198,6 +200,62 @@ test('Inspector commits sparse false/zero values, restores inherited defaults, a
   await act(async () => canvas().onSelectEntity('host'))
   await click('加入此初始状态', inspector)
   expect(chosen().entities.at(-1)).toEqual({ entityId: 'host' })
+  expect(rig.main.getState().scenes).toEqual(rig.before)
+})
+
+test('the preview player start is an undoable scene-slice setting', async () => {
+  const rig = await workspace()
+  const select = (label: string) =>
+    chooseComboboxOption(comboboxByAriaLabel(inspector, '预览玩家落点来源'), label)
+  const current = () => rig.main.getState().scriptPreview!
+  expect(current().states[0]!.scenes[0]!.player).toBeUndefined()
+  await select('指定落点')
+  await setInputValue(
+    inspector.querySelector<HTMLInputElement>('input[aria-label="预览玩家行坐标"]')!,
+    '-16',
+  )
+  await chooseComboboxOption(comboboxByAriaLabel(inspector, '预览玩家朝向'), '右')
+  const chooseSprite = (label: string) =>
+    chooseComboboxOption(comboboxByAriaLabel(inspector, '预览玩家造型'), label)
+  const pose = { pos: { ...rig.before[0]!.entry.pos, row: -16 }, facing: 'right' }
+  await chooseSprite('占位主角（hero）')
+  const frameInput = () =>
+    inspector.querySelector<HTMLInputElement>('input[aria-label="预览玩家定帧偏移"]')!
+  expect(frameInput()?.value).toBe('')
+  await setInputValue(frameInput(), '7')
+  const player = { ...pose, spriteId: 'hero', frame: 7 }
+  const selectedPlayer = () => current().states[0]!.scenes[0]!.player
+  expect(selectedPlayer()).toEqual(player)
+  const beforeCancel = history.getVersion()
+  await act(async () => {
+    const input = frameInput()
+    input.focus()
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, '9')
+    input.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  expect(frameInput().value).toBe('9')
+  expect(selectedPlayer()).toEqual(player)
+  await act(async () =>
+    frameInput().dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })),
+  )
+  expect(frameInput().value).toBe('7')
+  expect(history.getVersion()).toBe(beforeCancel)
+  const saved = await serializeProjectWithMapCopies(rig.main.getState(), rig.source)
+  const disk = memoryAuthorDirectory({ [SCRIPT_PREVIEW_PATH]: saved[SCRIPT_PREVIEW_PATH] })
+  const reopened = await loadScriptPreviewLibrary(fsaSource(disk.dir))
+  expect(reopened?.states[0]?.scenes[0]?.player).toEqual(player)
+  await setInputValue(frameInput(), '')
+  expect(selectedPlayer()).toEqual({ ...pose, spriteId: 'hero' })
+  await act(async () => history.undo())
+  expect(frameInput().value).toBe('7')
+  expect(canvas().scene.entry).toEqual(rig.before[0]!.entry)
+  await chooseSprite('角色默认造型')
+  expect(selectedPlayer()).toEqual({ ...pose, frame: 7 })
+  await act(async () => history.undo())
+  await select('场景落点')
+  expect(current().states[0]!.scenes[0]!.player).toBeUndefined()
+  await act(async () => history.undo())
+  expect(current().states[0]!.scenes[0]!.player).toEqual(player)
   expect(rig.main.getState().scenes).toEqual(rig.before)
 })
 

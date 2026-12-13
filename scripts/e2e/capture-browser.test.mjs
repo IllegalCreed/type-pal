@@ -3,10 +3,57 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { installLocalCapture } from './capture-browser.mjs'
 import { assertIntroCapture } from './capture-local.mjs'
+import { installFrameTiming } from './continuous-story-recording.mjs'
+
+test('slow-frame diagnostics drain queued and delivered entries once across capture boundaries', () => {
+  const queued = []
+  let deliver
+  const host = vm.createContext({
+    performance,
+    PerformanceObserver: class {
+      static supportedEntryTypes = ['long-animation-frame']
+      constructor(fn) {
+        deliver = (entries) => fn({ getEntries: () => entries })
+      }
+      observe({ type }) {
+        assert.equal(type, 'long-animation-frame')
+      }
+      takeRecords() {
+        return queued.splice(0)
+      }
+    },
+  })
+  vm.runInContext(`(${installFrameTiming})()`, host)
+  const entry = { startTime: 125, duration: 100, renderStart: 188, scripts: [] }
+  deliver([entry])
+  queued.push({
+    ...entry,
+    startTime: 250,
+    scripts: [{ duration: 72, sourceFunctionName: 'paint' }],
+  })
+  const first = host.__readChapterFrameTiming()
+  assert.deepEqual(
+    Array.from(first.frames, (frame) => frame.startTime),
+    [125, 250],
+  )
+  assert.equal(first.frames[1].scripts[0].function, 'paint')
+  assert.equal(first.frames[1].scripts[0].duration, 72)
+  deliver(Array(513).fill(entry))
+  const second = host.__readChapterFrameTiming()
+  assert.equal(second.frames.length + second.omitted, 513)
+  assert.equal(second.omitted, 1)
+  assert.equal(host.__readChapterFrameTiming().frames.length, 0)
+  assert.equal(first.frames.length, 2)
+})
 
 // This tests instrumentation ownership/overload contracts, not browser PCM or image fidelity.
 // The independent native Chrome sample supplies that evidence.
-function harness({ codec = true, obscured = false, taintAtEnd = false } = {}) {
+function harness({
+  codec = true,
+  obscured = false,
+  taintAtEnd = false,
+  deterministic = false,
+} = {}) {
   const contexts = []
   const callbacks = []
   const logs = []
@@ -14,6 +61,7 @@ function harness({ codec = true, obscured = false, taintAtEnd = false } = {}) {
   const recorders = []
   const videos = []
   let reads = 0
+  let time = 0
   class Track {
     readyState = 'live'
     stop() {
@@ -71,6 +119,10 @@ function harness({ codec = true, obscured = false, taintAtEnd = false } = {}) {
   const original = { connect: Node.prototype.connect, disconnect: Node.prototype.disconnect }
   class Context {
     state = 'running'
+    currentTime = 0
+    async suspend() {
+      this.state = 'suspended'
+    }
     constructor() {
       this.destination = new Node(this)
       contexts.push(this)
@@ -105,6 +157,18 @@ function harness({ codec = true, obscured = false, taintAtEnd = false } = {}) {
       return codec
     }
     state = 'inactive'
+    registrations = new Map()
+    addEventListener(name, callback) {
+      this.registrations.set(name, callback)
+    }
+    pause() {
+      this.state = 'paused'
+      this.registrations.get('pause')?.()
+    }
+    resume() {
+      this.state = 'recording'
+      this.registrations.get('resume')?.()
+    }
     mimeType = 'video/webm;codecs=vp9,opus'
     start() {
       this.state = 'recording'
@@ -153,7 +217,7 @@ function harness({ codec = true, obscured = false, taintAtEnd = false } = {}) {
       position: 'fixed',
       objectFit: 'contain',
     }),
-    performance,
+    performance: deterministic ? { now: () => time } : performance,
     structuredClone,
     URL,
     Blob,
@@ -207,7 +271,14 @@ function harness({ codec = true, obscured = false, taintAtEnd = false } = {}) {
     videos,
     video,
     videoListeners,
-    nextPaint: () => callbacks.shift()(performance.now()),
+    nextPaint: (at) => {
+      if (at !== undefined) {
+        for (const context of contexts)
+          if (context.state === 'running') context.currentTime += (at - time) / 1000
+        time = at
+      }
+      for (const callback of callbacks.splice(0)) callback(deterministic ? time : performance.now())
+    },
   }
 }
 
@@ -428,3 +499,39 @@ for (const [name, options, expected] of [
     assert(Object.values(result.cleanup).every(Boolean))
     await assert.rejects(() => h.api.chunk(0, 100), /no completed capture/)
   })
+
+test('005 recorder parking owns playheads and excludes only the native recorder hold from marks', async () => {
+  const h = harness({ deterministic: true })
+  const running = new h.Context()
+  const suspended = new h.Context()
+  await suspended.suspend()
+  new h.Node(running).connect(running.destination)
+  new h.Node(suspended).connect(suspended.destination)
+  h.api.arm({ videoPath: null })
+  h.nextPaint(100)
+  const pending = h.api.parkChapterBoundary('005/8')
+  h.nextPaint(116)
+  h.nextPaint(132)
+  const park = await pending
+  assert.equal(park.wallFrom, 132)
+  assert.equal(h.recorders[0].state, 'paused')
+  assert.equal(running.state, 'suspended')
+  assert.deepEqual([...park.playheads.audioSeconds], [0.132, 0.132])
+  h.nextPaint(1132)
+  assert.equal(h.api.state().elapsedMs, 1132)
+  assert.equal(h.api.state().activeElapsedMs, 132)
+  assert.equal(h.api.state().renderedFrames, park.frames)
+  running.currentTime++
+  await assert.rejects(h.api.releaseChapterBoundary('005/8'), /media advanced during the park/)
+  running.currentTime = 0.132
+  const release = await h.api.releaseChapterBoundary('005/8')
+  assert.equal(release.wallThrough, 1132)
+  assert.equal(running.state, 'running')
+  assert.equal(suspended.state, 'suspended')
+  h.nextPaint(1232)
+  const result = await h.api.finish()
+  assert.equal(result.durationMs, 1232)
+  assert.equal(result.activeDurationMs, 232)
+  assert.equal(result.boundaryPauses.length, 1)
+  assert.equal(result.cleanup.complete, true)
+})

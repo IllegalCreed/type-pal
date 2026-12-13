@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -27,6 +27,7 @@ import {
   palacePresentationObserver,
 } from './palace-overnight-presentation.mjs'
 import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
+import { inspectSuzhouLiveDealerLanding } from './suzhou-arrival-compare.mjs'
 import {
   installTravelDrawWitness,
   readTravelKit,
@@ -44,6 +45,17 @@ import {
   SUZHOU_START,
   TRAVEL_GOODS,
 } from './suzhou-arrival-route.mjs'
+
+export function suzhouArrivalObservation(engine) {
+  return [
+    installCommittedRoutePlayback,
+    installTravelDrawWitness,
+    islandEntranceObserverScript(SUZHOU_SCENES, {
+      compactReforgeScenes: engine === 'game' ? [] : SUZHOU_SCENES,
+    }),
+    palacePresentationObserver(engine, SUZHOU_SCENES, engine === 'reforge'),
+  ]
+}
 
 export async function runSuzhouArrival(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
@@ -138,12 +150,7 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
       traceConfig: 'scripts/e2e/suzhou-arrival.config.mts',
       arguments: options.capture ? ['--headless', '--capture'] : ['--headless'],
       journeyTimeoutMs: 320_000,
-      initScripts: [
-        installCommittedRoutePlayback,
-        installTravelDrawWitness,
-        islandEntranceObserverScript(scenes, { compactReforgeScenes: game ? [] : scenes }),
-        palacePresentationObserver(engine, scenes, !game),
-      ],
+      initScripts: suzhouArrivalObservation(engine),
       sources: [
         'data/extracted/events/all.json',
         'data/extracted/data/event-objects.json',
@@ -247,25 +254,37 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
         async function walk(leg, context = 'story') {
           phase = leg.id
           scene = leg.scene
-          await executeFixedRoute({
-            page,
-            engine,
-            plan: fixedRoutePlan(engine, leg),
-            scene,
-            phase,
-            id: leg.id,
-            context,
-            report,
-            snapshot,
-            evidence,
-            ready,
-            health,
-            finished: (s) =>
-              at(s, leg.completion) &&
-              (leg.completion.mode === 'dialogue'
-                ? Boolean(game ? s.dialog : s.runtime.dialogue)
-                : ready(s)),
-          })
+          const plan = fixedRoutePlan(engine, leg)
+          const run = (beforeFirstInput) =>
+            executeFixedRoute({
+              page,
+              engine,
+              plan,
+              beforeFirstInput,
+              scene,
+              phase,
+              id: leg.id,
+              context,
+              report,
+              snapshot,
+              evidence,
+              ready,
+              health,
+              finished: (s) =>
+                at(s, leg.completion) &&
+                (leg.completion.mode === 'dialogue'
+                  ? Boolean(game ? s.dialog : s.runtime.dialogue)
+                  : ready(s)),
+            })
+          if (leg === SUZHOU_ROUTE.village)
+            report.villageDepartureGait = await recordStandingPartyInput(
+              page,
+              engine,
+              0,
+              plan.steps[0].key,
+              run,
+            )
+          else await run()
           scene = leg.completion.scene
           console.log(`[024/${engine}] ${phase} → ${scene} ${leg.completion.position}`)
         }
@@ -424,13 +443,13 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
           console.log(`[024/${engine}] iron sword equipped, ${before.weapon} returned to inventory`)
         }
 
-        async function savePresentation(name) {
+        async function readSealedPresentation() {
           await page.evaluate(() => window.__palacePresentation.seal())
           const data = await presentation()
           assert.equal(data.overflow, false)
           assert.deepEqual(data.errors, [])
           assert(data.frames.length && data.worlds.length)
-          return writeEvidenceArtifact(out, name, data)
+          return data
         }
 
         try {
@@ -484,24 +503,32 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
             startAtMs: report.markers.start.atMs,
             endAtMs: report.markers.end.atMs,
           }
-          if (capture.enabled)
-            await page.waitForFunction(
-              (end) => performance.now() >= end + 450,
-              report.markers.end.atMs,
-            )
+          await page.waitForFunction(
+            (end) => performance.now() >= end + 450,
+            report.markers.end.atMs,
+          )
+          report.markers.controlTail = await mark()
           await page.screenshot({ path: resolve(out, '024-stop.png') })
           await capture.finish(page, {
             event: 'suzhou-pier-control',
             scene,
             grid: SUZHOU_END.position,
           })
-          report.presentation = await savePresentation('024-presentation.json')
+          const recorded = await readSealedPresentation()
+          report.presentation = await writeEvidenceArtifact(out, '024-presentation.json', recorded)
           if (live) {
+            const story = await archive()
+            report.contextTraces = [
+              await writeLongEvidenceArtifact(out, '024-live-trace.json', story),
+            ]
+            // The paired controller runs inspectDealerGreeting with both original draws.
+            // A local assertion here would cancel the other browser before it seals its trace.
+            if (report.profile === 'continuous-diagnostic') {
+              report.dealerLanding = inspectSuzhouLiveDealerLanding(report, recorded, story)
+              assert.deepEqual(report.dealerLanding.findings, [], '024 diagnostic dealer landing')
+            }
             report.route.status = 'passed'
             report.endWorld = { ...SUZHOU_END, controlReturned: true }
-            report.contextTraces = [
-              await writeLongEvidenceArtifact(out, '024-live-trace.json', await archive()),
-            ]
             return
           }
           phase = 'terminal-save'
@@ -522,7 +549,11 @@ export async function runSuzhouArrival(args = process.argv.slice(2), live) {
           await walk(SUZHOU_ROUTE.fresh, 'terminal-restore')
           report.markers.freshStep = await mark()
           await page.screenshot({ path: resolve(out, '024-restored.png') })
-          report.freshPresentation = await savePresentation('024-fresh-presentation.json')
+          report.freshPresentation = await writeEvidenceArtifact(
+            out,
+            '024-fresh-presentation.json',
+            await readSealedPresentation(),
+          )
           report.contextTraces.push(
             await writeLongEvidenceArtifact(out, '024-fresh-trace.json', await archive()),
           )

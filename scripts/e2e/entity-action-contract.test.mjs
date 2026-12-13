@@ -94,12 +94,16 @@ test('real page action player proves every installed frame, canonical binding, p
     source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
   const code = instrumentRuntimeHandoff(instrumentEntityActions(source, file).code, file).code,
     ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
-  let callback, battleOwnership, prepare, load
+  let callback, prepare, load
+  const battleOwnership = []
   const find = (node) => {
     if (ts.isPropertyAssignment(node) && node.name.getText(ast) === 'advanceEntityActions')
       callback = node.initializer.getText(ast)
-    if (ts.isFunctionDeclaration(node) && node.name?.text === 'battleOwnsScene')
-      battleOwnership = node.getText(ast)
+    if (
+      ts.isFunctionDeclaration(node) &&
+      ['battleOwnsScene', 'battlePresentationOwnsScene'].includes(node.name?.text)
+    )
+      battleOwnership.push(node.getText(ast))
     if (ts.isFunctionDeclaration(node) && node.name?.text === 'prepareSceneActions')
       prepare = node.getText(ast)
     if (
@@ -116,7 +120,7 @@ test('real page action player proves every installed frame, canonical binding, p
     ts.forEachChild(node, find)
   }
   find(ast)
-  assert(callback && battleOwnership)
+  assert(callback && battleOwnership.length === 2)
   const sceneEntrySession = { active: null }
   const sourceExit = { owner: undefined }
   const deps = {
@@ -140,7 +144,7 @@ test('real page action player proves every installed frame, canonical binding, p
   const advance = new Function(
     'deps',
     ts.transpile(
-      `const {${Object.keys(deps).join(',')}}=deps; ${battleOwnership}; let sourceExitFadeOwner;
+      `const {${Object.keys(deps).join(',')}}=deps; ${battleOwnership.join('\n')}; let sourceExitFadeOwner;
        const advance=${callback};
        return (dt)=>{sourceExitFadeOwner=sourceExit.owner; return advance(dt)}`,
       {
@@ -276,6 +280,42 @@ test('real page action player proves every installed frame, canonical binding, p
   }
   const proof = verifyEntityActionTimelines(trace, definitions, scenes)
   assert.equal(proof.tracks.size, 3)
+  const cut = causes.findIndex((row) => row.phase === 'clock' && row.clock.frameId === 2)
+  assert(cut > 0)
+  const history = causes.slice(0, cut).map((row, index) => ({
+    ...row,
+    order: index - cut,
+    sceneVisit: 9,
+  }))
+  const firstEnd = causes.slice(cut).find((row) => row.phase === 'action-frame-end')
+  const firstDraw = { scene: 's009', sceneVisit: 1, order: firstEnd.order + 0.5 }
+  const continuous = {
+    ...trace,
+    runtimeHistory: history,
+    causes: causes.slice(cut),
+    worldRenders: [firstDraw, ...trace.worldRenders],
+  }
+  const inherited = verifyEntityActionTimelines(continuous, definitions, scenes)
+  assert.equal(inherited.frames[0].frames.e203, 0)
+  assert(inherited.outputs.every((row) => row.order >= causes[cut].order))
+  assert.throws(
+    () =>
+      verifyEntityActionTimelines(
+        { ...continuous, runtimeHistory: history.filter((row) => row.phase !== 'action-track') },
+        definitions,
+        scenes,
+      ),
+    /installed base lacks actual creation/,
+  )
+  assert.throws(
+    () =>
+      verifyEntityActionTimelines(
+        { ...continuous, worldRenders: [{ ...firstDraw, sceneVisit: 9 }] },
+        definitions,
+        scenes,
+      ),
+    /rendered scene missing page-action installation evidence/,
+  )
   const withoutSourceFade = causes.filter((event) => event.phase !== 'presentation-start')
   assert.throws(
     () => verifyEntityActionTimelines({ ...trace, causes: withoutSourceFade }, definitions, scenes),

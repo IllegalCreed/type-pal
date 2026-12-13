@@ -41,6 +41,20 @@ const timeline = (tracks: readonly unknown[]) => [{ kind: 'sceneTimeline', label
 const checkForeground = (value: unknown) =>
   checkAuthorCommands(value, 'commands', { rootScope: 'flow', flowOwner: 'hook' })
 
+test('world-aligned waits require a positive foreground step and leave plain waits valid', () => {
+  const command = { kind: 'wait', ms: 100, alignWorldCadence: true }
+  const checkAuto = (value: unknown) =>
+    checkAuthorCommands(value, 'commands', { rootScope: 'flow', flowOwner: 'auto' })
+  const message = 'commands[0]: 仅前景正时长等待可对齐世界拍'
+  expectAcceptsUnchanged(checkForeground, [command])
+  for (const ms of [0, -1, Number.POSITIVE_INFINITY])
+    expectRejectUnchanged(checkForeground, [{ ...command, ms }], message)
+  expectRejectUnchanged(checkAuto, [command], message)
+  expectRejectUnchanged((value) => checkAuthorCommands(value, 'commands'), [command], message)
+  for (const check of [checkForeground, checkAuto])
+    expectAcceptsUnchanged(check, [{ kind: 'wait', ms: 0 }])
+})
+
 describe('foreground scene timelines', () => {
   test('admits overlapping actor and camera cues during a single fade without changing author data', () => {
     expectAcceptsUnchanged(checkForeground, timeline([curtain(0), pan(), actorTrack()]))

@@ -6,6 +6,7 @@ import { boatRideSamples } from './boat-observations.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { sourceDialogueText } from './causal-recording-contract.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
+import { assertConsecutiveRouteSteps } from './fixed-route-plan.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 
 export function boatArguments(args) {
@@ -38,6 +39,122 @@ export function boatLeaderAtPatrolRow(state, targetRow) {
   const [col, row] = canonicalPosition(leader.position)
   assert(col === 137 && row >= targetRow, '006 leader passed the shared patrol point')
   return row === targetRow
+}
+
+const villageDepartureActor = [139.5, 38.5]
+
+/** Leave the landing after Xianglan moves ahead into the village, where there is room to pass. */
+function boatVillageStart(page, engine) {
+  const [col, row] = villageDepartureActor
+  const position = engine === 'game' ? [16 * (col - row), 8 * (col + row)] : [col, row, 0]
+  return async () => {
+    const observed = await page.waitForFunction(
+      (expected) => {
+        const latest = window.__readErrandPaintedActor('s004', 'e83')
+        const current = window.__routeReadActor('s004', 'e83')
+        const onMark = (pose) =>
+          pose?.visible &&
+          pose.facing === 'down' &&
+          expected.every((value, axis) => pose.position[axis] === value)
+        if (!onMark(latest?.pose) || !onMark(current)) return false
+        window.__chapterFrameParking?.armFirstInput('ArrowRight')
+        return true
+      },
+      position,
+      { timeout: 6500 },
+    )
+    await observed.dispose()
+  }
+}
+
+/** Rebind the real first key to the actual actor paint and pose after each execution. */
+export function assertBoatVillageDeparture(trace, report) {
+  const leg = report.route.legs.find(({ inputPlan }) => inputPlan?.id === '006:s004/e94')
+  const first = leg?.replay.steps[0]
+  assert.equal(first?.key, 'ArrowRight', '006 lacks the shared village bypass input')
+  assertConsecutiveRouteSteps(trace, leg.replay.steps)
+  const party = trace.events.find(({ id, order }) => id === 'party' && order === first.order)
+  assert(party?.scene === 's004', '006 lacks the first actual village step')
+  const input = trace.inputs.findLast(
+    ({ key, type, order }) =>
+      key === first.key && type === 'keydown' && order > leg.startOrder && order < first.order,
+  )
+  assert(input, '006 lacks the native village keydown')
+  const world = trace.worldRenders.findLast(
+    ({ scene, sceneVisit, order }) =>
+      scene === 's004' && sceneVisit === party.sceneVisit && order < input.order,
+  )
+  assert(world, '006 village keydown lacks the previous real world draw')
+  const draw = trace.events.findLast(
+    ({ kind, id, sceneVisit, renderId, throughRenderId }) =>
+      kind === 'actor-render' &&
+      id === 'e83' &&
+      sceneVisit === world.sceneVisit &&
+      renderId <= world.renderId &&
+      world.renderId <= throughRenderId,
+  )
+  const live = trace.events.findLast(
+    ({ kind, id, sceneVisit, order }) =>
+      kind === 'actor' && id === 'e83' && sceneVisit === world.sceneVisit && order < input.order,
+  )
+  const witness = (row) =>
+    row?.state.visible &&
+    row.state.facing === 'down' &&
+    same(canonicalPosition(row.state.position), villageDepartureActor)
+  assert(
+    witness(live) &&
+      witness(draw) &&
+      draw.state.drawStatus === 'drawn' &&
+      draw.state.frameResourceId != null,
+    '006 village keydown missed the rendered Xianglan cue',
+  )
+  const [left, top, width, height] = draw.state.geometry.worldRect
+  const { x, y } = world.view.camera
+  assert(
+    left + width > x && top + height > y && left < x + 320 && top < y + 200,
+    '006 village cue is outside the world draw',
+  )
+  return {
+    input: input.order,
+    party: party.order,
+    render: world.renderId,
+    actor: draw.order,
+    position: villageDepartureActor,
+  }
+}
+
+const leaderStartRows = {
+  'miao-leader-approach': 75.75,
+  'miao-leader-contact': 72.25,
+  's003/e44': 71.75,
+}
+
+/** Observe the leading actor at the native route tap without exporting the scene each poll. */
+export function boatPatrolStart(page, engine, planId) {
+  if (planId === 's004/e94') return boatVillageStart(page, engine)
+  const row = leaderStartRows[planId]
+  if (row === undefined) return
+  const col = 137
+  const position = engine === 'game' ? [16 * (col - row), 8 * (col + row)] : [col, row, 0]
+  // Resolve in the browser turn that observes the actor; disposing a remote result
+  // before keyboard.down can cost the only available native movement beat.
+  return () =>
+    page.evaluate(
+      (expected) =>
+        new Promise((resolve, reject) => {
+          const deadline = performance.now() + 3000
+          function check() {
+            const leader = window.__routeReadActor('s003', 'e59')
+            if (leader?.visible && expected.every((value, axis) => leader.position[axis] === value))
+              resolve()
+            else if (performance.now() >= deadline)
+              reject(new Error('006 missed the native leader patrol cue'))
+            else requestAnimationFrame(check)
+          }
+          check()
+        }),
+      position,
+    )
 }
 
 export function assertBoatLeaderApproach(trace, report) {
@@ -249,7 +366,7 @@ export async function readBoatContract(root = repoRoot) {
   return { hashes, scenes, maps, rows: rows.map((row) => row.id), dialogue: { rows, locale } }
 }
 
-export function assertBoatReport(report) {
+export function assertBoatReport(report, nativeEndWorld = report.endWorld) {
   assert.equal(report.fragment, '006')
   assert(['game', 'reforge'].includes(report.engine))
   assert.equal(report.kind, 'verify')
@@ -265,10 +382,10 @@ export function assertBoatReport(report) {
     report.core.rows,
     BOAT_DIALOGUE_ROWS.map((id) => `dlg.${id}`),
   )
-  assert.equal(report.endWorld.position.sceneId, 's014')
-  assert(report.endWorld.position.pos)
-  assert.deepEqual(report.endWorld.arrivalDialogue, [], '006 arrival dialogue is still open')
-  assert.equal(report.endWorld.controlReturned, true, '006 has not returned control')
+  assert.equal(nativeEndWorld.position.sceneId, 's014')
+  assert(nativeEndWorld.position.pos)
+  assert.deepEqual(nativeEndWorld.arrivalDialogue, [], '006 arrival dialogue is still open')
+  assert.equal(nativeEndWorld.controlReturned, true, '006 has not returned control')
   assert(report.boatMotion?.samples >= 3)
   assert.equal(report.boatMotion.partyBoatRelative, 'constant-through-ride')
   assert(Array.isArray(report.boatMotion.relativeOffset))

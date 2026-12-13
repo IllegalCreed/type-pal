@@ -9,6 +9,7 @@ import { continuousGrid } from './continuous-route.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
+import { assertInnDepartureAuntRoomFade } from './inn-departure-fade.mjs'
 import {
   INN_DEPARTURE_BEDROOM,
   INN_DEPARTURE_END,
@@ -30,14 +31,7 @@ const blackCaptions = ['dlg.1031', 'dlg.1076']
 const visitMusic = [24, 24, 24, 24, 8, 8, 8]
 const dark = (sample) => sample && Buffer.from(sample, 'base64').every((value) => value <= 7)
 const spec = INN_DEPARTURE_ROUTE
-const legs = [
-  ...spec.visitAunt,
-  spec.night,
-  ...spec.morning,
-  spec.enterAuntRoom,
-  spec.trust,
-  spec.fresh,
-]
+const legs = [...spec.visitAunt, spec.night, ...spec.morning, spec.enterAuntRoom, spec.trust]
 const visits = [
   ['s001', 'day'],
   ['s003', 'day'],
@@ -59,8 +53,9 @@ function verifyRoute(report, story, fresh) {
   assert.equal(route.status, 'passed')
   assertInputLedger(report.actions, { requireReceipts: true })
   assertInputLedger(route.inputs, { requireReceipts: true })
-  assert.equal(route.legs.length, legs.length)
-  return legs.map((leg, index) => {
+  const expected = fresh ? [...legs, spec.fresh] : legs
+  assert.equal(route.legs.length, expected.length)
+  return expected.map((leg, index) => {
     const record = route.legs[index]
     const plan = fixedRoutePlan(engine, leg)
     const dialogue = plan.completion.mode === 'dialogue'
@@ -741,7 +736,7 @@ function inspectPresentation(report, frameRows, groups, locale, ambiences, issue
   }
 }
 
-function inspectSettlement(end, before, engine) {
+function inspectSettlement(end, before, engine, verdict) {
   const inventory = (save) => (engine === 'game' ? save.gs.inventory : save.world.inventory)
   const count = (save) =>
     inventory(save).find(({ itemId }) => String(itemId) === TRAVEL_BUNDLE)?.count ?? 0
@@ -771,7 +766,8 @@ function inspectSettlement(end, before, engine) {
       ['L_3254', 'L_3266', 'L_3271'],
     )
   } else {
-    assert.deepEqual(end.position.pos, { col: 89, row: 2, height: 0 })
+    const { col, row, height } = end.position.pos ?? end.position
+    assert.deepEqual({ col, row, height }, { col: 89, row: 2, height: 0 })
     assert.equal(end.position.facing, INN_DEPARTURE_END.facing)
     assert.deepEqual([end.world.ambience, end.world.audio.currentMusic], ['day', 'music.pal.008'])
     const { entityState, entityPos } = end.world.script
@@ -786,17 +782,23 @@ function inspectSettlement(end, before, engine) {
       ],
       [0, 2, 2, 0, 0, 0],
     )
-    for (const actor of ['e56', 'e68']) {
+    for (const actor of ['e56', 'e68'])
       assert.deepEqual(entityPos.s003[actor], { col: 131, row: 45, height: 0 })
-      assert.equal(end.sceneRuntime.s003.entities[actor].facing, 'left')
-    }
     assert.deepEqual(entityPos.s002.e38, { col: 90, row: 3, height: 0 })
-    const { e37, e38 } = end.sceneRuntime.s002.entities
-    assert.deepEqual(
-      [e37.facing ?? 'down', e37.fixedFrame, e38.facing, e38.fixedFrame],
-      ['down', 1, 'up', 0],
-    )
-    assert.equal(e38.motion.move, undefined)
+    if (end.sceneRuntime || !verdict) {
+      for (const actor of ['e56', 'e68'])
+        assert.equal(end.sceneRuntime.s003.entities[actor].facing, 'left')
+      const { e37, e38 } = end.sceneRuntime.s002.entities
+      assert.deepEqual(
+        [e37.facing ?? 'down', e37.fixedFrame, e38.facing, e38.fixedFrame],
+        ['down', 1, 'up', 0],
+      )
+      assert.equal(e38.motion.move, undefined)
+    } else
+      verdict('missing-native-terminal-runtime-poses', {
+        actors: { s003: ['e56', 'e68'], s002: ['e37', 'e38'] },
+        fields: ['facing', 'fixedFrame', 'motion'],
+      })
     const bindings = end.world.script.behaviors.entities
     assert.equal(bindings.s002.e38.trigger.cursor.at.stage, 'legacy-002')
     assert.deepEqual(
@@ -861,16 +863,6 @@ async function inspect(path, engine, groups, locale, ambiences) {
     assert(capture.order < completion.order)
     assertBoatGameSaveCapture(terminal.value, capture.payload)
   }
-  const problems = new Map()
-  const issue = (kind, details, id = '') => {
-    const key = `${kind}/${id}`
-    if (!problems.has(key)) problems.set(key, { issue: kind, ...details })
-  }
-  const frameRows = rows(presentation.value, engine)
-  const visual = inspectPresentation(report, frameRows, groups, locale, ambiences, issue)
-  const hallDeparture = verifyHallDeparture(visual, frameRows, story.value, engine, issue)
-  const nativeDraws = bindNativeDraws(frameRows, story.value, engine, locale, issue)
-  verifyConfirmations(report, story.value, issue)
   const restored = rows(freshPresentation.value, engine)
   for (const [marker, point] of [
     ['freshStart', INN_DEPARTURE_END],
@@ -885,17 +877,64 @@ async function inspect(path, engine, groups, locale, ambiences) {
   const sourceChanges = Object.entries(current.hashes)
     .filter(([name, hash]) => report.hashes[name] !== hash)
     .map(([file, hash]) => ({ engine, file, recorded: report.hashes[file], current: hash }))
+  return inspectDepartureJourney({
+    path,
+    report,
+    engine,
+    groups,
+    locale,
+    ambiences,
+    presentation: presentation.value,
+    story: story.value,
+    predecessor: predecessor.payload,
+    terminal: terminal.value,
+    fresh: fresh.value,
+    sourceChanges,
+  })
+}
+
+function inspectDepartureJourney({
+  path,
+  report,
+  engine,
+  groups,
+  locale,
+  ambiences,
+  presentation,
+  story,
+  predecessor,
+  terminal,
+  fresh,
+  sourceChanges,
+}) {
+  const problems = new Map()
+  const issue = (kind, details, id = '') => {
+    const key = `${kind}/${id}`
+    if (!problems.has(key)) problems.set(key, { issue: kind, ...details })
+  }
+  const frameRows = rows(presentation, engine)
+  const visual = inspectPresentation(report, frameRows, groups, locale, ambiences, issue)
+  const hallDeparture = verifyHallDeparture(visual, frameRows, story, engine, issue)
+  const auntRoomFade = assertInnDepartureAuntRoomFade(presentation, story, engine)
+  const nativeDraws = bindNativeDraws(frameRows, story, engine, locale, issue)
+  verifyConfirmations(report, story, issue)
   return {
     engine,
     report: path,
     revision: report.revision,
     profile: report.profile,
     predecessor: report.predecessor,
-    route: verifyRoute(report, story.value, fresh.value),
+    route: verifyRoute(report, story, fresh),
     storyBounds: report.storyBounds,
     nativeDraws,
     hallDeparture,
-    bundle: inspectSettlement(terminal.value, predecessor.payload, engine),
+    auntRoomFade,
+    bundle: inspectSettlement(
+      terminal,
+      predecessor,
+      engine,
+      report.profile === 'continuous' ? issue : undefined,
+    ),
     ...visual,
     findings: [...problems.values()],
     sourceChanges,
@@ -916,7 +955,7 @@ export function otherInnHallStartingFoot(poses) {
   })
 }
 
-export async function compareInnDeparture(gameReport, reforgeReport) {
+async function readDepartureSources() {
   const read = async (path) => JSON.parse(await readFile(resolve(repoRoot, path)))
   const [events, locale, ambienceList] = await Promise.all([
     read('data/extracted/events/all.json'),
@@ -926,13 +965,74 @@ export async function compareInnDeparture(gameReport, reforgeReport) {
   const ambiences = new Map(ambienceList.map(({ id, tint }) => [id, tint]))
   const groups = sourceDialogueGroups(events.segments[0].commands, dialogueWindows)
   assert.equal(groups.length, 43, 'review the original dialogue windows')
+  return { groups, locale, ambiences }
+}
+
+function inspectObservedInnDeparture(
+  { report, trace, predecessor, terminal, files, presentation },
+  source,
+  profile,
+) {
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    ['023', profile, 'story', 'passed', 'passed'],
+  )
+  assert.deepEqual(report.endWorld, { ...INN_DEPARTURE_END, controlReturned: true })
+  assert.equal(presentation.engine, report.engine)
+  if (profile === 'continuous-diagnostic') {
+    assert.equal(report.engine, 'reforge')
+    const restored = verifyTempleRestore('reforge', trace, predecessor)
+    assert.deepEqual(report.checks.predecessorRestore, restored)
+    assert(trace.inputs.every(({ order }) => order > restored.order))
+  }
+  return inspectDepartureJourney({
+    path: files[0].path,
+    report,
+    engine: report.engine,
+    ...source,
+    presentation,
+    story: trace,
+    predecessor,
+    terminal,
+    sourceChanges: [],
+  })
+}
+
+export async function compareContinuousInnDeparture(sides) {
+  const source = await readDepartureSources()
+  const [game, reforge] = sides.map((side) =>
+    inspectObservedInnDeparture(side, source, 'continuous'),
+  )
+  return compareDepartureJourneys(game, reforge)
+}
+
+export async function compareInnDeparture(gameReport, reforgeReport) {
+  const { groups, locale, ambiences } = await readDepartureSources()
   const [game, reforge] = await Promise.all([
     inspect(gameReport, 'game', groups, locale, ambiences),
     inspect(reforgeReport, 'reforge', groups, locale, ambiences),
   ])
-  assert.equal(game.profile, reforge.profile)
+  return compareDepartureJourneys(game, reforge)
+}
+
+export async function compareDiagnosticInnDeparture(gamePath, side) {
+  const source = await readDepartureSources()
+  const { groups, locale, ambiences } = source
+  const [game, reforge] = await Promise.all([
+    inspect(gamePath, 'game', groups, locale, ambiences),
+    inspectObservedInnDeparture(side, source, 'continuous-diagnostic'),
+  ])
+  return compareDepartureJourneys(game, reforge, 'continuous-diagnostic')
+}
+
+function compareDepartureJourneys(game, reforge, profile = game.profile) {
+  const diagnostic = profile === 'continuous-diagnostic'
+  assert.deepEqual(
+    [game.profile, reforge.profile],
+    diagnostic ? ['verify', profile] : [profile, profile],
+  )
   assert.equal(game.revision, reforge.revision)
-  assert.deepEqual(game.route, reforge.route)
+  assert.deepEqual(diagnostic ? game.route.slice(0, -1) : game.route, reforge.route)
   const findings = [game, reforge].flatMap((side) =>
     side.findings.map((finding) => ({ engine: side.engine, ...finding })),
   )
@@ -988,7 +1088,7 @@ export async function compareInnDeparture(gameReport, reforgeReport) {
   return {
     fragment: '023',
     case: 'story',
-    kind: game.profile,
+    kind: profile,
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     recordings: [game, reforge],
     comparison: { findings, presentationEquivalences },

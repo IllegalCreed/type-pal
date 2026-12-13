@@ -45,11 +45,11 @@ function verifySave(engine, preserved, after) {
     const { world, position } = after
     const leader = world.party.find(({ id }) => id === 'li-xiaoyao')
     const behaviors = world.script.behaviors
-    assert.deepEqual(position, {
-      sceneId: scene,
-      pos: { col: 46, row: 4, height: 0 },
-      facing: 'down',
-    })
+    const { col, row, height } = position.pos ?? position
+    assert.deepEqual(
+      [position.sceneId, col, row, height, position.facing],
+      [scene, 46, 4, 0, 'down'],
+    )
     assert.equal(world.script.entityState[scene].e195, 0)
     assert.equal(world.ambience, 'day')
     assert.deepEqual(behaviors.scenes.s007.onEnter.selection, { kind: 'use', value: 'legacy-001' })
@@ -83,7 +83,7 @@ function verifyCaller(engine, trace, fresh, commands, film) {
         row.author.entity === 'e195'
   const calls = trace.causes.filter(start)
   assert.equal(calls.length, 1, 'one native touch invocation')
-  assert(!fresh.causes.some(start), 'completed teaching replayed after restoring')
+  if (fresh) assert(!fresh.causes.some(start), 'completed teaching replayed after restoring')
   const entry = calls[0]
   assert.equal(entry.scene, scene)
   const primary = trace.causes.filter(({ runId }) => runId === entry.runId)
@@ -147,7 +147,7 @@ function verifyCaller(engine, trace, fresh, commands, film) {
 }
 
 function verifyRoutes(report, story, fresh, engine, call) {
-  assert.equal(report.route.legs.length, 2)
+  assert.equal(report.route.legs.length, fresh ? 2 : 1)
   const route = report.route.legs.map((leg, index) => {
     const { inputPlan, replay, startOrder, endOrder } = leg
     const result = committedRouteReceipt({
@@ -263,8 +263,42 @@ async function readSide(path, engine, commands, groups, locale) {
     assert.equal(story.saveCompletions.at(-1).captureSeq, captured.seq)
     assertBoatGameSaveCapture(terminal.value, captured.payload)
   }
-  verifySave(engine, prior.payload, terminal.value)
-  const call = verifyCaller(engine, story, fresh, commands, film.value)
+  return inspectTeachingJourney({
+    path,
+    report,
+    engine,
+    commands,
+    groups,
+    locale,
+    story,
+    fresh,
+    prior: prior.payload,
+    terminal: terminal.value,
+    film: film.value,
+    presentation: presentation.value,
+    originals: [originalReport, ...prior.artifacts, ...raw],
+    sourceChanges,
+  })
+}
+
+function inspectTeachingJourney({
+  path,
+  report,
+  engine,
+  commands,
+  groups,
+  locale,
+  story,
+  fresh,
+  prior,
+  terminal,
+  film,
+  presentation,
+  originals,
+  sourceChanges,
+}) {
+  verifySave(engine, prior, terminal)
+  const call = verifyCaller(engine, story, fresh, commands, film)
   const route = verifyRoutes(report, story, fresh, engine, call)
   return {
     engine,
@@ -272,18 +306,14 @@ async function readSide(path, engine, commands, groups, locale) {
     profile: report.profile,
     revision: report.revision,
     sourceChanges,
-    originals: [originalReport, ...prior.artifacts, ...raw].map(({ path, sha256, byteLength }) => ({
-      path,
-      sha256,
-      byteLength,
-    })),
+    originals: originals.map(({ path, sha256, byteLength }) => ({ path, sha256, byteLength })),
     route,
     call,
-    ...inspectTeachingPresentation(presentation.value, film.value, report, groups, locale),
+    ...inspectTeachingPresentation(presentation, film, report, groups, locale),
   }
 }
 
-export async function compareJiuJianxianTeaching(gamePath, reforgePath) {
+async function readTeachingSources() {
   const read = async (path) => JSON.parse(await readFile(resolve(repoRoot, path), 'utf8'))
   const [source, locale] = await Promise.all([
     read('data/extracted/events/all.json'),
@@ -292,11 +322,61 @@ export async function compareJiuJianxianTeaching(gamePath, reforgePath) {
   const { commands } = source.segments.find(({ name }) => name === 'all')
   const groups = sourceDialogueGroups(commands, [{ scene, first: 2205, last: 2309 }])
   assert.equal(groups.length, 13)
+  return { commands, groups, locale }
+}
+
+export async function compareJiuJianxianTeaching(gamePath, reforgePath) {
+  const { commands, groups, locale } = await readTeachingSources()
   const [game, reforge] = await Promise.all([
     readSide(resolve(gamePath), 'game', commands, groups, locale),
     readSide(resolve(reforgePath), 'reforge', commands, groups, locale),
   ])
-  assert.equal(game.profile, reforge.profile)
+  return compareTeachingJourneys(game, reforge)
+}
+
+function observedTeachingSide(
+  { report, trace, predecessor, terminal, files, presentation, film },
+  sources,
+  profile,
+) {
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    ['016', profile, 'story', 'passed', 'passed'],
+  )
+  assert.equal(presentation.engine, report.engine)
+  assertInputLedger(report.actions, { requireReceipts: true })
+  return inspectTeachingJourney({
+    path: files[0].path,
+    report,
+    engine: report.engine,
+    ...sources,
+    story: trace,
+    prior: predecessor,
+    terminal,
+    presentation,
+    film,
+    originals: files,
+    sourceChanges: [],
+  })
+}
+
+export async function compareContinuousJiuJianxianTeaching(sides) {
+  const sources = await readTeachingSources()
+  const [game, reforge] = sides.map((side) => observedTeachingSide(side, sources, 'continuous'))
+  return compareTeachingJourneys(game, reforge)
+}
+
+export async function compareDiagnosticJiuJianxianTeaching(gamePath, side) {
+  const sources = await readTeachingSources()
+  const { commands, groups, locale } = sources
+  const game = await readSide(resolve(gamePath), 'game', commands, groups, locale)
+  const reforge = observedTeachingSide(side, sources, 'continuous-diagnostic')
+  assert.deepEqual([game.profile, reforge.engine], ['verify', 'reforge'])
+  return compareTeachingJourneys(game, reforge, { storyProfile: true })
+}
+
+async function compareTeachingJourneys(game, reforge, { storyProfile = false } = {}) {
+  if (!storyProfile) assert.equal(game.profile, reforge.profile)
   const parity = verifyTeachingPresentationParity(game, reforge)
   const findings = [...game.findings, ...reforge.findings, ...parity.findings]
   const recordings = [game, reforge].map(

@@ -1,10 +1,63 @@
 import type { GridPos } from '@type-pal/content'
 import { describe, expect, test, vi } from 'vitest'
-import { WorldMotionRuntime } from './world-motion-runtime.js'
+import { ForegroundPoseCadence, WorldMotionRuntime } from './world-motion-runtime.js'
 
 const pos = (col: number, row = 0): GridPos => ({ col, row, height: 0 })
 
 describe('WorldMotionRuntime ownership', () => {
+  test('foreground steps and explicit poses keep their score across late refreshes', () => {
+    const cadence = new ForegroundPoseCadence()
+    const step = { kind: 'nudgeParty', dx: 0, dy: -16 } as const
+    const pose = { kind: 'setPartyFacing', facing: 'down', gesture: 4 } as const
+    const wait = { kind: 'wait', ms: 100 } as const
+    const issue = (now: number, command: Parameters<typeof cadence.observe>[0]) =>
+      cadence.observe(command, now, 's001')
+    issue(200, step)
+    const first = issue(200, wait)
+    expect(first?.ms).toBe(100)
+    first?.settled(316.6)
+    issue(316.6, step)
+    const second = issue(316.6, wait)
+    expect(second?.ms).toBeCloseTo(83.4)
+    second?.settled(400)
+    cadence.clear()
+    // Actual ladder clock from 018. The second pose must end at 600 ms,
+    // even though the first 400 ms timer settled 16.7 ms late.
+    issue(1237022.1, { ...pose, gesture: 3 })
+    issue(1237022.1, { ...wait, ms: 400 })?.settled(1237438.8)
+    issue(1237438.8, pose)
+    const held = issue(1237438.8, { ...wait, ms: 200 })
+    expect(held?.ms).toBeCloseTo(183.3)
+    held?.settled(1237772.1)
+    issue(1237772.1, step)
+    issue(1237772.1, pose)
+    issue(1237772.1, { kind: 'clearDialog' })
+    const stalled = issue(1237772.1, wait)
+    expect(stalled?.ms).toBe(50)
+    stalled?.settled(1237840)
+    expect(issue(1237840, wait)).toBeUndefined()
+    issue(1237840, pose)
+    expect(issue(1237840, { ...wait, alignWorldCadence: true })).toBeUndefined()
+  })
+
+  test('a sound inside one throw keeps its deadline without borrowing time from the next actor', () => {
+    const cadence = new ForegroundPoseCadence()
+    const target = { scene: 's003', entity: 'e58' }
+    const step = { kind: 'nudgeEntity', target, dx: -16, dy: -8 } as const
+    const wait = { kind: 'wait', ms: 100 } as const
+    cadence.observe(step, 46448.9, target.scene)
+    const launch = cadence.observe(wait, 46448.9, target.scene)
+    expect(launch?.ms).toBe(100)
+    launch?.settled(46565.6)
+    cadence.observe({ kind: 'clearDialog' }, 46565.6, target.scene)
+    cadence.observe({ kind: 'playSound', asset: 'sound.pal.090' }, 46565.6, target.scene)
+    const landing = cadence.observe({ kind: 'wait', ms: 200 }, 46565.6, target.scene)
+    expect(landing?.ms).toBeCloseTo(183.3)
+    landing?.settled(46765.5)
+    cadence.observe({ ...step, target: { ...target, entity: 'e57' } }, 46765.5, target.scene)
+    expect(cadence.observe(wait, 46765.5, target.scene)?.ms).toBe(100)
+  })
+
   test('owns the one-tick cadence, carry remainder and frozen-frame reset', () => {
     const motion = new WorldMotionRuntime(100)
     expect(motion.advanceCadence(60, false)).toBe(false)

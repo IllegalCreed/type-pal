@@ -6,14 +6,19 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
-import { continuousGrid } from './continuous-route.mjs'
+import { readCarriedActionBase } from './continuous-action-origin.mjs'
+import { assertDiagnosticPair, continuousGrid } from './continuous-route.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
+import { verifyReforgeWorldPaintInterval } from './opening-hold-intent.mjs'
+import { inspectOrdinaryPlayerStride } from './ordinary-player-stride.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { standingInputFinding } from './standing-input-comparison.mjs'
+import { verifyStoryWorkIO } from './story-presentation-intent.mjs'
 import {
   BAG,
   IRON_SWORD,
@@ -62,7 +67,7 @@ function verifyRoutes(report, story, fresh) {
   const { engine, route } = report
   assertInputLedger(report.actions, { requireReceipts: true })
   assertInputLedger(route.inputs, { requireReceipts: true })
-  const legs = Object.values(SUZHOU_ROUTE)
+  const legs = Object.values(SUZHOU_ROUTE).filter((leg) => fresh || leg !== SUZHOU_ROUTE.fresh)
   assert.equal(route.legs.length, legs.length)
   return legs.map((leg, index) => {
     const recorded = route.legs[index]
@@ -961,7 +966,35 @@ function inspectClearWindows(rows, pages, keys, draws, trace, engine, issue) {
     })
 }
 
-function inspectVisits(rows, trace, nativeDraws, keys, engine, resources, issue) {
+function nextChapterView(row, engine, issue) {
+  return {
+    scene: row.world.scene,
+    camera: row.world.camera,
+    map: row.world.map,
+    ambience: row.world.ambience,
+    cast: orderedCast(row, engine, issue),
+    pixels: row.imageSample,
+    cover: row.world.cover,
+    music: row.effects.music,
+  }
+}
+
+function readStartingHandoff({ report, presentation, trace }, engine, locale, issue) {
+  const marker = report.markers.end
+  const previous = compositeRows(presentation, engine)[marker.frameId]
+  if (
+    !previous ||
+    previous.atMs !== marker.atMs ||
+    !visibleWorld(previous) ||
+    previous.ink.length ||
+    previous.slots.length ||
+    !bindNativeDraws([previous], trace, engine, locale, issue).has(previous.id)
+  )
+    return null
+  return previous
+}
+
+function inspectVisits(rows, trace, nativeDraws, keys, engine, resources, issue, startingHandoff) {
   const visits = []
   const maps = new Map(staticFirstViews.map(([scene, map]) => [scene, map]))
   const firstLit = new Map()
@@ -1026,13 +1059,40 @@ function inspectVisits(rows, trace, nativeDraws, keys, engine, resources, issue)
         renderId: draw?.renderId,
         initial,
       }
-      if (!entry || draw?.sceneVisit !== entry.sceneVisit || draw.atMs < entry.atMs)
+      const continuingRoom = startingHandoff !== undefined && visits.length === 0
+      const entered = (candidate) =>
+        candidate &&
+        entry &&
+        candidate.sceneVisit === entry.sceneVisit &&
+        candidate.atMs >= entry.atMs
+      const continued =
+        startingHandoff &&
+        draw &&
+        rawDraw &&
+        draw.sceneVisit === rawDraw.sceneVisit &&
+        earliest.atMs > startingHandoff.atMs &&
+        !earliest.ink.length &&
+        !earliest.slots.length &&
+        equal(
+          nextChapterView(startingHandoff, engine, issue),
+          nextChapterView(earliest, engine, issue),
+        )
+      if (continuingRoom && !continued)
+        issue(
+          'native-starting-room-handoff-differs',
+          {
+            scene,
+            first,
+            previousFrame: startingHandoff?.id,
+            previousAtMs: startingHandoff?.atMs,
+          },
+          scene,
+        )
+      if (!continuingRoom && !entered(draw))
         issue('first-visible-frame-without-scene-entry-commit', { scene, first, entry }, scene)
       if (
         !initial ||
-        !entry ||
-        rawDraw?.sceneVisit !== entry.sceneVisit ||
-        rawDraw.atMs < entry.atMs ||
+        !(continuingRoom ? continued : entered(rawDraw)) ||
         rows.some(
           (candidate) =>
             candidate.id >= initial.frame &&
@@ -1186,6 +1246,87 @@ function inspectNativeCauses(trace, engine, source, keys, issue) {
   return calls
 }
 
+// Game evaluates the 600 ms wall-clock fade before presenting a 100 ms world
+// tick. The cursor can end on the first black paint or one tick later. In
+// both cases the entrance runs on the next tick and lights on the tick after.
+function villageGameHandoff(causes, draws, command, call, prep, black, firstLight) {
+  if (!command || !call || !prep || !black || !firstLight) return null
+  const route = causes.filter(
+    (event) =>
+      event.phase === 'command' &&
+      event.channel === 'trigger' &&
+      event.runId === command.runId &&
+      event.order > command.order &&
+      event.order < call.order,
+  )
+  if (route.length !== 2) return null
+  const [fade, end] = route
+  if (
+    fade.ip !== 1651 ||
+    !equal(fade.command, { op: 'raw', opcode: 0x50, operands: [0, 0, 0] }) ||
+    end.ip !== 1652 ||
+    end.command?.op !== 'end' ||
+    fade.actor !== command.actor ||
+    end.actor !== command.actor ||
+    fade.tick !== command.tick ||
+    call.tick !== end.tick + 1 ||
+    prep.tick !== call.tick ||
+    prep.sceneVisit !== call.sceneVisit ||
+    !equal(prep.occurrence?.command, { op: 'raw', opcode: 9, operands: [0, 0, 0] })
+  )
+    return null
+  const fadeTicks = end.tick - fade.tick
+  const fadeMs = end.atMs - fade.atMs
+  const blackLag = black.atMs - end.atMs
+  const holdMs = firstLight.atMs - black.atMs
+  const handoffMs = firstLight.atMs - end.atMs
+  const light = draws.get(firstLight.id)
+  const dark = [...draws.values()].find((draw) => draw.order > prep.order)
+  if (
+    !dark ||
+    !light ||
+    dark.sceneVisit !== call.sceneVisit ||
+    light.sceneVisit !== call.sceneVisit ||
+    dark.tick !== call.tick ||
+    light.tick !== call.tick + 1 ||
+    dark.order >= light.order ||
+    !(fadeMs >= 600 && fadeMs <= 735) ||
+    !(black.atMs - fade.atMs >= 580 && black.atMs - fade.atMs <= 635) ||
+    !(handoffMs >= 185 && handoffMs <= 236) ||
+    !(fadeTicks === 6
+      ? blackLag >= 0 && blackLag <= 36
+      : fadeTicks === 7 && blackLag < 0 && holdMs >= 255 && holdMs <= 370)
+  )
+    return null
+  const ticks = causes.filter(
+    (event) => event.phase === 'clock' && event.order > fade.order && event.order < light.order,
+  )
+  if (
+    ticks.length !== fadeTicks + 3 ||
+    ticks.some(
+      (event, i) =>
+        event.tick !== fade.tick + i ||
+        event.clock?.frameId !== event.tick ||
+        !Number.isFinite(event.clock.now) ||
+        (i && Math.abs(event.clock.now - ticks[i - 1].clock.now - 100) > 36),
+    ) ||
+    !equal(ticks.at(-3).clock, end.clock) ||
+    !equal(ticks.at(-2).clock, prep.clock) ||
+    !equal(prep.clock, dark.causalFrame) ||
+    !equal(ticks.at(-1).clock, light.causalFrame)
+  )
+    return null
+  return {
+    fade: fade.order,
+    end: end.order,
+    fadeTicks,
+    fadeMs,
+    blackLag,
+    handoffMs,
+    lightTick: light.tick,
+  }
+}
+
 export function inspectVillageTransfer(
   rows,
   first,
@@ -1270,7 +1411,8 @@ export function inspectVillageTransfer(
   // Browser samples can straddle the black boundary. Use the completed native fade
   // and the draw that actually produced the first nonzero target pixels.
   const holdClockMs = game ? null : lightClock?.now - completedRamp?.clock?.now
-  const measuredHold = game ? holdMs : holdClockMs
+  const handoff =
+    game && villageGameHandoff(trace.causes, draws, command, call, prep, black, firstLight)
   const clocks = game
     ? prep?.order < draws.get(firstLight?.id)?.order && revealMs >= 550 && revealMs <= 635
     : startRamp?.presentation?.ms === 600 &&
@@ -1304,6 +1446,7 @@ export function inspectVillageTransfer(
           ) <= 45,
       )
   const proof = {
+    ...(game && { handoff }),
     out: startRamp?.order,
     outCompleted: completedRamp?.order,
     outClockMs,
@@ -1324,7 +1467,7 @@ export function inspectVillageTransfer(
     !black ||
     !firstLight ||
     !fullyLit ||
-    !(measuredHold >= 255 && measuredHold <= 370) ||
+    (game ? !handoff : !(holdClockMs >= 255 && holdClockMs <= 370)) ||
     !(firstLevel > 0) ||
     (game && firstLevel > 0.05) ||
     curtain.length < 3 ||
@@ -1805,24 +1948,99 @@ function inspectLeaderPreTurns(rows, draws, report, keys) {
     })
 }
 
-function inspectDealerGreeting(rows, draws, trace, report, calls, issue) {
-  const dealer = calls.dealer
+function dealerLandingEvents(trace, report) {
   const approach = report.route.legs.find(({ phase }) => phase === SUZHOU_ROUTE.dealer.id)
   const lastStep = approach?.replay.steps.at(-1)
-  const game = report.engine === 'game'
-  if (!dealer || !lastStep) {
-    issue('missing-native-dealer-turn-or-arrival-caller', {})
-    return null
-  }
+  const commit = trace.events.find(
+    (event) =>
+      event.order === lastStep?.order &&
+      event.kind === 'actor' &&
+      event.id === 'party' &&
+      event.scene === 's005' &&
+      event.source === lastStep.source &&
+      equal(event.before?.position, lastStep.from) &&
+      equal(event.state.position, lastStep.to),
+  )
   const turn = trace.events.find(
     (event) =>
       event.kind === 'actor' &&
       event.id === 'e125' &&
       event.scene === 's005' &&
-      event.order > lastStep.order &&
+      event.sceneVisit === commit?.sceneVisit &&
+      event.order > commit?.order &&
       event.before?.facing === 'right' &&
       event.state.facing === 'down',
   )
+  const held = trace.inputs.findLast(({ order, key }) => order < commit?.order && key === 'ArrowUp')
+  const keydown = held?.type === 'keydown' && !held.repeat ? held : null
+  return { commit, turn, keydown }
+}
+
+export function inspectDealerLanding(rows, draws, { commit, turn, keydown }, issue) {
+  const landed = rows.filter(({ atMs }) => atMs >= commit?.atMs && atMs < turn?.atMs)
+  const bad = landed.find((row) => {
+    const draw = draws.get(row.id)
+    const pose = (id) => {
+      const actor = row.world?.cast.find((item) => item.id === id)
+      return [actor?.position, actor?.facing, actor?.frame, assetId(actor?.asset)]
+    }
+    return (
+      !visibleWorld(row) ||
+      draw?.sceneVisit !== commit.sceneVisit ||
+      !(draw?.order > commit.order && draw.order < turn.order) ||
+      draw?.tick !== commit.tick ||
+      row.world.scene !== 's005' ||
+      !equal(row.world.camera, [960, 1120]) ||
+      !equal(pose('party'), [[1120, 1232], 'up', 6, 2]) ||
+      !equal(pose('party-member-1'), [[1072, 1256], 'up', 6, 3]) ||
+      !equal(pose('e125'), [[1168, 1208], 'right', 3, 40]) ||
+      row.slots.length !== 0 ||
+      row.ink.length !== 0
+    )
+  })
+  const receipt = {
+    inputOrder: keydown?.order,
+    stepOrder: commit?.order,
+    sceneVisit: commit?.sceneVisit,
+    stepTick: commit?.tick,
+    turnTick: turn?.tick,
+    turnOrder: turn?.order,
+    frames: landed.map(({ id, atMs }) => ({ frame: id, atMs, drawOrder: draws.get(id)?.order })),
+  }
+  if (
+    !keydown ||
+    !landed.length ||
+    bad ||
+    !Number.isSafeInteger(commit?.tick) ||
+    turn?.tick !== commit.tick + 1
+  )
+    issue('missing-or-wrong-dealer-landing-before-turn', { ...receipt, wrongFrame: bad?.id })
+  return receipt
+}
+
+// Continuous stories own their page and do not re-open a formal predecessor between fragments.
+export function inspectSuzhouLiveDealerLanding(report, presentation, trace) {
+  const events = dealerLandingEvents(trace, report)
+  const rows = compositeRows(presentation, report.engine).filter(
+    ({ atMs }) => atMs >= events.commit?.atMs && atMs < events.turn?.atMs,
+  )
+  const findings = []
+  const issue = (code, details) => findings.push({ issue: code, ...details })
+  const draws = rows.length ? bindNativeDraws(rows, trace, report.engine, {}, issue) : new Map()
+  const landing = inspectDealerLanding(rows, draws, events, issue)
+  return { landing, findings }
+}
+
+function inspectDealerGreeting(rows, draws, trace, report, calls, issue) {
+  const dealer = calls.dealer
+  const events = dealerLandingEvents(trace, report)
+  const landing = inspectDealerLanding(rows, draws, events, issue)
+  const { commit, turn } = events
+  const game = report.engine === 'game'
+  if (!dealer || !commit) {
+    issue('missing-native-dealer-turn-or-arrival-caller', {})
+    return null
+  }
   const wanted = ['dlg.1304', 'dlg.1305']
   const opening = game
     ? dealer
@@ -1890,6 +2108,7 @@ function inspectDealerGreeting(rows, draws, trace, report, calls, issue) {
   const cueDelay = opening?.atMs - turn?.atMs
   const firstGlyphDelay = firstWord?.atMs - firstSlot?.atMs
   const transition = {
+    landing,
     turnedAtOrder: turn?.order,
     blankFrame: firstTurn?.id,
     blankDrawOrder: draws.get(firstTurn?.id)?.order,
@@ -2106,7 +2325,16 @@ function inspectFarewell(rows, pages, calls, trace, engine, source, firstLight, 
   return seen
 }
 
-function inspectAmbientBoat(rows, draws, trace, predecessor, engine, contract, issue) {
+function inspectAmbientBoat(
+  rows,
+  draws,
+  trace,
+  predecessor,
+  engine,
+  contract,
+  issue,
+  precedingTraces,
+) {
   const { source, harbor, sprites } = contract
   const object = harbor.entities.find(({ id }) => id === 'e116')
   const binding = object.pages.find(({ id }) => id === object.initialPage).animation
@@ -2128,6 +2356,7 @@ function inspectAmbientBoat(rows, draws, trace, predecessor, engine, contract, i
         equal([assetId(actor.asset), actor.position, actor.facing], [196, [x, y], 'down']),
     )
   let origin
+  let handoff
   let frameAt
   if (engine === 'game') {
     origin = predecessor.gs.allEventObjects.find(({ id }) => id === 116)
@@ -2171,7 +2400,6 @@ function inspectAmbientBoat(rows, draws, trace, predecessor, engine, contract, i
       })
     frameAt = (order) => native.findLast((event) => event.order < order)?.state.frame
   } else {
-    origin = predecessor.sceneRuntime.s005?.actions.find(({ entity }) => entity === 'e116')?.base
     const track = trace.causes.findLast(
       (event) =>
         event.phase === 'action-track' &&
@@ -2180,6 +2408,11 @@ function inspectAmbientBoat(rows, draws, trace, predecessor, engine, contract, i
         event.origin.preparation?.scene === 's005' &&
         event.atMs <= evidence[0]?.row.atMs,
     )
+    if (precedingTraces) {
+      handoff = readCarriedActionBase(precedingTraces, trace, track)
+      origin = handoff?.base
+    } else
+      origin = predecessor.sceneRuntime?.s005?.actions.find(({ entity }) => entity === 'e116')?.base
     const native = trace.causes.filter(
       ({ phase, trackId }) => phase.startsWith('action-') && track && trackId === track.trackId,
     )
@@ -2235,14 +2468,27 @@ function inspectAmbientBoat(rows, draws, trace, predecessor, engine, contract, i
   }
   if (!passed)
     issue('ambient-boat-cycle-not-proved-from-its-original-clock-and-draw', { origin, frames })
-  return { passed, origin, frames }
+  return { passed, origin, frames, ...(handoff && { handoff }) }
 }
 
 function boatPixels([col, row, half]) {
   return [col * 32 + half * 16, row * 16 + half * 8]
 }
 
-export function inspectPaintedSuzhouRide(rows, draws, source, issue) {
+function measureSuzhouFrameDelivery(trace, draws, from, to) {
+  const first = draws.get(from.frame)
+  const last = draws.get(to.frame)
+  assert(
+    from.atMs >= first?.atMs &&
+      from.atMs - first.atMs <= 35 &&
+      to.atMs >= last?.atMs &&
+      to.atMs - last.atMs <= 35,
+    'Suzhou composite is detached from its actual native draw',
+  )
+  return verifyReforgeWorldPaintInterval(trace, first, last)
+}
+
+export function inspectPaintedSuzhouRide(rows, draws, source, issue, reforgeTrace) {
   const berth = boatPixels(source[3501].operands)
   const goal = boatPixels(source[3510].operands)
   assert.equal(source[3510].opcode, 0x3f)
@@ -2306,8 +2552,42 @@ export function inspectPaintedSuzhouRide(rows, draws, source, issue) {
       camera: wrongPose.world.camera,
       ink: wrongPose.ink,
     })
-  const cadence = points.slice(2).map(({ atMs }, index) => atMs - points[index + 1].atMs)
-  const worst = cadence.findIndex((elapsed) => elapsed < 65 || elapsed > 135)
+  const cadence = points.slice(2).map((point, index) => {
+    const previous = points[index + 1]
+    const wallMs = point.atMs - previous.atMs
+    if (!reforgeTrace || (wallMs >= 65 && wallMs <= 135)) return { elapsed: wallMs, wallMs }
+    try {
+      const first = draws.get(previous.frame)
+      const last = draws.get(point.frame)
+      assert.equal(
+        last?.tick,
+        first?.tick + 1,
+        'ship movement did not occur on consecutive world beats',
+      )
+      const move = reforgeTrace.events.find(
+        (event) =>
+          event.kind === 'actor' &&
+          event.id === 'e126' &&
+          event.source === 'commit:meta.entity.pos' &&
+          event.scene === last?.scene &&
+          event.sceneVisit === last.sceneVisit &&
+          event.tick === last.tick &&
+          event.order > first.order &&
+          event.order < last.order &&
+          equal(actorPx(event.before.position, 'reforge'), previous.position) &&
+          equal(actorPx(event.state.position, 'reforge'), point.position),
+      )
+      assert(
+        move && reforgeTrace.worldRenders.find(({ order }) => order > move.order) === last,
+        'native ship motion missed its first available paint',
+      )
+      const delivery = measureSuzhouFrameDelivery(reforgeTrace, draws, previous, point)
+      return { elapsed: delivery.activeMs, wallMs, move: move.order, delivery }
+    } catch (error) {
+      return { elapsed: wallMs, wallMs, timingError: error.message }
+    }
+  })
+  const worst = cadence.findIndex(({ elapsed }) => elapsed < 65 || elapsed > 135)
   if (
     cadence.length !== sourceSteps - 2 ||
     worst >= 0 ||
@@ -2315,14 +2595,24 @@ export function inspectPaintedSuzhouRide(rows, draws, source, issue) {
   )
     issue('wrong-painted-suzhou-boat-cadence', {
       frame: points[worst + 2]?.frame,
-      elapsed: cadence[worst],
+      elapsed: cadence[worst]?.elapsed,
+      timing: cadence[worst],
       clocks: points.map(({ atMs }) => atMs),
     })
-  return { berth, goal, points }
+  const adjustedPaints = cadence.flatMap((beat, index) =>
+    beat.delivery ? [{ frame: points[index + 2].frame, ...beat }] : [],
+  )
+  return { berth, goal, points, adjustedPaints }
 }
 
 function inspectBoatNative(rows, draws, trace, calls, keys, engine, source, issue) {
-  const vessel = inspectPaintedSuzhouRide(rows, draws, source, issue)
+  const vessel = inspectPaintedSuzhouRide(
+    rows,
+    draws,
+    source,
+    issue,
+    engine === 'reforge' ? trace : undefined,
+  )
   if (!calls.dealer || !calls.landing) return vessel
   const { dealer, landing } = calls
   const native = trace.causes.filter(({ order }) => order > dealer.order && order < landing.order)
@@ -2440,11 +2730,50 @@ function inspectBoatNative(rows, draws, trace, calls, keys, engine, source, issu
     arrivalOrder: landing.order,
     terminalOrders: terminal.map((item) => item?.order),
     boardingHoldMs: vessel.points[1]?.atMs - vessel.points[0]?.atMs,
-    arrivalTransition: inspectArrivalFade(rows, trace, landing, out, vessel, engine, issue),
+    arrivalTransition: inspectArrivalFade(rows, trace, landing, out, depart, vessel, engine, issue),
   }
 }
 
-function inspectArrivalFade(rows, trace, landing, outgoing, vessel, engine, issue) {
+function inspectCoveredSuzhouLoad(trace, load, black, ready) {
+  if (!(load?.atMs >= black.atMs && load.order < ready.order)) return null
+  const causes = trace.causes.filter(
+    (event) =>
+      event.order >= load.order &&
+      event.order < ready.order &&
+      event.runId === load.runId &&
+      event.occurrence?.id === load.occurrence.id,
+  )
+  const { completed, pending } = verifyStoryWorkIO({ causes })
+  if (completed.length !== 1 || pending.length) return null
+  const [io] = completed
+  const start = causes.find(({ order }) => order === io.start)
+  const end = causes.find(({ order }) => order === io.end)
+  const readyProjection = trace.causes.find(
+    (event) =>
+      event.phase === 'runtime-projection-start' &&
+      event.scene === 's021' &&
+      event.sceneVisit === ready.sceneVisit &&
+      event.order > end.order &&
+      event.order < ready.order,
+  )
+  const nextClock = trace.causes.find((event) => event.phase === 'clock' && event.order > end.order)
+  if (
+    !readyProjection ||
+    ![end.clock?.frameId, nextClock?.clock.frameId].includes(readyProjection.clock?.frameId) ||
+    !(start.atMs >= black.atMs && end.atMs <= ready.atMs && end.atMs >= start.atMs)
+  )
+    return null
+  const duration = end.atMs - start.atMs
+  return {
+    start: io.start,
+    end: io.end,
+    projection: readyProjection.order,
+    duration,
+    remaining: ready.atMs - black.atMs - duration,
+  }
+}
+
+function inspectArrivalFade(rows, trace, landing, outgoing, load, vessel, engine, issue) {
   const last = rows.find(({ id }) => id === vessel.points.at(-1)?.frame)
   const black = rows.find(
     (row) => row.atMs >= outgoing?.atMs && row.imageSample.every((value) => value === 0),
@@ -2536,7 +2865,16 @@ function inspectArrivalFade(rows, trace, landing, outgoing, vessel, engine, issu
           row.slots.length),
     )
   const wrongBlack = between(black, arrival).find(({ darkImage }) => !darkImage)
+  let coveredLoad
+  if (engine === 'reforge') {
+    try {
+      coveredLoad = inspectCoveredSuzhouLoad(trace, load, black, ready)
+    } catch (error) {
+      issue('unbound-native-suzhou-load-io', { reason: error.message })
+    }
+  }
   const arrivalTransition = {
+    coveredLoad,
     lastDeck: last.id,
     firstOutgoing: faded[0]?.id,
     black: black.id,
@@ -2790,6 +3128,20 @@ function inspectBoardedReveal(rows, native, boat, trace, calls, engine, issue) {
     settledDeckSha256: createHash('sha256').update(berth.at(-1).imageSample).digest('hex'),
   }
   const inWindow = (duration, min, max) => duration >= min && duration <= max
+  let firstLight = inWindow(result.blackToFirstLight, 5, 85)
+  if (!firstLight && engine === 'reforge') {
+    try {
+      result.revealDelivery = measureSuzhouFrameDelivery(
+        trace,
+        native,
+        { frame: black.id, atMs: black.atMs },
+        firstLit,
+      )
+      firstLight = inWindow(result.revealDelivery.activeMs, 5, 85)
+    } catch (error) {
+      result.revealTimingError = error.message
+    }
+  }
   const holdProved =
     engine === 'game'
       ? inWindow(result.fullLightToMove, 268, 380)
@@ -2813,7 +3165,7 @@ function inspectBoardedReveal(rows, native, boat, trace, calls, engine, issue) {
     !(nativeFade.order < fadeEnd.order && fadeEnd.order < armed.order) ||
     !(firstDraw?.order > armed.order) ||
     !holdProved ||
-    !inWindow(result.blackToFirstLight, 5, 85) ||
+    !firstLight ||
     !inWindow(result.blackToFullLight, 640, 760) ||
     !inWindow(result.firstToFullLight, 595, 725) ||
     !levels.some((level) => level > 0.65 && level < 0.82) ||
@@ -3055,14 +3407,17 @@ function inspectControl(
     ['start', rows, SUZHOU_START, 1],
     ['linger', rows, { scene: 's002', position: [91, 0], facing: 'up' }, 2],
     ['end', rows, SUZHOU_END, 2],
-    ['freshStart', freshRows, SUZHOU_END, 2],
-    [
-      'freshStep',
-      freshRows,
-      { ...SUZHOU_END, position: SUZHOU_ROUTE.fresh.completion.position },
-      2,
-    ],
   ]
+  if (fresh)
+    checkpoints.push(
+      ['freshStart', freshRows, SUZHOU_END, 2],
+      [
+        'freshStep',
+        freshRows,
+        { ...SUZHOU_END, position: SUZHOU_ROUTE.fresh.completion.position },
+        2,
+      ],
+    )
   const allowed = (row, point, size) => {
     const party = row?.world?.cast.filter(
       ({ id }) => id === 'party' || id.startsWith('party-member-'),
@@ -3100,19 +3455,22 @@ function inspectControl(
       atMs <= markers.end.atMs,
   )
   const endFrame = rows[markers.end.frameId]
-  const tail = rows.filter(
-    ({ id }) => id >= markers.end.frameId && id <= (media?.at(-1).native ?? markers.end.frameId),
-  )
+  const tailMark = markers.controlTail
+  const tailFrame = tailMark && rows[tailMark.frameId]
+  const observedThrough = media?.at(-1).native ?? tailMark?.frameId ?? markers.end.frameId
+  const tail = rows.filter(({ id }) => id >= markers.end.frameId && id <= observedThrough)
   const heldUntil = media?.at(-1).atMs ?? tail.at(-1)?.atMs
   const submissions = new Set(
     tail.map(({ id }) => nativeDraws.get(id)?.renderId).filter(Number.isInteger),
   )
+  const observeFullGuard = report.profile === 'capture' || tailMark !== undefined
   if (
     !release ||
     !tail.length ||
     tail.some((row) => !allowed(row, SUZHOU_END, 2)) ||
     !submissions.size ||
-    (report.profile === 'capture' && (!(heldUntil - endFrame.atMs >= 380) || submissions.size < 3))
+    (tailMark && (tailFrame?.atMs !== tailMark.atMs || !allowed(tailFrame, SUZHOU_END, 2))) ||
+    (observeFullGuard && (!(heldUntil - endFrame.atMs >= 380) || submissions.size < 3))
   )
     issue('missing-cleared-suzhou-control-tail', {
       release,
@@ -3124,9 +3482,11 @@ function inspectControl(
   const nativeSave = story.saveCompletions.at(-1)
   const nativeCapture = story.saveCaptures.at(-1)
   if (engine === 'game') {
-    assert.equal(nativeSave.captureSeq, nativeCapture.seq)
-    assert(markers.end.atMs < nativeCapture.atMs && nativeCapture.order < nativeSave.order)
-    assertBoatGameSaveCapture(terminal, nativeCapture.payload)
+    if (fresh) {
+      assert.equal(nativeSave.captureSeq, nativeCapture.seq)
+      assert(markers.end.atMs < nativeCapture.atMs && nativeCapture.order < nativeSave.order)
+      assertBoatGameSaveCapture(terminal, nativeCapture.payload)
+    }
     assert.equal(
       terminal.gs.sceneOnEnterIp['22'],
       7010,
@@ -3138,8 +3498,8 @@ function inspectControl(
       ? [terminal.gs.wNumScene, terminal.gs.party.x, terminal.gs.party.y, terminal.gs.party.facing]
       : [
           terminal.position.sceneId,
-          terminal.position.pos.col,
-          terminal.position.pos.row,
+          (terminal.position.pos ?? terminal.position).col,
+          (terminal.position.pos ?? terminal.position).row,
           terminal.position.facing,
         ]
   const expectedPose =
@@ -3148,6 +3508,37 @@ function inspectControl(
       : [SUZHOU_END.scene, ...SUZHOU_END.position, SUZHOU_END.facing]
   if (!equal(terminalPose, expectedPose))
     issue('saved-suzhou-position-or-facing-mismatch', { expectedPose, terminalPose })
+  const arrivalGuard = inspectArrivalGuard(
+    rows.slice(0, observedThrough + 1),
+    nativeDraws,
+    story,
+    release,
+    engine,
+    observeFullGuard,
+    issue,
+  )
+  return {
+    release: release?.order,
+    frame: markers.end.frameId,
+    holdFrames: tail.length,
+    uniqueSubmissions: submissions.size,
+    heldUntil,
+    pose: terminalPose,
+    ...(fresh && {
+      restoredFormation: inspectRestoredFormation(
+        freshRows,
+        fresh,
+        markers,
+        engine,
+        allowed,
+        issue,
+      ),
+    }),
+    arrivalGuard,
+  }
+}
+
+function inspectRestoredFormation(freshRows, fresh, markers, engine, allowed, issue) {
   const actualRestore = [fresh.worldRenders[0]?.scene, fresh.worldRenders.at(-1)?.scene]
   if (actualRestore.some((scene) => scene !== SUZHOU_END.scene))
     issue('fresh-control-opened-an-unrelated-scene', { actualRestore })
@@ -3192,25 +3583,7 @@ function inspectControl(
   }))
   if (!allowed(firstRestored, SUZHOU_END, 2))
     issue('wrong-first-suzhou-restore-composite', { first: restoredFormation[0] })
-  const arrivalGuard = inspectArrivalGuard(
-    rows.slice(0, (media?.at(-1).native ?? markers.end.frameId) + 1),
-    nativeDraws,
-    story,
-    release,
-    engine,
-    report.profile === 'capture',
-    issue,
-  )
-  return {
-    release: release?.order,
-    frame: markers.end.frameId,
-    holdFrames: tail.length,
-    uniqueSubmissions: submissions.size,
-    heldUntil,
-    pose: terminalPose,
-    restoredFormation,
-    arrivalGuard,
-  }
+  return restoredFormation
 }
 
 function captureFrames(report, presentation, issue) {
@@ -3360,32 +3733,105 @@ async function inspect(path, engine, contract) {
   assert.deepEqual(predecessor.value.checkpointWorld, { ...SUZHOU_START, controlReturned: true })
   verifyTempleRestore(engine, story, prior.payload)
   verifyTempleRestore(engine, fresh, terminal)
+  const sourceChanges = Object.entries(current.hashes)
+    .filter(([name, hash]) => report.hashes[name] !== hash)
+    .map(([file, hash]) => ({ engine, file, recorded: report.hashes[file], current: hash }))
+  return inspectSuzhouJourney({
+    path,
+    report,
+    engine,
+    contract,
+    presentation,
+    story,
+    predecessor: prior.payload,
+    terminal,
+    restored,
+    fresh,
+    sourceChanges,
+  })
+}
+
+async function inspectSuzhouJourney({
+  path,
+  report,
+  engine,
+  contract,
+  presentation,
+  story,
+  predecessor,
+  terminal,
+  restored,
+  fresh,
+  sourceChanges,
+  precedingTraces,
+  previousTrace,
+  previousReport,
+  previousPresentation,
+}) {
   const problems = new Map()
   const issue = (kind, detail, id = '') => {
     const key = `${kind}/${id}`
     if (!problems.has(key)) problems.set(key, { issue: kind, ...detail })
   }
+  const departure = report.route.legs.find(({ phase }) => phase === SUZHOU_ROUTE.village.id)
+  const departureGait = standingInputFinding(
+    departure,
+    story.inputs,
+    report.villageDepartureGait,
+    0,
+  )
+  if (departureGait) issue(departureGait.issue, departureGait)
   const frames = compositeRows(presentation, engine)
   const media = captureFrames(report, presentation, issue)
   const firstNative = Math.min(report.markers.start.frameId, media?.[0].native ?? Infinity)
-  const lastNative = media?.at(-1).native ?? report.markers.end.frameId
+  const lastNative =
+    media?.at(-1).native ?? report.markers.controlTail?.frameId ?? report.markers.end.frameId
   const rows = frames.slice(firstNative, lastNative + 1)
-  const freshRows = compositeRows(restored, engine)
+  const freshRows = restored && compositeRows(restored, engine)
   const { source, groups, locale } = contract
   const nativeDraws = bindNativeDraws(rows, story, engine, locale, issue)
-  const nativeFresh = bindNativeDraws(freshRows, fresh, engine, locale, issue)
+  const nativeFresh = fresh && bindNativeDraws(freshRows, fresh, engine, locale, issue)
   const keys = bindStoryKeys(report, story, issue)
   const calls = inspectNativeCauses(story, engine, source, keys, issue)
   const resources = new Map(story.resources.map((frame) => [frame.order, frame]))
-  const freshResources = new Map(fresh.resources.map((frame) => [frame.order, frame]))
-  const visits = inspectVisits(rows, story, nativeDraws, keys, engine, resources, issue)
+  const startingHandoff =
+    report.profile === 'continuous' || previousTrace
+      ? readStartingHandoff(
+          {
+            report: previousReport,
+            presentation: previousPresentation,
+            trace: report.profile === 'continuous' ? precedingTraces.at(-1) : previousTrace,
+          },
+          engine,
+          locale,
+          issue,
+        )
+      : undefined
+  const visits = inspectVisits(
+    rows,
+    story,
+    nativeDraws,
+    keys,
+    engine,
+    resources,
+    issue,
+    startingHandoff,
+  )
   const preTurns = inspectLeaderPreTurns(rows, nativeDraws, report, keys)
+  const stride = inspectOrdinaryPlayerStride(report, story, presentation)
+  for (const { issue: kind, ...detail } of stride.findings)
+    issue(kind, { ...detail, frame: detail.paints?.[0]?.frame }, detail.id)
   const fieldGait = inspectFieldGait(rows, nativeDraws, story, report, keys)
   const idleWindows = inspectFieldIdleWindows(rows, nativeDraws, story, keys, fieldGait, engine)
   const dealerGreeting = inspectDealerGreeting(rows, nativeDraws, story, report, calls, issue)
   const [sprites, restoredSprites] = await Promise.all([
     inspectSpriteBytes(rows, resources, issue),
-    inspectSpriteBytes(freshRows, freshResources, issue),
+    fresh &&
+      inspectSpriteBytes(
+        freshRows,
+        new Map(fresh.resources.map((frame) => [frame.order, frame])),
+        issue,
+      ),
   ])
   for (const row of rows) {
     inspectInk(row, engine, locale, issue)
@@ -3421,16 +3867,17 @@ async function inspect(path, engine, contract) {
     rows,
     nativeDraws,
     story,
-    prior.payload,
+    predecessor,
     engine,
     contract,
     issue,
+    precedingTraces,
   )
   const boat = inspectBoatNative(rows, nativeDraws, story, calls, keys, engine, source, issue)
   boat.persisted = inspectSavedHarbor(terminal, engine, boat.goal, issue)
   const boardingFade = inspectBoardingFade(rows, pages, boat, locale, issue)
   const boardedReveal = inspectBoardedReveal(rows, nativeDraws, boat, story, calls, engine, issue)
-  const kit = inspectItems(report, prior.payload, terminal, keys, frames, issue)
+  const kit = inspectItems(report, predecessor, terminal, keys, frames, issue)
   const end = inspectControl(
     report,
     frames,
@@ -3443,9 +3890,6 @@ async function inspect(path, engine, contract) {
     media,
     issue,
   )
-  const sourceChanges = Object.entries(current.hashes)
-    .filter(([name, hash]) => report.hashes[name] !== hash)
-    .map(([file, hash]) => ({ engine, file, recorded: report.hashes[file], current: hash }))
   return {
     engine,
     report: path,
@@ -3471,7 +3915,11 @@ async function inspect(path, engine, contract) {
     boardedReveal,
     end,
     route: verifyRoutes(report, story, fresh),
-    nativeDraws: { story: nativeDraws.size, fresh: nativeFresh.size, sprites, restoredSprites },
+    nativeDraws: {
+      story: nativeDraws.size,
+      sprites,
+      ...(fresh && { fresh: nativeFresh.size, restoredSprites }),
+    },
     findings: [...problems.values()],
     sourceChanges,
   }
@@ -3497,15 +3945,95 @@ function differencesAtFirstChange(left, right) {
   return null
 }
 
+function inspectObservedSuzhouArrival(side, contract, profile) {
+  const {
+    report,
+    trace,
+    predecessor,
+    terminal,
+    files,
+    presentation,
+    precedingTraces,
+    previousReport,
+    previousPresentation,
+  } = side
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.route.status, report.status],
+    ['024', profile, 'story', 'passed', 'passed'],
+  )
+  assert.deepEqual(report.endWorld, { ...SUZHOU_END, controlReturned: true })
+  assert.equal(presentation.engine, report.engine)
+  if (profile === 'continuous-diagnostic' && !side.previousTrace) {
+    assert.equal(report.engine, 'reforge')
+    const restored = verifyTempleRestore('reforge', trace, predecessor)
+    assert(trace.inputs.length && trace.inputs.every(({ order }) => order > restored.order))
+  } else assert.equal(previousReport.fragment, '023')
+  return inspectSuzhouJourney({
+    path: files[0].path,
+    report,
+    engine: report.engine,
+    contract,
+    presentation,
+    story: trace,
+    predecessor,
+    terminal,
+    sourceChanges: [],
+    precedingTraces,
+    previousTrace: side.previousTrace,
+    previousReport,
+    previousPresentation,
+  })
+}
+
+/** A same-page chapter supplies the real live starting and terminal world. */
+export async function compareContinuousSuzhouArrival(sides) {
+  const contract = await originalContract()
+  const [game, reforge] = await Promise.all(
+    sides.map((side) => inspectObservedSuzhouArrival(side, contract, 'continuous')),
+  )
+  return compareSuzhouJourneys(game, reforge)
+}
+
 export async function compareSuzhouArrival(gamePath, reforgePath) {
   const contract = await originalContract()
   const [game, reforge] = await Promise.all([
     inspect(gamePath, 'game', contract),
     inspect(reforgePath, 'reforge', contract),
   ])
-  assert.equal(game.profile, reforge.profile)
+  return compareSuzhouJourneys(game, reforge)
+}
+
+export async function compareDiagnosticSuzhouArrival(gamePath, side) {
+  assert(!side.previousTrace)
+  const contract = await originalContract()
+  const [game, reforge] = await Promise.all([
+    inspect(gamePath, 'game', contract),
+    inspectObservedSuzhouArrival(side, contract, 'continuous-diagnostic'),
+  ])
+  return compareSuzhouJourneys(game, reforge, 'continuous-diagnostic')
+}
+
+/** A local departure can inherit the room without carrying a full chapter's boat history. */
+export async function compareDiagnosticSuzhouPair(sides) {
+  assertDiagnosticPair(sides, '023', '024')
+  const contract = await originalContract()
+  const [game, reforge] = await Promise.all(
+    sides.map((side) => {
+      assert(side.previousTrace && side.previousPresentation)
+      return inspectObservedSuzhouArrival(side, contract, 'continuous-diagnostic')
+    }),
+  )
+  return compareSuzhouJourneys(game, reforge)
+}
+
+function compareSuzhouJourneys(game, reforge, profile = game.profile) {
+  const diagnostic = profile === 'continuous-diagnostic' && game.profile === 'verify'
+  assert.deepEqual(
+    [game.profile, reforge.profile],
+    diagnostic ? ['verify', profile] : [profile, profile],
+  )
   assert.equal(game.revision, reforge.revision)
-  assert.deepEqual(game.route, reforge.route)
+  assert.deepEqual(diagnostic ? game.route.slice(0, -1) : game.route, reforge.route)
   const findings = [game, reforge].flatMap((side) =>
     side.findings.map((finding) => ({ engine: side.engine, ...finding })),
   )
@@ -3607,7 +4135,10 @@ export async function compareSuzhouArrival(gamePath, reforgePath) {
           ?.map((step) => ({ ...step, pose: readPose(step) }))
           .filter(({ pose }, index, steps) => index === 0 || !equal(pose, steps[index - 1].pose))
       const beforeGuardHandoff = (track, side) =>
-        scene === 's021' && ['e405', 'e406'].includes(id) && side.profile === 'verify'
+        scene === 's021' &&
+        ['e405', 'e406'].includes(id) &&
+        side.profile === 'verify' &&
+        !side.markers.controlTail
           ? track?.filter(({ frame }) => frame <= (side.end.arrivalGuard.first ?? Infinity))
           : track
       const trajectory = (track, side) =>
@@ -3684,17 +4215,20 @@ export async function compareSuzhouArrival(gamePath, reforgePath) {
   return {
     fragment: '024',
     case: 'story',
-    kind: game.profile,
+    kind: profile,
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     recordings: [game, reforge],
     comparison: {
       findings,
       presentationEquivalences,
       inheritedInventory,
-      freshFormation: {
-        game: game.end.restoredFormation,
-        reforge: reforge.end.restoredFormation,
-      },
+      ...(game.end.restoredFormation &&
+        reforge.end.restoredFormation && {
+          freshFormation: {
+            game: game.end.restoredFormation,
+            reforge: reforge.end.restoredFormation,
+          },
+        }),
     },
     sourceChanges,
   }

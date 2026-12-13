@@ -14,7 +14,12 @@ import type {
 } from '@type-pal/content'
 import { gridToPixel, pixelToGrid, resolveEntitySpriteId, spriteScreenY } from '@type-pal/content'
 import type { AssetBase, ProjectMap, SpriteDraw } from '@type-pal/reforge'
-import { idleFrameIndex, renderSceneFrame, spriteBlitRect } from '@type-pal/reforge'
+import {
+  actualFrameIndex,
+  idleFrameIndex,
+  renderSceneFrame,
+  spriteBlitRect,
+} from '@type-pal/reforge'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { entityDisplayLabel } from '../core/entity-display.js'
 import {
@@ -83,6 +88,7 @@ function sameAnchor(
 
 export function SceneCanvas(props: {
   scene: SceneDef
+  entityPreviewFrames?: ReadonlyMap<string, number>
   sprites: SpriteDef[]
   actorsById: Record<string, ActorDef>
   locale?: Locale
@@ -124,6 +130,7 @@ export function SceneCanvas(props: {
 }) {
   const {
     scene,
+    entityPreviewFrames,
     sprites,
     actorsById,
     leaderSpriteId,
@@ -300,7 +307,7 @@ export function SceneCanvas(props: {
         ),
       })
     }
-    // 各实体(站立帧 = layout × facing)+ 记命中盒;实体图层关 → 不画不可点
+    // 各实体的静态姿势及命中盒。实体图层关时跳过绘制和命中。
     for (const e of layers.entities ? scene.entities : []) {
       const ghost = e.hidden === true
       if (ghost && !layers.ghosts) continue // 透视关:同引擎不渲染
@@ -323,10 +330,11 @@ export function SceneCanvas(props: {
       }
       const def = entitySpriteDef(e)
       const sp = def ? spritesByAsset.get(def.asset) : undefined
-      const f = def
-        ? sp?.frames[idleFrameIndex(def.layout, e.facing ?? 'down', sp.frames.length)]
-        : undefined
-      if (!sp || !f) continue
+      if (!def || !sp) continue
+      const idle = idleFrameIndex(def.layout, e.facing ?? 'down', sp.frames.length)
+      const offset = entityPreviewFrames?.get(e.id) ?? 0
+      const f = sp.frames[actualFrameIndex(idle + offset, sp.frames.length)]
+      if (!f) continue
       const p = gridToPixel(pos)
       const wy = spriteScreenY(pos)
       const ax = Math.floor(f.width / 2) // 每帧自锚(同引擎;命中盒同款防错位)
@@ -472,6 +480,7 @@ export function SceneCanvas(props: {
   }, [
     status,
     scene,
+    entityPreviewFrames,
     selectedEntityId,
     selectedTriggerActivation,
     selectedAnchor,

@@ -39,6 +39,30 @@ import { createScriptCausalObserver } from './script-causal-observer.mjs'
 
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
+export function innDoorReturnObservation(engine) {
+  const scenes = INN_DOOR_RETURN_SCENES
+  const observer = islandEntranceObserverScript(scenes, {
+    compactReforgeScenes: engine === 'game' ? [] : scenes,
+  })
+  const causalObserver = String(createScriptCausalObserver)
+  assert.equal(observer.split(causalObserver).length, 2)
+  const retainedObserver = observer.replace(
+    causalObserver,
+    () => `(options) => {
+  const retain = (${createPalaceCauseProjection})();
+  return (${causalObserver})({ ...options, append(list, row, limit) {
+    const saved = retain(row);
+    return saved ? options.append(list, saved, limit) : undefined;
+  }});
+}`,
+  )
+  return [
+    enemyEscapeObserver({ engine, scene: 's015', owner: 'e206', seed: 1907 }),
+    retainedObserver,
+    palacePresentationObserver(engine, scenes, engine !== 'game'),
+  ].join(';')
+}
+
 export async function runInnDoorReturn(args = process.argv.slice(2), live) {
   const { values } = parseArgs({
     args,
@@ -87,21 +111,6 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
         return { predecessor, original }
       })()
   const scenes = INN_DOOR_RETURN_SCENES
-  const observer = islandEntranceObserverScript(scenes, {
-    compactReforgeScenes: game ? [] : scenes,
-  })
-  const causalObserver = String(createScriptCausalObserver)
-  assert.equal(observer.split(causalObserver).length, 2)
-  const retainedObserver = observer.replace(
-    causalObserver,
-    () => `(options) => {
-  const retain = (${createPalaceCauseProjection})();
-  return (${causalObserver})({ ...options, append(list, row, limit) {
-    const saved = retain(row);
-    return saved ? options.append(list, saved, limit) : undefined;
-  }});
-}`,
-  )
 
   function readGamePage() {
     const gs = window.__tpgs
@@ -185,6 +194,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
       items: state.items,
       hidden: game ? npc.sState < 0 : npc == null || !!npc.hidden,
       cooldown: game ? npc.sVanishTime : null,
+      sampledAtMs: performance.now(),
     }
   }
 
@@ -205,14 +215,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
       traceConfig: 'scripts/e2e/inn-door-return.config.mts',
       arguments: values.capture ? ['--headless', '--capture'] : ['--headless'],
       journeyTimeoutMs: 300_000,
-      initScripts: [
-        installCommittedRoutePlayback,
-        [
-          enemyEscapeObserver({ engine, scene: 's015', owner: 'e206', seed: 1907 }),
-          retainedObserver,
-          palacePresentationObserver(engine, scenes, !game),
-        ].join(';'),
-      ],
+      initScripts: [installCommittedRoutePlayback, innDoorReturnObservation(engine)],
       sources: [
         'data/extracted/data/event-objects.json',
         'data/extracted/events/all.json',
@@ -525,8 +528,17 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
         }
 
         try {
+          let diagnosticRestore
           if (live) {
             await control(INN_DOOR_RETURN_START)
+            if (live.diagnosticStart && !game) {
+              const handoff = live.previous.diagnosticHandoff
+              const payload = handoff.sceneRuntimeRef
+                ? { ...handoff.payload, sceneRuntime: live.previous.world.sceneRuntime }
+                : handoff.payload
+              diagnosticRestore = verifyTempleRestore(engine, await archive(), payload)
+              report.checks.predecessorRestore = diagnosticRestore
+            }
             await page.evaluate(() => window.__palacePresentation.arm())
           } else {
             report.checks.predecessorRestore = await restore(
@@ -580,7 +592,13 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
               await battleTrace(),
             )
             if (live) {
-              await recordLiveStory({ report, out, point: INN_DOOR_RETURN_END, archive })
+              await recordLiveStory({
+                report,
+                out,
+                point: INN_DOOR_RETURN_END,
+                archive,
+                diagnosticRestore,
+              })
               return
             }
             phase = 'terminal-save'

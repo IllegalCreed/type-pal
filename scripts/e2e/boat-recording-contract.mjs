@@ -11,6 +11,7 @@ import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import { summarizeBoatMotion } from './boat-observations.mjs'
 import { assertBoatRiderPose } from './boat-rider-pose.mjs'
 import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
+import { proveBoatVillageHandoff } from './boat-village-handoff.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
@@ -110,6 +111,10 @@ export function assertBoatPresentation(presentation, engine, terminal) {
 /** Recompute the specialized 006 proof from byte-bound raw; report flags are not the oracle. */
 export async function checkBoatRecording(reportPath, report, raw, contract) {
   assertBoatReport(report)
+  return checkBoatWindow(reportPath, report, raw, contract, report.endWorld)
+}
+
+export async function checkBoatWindow(reportPath, report, raw, contract, nativeEndWorld) {
   assertErrandCollector(raw, '006')
   const shown = assertMealDialogue(raw, report.engine, contract.dialogue)
   assert.deepEqual([...shown.keys()], report.core.rows)
@@ -161,12 +166,12 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
   assertBoatStoryEnd(last, report.engine)
   assert.deepEqual(last.position, raw.final.actors.party.position, 'boat final snapshots disagree')
   assert.equal(last.facing, raw.final.actors.party.facing, 'boat final facing disagrees')
-  const end = report.endWorld.position.pos
+  const end = nativeEndWorld.position.pos
   assert.deepEqual(
     last.position,
     report.engine === 'game' ? [end.x, end.y] : [end.col, end.row, end.height],
   )
-  assert.equal(report.endWorld.position.facing, last.facing)
+  assert.equal(nativeEndWorld.position.facing, last.facing)
   const leaderApproach = assertBoatLeaderApproach(raw, report)
   assert.deepEqual(report.leaderApproach, leaderApproach, 'boat leader approach receipt differs')
   const leaderDeparture = assertBoatLeaderDeparture(raw, report)
@@ -179,6 +184,35 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
   const composite = assertBoatPresentation(presentation.value, report.engine, terminal)
   const riderPose = assertBoatRiderPose(raw, report.engine, terminal)
   const sampledMotion = summarizeBoatMotion(actual)
+  const checkpoint =
+    report.profile === 'continuous' || report.profile === 'continuous-diagnostic'
+      ? undefined
+      : await readEvidenceArtifact(dirname(reportPath), report.checkpoint)
+  if (checkpoint)
+    assert.equal(checkpoint.binding.status, 'verified', '006 checkpoint lacks byte binding')
+  const saved = checkpoint ? checkpoint.value : report.world
+  const storedPosition = checkpoint ? saved?.position?.pos : saved?.position
+  const endpoint =
+    report.engine === 'game'
+      ? saved?.gs?.party && [
+          saved.gs.wNumScene,
+          saved.gs.party.facing,
+          saved.gs.party.x,
+          saved.gs.party.y,
+        ]
+      : storedPosition && [
+          saved.position.sceneId,
+          saved.position.facing,
+          storedPosition.col,
+          storedPosition.row,
+          storedPosition.height,
+        ]
+  assert.deepEqual(
+    endpoint,
+    [report.engine === 'game' ? 15 : 's014', last.facing, ...last.position],
+    '006 sealed world does not belong to the recorded island endpoint',
+  )
+  const villageHandoff = await proveBoatVillageHandoff(raw, report, saved, contract)
   return {
     status: 'proved',
     observations: {
@@ -197,12 +231,15 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
       leaderPosition,
       leaderApproach,
       leaderDeparture,
+      villageHandoff,
     },
-    artifacts: [motion, states, presentation].map(({ path, sha256, byteLength }) => ({
-      path,
-      sha256,
-      byteLength,
-    })),
+    artifacts: [motion, states, presentation, ...(checkpoint ? [checkpoint] : [])].map(
+      ({ path, sha256, byteLength }) => ({
+        path,
+        sha256,
+        byteLength,
+      }),
+    ),
   }
 }
 

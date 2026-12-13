@@ -1,15 +1,15 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { assertErrandCollector, errandSaveView } from './errand-contract.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import { readCheckpointInput } from './evidence-artifact.mjs'
+import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import {
   fairyIslandPoolObserverScript,
   verifyFairyIslandPoolTrace,
@@ -85,6 +85,35 @@ export function linkLivePoolSlide(previous, trace) {
   }
 }
 
+/** Verify a diagnostic restore against the original bound 008 receipt and its capture. */
+async function readRestoredPoolEntry(previous, trace) {
+  const { path, ...reference } = previous.checkpoint.source
+  const directory = dirname(path)
+  const donor = await readEvidenceArtifact(directory, { ...reference, path: basename(path) })
+  assert.equal(
+    donor.binding.status,
+    'verified',
+    '008 diagnostic source must bind its original bytes',
+  )
+  const { diagnosticHandoff, last, contextTraces } = donor.value
+  assert.deepEqual(
+    [
+      donor.value.fragment,
+      donor.value.engine,
+      donor.value.status,
+      donor.value.endWorld.controlReturned,
+    ],
+    ['008', 'reforge', 'passed', true],
+    '008 diagnostic source did not release control',
+  )
+  assert.equal(diagnosticHandoff.status, 'captured')
+  assert.equal(diagnosticHandoff.document, last.document)
+  assert.equal(sha256(JSON.stringify(diagnosticHandoff.payload)), previous.checkpoint.sha256)
+  const restore = assertReforgeRestoreInput(trace, diagnosticHandoff.payload)
+  assert.deepEqual(trace.inputs, [], '009 input preceded the actual 008 restore check')
+  return { directory, reference: contextTraces[0], restore }
+}
+
 export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
     args,
@@ -109,7 +138,32 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
   const turnBack = [97, 55]
   const end = [114, 48]
   const departure = [123, 1, 0]
-  const hiddenAtEnd = ['e212', 'e213', 'e216', 'e217', 'e218', 'e219', 'e220', 'e221', 'e233']
+  const hiddenAtEnd = ['e212', 'e213', 'e216', 'e217', 'e218', 'e219', 'e221', 'e233']
+  const poolContent = JSON.parse(await readFile(resolve(repoRoot, sceneSource), 'utf8'))
+  const returnScene = poolContent.entities.find(({ id }) => id === 'e213')
+  const foregroundApproach = returnScene.behaviors.trigger.default.flow.stages[0].body.some(
+    (command) =>
+      command.kind === 'sceneTimeline' &&
+      command.tracks.some(
+        (track) =>
+          track.id === 'linger-arrival' &&
+          track.target?.scene === scene &&
+          track.target.entity === 'e219',
+      ),
+  )
+  const hasLegacyControl = poolContent.entities.some(({ id }) => id === 'e220')
+
+  function assertRetiredControl(actors, label) {
+    assert.equal(Boolean(actors.e220), hasLegacyControl, `unexpected legacy slide control ${label}`)
+    if (hasLegacyControl)
+      assert.equal(actors.e220.visible, false, `legacy slide control visible ${label}`)
+  }
+
+  function verifyApproachCaller(trace, expectedCaller) {
+    const result = verifyFairyIslandPoolTrace(trace)
+    assert.equal(result.approach.caller, expectedCaller)
+    return result
+  }
 
   const { reportPath, inputReport, input, inputBytes, payload } = live
     ? { payload: await readCaptureWorld(live.page, engine) }
@@ -254,7 +308,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           }
         }
 
-        const walk = (plan) =>
+        const walk = (plan, beforeFirstInput) =>
           executeFixedRoute({
             page,
             engine,
@@ -267,6 +321,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
             ready,
             health,
             evidence: () => page.evaluate(() => window.__readErrandRouteEvidence()),
+            beforeFirstInput,
             finished: (state) =>
               state.scene === plan.completion.scene &&
               same(state.position, plan.completion.position) &&
@@ -315,6 +370,15 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
               }
             : await restore(inputBytes, payload, '009-formal-008-restore', visual)
           if (!live) report.checks.predecessorRestore = first.proof
+          let diagnosticEntry
+          if (live?.diagnosticStart) {
+            assert(foregroundApproach, 'legacy slide requires its live preceding activation')
+            diagnosticEntry = await readRestoredPoolEntry(
+              live.previous,
+              await readLongEvidenceArchive(page),
+            )
+            report.checks.predecessorRestore = diagnosticEntry.restore
+          }
           assert.equal(first.current.actors.e233.visible, true)
           assert.equal(first.current.actors.e212.visible, true)
           assert.equal(first.current.actors.e213.visible, false)
@@ -355,7 +419,13 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           mark('pool-clothes-ready')
 
           phase = 'pool-return'
-          await walk(routes.return)
+          report.checks.returnStartGait = await recordStandingPartyInput(
+            page,
+            engine,
+            2,
+            'ArrowRight',
+            (beforeFirstInput) => walk(routes.return, beforeFirstInput),
+          )
           phase = 'pool-lightning'
           mark('pool-lightning-start')
           const firstReady = await drive(
@@ -375,6 +445,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           )
           for (const id of hiddenAtEnd)
             assert.equal(terminal.actors[id].visible, false, `${id} visibility at end`)
+          assertRetiredControl(terminal.actors, 'at the end')
           assert.equal(herbCount(await inventory()), 1)
           assert.equal(terminal.facing, 'up')
           await waitForOpeningFrame(page, until)
@@ -393,21 +464,59 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
             const trace = await readLongEvidenceArchive(page)
             assert.equal(live.previous?.fragment, '008')
             assert.equal(live.previous.engine, engine)
-            assert.equal(
-              live.previous.session.document,
-              await page.evaluate(() => performance.timeOrigin),
+            let directory = out
+            let [reference] = live.previous.contextTraces
+            if (diagnosticEntry) {
+              directory = diagnosticEntry.directory
+              reference = diagnosticEntry.reference
+            } else {
+              assert.equal(
+                live.previous.session.document,
+                await page.evaluate(() => performance.timeOrigin),
+              )
+            }
+            const { value: previous, binding } = await readLongEvidenceArtifact(
+              directory,
+              reference,
             )
-            const [reference] = live.previous.contextTraces
-            const { value: previous, binding } = await readLongEvidenceArtifact(out, reference)
             assert.equal(
               binding.status,
               'verified',
               '008 live evidence lacks its original byte binding',
             )
-            const linked = linkLivePoolSlide(previous, trace)
-            report.checks.causality = verifyFairyIslandPoolTrace(linked.comparison)
-            report.checks.slideHandoff = { source: reference, ...linked.proof }
-            await recordLiveStory({ report, out, point: report.endWorld, archive: () => trace })
+            if (foregroundApproach) {
+              assert(
+                !previous.events.some(
+                  (event) =>
+                    event.id === 'e219' &&
+                    event.source === 'commit:e.pos' &&
+                    !same(event.before?.position, event.state.position),
+                ),
+                'Ling’er already moved before the native 009 boundary',
+              )
+              report.checks.causality = verifyApproachCaller(
+                trace,
+                's016/e213 foreground sceneTimeline',
+              )
+              report.checks.slideHandoff = {
+                source: reference,
+                caller: report.checks.causality.approach.caller,
+              }
+            } else {
+              const linked = linkLivePoolSlide(previous, trace)
+              report.checks.causality = verifyApproachCaller(
+                linked.comparison,
+                's016/e220 recorded auto behavior',
+              )
+              report.checks.slideHandoff = { source: reference, ...linked.proof }
+            }
+            await recordLiveStory({
+              report,
+              out,
+              point: report.endWorld,
+              archive: () => trace,
+              diagnosticRestore: diagnosticEntry?.restore,
+            })
             return
           }
           phase = 'terminal-save'
@@ -420,11 +529,20 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           assert.equal(herbCount(save.world.inventory), 1)
           for (const id of hiddenAtEnd)
             assert.equal(save.world.script.entityState[scene][id], 0, `${id} saved state`)
+          const oldSlideState = save.world.script.entityState[scene].e220
+          if (!foregroundApproach) assert.equal(oldSlideState, 0, 'e220 legacy saved state')
+          else if (hasLegacyControl) assert(oldSlideState === undefined || oldSlideState === 0)
+          else assert.equal(oldSlideState, undefined, 'retired e220 retained world state')
           assert.deepEqual(save.world.script.entityPos[scene].e221, { col: 123, row: 1, height: 0 })
           const trace = await readLongEvidenceArchive(page)
           assertErrandCollector(trace, '009 story and save')
           report.contextTraces = [await writeLongEvidenceArtifact(out, '009-trace.json', trace)]
-          report.checks.causality = verifyFairyIslandPoolTrace(trace)
+          report.checks.causality = verifyApproachCaller(
+            trace,
+            foregroundApproach
+              ? 's016/e213 foreground sceneTimeline'
+              : 's016/e220 recorded auto behavior',
+          )
           const bytes = Buffer.from(JSON.stringify(save))
           await writeFile(resolve(out, '009.end.save.json'), bytes, { flag: 'wx' })
           report.checkpoint = {
@@ -439,6 +557,7 @@ export async function runFairyPoolReforge(args = process.argv.slice(2), live) {
           assert.equal(herbCount(await inventory()), 1)
           for (const id of hiddenAtEnd)
             assert.equal(fresh.current.actors[id].visible, false, `${id} restored visibility`)
+          assertRetiredControl(fresh.current.actors, 'after reload')
           assert.deepEqual(fresh.current.actors.e221.position, departure)
           await page.screenshot({ path: resolve(out, '009-pool-restored.png') })
           report.contextTraces.push(

@@ -10,6 +10,7 @@ import { assertErrandCollector } from './errand-contract.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
+import { verifyInnTouchLeads } from './inn-touch-lead.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import {
@@ -18,6 +19,9 @@ import {
 } from './night-exit-presentation.mjs'
 import { NIGHT_CASES } from './night-exit-route.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
+import { checkSecretPassagePersistence } from './secret-passage-persistence.mjs'
+import { standingInputFinding } from './standing-input-comparison.mjs'
+import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const removeSpacing = (text) => text.replace(/\s/gu, '')
 const originalScene = (name) => Number(name.slice(1)) + 1
@@ -66,7 +70,7 @@ const miaoActors = ['e59', 'e60', 'e61']
 const saveFoot = (save, game) =>
   game
     ? continuousGrid([save.gs.party.x, save.gs.party.y], 'game')
-    : [save.position.pos.col, save.position.pos.row]
+    : [(save.position.pos ?? save.position).col, (save.position.pos ?? save.position).row]
 function terminalState(before, after, mode, game) {
   const { scene, position } = NIGHT_CASES[mode].end
   const source = game ? before.gs : before.world
@@ -172,8 +176,6 @@ function reforgeAnchors(causes, mode) {
       aunt: entry('s003', 'e48'),
       upstairs: entry('s003', 'e46'),
     }
-    assert.equal(anchors.aunt.parentRunId, anchors.downstairs.runId)
-    assert.equal(anchors.upstairs.parentRunId, anchors.aunt.runId)
     assert(
       !starts.some(
         ({ author }) => ['e9', 'e59'].includes(author?.entity) && author?.channel === 'trigger',
@@ -222,12 +224,52 @@ function reforgeAnchors(causes, mode) {
   return anchors
 }
 
+function stairContacts(causes, anchors, game, commands) {
+  return [
+    ['downstairs', 'aunt', 35708],
+    ['aunt', 'upstairs', 1828],
+  ].map(([from, to, endIp]) => {
+    const previous = anchors[from]
+    const next = anchors[to]
+    const completed = causes.find(
+      (row) =>
+        row.runId === previous.runId &&
+        (game
+          ? row.phase === 'command' && row.ip === endIp
+          : row.phase === 'run-ended' && row.resolved === true && row.aborted === false),
+    )
+    if (game && completed) assert.deepEqual(completed.command, commands[endIp])
+    const sameVisit =
+      previous.scene === 's003' &&
+      next.scene === previous.scene &&
+      Number.isInteger(previous.sceneVisit) &&
+      previous.sceneVisit === next.sceneVisit &&
+      completed?.sceneVisit === previous.sceneVisit
+    const roots = game
+      ? previous.callStack?.length === 0 && next.callStack?.length === 0
+      : previous.parentRunId === null &&
+        next.parentRunId === null &&
+        previous.author.sceneSession === next.author.sceneSession
+    return {
+      to,
+      start: completed?.atMs,
+      end: next.atMs,
+      independent: Boolean(
+        sameVisit &&
+          roots &&
+          previous.runId !== next.runId &&
+          completed.order > previous.order &&
+          completed.order < next.order,
+      ),
+    }
+  })
+}
+
 async function side(path, engine, mode, commands, locale, nightTint) {
   const game = engine === 'game'
   const directory = dirname(path)
   const reportFile = await readEvidenceArtifact(directory, { path: basename(path) })
   const report = reportFile.value
-  const { route, fresh } = NIGHT_CASES[mode]
   assert.deepEqual(
     [report.status, report.fragment, report.engine, report.case],
     ['passed', '014', engine, mode],
@@ -237,16 +279,6 @@ async function side(path, engine, mode, commands, locale, nightTint) {
   assert.equal(report.checks.terminalSave, 'passed')
   assert.equal(report.checks.terminalRestore, 'passed')
   assert.deepEqual(report.errors, [])
-  assertInputLedger(report.actions, { requireReceipts: true })
-  const groups = nightExitDialogueGroups(commands, mode)
-  assert.deepEqual(
-    report.pages.map(({ scene, text }) => [scene, removeSpacing(text)]),
-    groups.map(({ scene, rows }) => [scene, removeSpacing(rows.map(({ text }) => text).join(''))]),
-  )
-  assert.deepEqual(
-    report.actions.filter(({ phase }) => phase === 'open-secret-passage').map(({ key }) => key),
-    mode === 'story' ? ['Enter'] : [],
-  )
   const def = report.dependencies.definition
   assert.equal(def.entry, 'scripts/e2e/night-exit.mjs')
   assert.equal(def.traceConfig, `scripts/e2e/night-exit-${engine}.config.mts`)
@@ -279,26 +311,67 @@ async function side(path, engine, mode, commands, locale, nightTint) {
     assert.equal(runTrace.value.saveCompletions.at(-1).captureSeq, capture.seq)
     assertBoatGameSaveCapture(saved.value, capture.payload)
   }
-  assert.equal(report.route.legs.length, route.length + 1)
-  const moves = [...route, fresh].map((leg, index) =>
-    inputRoute(
-      report.route.legs[index],
-      leg,
-      index === route.length ? freshTrace.value : runTrace.value,
-      game,
-    ),
+  return inspectNightJourney({
+    report,
+    engine,
+    mode,
+    commands,
+    locale,
+    nightTint,
+    presentation: presentation.value,
+    terminal: saved.value,
+    predecessor: prior.payload,
+    story: runTrace.value,
+    freshTrace: freshTrace.value,
+    originals: [reportFile, ...prior.artifacts, ...originals],
+    sourceChanges,
+  })
+}
+
+async function inspectNightJourney({
+  report,
+  engine,
+  mode,
+  commands,
+  locale,
+  nightTint,
+  presentation,
+  terminal: target,
+  predecessor,
+  story,
+  freshTrace,
+  originals,
+  sourceChanges,
+}) {
+  const game = engine === 'game'
+  const { route, fresh, stairApproach } = NIGHT_CASES[mode]
+  assertInputLedger(report.actions, { requireReceipts: true })
+  const groups = nightExitDialogueGroups(commands, mode)
+  assert.deepEqual(
+    report.pages.map(({ scene, text }) => [scene, removeSpacing(text)]),
+    groups.map(({ scene, rows }) => [scene, removeSpacing(rows.map(({ text }) => text).join(''))]),
   )
-  const terminal = terminalState(prior.payload, saved.value, mode, game)
+  assert.deepEqual(
+    report.actions.filter(({ phase }) => phase === 'open-secret-passage').map(({ key }) => key),
+    mode === 'story' ? ['Enter'] : [],
+  )
+  const expected = freshTrace ? [...route, fresh] : route
+  assert.equal(report.route.legs.length, expected.length)
+  const moves = expected.map((leg, index) =>
+    inputRoute(report.route.legs[index], leg, leg === fresh ? freshTrace : story, game),
+  )
+  const terminal = terminalState(predecessor, target, mode, game)
+  const touchLeads = mode === 'stairs' && verifyInnTouchLeads(story, engine, '014', mode)
   const anchors = game
-    ? gameAnchors(runTrace.value.causes, mode, commands)
-    : reforgeAnchors(runTrace.value.causes, mode)
+    ? gameAnchors(story.causes, mode, commands)
+    : reforgeAnchors(story.causes, mode)
   const orders = Object.values(anchors).map(({ order }) => order)
   assert(orders.every((order, i) => !i || order > orders[i - 1]))
   if (mode === 'story') {
     const leg = (id) => report.route.legs[route.findIndex((item) => item.id === id)]
-    const stair = leg('lower-room-stair')
+    const stair = leg(stairApproach)
     const miaoStep = leg('meet-miao-leader').replay.steps.at(-1)
-    anchors.lowerStairInput = runTrace.value.inputs.find(
+    anchors.lowerStairInput = story.inputs.find(
       ({ order, type, key, repeat }) =>
         order > stair.startOrder &&
         order < stair.replay.steps[0].order &&
@@ -306,27 +379,29 @@ async function side(path, engine, mode, commands, locale, nightTint) {
         key === 'ArrowRight' &&
         !repeat,
     )
-    anchors.miaoLanding = runTrace.value.events.find(({ order }) => order === miaoStep.order)
+    anchors.miaoLanding = story.events.find(({ order }) => order === miaoStep.order)
     assert(anchors.lowerStairInput && anchors.miaoLanding)
     assert(anchors.lowerStairInput.order < anchors.lowerStair.order)
     assert(anchors.miaoLanding.order < anchors.miao.order)
   }
   const visuals = inspectNightExitPresentation(
-    presentation.value,
+    presentation,
     groups,
     locale,
     anchors,
     mode,
     nightTint,
+    mode === 'stairs' ? stairContacts(story.causes, anchors, game, commands) : [],
   )
-  return {
+  const approach = report.route.legs.find(({ phase }) => phase === stairApproach)
+  const finding = standingInputFinding(approach, story.inputs, report.checks.stairApproachGait, 0)
+  if (finding) visuals.findings.push(finding)
+  const receipt = {
     engine,
     profile: report.profile,
     revision: report.revision,
     sourceChanges,
-    originals: [reportFile, ...prior.artifacts, ...originals].map(
-      ({ path, sha256, byteLength }) => ({ path, sha256, byteLength }),
-    ),
+    originals: originals.map(({ path, sha256, byteLength }) => ({ path, sha256, byteLength })),
     moves,
     terminal,
     anchors: Object.fromEntries(
@@ -336,6 +411,22 @@ async function side(path, engine, mode, commands, locale, nightTint) {
       ]),
     ),
     ...visuals,
+    ...(touchLeads && { touchLeads }),
+  }
+  if (mode !== 'story') return receipt
+  const worldResources = await compareStoryWorldResources(repoRoot, [{ engine, trace: story }])
+  const secretPassage = checkSecretPassagePersistence({
+    engine,
+    trace: story,
+    terminal: target,
+    fresh: freshTrace,
+    presentation,
+  })
+  return {
+    ...receipt,
+    worldResources: worldResources.proofs,
+    secretPassage,
+    findings: [...receipt.findings, ...worldResources.findings, ...secretPassage.findings],
   }
 }
 
@@ -438,13 +529,16 @@ function compareRows(game, reforge, findings, clippedAtEdge) {
     if (Math.abs(leader - guard) > 20)
       findings.push({ issue: `${phase.id}-paired-entry-beat`, leader, guard })
   }
-  for (const [i, phase] of game.motion.entries())
-    matchBeats(phase.id, phase.beatOffsets, reforge.motion[i].beatOffsets)
+  for (const [i, phase] of game.motion.entries()) {
+    const actual = reforge.motion[i]
+    match(`${phase.id}-landing-pose`, phase.landing?.slice(2), actual.landing?.slice(2))
+    match(`${phase.id}-step-poses`, phase.steps, actual.steps)
+    matchBeats(phase.id, phase.beatOffsets, actual.beatOffsets)
+  }
   match('terminal-cast', game.terminal.cast, reforge.terminal.cast)
 }
 
-export async function compareNightExit(gamePath, reforgePath, mode) {
-  assert(Object.hasOwn(NIGHT_CASES, mode))
+async function readNightExitSources() {
   const read = async (path) => JSON.parse(await readFile(resolve(repoRoot, path), 'utf8'))
   const [source, locale, ambiences] = await Promise.all([
     read('data/extracted/events/all.json'),
@@ -454,11 +548,76 @@ export async function compareNightExit(gamePath, reforgePath, mode) {
   const { commands } = source.segments.find(({ name }) => name === 'all')
   const nightTint = ambiences.find(({ id }) => id === 'night')?.tint
   assert(nightTint)
+  return { commands, locale, nightTint }
+}
+
+export async function compareNightExit(gamePath, reforgePath, mode) {
+  assert(Object.hasOwn(NIGHT_CASES, mode))
+  const { commands, locale, nightTint } = await readNightExitSources()
   const game = await side(resolve(gamePath), 'game', mode, commands, locale, nightTint)
   const reforge = await side(resolve(reforgePath), 'reforge', mode, commands, locale, nightTint)
-  assert.equal(game.profile, reforge.profile)
+  return compareNightJourneys(game, reforge, mode)
+}
+
+function observedNightSide(
+  { report, trace, predecessor, terminal, files, presentation },
+  sources,
+  profile,
+) {
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    ['014', profile, 'story', 'passed', 'passed'],
+  )
+  assert.equal(report.endWorld.controlReturned, true)
+  assert.equal(presentation.engine, report.engine)
+  assertErrandCollector(trace, '014 live story')
+  return inspectNightJourney({
+    report,
+    engine: report.engine,
+    mode: 'story',
+    ...sources,
+    presentation,
+    terminal,
+    predecessor,
+    story: trace,
+    originals: files,
+    sourceChanges: [],
+  })
+}
+
+export async function compareContinuousNightExit(sides) {
+  const sources = await readNightExitSources()
+  const [game, reforge] = await Promise.all(
+    sides.map((side) => observedNightSide(side, sources, 'continuous')),
+  )
+  return compareNightJourneys(game, reforge, 'story')
+}
+
+export async function compareDiagnosticNightExit(gamePath, recording) {
+  const sources = await readNightExitSources()
+  const game = await side(
+    resolve(gamePath),
+    'game',
+    'story',
+    sources.commands,
+    sources.locale,
+    sources.nightTint,
+  )
+  const reforge = await observedNightSide(recording, sources, 'continuous-diagnostic')
+  assert.deepEqual(
+    [game.profile, reforge.engine, game.moves.length - reforge.moves.length],
+    ['verify', 'reforge', 1],
+  )
+  return compareNightJourneys(game, reforge, 'story', { storyMoves: true })
+}
+
+function compareNightJourneys(game, reforge, mode, { storyMoves = false } = {}) {
   assert.equal(game.revision, reforge.revision)
-  assert.deepEqual(game.moves, reforge.moves)
+  if (storyMoves) assert.deepEqual(game.moves.slice(0, -1), reforge.moves)
+  else {
+    assert.equal(game.profile, reforge.profile)
+    assert.deepEqual(game.moves, reforge.moves)
+  }
   const findings = [game, reforge].flatMap(({ engine, findings }) =>
     findings.map((item) => ({ engine, ...item })),
   )

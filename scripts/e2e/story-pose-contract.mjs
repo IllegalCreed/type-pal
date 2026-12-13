@@ -9,7 +9,7 @@ import { authoredMotionStep } from './story-motion-contract.mjs'
 const direction = { down: 0, left: 1, up: 2, right: 3 }
 const leaf = (event) => event.occurrence?.command?.command
 const vector = (position) => [position.col, position.row, position.height]
-const spriteDefinition = (value) =>
+export const spriteDefinition = (value) =>
   sprites.find(
     (sprite) =>
       sprite.id ===
@@ -58,6 +58,7 @@ export function verifyStoryPoses(
   frameCounts,
   renders,
   states,
+  history,
 ) {
   const models = new Map(),
     authority = new Map(),
@@ -113,7 +114,9 @@ export function verifyStoryPoses(
       entity: route.actor,
     })),
   )
+  const inherited = history && activeScenePoseHistory(history, trace)
   const events = [
+    ...(inherited?.causes ?? []),
     ...trace.causes,
     ...motions,
     ...noOps,
@@ -166,7 +169,17 @@ export function verifyStoryPoses(
         ]
       }
   }
+  let carried = false
   for (const event of events) {
+    if (inherited && !carried && event.order >= 0) {
+      const { scene, previousVisit, currentVisit } = inherited
+      for (const { entity } of participants.filter((actor) => actor.scene === scene)) {
+        const model = models.get(key(scene, previousVisit, entity))
+        assert(model, 'living scene pose lacks its preceding native projection')
+        models.set(key(scene, currentVisit, entity), model)
+      }
+      carried = true
+    }
     if (event.phase === 'runtime-projection-start') {
       assert(
         event.worldSource === 'observe:causal' && event.world?.script,
@@ -482,5 +495,53 @@ export function verifyStoryPoses(
       proofDraws.push({ order: event.order, renderId: event.renderId, actors: checked })
     }
   }
-  return { actors: [...result.values()], draws: proofDraws }
+  return {
+    actors: [...result.values()],
+    draws: proofDraws,
+    ...(inherited && { continuation: inherited.identity }),
+  }
+}
+
+function activeScenePoseHistory(history, trace) {
+  const { previous, causes } = history
+  const oldDraw = previous.raw.worldRenders.at(-1)
+  const firstDraw = trace.worldRenders[0]
+  assert(oldDraw && firstDraw && oldDraw.atMs <= firstDraw.atMs, 'missing same-page pose boundary')
+  assert.equal(oldDraw.scene, firstDraw.scene, 'same-page pose scope changed scene')
+  const oldProjection = causes.findLast((event) => event.phase === 'runtime-projection-start')
+  assert(
+    oldProjection?.scene === oldDraw.scene && oldProjection.sceneVisit === oldDraw.sceneVisit,
+    'preceding scene draw detached from its native projection',
+  )
+  const priorRaw = previous.raw.causes.find(
+    ({ chapterCauseOrder }) => chapterCauseOrder === oldProjection.chapterCauseOrder,
+  )
+  assert(
+    priorRaw && priorRaw.order < oldDraw.order,
+    'pose projection is not from the preceding recording',
+  )
+  const nextProjection = trace.causes.find((event) => event.phase === 'runtime-projection-start')
+  assert(
+    !nextProjection || nextProjection.order > firstDraw.order,
+    'same-page scene with a new local projection cannot borrow prior poses',
+  )
+  return {
+    scene: firstDraw.scene,
+    previousVisit: oldDraw.sceneVisit,
+    currentVisit: firstDraw.sceneVisit,
+    causes: causes.filter(
+      (event) =>
+        event.order >= oldProjection.order &&
+        event.scene === oldProjection.scene &&
+        event.sceneVisit === oldProjection.sceneVisit,
+    ),
+    identity: {
+      scene: firstDraw.scene,
+      previousVisit: oldDraw.sceneVisit,
+      currentVisit: firstDraw.sceneVisit,
+      snapshotId: oldProjection.snapshotId,
+      order: priorRaw.order,
+      native: oldProjection.chapterCauseOrder,
+    },
+  }
 }

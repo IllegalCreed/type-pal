@@ -1,6 +1,7 @@
-import type { Facing, WalkSpeed } from '@type-pal/content'
+import type { Facing, SpriteLayout, WalkSpeed } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { flowOf, preview, settle, target } from './__tests__/playback-canonical-fixtures.js'
+import { Playback } from './playback.js'
 
 describe('Canonical preview movement', () => {
   test.each<{ speed: WalkSpeed; step: number }>([
@@ -31,6 +32,7 @@ describe('Canonical preview movement', () => {
       facing: 'right',
       gesture: null,
       spriteId: null,
+      walkStep: 1,
     })
     expect(p.view.logs).toEqual([])
     p.tick(step)
@@ -39,6 +41,103 @@ describe('Canonical preview movement', () => {
     expect(p.view.logs).toEqual(['💰 +1 钱'])
     expect(p.mode).toBe('done')
     expect(p.tick(step)).toBe(false)
+    r.unchanged()
+  })
+
+  test.each([
+    { frame: 2, landed: true, expected: 0 },
+    { frame: 1, landed: true, expected: 2 },
+    { frame: 0, landed: true, expected: 1 },
+    { frame: 7, landed: true, expected: 1 },
+    { frame: 2, landed: false, expected: 1 },
+    { frame: 2, landed: true, wrongTile: true, expected: 1 },
+    { frame: 2, landed: true, otherLayout: true, expected: 1 },
+    { frame: 2, landed: true, staticPose: true, expected: 1 },
+  ])('continues an eligible field landing from frame $frame ($expected)', async (fixture) => {
+    const { scene, authorScene } = preview()
+    const { pos } = scene.entry
+    const player = { pos, facing: 'right' as const, frame: fixture.frame }
+    const p = new Playback(scene, undefined, new Map(), {}, player)
+    const layout: SpriteLayout = { kind: 'directional', framesPerDir: fixture.otherLayout ? 4 : 3 }
+    const position = fixture.wrongTile ? { ...pos, col: pos.col + 0.5 } : pos
+    const opening = fixture.staticPose
+      ? [{ kind: 'setPartyFacing' as const, facing: 'right' as const, gesture: 2 }]
+      : []
+    const flow = flowOf([
+      ...opening,
+      {
+        kind: 'repeat',
+        count: 2,
+        body: [
+          { kind: 'nudgeParty', dx: 10, dy: 10, facing: 'right' },
+          { kind: 'wait', ms: 100 },
+        ],
+      },
+    ])
+    try {
+      expect(p.view.player).toMatchObject({ pos, facing: 'right', gesture: fixture.frame })
+      p.playCanonical('field-landing', flow, {
+        scene: authorScene,
+        sharedScripts: {},
+        actorsById: {},
+        ...(fixture.landed ? { touchLanding: { position, layout } } : {}),
+      })
+      await settle()
+      expect(p.view.player).toMatchObject({
+        facing: 'right',
+        gesture: null,
+        walkStep: fixture.expected,
+      })
+      expect(p.view.player.pos).not.toEqual(pos)
+      p.tick(100)
+      await settle()
+      expect(p.view.player.walkStep).toEqual((fixture.expected + 1) % 4)
+      p.stop()
+      expect(p.view.player).toMatchObject({ pos, facing: 'right', gesture: fixture.frame })
+      expect(p.view.player.walkStep).toBeUndefined()
+    } finally {
+      p.stop()
+    }
+  })
+
+  test('party nudges advance real gait through waits and leave explicit poses to the author', async () => {
+    const r = preview()
+    const p = r.p
+    const step = { kind: 'nudgeParty', dx: 16, dy: -8 } as const
+    const wait = { kind: 'wait', ms: 100 } as const
+    const pose = { kind: 'setPartyFacing', facing: 'down', gesture: 2 } as const
+    const script = flowOf([
+      pose,
+      { kind: 'nudgeParty', dx: 0, dy: 0 },
+      wait,
+      step,
+      wait,
+      step,
+      wait,
+      step,
+      wait,
+      step,
+      wait,
+      pose,
+      wait,
+    ])
+    await r.start(script)
+    expect(p.view.player.gesture).toBe(2)
+    expect(p.view.player.walkStep).toBeUndefined()
+    for (const [index, phase] of [1, 2, 3, 0].entries()) {
+      p.tick(100)
+      await settle()
+      expect(p.view.player.pos).toEqual({ col: 0, row: -(index + 1), height: 2 })
+      expect(p.view.player.walkStep).toBe(phase)
+      expect(p.view.player.gesture).toBeNull()
+    }
+    p.tick(100)
+    await settle()
+    expect(p.view.player.gesture).toBe(2)
+    expect(p.view.player.walkStep).toBeUndefined()
+    p.stop()
+    await r.start(flowOf([step, wait]))
+    expect(p.view.player.walkStep).toBe(1)
     r.unchanged()
   })
 
@@ -80,16 +179,46 @@ describe('Canonical preview movement', () => {
     r.unchanged()
   })
 
-  test('already-near endpoint snaps exact height without changing facing', async () => {
+  test.each([
+    2, 8,
+  ])('a move without planar displacement preserves facing at height %s', async (height) => {
     const r = preview(),
       p = r.p
-    await r.start(
-      flowOf([{ kind: 'moveParty', to: { col: 0.2, row: -0.2, height: 8 }, speed: 'fast' }]),
-    )
+    const to = { col: 0, row: 0, height }
+    await r.start(flowOf([{ kind: 'moveParty', to, speed: 'fast' }]))
     p.tick(100)
     await settle()
-    expect(p.view.player.pos).toEqual({ col: 0.2, row: -0.2, height: 8 })
+    expect(p.view.player.pos).toEqual(to)
     expect(p.view.player.facing).toBe('down')
+    expect(p.mode).toBe('done')
+    r.unchanged()
+  })
+
+  test('quarter-grid final steps update facing for the entity and the party', async () => {
+    const r = preview(),
+      p = r.p
+    const entityEnd = { col: 2.25, row: 3, height: 4 }
+    const partyEnd = { col: 0, row: -0.25, height: 2 }
+    await r.start(
+      flowOf([
+        { kind: 'moveEntity', target, to: entityEnd, speed: 'slow' },
+        { kind: 'moveParty', to: partyEnd, speed: 'fast' },
+      ]),
+    )
+
+    p.tick(199)
+    expect(p.entityPos(target.entity)).toEqual({ col: 2, row: 3, height: 4 })
+    p.tick(1)
+    await settle()
+    expect(p.entityPos(target.entity)).toEqual(entityEnd)
+
+    p.tick(100)
+    await settle()
+    expect(p.view.player.pos).toEqual(partyEnd)
+    expect([p.view.entity.get(target.entity)?.facing, p.view.player.facing]).toEqual([
+      'right',
+      'up',
+    ])
     expect(p.mode).toBe('done')
     r.unchanged()
   })

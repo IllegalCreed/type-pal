@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
@@ -237,7 +237,7 @@ export async function runNightExit(args = process.argv.slice(2), live) {
           await waitForOpeningFrame(page, until)
           return { restored, proof: verifyRestore(await archive(), JSON.parse(bytes)) }
         }
-        const walk = (leg) =>
+        const walk = (leg, beforeFirstInput) =>
           executeFixedRoute({
             page,
             engine,
@@ -250,6 +250,7 @@ export async function runNightExit(args = process.argv.slice(2), live) {
             ready,
             health,
             evidence,
+            beforeFirstInput,
             finished: (state) =>
               at(state, leg.completion) &&
               (leg.completion.mode === 'dialogue'
@@ -329,7 +330,16 @@ export async function runNightExit(args = process.argv.slice(2), live) {
           const startAtMs = await page.evaluate(() => performance.now())
           for (const leg of journey.route) {
             phase = leg.id
-            await walk(leg)
+            if (leg.id === journey.stairApproach) {
+              const key = leg.holds[0][0]
+              report.checks.stairApproachGait = await recordStandingPartyInput(
+                page,
+                engine,
+                0,
+                key,
+                (beforeFirstInput) => walk(leg, beforeFirstInput),
+              )
+            } else await walk(leg)
             console.log(`[014/${engine}] ${leg.id} reached`)
             if (leg.id === 'downstairs-to-aunt') {
               phase = 'aunt-sends-party-upstairs'

@@ -277,8 +277,13 @@ export function verifyAutomaticBindings(game, reforge, bindings, receipts, graph
     receipts.slots?.slots instanceof Map && receipts.presentation?.draws,
     'automatic language lacks actual slot/draw proof',
   )
-  const causes = reforge.causes,
+  const causesByRun = new Map(),
     result = []
+  for (const event of reforge.causes) {
+    if (!['command', 'leaf-completed'].includes(event.phase)) continue
+    if (!causesByRun.has(event.runId)) causesByRun.set(event.runId, [])
+    causesByRun.get(event.runId).push(event)
+  }
   for (const binding of bindings) {
     const graphs = graphsByBinding.find((entry) => entry.binding === binding).graphs,
       sourceCalls = verifyBoundSourceCalls(game, binding, graphs, receipts.gameCycles),
@@ -294,19 +299,14 @@ export function verifyAutomaticBindings(game, reforge, bindings, receipts, graph
     const runs = starts.map((start) => {
       const word = control.final.runs.find((run) => run.runId === start.runId)
       assert(word, 'automatic language run lacks canonical control word')
+      const causes = causesByRun.get(start.runId) ?? []
       const leaves = causes.filter(
-          (event) =>
-            event.phase === 'command' &&
-            event.runId === start.runId &&
-            event.occurrence?.command?.kind === 'leaf',
+          (event) => event.phase === 'command' && event.occurrence?.command?.kind === 'leaf',
         ),
         linked = leaves.map((event) => {
           const command = event.occurrence.command.command,
             completed = causes.find(
-              (end) =>
-                end.phase === 'leaf-completed' &&
-                end.runId === event.runId &&
-                end.occurrence?.id === event.occurrence.id,
+              (end) => end.phase === 'leaf-completed' && end.occurrence?.id === event.occurrence.id,
             )
           assert(
             event.sceneVisit === start.sceneVisit && event.scene === binding.scene,

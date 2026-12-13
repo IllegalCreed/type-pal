@@ -3,6 +3,7 @@ import test from 'node:test'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
 import { assertOpeningMatrix } from './opening-matrix.mjs'
 import { installOpeningMatrix } from './opening-matrix-observer.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 function collector() {
   const host = {}
@@ -129,7 +130,11 @@ for (const engine of ['game', 'reforge']) {
 
 test('collector is sparse, detached, bounded, and flags unobserved movement', () => {
   const h = collector(),
-    state = { scene: 's001', actors: { party: { position: [0, 0], visible: true } } }
+    state = {
+      scene: 's001',
+      renderEvidence: completedWorldDraw(),
+      actors: { party: { position: [0, 0], visible: true } },
+    }
   for (let i = 0; i < 10; i++) h.__openingMatrixPoint('render:world', state)
   assert.equal(h.__readOpeningMatrix().actors.length, 2)
   state.actors.party.position = [1, 0]
@@ -153,7 +158,7 @@ test('001 keeps real draws separate from actor commits in one event order', () =
   const render = () =>
     h.__openingMatrixPoint('render:world', {
       ...state,
-      renderEvidence: { engine: 'reforge', actors: { e10: { ...state.actors.e10, frame: 1 } } },
+      renderEvidence: completedWorldDraw({ actors: { e10: { ...state.actors.e10, frame: 1 } } }),
     })
   h.__openingMatrixPoint('commit:entity.pos', state)
   render()

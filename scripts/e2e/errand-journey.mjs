@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { runBrowserJourney, sha256 } from './browser-journey.mjs'
+import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback, recordFacingInput } from './committed-route.mjs'
+import { readEarlyStoryHandoff, recordEarlyLiveStory } from './early-live-story.mjs'
 import {
   assertErrandBackground,
   assertErrandCaseReport,
@@ -14,6 +15,7 @@ import {
   ERRAND_PHASE_ROWS,
   errandArguments,
   errandArmed,
+  errandCaseRows,
   errandReadyPresentation,
   errandSaveView,
   errandScene,
@@ -26,6 +28,7 @@ import {
   readErrandGame,
   readErrandReforge,
 } from './errand-observer.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { readWorld } from './game-observer.mjs'
@@ -33,12 +36,13 @@ import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { kitchenGrid, kitchenReady } from './kitchen-contract.mjs'
 import { encodeLongEvidence, readLongEvidenceArchive } from './long-evidence.mjs'
-import { assertMealDialogue } from './meal-contract.mjs'
+import { assertMealDialogue, assertMealEndWorld, mealSaveView } from './meal-contract.mjs'
 import { mealRenderedConfirmation } from './meal-journey.mjs'
 import { readMealReforgeEndWorld } from './meal-observer.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
+import { runStoryJourney } from './story-journey.mjs'
 
 /** One browser task: readiness, log boundary and persistent end world cannot straddle
  * a background tick. Screenshots are asynchronous and must happen after this receipt. */
@@ -47,18 +51,34 @@ export function errandDialogueReader(engine) {
   const read = engine === 'game' ? readErrandGame : readErrandReforge
   const world = engine === 'game' ? readWorld : readMealReforgeEndWorld
   return new Function(
-    'after',
-    `const state = (${read})();
-     const trace = window.__readErrandDrive(after);
-     return {state, trace, world: (${kitchenReady})(state, ${JSON.stringify(engine)}) ? (${world})() : null};`,
+    'request',
+    `const after = typeof request === 'number' ? request : request.after;
+     const collect = () => {
+       const state = (${read})();
+       const trace = window.__readErrandDrive(after);
+       return {state, trace, world: (${kitchenReady})(state, ${JSON.stringify(engine)}) ? (${world})() : null};
+     };
+     if (typeof request === 'number' || !request.park) return collect();
+     return window.__chapterFrameParking.atFrameBoundary(async () => {
+       const data = collect();
+       const {world, trace, state} = data;
+       if (!world || !(${errandReadyPresentation})(trace) ||
+           !trace.pages.some(({page}) => page) || trace.worldRender.scene !== 's004') return data;
+       const {scene, sceneVisit, order, renderId} = trace.worldRender;
+       const native = window.__chapterFrameParking.park({fragment:'005',
+         scene, sceneVisit, order, renderId, afterOrder:trace.order, position:state.position,
+         facing:state.facing ?? state.runtime?.facing});
+       const media = await window.__localCapture?.parkChapterBoundary(native.id);
+       return {...data, parking:{native, media}};
+     });`,
   )
 }
 
-export async function runErrandJourney(engine) {
-  const options = errandArguments(process.argv.slice(2)),
-    predecessor = await readErrandPredecessor(options.from, engine),
+export async function runErrandJourney(engine, live) {
+  const options = live ? { case: 'story', headless: true } : errandArguments(process.argv.slice(2)),
+    predecessor = live ? null : await readErrandPredecessor(options.from, engine),
     contract = await readErrandContract()
-  await runBrowserJourney({
+  const journey = {
     name: `${engine}-005-${options.case}`,
     packageName: `@type-pal/${engine}`,
     environment: engine === 'game' ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' },
@@ -80,32 +100,34 @@ export async function runErrandJourney(engine) {
         fragment: '005',
         engine,
         case: options.case,
-        kind: 'verify',
+        kind: live ? 'continuous' : 'verify',
         checks: {},
-        predecessor: {
-          report: predecessor.reportPath,
-          sha256: predecessor.sha256,
-          revision: predecessor.revision,
-        },
         core: { status: 'running', rows: [], sourceHashes: contract.hashes },
         route: { status: 'running', inputs: [], legs: [] },
         milestones: {},
         contextTraces: [],
       })
-      report.predecessorSourceDifferences = Object.entries(predecessor.report.hashes)
-        .filter(([file, hash]) => contract.hashes[file] && contract.hashes[file] !== hash)
-        .map(([file, hash]) => ({ file, predecessor: hash, current: contract.hashes[file] }))
-      if (engine === 'game')
-        assert(
-          report.predecessorSourceDifferences.every(
-            ({ file }) =>
-              !file.startsWith('packages/game/') &&
-              !file.startsWith('packages/shared/') &&
-              !file.startsWith('data/extracted/'),
-          ),
-          'first-stage predecessor gameplay source changed',
-        )
-      let page,
+      if (!live) {
+        report.predecessor = {
+          report: predecessor.reportPath,
+          sha256: predecessor.sha256,
+          revision: predecessor.revision,
+        }
+        report.predecessorSourceDifferences = Object.entries(predecessor.report.hashes)
+          .filter(([file, hash]) => contract.hashes[file] && contract.hashes[file] !== hash)
+          .map(([file, hash]) => ({ file, predecessor: hash, current: contract.hashes[file] }))
+        if (engine === 'game')
+          assert(
+            report.predecessorSourceDifferences.every(
+              ({ file }) =>
+                !file.startsWith('packages/game/') &&
+                !file.startsWith('packages/shared/') &&
+                !file.startsWith('data/extracted/'),
+            ),
+            'first-stage predecessor gameplay source changed',
+          )
+      }
+      let page = live?.page,
         failure,
         phase = 'bootstrap',
         phaseOrder = -1,
@@ -295,7 +317,15 @@ export async function runErrandJourney(engine) {
         let speakingCaptured = false
         for (;;) {
           health()
-          const { state: s, trace, world } = await page.evaluate(readDialogueProgress, phaseOrder)
+          const {
+            state: s,
+            trace,
+            world,
+            parking,
+          } = await page.evaluate(
+            readDialogueProgress,
+            live?.park005 && label === 'news' ? { after: phaseOrder, park: true } : phaseOrder,
+          )
           assert(inScene(s, sid), `dialogue left ${sid}`)
           assert.deepEqual(trace.errors, [])
           assert.equal(trace.overflow, false)
@@ -311,6 +341,11 @@ export async function runErrandJourney(engine) {
               report.storyEndWorld = world
               report.storyEndWorldHash = sha256(JSON.stringify(world))
               assertErrandEndWorld(world, engine)
+              if (live?.park005) {
+                assert(parking, '005 ended without its actual frame parking receipt')
+                report.framePark = await writeEvidenceArtifact(out, '005-frame-park.json', parking)
+                report.frameParkId = parking.native.id
+              }
             }
             await page.screenshot({ path: resolve(out, `005-${label}-end.png`) })
             return
@@ -387,10 +422,16 @@ export async function runErrandJourney(engine) {
         return { payload, bytes }
       }
       try {
-        await bootstrap(predecessor.bytes)
-        if (engine === 'game')
-          assert.deepEqual(await page.evaluate(readWorld), predecessor.report.endWorld)
-        else assertInnRestoreCommitted(await evidence(), predecessor.report.endWorld)
+        if (live) {
+          const payload = readEarlyStoryHandoff(live, await snapshot(), '004', 's003')
+          assertMealEndWorld(engine === 'game' ? mealSaveView(payload, engine) : payload, engine)
+          contextLabel = '005-live-from-004'
+        } else {
+          await bootstrap(predecessor.bytes)
+          if (engine === 'game')
+            assert.deepEqual(await page.evaluate(readWorld), predecessor.report.endWorld)
+          else assertInnRestoreCommitted(await evidence(), predecessor.report.endWorld)
+        }
         report.storyScope = { start: { afterOrder: (await drive()).order } }
         await begin('kitchen-entry')
         await touch('s003', 'e53', (s) => inScene(s, 's001') && ready(s))
@@ -459,7 +500,16 @@ export async function runErrandJourney(engine) {
         assertErrandStory(storyTrace, engine, shownAll)
         report.checks.causality = 'passed'
         report.checks.end = 'passed'
-        if (options.case === 'saves') {
+        if (live) {
+          report.core.status = 'passed'
+          await recordEarlyLiveStory({
+            page,
+            report,
+            out,
+            state: await snapshot(),
+            trace: storyTrace,
+          })
+        } else if (options.case === 'saves') {
           await begin('end-save')
           const saved = await capture()
           report.checkpoint = {
@@ -535,7 +585,13 @@ export async function runErrandJourney(engine) {
         })
         throw failure
       }
-      assertErrandCaseReport({ ...report, status: 'passed' })
+      if (live) {
+        assert.deepEqual(report.core.rows, errandCaseRows('story'))
+        const checks = [...Object.keys(ERRAND_PHASE_ROWS), 'causality', 'end']
+        assert.deepEqual(Object.keys(report.checks).sort(), checks.sort())
+        for (const check of checks) assert.equal(report.checks[check], 'passed')
+      } else assertErrandCaseReport({ ...report, status: 'passed' })
     },
-  })
+  }
+  await runStoryJourney(journey, live)
 }

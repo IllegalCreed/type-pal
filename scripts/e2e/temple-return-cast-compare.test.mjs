@@ -1,6 +1,73 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { verifyEnvoyWaitFrames } from './temple-return-cast-compare.mjs'
+import { verifyEnvoyExitLanding, verifyEnvoyWaitFrames } from './temple-return-cast-compare.mjs'
+import { collectCuts, compareInnDoorCast } from './temple-return-presentation.mjs'
+import { sealInnDoor } from './temple-return-route.mjs'
+
+test('017 pairs native door poses across patrol branches, including the return before the turn', async () => {
+  // Minimal observed paints from the 017 interruption and its local 016 replay.
+  const pose = (position, facing, frame, rect) => ({
+    id: 'e93',
+    sprite: 47,
+    position,
+    facing,
+    frame,
+    rect,
+  })
+  const away = pose([1120, 960], 'down', 0, [1112, 954, 16, 13])
+  const walking = pose([1108, 954], 'left', 3, [1100, 948, 16, 13])
+  const turned = pose([1104, 952], 'left', 2, [1096, 946, 16, 13])
+  const home = pose([1104, 952], 'down', 1, [1096, 946, 16, 13])
+  const gesture = pose([1104, 952], 'down', 9, [1088, 942, 32, 17])
+  const side = (cast) => ({
+    terminal: [cast],
+    doorPatrol: {
+      spriteSha256: '41709d6fd48592465b76da79aac243961468b34f4ba5855790d5e0222aa94106',
+      paints: [{ cast: { ...cast, drawOrder: 24 } }],
+      findings: [],
+    },
+  })
+  const stop = async (game, sequence) => {
+    let index = -1
+    let sealed
+    const host = {
+      async __routeWaitStandingPhase(request) {
+        assert.deepEqual(request, { game, stepFrame: 0 })
+        assert(++index < sequence.length, 'missed first common stop')
+        return { walking: false, stepFrame: 0 }
+      },
+      __palacePresentation: {
+        read: () => ({
+          frames: [{ id: index, painted: true, world: 0 }],
+          worlds: [{ scene: 's004', cast: [sequence[index]] }],
+        }),
+        seal() {
+          sealed = index
+        },
+      },
+    }
+    const { frame } = await sealInnDoor(game, host)
+    assert.equal(frame, sequence.length - 1)
+    assert.equal(sealed, frame)
+    return side(sequence[sealed])
+  }
+  const left = [[home], [away, walking, turned, gesture]]
+  const right = [[gesture], [turned, home], [walking, turned, gesture]]
+  for (const a of left)
+    for (const b of right) {
+      const early = compareInnDoorCast(side(a[0]), side(b[0]))
+      if (a.length > 1 || b.length > 1)
+        assert(early.findings.some(({ issue }) => issue === 'inn-door-cast'))
+      const paired = compareInnDoorCast(await stop(true, a), await stop(false, b))
+      assert.deepEqual(paired.findings, [])
+    }
+  const missing = side(gesture)
+  missing.doorPatrol.paints.length = 0
+  assert(compareInnDoorCast(side(gesture), missing).findings.length)
+  const wrongOrder = side(home)
+  wrongOrder.doorPatrol.paints[0].cast.drawOrder++
+  assert(compareInnDoorCast(side(home), wrongOrder).findings.length)
+})
 
 test('an otherwise complete envoy walk fails if a submitted frame misses its local deadline', () => {
   // Original L_3967 and L_3969. One participant moves on each of four successive updates.
@@ -59,4 +126,78 @@ test('an otherwise complete envoy walk fails if a submitted frame misses its loc
   const late = check([0, 0, 0, 0, 1, 2, 3, 4])
   assert.equal(late.issue.beat, 1)
   assert.equal(late.issue.clock, 133.3)
+})
+
+test('the source landing must paint both envoys before hiding them', () => {
+  const player = { atMs: 100, state: { position: [1456, 952] } }
+  const hides = [
+    { order: 10, atMs: 110 },
+    { order: 11, atMs: 112 },
+  ]
+  const cast = [
+    { id: 'party', position: [1456, 952], facing: 'right', frame: 9, asset: 2 },
+    { id: 'e171', position: [1476, 930], facing: 'right', frame: 10, asset: 423 },
+    { id: 'e172', position: [1512, 948], facing: 'right', frame: 10, asset: 443 },
+  ]
+  const presentation = {
+    engine: 'game',
+    worlds: [
+      { scene: 's007', camera: [1296, 840], cast: cast.slice(0, 2) },
+      { scene: 's007', camera: [1296, 840], cast },
+    ],
+    pixels: [Buffer.from([20]).toString('base64'), Buffer.from([0]).toString('base64')],
+    dialogues: [[]],
+    frames: [
+      { id: 1, atMs: 102, world: 1, painted: true, pixels: 0, dialogue: 0, effects: {} },
+      { id: 2, atMs: 107, world: 1, painted: true, pixels: 0, dialogue: 0, effects: {} },
+      { id: 3, atMs: 120, world: 0, painted: false, pixels: 1, dialogue: 0, effects: {} },
+    ],
+  }
+  assert.deepEqual(verifyEnvoyExitLanding(presentation, player, hides).findings, [])
+  presentation.frames[0].world = 0
+  const bad = verifyEnvoyExitLanding(presentation, player, hides)
+  assert.equal(bad.frame, 1)
+  assert.deepEqual(
+    bad.findings.map(({ issue, id }) => [issue, id]),
+    [['envoy-missing-or-wrong-on-first-source-landing', 'e172']],
+  )
+  presentation.frames[0].world = 1
+  hides[0].atMs = 101
+  assert.deepEqual(
+    verifyEnvoyExitLanding(presentation, player, hides).findings.map(({ issue }) => issue),
+    ['envoy-source-landing-hide-blackout-order'],
+  )
+})
+
+test('a faint stale scene after black is still the first visible frame', () => {
+  const exit = {
+    id: 'e169',
+    from: 's007',
+    to: 's006',
+    atMs: 0,
+    trigger: [105, 14],
+    arrival: [18, 5],
+  }
+  const frames = [
+    { scene: 's007', foot: [1456, 952], peak: 3, fade: true },
+    { scene: 's007', foot: [1456, 952], peak: 0, fade: true },
+    { scene: 's006', foot: [208, 184], peak: 3, fade: true },
+    { scene: 's006', foot: [208, 184], peak: 20, fade: false },
+  ].map(({ scene, foot, peak, fade }, id) => ({
+    id,
+    atMs: id,
+    painted: true,
+    fade,
+    black: peak <= 7,
+    solidBlack: peak === 0,
+    world: { scene },
+    party: { position: foot },
+  }))
+  const issues = []
+  const check = () => collectCuts(frames, [exit], (issue, frame) => issues.push([issue, frame.id]))
+  assert.equal(check()[0].firstVisible.frame, 2)
+  assert.deepEqual(issues, [])
+  frames[2].world.scene = 's007'
+  check()
+  assert.deepEqual(issues, [['wrong-visible-scene-handoff', 2]])
 })

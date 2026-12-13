@@ -56,7 +56,7 @@ Template: task-card-v1 / 1.0.0
 ```bash
 node scripts/e2e/return-to-inn.mjs --engine game --from GAME_011_REPORT
 node scripts/e2e/return-to-inn.mjs --engine reforge --from REFORGE_011_REPORT
-node scripts/e2e/return-to-inn-compare.mjs GAME_012_REPORT REFORGE_012_REPORT NEW_JSON
+node scripts/e2e/recompare-recording.mjs 012 GAME_012_REPORT REFORGE_012_REPORT NEW_JSON
 node scripts/e2e/return-to-inn-split.mjs GAME_012_CAPTURE REFORGE_012_CAPTURE NEW_MP4 NEW_RECEIPT
 ```
 

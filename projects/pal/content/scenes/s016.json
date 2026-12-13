@@ -1190,7 +1190,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "facing": "right",
@@ -1198,7 +1198,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "facing": "up",
@@ -1206,7 +1206,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 800
                     },
                     {
                       "facing": "right",
@@ -1214,6 +1214,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -1794,8 +1798,18 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s016",
+                        "entity": "e219"
+                      }
                     },
                     {
                       "kind": "setEntityState",
@@ -1806,20 +1820,401 @@
                       }
                     },
                     {
-                      "kind": "setEntityState",
-                      "state": 1,
-                      "target": {
-                        "scene": "s016",
-                        "entity": "e220"
-                      }
-                    },
-                    {
                       "asset": "sound.pal.170",
                       "kind": "playSound"
                     },
                     {
-                      "kind": "wait",
-                      "ms": 1280
+                      "kind": "sceneTimeline",
+                      "label": "灵儿现身、滑近并停在开口姿势",
+                      "tracks": [
+                        {
+                          "id": "linger-arrival",
+                          "label": "赵灵儿现身和滑行",
+                          "target": {
+                            "scene": "s016",
+                            "entity": "e219"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 0,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 400,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 600,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 800,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 900,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1000,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 8,
+                                  "dy": 4
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1200,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1300,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1400,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 2,
+                                  "dy": 1
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1500,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 2,
+                                  "dy": 1
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1600,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 2,
+                                  "dy": 1
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1700,
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 2,
+                                  "dy": 1
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2300,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2400,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2600,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2700,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2800,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 1
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 2
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 3200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 3
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -1945,6 +2340,13 @@
                     {
                       "asset": "sound.pal.107",
                       "kind": "playSound"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s016",
+                        "entity": "e219"
+                      }
                     },
                     {
                       "kind": "wait",
@@ -2840,24 +3242,24 @@
                   "label": "循环播放出场姿态",
                   "body": [
                     {
+                      "facing": "down",
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s016",
+                        "entity": "e219"
+                      }
+                    },
+                    {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
                         {
-                          "facing": "down",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          }
-                        },
-                        {
                           "kind": "wait",
                           "ms": 100
                         },
                         {
+                          "kind": "setEntityFrame",
                           "frame": 0,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s016",
                             "entity": "e219"
@@ -2868,12 +3270,8 @@
                           "ms": 100
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 1,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s016",
                             "entity": "e219"
@@ -2884,12 +3282,8 @@
                           "ms": 100
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 2,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s016",
                             "entity": "e219"
@@ -2900,84 +3294,12 @@
                           "ms": 100
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
+                          "kind": "setEntityFrame",
                           "frame": 3,
-                          "kind": "setEntityFrame",
                           "target": {
                             "scene": "s016",
                             "entity": "e219"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 1,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 2,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 3,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -3134,132 +3456,6 @@
         }
       },
       "label": "赵灵儿（滑行现身）"
-    },
-    {
-      "id": "e220",
-      "pos": {
-        "col": 0,
-        "row": 0,
-        "height": 0
-      },
-      "zone": true,
-      "hidden": true,
-      "pages": [
-        {
-          "id": "default",
-          "label": "默认模式",
-          "auto": "default"
-        }
-      ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "滑行入场",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "routine",
-              "stages": [
-                {
-                  "id": "routine",
-                  "label": "分段减速滑到池畔",
-                  "body": [
-                    {
-                      "kind": "repeat",
-                      "count": 9,
-                      "body": [
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          },
-                          "dx": 8,
-                          "dy": 4
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ],
-                      "label": "匀速滑行"
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s016",
-                        "entity": "e219"
-                      },
-                      "dx": 8,
-                      "dy": 4
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          },
-                          "dx": 4,
-                          "dy": 2
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ],
-                      "label": "减半步幅"
-                    },
-                    {
-                      "kind": "repeat",
-                      "count": 4,
-                      "body": [
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s016",
-                            "entity": "e219"
-                          },
-                          "dx": 2,
-                          "dy": 1
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ],
-                      "label": "再减速至停稳"
-                    },
-                    {
-                      "kind": "setEntityState",
-                      "target": {
-                        "scene": "s016",
-                        "entity": "e220"
-                      },
-                      "state": 0
-                    },
-                    {
-                      "kind": "finishStep",
-                      "next": {
-                        "kind": "complete"
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      },
-      "label": "赵灵儿出场滑行控制点"
     },
     {
       "id": "e221",

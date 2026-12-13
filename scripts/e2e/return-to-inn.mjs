@@ -13,7 +13,12 @@ import {
   readEvidenceArtifact,
   writeEvidenceArtifact,
 } from './evidence-artifact.mjs'
-import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
+import {
+  executeFixedRoute,
+  executeFixedRouteHandoff,
+  fixedRoutePlan,
+  recordFixedRouteLeg,
+} from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
@@ -212,7 +217,8 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
         let page = live?.page,
           phase = 'start'
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const evidence = () => page.evaluate(() => window.__readErrandRouteEvidence())
+        const evidence = (afterOrder) =>
+          page.evaluate((order) => window.__readErrandRouteInterval(order), afterOrder)
         const archive = () => readLongEvidenceArchive(page)
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
@@ -291,11 +297,13 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
           await waitForOpeningFrame(page, until)
           return { restored, proof: verifyRestore(await archive(), JSON.parse(bytes)) }
         }
+        const planFor = (leg, completion) =>
+          fixedRoutePlan(engine, { id: leg.actor, ...leg, completion })
         const walk = (leg, completion) =>
           executeFixedRoute({
             page,
             engine,
-            plan: fixedRoutePlan(engine, { id: leg.actor, ...leg, completion }),
+            plan: planFor(leg, completion),
             scene: leg.scene,
             id: leg.actor,
             phase,
@@ -366,9 +374,8 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
         }
 
         const returnAcrossEntrance = async (leg, completion) => {
-          const plan = fixedRoutePlan(engine, { id: leg.actor, ...leg, completion })
-          const lastOrder = (trace) => trace.events.at(-1)?.order ?? -1
-          const startOrder = lastOrder(await evidence())
+          const plan = planFor(leg, completion)
+          const { throughOrder: startOrder } = await evidence()
           const firstInput = report.route.inputs.length
           let index = 0
           while (index < plan.steps.length) {
@@ -401,14 +408,14 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
             }
             if (result.battle) {
               await settle(result.battle)
-              const trace = await evidence()
+              const trace = await evidence(startOrder)
               const end = await snapshot()
               const receipt = committedRouteReceipt({
                 id: leg.actor,
                 engine,
                 trace,
                 startOrder,
-                endOrder: lastOrder(trace),
+                endOrder: trace.throughOrder,
                 scene: leg.scene,
                 end,
                 ready: ready(end),
@@ -422,8 +429,8 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
             } else index += steps.length
           }
           const end = await waitAt(completion, 'island entrance return to the ferry')
-          const trace = await evidence()
-          const endOrder = lastOrder(trace)
+          const trace = await evidence(startOrder)
+          const endOrder = trace.throughOrder
           const replay = committedRouteReceipt({
             id: leg.actor,
             engine,
@@ -435,19 +442,11 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
             ready: ready(end),
             inputCount: report.route.inputs.length - firstInput,
           })
-          assert.deepEqual(
-            replay.steps.map(({ order: _order, ...step }) => step),
-            plan.steps,
+          recordFixedRouteLeg(
+            report,
+            { phase, scene: leg.scene, startOrder, endOrder, replay },
+            plan,
           )
-          assert.deepEqual(replay.completion, plan.completion)
-          report.route.legs.push({
-            phase,
-            scene: leg.scene,
-            startOrder,
-            endOrder,
-            inputPlan: plan,
-            replay,
-          })
         }
 
         async function sail() {
@@ -518,11 +517,41 @@ export async function runReturnToInn(args = process.argv.slice(2), live) {
           )
           await capture.arm(page, { event: 'palace-return-start', scene, grid: first.start })
           const startAtMs = await page.evaluate(() => performance.now())
-          for (const [index, leg] of RETURN_ROUTE.slice(0, -1).entries()) {
-            phase = `walk-${leg.scene}-${leg.actor}`
+          const fieldRoute = RETURN_ROUTE.slice(0, -1)
+          const routePhase = ({ scene, actor }) => `walk-${scene}-${actor}`
+          for (let index = 0; index < fieldRoute.length; index++) {
+            const leg = fieldRoute[index]
+            phase = routePhase(leg)
             const completion = returnLegCompletion(index)
             if (leg.scene === 's015') await returnAcrossEntrance(leg, completion)
-            else await walk(leg, completion)
+            else if (leg.scene === 's005' && leg.actor === 'e115') {
+              const next = fieldRoute[++index]
+              assert(
+                next?.scene === 's004' && next.actor === 'e94',
+                'missing village route after the dock exit',
+              )
+              const nextCompletion = returnLegCompletion(index)
+              await executeFixedRouteHandoff({
+                page,
+                engine,
+                entering: planFor(leg, completion),
+                departing: planFor(next, nextCompletion),
+                phase,
+                routeIdentities: [leg, next].map((route) => ({
+                  id: route.actor,
+                  phase: routePhase(route),
+                })),
+                report,
+                snapshot,
+                evidence,
+                ready,
+                health,
+                finished: (state) => ready(state) && at(state, nextCompletion),
+              })
+              console.log(`[012/${engine}] ${leg.scene}/${leg.actor} completed`)
+              console.log(`[012/${engine}] ${next.scene}/${next.actor} completed`)
+              continue
+            } else await walk(leg, completion)
             if (leg.actor === 'e201') {
               phase = 'return-ferry'
               await sail()

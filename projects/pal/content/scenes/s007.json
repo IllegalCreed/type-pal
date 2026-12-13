@@ -528,7 +528,8 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 100
+                      "ms": 100,
+                      "alignWorldCadence": true
                     },
                     {
                       "kind": "setEntityFacing",
@@ -555,25 +556,17 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "setEntityFacing",
+                      "kind": "moveEntity",
                       "target": {
                         "scene": "s007",
                         "entity": "e171"
                       },
-                      "facing": "right"
-                    },
-                    {
-                      "kind": "nudgeEntity",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e171"
+                      "to": {
+                        "col": 103.25,
+                        "row": 12,
+                        "height": 0
                       },
-                      "dx": 4,
-                      "dy": 2
+                      "speed": "slow"
                     },
                     {
                       "kind": "animEntity",
@@ -583,24 +576,17 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
+                      "kind": "moveEntity",
                       "target": {
                         "scene": "s007",
                         "entity": "e172"
                       },
-                      "dx": 4,
-                      "dy": 2
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e172"
-                      }
+                      "to": {
+                        "col": 105.75,
+                        "row": 12,
+                        "height": 0
+                      },
+                      "speed": "slow"
                     },
                     {
                       "kind": "releaseEntity",
@@ -610,24 +596,17 @@
                       }
                     },
                     {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "kind": "nudgeEntity",
+                      "kind": "moveEntity",
                       "target": {
                         "scene": "s007",
                         "entity": "e171"
                       },
-                      "dx": 4,
-                      "dy": 2
-                    },
-                    {
-                      "kind": "animEntity",
-                      "target": {
-                        "scene": "s007",
-                        "entity": "e171"
-                      }
+                      "to": {
+                        "col": 103.5,
+                        "row": 12,
+                        "height": 0
+                      },
+                      "speed": "slow"
                     },
                     {
                       "kind": "releaseEntity",
@@ -705,47 +684,17 @@
                   "label": "接续前景的步相走到庙路尽头",
                   "body": [
                     {
-                      "kind": "repeat",
-                      "label": "沿庙路向右，每两拍迈一步",
-                      "count": 33,
-                      "body": [
-                        {
-                          "kind": "wait",
-                          "ms": 200
-                        },
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s007",
-                            "entity": "e171"
-                          },
-                          "dx": 4,
-                          "dy": 2
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s007",
-                            "entity": "e171"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "kind": "setEntityPos",
+                      "kind": "moveEntity",
                       "target": {
                         "scene": "s007",
                         "entity": "e171"
                       },
-                      "pos": {
+                      "to": {
                         "col": 112,
-                        "height": 0,
-                        "row": 12
-                      }
+                        "row": 12,
+                        "height": 0
+                      },
+                      "speed": "slow"
                     },
                     {
                       "kind": "setEntityFrame",
@@ -858,47 +807,17 @@
                   "label": "接续前景的步相走到庙路尽头",
                   "body": [
                     {
-                      "kind": "repeat",
-                      "label": "沿庙路向右，每两拍迈一步",
-                      "count": 24,
-                      "body": [
-                        {
-                          "kind": "wait",
-                          "ms": 200
-                        },
-                        {
-                          "kind": "nudgeEntity",
-                          "target": {
-                            "scene": "s007",
-                            "entity": "e172"
-                          },
-                          "dx": 4,
-                          "dy": 2
-                        },
-                        {
-                          "kind": "animEntity",
-                          "target": {
-                            "scene": "s007",
-                            "entity": "e172"
-                          }
-                        }
-                      ]
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 200
-                    },
-                    {
-                      "kind": "setEntityPos",
+                      "kind": "moveEntity",
                       "target": {
                         "scene": "s007",
                         "entity": "e172"
                       },
-                      "pos": {
+                      "to": {
                         "col": 112,
-                        "height": 0,
-                        "row": 12
-                      }
+                        "row": 12,
+                        "height": 0
+                      },
+                      "speed": "slow"
                     },
                     {
                       "kind": "setEntityFrame",

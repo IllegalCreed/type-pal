@@ -208,6 +208,17 @@ test('actual coordinator mutations, repeated takes and release-all are independe
   const forged = structuredClone(raw)
   forged.causes.find((e) => e.phase === 'authority-changed').epochAfter++
   assert.equal(checkAutomaticLifecycle(forged).status, 'rejected')
+  const inconsistent = structuredClone(raw)
+  const changed = inconsistent.causes.find((e) => e.phase === 'authority-changed')
+  delete changed.lifecycle.authority[changed.actor]
+  const { status, witness } = checkAutomaticLifecycle(inconsistent)
+  assert.equal(status, 'rejected')
+  assert.equal(witness.rule, 'authority-mutations-complete')
+  assert.deepEqual(witness.before.authority, {})
+  assert.deepEqual(witness.before.epochs, {})
+  assert.equal(witness.before.commits, 0)
+  assert.deepEqual(witness.expected.authority, { [changed.actor]: changed.after })
+  assert.deepEqual(witness.expected.epochs, { [changed.actor]: changed.epochAfter })
   const absent = structuredClone(raw)
   for (const event of absent.causes) delete event.lifecycle
   assert.equal(checkAutomaticLifecycle(absent).status, 'unknown')
@@ -331,10 +342,13 @@ test('real mount, ride and take-party callers satisfy own-command ownership and 
     scheduleEntityMove: async () => {},
     host: { report: () => assert.fail('unexpected inactive carrier') },
   }
-  const code = ts.transpile(`let trail=[];${bodies.join('\n')}`, { target: ts.ScriptTarget.ES2022 })
-  const api = new Function(...Object.keys(deps), `${code}; return {mountParty,ride,takeByScript}`)(
-    ...Object.values(deps),
-  )
+  const code = ts.transpile(`let trail=[], playerInputStride=true;${bodies.join('\n')}`, {
+    target: ts.ScriptTarget.ES2022,
+  })
+  const api = new Function(
+    ...Object.keys(deps),
+    `${code}; return {mountParty,ride,takeByScript, ownsInputStride: () => playerInputStride}`,
+  )(...Object.values(deps))
   deps.host.mountParty = api.mountParty
   const runner = {},
     signal = new AbortController().signal
@@ -359,6 +373,7 @@ test('real mount, ride and take-party callers satisfy own-command ownership and 
   await api.ride('e116', { col: 3, row: 4, height: 0 }, 2, signal)
   command({ kind: 'moveParty', to: { col: 5, row: 6, height: 0 }, speed: 2 })
   api.takeByScript('party')
+  assert.equal(api.ownsInputStride(), false)
   command({ kind: 'wait', ms: 10 })
   o.host.__openingCauseEnded(runner, { resolved: true, aborted: false })
   const trace = o.read()

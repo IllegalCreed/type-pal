@@ -36,6 +36,15 @@ export async function runBrowserJourney({
   for (const arg of args)
     assert(['--headless', '--headed', '--capture'].includes(arg), `unknown argument ${arg}`)
   assert(!(args.has('--headed') && args.has('--headless')), 'choose one browser mode')
+  execFileSync(
+    'pnpm',
+    ['exec', 'biome', 'lint', '--only=correctness/noUndeclaredVariables', 'scripts/e2e'],
+    {
+      cwd: repoRoot,
+      stdio: 'inherit',
+      timeout: 30_000,
+    },
+  )
   const out = resolve(
     repoRoot,
     'build/e2e',
@@ -61,6 +70,7 @@ export async function runBrowserJourney({
   const declaredSources = [
     ...new Set([
       ...sources,
+      'biome.json',
       ...CAPTURE_SOURCES,
       'scripts/e2e/browser-watchdog.mjs',
       'scripts/e2e/input-ledger.mjs',

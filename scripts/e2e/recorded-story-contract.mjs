@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { assertActorRecording } from './actor-recording-contract.mjs'
-import { readBoatContract } from './boat-contract.mjs'
-import { checkBoatRecording } from './boat-recording-contract.mjs'
+import { assertBoatReport, readBoatContract } from './boat-contract.mjs'
+import { checkBoatWindow } from './boat-recording-contract.mjs'
 import {
   assertErrandCaseReport,
   assertErrandCollector,
@@ -12,20 +12,24 @@ import {
 } from './errand-contract.mjs'
 import { readCheckpointInput } from './evidence-artifact.mjs'
 import { assertInnChoreography, assertInnEvidence, readInnContract } from './inn-contract.mjs'
+import { verifyInnTouchLeads } from './inn-touch-lead.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { assertKitchenTrace, readKitchenContract } from './kitchen-contract.mjs'
+import { verifyMealApproaches } from './meal-approach-proof.mjs'
 import {
   assertMealAttendantReturn,
   assertMealCaseReport,
   assertMealCollector,
   assertMealDialogue,
   assertMealPhase,
+  MEAL_KITCHEN_EXIT_STANDING_PHASE,
   MEAL_ROWS,
   mealPhaseWindow,
   readMealContract,
 } from './meal-contract.mjs'
 import { assertOpeningMatrix, readOpeningContract } from './opening-matrix.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
+import { standingInputFinding } from './standing-input-comparison.mjs'
 
 export const STORY_PRODUCERS = Object.freeze({
   '001': (engine) => ({
@@ -91,8 +95,26 @@ export async function checkRecordedStory(reportPath, { report, rawTrace: raw }, 
       })),
     )
   }
+  if (fragment === '004') assertMealCaseReport(report)
+  if (fragment === '005') assertErrandCaseReport(report)
+  if (fragment === '006') assertBoatReport(report)
+  const proof = await checkStoryWindow(reportPath, report, raw, contract)
+  return { ...proof, artifacts: [...artifacts, ...proof.artifacts] }
+}
+
+/** Actual per-fragment story checks. Caller proves either a native restore or an unbroken page. */
+export async function checkStoryWindow(
+  reportPath,
+  report,
+  raw,
+  contract,
+  nativeEndWorld = report.endWorld,
+) {
+  const fragment = report.fragment,
+    engine = report.engine === 'phase1-game' ? 'game' : report.engine
   if (['004', '005', '006'].includes(fragment))
-    assert.equal(report.case, 'story', 'special-case receipt is not a full independent story')
+    assert.equal(report.case, 'story', 'special-case receipt is not a complete story')
+  let touchLeads
   switch (fragment) {
     case '001':
       assertOpeningMatrix(raw, engine, contract)
@@ -103,11 +125,21 @@ export async function checkRecordedStory(reportPath, { report, rawTrace: raw }, 
       break
     case '003':
       assertKitchenTrace(raw, engine, contract, report.stairs)
+      touchLeads = verifyInnTouchLeads(raw, engine, fragment)
       break
     case '004': {
-      assertMealCaseReport(report)
       assert.equal(report.contextTraces.length, 1)
       assertMealCollector(raw)
+      const kitchenExit = report.route.legs.find(({ phase }) => phase === 'kitchen-exit')
+      const gait = standingInputFinding(
+        kitchenExit,
+        raw.inputs,
+        report.kitchenExitGait,
+        MEAL_KITCHEN_EXIT_STANDING_PHASE,
+      )
+      assert(!gait, JSON.stringify(gait))
+      verifyMealApproaches(report, raw)
+      touchLeads = verifyInnTouchLeads(raw, engine, fragment)
       assertMealAttendantReturn(raw, engine, report.attendantReturn)
       const shown = assertMealDialogue(raw, engine, contract)
       let priorEnd = report.storyScope.start.afterOrder
@@ -142,7 +174,6 @@ export async function checkRecordedStory(reportPath, { report, rawTrace: raw }, 
       break
     }
     case '005': {
-      assertErrandCaseReport(report)
       assertErrandCollector(raw)
       const rows = errandCaseRows('story').map((id) => contract.rows.find((row) => row.id === id))
       const shown = assertMealDialogue(raw, engine, { ...contract, rows })
@@ -150,12 +181,10 @@ export async function checkRecordedStory(reportPath, { report, rawTrace: raw }, 
       assertErrandStoryBoundary(raw, report)
       break
     }
-    case '006': {
-      const proof = await checkBoatRecording(reportPath, report, raw, contract)
-      return { ...proof, artifacts: [...artifacts, ...proof.artifacts] }
-    }
+    case '006':
+      return checkBoatWindow(reportPath, report, raw, contract, nativeEndWorld)
     default:
-      throw new Error(`unsupported independent story ${fragment}`)
+      throw new Error(`unsupported native story ${fragment}`)
   }
-  return { status: 'proved', artifacts }
+  return { status: 'proved', artifacts: [], ...(touchLeads && { touchLeads }) }
 }

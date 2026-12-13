@@ -4,6 +4,7 @@ import { basename, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
+import { bindPresentationRecording, recompareBoundStory } from './bound-story-comparison.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
@@ -15,6 +16,7 @@ import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialog
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
 import { RETURN_ROUTE, RETURN_SCENES, returnLegCompletion } from './return-to-inn-route.mjs'
+import { compareVillageAutomaticPaint, insidePanel } from './return-to-inn-village.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 
 const mapNumbers = [9, 8, 119, 25, 7, 3, 2, 1, 10, 12]
@@ -118,32 +120,43 @@ export async function readReturnToInn(path, engine) {
     assert.equal(story.saveCompletions.at(-1).captureSeq, saved.seq)
     assertBoatGameSaveCapture(terminal.value, saved.payload)
   }
-  assert.equal(report.route.legs.length, RETURN_ROUTE.length)
+  return inspectReturnJourney({
+    report,
+    engine,
+    presentation: presented.value,
+    terminal: terminal.value,
+    story,
+    fresh,
+    originals: [current, ...prior.artifacts, ...originals],
+  })
+}
+
+function inspectReturnJourney({ report, engine, presentation, terminal, story, fresh, originals }) {
+  assert.equal(report.route.legs.length, RETURN_ROUTE.length - (fresh ? 0 : 1))
   const moves = report.route.legs.map((leg, index) =>
     checkLeg(report, leg, index === RETURN_ROUTE.length - 1 ? fresh : story, index),
   )
   const terminalPosition =
     engine === 'game'
-      ? [terminal.value.gs.party.x, terminal.value.gs.party.y]
-      : Object.values(terminal.value.position.pos).slice(0, 2)
+      ? [terminal.gs.party.x, terminal.gs.party.y]
+      : [
+          (terminal.position.pos ?? terminal.position).col,
+          (terminal.position.pos ?? terminal.position).row,
+        ]
   assert.deepEqual(continuousGrid(terminalPosition, engine), room.start)
   assert.equal(
-    engine === 'game' ? terminal.value.gs.wNumScene : terminal.value.position.sceneId,
+    engine === 'game' ? terminal.gs.wNumScene : terminal.position.sceneId,
     engine === 'game' ? 3 : room.scene,
   )
   return {
     report,
-    presentation: presented.value,
+    presentation,
     story,
     moves,
     terminalMusic: asset(
-      engine === 'game' ? terminal.value.gs.wNumMusic : terminal.value.world.audio.currentMusic,
+      engine === 'game' ? terminal.gs.wNumMusic : terminal.world.audio.currentMusic,
     ),
-    originals: [current, ...prior.artifacts, ...originals].map(({ path, sha256, byteLength }) => ({
-      path,
-      sha256,
-      byteLength,
-    })),
+    originals: originals.map(({ path, sha256, byteLength }) => ({ path, sha256, byteLength })),
   }
 }
 
@@ -162,11 +175,6 @@ function activeCast(world, engine, autonomous) {
         rect: [x, engine === 'reforge' && id === 'party' ? y - 3 : y, w, h],
       }
     })
-}
-
-function insidePanel({ rect }, [x, y]) {
-  const [left, top, width, height] = rect
-  return left + width >= x + 3 && top + height >= y + 3 && left < x + 317 && top < y + 197
 }
 
 function stableCast(world, engine, autonomous) {
@@ -419,17 +427,89 @@ export function inspectReturnPresentation(recording, groups, locale, autonomous)
   }
 }
 
+function readReturnRecordings(gamePath, reforgePath) {
+  return Promise.all([readReturnToInn(gamePath, 'game'), readReturnToInn(reforgePath, 'reforge')])
+}
+
 export async function compareReturnToInn(gamePath, reforgePath) {
-  const expected = await read('data/extracted/events/all.json')
+  return compareReturnJourneys(await readReturnRecordings(gamePath, reforgePath))
+}
+
+const returnSources = {
+  commands: 'data/extracted/events/all.json',
+  objects: 'data/extracted/data/event-objects.json',
+  locale: 'projects/pal/content/locale.json',
+  scenes: RETURN_SCENES.map((scene) => `projects/pal/content/scenes/${scene}.json`),
+}
+
+export async function recompareReturnToInn(gamePath, reforgePath) {
+  const recordings = await readReturnRecordings(gamePath, reforgePath)
+  return recompareBoundStory({
+    root: repoRoot,
+    fragment: '012',
+    verifierModule: import.meta.url,
+    recordings: recordings.map(bindPresentationRecording),
+    semanticPaths: [
+      returnSources.commands,
+      returnSources.objects,
+      returnSources.locale,
+      ...returnSources.scenes,
+    ],
+    scope:
+      '012 native return route, encounters, ferry, village appearances and terminal restore observations.',
+    compare: () => compareReturnJourneys(recordings),
+  })
+}
+
+function observedReturnSide({ report, presentation, trace, terminal, files }, profile) {
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    ['012', profile, 'story', 'passed', 'passed'],
+  )
+  assert.equal(report.endWorld.controlReturned, true)
+  assert.equal(presentation.engine, report.engine)
+  assertErrandCollector(trace, '012 live story')
+  return inspectReturnJourney({
+    report,
+    engine: report.engine,
+    presentation,
+    terminal,
+    story: trace,
+    originals: files,
+  })
+}
+
+function compareObservedReturnPair(sides, profile) {
+  assert.deepEqual(
+    sides.map(({ report }) => report.engine),
+    ['game', 'reforge'],
+  )
+  return compareReturnJourneys(sides.map((side) => observedReturnSide(side, profile)))
+}
+
+export function compareContinuousReturnToInn(sides) {
+  return compareObservedReturnPair(sides, 'continuous')
+}
+
+export function compareDiagnosticReturnPair(sides) {
+  return compareObservedReturnPair(sides, 'continuous-diagnostic')
+}
+
+export async function compareDiagnosticReturnToInn(gamePath, side) {
+  const game = await readReturnToInn(gamePath, 'game')
+  assert.equal(side.report.engine, 'reforge')
+  return compareReturnJourneys([game, observedReturnSide(side, 'continuous-diagnostic')])
+}
+
+async function compareReturnJourneys(sides) {
+  const expected = await read(returnSources.commands)
   const commands = expected.segments[0].commands
-  const hooks = await read('data/extracted/data/event-objects.json')
+  const hooks = await read(returnSources.objects)
   const groups = sourceDialogueGroups(commands, [
     { scene: 's014', first: 4267, last: 4284, initialSlot: 'top' },
   ])
-  const locale = await read('projects/pal/content/locale.json')
-  const definitions = await Promise.all(
-    RETURN_SCENES.map((s) => read(`projects/pal/content/scenes/${s}.json`)),
-  )
+  const locale = await read(returnSources.locale)
+  const definitions = await Promise.all(returnSources.scenes.map(read))
   const autonomous = new Map(
     definitions.map(({ id, entities }) => [
       id,
@@ -445,11 +525,8 @@ export async function compareReturnToInn(gamePath, reforgePath) {
   const recordings = []
   const findings = []
   const inspections = []
-  for (const [engine, path] of [
-    ['game', gamePath],
-    ['reforge', reforgePath],
-  ]) {
-    const side = await readReturnToInn(path, engine)
+  for (const side of sides) {
+    const { engine } = side.report
     const inspection = inspectReturnPresentation(
       side.presentation,
       groups,
@@ -504,6 +581,7 @@ export async function compareReturnToInn(gamePath, reforgePath) {
   }
 
   const [game, reforge] = inspections
+  const village = compareVillageAutomaticPaint(game, reforge, sides, autonomous.get('s004'))
   findings.push(
     ...checkStaticCast(game, reforge, 'game', autonomous),
     ...checkStaticCast(reforge, game, 'reforge', autonomous),
@@ -564,7 +642,13 @@ export async function compareReturnToInn(gamePath, reforgePath) {
     if (!game.moves.has(key))
       findings.push({ issue: 'missing-game-world-footpoint-paint', key, frame: frames[0].id })
   }
-  return { status: findings.length ? 'rework' : 'passed', recordings, findings }
+  findings.push(...village.findings)
+  return {
+    status: findings.length ? 'rework' : 'passed',
+    recordings,
+    villageAutomaticPaint: village.proof,
+    findings,
+  }
 }
 
 if (process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === import.meta.url) {

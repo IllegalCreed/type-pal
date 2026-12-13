@@ -110,6 +110,8 @@ test.each([
   true,
 ])('landing touch present=%s owns the slot before post-step contact', async (touch) => {
   host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
   const first = shellScene('a')
   first.entities = [
     {
@@ -157,8 +159,19 @@ test.each([
   await key(host, 'ArrowRight')
   expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
   expect(hostileEncounterClaimed()).toBe(!touch)
-  expect(state().world.money).toBe(touch ? 57 : 50)
-  if (!touch) await advance(host, () => state().renderDebug.inBattle)
+  expect(state().world.money).toBe(50)
+  if (touch) {
+    await advance(host, () => state().world.money === 57)
+    expect(hostileEncounterClaimed()).toBe(false)
+  } else {
+    const landing = sprites.mock.calls.find(([{ player }]) => player.pos.col === 3)
+    expect(landing?.[0].player).toMatchObject({
+      pos: { col: 3, row: 2, height: 0 },
+      facing: 'right',
+      walking: true,
+    })
+    await advance(host, () => state().renderDebug.inBattle)
+  }
   fixture.assertInputUnchanged()
 })
 
@@ -455,8 +468,9 @@ test('a native hostile reveal replaces six whole pixel bands before command inpu
   })
   await key(host, 'ArrowRight')
   expect(hostileEncounterClaimed()).toBe(true)
+  expect(getPixels).toHaveBeenCalledTimes(1)
+  expect(bands, 'the landing paints before the held world image').toEqual([])
   const expectedBands = Array<number>(24).fill(11)
-  expect(bands.at(-1), 'contact first draws the actual held world image').toEqual(expectedBands)
   for (const dt of [100, 99]) {
     await key(host, 'Escape', dt)
     expect(bands.at(-1)).toEqual(expectedBands)
@@ -1384,5 +1398,56 @@ test('a directional hostile keeps its departing stride and paints its contact tu
   expect(state().entities.find((e) => e.id === 'chaser')?.facing).toBe('down')
   expect(contact[0]).toBe(0)
   expect([...new Set(visits[2]?.party)]).toEqual(['right'])
+  fixture.assertInputUnchanged()
+})
+
+test('022 the first authored postbattle hold starts after the first world placement is drawn', async () => {
+  host = await installShellHost()
+  const { RuntimeFrameSession } = await import('./runtime-frame-session.js')
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const id = 'relative'
+  const target = { scene: 'a', entity: id }
+  const scenario = sceneWithCommands('a', [
+    { kind: 'startBattle', enemyTeamId: 'encounter', auto: true },
+    { kind: 'setEntityPos', target, pos: { col: 4, row: 2, height: 0 } },
+    { kind: 'wait', ms: 100 },
+    { kind: 'nudgeEntity', target, dx: 6, dy: -3 },
+  ])
+  scenario.entities = [
+    {
+      id,
+      sprite: 'walker',
+      pos: { col: 3, row: 2, height: 0 },
+    },
+  ]
+  const order: Array<'first-pose' | 'timer' | 'step'> = []
+  const timer = RuntimeFrameSession.prototype.scheduleWait
+  const draw = WorldScenePresentation.prototype.renderWorld
+  vi.spyOn(RuntimeFrameSession.prototype, 'scheduleWait').mockImplementation(function (
+    this: InstanceType<typeof RuntimeFrameSession>,
+    ms,
+    signal,
+  ) {
+    const relative = state().entities.find((actor) => actor.id === id)
+    if (ms === 100 && relative?.pos.col === 4) order.push('timer')
+    return timer.call(this, ms, signal)
+  })
+  vi.spyOn(WorldScenePresentation.prototype, 'renderWorld').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const output = draw.call(this, input)
+    const relative = input.sprites.find(({ eventObject }) => eventObject)
+    if (relative?.worldX === 32 && relative.worldY === 48 && !order.includes('first-pose'))
+      order.push('first-pose')
+    if (relative?.worldX === 38 && relative.worldY === 45 && !order.includes('step'))
+      order.push('step')
+    return output
+  })
+  const fixture = await bootScenario(host, { first: scenario })
+  await advance(host, () => state().renderDebug.inBattle)
+  await finish(host)
+  await advance(host, () => !state().script.running)
+  expect(order).toEqual(['first-pose', 'timer', 'step'])
   fixture.assertInputUnchanged()
 })

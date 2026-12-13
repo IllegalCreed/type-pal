@@ -101,6 +101,47 @@ test('multi-entity seed controls the idle and first movement frame, with reset a
   expect(scene).toEqual(before)
 })
 
+test('a saved initial entity frame survives reload, seeds playback and returns on reset', async () => {
+  const snapshot = {
+    ...state,
+    scenes: [{ sceneId: 'inn', entities: [{ entityId: 'a', frame: 1 }] }],
+  } satisfies ScriptPreviewState
+  const {
+    states: [restored],
+  } = parseScriptPreviewLibrary(
+    JSON.parse(
+      JSON.stringify({
+        ...emptyScriptPreviewLibrary(),
+        states: [snapshot],
+      }),
+    ),
+  )
+  expect(restored).toEqual(snapshot)
+  const projected = applySceneInitialState(scene, restored)
+  expect(projected.entities).toEqual(scene.entities)
+  const playback = new Playback(projected, undefined, undefined, undefined, undefined, restored)
+  expect(playback.presentation.view.entity.get('a')?.frame).toBe(1)
+
+  playback.playCanonical(
+    'advance-entity-frame',
+    flowOf([
+      { kind: 'setEntityFrame', target: { scene: 'inn', entity: 'a' }, frame: 2 },
+      { kind: 'wait', ms: 100 },
+      { kind: 'stepEntity', target: { scene: 'inn', entity: 'a' }, dir: 'right' },
+      { kind: 'wait', ms: 100 },
+    ]),
+    { scene: projected, actorsById: {}, sharedScripts: {}, self: { scene: 'inn', entity: 'a' } },
+  )
+  await settle()
+  expect(playback.presentation.view.entity.get('a')?.frame).toBe(2)
+  playback.tick(100)
+  await settle()
+  expect(playback.presentation.view.entity.get('a')).toMatchObject({ frame: undefined, anim: 1 })
+  playback.stop()
+  expect(playback.presentation.view.entity.get('a')?.frame).toBe(1)
+  expect(projected.entities).toEqual(scene.entities)
+})
+
 test('missing targets and invalid entity overrides fail instead of restoring scene defaults', () => {
   expect(applySceneInitialState(scene, undefined)).toBe(scene)
   expect(() =>
@@ -115,6 +156,7 @@ test('missing targets and invalid entity overrides fail instead of restoring sce
     [[{ entityId: 'a', pos: { col: Infinity, row: 0, height: 0 } }], 'col: 需要有限数值'],
     [[{ entityId: 'a' }, { entityId: 'a' }], 'entities: ID重复'],
     [[{ entityId: 'a', motion: {} }], '实体状态: 不支持属性 motion'],
+    [[{ entityId: 'a', frame: -1 }], 'frame: 需要非负安全整数'],
   ] as const)
     expect(() =>
       parseScriptPreviewLibrary({
@@ -122,6 +164,31 @@ test('missing targets and invalid entity overrides fail instead of restoring sce
         states: [{ ...state, scenes: [{ sceneId: 'inn', entities }] }],
       }),
     ).toThrow(error)
+})
+
+test('preview player frame round-trips as an optional non-negative safe integer', () => {
+  const player = { pos: scene.entry.pos, facing: scene.entry.facing, spriteId: 'hero' }
+  const withPlayer = (start: unknown) => ({
+    ...emptyScriptPreviewLibrary(),
+    states: [{ ...state, scenes: [{ sceneId: scene.id, entities: [], player: start }] }],
+  })
+  for (const start of [
+    player,
+    { ...player, frame: 0 },
+    { ...player, frame: 7 },
+    { ...player, frame: Number.MAX_SAFE_INTEGER },
+  ]) {
+    const library = withPlayer(start)
+    expect(parseScriptPreviewLibrary(JSON.parse(JSON.stringify(library)))).toEqual(library)
+  }
+  for (const frame of [-1, 7.5, Number.MAX_SAFE_INTEGER + 1])
+    expect(() => parseScriptPreviewLibrary(withPlayer({ ...player, frame }))).toThrow(
+      'player.frame: 需要非负安全整数',
+    )
+  for (const frame of ['7', null, undefined, Infinity])
+    expect(() => parseScriptPreviewLibrary(withPlayer({ ...player, frame }))).toThrow(
+      'player.frame: 需要有限数值',
+    )
 })
 
 test('stable entry identity separates same-named stages between owners, channels, scenes and schemes', () => {
@@ -304,4 +371,32 @@ test('deleting a scene removes only its slice and source references while retain
   expect(cleaned.states[1]).toEqual({ id: 'room', name: '返回后', scenes: [] })
   expect(cleaned.bindings).toEqual([{ entry: { ...entry, sceneId: 'outside' }, stateId: 'door' }])
   expect(library.states[0]!.scenes).toHaveLength(2)
+})
+
+test('exact signed script state round-trips without leaking into scene definitions', () => {
+  const library = previewLibrary()
+  const first = library.states[0]!.scenes[0]!.entities[0]!
+  first.hidden = true
+  first.collide = true
+  const start = previewAuthorScene()
+  for (const [entityState, hidden, collide] of [
+    [-1, true, false],
+    [0, true, false],
+    [1, false, false],
+    [2, false, true],
+  ] as const) {
+    first.entityState = entityState
+    const parsed = parseScriptPreviewLibrary(JSON.parse(JSON.stringify(library)))
+    expect(parsed.states[0]!.scenes[0]!.entities[0]!.entityState).toBe(entityState)
+    const projected = applySceneInitialState(start, parsed.states[0])
+    const actor = projected.entities.find(({ id }) => id === first.entityId)
+    expect(actor).toMatchObject({ hidden, collide })
+    expect(actor).not.toHaveProperty('entityState')
+  }
+  first.entityState = 1.5
+  expect(() => parseScriptPreviewLibrary(library)).toThrow(/entityState/)
+  delete first.entityState
+  expect(parseScriptPreviewLibrary(library).states[0]!.scenes[0]!.entities[0]).not.toHaveProperty(
+    'entityState',
+  )
 })

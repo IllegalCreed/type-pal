@@ -17,7 +17,7 @@ function after(code, anchor, addition) {
   return replace(code, anchor, `${anchor}\n${addition}`)
 }
 
-export function withPalacePresentation(base, { auditAmbience = false } = {}) {
+export function withPalacePresentation(base, { auditAmbience = false, auditParty = false } = {}) {
   const plugin = {
     name: 'e2e-palace-overnight-presentation',
     enforce: 'pre',
@@ -39,7 +39,9 @@ export function withPalacePresentation(base, { auditAmbience = false } = {}) {
           `draw: (f) => {
             drawSprite(f, capturedFrame, capturedSX, capturedSY + 4)
             ${probe}?.gameFollower(__npcDraws, id, spriteNum, frames.indexOf(capturedFrame),
-              [followerWorldX, followerWorldY], fpos.dir, capturedFrame, __worldDrawOrder)
+              [followerWorldX, followerWorldY],
+              ${auditParty ? 'Object.keys(FACING_TO_DIRECTION).find((dir) => FACING_TO_DIRECTION[dir] === Math.floor(frames.indexOf(capturedFrame) / followerWalkFrames)) ?? fpos.dir' : 'fpos.dir'},
+              capturedFrame, __worldDrawOrder)
           },`,
         )
         code = replace(
@@ -126,7 +128,7 @@ export function withPalacePresentation(base, { auditAmbience = false } = {}) {
           code,
           'advanceWaveFrame: motion.worldTicksThisFrame > 0,\n      })',
           `      ${probe}?.world(activeScene.scene.id, activeScene.map, camera,
-            globalThis.__e2eNpcDrawPasses?.get(sprites), world.ambience ?? 'day');`,
+            globalThis.__e2eNpcDrawPasses?.get(sprites), world.ambience ?? 'day'${auditParty ? ', partyLayer' : ''});`,
         )
         code = after(
           code,
@@ -222,7 +224,16 @@ export function withPalacePresentation(base, { auditAmbience = false } = {}) {
         code = after(
           code,
           '            if (!retainedOnly) drawTile(image, x, y, tileAlpha(tile))',
-          `            ${probe}?.cover(tile.tileId, [x, y, image.width, image.height], baseY, eligible.size)`,
+          `            ${probe}?.cover(tile.tileId, [x, y, image.width, image.height], baseY, eligible.size${
+            auditParty
+              ? `,
+              eligible.size ? Array.from(eligible, (entry) => ({
+                actor: globalThis.__e2eNpcDrawSources?.get(entry.sprite)?.id ?? null,
+                rect: [entry.x, entry.y, entry.image.width, entry.image.height],
+                depth: entry.baseY,
+              })) : undefined`
+              : ''
+          })`,
         )
       } else {
         return null
@@ -252,32 +263,35 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
   )
   const intern = (table, value) => {
     const { byValue, rows } = tables[table]
-    const signature = JSON.stringify(value)
+    const signature = table === 'pixels' ? value : JSON.stringify(value)
     if (byValue.has(signature)) return byValue.get(signature)
     const id = rows.length
     rows.push(value)
     byValue.set(signature, id)
     return id
   }
-  const luma = (r, g, b) => String.fromCharCode(Math.round(0.299 * r + 0.587 * g + 0.114 * b))
+  // All three taps run synchronously. Keep only the immutable encoding in the archive.
+  const luminance = new Uint8Array(width * height)
+  const luma = (r, g, b) => Math.round(0.299 * r + 0.587 * g + 0.114 * b)
+  const storePixels = () =>
+    intern('pixels', luminance.toBase64?.() ?? btoa(String.fromCharCode(...luminance)))
   const indexed = (fb, colors) => {
-    let result = ''
     for (let y = 0; y < height; y++) {
+      const row = Math.floor(((y + 0.5) * fb.height) / height) * fb.width
       for (let x = 0; x < width; x++) {
-        const index =
-          Math.floor(((y + 0.5) * fb.height) / height) * fb.width +
-          Math.floor(((x + 0.5) * fb.width) / width)
-        result += luma(...(colors[fb.indices[index]] ?? [0, 0, 0]))
+        const index = row + Math.floor(((x + 0.5) * fb.width) / width)
+        const rgb = colors[fb.indices[index]]
+        luminance[y * width + x] = rgb ? luma(rgb[0], rgb[1], rgb[2]) : 0
       }
     }
-    return intern('pixels', btoa(result))
+    return storePixels()
   }
   const canvasPixels = (canvas) => {
     samples.drawImage(canvas, 0, 0, width, height)
     const data = samples.getImageData(0, 0, width, height).data
-    let result = ''
-    for (let i = 0; i < data.length; i += 4) result += luma(data[i], data[i + 1], data[i + 2])
-    return intern('pixels', btoa(result))
+    for (let i = 0; i < data.length; i += 4)
+      luminance[i / 4] = luma(data[i], data[i + 1], data[i + 2])
+    return storePixels()
   }
   const tintMeans = (canvas) => {
     tintProbe.drawImage(canvas, 0, 0, 8, 5)
@@ -348,10 +362,10 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
     ink(...draw) {
       if (armed) ink.push(draw)
     },
-    cover(tile, rect, depth, revealedParty) {
-      if (armed) cover.push({ tile, rect, depth, revealedParty })
+    cover(tile, rect, depth, revealedParty, owners) {
+      if (armed) cover.push({ tile, rect, depth, revealedParty, ...(owners ? { owners } : {}) })
     },
-    world(id, map, camera, actors, ambience) {
+    world(id, map, camera, actors, ambience, partyLayer) {
       if (!armed || !allowed.has(id)) return
       if (!maps.has(map) || !actors) {
         if (errors.length < 20)
@@ -391,6 +405,19 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
             }
           },
         )
+      const coverOwners = cover.some(({ owners }) => owners)
+        ? Object.fromEntries(
+            Object.entries(actors)
+              .filter(([actor]) => actor === 'party' || /^party-member-[1-9][0-9]*$/u.test(actor))
+              .map(([actor, pose]) => {
+                const [col, row, height] = pose.position
+                return [
+                  actor,
+                  { rect: pose.geometry.worldRect, groundY: 8 * (col + row) - 16 * height },
+                ]
+              }),
+          )
+        : null
       world = intern('world', {
         scene: id,
         map: maps.get(map),
@@ -398,6 +425,7 @@ function installPalacePresentation(engine, scenes, auditAmbience) {
         ambience,
         cast,
         cover,
+        ...(coverOwners ? { coverOwners, partyLayer } : {}),
       })
     },
     indexedBackdrop(fb, colors) {

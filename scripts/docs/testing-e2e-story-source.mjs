@@ -9,8 +9,13 @@ export const testingE2EStorySourceBase = '00cb78ca0a8c6eeaf992c78fa4eb190e25bdcc
 
 const catalogPath = 'docs/testing/catalog.json'
 export const testingE2EStoryContractPath = 'docs/testing/e2e/contract.md'
-const openingOracle = 'scripts/e2e/opening-trace.test.mjs'
+export const testingE2EOpeningOraclePath = 'scripts/e2e/opening-trace.test.mjs'
+export const testingE2EChapterOneMotionSourcePath = 'packages/reforge/src/world-motion-runtime.ts'
 export const testingE2EChapterOneErrandSourcePath = 'scripts/e2e/errand-observer.mjs'
+export const testingE2EChapterOneDockDialogueSourcePath = 'scripts/e2e/errand-contract.mjs'
+export const testingE2EChapterOneInnFadeCallerPath = 'scripts/e2e/inn-departure.mjs'
+export const testingE2EChapterOneInnFadeOraclePath = 'scripts/e2e/inn-departure-compare.mjs'
+export const testingE2EChapterOneInnFadeWitnessPath = 'scripts/e2e/inn-departure-fade.mjs'
 export const testingE2EChapterOneCommonIssuesPath = 'docs/testing/e2e/cross-stage/common-issues.md'
 const errandObserver = testingE2EChapterOneErrandSourcePath
 const errandObserverRangeSha256 = 'f52e0634666f4826c1178a3b5b274d1e5c4da52af6a64e3ba3d5cbeb31d26ef9'
@@ -28,8 +33,8 @@ const rewards = 'packages/content/src/rewards.ts'
 const sharedScripts = 'projects/pal/content/shared-scripts.json'
 const innAmbushSourceAction = 'inn-ambush-encounter-source-rebinding'
 const bindings = new Map([
-  ['e2e-001', openingOracle],
-  ['e2e-common-issues', openingOracle],
+  ['e2e-001', testingE2EOpeningOraclePath],
+  ['e2e-common-issues', testingE2EOpeningOraclePath],
   ['e2e-005', errandObserver],
   ['e2e-006', 'scripts/e2e/boat-game-save-domain.mjs'],
   ['e2e-007', recompare],
@@ -134,6 +139,166 @@ const chapterOneEntryHold = `    advanceEntityActions: (dt) => {
         sceneEntrySession.active?.targetSceneId === activeScene.scene.id
       entityActions.advance(dt, (id, source, owner) => {`
 
+const manualInteractionPartyPose = `    if (triggerEntity?.pages?.[0]?.trigger?.on === 'interact') {
+      const layout = activeScene.entitySpriteDefs.get(triggerEntity.id)?.layout
+      const frame = worldPresentation.renderedEntityFrame(triggerEntity.id)
+      if (
+        layout?.kind === 'directional' &&
+        frame !== undefined &&
+        frame < layout.framesPerDir * 4
+      ) {
+        // Face the manual interaction as a party. Foreground commands may override the pose.
+        for (const follower of world.party.slice(1))
+          worldPresentation.setFollowerPose(follower.id, facing, 0)
+      }
+    }
+`
+const standingPartyDuringDialogue = `    // Keep the standing party fixed until the last dialogue slot has cleared.
+    const canPartyYield = canWriteParty && !dialogBox.visible
+`
+
+/** Preserve the older whole-file binding around the exact manual interaction addition. */
+export function restoreTestingE2ESideStoryInteractionSource(current, previous, expectedHash) {
+  assert(
+    current && createHash('sha256').update(current).digest('hex') === expectedHash,
+    'side story interaction source differs from the admitted bytes',
+  )
+  let restored = decodeTerminalUtf8(current)
+  for (const [successor, predecessor] of [
+    [manualInteractionPartyPose, ''],
+    [standingPartyDuringDialogue, ''],
+    [
+      '      partyCanYield: canPartyYield && !pendingTouchTrigger.pending,',
+      '      partyCanYield: canWriteParty && !pendingTouchTrigger.pending,',
+    ],
+    [
+      "        if (canPartyYield && !authority.has('party') && !playerMoved) {",
+      "        if (canWriteParty && !authority.has('party') && !playerMoved) {",
+    ],
+  ]) {
+    assert(restored.split(successor).length === 2, 'side story interaction block changed')
+    restored = restored.replace(successor, predecessor)
+  }
+  assert(
+    previous?.equals(Buffer.from(restored)),
+    'side story interaction changed outside its admitted block',
+  )
+  return previous
+}
+
+/** Replay the historical binding before the source-world touch landing paint. */
+export function restoreTestingE2EVisibleTouchSource(current, currentSha256, previousSha256) {
+  const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex')
+  assert(
+    current && sha256(current) === currentSha256,
+    'visible touch source differs from the admitted bytes',
+  )
+  let restored = decodeTerminalUtf8(current)
+  for (const [start, end] of [
+    ['  function canPaintUncoveredWorld()', '  const executeProjectScriptEffect = async ('],
+    [
+      '      beforeEntityStateChange:',
+      '      executeEffect: (command, context, signal, commitControl) => {',
+    ],
+  ]) {
+    const first = restored.indexOf(start)
+    const next = restored.indexOf(end, first + start.length)
+    assert(
+      first >= 0 && first === restored.lastIndexOf(start) && next > first,
+      'visible touch source block changed',
+    )
+    restored = restored.slice(0, first) + restored.slice(next)
+  }
+  for (const [successor, predecessor, count = 1] of [
+    ['  spriteScreenY,\n', ''],
+    [", eventObjectInViewport, spriteBlitRect } from './render.js'", " } from './render.js'"],
+    [
+      '  let touchLandingSceneSession: string | undefined\n  let worldOutputComposed = false',
+      '  let touchLandingNeedsPaint = false',
+    ],
+    [
+      'const retainLandingTrail =\n        signal && touchLandingSceneSession !== undefined',
+      'const retainLandingTrail = signal && touchLandingNeedsPaint',
+    ],
+    [
+      "command.kind === 'nudgeParty' &&\n      (touchLandingSceneSession !== undefined",
+      "command.kind === 'nudgeParty' && (touchLandingNeedsPaint",
+    ],
+    [
+      '(touchLandingSceneSession !== undefined || (presentedWorldDialogue',
+      '(touchLandingNeedsPaint || (presentedWorldDialogue',
+    ],
+    [
+      "              const previousStepWasSlow =\n                meta.slot?.kind === 'move' && meta.slot.slowCadence && meta.slot.speed === 'slow'",
+      '              motion.clearExplicitAnimation(meta.entity.id)',
+    ],
+    [
+      "                if (previousStepWasSlow && automatic.slowCadence && automatic.speed === 'slow')\n                  automatic.slowRestPending = true\n                else motion.clearExplicitAnimation(meta.entity.id)\n",
+      '',
+    ],
+    [
+      '                  previousStepWasSlow,\n                )\n              } else {\n                motion.clearExplicitAnimation(meta.entity.id)\n                clearEntityGait(meta.entity.id)\n              }',
+      '                )\n              } else clearEntityGait(meta.entity.id)',
+    ],
+    ['touchLandingSceneSession = currentMotionSceneSessionId()', 'touchLandingNeedsPaint = true'],
+    ['touchLandingSceneSession = undefined', 'touchLandingNeedsPaint = false', 2],
+    ['\n    worldOutputComposed = false', ''],
+    ['\n    worldOutputComposed = true', ''],
+    [
+      '    presentWorld: (frameAt, reportVisibleWorldPaint) => {',
+      '    presentWorld: (frameAt) => {',
+    ],
+    ['      const canExposeWorld = canPaintUncoveredWorld()\n', ''],
+    ['      if (canExposeWorld && worldOutputComposed) reportVisibleWorldPaint?.()\n', ''],
+  ]) {
+    const parts = restored.split(successor)
+    assert.equal(parts.length, count + 1, 'visible touch source block changed')
+    restored = parts.join(predecessor)
+  }
+  const bytes = Buffer.from(restored)
+  assert.equal(sha256(bytes), previousSha256, 'visible touch changed outside its admitted blocks')
+  return bytes
+}
+
+/** The opening fixture gained the same render scratch field as the runtime. */
+export function restoreTestingE2EOpeningRenderFixture(current, previous) {
+  const text = decodeTerminalUtf8(current)
+  const line = '    worldOutputComposed: false,\n'
+  const parts = text.split(line)
+  assert(
+    parts.length === 2 && previous?.equals(Buffer.from(parts.join(''))),
+    'opening render fixture changed outside its admitted field',
+  )
+  return previous
+}
+
+/** Keep historical motion receipts tied to their runtime before the slow gait handoff. */
+export function restoreTestingE2EChapterOneMotionSource(current, previous) {
+  let text = decodeTerminalUtf8(current)
+  for (const [successor, predecessor] of [
+    ['      slowStepPhase?: number\n', ''],
+    ['    previousStepWasSlow = false,\n', ''],
+    [
+      '    const explicit = this.explicitAnimations.get(id)\n    this.clearExplicitAnimation(id)\n    this.clearGait(id)\n    this.scriptGaitHandoffs.set(id, {',
+      '    this.clearGait(id)\n    this.scriptGaitHandoffs.set(id, {',
+    ],
+    [
+      '      ...(previousStepWasSlow\n        ? { slowStepPhase: explicit === undefined ? phase : explicit + 1 }\n        : {}),\n',
+      '',
+    ],
+    [
+      "    if (slot.speed === 'slow' && slot.slowCadence && handoff.slowStepPhase !== undefined) {\n      this.walkPhases.set(id, handoff.slowStepPhase)\n      slot.slowRestPending = true\n    } else this.walkPhases.set(id, handoff.phase)",
+      '    this.walkPhases.set(id, handoff.phase)',
+    ],
+  ]) {
+    const parts = text.split(successor)
+    assert.equal(parts.length, 2, 'chapter one slow gait source block changed')
+    text = parts.join(predecessor)
+  }
+  assert(previous?.equals(Buffer.from(text)), 'chapter one slow gait changed outside its blocks')
+  return previous
+}
+
 /** Preserve the 024 source audit when chapter one holds ambient actions through reveal. */
 export function restoreTestingE2EChapterOneEntrySource(
   current,
@@ -227,6 +392,163 @@ export function restoreTestingE2EChapterOneErrandSource(current, previous, admit
     'chapter one errand observer changed outside its viewport blocks',
   )
   return previous
+}
+
+/** Historical 005 receipts precede the dock dialogue assertions. Recover their exact source. */
+export function restoreTestingE2EChapterOneDockDialogueSource(current, previous) {
+  assert(Buffer.isBuffer(current) && Buffer.isBuffer(previous), '005 dock source bytes missing')
+  if (current.equals(previous)) return previous
+  const text = decodeTerminalUtf8(current)
+  const anchor = "const dockScene = 's005'\n"
+  const story = 'export function assertErrandStory(trace, engine, shown) {'
+  const start = text.indexOf(anchor)
+  const end = text.indexOf(story)
+  assert(
+    start >= 0 &&
+      start === text.lastIndexOf(anchor) &&
+      end > start &&
+      end === text.lastIndexOf(story),
+    '005 dock assertion boundaries changed',
+  )
+  assert.equal(
+    createHash('sha256').update(text.slice(start, end)).digest('hex'),
+    '2ede2c5f3f7d40ef6e35ce32c6f4c43316b737ba2aa689a936ab5466f80124ed',
+    '005 dock assertion block differs from the admitted bytes',
+  )
+  let restored = text.slice(0, start) + text.slice(end)
+  const paths = "import { dirname, resolve } from 'node:path'\n"
+  const browserJourney = "import { repoRoot, sha256 } from './browser-journey.mjs'\n"
+  const approach = "  assert(arrival.length > 1, 'missing actual Xianglan approach')\n"
+  for (const [successor, predecessor] of [
+    [
+      paths +
+        "import { isDeepStrictEqual } from 'node:util'\n" +
+        "import locale from '../../projects/pal/content/locale.json' with { type: 'json' }\n",
+      paths,
+    ],
+    [
+      browserJourney +
+        "import { sourceDialogueText } from './causal-recording-contract.mjs'\n" +
+        "import { canonicalPosition } from './coordinate-evidence.mjs'\n",
+      browserJourney,
+    ],
+    [`${approach}  return assertErrandDockDialogue(trace, engine)\n}`, `${approach}}`],
+  ]) {
+    const parts = restored.split(successor)
+    assert.equal(parts.length, 2, '005 dock assertion import or caller changed')
+    restored = parts.join(predecessor)
+  }
+  assert(previous.equals(Buffer.from(restored)), '005 source changed outside its dock assertions')
+  return previous
+}
+
+const innFadeImport = "import { assertInnDepartureAuntRoomFade } from './inn-departure-fade.mjs'\n"
+
+function restoreInnFadeSource(current, previous, witness, changes, source) {
+  assert(Buffer.isBuffer(current) && Buffer.isBuffer(previous), '023 fade source bytes missing')
+  if (current.equals(previous)) return previous
+  assert(
+    Buffer.isBuffer(witness) &&
+      createHash('sha256').update(witness).digest('hex') ===
+        '363719bf09a5ad302b35e84678505dd93911e9a77418d29663eb4c6338fe3d82',
+    '023 room fade witness differs from its admitted source',
+  )
+  let expected = decodeTerminalUtf8(previous)
+  for (const [before, after] of changes) {
+    const parts = expected.split(before)
+    assert.equal(parts.length, 2, '023 room fade predecessor anchor changed')
+    expected = parts.join(after)
+  }
+  assert(
+    current.equals(Buffer.from(expected)),
+    `023 ${source} changed outside the room fade witness`,
+  )
+  return previous
+}
+
+/** The published 023 report used the comparison before the room fade witness was added. */
+export function restoreTestingE2EChapterOneInnFadeOracle(current, previous, witness) {
+  const routeImport = "import { fixedRoutePlan } from './fixed-route-plan.mjs'\n"
+  const hall =
+    '  const hallDeparture = verifyHallDeparture(visual, frameRows, story.value, engine, issue)\n'
+  const report = '    nativeDraws,\n    hallDeparture,\n'
+  return restoreInnFadeSource(
+    current,
+    previous,
+    witness,
+    [
+      [routeImport, routeImport + innFadeImport],
+      [
+        hall,
+        hall +
+          '  const auntRoomFade = assertInnDepartureAuntRoomFade(presentation.value, story.value, engine)\n',
+      ],
+      [report, `${report}    auntRoomFade,\n`],
+    ],
+    'source',
+  )
+}
+
+/** Recover the continuous caller used by historical 023 evidence. */
+export function restoreTestingE2EChapterOneInnFadeCaller(current, previous, witness) {
+  const routeImport = "import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'\n"
+  const save = '        const savePresentation = async (name) => {\n'
+  const exportPresentation = '          return writeEvidenceArtifact(out, name, data)\n'
+  const start = `            await page.evaluate(() => window.__palacePresentation.arm())
+            await stand(INN_DEPARTURE_START)
+`
+  const writeMain =
+    "          report.presentation = await savePresentation('023-presentation.json')\n"
+  const complete = `          if (live) {
+            report.route.status = 'passed'
+            report.endWorld = { ...INN_DEPARTURE_END, controlReturned: true }
+`
+  const exportStory = `            report.contextTraces = [
+              await writeLongEvidenceArtifact(out, '023-live-trace.json', await archive()),
+            ]
+`
+  return restoreInnFadeSource(
+    current,
+    previous,
+    witness,
+    [
+      [routeImport, routeImport + innFadeImport],
+      [save, '        const savePresentation = async (name, storyTrace) => {\n'],
+      [
+        exportPresentation,
+        `          const proof = await writeEvidenceArtifact(out, name, data)
+          if (storyTrace) {
+            report.presentation = proof
+            report.auntRoomFade = assertInnDepartureAuntRoomFade(data, storyTrace, engine)
+          }
+          return proof
+`,
+      ],
+      // Only a diagnostic Reforge entry verifies the native 022 restore before presentation.
+      [
+        start,
+        `            if (live.diagnosticStart && !game) {
+              const handoff = live.previous.diagnosticHandoff
+              const prior = handoff.sceneRuntimeRef
+                ? { ...handoff.payload, sceneRuntime: live.previous.world.sceneRuntime }
+                : handoff.payload
+              report.checks.predecessorRestore = verifyTempleRestore(engine, await archive(), prior)
+            }
+${start}`,
+      ],
+      [
+        writeMain + complete + exportStory,
+        `          const storyTrace = await archive()
+          if (live)
+            report.contextTraces = [
+              await writeLongEvidenceArtifact(out, '023-live-trace.json', storyTrace),
+            ]
+          report.presentation = await savePresentation('023-presentation.json', storyTrace)
+${complete}`,
+      ],
+    ],
+    'continuous caller',
+  )
 }
 
 /** Restore the historical report after verifying the reviewed chapter one insertion. */

@@ -838,11 +838,6 @@
                       "kind": "nudgeParty"
                     },
                     {
-                      "kind": "setPartyFacing",
-                      "facing": "down",
-                      "gesture": 2
-                    },
-                    {
                       "kind": "wait",
                       "ms": 100
                     },
@@ -850,11 +845,6 @@
                       "dx": 16,
                       "dy": -8,
                       "kind": "nudgeParty"
-                    },
-                    {
-                      "kind": "setPartyFacing",
-                      "facing": "down",
-                      "gesture": 0
                     },
                     {
                       "kind": "wait",
@@ -1277,11 +1267,6 @@
                       "kind": "nudgeParty"
                     },
                     {
-                      "facing": "down",
-                      "gesture": 1,
-                      "kind": "setPartyFacing"
-                    },
-                    {
                       "kind": "wait",
                       "ms": 100
                     },
@@ -1292,11 +1277,6 @@
                       "dx": 8,
                       "dy": -4,
                       "kind": "nudgeParty"
-                    },
-                    {
-                      "facing": "down",
-                      "gesture": 0,
-                      "kind": "setPartyFacing"
                     },
                     {
                       "kind": "wait",
@@ -1983,11 +1963,6 @@
                       "kind": "nudgeParty"
                     },
                     {
-                      "facing": "down",
-                      "gesture": 2,
-                      "kind": "setPartyFacing"
-                    },
-                    {
                       "kind": "wait",
                       "ms": 100
                     },
@@ -1998,11 +1973,6 @@
                       "dx": -16,
                       "dy": 8,
                       "kind": "nudgeParty"
-                    },
-                    {
-                      "facing": "down",
-                      "gesture": 0,
-                      "kind": "setPartyFacing"
                     },
                     {
                       "kind": "wait",

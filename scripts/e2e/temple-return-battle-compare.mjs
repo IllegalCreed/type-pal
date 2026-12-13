@@ -7,6 +7,7 @@ import { gunzipSync } from 'node:zlib'
 import { parseSpriteChunk } from '../../packages/shared/src/rle.ts'
 import { continuousGrid } from './continuous-route.mjs'
 import { hashRepositoryFiles } from './evidence-dependencies.mjs'
+import { heldPaletteLevels } from './held-palette-fade.mjs'
 
 const encounterScene = 's006'
 const arrival = [18, 5]
@@ -77,22 +78,26 @@ async function originalHoneycombScroll(root, palette, field) {
   return samples
 }
 
+const battlefieldInputs = [
+  fieldPath,
+  'data/extracted/data/palette/0.json',
+  'data/extracted/data/enemy-pos.json',
+  'data/extracted/data/battle-sprite/enemy/6.rle',
+  'data/extracted/data/battle-sprite/player/0.rle',
+]
+
+export const hillsideVisualPaths = [...battlefieldInputs, glyphPath, ...boxPaths]
+
 /** Sample the original field and opaque sprite texels on the recorder's native 64x40 grid. */
 export async function readHillsideVisualOracle(root) {
-  const paths = [
-    fieldPath,
-    'data/extracted/data/palette/0.json',
-    'data/extracted/data/enemy-pos.json',
-    'data/extracted/data/battle-sprite/enemy/6.rle',
-    'data/extracted/data/battle-sprite/player/0.rle',
-  ]
   const [field, paletteBytes, layoutBytes, enemyBytes, playerBytes, sources] = await Promise.all([
     decodePng(resolve(root, fieldPath), 'rgb24'),
-    ...paths.slice(1).map((p) => readFile(resolve(root, p))),
-    hashRepositoryFiles(root, [...paths, glyphPath, ...boxPaths]),
+    ...battlefieldInputs.slice(1).map((p) => readFile(resolve(root, p))),
+    hashRepositoryFiles(root, hillsideVisualPaths),
   ])
   assert.equal(field.length, 320 * 200 * 3)
-  const palette = JSON.parse(paletteBytes).colors.map((rgb) => luma(...rgb))
+  const { colors } = JSON.parse(paletteBytes)
+  const palette = colors.map((rgb) => luma(...rgb))
   const fieldSamples = Array.from({ length: 64 * 40 }, (_, i) => {
     const offset = 3 * ((Math.floor(i / 64) * 5 + 2) * 320 + (i % 64) * 5 + 2)
     return palette[field[offset]]
@@ -118,6 +123,7 @@ export async function readHillsideVisualOracle(root) {
     }),
   )
   return {
+    colors,
     fieldSamples,
     actors,
     sources,
@@ -185,7 +191,14 @@ export function verifyReturnEncounter(report, trace, commands, terminal, expecte
     battle.enemies,
     expected.slots.map((id) => ({ id, hp: expected.hp })),
   )
-  assert.deepEqual(screens, game ? ['1:0:exp-cash', '1:1:level-up'] : ['1:0', '1:1'])
+  const encounter = report.profile === 'continuous' ? screens[0]?.split(':')[0] : '1'
+  assert.match(encounter, /^[1-9][0-9]*$/u, 'missing native encounter identity')
+  assert.deepEqual(
+    screens,
+    game
+      ? [`${encounter}:0:exp-cash`, `${encounter}:1:level-up`]
+      : [`${encounter}:0`, `${encounter}:1`],
+  )
   assert.deepEqual(
     battle.confirmations.map((p) => p.screen),
     screens,
@@ -246,6 +259,15 @@ export function verifyReturnEncounter(report, trace, commands, terminal, expecte
     assert.deepEqual([fight.actor, fight.ip, fight.command], [165, 41148, commands[41148]])
     assert.deepEqual(continuousGrid(fight.poses.party.state.position, report.engine), arrival)
     assert(fight.order < confirm[0].order)
+    if (after.hive > before.hive) {
+      const exits = trace.causes.filter(
+        (r) => r.phase === 'command' && r.actor === 165 && r.ip === 41128,
+      )
+      assert.equal(exits.length, 1)
+      assert.equal(commands[41128].opcode, 80)
+      assert.deepEqual(exits[0].command, commands[41128])
+      assert(exits[0].order > confirm.at(-1).order && exits[0].atMs <= battle.endAtMs)
+    }
   } else {
     const defeats = trace.causes.filter(
       (r) =>
@@ -294,6 +316,7 @@ export function verifyReturnEncounter(report, trace, commands, terminal, expecte
     'battle rewards must persist in the terminal save',
   )
   return {
+    engine: report.engine,
     readyAtMs: battle.readyAtMs,
     seenAtMs: battle.startedAtMs,
     screenAtMs: confirmation.atMs,
@@ -317,7 +340,58 @@ export function verifyReturnEncounter(report, trace, commands, terminal, expecte
   }
 }
 
-function inspectHiveNotices(rows, battle, issue, samples, oracle) {
+// The last reward is held on the canvas until the field is painted under
+// black. Keep those frames separate from the timed, full-brightness notice.
+function inspectRewardFade(rows, battle, samples, oracle, scroll) {
+  const game = battle.engine === 'game'
+  // Use the renderer boundary, not the last matching image. A stale full
+  // scroll on the first fade frame must not extend its own deadline.
+  const start = rows.findIndex(
+    (row) =>
+      row.atMs >= battle.confirmationTimes.at(-1) &&
+      (game ? row.effects.caller === 41128 && row.effects.held : row.effects.victoryReturn),
+  )
+  const source = rows[start - 1]
+  assert(
+    source && scroll[source.pixels] && source.slots.length === 1,
+    'honeycomb scroll must be present at the actual victory handoff',
+  )
+  const reveal = rows.find((r) => r.id > source.id && r.painted)
+  assert(
+    reveal?.solidBlack && !reveal.slots.length && !reveal.marks.length,
+    'reward must clear before the first world paint under black',
+  )
+  assert(game ? reveal.effects.paletteFade === 'in' : reveal.effects.victoryReturn)
+  const tail = rows.slice(source.id + 1, reveal.id)
+  assert(tail.length && source.atMs < tail[0].atMs && reveal.atMs <= battle.endAtMs)
+  const elapsed = tail.at(-1).atMs - tail[0].atMs
+  assert(elapsed >= 500 && elapsed <= 700, 'expected a 600ms reward fade')
+  for (const row of tail) {
+    const { effects } = row
+    assert(!row.painted && !row.world && !row.marks.length && !effects.battle)
+    if (game) {
+      assert(effects.held && effects.paletteFade === 'out' && effects.caller === 41128)
+      assert.equal(row.dialogue, source.dialogue)
+      assert.deepEqual(row.slots, source.slots)
+    } else {
+      assert(effects.victoryReturn && !row.slots.length)
+    }
+  }
+  const image = (row) => Buffer.from(samples[row.pixels], 'base64')
+  const levels = heldPaletteLevels(
+    battle.engine,
+    oracle.colors,
+    image(source),
+    tail.map((row) => ({ id: row.id, pixels: image(row) })),
+  )
+  assert(
+    levels[0] > 0 && levels.at(-1) === 0 && new Set(levels).size >= 3,
+    'held reward did not fade through intermediate shades to black',
+  )
+  return { firstFrame: tail[0].id, lastFrame: tail.at(-1).id, elapsed, levels }
+}
+
+export function inspectHiveNotices(rows, battle, issue, samples, oracle) {
   assert.equal(battle.rewardText, hiveText)
   const notices = [],
     visibleFrames = []
@@ -325,6 +399,7 @@ function inspectHiveNotices(rows, battle, issue, samples, oracle) {
     const pixels = Buffer.from(b, 'base64')
     return oracle.rewardScroll.every(([i, v]) => pixels[i] === v)
   })
+  const fade = battle.hive ? inspectRewardFade(rows, battle, samples, oracle, scroll) : undefined
   for (const r of rows) {
     const tagged = r.slots.some(
       (s) => s.ids?.includes('dlg.13119') || s.lines?.join('') === hiveText,
@@ -343,7 +418,8 @@ function inspectHiveNotices(rows, battle, issue, samples, oracle) {
         (slot.ids?.length && !equal(slot.ids, ['dlg.13119'])))
     )
       issue('wrong-honeycomb-dialogue-identity', r)
-    if (tagged && !drawn) issue('missing-honeycomb-scroll-pixels', r)
+    const held = fade && r.id >= fade.firstFrame && r.id <= fade.lastFrame
+    if (tagged && !drawn && !held) issue('missing-honeycomb-scroll-pixels', r)
     if (!drawn) continue
     if (
       battle.hive === 0 ||
@@ -381,6 +457,7 @@ function inspectHiveNotices(rows, battle, issue, samples, oracle) {
       windows,
       hive: battle.hive,
     })
+  if (fade) notices.at(-1).fade = fade
   return notices
 }
 

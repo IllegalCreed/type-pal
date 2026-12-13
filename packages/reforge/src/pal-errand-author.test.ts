@@ -280,18 +280,18 @@ test('Shuisheng introduces Zhang Si once; the fish vendor never arms the village
   expect(repeat.commands.filter((command) => command.kind === 'selectEntityBehavior')).toEqual([])
   const vendor = flow('s005', 'e127', 'default')
   const noShrimp = await activate(vendor)
-  expect(noShrimp.commands[0]).toEqual({
-    kind: 'faceEntityToParty',
-    target: { scene: 's005', entity: 'e127' },
-  })
+  const target = { scene: 's005', entity: 'e127' }
+  expect(noShrimp.commands).toEqual([
+    { kind: 'takeEntity', target },
+    { kind: 'faceEntityToParty', target },
+    expect.objectContaining({ kind: 'dialog' }),
+    { kind: 'clearDialog' },
+    { kind: 'releaseEntity', target },
+  ])
   const offerFish = await activate(vendor, noShrimp.cursor)
   expect(rows(noShrimp.commands)).toEqual(['dlg.603', 'dlg.604', 'dlg.605', 'dlg.606'])
   expect(rows(offerFish.commands)).toEqual(['dlg.607', 'dlg.608'])
-  expect(
-    [...noShrimp.commands, ...offerFish.commands].every(
-      (command) => command.kind === 'dialog' || command.kind === 'faceEntityToParty',
-    ),
-  ).toBe(true)
+  expect(offerFish.commands).toEqual([expect.objectContaining({ kind: 'dialog' })])
 })
 
 test('Zhang Si advances from island response to return-to-inn reminder to a stable fishing prayer', async () => {

@@ -199,6 +199,13 @@ export function assertTestingStageEvidence(path, bytes) {
   )
 }
 
+/** A historical reader belongs only to the exact published document. */
+export function fixedTestingDocumentSourceReader(path, current, readFixed, readCurrent, encode) {
+  const fixed = readFixed?.(path)
+  if (fixed?.equals(current) || (fixed && encode?.(fixed).equals(current))) return readFixed
+  return readCurrent
+}
+
 export function testingBridgeSources(readSource) {
   const cache = new Map()
   const read = (path) => {

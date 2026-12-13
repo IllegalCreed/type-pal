@@ -224,7 +224,7 @@ export function assertBoatRouteTerminal(
     target = footprints[last]
     // Boarding may cancel an ambient slot registered before this interval.
     // Keep its real origin, then select only the actual ride occurrences.
-    const slotProof = verifyMotionSlotLifetimes(raw.causes)
+    const slotProof = verifyMotionSlotLifetimes(raw.causes, raw.precedingRuntime?.causes)
     for (const [leg, ride] of rides.entries()) {
       const index = authoredRides[leg]
       const edge = boundaries[leg]

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 
 /** Queue lifecycle only. Position, first eligible tick and draw obligations remain separate. */
-export function verifyMotionSlotLifetimes(causes) {
+export function verifyMotionSlotLifetimes(causes, history) {
   const slots = new Map(),
     dropped = []
   const owner = (event) => ({
@@ -10,7 +10,15 @@ export function verifyMotionSlotLifetimes(causes) {
     activityId: event.activityId,
     occurrence: event.occurrence,
   })
-  for (const event of causes.filter(
+  const start = causes[0]?.order ?? Infinity
+  if (history?.length) {
+    assert(
+      history.every((row) => row.order < start),
+      'motion history overlaps the current records',
+    )
+  }
+  const events = history?.length ? [...history, ...causes] : causes
+  for (const event of events.filter(
     (e) => e.engine === 'reforge' && e.phase.startsWith('motion-slot-'),
   )) {
     const phase = event.phase.slice('motion-slot-'.length),
@@ -145,6 +153,15 @@ export function verifyMotionSlotLifetimes(causes) {
       receipt.phase = phase
       receipt.events.push(event)
     }
+  }
+  if (history?.length) {
+    // A live observer can inherit a slot. Prove its actual registration and ownership,
+    // while keeping obligations already settled in the preceding visit out of this one.
+    for (const [id, receipt] of slots) {
+      if (receipt.events.at(-1).order < start && ['settled', 'cancelled'].includes(receipt.phase))
+        slots.delete(id)
+    }
+    return { slots, dropped: dropped.filter((row) => row.order >= start) }
   }
   return { slots, dropped }
 }

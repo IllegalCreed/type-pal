@@ -8,6 +8,60 @@ export const innAmbushPageKey = (box) =>
     ? JSON.stringify([box.id, box.page, box.at, box.speaker, box.text])
     : null
 
+// Run inside the page. Keep sampling each refresh while the performers move,
+// without sending the entire room over the browser protocol. This only wakes
+// the driver. It must still verify the actual page or the native control state.
+export async function waitForAftermath({ waiting, destination }) {
+  const start = performance.now()
+  do {
+    await new Promise((resolve) => requestAnimationFrame(resolve))
+    const { state, overflow } = window.__defeat.read()
+    if (overflow) throw new Error('post-battle observation overflow')
+    if (!state) continue
+    const { scene, box } = state
+    if (box?.text && waiting.includes(box.phase)) return { scene, box }
+    if (scene === destination && state.ready) return { scene }
+  } while (performance.now() - start < 1000)
+  return null
+}
+
+// The Game reference receives the confirmation about 6 ms after the page is
+// drawn. Reserve half that interval for Playwright to dispatch the physical key.
+async function samplePresentedPage(afterNextPaint) {
+  const started = performance.now()
+  const readyFrame = window.__palacePresentation.read().frames.at(-1)
+  if (!readyFrame) throw new Error('missing dialogue presentation')
+  // Reforge submits on every refresh. Leave the current callback before
+  // sampling so an in-flight render cannot run between two Playwright reads.
+  if (afterNextPaint)
+    await new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 0)))
+  while (performance.now() - started < 1000) {
+    const { frames } = window.__palacePresentation.read()
+    const frame = frames.at(-1)
+    if (afterNextPaint && frame.id === readyFrame.id) {
+      await new Promise((resolve) => requestAnimationFrame(resolve))
+      continue
+    }
+    const remaining = Math.max(readyFrame.atMs + 5, frame.atMs + 3) - performance.now()
+    if (remaining > 0) {
+      await new Promise((resolve) => setTimeout(resolve, Math.ceil(remaining)))
+      continue
+    }
+    const box = window.__defeat.read().state?.box
+    return { box, readyFrame: readyFrame.id, sampledFrame: frame.id, atMs: performance.now() }
+  }
+  throw new Error('dialogue page never stabilized')
+}
+
+export async function readPresentedPage(page, key, afterNextPaint) {
+  const { box, atMs, readyFrame, sampledFrame } = await page.evaluate(
+    samplePresentedPage,
+    afterNextPaint,
+  )
+  assert.equal(innAmbushPageKey(box), key, 'dialogue page changed before confirmation')
+  return { ...box, key, atMs, readyFrame, sampledFrame }
+}
+
 function readNativeEncounter(game) {
   const observed = window.__defeat.read()
   if (!observed.state || observed.ended) return observed
@@ -161,7 +215,7 @@ export async function playInnAmbush({ page, engine, health, press, capture, repo
             innAmbushPageKey((await read()).state?.box),
           ),
         )
-      report.battlePages.push({ ...box, key, atMs: await page.evaluate(() => performance.now()) })
+      report.battlePages.push(await readPresentedPage(page, key, false))
       await press(confirm, 'confirm a fully presented battle page')
       lastPage = key
     } else if (live?.settlement && live.settlement.index > lastSettlement) {

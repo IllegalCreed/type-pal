@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { assertBoatStoryEnd } from './boat-contract.mjs'
+import { canonicalPosition } from './coordinate-evidence.mjs'
 import { assertErrandEndWorld } from './errand-contract.mjs'
 import { assertInnStoryHandoff } from './inn-contract.mjs'
 import { assertKitchenStoryEnd } from './kitchen-contract.mjs'
@@ -133,4 +134,35 @@ export function assertRecordedStoryEndpoint(state, engine, report) {
       party.facing,
       `continuous ${report.fragment} final facing differs from independent run`,
     )
+}
+
+// Only these drivers publish *already converted* grid pairs. In particular,
+// 018 returns its native action observation, even between two grid-pair drivers.
+const gridPairDrivers = new Set(['017', '019', '020', '021', '022', '023', '024'])
+const gridTripleDrivers = new Set(['004', '005', '006'])
+
+/** Bind the driver's exact coordinate representation to its detached native world. */
+export function assertContinuousEndpoint({ engine, fragment, world, endWorld, state }) {
+  const game = engine === 'game'
+  const actor = game ? world.gs.party : world.position
+  const scene = game ? `s${String(world.gs.wNumScene - 1).padStart(3, '0')}` : actor.sceneId
+  const native = game ? [actor.x, actor.y] : [actor.col, actor.row, actor.height]
+  assert(native.every(Number.isFinite), 'missing exact end positions')
+  const position = canonicalPosition(native)
+  let expected = native
+  if (gridPairDrivers.has(fragment)) expected = position
+  else if (game && gridTripleDrivers.has(fragment)) expected = [...position, 0]
+  else if (!game && fragment === '001')
+    expected = { col: actor.col, row: actor.row, height: actor.height }
+  assert.deepEqual(
+    [endWorld.scene, endWorld.position, endWorld.facing],
+    [scene, expected, actor.facing],
+    `${engine} ${fragment} stage end differs from native detached world`,
+  )
+  assert.deepEqual(
+    [state.scene, state.position, state.facing ?? state.runtime?.facing],
+    [game ? world.gs.wNumScene : scene, native, actor.facing],
+    `${engine} ${fragment} terminal control observation differs from the captured world`,
+  )
+  return { scene, position, facing: actor.facing }
 }

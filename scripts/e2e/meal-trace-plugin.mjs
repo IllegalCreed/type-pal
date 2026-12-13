@@ -282,6 +282,14 @@ export function instrumentMealTrace(source, file) {
   for (const edit of edits.sort((a, b) => b.at - a.at))
     result.code = result.code.slice(0, edit.at) + edit.text + result.code.slice(edit.at)
   for (const name of anchors) result.anchors[name] = 1
+  if (file.endsWith('/reforge/src/main.ts')) {
+    const gait = '  let stepFrame = 0 // 0..3 走帧相位(步进节拍 = advanceMoves 的全局世界拍)'
+    assert.equal(result.code.split(gait).length, 2, 'native party gait anchor changed')
+    result.code = result.code.replace(
+      gait,
+      `${gait}\n  globalThis.__readNativePartyGait = () => ({ walking, stepFrame })`,
+    )
+  }
   assert.equal(
     ts.createSourceFile(file, result.code, ts.ScriptTarget.Latest, true).parseDiagnostics.length,
     0,

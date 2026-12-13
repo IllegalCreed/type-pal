@@ -9,6 +9,7 @@ import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
+import { assertInnDepartureAuntRoomFade } from './inn-departure-fade.mjs'
 import {
   INN_DEPARTURE_BEDROOM,
   INN_DEPARTURE_END,
@@ -302,16 +303,28 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
             await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)))
           }
         }
-        const savePresentation = async (name) => {
+        const savePresentation = async (name, storyTrace) => {
           await page.evaluate(() => window.__palacePresentation.seal())
           const data = await presentation()
           assert.equal(data.overflow, false)
           assert.deepEqual(data.errors, [])
           assert(data.frames.length && data.worlds.length)
-          return writeEvidenceArtifact(out, name, data)
+          const proof = await writeEvidenceArtifact(out, name, data)
+          if (storyTrace) {
+            report.presentation = proof
+            report.auntRoomFade = assertInnDepartureAuntRoomFade(data, storyTrace, engine)
+          }
+          return proof
         }
         try {
           if (live) {
+            if (live.diagnosticStart && !game) {
+              const handoff = live.previous.diagnosticHandoff
+              const prior = handoff.sceneRuntimeRef
+                ? { ...handoff.payload, sceneRuntime: live.previous.world.sceneRuntime }
+                : handoff.payload
+              report.checks.predecessorRestore = verifyTempleRestore(engine, await archive(), prior)
+            }
             await page.evaluate(() => window.__palacePresentation.arm())
             await stand(INN_DEPARTURE_START)
           } else {
@@ -371,13 +384,15 @@ export async function runInnDeparture(args = process.argv.slice(2), live) {
             scene,
             grid: INN_DEPARTURE_END.position,
           })
-          report.presentation = await savePresentation('023-presentation.json')
+          const storyTrace = await archive()
+          if (live)
+            report.contextTraces = [
+              await writeLongEvidenceArtifact(out, '023-live-trace.json', storyTrace),
+            ]
+          report.presentation = await savePresentation('023-presentation.json', storyTrace)
           if (live) {
             report.route.status = 'passed'
             report.endWorld = { ...INN_DEPARTURE_END, controlReturned: true }
-            report.contextTraces = [
-              await writeLongEvidenceArtifact(out, '023-live-trace.json', await archive()),
-            ]
             assert.equal(
               bundleCount(await readCaptureWorld(page, engine)),
               bundleCount(payload) + 1,

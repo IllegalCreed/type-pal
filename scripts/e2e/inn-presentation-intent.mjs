@@ -28,7 +28,7 @@ const facingTo = (from, to) => {
 }
 
 /** No ready command may add an un-authored presentation beat between its neighbours. */
-export function verifyInnReadyContinuations(trace, moves) {
+export function verifyInnReadyContinuations(trace, moves, touchTurn) {
   const commands = trace.causes.filter(
     (event) =>
       event.scene === 's003' &&
@@ -51,8 +51,10 @@ export function verifyInnReadyContinuations(trace, moves) {
           )
         : []
     if (kind === 'moveEntity' && !commits.length) continue // No-op first eligible batch is checked by cadence.
-    const ready = commits.at(-1) ?? command
-    const draw = trace.worldRenders.find((event) => event.order > ready.order)
+    const ready =
+      commits.at(-1)?.order ??
+      (touchTurn?.command === command.order ? touchTurn.settled : command.order)
+    const draw = trace.worldRenders.find((event) => event.order > ready)
     if (
       kind === 'moveEntity' &&
       commits.length &&
@@ -62,7 +64,7 @@ export function verifyInnReadyContinuations(trace, moves) {
     ) {
       results.push({
         command: command.order,
-        ready: ready.order,
+        ready,
         next: next.order,
         draw: draw.order,
         reason: 'motion-complete-before-next-wait',
@@ -70,7 +72,7 @@ export function verifyInnReadyContinuations(trace, moves) {
       continue
     }
     assert(draw && next.order < draw.order, `${id}: ready ${kind} continuation missed first draw`)
-    results.push({ command: command.order, ready: ready.order, next: next.order, draw: draw.order })
+    results.push({ command: command.order, ready, next: next.order, draw: draw.order })
   }
   return results
 }
@@ -108,7 +110,7 @@ function initialCulledInnFrame(trace, id, draw, pose) {
 /** Replay only authored pose effects and already independently checked motion commits.
  * Every actual draw, including stationary waits and hidden tails, must match. Raw evidence is untouched.
  */
-export function verifyInnPresentation(trace, renders, moves, motion) {
+export function verifyInnPresentation(trace, renders, moves, motion, touchTurn) {
   assert.deepEqual(
     sprites.find((sprite) => sprite.id === 'sprite-54')?.poses?.open?.steps,
     [{ frame: 1, durationMs: 100 }],
@@ -142,7 +144,11 @@ export function verifyInnPresentation(trace, renders, moves, motion) {
       gait = initialPresentationGait(trace, id, 's003', draws[0])
     const changes = commands
       .filter((event) => leaf(event)?.target?.scene === 's003' && leaf(event).target.entity === id)
-      .map((event) => ({ ...event, kind: 'command' }))
+      .map((event) => ({
+        ...event,
+        kind: 'command',
+        order: touchTurn?.command === event.order ? touchTurn.settled : event.order,
+      }))
     for (const route of motion.filter((event) => event.actor === id)) {
       const commits = moves(trace, id, 's003').filter(
         (event) => event.order > route.command && event.order < route.continuation,
@@ -523,6 +529,13 @@ export function verifyInnHoldSchedule(trace, timing) {
           receipt && (receipt.opened < draw.order || preparing) && draw.order < receipt.closed,
           'hold outside actual dialogue lifetime',
         )
+      } else if (kind === 'faceEntityToParty') {
+        assert(
+          timing.touchTurn?.command === command.order &&
+            timing.touchTurn.paints.includes(draw.order),
+          'reception paint lacks the actual touch-turn gate',
+        )
+        reason = 'native-touch-turn'
       } else {
         assert.equal(kind, 'moveEntity', 'unexplained frame after instantaneous command')
         assert(

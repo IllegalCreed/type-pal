@@ -19,6 +19,7 @@ import { requireTrace, TraceObligation } from './trace-refinement.mjs'
 export async function checkSpriteResources(trace, engine, root) {
   const sources = {},
     files = new Map(),
+    verifiedFrames = new Map(),
     frameCounts = {}
   let draws = 0,
     culled = 0
@@ -181,16 +182,21 @@ export async function checkSpriteResources(trace, engine, root) {
         event,
         'unknown',
       )
-      requireTrace(
-        frame &&
-          actual.width === frame.width &&
-          actual.height === frame.height &&
-          same(actual.pixels, Array.from(frame.pixels)) &&
-          same(actual.opaque, Array.from(frame.opaque)),
-        'draw-resource-pixels',
-        { path, frame: frameIndex },
-        { order: event.order, resource: actual.order },
-      )
+      const verified = verifiedFrames.get(resourceId) ?? new Set()
+      if (!verified.has(frame)) {
+        requireTrace(
+          frame &&
+            actual.width === frame.width &&
+            actual.height === frame.height &&
+            same(actual.pixels, Array.from(frame.pixels)) &&
+            same(actual.opaque, Array.from(frame.opaque)),
+          'draw-resource-pixels',
+          { path, frame: frameIndex },
+          { order: event.order, resource: actual.order },
+        )
+        verified.add(frame)
+        verifiedFrames.set(resourceId, verified)
+      }
       if (selection) {
         requireTrace(
           same(selection.geometry.worldRect.slice(2), [frame.width, frame.height]),

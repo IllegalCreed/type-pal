@@ -11,7 +11,13 @@ export function installErrandObserver(
   createCausalObserver,
   createRecorder,
   createGraph,
-  { compactReforgeScenes = [] } = {},
+  {
+    compactReforgeScenes = [],
+    recordSpace = false,
+    recordDispatchClock = false,
+    actorChanged,
+    sparseRefresh = false,
+  } = {},
 ) {
   const compactScenes = new Set(compactReforgeScenes)
   const snapshots = createGraph()
@@ -21,121 +27,7 @@ export function installErrandObserver(
     'commit:scene-ready': 'ready',
     'failed:scene-projection': 'failed',
   }
-  // Independent per-frame clock capacity: 240 seconds at up to 250 draws/second.
-  // Long scene traversals retain up to 200,000 state changes; byte budgets also apply.
-  const worldRenderLimit = 60_000
-  const worldRenders = [],
-    renderSpans = new Map()
-  let sceneVisit = 0,
-    observedScene = null,
-    observedInstance,
-    observedTick = null,
-    reportedVisit = 0,
-    nextRenderId = 0,
-    pointRender = null
-  // This boundary runs before scenario filters, so an untracked scene still ends a visit.
-  globalThis.__e2eSceneBoundary = ({ scene, instance, tick }) => {
-    if (
-      scene !== observedScene ||
-      (instance !== undefined &&
-        instance !== null &&
-        observedInstance !== undefined &&
-        instance !== observedInstance)
-    ) {
-      sceneVisit++
-      observedScene = scene
-      observedInstance = instance
-      control = undefined
-      renderSpans.clear()
-    } else if (instance !== undefined && instance !== null) observedInstance = instance
-    observedTick = Number.isFinite(tick) ? tick : null
-  }
-  const startPoint = (source, state) => {
-    globalThis.__e2eSceneBoundary({ scene: state.scene, tick: state.tick })
-    pointRender = null
-    if (source !== 'render:world') return
-    for (const key of renderSpans.keys())
-      if (!Object.hasOwn(state.actors, key.slice(key.indexOf('/') + 1))) renderSpans.delete(key)
-    const previous = worldRenders.at(-1),
-      atMs = state.renderEvidence?.atMs ?? performance.now()
-    const before = worldRenders.length
-    append(
-      worldRenders,
-      {
-        kind: 'world-render',
-        scene: state.scene,
-        source,
-        sceneVisit,
-        renderId: ++nextRenderId,
-        tick: observedTick,
-        atMs,
-        view: state.renderEvidence?.view ?? null,
-        causalFrame: causal?.clock() ?? null,
-        previousRenderId: previous?.renderId ?? null,
-        elapsedSincePreviousRenderMs: previous ? atMs - previous.atMs : null,
-      },
-      worldRenderLimit,
-    )
-    if (worldRenders.length === before) throw new Error('world render evidence overflow')
-    pointRender = worldRenders.at(-1)
-  }
-  const retainRender = (source, state, id, actor) => {
-    if (!pointRender) return
-    const evidence = state.renderEvidence,
-      drawn = evidence?.actors?.[id],
-      hasPass = evidence?.actors !== null && evidence?.actors !== undefined,
-      viewportCull =
-        !drawn && hasPass
-          ? recorder.recordViewportCull(evidence.actors, id, pointRender.atMs)
-          : null
-    const rendered = {
-      position: drawn?.position ?? actor.position,
-      facing: drawn?.facing ?? actor.facing,
-      visible: actor.visible,
-      geometry:
-        drawn?.geometry ?? viewportCull?.geometry ?? evidence?.candidates?.[id]?.geometry ?? null,
-      drawOrder: drawn?.drawOrder ?? null,
-      frame: drawn?.frame ?? null,
-      frameSource: drawn ? 'drawn' : hasPass ? 'none' : 'unknown',
-      drawStatus: drawn ? 'drawn' : hasPass ? 'not-drawn' : 'unknown',
-      ...(viewportCull ? { viewportCull } : {}),
-      ...(drawn
-        ? {
-            assetId: drawn.assetId ?? null,
-            resourceAssetId: drawn.resourceAssetId ?? null,
-            frameResourceId: drawn.frameResourceId ?? null,
-            spriteSource: drawn.spriteSource,
-            fallback: drawn.fallback,
-          }
-        : {}),
-    }
-    const key = `${sceneVisit}/${id}`,
-      previous = renderSpans.get(key)
-    const tail = {
-      throughRenderId: pointRender.renderId,
-      throughAtMs: pointRender.atMs,
-      throughOrder: pointRender.order,
-    }
-    if (previous && JSON.stringify(previous.state) === JSON.stringify(rendered)) {
-      recorder.extend(previous, tail)
-      return
-    }
-    const before = events.length
-    appendObserved({
-      kind: 'actor-render',
-      scene: state.scene,
-      id,
-      source,
-      sceneVisit,
-      renderId: pointRender.renderId,
-      tick: pointRender.tick,
-      atMs: pointRender.atMs,
-      ...tail,
-      state: rendered,
-    })
-    if (events.length > before) renderSpans.set(key, events.at(-1))
-  }
-
+  let reportedVisit = 0
   const events = [],
     pages = [],
     restoreCommits = [],
@@ -144,8 +36,9 @@ export function installErrandObserver(
     saveCompletions = [],
     errors = [],
     inputs = []
-  const prior = new Map(),
-    commitOrders = new Map()
+  const actorJson = new Map()
+  const prior = new Map()
+  let priorProgress
   let final = null,
     order = 0,
     overflow = false,
@@ -161,12 +54,7 @@ export function installErrandObserver(
       causes: 96 * 1024 * 1024,
       atomicSnapshots: 32 * 1024 * 1024,
     },
-    context: (value) => ({
-      atMs: pointRender?.atMs ?? performance.now(),
-      ...(['actor', 'actor-render', 'control', 'scene'].includes(value.kind)
-        ? { sceneVisit, tick: observedTick, renderId: pointRender?.renderId ?? null }
-        : {}),
-    }),
+    context: (value) => draws.context(value),
     errors,
     onOverflow: () => {
       overflow = true
@@ -197,6 +85,17 @@ export function installErrandObserver(
     order = recorder.nextOrder
     return event
   }
+  const draws = recorder.createWorldDrawRecorder({
+    append,
+    poses: events,
+    poseLimit: 200_000,
+    causalClock: () => causal?.clock() ?? null,
+    onVisit: () => {
+      control = undefined
+    },
+  })
+  const { startPoint, retainRender, worldRenders } = draws
+  globalThis.__e2eSceneBoundary = draws.sceneBoundary
   const appendObserved = (value) => append(events, value)
   // Persistent actor snapshots are large and mostly unchanged on each boat step. Store a
   // lossless key delta internally; exported progress events retain their full before/state DTO.
@@ -226,16 +125,26 @@ export function installErrandObserver(
     try {
       startPoint(source, state)
       if (!['s001', 's002', 's003', 's004', 's005', 's014'].includes(state.scene)) return
-      const newVisit = reportedVisit !== sceneVisit
+      const beforeOrder = order
+      const newVisit = reportedVisit !== draws.sceneVisit
       if (newVisit) {
-        reportedVisit = sceneVisit
+        reportedVisit = draws.sceneVisit
         appendObserved({ kind: 'scene', source, scene: state.scene })
       }
+      // The recorder already detached each committed actor. Compare the entire
+      // current projection to those exact bytes, including nested script cursors.
+      // Keep the latest pose even for actors with a sparse commit policy.
+      const actors = {}
       for (const [id, actor] of Object.entries(state.actors)) {
-        const key = id === 'party' ? 'party' : `${sceneVisit}/${state.scene}/${id}`,
-          before = prior.get(key)
+        const key = id === 'party' ? 'party' : `${draws.sceneVisit}/${state.scene}/${id}`,
+          previous = prior.get(key),
+          before = previous?.state,
+          bytes = JSON.stringify(actor),
+          changed = actorJson.get(key) !== bytes
+        let detached = changed ? undefined : before
         if (
           before &&
+          changed &&
           JSON.stringify(before.position) !== JSON.stringify(actor.position) &&
           !source.startsWith('commit:') &&
           !source.startsWith('tick:') &&
@@ -243,22 +152,29 @@ export function installErrandObserver(
         )
           fail(`unobserved committed move ${key} at ${source}`)
         if (
-          (id === 'party' && (newVisit || source === 'commit:refreshRuntimeProjection')) ||
-          JSON.stringify(before) !== JSON.stringify(actor)
+          (id === 'party' &&
+            (newVisit || (!sparseRefresh && source === 'commit:refreshRuntimeProjection'))) ||
+          (actorChanged ? actorChanged(id, before, actor, state, changed) : changed)
         ) {
           const committed = appendObserved({
             kind: 'actor',
             source,
             scene: state.scene,
             id,
-            before: before ?? null,
+            // NPC animation changes can continue at full speed during the paired
+            // gate. The immediately preceding detached commit owns these bytes.
+            ...(previous && id !== 'party'
+              ? { beforeSeq: previous.seq }
+              : { before: before ?? null }),
             state: actor,
           })
           if (committed) {
-            prior.set(key, structuredClone(actor))
-            commitOrders.set(key, committed.order)
+            detached = committed.state
+            actorJson.set(key, bytes)
+            prior.set(key, committed)
           }
         }
+        actors[id] = detached ?? structuredClone(actor)
         if (source === 'render:world') retainRender(source, state, id, actor)
       }
       const phase = Object.hasOwn(sceneLifecyclePhases, source)
@@ -270,8 +186,8 @@ export function installErrandObserver(
           phase,
           source,
           scene: state.scene,
-          sceneVisit,
-          tick: observedTick,
+          sceneVisit: draws.sceneVisit,
+          tick: draws.tick,
         })
       if (control !== state.control) {
         controlReceipt = appendObserved({
@@ -284,27 +200,30 @@ export function installErrandObserver(
         control = state.control
       }
       const progress = { money: state.money, persistent: state.persistent, hooks: state.hooks }
-      if (JSON.stringify(prior.get('progress')) !== JSON.stringify(progress)) {
+      if (JSON.stringify(priorProgress) !== JSON.stringify(progress)) {
         append(events, {
           kind: 'progress',
           source,
           scene: state.scene,
-          delta: progressDelta(prior.get('progress'), progress),
+          delta: progressDelta(priorProgress, progress),
         })
-        prior.set('progress', structuredClone(progress))
+        priorProgress = structuredClone(progress)
       }
-      final = structuredClone(state)
-      globalThis.__routeObserve?.(source, { ...state, sceneVisit })
+      if (!sparseRefresh || source !== 'commit:refreshRuntimeProjection' || order !== beforeOrder) {
+        final = structuredClone({ ...state, actors: null })
+        final.actors = actors
+      }
+      globalThis.__routeObserve?.(source, { ...state, sceneVisit: draws.sceneVisit })
     } catch (error) {
       fail(error)
     } finally {
-      pointRender = null
+      draws.finishPoint()
     }
   }
   const rendered = (engine, page) => {
     if (!final) return
     if (
-      pages.at(-1)?.sceneVisit !== sceneVisit ||
+      pages.at(-1)?.sceneVisit !== draws.sceneVisit ||
       JSON.stringify(pages.at(-1)?.page) !== JSON.stringify(page)
     )
       append(
@@ -313,7 +232,7 @@ export function installErrandObserver(
           kind: 'page',
           engine,
           scene: final.scene,
-          sceneVisit,
+          sceneVisit: draws.sceneVisit,
           page,
           actors: final.actors,
           control: final.control,
@@ -436,35 +355,55 @@ export function installErrandObserver(
   }
   for (const type of ['keydown', 'keyup'])
     globalThis.addEventListener(type, (event) => {
+      const wallAtMs = recordDispatchClock && Date.now()
+      const menuKey = recordDispatchClock && event.code === 'KeyW'
+      const key = menuKey || (recordSpace && event.code === 'Space') ? event.code : event.key
       if (
         ['Enter', 'Escape', 'F5', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(
-          event.key,
+          key,
+        ) ||
+        menuKey ||
+        (recordSpace && key === 'Space')
+      ) {
+        const standingGait = globalThis.__routeStandingInput?.(event)
+        const frameParkInput = globalThis.__chapterFrameParking?.inputReceipt(event)
+        append(
+          inputs,
+          {
+            type,
+            key,
+            repeat: event.repeat,
+            ...(recordDispatchClock && { wallAtMs, trusted: event.isTrusted }),
+            ...(standingGait && { standingGait }),
+            ...(frameParkInput && { frameParkInput }),
+          },
+          2000,
         )
-      )
-        append(inputs, { type, key: event.key, repeat: event.repeat }, 2000)
+      }
     })
   const causal = createCausalObserver?.({
+    expandCausalRecords: (records) => snapshots.unpack(records, snapshots.nodes),
     // Some causal payloads have kind=command (runtime-wait-consumed). Store the
     // complete actual causal stream, not a selection by its payload discriminant.
     append: (list, value, limit) => append(list, value, limit, true),
     fail,
     scenes: ['s001', 's002', 's003', 's004', 's005', 's014'],
     snapshotGame: globalThis.__errandGame,
-    includeFullReforgeSnapshot: () => !compactScenes.has(observedScene),
+    includeFullReforgeSnapshot: () => !compactScenes.has(draws.scene),
     context: (includePoses = true) => ({
-      scene: observedScene,
-      sceneVisit,
-      tick: observedTick,
+      scene: draws.scene,
+      sceneVisit: draws.sceneVisit,
+      tick: draws.tick,
       renderId: worldRenders.at(-1)?.renderId ?? null,
       poses: includePoses
         ? Object.fromEntries(
             [...prior]
               .filter(
-                ([key]) => key === 'party' || key.startsWith(`${sceneVisit}/${observedScene}/`),
+                ([key]) => key === 'party' || key.startsWith(`${draws.sceneVisit}/${draws.scene}/`),
               )
-              .map(([key, state]) => [
+              .map(([key, { state, order: commitOrder }]) => [
                 key.split('/').at(-1),
-                { state, commitOrder: commitOrders.get(key) },
+                { state, commitOrder },
               ]),
           )
         : undefined,
@@ -506,31 +445,61 @@ export function installErrandObserver(
       saveCaptures: saveCaptures.length,
       saveCompletions: saveCompletions.length,
     })
-  globalThis.__readErrandArchive = () =>
-    structuredClone({
-      events,
-      worldRenders,
-      pages,
-      restoreCommits,
-      gameRestores,
-      saveCaptures,
-      saveCompletions,
-      inputs,
-      causes: causal?.read() ?? [],
-      evidenceFormat: 'snapshot-graph/1',
-      snapshotNodes: snapshots.nodes,
-      resources: recorder.resources(),
-      errors,
-      overflow,
-      overflowDetails,
-      final,
-      order: order - 1,
-      byteSizes: recorder.byteSizes(),
+  const archiveData = () => ({
+    events,
+    worldRenders,
+    pages,
+    restoreCommits,
+    gameRestores,
+    saveCaptures,
+    saveCompletions,
+    inputs,
+    causes: causal?.read() ?? [],
+    evidenceFormat: 'snapshot-graph/1',
+    snapshotNodes: snapshots.nodes,
+    resources: recorder.resources(),
+    errors,
+    overflow,
+    overflowDetails,
+    final,
+    order: order - 1,
+    byteSizes: recorder.byteSizes(),
+  })
+  globalThis.__readErrandArchive = () => structuredClone(archiveData())
+  globalThis.__readErrandArchiveCut = () => {
+    const archive = archiveData()
+    for (const [field, values] of Object.entries(archive)) {
+      if (Array.isArray(values))
+        archive[field] = field === 'events' ? draws.exportPoses() : values.slice()
+    }
+    return archive
+  }
+  globalThis.__readErrandWorldTail = (afterOrder) => {
+    if (!Number.isSafeInteger(afterOrder) || afterOrder < 0 || afterOrder >= order)
+      throw new Error('native world tail lacks its recorded start')
+    if (overflow || errors.length) throw new Error('native world tail recorder failed')
+    const tail = (entries) => {
+      const start = entries.findLastIndex(({ order }) => order <= afterOrder)
+      return entries.slice(start + 1)
+    }
+    return structuredClone({
+      throughOrder: order - 1,
+      events: tail(events).map((row) => snapshots.expandActor(row, events)),
+      resources: tail(recorder.resources()),
+      heldDraws: events.filter(
+        (row) =>
+          row.kind === 'actor-render' && row.order <= afterOrder && row.throughOrder > afterOrder,
+      ),
+      worldRenders: tail(worldRenders),
+      causes: snapshots.unpack(tail(causal.read()), snapshots.nodes),
+      pages: tail(pages),
+      inputs: tail(inputs),
     })
+  }
   globalThis.__readErrandEvidence = () => {
     const { evidenceFormat: _, snapshotNodes, ...trace } = globalThis.__readErrandArchive()
     trace.causes = snapshots.unpack(trace.causes, snapshotNodes)
-    trace.events = snapshots.expandProgress(trace.events)
+    trace.events = snapshots.expandEvents(trace.events)
     return structuredClone(trace)
   }
   globalThis.__readErrandNpcTrace = (ids) => {
@@ -538,10 +507,12 @@ export function installErrandObserver(
     return structuredClone({
       resources: recorder.resources(),
       worldRenders,
-      events: events.filter(
-        (event) =>
-          ['scene', 'scene-lifecycle', 'control'].includes(event.kind) || selected.has(event.id),
-      ),
+      events: events
+        .filter(
+          (event) =>
+            ['scene', 'scene-lifecycle', 'control'].includes(event.kind) || selected.has(event.id),
+        )
+        .map((row) => snapshots.expandActor(row, events)),
       pages,
       causes: snapshots.unpack(causal?.read() ?? [], snapshots.nodes),
       errors,
@@ -549,6 +520,22 @@ export function installErrandObserver(
       sourceOverflow: overflow,
       order: order - 1,
     })
+  }
+  // A movement cue uses an actual completed world draw as well as the current actor state.
+  globalThis.__readErrandPaintedActor = (scene, id) => {
+    const render = worldRenders.at(-1)
+    const pose = draws.lastPose(id)
+    if (
+      render?.scene !== scene ||
+      render.sceneVisit !== draws.sceneVisit ||
+      pose?.drawStatus !== 'drawn' ||
+      pose.frameResourceId == null
+    )
+      return null
+    const [left, top, width, height] = pose.geometry.worldRect
+    const { x, y } = render.view.camera
+    if (left + width <= x || top + height <= y || left >= x + 320 || top >= y + 200) return null
+    return { pose, renderId: render.renderId }
   }
   globalThis.__readErrandDrive = (after) =>
     structuredClone({

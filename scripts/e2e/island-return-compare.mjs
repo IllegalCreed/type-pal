@@ -28,7 +28,12 @@ import {
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
-import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
+import {
+  indexWaitReceipts,
+  verifyOpeningWaitReceipt,
+  verifyReforgeWorldPaintInterval,
+} from './opening-hold-intent.mjs'
+import { inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
@@ -71,11 +76,12 @@ const triggerSpecs = [
 
 function verifyRoute(report, traces) {
   const { engine, route } = report
-  const specs = [...ISLAND_RETURN_LEGS, ISLAND_RETURN_FRESH]
+  const specs =
+    traces.length === 2 ? [...ISLAND_RETURN_LEGS, ISLAND_RETURN_FRESH] : ISLAND_RETURN_LEGS
   assert.equal(route.legs.length, specs.length)
   return route.legs.map(({ inputPlan, replay, startOrder, endOrder, context }, index) => {
     const spec = specs[index]
-    const fresh = index === specs.length - 1
+    const fresh = spec === ISLAND_RETURN_FRESH
     assert.equal(context, fresh ? 'terminal-restore' : 'story')
     assert.deepEqual(inputPlan, fixedRoutePlan(engine, spec))
     assert(Number.isInteger(startOrder) && Number.isInteger(endOrder) && endOrder > startOrder)
@@ -182,6 +188,106 @@ function checkCause(trace, engine, commands) {
         : equal(originalCommand(row), { kind: 'playMusic', asset: 'music.pal.070' })),
   )
   return { anchors, partyChange, landingMusic }
+}
+
+/** The final source landing may paint before resource work claims the departure.
+ * Once claimed, the source cast holds until this same command materializes the pier.
+ */
+export function inspectIslandPierDeparture(trace, { from, to, shift }) {
+  const gap = { issue: 'missing-pier-departure-freeze-evidence' }
+  const occurrence = shift?.occurrence?.id
+  if (!Number.isInteger(occurrence) || originalCommand(shift)?.transition?.kind !== 'source')
+    return gap
+  const own = trace.causes.filter(
+    (row) =>
+      row.runId === shift.runId && row.occurrence?.id === occurrence && row.order > shift.order,
+  )
+  const starts = own.filter(({ phase }) => phase === 'work-io-start')
+  const [start] = starts
+  const ends = own.filter(({ phase }) => phase === 'work-io-end')
+  const [end] = ends
+  const inSource = (row) => row.scene === from && row.sceneVisit === shift.sceneVisit
+  const completed = own.find(({ phase }) => phase === 'leaf-completed')
+  if (
+    starts.length !== 1 ||
+    ends.length !== 1 ||
+    !Number.isInteger(start.workId) ||
+    end.workId !== start.workId ||
+    start.aborted !== false ||
+    end.aborted !== false ||
+    !inSource(start) ||
+    !inSource(end) ||
+    !(start.order < end.order && end.order < completed?.order) ||
+    completed.scene !== to ||
+    completed.sceneVisit === shift.sceneVisit
+  )
+    return gap
+  const arrival = trace.events.find(
+    (row) =>
+      row.kind === 'scene' &&
+      row.scene === to &&
+      row.sceneVisit === completed.sceneVisit &&
+      row.order > end.order &&
+      row.order < completed.order,
+  )
+  const fromDraw = trace.worldRenders.findLast((row) => inSource(row) && row.order < start.order)
+  const toDraw =
+    arrival &&
+    trace.worldRenders.find(
+      (row) =>
+        row.scene === to &&
+        row.sceneVisit === arrival.sceneVisit &&
+        row.order > arrival.order &&
+        row.order < completed.order,
+    )
+  if (!fromDraw || !toDraw) return gap
+  const sourceDraws = trace.worldRenders.filter(
+    (row) => inSource(row) && row.order > start.order && row.order < arrival.order,
+  )
+  const npc = (row) => /^e\d+$/u.test(row.id)
+  const sourcePasses = trace.events.filter(
+    (row) => row.kind === 'actor-render' && inSource(row) && npc(row),
+  )
+  const castAt = (draw) =>
+    sourcePasses
+      .filter((row) => row.renderId <= draw.renderId && draw.renderId <= row.throughRenderId)
+      .map(({ id }) => id)
+      .sort()
+  const cast = castAt(fromDraw)
+  if (!cast.length || sourceDraws.some((draw) => !equal(castAt(draw), cast))) return gap
+  const pose = ({ position, facing, frameRendered, visible, sprite }) => ({
+    position,
+    facing,
+    frame: frameRendered,
+    visible,
+    sprite,
+  })
+  const changes = trace.events.flatMap((row) => {
+    if (
+      !(row.order > start.order && row.order < arrival.order) ||
+      row.kind !== 'actor' ||
+      !inSource(row) ||
+      !npc(row) ||
+      !row.before ||
+      !(row.before.visible || row.state.visible)
+    )
+      return []
+    const previous = pose(row.before)
+    const current = pose(row.state)
+    return equal(previous, current)
+      ? []
+      : [{ id: row.id, order: row.order, renderId: row.renderId, previous, current }]
+  })
+  return {
+    issue: changes.length ? 'source-cast-advanced-during-pier-departure' : null,
+    claim: shift.order,
+    work: [start.order, end.order],
+    materialized: arrival.order,
+    renders: [fromDraw.order, toDraw.order],
+    sourceRepaints: sourceDraws.length,
+    cast: cast.length,
+    changes,
+  }
 }
 
 function visibleRows(presentation, bounds) {
@@ -505,8 +611,9 @@ function inspectScriptedMotion(rows, trace, engine, anchors, commands, issue) {
     )
     const expectedPositions = []
     let position = start
-    let previous
+    let previous, previousClock, previousDraw
     const beats = []
+    const draws = !game ? new Map(trace.worldRenders.map((row) => [row.order, row])) : undefined
     for (const { delta, ip } of source) {
       position = position.map((coordinate, axis) => coordinate + delta[axis])
       expectedPositions.push(position)
@@ -521,14 +628,54 @@ function inspectScriptedMotion(rows, trace, engine, anchors, commands, issue) {
       }
       if (hasInk(row) || (stairs && !follower(row)))
         issue('wrong-scripted-motion-cast-or-dialogue-clear', row, { id: actor, stage: id, ip })
-      if (previous && Math.abs(row.atMs - previous.atMs - 100) > 28)
+      const native = draws && nativeActorFrame(trace, atFrame(row), actor, engine)
+      const draw = draws?.get(native?.pass)
+      const clock = draws ? draw?.causalFrame?.now : row.atMs
+      const elapsed = clock - previousClock
+      const wallMs = previous && row.atMs - previous.atMs
+      let timingError
+      if (draws) {
+        const move = steps[beats.length]
+        const dispatch = run.find(
+          (event) => event.phase === 'command' && event.occurrence?.id === move?.occurrence?.id,
+        )
+        const commit = trace.events.find(
+          (event) =>
+            event.kind === 'actor' &&
+            event.id === actor &&
+            event.scene === scene &&
+            event.sceneVisit === dispatch?.sceneVisit &&
+            event.source === (stairs ? 'commit:nudgeParty' : 'commit:e.pos') &&
+            event.order > dispatch.order &&
+            event.order < move.order &&
+            equal(foot(event.state.position), position),
+        )
+        const firstDraw = trace.worldRenders.find((pass) => pass.order > commit?.order)
+        if (!commit || firstDraw !== draw || row.atMs - draw?.atMs > 35)
+          timingError = 'scripted pose missed its first actual draw'
+        else if (!stairs && previousDraw && Math.abs(draw.atMs - previousDraw.atMs - 100) > 28)
+          timingError = 'actor paints outside the scripted step interval'
+        else if (previous && !(Math.abs(wallMs - 100) <= 28)) {
+          try {
+            verifyReforgeWorldPaintInterval(trace, previousDraw, draw)
+          } catch (error) {
+            timingError = error.message
+          }
+        }
+      }
+      if (timingError || !Number.isFinite(clock) || (previous && !(Math.abs(elapsed - 100) <= 28)))
         issue('wrong-native-scripted-motion-cadence', row, {
           id: actor,
           stage: id,
           ip,
-          previous: previous.id,
-          elapsed: row.atMs - previous.atMs,
+          previous: previous?.id,
+          elapsed,
+          wallMs,
+          nativePass: native?.pass,
+          timingError,
         })
+      previousClock = clock
+      previousDraw = draw
       const performers = stairs ? ['party', 'party-member-1'] : [actor]
       beats.push({
         frame: row.id,
@@ -601,14 +748,13 @@ function inspectConfirmations(pages, trace, issue) {
   })
 }
 
-function townEntryPatrol(handoff, trace, save, engine) {
+function townEntryPatrol(handoff, trace, save, engine, previousCache) {
   const first = handoff?.firstVisible
   const npc = first?.cast.find(({ id }) => id === 'e93')
   if (!npc || npc.sprite !== 47) return null
   const game = engine === 'game'
-  const entity = game
-    ? save.gs.allEventObjects.find(({ id }) => id === 93)
-    : save.sceneRuntime.s004?.entities?.e93
+  const cached = previousCache?.stored.saved ?? save.sceneRuntime?.s004
+  const entity = game ? save.gs.allEventObjects.find(({ id }) => id === 93) : cached?.entities?.e93
   const rfPosition = !game && save.world.script.entityPos.s004?.e93
   const origin = game
     ? [entity?.x, entity?.y]
@@ -658,7 +804,7 @@ function townEntryPatrol(handoff, trace, save, engine) {
           row.author.channel === 'auto' &&
           row.author.behavior === 'default'),
   )
-  const cursor = game ? entity.autoCursor : save.sceneRuntime.s004.automatic?.e93?.cursor
+  const cursor = game ? entity.autoCursor : cached?.automatic?.e93?.cursor
   if (!cause || !cursor) return null
   if (game) {
     if (
@@ -704,6 +850,11 @@ function nativeActorFrame(trace, view, id, engine, frameResourceId) {
   if (!body) return null
   const { state } = body
   if (!state.position) return null
+  const nativeRect = state.geometry?.worldRect
+  const rect =
+    engine === 'reforge' && id === 'party' && nativeRect
+      ? [nativeRect[0], nativeRect[1] - 3, nativeRect[2], nativeRect[3]]
+      : nativeRect
   const pose = view.cast.find((actor) => actor.id === id)
   const position = engine === 'game' ? state.position : foot(state.position)
   if (!pose) {
@@ -715,13 +866,7 @@ function nativeActorFrame(trace, view, id, engine, frameResourceId) {
     state.drawStatus !== 'drawn' ||
     (frameResourceId != null && state.frameResourceId !== frameResourceId) ||
     !equal(
-      [
-        position,
-        state.frame,
-        state.facing,
-        asset(state.resourceAssetId ?? state.assetId),
-        state.geometry?.worldRect,
-      ],
+      [position, state.frame, state.facing, asset(state.resourceAssetId ?? state.assetId), rect],
       [pose.position, pose.frame, pose.facing, pose.sprite, pose.rect],
     )
   )
@@ -729,16 +874,32 @@ function nativeActorFrame(trace, view, id, engine, frameResourceId) {
   return { pose, pass: draw.order, draw: body.order }
 }
 
-function verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, events) {
+function verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, events, previousCache) {
   assert(worldDraw && rendered?.pose, 'town restore lacks a native reveal')
   const { scene, sceneVisit } = worldDraw
   const id = rendered.pose.id
-  const saved = predecessor.sceneRuntime[scene]
+  const saved = previousCache?.stored.saved ?? predecessor.sceneRuntime?.[scene]
   const priorPose = saved?.entities[id]
   const priorAutomatic = saved?.automatic[id]
   assert(priorPose && priorAutomatic?.cursor.resume, 'town pose or cursor not saved by 018')
 
-  const handoffs = verifyRuntimeHandoffs(trace)
+  const handoffs = previousCache
+    ? verifyRuntimeHandoffs(
+        {
+          causes: trace.causes.filter(
+            (row) =>
+              row.scene === scene &&
+              row.sceneVisit === sceneVisit &&
+              (/^runtime-(projection-|wait-)/u.test(row.phase) ||
+                /^wait-/u.test(row.phase) ||
+                row.phase === 'motion-slot-committed' ||
+                row.phase === 'cadence' ||
+                row.phase === 'clock'),
+          ),
+        },
+        { previousCache },
+      )
+    : verifyRuntimeHandoffs(trace)
   const projections = handoffs.projections.filter(
     (row) => row.scene === scene && row.sceneVisit === sceneVisit && row.endOrder < worldDraw.order,
   )
@@ -747,8 +908,8 @@ function verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, event
   const snapshot = handoffs.snapshots.find(({ snapshotId }) => snapshotId === projection.snapshotId)
   assert.equal(
     snapshot?.phase,
-    'runtime-loaded',
-    'town projection did not come from the loaded save',
+    previousCache ? 'runtime-stored' : 'runtime-loaded',
+    'town projection did not come from the native predecessor',
   )
   assert.deepEqual(snapshot.saved.entities[id], priorPose, 'town projected a different saved pose')
   assert.deepEqual(
@@ -899,7 +1060,50 @@ function verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, event
   }
 }
 
-function inspectRevealAmbient(rows, trace, handoff, engine, source, issue, predecessor) {
+function proveTownFrameInterval(previous, next, expectedMs, trace, waitIndex) {
+  assert(previous?.runId && previous.runId === next?.runId, 'town frame changed invocation')
+  const timers = waitIndex
+    .through(previous.order, next.order)
+    .filter((event) => event.phase === 'wait-start' && event.runId === previous.runId)
+  assert(timers.length, 'town frame interval lacks its authored wait')
+  assert.equal(
+    timers.reduce((sum, timer) => sum + timer.ms, 0),
+    expectedMs,
+  )
+  const waits = timers.map((timer) => {
+    const receipt = verifyOpeningWaitReceipt(
+      timer,
+      trace.causes,
+      trace.worldRenders,
+      undefined,
+      undefined,
+      { waitIndex },
+    )
+    assert(receipt.end.order < next.order, 'town frame changed before its wait settled')
+    return timer.waitId
+  })
+  const first = waitIndex.nextDraw(previous.order)
+  const last = waitIndex.nextDraw(next.order)
+  assert.equal(
+    first?.causalFrame.frameId,
+    previous.clock.frameId,
+    'town first pose missed its draw',
+  )
+  assert.equal(last?.causalFrame.frameId, next.clock.frameId, 'town next pose missed its draw')
+  const activeMs = next.clock.now - previous.clock.now
+  return { activeMs, waits, first, last }
+}
+
+function inspectRevealAmbient(
+  rows,
+  trace,
+  handoff,
+  engine,
+  source,
+  issue,
+  predecessor,
+  previousCache,
+) {
   const game = engine === 'game'
   const { id: actor, entity, original, periods } = source.ambient[handoff.id]
   const first = handoff.firstVisible
@@ -919,7 +1123,14 @@ function inspectRevealAmbient(rows, trace, handoff, engine, source, issue, prede
   let restore, restoreError
   if (townRestore) {
     try {
-      restore = verifyTownAmbientRestore(trace, predecessor, worldDraw, rendered, events)
+      restore = verifyTownAmbientRestore(
+        trace,
+        predecessor,
+        worldDraw,
+        rendered,
+        events,
+        previousCache,
+      )
     } catch (error) {
       restoreError = error.message
     }
@@ -964,22 +1175,35 @@ function inspectRevealAmbient(rows, trace, handoff, engine, source, issue, prede
     })?.order
   }
   const expectedPosition = [original.x, original.y]
+  const bindings = changes.map(binding)
+  const byOrder = new Map(causes.map((event) => [event.order, event]))
+  const timerIndex = townRestore && indexWaitReceipts(trace.causes, trace.worldRenders)
   const cadence = changes.slice(1).map((row, index) => {
     const previous = changes[index]
     const frame = row.state.frame
     const from = previous.state.frame
-    return {
-      from,
-      frame,
-      order: row.order,
-      cause: binding(row),
-      wallMs: row.atMs - previous.atMs,
-      activeMs: game
-        ? (ticks.get(row.tick) - ticks.get(previous.tick)) * 100
-        : index === 0 && restore
-          ? restore.activeMs
-          : row.atMs - previous.atMs,
-      expectedMs: periods.get(`${from}/${frame}`),
+    const expectedMs = periods.get(`${from}/${frame}`)
+    const wallMs = row.atMs - previous.atMs
+    const cause = bindings[index + 1]
+    const base = { from, frame, order: row.order, cause, wallMs, expectedMs }
+    if (game) return { ...base, activeMs: (ticks.get(row.tick) - ticks.get(previous.tick)) * 100 }
+    if (!townRestore) return { ...base, activeMs: wallMs }
+    if (index === 0) return { ...base, activeMs: restore?.activeMs }
+    try {
+      const { activeMs, waits, first, last } = proveTownFrameInterval(
+        byOrder.get(bindings[index]),
+        byOrder.get(cause),
+        expectedMs,
+        trace,
+        timerIndex,
+      )
+      const delivery =
+        Math.abs(wallMs - expectedMs) > 45
+          ? verifyReforgeWorldPaintInterval(trace, first, last)
+          : undefined
+      return { ...base, activeMs, waits, delivery }
+    } catch (error) {
+      return { ...base, timingError: error.message }
     }
   })
   const frames = new Set([...periods.keys()].flatMap((edge) => edge.split('/').map(Number)))
@@ -1597,17 +1821,24 @@ function inspectEscape(rows, report, raw, commands, idle, story, issue) {
 
 function verifyTerminal(report, story, fresh, save, presentation, issue) {
   const game = report.engine === 'game'
-  assert.deepEqual(report.persistence, {
-    ...verifyTempleRestore(report.engine, fresh, save),
-    freshContext: true,
+  if (fresh) {
+    assert.deepEqual(report.persistence, {
+      ...verifyTempleRestore(report.engine, fresh, save),
+      freshContext: true,
+    })
+  }
+  assert.deepEqual(fresh ? report.checkpointWorld : report.endWorld, {
+    ...ISLAND_RETURN_END,
+    controlReturned: true,
   })
-  assert.deepEqual(report.checkpointWorld, { ...ISLAND_RETURN_END, controlReturned: true })
   const actual = game ? save.gs.party : save.position
   if (game) {
-    const capture = story.saveCaptures.at(-1)
-    const done = story.saveCompletions.at(-1)
-    assert(capture && done?.captureSeq === capture.seq && done.order > capture.order)
-    assertBoatGameSaveCapture(save, capture.payload)
+    if (fresh) {
+      const capture = story.saveCaptures.at(-1)
+      const done = story.saveCompletions.at(-1)
+      assert(capture && done?.captureSeq === capture.seq && done.order > capture.order)
+      assertBoatGameSaveCapture(save, capture.payload)
+    }
     assert.deepEqual(
       [save.gs.wNumScene, [actual.x, actual.y], actual.facing, save.gs.partyMembers],
       [
@@ -1621,12 +1852,13 @@ function verifyTerminal(report, story, fresh, save, presentation, issue) {
     assert.deepEqual(
       [
         actual.sceneId,
-        [actual.pos.col, actual.pos.row],
+        [(actual.pos ?? actual).col, (actual.pos ?? actual).row],
         actual.facing,
         save.world.party.map(({ template }) => template),
       ],
       [ISLAND_RETURN_END.scene, ISLAND_RETURN_END.position, ISLAND_RETURN_END.facing, orderedParty],
     )
+  if (!fresh) return null
   const frames = visibleRows(presentation)
   const settled = frames.filter((row) => isLitWorld(row) && !row.fading)
   const actualViews = [settled[0], settled.at(-1)]
@@ -1799,10 +2031,13 @@ function inspectLake(trace, engine, source, views, throughMs, fresh, issue) {
   return { proof: motion.proof, phases }
 }
 
-function inspectOpening(rows, initial, previous, save, route, engine, issue) {
+function inspectOpening(rows, initial, previous, save, route, engine, issue, continuous) {
   const game = engine === 'game'
   const opening = atFrame(initial)
-  const expectedHeading = game ? (save.gs.trail[2]?.dir ?? save.gs.trail[1]?.dir) : 'right'
+  const priorMember = continuous && previous?.cast.find(({ id }) => id === 'party-member-1')
+  const expectedHeading = game
+    ? (save.gs.trail[2]?.dir ?? save.gs.trail[1]?.dir)
+    : (priorMember?.facing ?? 'right')
   const frozen = game ? save.gs.followerFrozenOffset?.[1] : null
   const restoredStep = game ? save.gs.trail[1] : null
   const [col, row] = ISLAND_RETURN_START.position
@@ -1811,7 +2046,7 @@ function inspectOpening(rows, initial, previous, save, route, engine, issue) {
     ? frozen
       ? [save.gs.party.x + frozen.dx, save.gs.party.y + frozen.dy]
       : [restoredStep?.x, restoredStep?.y]
-    : seeded
+    : (priorMember?.position ?? seeded)
   const inherited =
     opening &&
     previous &&
@@ -1823,12 +2058,18 @@ function inspectOpening(rows, initial, previous, save, route, engine, issue) {
       [origin, expectedHeading, ['down', 'left', 'up', 'right'].indexOf(expectedHeading) * 3],
     )
   if (!inherited)
-    issue('different-opening-pose-from-verified-018-native-reload', initial, {
-      id: 's001',
-      previous,
-      actual: opening,
-      expectedMember: { origin, facing: expectedHeading },
-    })
+    issue(
+      continuous
+        ? 'different-opening-pose-from-018-last-draw'
+        : 'different-opening-pose-from-verified-018-native-reload',
+      initial,
+      {
+        id: 's001',
+        previous,
+        actual: opening,
+        expectedMember: { origin, facing: expectedHeading },
+      },
+    )
 
   const firstScene = rows.filter(
     (frame) => isLitWorld(frame) && !frame.fading && frame.world.scene === 's001',
@@ -1855,15 +2096,16 @@ function inspectOpening(rows, initial, previous, save, route, engine, issue) {
     return { key, position, frame: draws[0]?.id, member: pose && poseKey(pose) }
   })
   const early = steps.slice(0, 2).map(({ member }) => [member?.position, member?.facing])
-  const expectedEarly = game
-    ? [
-        [foot(steps[0].position), 'left'],
-        [seeded, 'left'],
-      ]
-    : [
-        [seeded, 'right'],
-        [seeded, 'right'],
-      ]
+  const expectedEarly =
+    game || continuous
+      ? [
+          [foot(steps[0].position), 'left'],
+          [seeded, 'left'],
+        ]
+      : [
+          [seeded, 'right'],
+          [seeded, 'right'],
+        ]
   if (!equal(early, expectedEarly))
     issue('different-inherited-follower-transition-through-first-inputs', initial, {
       id: 'party-member-1',
@@ -1951,7 +2193,43 @@ async function readSide(path, engine, source) {
   )
   assert.equal(presentation.value.engine, engine)
   assert.equal(freshPresentation.value.engine, engine)
-  const route = verifyRoute(report, [story.value, fresh.value])
+  return inspectIslandJourney({
+    path,
+    report,
+    engine,
+    source,
+    presentation: presentation.value,
+    trace: story.value,
+    predecessor: prior.payload,
+    terminal: terminal.value,
+    escapeTrace: escapeTrace.value,
+    previousPresentation: previousFreshPresentation.value,
+    priorWitness: previousFreshPresentation.path,
+    fresh: { trace: fresh.value, presentation: freshPresentation.value },
+    originals: [reportFile, previousReport, ...originals],
+    sourceChanges,
+  })
+}
+
+async function inspectIslandJourney({
+  path,
+  report,
+  engine,
+  source,
+  presentation,
+  trace,
+  predecessor,
+  terminal,
+  escapeTrace,
+  previousPresentation,
+  priorWitness,
+  previousBounds,
+  previousCache,
+  fresh,
+  originals,
+  sourceChanges,
+}) {
+  const route = verifyRoute(report, fresh ? [trace, fresh.trace] : [trace])
   const findings = new Map()
   const issue = (issue, row, detail = {}) => {
     const identity = JSON.stringify([
@@ -1969,22 +2247,32 @@ async function readSide(path, engine, source) {
         ...detail,
       })
   }
-  const rows = visibleRows(presentation.value, report.storyBounds)
+  const rows = visibleRows(presentation, report.storyBounds)
   const drawn = rows.filter((row) => isLitWorld(row) && !row.fading)
+  for (const { issue: kind, ...finding } of inspectStoryWalkCycle(report, trace, presentation)
+    .findings)
+    issue(
+      kind,
+      rows.find(({ id }) => id === finding.paint),
+      { id: finding.phase, ...finding },
+    )
   const initial = drawn[0]
   const end = drawn.at(-1)
+  const previousRows = visibleRows(previousPresentation, previousBounds)
+  const stood = (row) => isLitWorld(row) && !row.fading
   const previousView = atFrame(
-    visibleRows(previousFreshPresentation.value).find((row) => isLitWorld(row) && !row.fading),
+    previousBounds ? previousRows.findLast(stood) : previousRows.find(stood),
   )
   const initialView = atFrame(initial)
   const opening = inspectOpening(
     rows,
     initial,
     previousView,
-    prior.payload,
+    predecessor,
     route[0],
     engine,
     issue,
+    report.profile === 'continuous',
   )
   for (const [row, point] of [
     [initial, ISLAND_RETURN_START],
@@ -2001,21 +2289,37 @@ async function readSide(path, engine, source) {
       issue('wrong-story-start-or-stop', row, { id: point.scene, point, actual: atFrame(row) })
   const coverage = requireSceneTransferCoverage(rows, ISLAND_RETURN_SCENES)
   if (coverage) issue(coverage.issue, null, coverage)
-  const { anchors, partyChange, landingMusic } = checkCause(story.value, engine, source.commands)
+  const { anchors, partyChange, landingMusic } = checkCause(trace, engine, source.commands)
   const handoffs = inspectHandoffs(rows, anchors, issue)
+  const pierDeparture =
+    engine === 'reforge' ? inspectIslandPierDeparture(trace, anchors.get('pier')) : undefined
+  if (pierDeparture?.issue) {
+    const { issue: failure, ...witness } = pierDeparture
+    issue(failure, null, { id: 'pier', ...witness })
+  }
   const revealAmbient = Object.fromEntries(
     handoffs
       .filter(({ id }) => source.ambient[id])
       .map((handoff) => [
         handoff.id,
-        inspectRevealAmbient(rows, story.value, handoff, engine, source, issue, prior.payload),
+        inspectRevealAmbient(
+          rows,
+          trace,
+          handoff,
+          engine,
+          source,
+          issue,
+          predecessor,
+          previousCache,
+        ),
       ]),
   )
   const townPatrol = townEntryPatrol(
     handoffs.find(({ id }) => id === 'inn-exit'),
-    story.value,
-    prior.payload,
+    trace,
+    predecessor,
     engine,
+    previousCache,
   )
   const landing = handoffs.find(({ id }) => id === 'second-voyage')?.firstVisible
   if (
@@ -2041,32 +2345,30 @@ async function readSide(path, engine, source) {
   const pages = inspectStoryPages(rows, report, source.commands, source.locale, issue).map(
     (page) => {
       const boat = page.cast?.find(({ id }) => id === 'e116')
-      return boat
-        ? { ...page, ambientBoat: nativeActorFrame(story.value, page, 'e116', engine) }
-        : page
+      return boat ? { ...page, ambientBoat: nativeActorFrame(trace, page, 'e116', engine) } : page
     },
   )
-  inspectConfirmations(report.pages, story.value, issue)
-  const motion = inspectScriptedMotion(rows, story.value, engine, anchors, source.commands, issue)
-  const vessel = inspectVessel(rows, story.value, engine, anchors, source, issue)
+  inspectConfirmations(report.pages, trace, issue)
+  const motion = inspectScriptedMotion(rows, trace, engine, anchors, source.commands, issue)
+  const vessel = inspectVessel(rows, trace, engine, anchors, source, issue)
   const fight = inspectEscape(
     rows,
     report,
-    escapeTrace.value,
+    escapeTrace,
     source.commands,
     source.enemyIdle,
-    story.value,
+    trace,
     issue,
   )
-  const resources = await checkSpriteResources(story.value, engine, repoRoot)
+  const resources = await checkSpriteResources(trace, engine, repoRoot)
   assert.equal(resources.status, 'proved', JSON.stringify(resources.witness))
-  const drawings = await checkDraws(rows, story.value, resources, source.maps, issue)
+  const drawings = await checkDraws(rows, trace, resources, source.maps, issue)
   const terminalReplay = verifyTerminal(
     report,
-    story.value,
-    fresh.value,
-    terminal.value,
-    freshPresentation.value,
+    trace,
+    fresh?.trace,
+    terminal,
+    fresh?.presentation,
     issue,
   )
   // The archived trace continues through the native save dialog. Ambient motion
@@ -2074,27 +2376,21 @@ async function readSide(path, engine, source) {
   let storyLakeEnd = report.storyBounds.endAtMs
   if (report.profile === 'capture') {
     const { startedAt, durationMs } = report.media.browser
-    storyLakeEnd = Math.min(startedAt + durationMs, presentation.value.media.at(-1)?.atMs)
+    storyLakeEnd = Math.min(startedAt + durationMs, presentation.media.at(-1)?.atMs)
     assert(storyLakeEnd >= report.storyBounds.endAtMs, 'missing recorded palace-gate tail')
   }
-  const storyLake = inspectLake(
-    story.value,
-    engine,
-    source,
-    [atFrame(end)],
-    storyLakeEnd,
-    false,
-    issue,
-  )
-  const freshLake = inspectLake(
-    fresh.value,
-    engine,
-    source,
-    terminalReplay.views,
-    freshPresentation.value.frames.at(-1)?.atMs,
-    true,
-    issue,
-  )
+  const storyLake = inspectLake(trace, engine, source, [atFrame(end)], storyLakeEnd, false, issue)
+  const freshLake =
+    fresh &&
+    inspectLake(
+      fresh.trace,
+      engine,
+      source,
+      terminalReplay.views,
+      fresh.presentation.frames.at(-1)?.atMs,
+      true,
+      issue,
+    )
   return {
     engine,
     report: path,
@@ -2103,12 +2399,13 @@ async function readSide(path, engine, source) {
     predecessor: report.predecessor,
     route,
     initial: initialView,
-    opening: { ...opening, witness: previousFreshPresentation.path },
+    opening: { ...opening, witness: priorWitness },
     terminal: atFrame(end),
     partyChange: { order: partyChange.order, atMs: partyChange.atMs },
     landingMusic: landingMusic && { order: landingMusic.order, atMs: landingMusic.atMs },
     handoffs,
     revealAmbient,
+    pierDeparture,
     townPatrol,
     pages,
     motion,
@@ -2116,12 +2413,11 @@ async function readSide(path, engine, source) {
     fight,
     resources,
     drawings,
-    freshViews: terminalReplay.views,
-    freshFormation: terminalReplay.formation,
-    lake: { story: storyLake, fresh: freshLake },
+    ...(fresh && { freshViews: terminalReplay.views, freshFormation: terminalReplay.formation }),
+    lake: { story: storyLake, ...(fresh && { fresh: freshLake }) },
     findings: [...findings.values()],
     sourceChanges,
-    originals: [reportFile, previousReport, ...originals].map(({ path, sha256, byteLength }) => ({
+    originals: originals.map(({ path, sha256, byteLength }) => ({
       path,
       sha256,
       byteLength,
@@ -2129,7 +2425,7 @@ async function readSide(path, engine, source) {
   }
 }
 
-export async function compareIslandReturn(gameReport, reforgeReport) {
+async function readIslandSources() {
   const [events, locale, lake, town, coast, { eventObjects }, sprites, battleSprites, ...scenes] =
     await Promise.all([
       read('data/extracted/events/all.json'),
@@ -2163,7 +2459,7 @@ export async function compareIslandReturn(gameReport, reforgeReport) {
     action: 'pal-auto-v1-08679dac4d0551b2',
     loop: true,
   })
-  const source = {
+  return {
     commands,
     locale,
     lake: { authored: lake, objects: eventObjects },
@@ -2200,12 +2496,98 @@ export async function compareIslandReturn(gameReport, reforgeReport) {
       ISLAND_RETURN_SCENES.map((id, i) => [id, `map-${String(scenes[i].mapNum).padStart(3, '0')}`]),
     ),
   }
+}
+
+export async function compareIslandReturn(gameReport, reforgeReport) {
+  const source = await readIslandSources()
   const recordings = await Promise.all([
     readSide(resolve(gameReport), 'game', source),
     readSide(resolve(reforgeReport), 'reforge', source),
   ])
+  return compareIslandJourneys(recordings)
+}
+
+function observedIslandReturn(
+  {
+    report,
+    trace,
+    predecessor,
+    terminal,
+    files,
+    presentation,
+    escapeTrace,
+    previousReport,
+    previousPresentation,
+    precedingTraces = [],
+    restoredOpening,
+  },
+  source,
+  profile,
+) {
+  const continuous = profile === 'continuous'
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    ['019', profile, 'story', 'passed', 'passed'],
+  )
+  assert.equal(report.endWorld.controlReturned, true)
+  assert.equal(previousReport.endWorld.controlReturned, true)
+  assert.equal(previousReport.fragment, '018')
+  assert.equal(presentation.engine, report.engine)
+  assertInputLedger(report.actions, { requireReceipts: true })
+  const prior = precedingTraces.at(-1)
+  const stored =
+    continuous &&
+    report.engine === 'reforge' &&
+    prior?.causes.findLast(
+      (event) =>
+        event.phase === 'runtime-stored' && event.scene === 's004' && event.destination === 'cache',
+    )
+  const captured =
+    stored &&
+    prior.causes.find(
+      (event) => event.phase === 'runtime-captured' && event.snapshotId === stored.snapshotId,
+    )
+  return inspectIslandJourney({
+    path: files[0].path,
+    report,
+    engine: report.engine,
+    source,
+    presentation,
+    trace,
+    predecessor,
+    terminal,
+    escapeTrace,
+    previousPresentation,
+    previousBounds: continuous ? previousReport.storyBounds : undefined,
+    priorWitness: continuous ? previousReport.presentation.path : restoredOpening.path,
+    previousCache: stored && captured ? { captured, stored } : undefined,
+    originals: files,
+    sourceChanges: [],
+  })
+}
+
+export async function compareContinuousIslandReturn(sides) {
+  const source = await readIslandSources()
+  const recordings = await Promise.all(
+    sides.map((side) => observedIslandReturn(side, source, 'continuous')),
+  )
+  return compareIslandJourneys(recordings)
+}
+
+export async function compareDiagnosticIslandReturn(gamePath, reforge) {
+  const source = await readIslandSources()
+  const recordings = await Promise.all([
+    readSide(resolve(gamePath), 'game', source),
+    observedIslandReturn(reforge, source, 'continuous-diagnostic'),
+  ])
+  return compareIslandJourneys(recordings, { storyOnly: true })
+}
+
+function compareIslandJourneys(recordings, { storyOnly = false } = {}) {
   const [game, reforge] = recordings
-  assert.equal(game.profile, reforge.profile)
+  if (storyOnly)
+    assert.deepEqual([game.profile, reforge.profile], ['verify', 'continuous-diagnostic'])
+  else assert.equal(game.profile, reforge.profile)
   assert.equal(game.revision, reforge.revision)
   const findings = recordings.flatMap((side) => side.findings)
   const reviewedDifferences = []
@@ -2221,6 +2603,7 @@ export async function compareIslandReturn(gameReport, reforgeReport) {
     )
   const openingPose = (side) => side.initial?.cast.find(({ id }) => id === 'party-member-1')
   if (
+    game.profile !== 'continuous' &&
     game.opening.inherited &&
     reforge.opening.inherited &&
     !equal(openingPose(game), openingPose(reforge))
@@ -2249,7 +2632,12 @@ export async function compareIslandReturn(gameReport, reforgeReport) {
     movingFollower(game),
     movingFollower(reforge),
   )
-  match('different-committed-route', '019', game.route, reforge.route)
+  match(
+    'different-committed-route',
+    '019',
+    storyOnly ? game.route.slice(0, -1) : game.route,
+    reforge.route,
+  )
   for (const [index, cut] of game.handoffs.entries()) {
     const other = reforge.handoffs[index]
     for (const field of ['scene', 'position', 'camera'])
@@ -2407,11 +2795,13 @@ export async function compareIslandReturn(gameReport, reforgeReport) {
       game: game.freshFormation,
       reforge: reforge.freshFormation,
     })
-  for (const [index, [id, a, b]] of [
-    ['palace-gate', game.terminal, reforge.terminal],
-    ['fresh-palace-gate', game.freshViews[0], reforge.freshViews[0]],
-    ['fresh-control-step', game.freshViews[1], reforge.freshViews[1]],
-  ].entries()) {
+  const endpoints = [['palace-gate', game.terminal, reforge.terminal]]
+  if (!storyOnly && game.freshViews)
+    endpoints.push(
+      ['fresh-palace-gate', game.freshViews[0], reforge.freshViews[0]],
+      ['fresh-control-step', game.freshViews[1], reforge.freshViews[1]],
+    )
+  for (const [index, [id, a, b]] of endpoints.entries()) {
     for (const field of ['scene', 'position', 'camera'])
       match(`different-stop-${field}`, id, a?.[field], b?.[field])
     const independent = new Set()

@@ -97,6 +97,7 @@ export async function recomparePillar(root, gamePath, reforgePath) {
   ])
   return recompareBoundStory({
     root,
+    verifierModule: import.meta.url,
     fragment,
     scope,
     recordings: [game, reforge],

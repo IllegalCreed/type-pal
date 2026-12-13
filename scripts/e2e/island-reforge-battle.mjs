@@ -15,7 +15,7 @@ export const islandReforgeAdmission = {
 
 // Signals and sessions never leave this context; each caller supplies its own allowable encounters.
 function createBattleProtocol(admission) {
-  const verify = globalThis.__islandVerify === true
+  const verify = () => globalThis.__islandVerify === true
   const hostiles = new WeakMap()
   const encounters = new Map(
     (Array.isArray(admission) ? admission : [admission]).map(({ scene, teams }) => [
@@ -27,7 +27,8 @@ function createBattleProtocol(admission) {
   let active = null
 
   function isAllowed(battle) {
-    if (!battle?.admitted || battle.signal.aborted || !battle.hostile.isCurrent()) return false
+    if (!verify() || !battle?.admitted || battle.signal.aborted || !battle.hostile.isCurrent())
+      return false
     const party = battle.hostile.readParty()
     if (party.length !== 1 || party[0]?.template !== 'li-xiaoyao') return false
     try {
@@ -38,38 +39,36 @@ function createBattleProtocol(admission) {
     }
   }
 
-  if (verify) {
-    globalThis.__islandBattle = Object.freeze({
-      read() {
-        if (!active) return null
-        const allowed = isAllowed(active)
-        const screen = active.session.islandSettlementScreen()
-        return {
-          entityId: active.hostile?.entityId ?? null,
-          teamId: active.teamId,
-          allowed,
-          ready: allowed && !active.requested && active.isReady?.() === true,
-          requested: active.requested,
-          field: active.field,
-          enemies: active.session.islandEnemyRoster(),
-          settlement: screen === null ? null : `${active.serial}:${screen}`,
-        }
-      },
-      request(...args) {
-        if (args.length || !isAllowed(active) || active.requested || active.isReady?.() !== true)
-          return false
-        active.requested = true
-        return true
-      },
-    })
-  }
+  globalThis.__islandBattle = Object.freeze({
+    read() {
+      if (!verify() || !active) return null
+      const allowed = isAllowed(active)
+      const screen = active.session.islandSettlementScreen()
+      return {
+        entityId: active.hostile?.entityId ?? null,
+        teamId: active.teamId,
+        allowed,
+        ready: allowed && !active.requested && active.isReady?.() === true,
+        requested: active.requested,
+        field: active.field,
+        enemies: active.session.islandEnemyRoster(),
+        settlement: screen === null ? null : `${active.serial}:${screen}`,
+      }
+    },
+    request(...args) {
+      if (args.length || !isAllowed(active) || active.requested || active.isReady?.() !== true)
+        return false
+      active.requested = true
+      return true
+    },
+  })
 
   return {
     trackHostile(signal, hostile) {
-      if (verify) hostiles.set(signal, hostile)
+      if (verify()) hostiles.set(signal, hostile)
     },
     trackBattle(session, signal, teamId, options, assertCurrent) {
-      if (!verify) return
+      if (!verify()) return
       const hostile = hostiles.get(signal)
       hostiles.delete(signal)
       const [expectedTeam, ...expectedSlots] =

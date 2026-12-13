@@ -326,27 +326,6 @@
                           "ms": 100
                         }
                       ]
-                    },
-                    {
-                      "kind": "branch",
-                      "cond": {
-                        "kind": "entityState",
-                        "target": {
-                          "scene": "s003",
-                          "entity": "e48"
-                        },
-                        "is": 1
-                      },
-                      "then": [
-                        {
-                          "kind": "runEntityTrigger",
-                          "target": {
-                            "scene": "s003",
-                            "entity": "e48"
-                          }
-                        }
-                      ],
-                      "else": []
                     }
                   ],
                   "label": "沿楼梯走到一楼"
@@ -477,13 +456,6 @@
                         "col": 130,
                         "height": 0,
                         "row": 52
-                      }
-                    },
-                    {
-                      "kind": "runEntityTrigger",
-                      "target": {
-                        "scene": "s003",
-                        "entity": "e46"
                       }
                     }
                   ]

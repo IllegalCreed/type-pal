@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { runInNewContext } from 'node:vm'
+import { INN_AMBUSH_WAITING, innAmbushPageKey, waitForAftermath } from './inn-ambush-battle.mjs'
 import {
   bindInnAmbushBattleMenu,
   inspectInnAmbushBedroomFadeClock,
@@ -19,6 +21,32 @@ const { segments } = JSON.parse(
   readFileSync(new URL('../../data/extracted/events/all.json', import.meta.url)),
 )
 const { commands } = segments.find(({ name }) => name === 'all')
+
+test('post-battle wait wakes only on a complete page or upstairs control', async () => {
+  const page = { id: 19, page: 0, text: '又怎么啦！　发生什么事了？', phase: 'waiting-input' }
+  const frames = [
+    { scene: 's003', ready: true },
+    { scene: 's003', box: { ...page, phase: 'typing' } },
+    { scene: 's003', box: page },
+    { scene: 's001', ready: false },
+    { scene: 's001', ready: true },
+  ]
+  const watch = { waiting: [...INN_AMBUSH_WAITING], destination: 's001' }
+  let samples = 0
+  const wait = runInNewContext(`(${waitForAftermath})`, {
+    window: {
+      __defeat: { read: () => ({ state: frames[samples++], overflow: samples > frames.length }) },
+    },
+    performance: { now: () => samples * 16 },
+    requestAnimationFrame: (resume) => resume(),
+  })
+  const shown = await wait(watch)
+  assert.equal(innAmbushPageKey(shown.box), innAmbushPageKey(page))
+  assert.equal(samples, 3)
+  assert.equal((await wait(watch)).scene, 's001')
+  assert.equal(samples, 5)
+  await assert.rejects(wait(watch), /observation overflow/)
+})
 
 test('022 classifies the last clearing frame and the first menu frame by their actual submissions', () => {
   const composites = [
@@ -57,7 +85,7 @@ test('022 requires the aunt’s opening pose and first step on the compositions 
     },
   })
   const waitStart = {
-    ...event('wait-start', 12577, 41139.5, [21, 'body', 0], { kind: 'wait', ms: 100 }),
+    ...event('wait-start', 12584, 41161, [21, 'body', 0], { kind: 'wait', ms: 100 }),
     clock: { now: 41113 },
     ms: 100,
     waitId: 52,
@@ -85,26 +113,54 @@ test('022 requires the aunt’s opening pose and first step on the compositions 
     { id: 2315, atMs: 41160.4 },
     { id: 2318, atMs: 41213.4 },
     { id: 2319, atMs: 41231.1 },
-  ]
+  ].map((row) => ({ ...row, lit: true, world: { scene: owner.scene } }))
   const rows = [prior, first, beforeStep, second]
-  assert.deepEqual(proveInnAmbushAuntFirstBeat(rows, causes, owner, first, second), {
+  const worldRenders = [
+    { order: 12580, atMs: 41155 },
+    { order: 12635, atMs: 41227 },
+  ].map((draw) => ({ ...draw, scene: owner.scene, sceneVisit: owner.sceneVisit }))
+  const story = { causes, worldRenders }
+  assert.deepEqual(proveInnAmbushAuntFirstBeat(rows, story, owner, first, second), {
     placements: [12574, 12633],
     submissions: [2315, 2319],
+    draws: [12580, 12635],
+    visibleStartAtMs: 41160.4,
+    timerStartAtMs: 41161,
     waitId: 52,
-    start: 12577,
+    start: 12584,
     end: 12618,
     nativeMs: 100,
   })
   const earlyEnd = causes.map((cause) =>
     cause.phase === 'wait-end' ? { ...cause, clock: { now: 41180 } } : cause,
   )
-  assert.equal(proveInnAmbushAuntFirstBeat(rows, earlyEnd, owner, first, second), null)
-  assert.equal(proveInnAmbushAuntFirstBeat(rows, causes, owner, beforeStep, second), null)
+  assert.equal(
+    proveInnAmbushAuntFirstBeat(rows, { ...story, causes: earlyEnd }, owner, first, second),
+    null,
+  )
+  const premature = causes.map((cause) =>
+    cause.phase === 'wait-start' ? { ...cause, atMs: 41139.5, order: 12577 } : cause,
+  )
+  assert.equal(
+    proveInnAmbushAuntFirstBeat(rows, { ...story, causes: premature }, owner, first, second),
+    null,
+  )
+  assert.equal(
+    proveInnAmbushAuntFirstBeat(
+      rows,
+      { ...story, worldRenders: worldRenders.slice(1) },
+      owner,
+      first,
+      second,
+    ),
+    null,
+  )
+  assert.equal(proveInnAmbushAuntFirstBeat(rows, story, owner, beforeStep, second), null)
   const shortPose = { ...first, atMs: 41165.5 }
   assert.equal(
     proveInnAmbushAuntFirstBeat(
       [prior, shortPose, beforeStep, second],
-      causes,
+      story,
       owner,
       shortPose,
       second,
@@ -698,9 +754,10 @@ test('022 flags the first visible wrong bedroom, even if it is corrected on the 
 test('022 measures the bedroom curtain from native scene preparation through actual painted frames', () => {
   const bedroom = { black: { frame: 0 }, settled: { frame: 9 } }
   const opensAt = 1000
+  const wallOrigin = opensAt + 31000
   const nativeFrames = [33, 83, 166, 250, 333, 416, 500, 550, 616]
   const draws = nativeFrames.map((elapsed, index) => ({
-    atMs: opensAt + elapsed + (index === 0 ? 54 : 7),
+    atMs: wallOrigin + elapsed + (index === 0 ? 54 : 7),
     renderId: index + 1,
     clock: { now: opensAt + elapsed },
   }))
@@ -716,7 +773,7 @@ test('022 measures the bedroom curtain from native scene preparation through act
       effects: { paletteFade: 1 - level },
     }
   })
-  const start = { order: 57, atMs: opensAt + 25, clock: { now: opensAt } }
+  const start = { order: 57, atMs: wallOrigin + 25, clock: { now: opensAt } }
   function review(frames, commit = start) {
     const findings = []
     const clock = inspectInnAmbushBedroomFadeClock(
@@ -731,7 +788,7 @@ test('022 measures the bedroom curtain from native scene preparation through act
   assert.deepEqual(findings, [])
   assert.deepEqual(
     [clock.startOrder, clock.beganAt, clock.rampAt, clock.fullAt, clock.curtain.settledDraw],
-    [57, 1000, 559, 625, 9],
+    [57, 1000, 550, 616, 9],
   )
   assert.deepEqual(review(rows, null).findings, ['missing-upstairs-native-fade-clock'])
   const bleed = rows.map((row) =>
@@ -748,6 +805,8 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
   const groups = sourceDialogueGroups(commands, [{ scene: 's003', first: 2829, last: 2836 }])
   const pages = groups.map((group, i) => ({
     atMs: 120 + i * 80,
+    readyFrame: i * 2,
+    sampledFrame: i * 2 + 1,
     text: group.rows.map(({ text }) => text).join('\n'),
     ids: group.rows.map(({ id }) => id),
     scene: 's003',
@@ -772,15 +831,16 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
   })
   const [first, second] = groups
   const rows = [
-    { id: 0, atMs: 110, slots: [slot(first)], marks: [...visual(first), ['cursor', 0, 230, 144]] },
+    { id: 0, atMs: 100, slots: [slot(first)], marks: [...visual(first), ['cursor', 0, 230, 144]] },
+    { id: 1, atMs: 110, slots: [slot(first)], marks: [...visual(first), ['cursor', 0, 230, 144]] },
     {
-      id: 1,
+      id: 2,
       atMs: 150,
       slots: [slot(first), slot(second)],
       marks: [...visual(first), ...visual(second), ['cursor', 0, 230, 44]],
     },
     {
-      id: 2,
+      id: 3,
       atMs: 190,
       slots: [slot(first), slot(second)],
       marks: [...visual(first), ...visual(second), ['cursor', 0, 230, 44]],
@@ -790,7 +850,7 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
     { atMs: 121, key: 'Enter' },
     { atMs: 201, key: 'Enter' },
   ]
-  const run = (recording) => {
+  const run = (recording, samples = pages) => {
     const findings = []
     inspectInnAmbushDialogue(
       recording.map((row) => ({
@@ -801,7 +861,7 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
         backdropBlack: false,
         world: { scene: 's003', cover: [] },
       })),
-      pages,
+      samples,
       groups,
       commands,
       confirmations,
@@ -812,7 +872,19 @@ test('022 rejects a retained dialogue that is still in state but loses the actua
     return findings
   }
   assert.deepEqual(run(rows), [])
-  assert.deepEqual(run([rows[0], { ...rows[1], marks: visual(second) }, rows[2]]), [
-    ['wrong-retained-dialogue-slots', 1],
+  assert.deepEqual(run(rows, [pages[0], { ...pages[1], sampledFrame: 2 }]), [
+    ['dialogue-page-not-confirmed-once', 3],
+  ])
+  assert.deepEqual(run(rows, [{ ...pages[0], atMs: 111 }, pages[1]]), [
+    ['dialogue-page-not-confirmed-once', 1],
+  ])
+  assert.deepEqual(run(rows.with(2, { ...rows[2], marks: visual(second) })), [
+    ['wrong-retained-dialogue-slots', 2],
+    ['wrong-painted-dialogue-layout', 2],
+  ])
+  const repaint = { ...rows[3], id: 4, atMs: 200.5 }
+  assert.deepEqual(run([...rows, repaint]), [])
+  assert.deepEqual(run([...rows, { ...repaint, marks: visual(first) }]), [
+    ['wrong-painted-dialogue-layout', 4],
   ])
 })

@@ -64,7 +64,20 @@ export interface SceneMapCommitControl {
 
 export type ScriptEffectCommitControl = MoveEntityCommitControl | SceneMapCommitControl
 
+type EntityStateWrite = Extract<
+  BaseRuntimeLeafCommand,
+  {
+    kind: 'setEntityState' | 'setMultiEntityState'
+  }
+>
+
 export interface BaseProjectScriptHostOptions extends RuntimeHostServices {
+  /** A real host presentation can defer this write before both canonical state and projection. */
+  beforeEntityStateChange?(
+    command: EntityStateWrite,
+    context: Readonly<ScriptRuntimeContext>,
+    signal: AbortSignal,
+  ): void | Promise<void>
   /** Synchronous projection notification after a successful completion cursor CAS. */
   flowCompleted?(owner: PersistentFlowOwner): void
   /** 画面/音频/战斗等宿主副作用；需预载的原子操作通过commitControl在准备完成后提交。 */
@@ -78,6 +91,7 @@ export interface BaseProjectScriptHostOptions extends RuntimeHostServices {
   worldChanged?(
     command: BaseRuntimeLeafCommand,
     context: Readonly<ScriptRuntimeContext>,
+    signal: AbortSignal,
   ): void | Promise<void>
   scene(sceneId: string): BaseSceneDef | Promise<BaseSceneDef>
   currentSceneId(): string
@@ -168,12 +182,23 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
         this.world.vars['sys:waveProgression'] = command.progression
         break
       case 'setEntityState':
-        writeEntityValue(this.world.entityState, command.target, command.state)
-        break
-      case 'setMultiEntityState':
-        for (const target of command.targets)
+      case 'setMultiEntityState': {
+        const beforeChange = this.options.beforeEntityStateChange?.(command, context, signal)
+        if (beforeChange) {
+          const sceneSession = this.currentSceneSessionId()
+          await beforeChange
+          signal.throwIfAborted()
+          if (this.currentSceneSessionId() !== sceneSession)
+            throw new DOMException(
+              'entity state source scene changed before its write',
+              'AbortError',
+            )
+        }
+        const targets = command.kind === 'setEntityState' ? [command.target] : command.targets
+        for (const target of targets)
           writeEntityValue(this.world.entityState, target, command.state)
         break
+      }
       case 'setEntityPos':
         this.world.entityPos ??= {}
         writeEntityValue(this.world.entityPos, command.target, command.pos)
@@ -195,7 +220,7 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
             this.world.entityPos ??= {}
             writeEntityValue(this.world.entityPos, command.target, command.to)
             committed = true
-            projection = Promise.resolve(this.options.worldChanged?.(command, context))
+            projection = Promise.resolve(this.options.worldChanged?.(command, context, signal))
           },
           get moveEntityEndpointCommitted(): boolean {
             return committed
@@ -230,7 +255,7 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
         await this.options.executeEffect(command, context, signal)
         await atScriptExecutionGate(this, signal, undefined, () => {
           this.world.followers = command.sprites.length ? [...command.sprites] : undefined
-          return this.options.worldChanged?.(command, context)
+          return this.options.worldChanged?.(command, context, signal)
         })
         return
       case 'setSceneMapOverride': {
@@ -262,7 +287,7 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
           } finally {
             accepting = false
             // Even a post-commit rejection must publish the accepted state. Never roll back a newer map.
-            if (committed) await this.options.worldChanged?.(command, context)
+            if (committed) await this.options.worldChanged?.(command, context, signal)
           }
           signal.throwIfAborted()
           return
@@ -323,7 +348,7 @@ export class BaseProjectScriptRuntimeHost implements BaseScriptRuntimeHost {
       }
     }
     await this.options.executeEffect(command, context, signal)
-    await this.options.worldChanged?.(command, context)
+    await this.options.worldChanged?.(command, context, signal)
   }
 
   evalCondition(

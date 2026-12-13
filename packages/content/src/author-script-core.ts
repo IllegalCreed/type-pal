@@ -183,6 +183,7 @@ type ReplacedAuthorCommandKind =
   | 'takeEntity'
   | 'teleportOut'
   | 'vanishEntity'
+  | 'wait'
 
 type AuthorLeafCommand = Exclude<RuntimeCommandBase, { kind: ReplacedAuthorCommandKind }>
 
@@ -209,6 +210,7 @@ export interface SceneTimelineTrack {
 
 export type BaseAuthorCommand =
   | AuthorLeafCommand
+  | { kind: 'wait'; ms: number; alignWorldCadence?: true }
   | { kind: 'vanishEntity'; target?: EntityAddress; seconds?: number }
   | { kind: 'setEntityState'; target: EntityAddress; state: number }
   | { kind: 'setMultiEntityState'; targets: EntityAddress[]; state: number }
@@ -875,6 +877,17 @@ export function checkBaseAuthorCommands(
       checkActorConditionCommandShape(command, commandPath)
     if (kind === 'loadScene' && options.forbidLoadScene)
       throw new Error(`${commandPath}: auto 行为禁止 loadScene`)
+    if (kind === 'wait' && command.alignWorldCadence !== undefined) {
+      if (
+        command.alignWorldCadence !== true ||
+        typeof command.ms !== 'number' ||
+        !Number.isFinite(command.ms) ||
+        command.ms <= 0 ||
+        options.rootScope !== 'flow' ||
+        options.flowOwner === 'auto'
+      )
+        throw new Error(`${commandPath}: 仅前景正时长等待可对齐世界拍`)
+    }
     if (kind === 'sceneTimeline') checkSceneTimeline(command, commandPath, options)
     if (kind === 'cameraPan') checkCameraPanStart(command, commandPath)
     if (kind === 'nudgeParty' && command.facing !== undefined)

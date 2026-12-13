@@ -8,6 +8,7 @@ import {
   assertBoatLeaderApproach,
   assertBoatLeaderDeparture,
   assertBoatMotion,
+  assertBoatVillageDeparture,
   readBoatContract,
 } from './boat-contract.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
@@ -25,6 +26,7 @@ import { verifyMountedRowerDraws } from './mounted-rower-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 /** Drives the actual collector at its adapter boundary. This tests specialized
  * evidence consumption/binding, not execution of the full game's boat storyline.
@@ -57,7 +59,7 @@ function collectBoat(contract, drift = false) {
   }
   const point = (source) => {
     if (source === 'render:world') {
-      state.renderEvidence = {
+      state.renderEvidence = completedWorldDraw({
         actors: Object.fromEntries(
           Object.entries(state.actors).map(([id, value]) => [
             id,
@@ -66,14 +68,138 @@ function collectBoat(contract, drift = false) {
               facing: value.facing,
               frame: value.frame ?? 0,
               frameResourceId: 0,
+              ...(id === 'e83' && {
+                geometry: {
+                  worldRect: [16 * (value.position[0] - value.position[1]) - 10, 1390, 20, 47],
+                },
+              }),
             },
           ]),
         ),
-      }
+      })
     }
+    if (source === 'render:world' && state.scene === 's004')
+      state.renderEvidence.view.camera = { x: 1500, y: 1300 }
     host.__errandPoint(source, state)
   }
-  let startOrder, routeStart, approach, departure
+  const resume = {
+    behavior: 'legacy-002',
+    at: { kind: 'stage', stage: 'initial' },
+    resume: { digest: 'a'.repeat(64), frames: [{ index: 17 }] },
+  }
+  const auto = { selection: { kind: 'use', value: resume.behavior }, cursor: resume }
+  const target = { scene: 's004', entity: 'e83' }
+  const fromVillage = contract.scenes.s004.entities.find(({ id }) => id === target.entity)
+  const walk = fromVillage.behaviors.auto[resume.behavior].flow.stages[0].body[17]
+  const motion = {
+    to: walk.to,
+    speed: walk.speed,
+    slowRestPending: false,
+    slowCadence: true,
+  }
+  const savedXianglan = {
+    position: { sceneId: 's014', pos: { col: 74, row: 27, height: 0 }, facing: 'down' },
+    world: {
+      script: {
+        entityPos: { s004: { e83: { col: 150.75, row: 44, height: 0 } } },
+        behaviors: { entities: { s004: { e83: { auto } } } },
+      },
+    },
+    sceneRuntime: {
+      s004: {
+        entities: {
+          e83: {
+            facing: 'right',
+            motion: {
+              gait: { phase: 43, source: 'auto', owner: 'e83' },
+              move: { owner: 'e83', ...motion },
+            },
+          },
+        },
+        automatic: { e83: { cursor: resume } },
+      },
+    },
+  }
+  function recordVillageLeg(inputPlan, step, before = () => {}) {
+    const startOrder = host.__readErrandDrive(-1).order
+    state.actors.party.position = step.from
+    point('commit:party.pos')
+    before()
+    listeners.get('keydown')({ key: step.key, repeat: false })
+    state.actors.party.position = step.to
+    point('commit:player.input')
+    const mark = host
+      .__readErrandEvidence()
+      .events.findLast(
+        ({ kind, id, source }) =>
+          kind === 'actor' && id === 'party' && source === 'commit:player.input',
+      )
+    listeners.get('keyup')({ key: step.key, repeat: false })
+    return {
+      inputPlan,
+      startOrder,
+      endOrder: host.__readErrandDrive(-1).order,
+      replay: { steps: [{ ...step, order: mark.order, source: mark.source }] },
+    }
+  }
+  function recordVillage() {
+    state.scene = 's004'
+    state.actors.e83 = { ...actor([139.5, 38.5, 0], 'down'), sprite: 20 }
+    point('commit:scene-ready')
+    const entry = storyInputPlan('006', 'reforge', 's004/e94')
+    const cue = recordVillageLeg(entry, entry.steps[0], () => point('render:world'))
+    const exit = storyInputPlan('006', 'reforge', 's004/e95')
+    const runner = {},
+      signal = new AbortController().signal
+    host.__openingCauseRun(runner, signal, { self: target, timing: 'auto', stage: 'initial' })
+    host.__openingCauseStep(runner, {
+      self: target,
+      timing: 'auto',
+      path: ['initial', 17],
+      command: { kind: 'leaf', command: walk },
+    })
+    const slot = {
+      ...motion,
+      kind: 'move',
+      source: 'auto',
+      commandEpoch: 17,
+      sceneSessionId: 's004:1',
+      activationOwnerId: 'e83',
+      activationEpoch: 7,
+    }
+    const input = {
+      id: 'e83',
+      sceneId: 's004',
+      signal,
+      to: walk.to,
+      speed: walk.speed,
+      slowCadence: true,
+      activation: { ownerId: 'e83', epoch: 7 },
+    }
+    host.__openingCauseMotionSlot('registered', slot, input, {})
+    state.actors.e83 = {
+      ...actor([150.5, 44, 0], 'right'),
+      sprite: 20,
+      behavior: { auto },
+      frame: 9,
+      frameDebug: { gait: 42 },
+    }
+    point('commit:entity.pos')
+    const ending = recordVillageLeg(exit, exit.steps.at(-1), () => {
+      state.tick++
+      state.actors.e83.position = [150.75, 44, 0]
+      state.actors.e83.frame = 11
+      state.actors.e83.frameDebug = { gait: 43, lastMovedWorldTick: state.tick }
+      point('commit:meta.entity.pos')
+      state.tick++
+    })
+    point('render:world')
+    host.__openingCauseMotionSlot('cancelled', slot, input, { reason: 'aborted' })
+    host.__openingCauseEnded(runner, { aborted: true })
+    delete state.actors.e83
+    return [cue, ending]
+  }
+  let startOrder, routeStart, approach, departure, village
   const rows = contract.dialogue.rows
   for (let index = 0; index < rows.length; index++) {
     const row = rows[index]
@@ -129,8 +255,9 @@ function collectBoat(contract, drift = false) {
         startOrder,
         replay: { steps: [{ key: step.key, order: first.order }] },
       }
-      state.scene = 's005'
       delete state.actors.e59
+      village = recordVillage()
+      state.scene = 's005'
     }
     if (row.id === 'dlg.1886') {
       state.actors.party = actor([124, 48, 0])
@@ -288,7 +415,15 @@ function collectBoat(contract, drift = false) {
   }
   state.control = true
   point('commit:control')
-  return { raw: host.__readErrandEvidence(), startOrder, routeStart, approach, departure }
+  return {
+    raw: host.__readErrandEvidence(),
+    startOrder,
+    routeStart,
+    approach,
+    departure,
+    village,
+    savedXianglan,
+  }
 }
 
 function recordedComposites(terminal) {
@@ -314,7 +449,8 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
   const directory = await mkdtemp(join(tmpdir(), 'pal-boat-proof-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
   const contract = await readBoatContract(),
-    { raw, startOrder, routeStart, approach, departure } = collectBoat(contract)
+    { raw, startOrder, routeStart, approach, departure, village, savedXianglan } =
+      collectBoat(contract)
   assert.deepEqual(raw.errors, [])
   const endOrder = npcStoryBoundary(raw).afterOrder,
     motion = boatMotionEvidence(raw, startOrder, endOrder)
@@ -344,7 +480,12 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
     core: { status: 'passed', rows: contract.rows },
     route: {
       status: 'passed',
-      legs: [approach, departure, { phase: 'island-arrival', startOrder: routeStart, endOrder }],
+      legs: [
+        approach,
+        departure,
+        ...village,
+        { phase: 'island-arrival', startOrder: routeStart, endOrder },
+      ],
     },
     checks: {
       room: 'passed',
@@ -370,11 +511,30 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
       samples: 1,
     },
     presentation: await writeEvidenceArtifact(directory, 'presentation.json', composite),
+    checkpoint: await writeEvidenceArtifact(directory, 'checkpoint.json', savedXianglan),
   }
   report.leaderApproach = assertBoatLeaderApproach(raw, report)
   report.leaderDeparture = assertBoatLeaderDeparture(raw, report)
+  report.villageDeparture = assertBoatVillageDeparture(raw, report)
   const path = join(directory, 'report.json')
-  assert.equal((await checkBoatRecording(path, report, raw, contract)).status, 'proved')
+  const verified = await checkBoatRecording(path, report, raw, contract)
+  assert.equal(verified.status, 'proved')
+  const { sceneId, pos, facing } = savedXianglan.position
+  const liveWorld = { ...savedXianglan, position: { sceneId, ...pos, facing } }
+  const wrongRest = structuredClone(liveWorld)
+  wrongRest.sceneRuntime.s004.entities.e83.motion.move.slowRestPending = true
+  const detached = { ...report, profile: 'continuous', world: liveWorld }
+  for (const profile of ['continuous', 'continuous-diagnostic']) {
+    const sampled = { ...detached, profile, checkpoint: undefined }
+    assert.deepEqual(
+      (await checkBoatRecording(path, sampled, raw, contract)).observations.villageHandoff,
+      verified.observations.villageHandoff,
+    )
+  }
+  await assert.rejects(
+    checkBoatRecording(path, { ...detached, world: wrongRest }, raw, contract),
+    /saved slow-walk slot differs/,
+  )
   const earlyInput = structuredClone(raw)
   earlyInput.events.find(({ order }) => order === report.leaderApproach.firstParty).tick--
   await assert.rejects(
@@ -503,13 +663,12 @@ test('006 hold checks a real compressed draw span that starts before dialogue', 
     host.__errandPoint('commit:entity.pos', state)
     const draw = {
       ...state,
-      renderEvidence: {
-        engine: 'reforge',
+      renderEvidence: completedWorldDraw({
         actors: {
           e59: { ...state.actors.e59, position: drawPosition, frame: 0 },
         },
         atMs: 1,
-      },
+      }),
     }
     host.__errandPoint('render:world', draw)
     // Restore the canonical snapshot without changing the completed draw span.

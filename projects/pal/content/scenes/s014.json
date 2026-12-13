@@ -54,12 +54,14 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.张四哥"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初登岛：询问仙药"
                 },
                 {
                   "id": "legacy-002",
@@ -77,7 +79,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.张四哥"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -86,7 +89,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-003"
+                  "next": "legacy-003",
+                  "label": "赠送行军丹"
                 },
                 {
                   "id": "legacy-003",
@@ -107,7 +111,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.张四哥"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -129,7 +134,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "劝返与拒绝放弃"
                 }
               ]
             }

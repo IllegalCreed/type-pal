@@ -23,6 +23,7 @@ import type {
   RuntimeScriptLibrary,
   SceneDef,
   ScriptStage,
+  SpriteLayout,
   WorldState,
 } from '@type-pal/content'
 import {
@@ -42,6 +43,7 @@ import type {
 } from '@type-pal/reforge'
 import {
   areEntityPositionsNear,
+  deriveStepCycle,
   executeScriptHostEffect,
   interactionFacingToward,
   type RuntimeScriptRunner,
@@ -50,7 +52,15 @@ import {
   runtimeSceneView,
   ScriptProjectRuntime,
   ScriptRunner,
+  sameGrid,
+  settleWalkAnimation,
 } from '@type-pal/reforge'
+import {
+  type PreviewPlayerStart,
+  previewEntityFrames,
+  previewScriptEntityStates,
+  type ScriptPreviewState,
+} from './script-preview-library.js'
 
 export interface EntityOverlay {
   pos?: GridPos
@@ -64,7 +74,15 @@ export interface EntityOverlay {
 
 export interface PlaybackView {
   entity: Map<string, EntityOverlay>
-  player: { pos: GridPos; facing: Facing; gesture: number | null; spriteId: string | null }
+  player: {
+    pos: GridPos
+    facing: Facing
+    gesture: number | null
+    spriteId: string | null
+    walkStep?: number
+  }
+  /** A fading scene entry or a covered teleport uses the game camera. */
+  followPartyCamera?: true
   dialog: { cue: DialogueCue; resolve: () => void } | null
   /** 对话关闭后紧随 confirm 时，保留问句供二选一框作底图。 */
   heldDialog?: DialogueCue
@@ -96,12 +114,14 @@ function stepToward(
 ): { pos: GridPos; facing?: Facing; arrived: boolean } {
   const dcol = to.col - pos.col
   const drow = to.row - pos.row
-  if (Math.abs(dcol) < 0.26 && Math.abs(drow) < 0.26) return { pos: { ...to }, arrived: true }
-  const dc = Math.abs(dcol) >= 0.26 ? Math.sign(dcol) * 0.5 : 0
-  const dr = Math.abs(drow) >= 0.26 ? Math.sign(drow) * 0.5 : 0
+  if (dcol === 0 && drow === 0) return { pos: { ...to }, arrived: true }
   const dpx = dcol - drow
   const dpy = dcol + drow
   const facing: Facing = dpy < 0 ? (dpx < 0 ? 'left' : 'up') : dpx < 0 ? 'down' : 'right'
+  if (Math.abs(dcol) < 0.26 && Math.abs(drow) < 0.26)
+    return { pos: { ...to }, facing, arrived: true }
+  const dc = Math.abs(dcol) >= 0.26 ? Math.sign(dcol) * 0.5 : 0
+  const dr = Math.abs(drow) >= 0.26 ? Math.sign(drow) * 0.5 : 0
   const next = { col: pos.col + dc, row: pos.row + dr, height: pos.height }
   const arrived = Math.abs(to.col - next.col) < 0.26 && Math.abs(to.row - next.row) < 0.26
   return { pos: arrived ? { ...to } : next, facing, arrived }
@@ -143,6 +163,7 @@ export class Playback {
   private sceneOverlays = new Map<string, Map<string, EntityOverlay>>()
   private readonly initialScene: SceneDef
   private readonly initialView: PlaybackView
+  readonly initialPlayer?: PreviewPlayerStart
 
   /** Author scene and completed results never determine the live canvas implicitly. */
   get presentation(): { scene: SceneDef; view: PlaybackView } {
@@ -169,27 +190,32 @@ export class Playback {
   private dialogTimeLeft = 0
   private timers: { left: number; resolve: () => void }[] = []
   private gameplayTime = 0
+  private partyStep = 0
 
   constructor(
     scene: SceneDef,
     private readonly resolver?: ScriptResolver,
     private readonly itemNames: ReadonlyMap<string, string> = new Map(),
     private readonly locale: Locale = {},
+    initialPlayer?: PreviewPlayerStart,
+    private readonly initialState?: ScriptPreviewState,
   ) {
     this.initialScene = scene
     this.activeScene = scene
+    this.initialPlayer = initialPlayer && { ...initialPlayer, pos: { ...initialPlayer.pos } }
     this.view = this.freshView()
     this.initialView = this.freshView()
   }
 
   private freshView(): PlaybackView {
+    const start = this.initialPlayer ?? this.initialScene.entry
     return {
-      entity: new Map(),
+      entity: this.initialSceneOverlay(this.initialScene.id),
       player: {
-        pos: { ...this.scene.entry.pos },
-        facing: this.scene.entry.facing,
-        gesture: null,
-        spriteId: null,
+        pos: { ...start.pos },
+        facing: start.facing,
+        gesture: this.initialPlayer?.frame ?? null,
+        spriteId: this.initialPlayer?.spriteId ?? null,
       },
       dialog: null,
       confirm: null,
@@ -198,6 +224,11 @@ export class Playback {
       fadeDirection: 'out',
       logs: [],
     }
+  }
+
+  private initialSceneOverlay(sceneId: string): Map<string, EntityOverlay> {
+    const slice = this.initialState?.scenes.find((candidate) => candidate.sceneId === sceneId)
+    return new Map([...previewEntityFrames(slice)].map(([id, frame]) => [id, { frame }]))
   }
 
   /** 实体当前位(overlay 优先,基准 = 场景数据)。 */
@@ -211,7 +242,7 @@ export class Playback {
   private ov(id: string, sceneId = this.scene.id): EntityOverlay {
     let entities = this.sceneOverlays.get(sceneId)
     if (!entities) {
-      entities = sceneId === this.scene.id ? this.view.entity : new Map()
+      entities = sceneId === this.scene.id ? this.view.entity : this.initialSceneOverlay(sceneId)
       this.sceneOverlays.set(sceneId, entities)
     }
     let o = entities.get(id)
@@ -276,7 +307,10 @@ export class Playback {
     this.mode = opts?.paused ? 'paused' : 'running'
     this.view = this.freshView()
     this.activePath = null
-    this.poi = opts?.ownerId ? { kind: 'entity', id: opts.ownerId } : { kind: 'player' }
+    this.poi =
+      opts?.ownerId && !this.initialPlayer
+        ? { kind: 'entity', id: opts.ownerId }
+        : { kind: 'player' }
     const ac = new AbortController()
     this.abort = ac
     const runner = new ScriptRunner(
@@ -359,13 +393,17 @@ export class Playback {
       paused?: boolean
       ownerId?: string
       cursor?: FlowCursor
+      touchLanding?: { position: GridPos; layout: SpriteLayout }
     },
   ): void {
     this.stop()
     this.mode = options.paused ? 'paused' : 'running'
     this.view = this.freshView()
     this.activePath = null
-    this.poi = options.ownerId ? { kind: 'entity', id: options.ownerId } : { kind: 'player' }
+    this.poi =
+      options.ownerId && !this.initialPlayer
+        ? { kind: 'entity', id: options.ownerId }
+        : { kind: 'player' }
     const ac = new AbortController()
     this.abort = ac
     const digest = 'e'.repeat(64)
@@ -373,6 +411,23 @@ export class Playback {
       items: options.items,
       self: options.self,
     }) as RuntimeScriptFlow
+    const landing = options.touchLanding
+    const pose = this.initialPlayer
+    let landingStep: number | undefined
+    if (
+      runtimeFlow.kind === 'stages' &&
+      (options.cursor === undefined ||
+        (options.cursor.kind === 'stage' && options.cursor.stage === runtimeFlow.initial)) &&
+      landing?.layout.kind === 'directional' &&
+      landing.layout.framesPerDir === 3 &&
+      pose?.frame !== undefined &&
+      sameGrid(pose.pos, landing.position) &&
+      pose.pos.height === landing.position.height
+    ) {
+      const cycle = deriveStepCycle(landing.layout.framesPerDir)
+      const phase = cycle.indexOf(pose.frame)
+      if (phase >= 0 && phase === cycle.lastIndexOf(pose.frame)) landingStep = phase
+    }
     const runtimeScene = resolveAuthorDialogueTree(
       options.scene,
       options.actorsById,
@@ -391,7 +446,10 @@ export class Playback {
       learnedSkills: {},
       inventory: [],
       entityLifecycles: {},
-      script: emptyWorldScriptState(),
+      script: {
+        ...emptyWorldScriptState(),
+        entityState: previewScriptEntityStates(this.initialState),
+      },
     }
     const sceneDefinitions = new Map((options.scenes ?? []).map((scene) => [scene.id, scene]))
     sceneDefinitions.set(options.scene.id, options.scene)
@@ -450,11 +508,17 @@ export class Playback {
       commitResources?.()
       this.activeScene = target
       this.sceneRevision++
-      this.view.entity = this.sceneOverlays.get(sceneId) ?? new Map()
+      this.view.entity = this.sceneOverlays.get(sceneId) ?? this.initialSceneOverlay(sceneId)
       this.sceneOverlays.set(sceneId, this.view.entity)
       this.view.player.pos = landing.pos
       this.view.player.facing = landing.facing
       this.view.player.gesture = null
+      delete this.view.player.walkStep
+      this.partyStep = 0
+      const sourceCurtain =
+        !entry && transition?.kind === 'source' && (transition.outMs > 0 || transition.inMs > 0)
+      this.view.followPartyCamera =
+        entry?.reveal.kind === 'fade' || sourceCurtain ? true : undefined
       this.poi = { kind: 'player' }
       this.loadingScene = null
       pending.onEnter = definition
@@ -589,14 +653,43 @@ export class Playback {
       this.activePath = `${enteringScene ? `scene:${enteringScene}/` : child ? `entity:${owner.scene}/${owner.entity}/` : ''}${event.path.join('/')}`
       const command =
         event.command.kind === 'leaf' ? event.command.command : { kind: event.command.kind }
+      // A field landing may flow straight into the first scripted stair nudge.
+      if (landingStep !== undefined && command.kind !== 'repeat') {
+        if (
+          command.kind === 'nudgeParty' &&
+          (command.dx !== 0 || command.dy !== 0) &&
+          (command.facing === undefined || command.facing === this.view.player.facing)
+        ) {
+          this.partyStep = landingStep
+        }
+        landingStep = undefined
+      }
       const target = this.poiOf(command)
-      const address = 'target' in command ? command.target : undefined
+      const address =
+        command.kind !== 'setEntityTriggerActivation' && 'target' in command
+          ? command.target
+          : undefined
       if (address && address !== 'self' && address.scene === this.scene.id)
         this.poi = { kind: 'entity', id: address.entity }
       if (target) this.poi = target
       this.onUi?.()
     }
     void (async () => {
+      const { cursor } = options
+      if (
+        options.allowSceneEntry &&
+        options.runSceneEntry &&
+        runtimeFlow.kind === 'stages' &&
+        cursor?.kind !== 'completed'
+      ) {
+        const stageId = cursor?.stage ?? runtimeFlow.initial
+        const stage = runtimeFlow.stages.find(({ id }) => id === stageId)
+        // An independently opened entry starts its preparation under the incoming curtain.
+        if (stage?.entry?.reveal.kind === 'fade') {
+          this.view.followPartyCamera = true
+          await this.host.fade('out', 0, 'black', ac.signal)
+        }
+      }
       await runtime.runPreviewFlow(runtimeFlow, {
         signal: ac.signal,
         cursor: options.cursor,
@@ -790,6 +883,7 @@ export class Playback {
     this.stepRequested = false
     this.commandInFlight = false
     this.dialogTimeLeft = 0
+    this.partyStep = 0
     this.finalizeScreenHold()
     for (const r of this.gateQueue.splice(0)) r()
     for (const m of this.moves.splice(0)) m.resolve()
@@ -809,6 +903,12 @@ export class Playback {
     this.onUi?.()
   }
 
+  private advancePartyGait(): void {
+    this.partyStep = (this.partyStep + 1) % 4
+    this.view.player.gesture = null
+    this.view.player.walkStep = this.partyStep
+  }
+
   /** rAF 驱动:推进走位/淡幕/计时。返回是否有活动(需要重绘)。 */
   tick(dt: number): boolean {
     const d = dt * this.speed
@@ -826,15 +926,19 @@ export class Playback {
       while (mv.acc >= mv.stepMs) {
         mv.acc -= mv.stepMs
         if (mv.who === 'player') {
-          const r = stepToward(this.view.player.pos, mv.to)
-          this.view.player.pos = r.pos
-          if (r.facing) this.view.player.facing = r.facing
-          this.view.player.gesture = null
+          const player = this.view.player
+          const from = player.pos
+          const r = stepToward(from, mv.to)
+          player.pos = r.pos
+          if (r.facing) player.facing = r.facing
+          player.gesture = null
           if (r.arrived) {
+            delete player.walkStep
             this.moves.splice(this.moves.indexOf(mv), 1)
             mv.resolve()
             break
           }
+          if (from.col !== r.pos.col || from.row !== r.pos.row) this.advancePartyGait()
         } else {
           const o = this.ov(mv.who)
           const base = this.entityPos(mv.who)
@@ -988,6 +1092,15 @@ export class Playback {
     teleportParty: (pos, fc) => {
       this.view.player.pos = { ...pos }
       if (fc) this.view.player.facing = fc
+      delete this.view.player.walkStep
+      if (this.view.fadeBlack === 1) {
+        const { fadeColor } = this.view
+        if (
+          fadeColor === 'black' ||
+          (typeof fadeColor !== 'string' && fadeColor.every((channel) => channel === 0))
+        )
+          this.view.followPartyCamera = true
+      }
     },
     loadScene: async (sceneId, spawn, signal, transition) => {
       if (!this.switchScene) throw new Error(`切场景 ${sceneId} 缺少 canonical 预览场景定义`)
@@ -998,6 +1111,7 @@ export class Playback {
       if (member) return
       this.view.player.facing = fc
       this.view.player.gesture = gesture ?? null
+      delete this.view.player.walkStep
     },
     fleeBattle: () => {
       this.log('🏃 敌人逃离战场(战斗演出命令,预览记日志)')
@@ -1071,6 +1185,7 @@ export class Playback {
       const [dc, dr] = D[dir]
       o.facing = dir
       o.pos = { col: cur.col + dc * 0.5, row: cur.row + dr * 0.5, height: cur.height }
+      o.frame = undefined
       o.anim = (o.anim ?? 0) + 1
     },
     animEntity: (id) => {
@@ -1094,13 +1209,24 @@ export class Playback {
       const p = this.view.player
       const d = pixelDeltaToGridDelta(dx, dy)
       p.pos = { col: p.pos.col + d.dcol, row: p.pos.row + d.drow, height: p.pos.height }
-      if (facing !== undefined) p.facing = facing
-      p.gesture = null
+      if (facing !== undefined && facing !== p.facing) {
+        this.partyStep = settleWalkAnimation({
+          walking: p.walkStep !== undefined,
+          stepFrame: this.partyStep,
+        }).stepFrame
+        delete p.walkStep
+        p.facing = facing
+      }
+      if (dx !== 0 || dy !== 0) this.advancePartyGait()
     },
     cameraPan: async (dx, dy, frames, _signal, startImmediately) => {
+      this.view.followPartyCamera = undefined
       this.log(`🎥 镜头平移 (${dx},${dy})×${frames}${startImmediately ? ' 同帧起步' : ''}`)
     },
-    cameraSnap: (to) => this.log(to ? `🎥 镜头定位 (${to.col},${to.row})` : '🎥 镜头回正'),
+    cameraSnap: (to) => {
+      this.view.followPartyCamera = undefined
+      this.log(to ? `🎥 镜头定位 (${to.col},${to.row})` : '🎥 镜头回正')
+    },
     setEntityAuto: (id, script) =>
       this.log(
         Array.isArray(script)

@@ -3112,6 +3112,7 @@
                             "text": "dlg.555"
                           }
                         ],
+                        "slot": "top",
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.水生叔"
@@ -3546,6 +3547,10 @@
                   "label": "交谈、登船和起航",
                   "body": [
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "faceEntityToParty",
                       "target": {
                         "scene": "s005",
@@ -3840,6 +3845,13 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e127"
+                      }
+                    },
+                    {
                       "kind": "faceEntityToParty",
                       "target": {
                         "scene": "s005",
@@ -3862,12 +3874,23 @@
                             "text": "dlg.606"
                           }
                         ],
+                        "slot": "top",
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.鱼嫂"
                         }
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s005",
+                        "entity": "e127"
+                      }
                     }
                   ],
                   "next": "legacy-002",

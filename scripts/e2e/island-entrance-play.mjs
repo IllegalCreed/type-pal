@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
-import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
+import { executeFixedRoute, fixedRoutePlan, recordFixedRouteLeg } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey, withRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 
@@ -199,24 +199,19 @@ export async function playIslandEntrance({ engine, page, report, until, health, 
         inputCount: report.route.inputs.length - startInput,
       })
       index = replay.steps.length
+      if (!result.battle) {
+        recordFixedRouteLeg(
+          report,
+          { phase, scene, startOrder, endOrder: order(trace), replay },
+          island,
+        )
+        return end
+      }
       assert.deepEqual(
         replay.steps.map(({ order: _order, ...step }) => step),
         island.steps.slice(0, index),
         'movement diverged from the authored island route',
       )
-      if (!result.battle) {
-        assert.equal(index, island.steps.length)
-        assert.deepEqual(replay.completion, island.completion)
-        report.route.legs.push({
-          phase,
-          scene,
-          startOrder,
-          endOrder: order(trace),
-          replay,
-          inputPlan: islandPlan,
-        })
-        return end
-      }
       const next = island.steps[index]
       assert(next && ready(end, scene))
       assert.deepEqual(end.position, next.from, 'wrong resumption grid after encounter')

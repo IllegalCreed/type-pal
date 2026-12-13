@@ -46,6 +46,16 @@
   },
   "overrides": [
     {
+      "includes": ["scripts/e2e/**"],
+      "linter": {
+        "rules": {
+          "correctness": {
+            "noUndeclaredVariables": "error"
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/reforge/**", "packages/content/**"],
       "linter": {
         "rules": {

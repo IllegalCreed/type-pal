@@ -109,6 +109,71 @@ test('restore input matches the actual current codec defaults without losing non
   }
 })
 
+test('a partial automatic wait must spend exactly its own committed step carry once', () => {
+  const frame = {
+    engine: 'reforge',
+    scene: 's019',
+    sceneVisit: 3,
+    tick: 56,
+    clock: { frameId: 91, now: 9200 },
+  }
+  const runner = { ...frame, runId: 13, entity: 'e327' }
+  const timer = {
+    ...runner,
+    waitId: 5,
+    occurrence: {
+      id: 82,
+      timing: 'auto',
+      self: { scene: frame.scene, entity: runner.entity },
+      command: { kind: 'leaf', command: { kind: 'wait', ms: 100 } },
+    },
+  }
+  const causes = [
+    {
+      ...frame,
+      order: 21,
+      phase: 'cadence',
+      frozen: false,
+      dt: 67,
+      stepMs: 100,
+      before: { tick: 55, accumulator: 83 },
+      after: { tick: 56, accumulator: 50 },
+    },
+    {
+      ...runner,
+      order: 22,
+      phase: 'motion-slot-committed',
+      worldTick: 56,
+      slot: { source: 'auto', kind: 'step', activationOwnerId: 'e327' },
+    },
+    { ...timer, order: 25, phase: 'wait-start', ms: 50, now: 9200, deadline: 9250 },
+    {
+      ...timer,
+      order: 26,
+      phase: 'runtime-wait-consumed',
+      kind: 'command',
+      durationMs: 100,
+      stepElapsedMs: 50,
+      remainingMs: 50,
+      origin: null,
+      resumed: null,
+    },
+  ]
+  assert.deepEqual(verifyRuntimeHandoffs({ causes }).consumed, [causes[3]])
+  const change = (index, fields) =>
+    verifyRuntimeHandoffs({
+      causes: causes.map((event, i) => (i === index ? { ...event, ...fields } : event)),
+    })
+  assert.throws(() => change(0, { dt: 66 }), /world step carry differs/)
+  assert.throws(() => change(1, { entity: 'e331' }), /lacks same-frame commit/)
+  assert.throws(() => change(3, { stepElapsedMs: 51 }), /wait carry differs/)
+  assert.throws(() => change(2, { ms: 100, deadline: 9300 }), /scheduled wrong remaining/)
+  assert.throws(
+    () => verifyRuntimeHandoffs({ causes: [...causes, { ...causes[3], order: 27 }] }),
+    /lacks same-frame commit/,
+  )
+})
+
 test('actual capture/project/automatic-wait callers preserve exact timer provenance across a scene cache and save load', async (t) => {
   const cacheDir = await mkdtemp(join(tmpdir(), 'type-pal-handoff-'))
   const server = await createServer({
@@ -224,6 +289,7 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
     entityMotionPermanentlyRemoved: () => false,
     abortAutoActivationForHiddenTarget: () => null,
     entityLifecycleGates: () => ({ autoAllowed: true }),
+    nativeTouchLaunch: undefined,
     pendingTouchTrigger: { blocksAutoSafePoint: false },
     presentation: { waitPassive: () => assert.fail('unheld continuation should be immediate') },
     waitForAutoTargetContinuation: (await server.ssrLoadModule('/src/motion-runtime-wiring.ts'))
@@ -257,6 +323,7 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
         'applyWorldToScene',
         'matchesCurrentAutoCursor',
         'battleOwnsScene',
+        'battlePresentationOwnsScene',
         'automaticWaitPaused',
         'waitAutomaticDelay',
         'captureCurrentSavePayload',
@@ -266,7 +333,10 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
       ].includes(node.name?.text)
     )
       declarations.push(node.getText(ast))
-    if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'savedSceneRuntime')
+    if (
+      ts.isVariableDeclaration(node) &&
+      ['savedSceneRuntime', 'touchOwnsAutoSafePoint'].includes(node.name.getText(ast))
+    )
       declarations.push(`const ${node.getText(ast)};`)
     if (ts.isIfStatement(node) && node.expression.getText(ast) === 'rememberScene')
       edges.cache = node.getText(ast)
@@ -284,7 +354,7 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
     ts.forEachChild(node, visit)
   }
   visit(ast)
-  assert.equal(declarations.length, 11)
+  assert.equal(declarations.length, 13)
   assert(edges.cache && edges.load)
   const body = `const {${Object.keys(deps).join(',')}}=deps; let sceneRuntimeStates={}; ${declarations.join('\n')}
     return { captureSceneRuntime,applyWorldToScene,waitAutomaticDelay,captureCurrentSavePayload,runAutoStepThroughContinuation,

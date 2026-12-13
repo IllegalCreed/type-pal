@@ -145,6 +145,28 @@
                   "label": "赠灵芝助婶婶",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -163,7 +185,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.洪大夫"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -178,6 +201,28 @@
                   "id": "care-and-shop",
                   "label": "伤者免费诊治，康健者购药",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      },
+                      "frame": 0
+                    },
                     {
                       "kind": "branch",
                       "cond": {
@@ -250,7 +295,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.洪大夫"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
                         },
@@ -313,6 +359,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "branch",
                       "cond": {
                         "kind": "not",
@@ -337,7 +405,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.洪大夫"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
                         },
@@ -375,9 +444,13 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.洪大夫"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
+                        },
+                        {
+                          "kind": "clearDialog"
                         }
                       ],
                       "else": [
@@ -397,7 +470,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.洪大夫"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
                         },
@@ -420,7 +494,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.洪大夫"
-                            }
+                            },
+                            "slot": "top"
                           },
                           "kind": "dialog"
                         },
@@ -433,6 +508,13 @@
                           "shop": 1
                         }
                       ]
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s010",
+                        "entity": "e191"
+                      }
                     }
                   ],
                   "label": "受伤免费诊治，康健叮嘱购药"

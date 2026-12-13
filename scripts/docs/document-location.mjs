@@ -15,6 +15,7 @@ import { markdownLinks } from './markdown.mjs'
 import { preservedMarkdownRanges } from './markdown-source-spans.mjs'
 import { rewriteLinks } from './relocate.mjs'
 import { fileState } from './review-record-storage-io.mjs'
+import { parseTerminalJson } from './terminal-json.mjs'
 import {
   assertTestingAcquisitionSourceBridge,
   isTestingAcquisitionSourceBridgePath,
@@ -241,21 +242,39 @@ import {
 } from './testing-battle-publication.mjs'
 import { loadTestingContentVersionRebinding } from './testing-content-version-rebinding.mjs'
 import {
+  readPublishedStorySource,
+  readTestingE2EChapterOneSourceArchive,
+  testingE2EChapterOneArchivePath,
+} from './testing-e2e-chapter-one-source-archive.mjs'
+import {
   isTestingE2EStoryReceipt,
   isTestingE2EStorySource,
   restoreTestingE2EChapterOneCommonIssues,
   restoreTestingE2EChapterOneContinuousContract,
+  restoreTestingE2EChapterOneDockDialogueSource,
   restoreTestingE2EChapterOneEntrySource,
   restoreTestingE2EChapterOneErrandSource,
+  restoreTestingE2EChapterOneInnFadeCaller,
+  restoreTestingE2EChapterOneInnFadeOracle,
+  restoreTestingE2EChapterOneMotionSource,
   restoreTestingE2EChapterOneWorldSource,
+  restoreTestingE2EOpeningRenderFixture,
+  restoreTestingE2ESideStoryInteractionSource,
   restoreTestingE2EStoryBindings,
   restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
+  restoreTestingE2EVisibleTouchSource,
   storyReceiptTemplateId,
   storyReceiptVariant,
   testingE2EChapterOneCommonIssuesPath,
+  testingE2EChapterOneDockDialogueSourcePath,
   testingE2EChapterOneErrandSourcePath,
+  testingE2EChapterOneInnFadeCallerPath,
+  testingE2EChapterOneInnFadeOraclePath,
+  testingE2EChapterOneInnFadeWitnessPath,
+  testingE2EChapterOneMotionSourcePath,
   testingE2EChapterOneWorldSourcePath,
+  testingE2EOpeningOraclePath,
   testingE2EStoryContractPath,
   testingE2EStorySourceBase,
   testingE2ESuzhouArrivalReceiptPath,
@@ -274,6 +293,7 @@ import {
   assertTestingSourceBridge,
   assertTestingStageEvidence,
   assertTestingStagePublication,
+  fixedTestingDocumentSourceReader,
   isPublishedTestingStagePath,
   isTestingChestSourceBridgePath,
   isTestingInnDepartureStagePath,
@@ -703,26 +723,32 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     baseRevision,
     restoreBindings,
     restoreSource,
+    readPublishedSource,
     isSource,
     retiredSource,
   }) {
     if (!revision) return { read: readCurrent, restore: (_path, bytes) => bytes }
     const fixed = gitTree(root, revision, [])
     const base = gitTree(root, baseRevision, [])
-    const readCandidate = restoreSource
-      ? (path) => restoreSource(path, readCurrent(path), fixed.read)
-      : readCurrent
+    const readCandidate = (path, readSource = readCurrent) =>
+      restoreSource
+        ? restoreSource(path, readSource(path), fixed.read, readSource)
+        : readSource(path)
+    const readPublishedCandidate = readPublishedSource
+      ? (path) => readCandidate(path, (name) => readPublishedSource(name, fixed.read))
+      : readCandidate
     const restore = (path, bytes) =>
       restoreBindings(path, bytes, {
-        readSource: readCandidate,
+        readSource: readPublishedCandidate,
         readBase: base.read,
         readFixed: fixed.read,
       })
     return {
       restore,
       readCandidate,
+      readPublishedCandidate,
       read(path) {
-        const live = readCandidate(path)
+        const live = readPublishedCandidate(path)
         if (!isSource(path)) return live && restore(path, live)
         const pinned = fixed.read(path)
         if (path === retiredSource) {
@@ -836,6 +862,12 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const chapterOneEntry =
     chapterOneEntryRevision &&
     gitTree(root, chapterOneEntryRevision, [testingE2ESuzhouArrivalSourcePath])
+  const sideStoryInteraction = admission.testingE2ESideStoryInteractionSourceSha256
+  if (sideStoryInteraction !== undefined)
+    assert(chapterOne && /^[a-f0-9]{64}$/u.test(sideStoryInteraction))
+  const visibleTouchSource = admission.testingE2EChapterOneVisibleTouchSourceSha256
+  if (visibleTouchSource !== undefined)
+    assert(sideStoryInteraction && /^[a-f0-9]{64}$/u.test(visibleTouchSource))
   const continuousCallers = new Set([
     'scripts/e2e/island-entrance.mjs',
     'scripts/e2e/fairy-island-maze-game.mjs',
@@ -844,18 +876,48 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     'scripts/e2e/fairy-island-pool-reforge.mjs',
     'scripts/e2e/water-moon-palace-game.mjs',
     'scripts/e2e/water-moon-palace-reforge.mjs',
-    'scripts/e2e/inn-departure.mjs',
+    testingE2EChapterOneInnFadeCallerPath,
   ])
   const continuationRevision = admission.testingE2EChapterOneContinuationRevision
   if (continuationRevision !== undefined)
     assert(chapterOne && /^[a-f0-9]{40}$/u.test(continuationRevision))
   const continuation =
     continuationRevision && gitTree(root, continuationRevision, [...continuousCallers])
-  function readBeforeContinuation(path, current) {
+  const archivedChapterOne = admission.testingE2EChapterOneSourceArchive
+  const archivedChapterOnePatch =
+    archivedChapterOne && readCurrentSource(testingE2EChapterOneArchivePath)
+  if (archivedChapterOne)
+    assert(
+      visibleTouchSource && continuation && archivedChapterOnePatch,
+      'chapter one historical archive requires its admitted source chain',
+    )
+  const chapterOneSources =
+    archivedChapterOne &&
+    readTestingE2EChapterOneSourceArchive(root, archivedChapterOne, archivedChapterOnePatch)
+  const publishedStoryEntries =
+    chapterOneSources &&
+    new Map(
+      parseTerminalJson(innDeparture.read(testingCatalogPath)).entries.map((entry) => [
+        entry.id,
+        entry,
+      ]),
+    )
+
+  function readBeforeContinuation(path, current, readSource = readCurrentSource) {
     if (!continuation || !continuousCallers.has(path)) return undefined
     const before = chapterOne.read(path)
+    const admitted = continuation.read(path)
+    const live = current ?? readSource(path)
+    const candidate =
+      path === testingE2EChapterOneInnFadeCallerPath
+        ? restoreTestingE2EChapterOneInnFadeCaller(
+            live,
+            admitted,
+            readSource(testingE2EChapterOneInnFadeWitnessPath),
+          )
+        : live
     assert(
-      before && (current ?? readCurrentSource(path))?.equals(continuation.read(path)),
+      before && candidate?.equals(admitted),
       `chapter one continuous caller differs from its admitted Git tree: ${path}`,
     )
     return before
@@ -864,8 +926,27 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
-    restoreSource(path, current, readFixed) {
-      const previousCaller = readBeforeContinuation(path, current)
+    readPublishedSource:
+      chapterOneSources &&
+      ((path, readFixed) => {
+        if (chapterOneSources.has(path)) return chapterOneSources.get(path)
+        if (continuousCallers.has(path)) return continuation.read(path)
+        if (
+          chapterOneRenderSources.has(path) ||
+          path === testingE2EChapterOneWorldSourcePath ||
+          path === testingE2EChapterOneErrandSourcePath
+        )
+          return chapterOne.read(path)
+        // The published ownership checks predate the foreground timing tests.
+        if (
+          isTestingE2EStorySource(path) ||
+          path === 'packages/reforge/src/world-motion-runtime.test.ts'
+        )
+          return readFixed(path)
+        return readCurrentSource(path)
+      }),
+    restoreSource(path, current, readFixed, readSource) {
+      const previousCaller = readBeforeContinuation(path, current, readSource)
       if (previousCaller) return previousCaller
       if (chapterOne && chapterOneRenderSources.has(path)) {
         const previous = readFixed(path)
@@ -887,7 +968,31 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           readFixed(path),
           chapterOne.read(path),
         )
+      if (chapterOne && path === testingE2EChapterOneDockDialogueSourcePath)
+        return restoreTestingE2EChapterOneDockDialogueSource(current, readFixed(path))
+      if (chapterOne && path === testingE2EChapterOneInnFadeOraclePath)
+        return restoreTestingE2EChapterOneInnFadeOracle(
+          current,
+          readFixed(path),
+          readSource(testingE2EChapterOneInnFadeWitnessPath),
+        )
+      if (visibleTouchSource && path === testingE2EOpeningOraclePath)
+        return restoreTestingE2EOpeningRenderFixture(current, readFixed(path))
+      if (visibleTouchSource && path === testingE2EChapterOneMotionSourcePath)
+        return restoreTestingE2EChapterOneMotionSource(current, readFixed(path))
       if (!suzhouArrival || path !== testingE2ESuzhouArrivalSourcePath) return current
+      if (visibleTouchSource)
+        current = restoreTestingE2EVisibleTouchSource(
+          current,
+          visibleTouchSource,
+          sideStoryInteraction,
+        )
+      if (sideStoryInteraction)
+        current = restoreTestingE2ESideStoryInteractionSource(
+          current,
+          chapterOne.read(path),
+          sideStoryInteraction,
+        )
       const published = suzhouArrival.read(path)
       const suzhouSource = chapterOne
         ? restoreTestingE2EChapterOneEntrySource(
@@ -900,13 +1005,21 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
     },
     restoreBindings(path, current, inputs) {
+      const restoreStory = (bytes) =>
+        restoreTestingE2EStoryBindings(path, bytes, {
+          ...inputs,
+          readSource:
+            chapterOneSources && path.startsWith('docs/testing/')
+              ? fixedTestingDocumentSourceReader(path, bytes, inputs.readFixed, inputs.readSource)
+              : inputs.readSource,
+        })
       if (chapterOne && path === testingE2EChapterOneCommonIssuesPath) {
         const previous = restoreTestingE2EChapterOneCommonIssues(
           current,
           inputs.readFixed(path),
           chapterOne.read(path),
         )
-        return restoreTestingE2EStoryBindings(path, previous, inputs)
+        return restoreStory(previous)
       }
       if (
         suzhouArrival &&
@@ -934,9 +1047,9 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
         )
         const previous = inputs.readFixed(path)
         assertTestingInnDepartureStagePublication(previous, current, additions)
-        return restoreTestingE2EStoryBindings(path, previous, inputs)
+        return restoreStory(previous)
       }
-      return restoreTestingE2EStoryBindings(path, current, inputs)
+      return restoreStory(current)
     },
     isSource: isTestingE2EStorySource,
   })
@@ -2397,7 +2510,17 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const assertAcquisitionSuccessor = (path, previous, current) => {
     if (previous.equals(current)) return
     assert(preAcquisition, 'acquisition source snapshot missing')
-    assertTestingAcquisitionSourceBridge(path, previous, current, readAcquisitionSource, {
+    const readCandidate = fixedTestingDocumentSourceReader(
+      path,
+      current,
+      preBattle?.read,
+      readAcquisitionSource,
+      // The earlier project victory bridge emits a compact JSON body.
+      projectVictoryInputs && path.endsWith('.json')
+        ? (bytes) => Buffer.from(JSON.stringify(parseTerminalJson(bytes)))
+        : undefined,
+    )
+    assertTestingAcquisitionSourceBridge(path, previous, current, readCandidate, {
       revision: acquisitionRevision,
       readSource: preAcquisition.read,
     })
@@ -2661,12 +2784,13 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           /^[a-f\d]{40}$/u.test(maintenanceRevision),
           'fixed catalog maintenance revision required',
         )
-        bridgeSource = gitTree(root, maintenanceRevision, [path]).read(path)
+        const maintenance = gitTree(root, maintenanceRevision, [path])
+        bridgeSource = maintenance.read(path)
         assertTestingSourceMaintenance({
           path,
           before: previous,
           current: bridgeSource,
-          readBuffer: readPredecessorSource,
+          readBuffer: chapterOneSources ? maintenance.read : readPredecessorSource,
         })
       }
       const readPublishedSource = postPalace
@@ -2719,7 +2843,12 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           path,
           before: bridgeSource,
           current: predecessor,
-          readBuffer: readPredecessorSource,
+          readBuffer: fixedTestingDocumentSourceReader(
+            path,
+            predecessor,
+            preAcquisition?.read,
+            readPredecessorSource,
+          ),
         })
       } else {
         assert(
@@ -2864,15 +2993,36 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     retiredArtifacts: artifactRetirements.entries,
     read,
     readBuffer,
+    readPublishedTestingSource(entry, path) {
+      const original = readPublishedStorySource(
+        publishedStoryEntries,
+        entry,
+        path,
+        innDeparture?.read,
+      )
+      if (original) return original
+      return readPublishedStorySource(publishedStoryEntries, entry, path, (name) =>
+        chapterOneRecording.includes(name)
+          ? suzhouArrival.read(name)
+          : e2eStory.readPublishedCandidate(name),
+      )
+    },
     readTestingSourcePredecessor(path) {
       const previousCaller = readBeforeContinuation(path)
       if (previousCaller) return previousCaller
       if (suzhouArrival && path === testingE2ESuzhouArrivalSourcePath)
         return e2eStory.readCandidate(path)
+      if (
+        visibleTouchSource &&
+        (path === testingE2EOpeningOraclePath || path === testingE2EChapterOneMotionSourcePath)
+      )
+        return e2eStory.readCandidate(path)
       if (!chapterOne) return undefined
       if (
         path === testingE2EChapterOneWorldSourcePath ||
         path === testingE2EChapterOneErrandSourcePath ||
+        path === testingE2EChapterOneDockDialogueSourcePath ||
+        path === testingE2EChapterOneInnFadeOraclePath ||
         chapterOneRenderSources.has(path)
       )
         return e2eStory.readCandidate(path)
@@ -2906,6 +3056,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       )
     },
     assertUnchanged: () => {
+      if (archivedChapterOnePatch)
+        assert(
+          readCurrentSource(testingE2EChapterOneArchivePath)?.equals(archivedChapterOnePatch),
+          'chapter one historical source archive changed while the documents were checked',
+        )
       assert(
         ordinaryBytes(root, documentLocationManifest)?.equals(manifestBytes),
         'location contract changed during read',

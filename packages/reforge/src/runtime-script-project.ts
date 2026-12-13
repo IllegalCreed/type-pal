@@ -75,7 +75,8 @@ export interface ProjectScriptHostOptions
   worldChanged?(
     command: RuntimeLeafCommand,
     context: Readonly<ScriptRuntimeContext>,
-    lifecycleCommit?: Readonly<EntityLifecycleCommandCommit>,
+    lifecycleCommit: Readonly<EntityLifecycleCommandCommit> | undefined,
+    signal: AbortSignal,
   ): void | Promise<void>
   scene(sceneId: string): RuntimeSceneDef | Promise<RuntimeSceneDef>
   /** 当前factory内部调用桥；直接基础/独立host不能把新leaf当日志效果吞掉。 */
@@ -177,7 +178,8 @@ export class ProjectScriptRuntimeHost implements ScriptRuntimeHost {
         options.executeEffect(runtimeCommand(command), context, signal, commitControl),
       ...(worldChanged
         ? {
-            worldChanged: (command, context) => worldChanged(runtimeCommand(command), context),
+            worldChanged: (command, context, signal) =>
+              worldChanged(runtimeCommand(command), context, undefined, signal),
           }
         : {}),
     })
@@ -232,7 +234,7 @@ export class ProjectScriptRuntimeHost implements ScriptRuntimeHost {
     try {
       await this.options.executeEffect(command, context, signal)
     } finally {
-      await this.options.worldChanged?.(command, context, committed)
+      await this.options.worldChanged?.(command, context, committed, signal)
     }
     signal.throwIfAborted()
   }

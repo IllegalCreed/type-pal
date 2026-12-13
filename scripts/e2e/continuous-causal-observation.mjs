@@ -19,9 +19,41 @@ function installLiveCausalObserver(factory) {
   const errors = []
   const activeRunners = new Map()
   const taps = new Map()
-  let core, destination
+  let core, destination, segment, bridge, expandBridge
+  let lastOrdinal = -1
+  let readingDiagnosticSnapshot = false
+  const inEarlyStory = (id) => /^(00[1-7])$/u.test(id)
   const state = {
-    startSegment() {
+    startSegment(fragment, prior, diagnosticStart) {
+      bridge = undefined
+      expandBridge = undefined
+      if (diagnosticStart) {
+        if (segment || prior || core || lastOrdinal !== -1 || fragment === '001')
+          throw new Error('diagnostic entry requires a fresh causal observer')
+      } else if (inEarlyStory(fragment) && fragment !== '001') {
+        if (destination?.fragment !== prior?.fragment || !Number.isSafeInteger(prior?.last))
+          throw new Error('missing prior continuous causal capture')
+        const last = destination.causes.at(-1)?.chapterCauseOrder
+        if (!Number.isSafeInteger(last) || last < prior.last || last !== lastOrdinal)
+          throw new Error('previous causal collector is not continuous through handoff')
+        const captured = destination.causes.findIndex(
+          (event) => event.chapterCauseOrder === prior.last,
+        )
+        if (captured < 0) throw new Error('previous raw causal boundary was not recorded here')
+        const tail = destination.causes.slice(captured + 1)
+        // The old observer owns this bounded tail. Native sampling continues in the
+        // destination assigned below while the old snapshot graph waits for export.
+        expandBridge = tail.length ? destination.options.expandCausalRecords : undefined
+        bridge = {
+          document: performance.timeOrigin,
+          from: prior.fragment,
+          to: fragment,
+          afterOrdinal: prior.last,
+          throughOrdinal: last,
+          causes: tail,
+        }
+      }
+      segment = fragment
       destination = undefined
       for (const [key, observe] of taps) globalThis[key] = observe
     },
@@ -33,15 +65,26 @@ function installLiveCausalObserver(factory) {
       }))
     },
     bind(options, settings) {
-      const segment = { options, settings, causes: [] }
-      destination = segment
+      const current = { fragment: segment, options, settings, causes: [] }
+      destination = current
       if (!core) {
         const causalKeys = () =>
           Object.keys(globalThis).filter((key) => key.startsWith('__openingCause'))
         const before = new Map(causalKeys().map((key) => [key, globalThis[key]]))
         core = factory({
           append(_list, row, limit) {
-            destination?.options.append(destination.causes, row, limit)
+            if (!destination) return
+            const { options, causes, fragment } = destination
+            if (!inEarlyStory(fragment)) {
+              options.append(causes, row, limit)
+              return
+            }
+            const ordinal = lastOrdinal + 1
+            const before = causes.length
+            options.append(causes, { ...row, chapterCauseOrder: ordinal }, limit)
+            if (causes.length !== before + 1)
+              throw new Error(`causal collector dropped native chapter record ${ordinal}`)
+            lastOrdinal = ordinal
           },
           context(includePoses) {
             return destination?.options.context(includePoses) ?? { scene: null }
@@ -54,6 +97,7 @@ function installLiveCausalObserver(factory) {
             else errors.push(String(error))
           },
           scenes: { includes: (scene) => destination?.options.scenes.includes(scene) ?? false },
+          observeNativeSaveSnapshot: () => !readingDiagnosticSnapshot,
           includeFullReforgeSnapshot: () =>
             destination?.options.includeFullReforgeSnapshot?.() ?? Boolean(destination),
         })
@@ -72,7 +116,23 @@ function installLiveCausalObserver(factory) {
           if (before.get(key) !== value) taps.set(key, value)
         }
       }
-      return { ...core, read: () => segment.causes }
+      return { ...core, read: () => current.causes }
+    },
+    bridge() {
+      if (expandBridge) {
+        bridge.causes = expandBridge(bridge.causes)
+        expandBridge = undefined
+      }
+      return bridge
+    },
+    readDiagnosticSnapshot(snapshot) {
+      if (readingDiagnosticSnapshot) throw new Error('nested chapter diagnostic snapshot')
+      readingDiagnosticSnapshot = true
+      try {
+        return snapshot()
+      } finally {
+        readingDiagnosticSnapshot = false
+      }
     },
     clockSnapshots: () => destination?.settings.clockSnapshots ?? false,
     skipSnapshot: () => !destination || destination.settings.skipSnapshot?.(),
@@ -81,7 +141,7 @@ function installLiveCausalObserver(factory) {
   return state
 }
 
-export function liveCausalObserverEntry() {
+export function liveCausalObserverEntry(fragment, prior, diagnosticStart) {
   assert(
     [frameTap, snapshotTap, observerResult].every((anchor) => standard.split(anchor).length === 2),
     'native causal taps changed',
@@ -103,7 +163,8 @@ export function liveCausalObserverEntry() {
       }`,
     )
   return `globalThis.__liveCausality ??= (${installLiveCausalObserver})(${factory});
-    globalThis.__liveCausality.startSegment();`
+    globalThis.__liveCausality.startSegment(${JSON.stringify(fragment)}, ${JSON.stringify(prior)}, ${JSON.stringify(diagnosticStart)});
+    globalThis.__readChapterCausalBridge = () => globalThis.__liveCausality.bridge();`
 }
 
 export function retainLiveScriptOwners(source) {

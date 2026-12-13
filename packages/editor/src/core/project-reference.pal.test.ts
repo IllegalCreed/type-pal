@@ -109,14 +109,27 @@ describe('ED-3 PAL project reference index', () => {
   test('preserves entity address census, named cleanup targets and deletion blockers', () => {
     const { diagnostics, edges } = referenceContext()
 
-    // Pin the authored PAL census and independent deletion-blocker parity together.
-    // Content edits must account for the changed dependency, not merely adjust this total.
-    // s005/e116's carrier bob now belongs to its page animation, not four self-target commands.
-    // E2E 008/009 moved the hammer targets and simplified pond movement; acquisition
-    // recipes also remove generated self-targets from authored reference scans.
-    // The current defeat routes remove duplicated targets in s093.
-    // Confirmed quest uses add new pose and reveal targets in s192 and s273.
-    expect(diagnostics.entityAddressReferences).toHaveLength(22_251)
+    // Pin authored address occurrences alongside the independent deletion-blocker census.
+    // The s019 patrol loops retire 759 repeated self-addresses. The s003 inn ambush
+    // centralizes the three entrance scripts, and the village side stories add authored targets.
+    // The fish seller takes and releases her own pose for that dialogue.
+    // The pond timeline targets Ling’er once and retires the invisible slide controller.
+    expect(diagnostics.entityAddressReferences).toHaveLength(21_520)
+    expect(
+      diagnostics.entityAddressReferences.some(
+        ({ sceneId, entityId }) => sceneId === 's016' && entityId === 'e220',
+      ),
+    ).toBe(false)
+    const pondTimelineTargets = diagnostics.entityAddressReferences.filter(
+      ({ sceneId, entityId, locator, path }) =>
+        sceneId === 's016' &&
+        entityId === 'e219' &&
+        locator.kind === 'scene-entity' &&
+        locator.sceneId === 's016' &&
+        locator.entityId === 'e213' &&
+        path.endsWith('.tracks[0].target'),
+    )
+    expect(pondTimelineTargets).toHaveLength(1)
     expect(
       diagnostics.entityAddressReferences.filter(({ path }) =>
         path.includes('.behaviors.auto.c8-a0ab54723b62.'),
@@ -207,10 +220,8 @@ describe('ED-3 PAL project reference index', () => {
           reference.path.includes('.behaviors.trigger.take-dishes.flow.'),
       ),
     ).toHaveLength(5) // Four pose targets plus the unchanged post-pickup behavior selection.
-    // Pond e212→e217 loses 20 targets, e213→e218 gains 9; the reed route
-    // loses two e260 targets and the hammer gains seven explicit target reads.
-    // The single s093 defeat continuation removes one more external blocker.
-    expect(actualEntityBlockers).toHaveLength(4_737)
+    // The shared inn ambush, ferry handoffs, and side-story actor cues affect external blockers.
+    expect(actualEntityBlockers).toHaveLength(4_741)
   })
 
   test('keeps scene-entry, shop, map and environment reference facts', () => {
@@ -260,7 +271,7 @@ describe('ED-3 PAL project reference index', () => {
           kind: 'canonical-script',
           reference: {
             kind: 'command',
-            path: 'scenes.s010.entities.e191.behaviors.trigger.legacy-001.flow.stages.care-and-shop.body[0].else[2]',
+            path: 'scenes.s010.entities.e191.behaviors.trigger.legacy-001.flow.stages.care-and-shop.body[3].else[2]',
             locator: {
               kind: 'command',
               owner: {
@@ -271,7 +282,7 @@ describe('ED-3 PAL project reference index', () => {
                 behaviorId: 'legacy-001',
               },
               container: { kind: 'step', stepId: 'care-and-shop', section: 'body' },
-              commandPath: '0/else/2',
+              commandPath: '3/else/2',
             },
           },
         },
@@ -283,11 +294,12 @@ describe('ED-3 PAL project reference index', () => {
           edge.relation.kind === 'command-target' && edge.relation.use === 'scene-map-override',
       ),
     ).toHaveLength(2)
-    expect(edges.filter((edge) => edge.relation.kind === 'battle-field-use')).toHaveLength(143)
+    // The three s003 inn ambush entrances call the same battle on field 24 with team-19.
+    expect(edges.filter((edge) => edge.relation.kind === 'battle-field-use')).toHaveLength(141)
     // The independent exit preserves the original s286/e4841 enemy, including its
     // team and world sprite. Pin the restored dependency as well as the census.
     const enemyTeamEdges = edges.filter((edge) => edge.relation.kind === 'enemy-team-use')
-    expect(enemyTeamEdges).toHaveLength(1_002)
+    expect(enemyTeamEdges).toHaveLength(1_000)
     expect(
       enemyTeamEdges
         .filter(
@@ -397,7 +409,9 @@ describe('ED-3 PAL project reference index', () => {
     const { state, edges, index } = referenceContext()
 
     const actorEdges = edges.filter((edge) => edge.relation.kind === 'actor-use')
-    expect(actorEdges).toHaveLength(831)
+    // Chapter-one sprite cues in s001 and s021 add actor uses. The shared s003 ambush
+    // consolidates dialogue actor references from the three entrance scripts.
+    expect(actorEdges).toHaveLength(814)
     const oldActorReferences = collectActorReferences(state)
     const oldActorKeys = oldActorReferences
       .map((reference) => `${reference.actorId}\0${reference.kind}`)
@@ -439,7 +453,7 @@ describe('ED-3 PAL project reference index', () => {
         .map((reference) => `${reference.actorId}\0${reference.kind}\0${reference.where}`)
         .sort(),
     )
-    expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(540)
+    expect(actorEdges.filter((edge) => edge.locator.kind === 'canonical-script')).toHaveLength(524)
     expect(actorEdges.filter((edge) => edge.locator.kind === 'script-owner')).toHaveLength(0)
     expect(
       actorEdges
@@ -461,7 +475,7 @@ describe('ED-3 PAL project reference index', () => {
           count + index.deletionImpact(target, index.deletionScopeFor([target])).blockers.length
         )
       }, 0),
-    ).toBe(827)
+    ).toBe(810)
     expect(
       Object.fromEntries(
         [
@@ -485,12 +499,12 @@ describe('ED-3 PAL project reference index', () => {
       'actor-covered-by': 6,
       'item-equipable-by': 261,
       'item-battle-sprite-by-actor': 7,
-      'command-set-actor-sprite': 125,
+      'command-set-actor-sprite': 128,
       'command-set-actor-appearance': 21,
       'command-set-party-member': 217,
       'enemy-apply-actor-growth': 1,
       'enemy-play-actor-cast-effect': 1,
-      'dialogue-actor': 173,
+      'dialogue-actor': 153,
       'level-up-owner': 4,
     })
     expect(
@@ -642,7 +656,7 @@ describe('ED-3 PAL project reference index', () => {
       (edge) => edge.relation.kind === 'world-sprite-action-use',
     )
     const battleSpriteEdges = edges.filter((edge) => edge.relation.kind === 'battle-sprite-use')
-    expect(worldSpriteEdges).toHaveLength(3_839)
+    expect(worldSpriteEdges).toHaveLength(3_842)
     expect(
       worldSpriteEdges
         .filter(
@@ -669,9 +683,8 @@ describe('ED-3 PAL project reference index', () => {
         relation: { kind: 'world-sprite-use' },
       },
     ])
-    // Inn open pages and the landed-grain idle page contribute author action references.
-    // Keep exact census and owner/locator identities; all collector/index parity gates below stay.
-    expect(worldSpriteActionEdges).toHaveLength(401)
+    // The inn's e69 and e72 open pages and the landed-grain idle page contribute action references.
+    expect(worldSpriteActionEdges).toHaveLength(403)
     expect(
       worldSpriteActionEdges
         .filter(
@@ -700,8 +713,10 @@ describe('ED-3 PAL project reference index', () => {
         .map((edge) => ({ target: edge.target, owner: edge.source.owner, locator: edge.locator })),
     ).toEqual(
       [
+        ['s003', 'e69', 'sprite-54'],
         ['s003', 'e70', 'sprite-54'],
         ['s003', 'e71', 'sprite-53'],
+        ['s003', 'e72', 'sprite-54'],
         ['s003', 'e73', 'sprite-54'],
         ['s003', 'e74', 'sprite-53'],
         ['s047', 'e757', 'sprite-255'],
@@ -821,7 +836,7 @@ describe('ED-3 PAL project reference index', () => {
         (sum, id) => sum + index.referencesTo({ kind: 'world-sprite', id }).length,
         0,
       ),
-    ).toBe(4_240)
+    ).toBe(4_245)
     expect(new Set(oldBattleSpriteReferences.map((reference) => reference.battleSprite)).size).toBe(
       171,
     )
@@ -849,7 +864,8 @@ describe('ED-3 PAL project reference index', () => {
     const { state, canonical, diagnostics, edges } = referenceContext()
 
     const assetEdges = edges.filter((edge) => edge.relation.kind === 'asset-use')
-    expect(assetEdges).toHaveLength(5_994)
+    // The shared inn ambush and retired enemy-485 dialogue account for the main asset changes.
+    expect(assetEdges).toHaveLength(5_973)
     // Six explicit Asura hit sounds are now owned by the six hammer-trigger flows.
     expect(
       assetEdges
@@ -1013,9 +1029,9 @@ describe('ED-3 PAL project reference index', () => {
   test('preserves behavior, hook and parent-scene dependency locators', () => {
     const { edges, index } = referenceContext()
 
-    // The s093 branches now share one continuation and retire two auto selections.
-    // The confirmed s273 item route calls its trigger directly and drops the old auto selection.
-    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_384)
+    // The inn ambush consolidation removes duplicate behavior selections. The s093
+    // shared continuation and the direct s273 item route also retire old auto selections.
+    expect(edges.filter((edge) => edge.relation.kind === 'behavior-reference')).toHaveLength(4_355)
     expect(
       index.referencesTo({
         kind: 'entity-behavior',
@@ -1163,10 +1179,12 @@ describe('ED-3 PAL project reference index', () => {
         },
       })),
     )
-    expect(edges.filter((edge) => edge.relation.kind === 'scene-hook-reference')).toHaveLength(297)
-    expect(edges.filter((edge) => edge.relation.kind === 'script-reference')).toHaveLength(14)
-    // D-02: s172 disables both s182 hook slots without selecting a concrete hook. This is one
-    // parent-scene dependency, formerly omitted; existing hook/behavior counts above stay unchanged.
+    // Departure and ferry handoffs select entry variants. Three inn ambush entrances
+    // each call the shared battle script.
+    expect(edges.filter((edge) => edge.relation.kind === 'scene-hook-reference')).toHaveLength(299)
+    expect(edges.filter((edge) => edge.relation.kind === 'script-reference')).toHaveLength(17)
+    // The s005 return hook restores its inherited selection. The s172 hook disables both
+    // s182 slots. Both commands carry a reference to the parent scene.
     expect(
       edges
         .filter(
@@ -1181,6 +1199,39 @@ describe('ED-3 PAL project reference index', () => {
           deletePolicy: edge.deletePolicy,
         })),
     ).toEqual([
+      {
+        target: { kind: 'scene', id: 's005' },
+        where:
+          'scenes.s005.hooks.onEnter.variants.return-with-linger.flow.stages.initial.body[0].scene',
+        owner: {
+          kind: 'script-owner',
+          owner: {
+            kind: 'scene-hook',
+            sceneId: 's005',
+            slot: 'onEnter',
+            hookId: 'return-with-linger',
+          },
+        },
+        locator: {
+          kind: 'canonical-script',
+          reference: {
+            kind: 'command',
+            path: 'scenes.s005.hooks.onEnter.variants.return-with-linger.flow.stages.initial.body[0]',
+            locator: {
+              kind: 'command',
+              owner: {
+                kind: 'scene-hook',
+                sceneId: 's005',
+                slot: 'onEnter',
+                hookId: 'return-with-linger',
+              },
+              container: { kind: 'step', stepId: 'initial', section: 'body' },
+              commandPath: '0',
+            },
+          },
+        },
+        deletePolicy: 'replace-suggest',
+      },
       {
         target: { kind: 'scene', id: 's182' },
         where: 'scenes.s172.hooks.onEnter.variants.default.flow.stages.initial.body[0].scene',
@@ -1209,8 +1260,8 @@ describe('ED-3 PAL project reference index', () => {
   test('transports the compact reference snapshot through a fresh worker runtime', () => {
     const { state, canonical, diagnostics } = referenceContext()
 
-    expect(diagnostics.projectReferences.rows).toHaveLength(25_561)
-    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_504)
+    expect(diagnostics.projectReferences.rows).toHaveLength(25_504)
+    expect(diagnostics.projectReferences.targetEdgeIds).toHaveLength(28_493)
     expect('targetKeys' in diagnostics.projectReferences).toBe(false)
     expect(diagnostics.projectReferences.sources.every((source) => !('key' in source))).toBe(true)
     expect(

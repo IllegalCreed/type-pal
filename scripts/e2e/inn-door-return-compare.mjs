@@ -6,6 +6,7 @@ import { assertActorRecording } from './actor-recording-contract.mjs'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
+import { readCarriedActionBase } from './continuous-action-origin.mjs'
 import { verifyDialoguePresentation } from './dialogue-presentation-contract.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
@@ -21,6 +22,7 @@ import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { inspectOrdinaryPlayerStride, inspectStoryWalkCycle } from './ordinary-player-stride.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { verifyLakeMotion } from './return-to-inn-lake.mjs'
@@ -361,7 +363,7 @@ function verifyRoute(report, story, fresh) {
   const { route, engine } = report
   assert.equal(route.status, 'passed')
   assertInputLedger(report.actions, { requireReceipts: true })
-  const legs = [...INN_DOOR_RETURN_LEGS, INN_DOOR_RETURN_FRESH]
+  const legs = fresh ? [...INN_DOOR_RETURN_LEGS, INN_DOOR_RETURN_FRESH] : INN_DOOR_RETURN_LEGS
   assert.deepEqual(
     route.legs.map(({ inputPlan }) => inputPlan.id),
     legs.map(({ id }) => id),
@@ -375,7 +377,7 @@ function verifyRoute(report, story, fresh) {
     const committed = committedRouteReceipt({
       id: leg.id,
       engine,
-      trace: index === legs.length - 1 ? fresh : story,
+      trace: leg === INN_DOOR_RETURN_FRESH ? fresh : story,
       scene,
       startOrder,
       endOrder,
@@ -789,14 +791,17 @@ function inspectPages(rows, report, trace, source, callers, issue) {
   })
 }
 
-function worldDialogueCauses(causes, rows, ferry) {
+function worldDialogueCauses(causes, rows, ferry, encounters) {
   const first = rows.find(({ effects }) => effects.battle)
   const last = rows.findLast(({ effects }) => effects.battle)
-  const frozenRemoteOrders = new Set(ferry?.frozenRemoteOrders ?? [])
+  const otherDrawOrders = new Set([
+    ...(ferry?.frozenRemoteOrders ?? []),
+    ...encounters.flatMap(({ dialogueDrawOrders }) => dialogueDrawOrders),
+  ])
   // The shared world checker requires an actual world draw for each dialogue receipt.
   // Native battle slots can precede the next world draw while pointing to its prior render ID.
   return causes.filter((event) => {
-    if (frozenRemoteOrders.has(event.order)) return false
+    if (otherDrawOrders.has(event.order)) return false
     if (
       event.engine !== 'reforge' ||
       event.scene !== grass.scene ||
@@ -1090,6 +1095,26 @@ export function inspectDockedBoatDraws(rows, changes, source, engine, issue, nat
   }
 }
 
+function boatPaintAt(passes, row, clocks) {
+  let pass
+  if (clocks) {
+    // rAF's timestamp can precede the previous canvas sample. Bind the real
+    // callback entry instead. The world tap itself may finish after the sample.
+    const tick = clocks.findLast((event) => event.atMs <= row.atMs)
+    if (!tick) return
+    const matched = passes.filter((draw) => draw.causalFrame?.frameId === tick.clock.frameId)
+    if (matched.length !== 1) return
+    pass = matched[0]
+    if (
+      !equal(pass.causalFrame, tick.clock) ||
+      !(tick.order < pass.order && tick.atMs <= pass.atMs) ||
+      passes.some((draw) => draw.order > pass.order && draw.atMs <= row.atMs)
+    )
+      return
+  } else pass = passes.findLast((draw) => draw.atMs <= row.atMs)
+  return pass && Math.abs(row.atMs - pass.atMs) <= 45 ? pass : undefined
+}
+
 async function dockedBoatCullReceipts(rows, trace, changes, source, atlas) {
   const { id, scene } = dockedBoat
   const culls = new Map()
@@ -1280,7 +1305,16 @@ async function inspectDockedBoat(rows, trace, ferry, page, engine, commands, sou
 }
 
 /** Bind the moored boat to its own saved phase until the target world has fully appeared. */
-export function inspectReturnBoatReveal(rows, trace, predecessor, handoff, source, engine, issue) {
+export function inspectReturnBoatReveal(
+  rows,
+  trace,
+  predecessor,
+  handoff,
+  source,
+  engine,
+  issue,
+  precedingTraces,
+) {
   if (!handoff?.firstVisible || !handoff.settled) return null
   const { id, scene, originalId } = returnBoat
   const game = engine === 'game'
@@ -1297,6 +1331,7 @@ export function inspectReturnBoatReveal(rows, trace, predecessor, handoff, sourc
     (e) => inVisit(e) && e.kind === 'actor-render' && e.id === id,
   )
   const passes = trace.worldRenders.filter(inVisit)
+  const clocks = game ? null : trace.causes.filter((e) => inVisit(e) && e.phase === 'clock')
   const samples = rows
     .filter(
       (row) =>
@@ -1306,23 +1341,37 @@ export function inspectReturnBoatReveal(rows, trace, predecessor, handoff, sourc
         !row.effects.held,
     )
     .map((row) => {
-      const pass = passes.findLast(({ atMs }) => atMs <= row.atMs)
+      const pass = boatPaintAt(passes, row, clocks)
       const drawn = boatDraws.find(
         (e) => e.renderId <= pass?.renderId && pass?.renderId <= e.throughRenderId,
       )
       return { row, body: actor(row, id), pass, drawn }
     })
   const settled = samples.find(({ row }) => row.id === handoff.settled.frame)
+  const track =
+    !game &&
+    trace.causes.findLast(
+      (e) =>
+        e.phase === 'action-track' &&
+        e.order < materialized?.order &&
+        e.origin?.kind === 'restored' &&
+        e.origin.entity === id &&
+        e.origin.slot === 'base' &&
+        e.origin.preparation?.scene === scene,
+    )
+  const handoffState = precedingTraces && readCarriedActionBase(precedingTraces, trace, track)
   const saved = game
     ? predecessor.gs.allEventObjects.find(({ id }) => id === originalId)
-    : predecessor.sceneRuntime[scene]?.actions.find(({ entity }) => entity === id)?.base
+    : precedingTraces
+      ? handoffState?.base
+      : predecessor.sceneRuntime[scene]?.actions.find(({ entity }) => entity === id)?.base
   const frame = game ? saved?.scriptedFrame : steps[saved?.stepIndex]?.frame
-  const wrongDraw = samples.find(({ body, drawn, row, pass }) => {
+  const wrongDraw = samples.find(({ body, drawn, row, pass }, index) => {
     const native = drawn?.state
     return (
       !body ||
       !native ||
-      row.atMs - pass.atMs > 45 ||
+      (!game && index > 0 && pass.order <= samples[index - 1].pass.order) ||
       !equal([pass.view.camera.x, pass.view.camera.y], row.world.camera) ||
       !equal(
         [body.asset, body.frame, body.position, body.facing, body.rect],
@@ -1349,15 +1398,6 @@ export function inspectReturnBoatReveal(rows, trace, predecessor, handoff, sourc
     )
       clock = { resumed: resume.order, saved: resume.before }
   } else {
-    const track = trace.causes.findLast(
-      (e) =>
-        e.phase === 'action-track' &&
-        e.order < materialized?.order &&
-        e.origin?.kind === 'restored' &&
-        e.origin.entity === id &&
-        e.origin.slot === 'base' &&
-        e.origin.preparation?.scene === scene,
-    )
     const gates = trace.causes.filter(
       (e) => inVisit(e) && e.phase === 'action-gate' && track && e.trackId === track.trackId,
     )
@@ -1383,7 +1423,13 @@ export function inspectReturnBoatReveal(rows, trace, predecessor, handoff, sourc
       advance?.order > resume.order &&
       advance.failed === false
     )
-      clock = { track: track.trackId, held: hold.order, resumed: resume.order, saved }
+      clock = {
+        track: track.trackId,
+        held: hold.order,
+        resumed: resume.order,
+        saved,
+        ...(handoffState && { handoff: handoffState }),
+      }
   }
   if (
     ![0, 1].includes(frame) ||
@@ -1697,6 +1743,118 @@ export function inspectGrassFlight(paints, sound, engine, idle, issue) {
   }
 }
 
+function gameBattleDialogueOrders(trace, menus, battleRows, start, final, issue) {
+  const during = ({ atMs }) => atMs >= start?.atMs && atMs <= final?.atMs
+  const frames = battleRows.filter(during)
+  const overlays = trace.causes.filter(
+    (event) =>
+      event.engine === 'game' &&
+      event.phase === 'dialogue-presentation' &&
+      event.scene === grass.scene &&
+      during(event),
+  )
+  const worldPasses = new Map(trace.worldRenders.map((frame) => [frame.renderId, frame]))
+  const drawnSlots = (slots) =>
+    slots
+      .filter(([, text, speaker, portrait]) => text || speaker || portrait !== null)
+      .sort(([a], [b]) => a.localeCompare(b))
+  const wrong = overlays.findIndex((event, index) => {
+    const menu = menus[index]
+    const frame = frames[index]
+    const world = worldPasses.get(event.renderId)
+    return (
+      event.source !== 'draw' ||
+      !(menu?.atMs <= event.atMs && event.atMs <= frame?.atMs) ||
+      (index > 0 && !(frames[index - 1]?.atMs < menu?.atMs)) ||
+      !(world?.atMs < start.atMs && world.order < event.order) ||
+      world.scene !== event.scene ||
+      world.sceneVisit !== event.sceneVisit ||
+      !equal(
+        drawnSlots(
+          event.slots.map(({ slot, visibleText, speaker, portraitIcon }) => [
+            slot,
+            visibleText,
+            speaker ?? null,
+            portraitIcon ?? null,
+          ]),
+        ),
+        drawnSlots(
+          frame.slots.map(({ slot, lines, speaker, portrait }) => [
+            slot,
+            lines.filter(Boolean).join('\n'),
+            speaker ?? null,
+            portrait ?? null,
+          ]),
+        ),
+      )
+    )
+  })
+  if (
+    !overlays.length ||
+    overlays.length !== menus.length ||
+    overlays.length !== frames.length ||
+    wrong >= 0
+  ) {
+    issue('unbound-native-game-battle-dialogue-draw', frames[wrong], {
+      id: grass.id,
+      menus: menus.length,
+      overlays: overlays.length,
+      frames: frames.length,
+      wrongOrder: overlays[wrong]?.order,
+    })
+    return []
+  }
+  return overlays.map(({ order }) => order)
+}
+
+export function inspectGameFlightHide(trace, encounter, endAt, command) {
+  const hide = trace.causes.find(
+    (event) =>
+      event.atMs >= endAt &&
+      event.phase === 'command' &&
+      event.scene === grass.scene &&
+      event.actor === 206 &&
+      event.ip === grass.resume &&
+      equal(event.command, command),
+  )
+  if (!hide) return null
+  const sampleAt = encounter.after.sampledAtMs ?? encounter.readyAtMs
+  if (!Number.isFinite(sampleAt) || sampleAt > encounter.readyAtMs) return null
+  const commit = trace.events.find(
+    (event) =>
+      event.kind === 'actor' &&
+      event.id === grass.id &&
+      event.source === 'commit:applyRawOpcode' &&
+      event.scene === grass.scene &&
+      event.sceneVisit === hide.sceneVisit &&
+      event.tick === hide.tick &&
+      event.order > hide.order &&
+      event.atMs <= sampleAt,
+  )
+  if (!commit || !(commit.before?.state > 0) || commit.state?.state !== -commit.before.state)
+    return null
+  // This tap follows the actual Game trigger scan, which advances each vanished object once.
+  const scans = trace.causes.filter(
+    (event) =>
+      event.phase === 'auto-explore-triggered' &&
+      event.scene === grass.scene &&
+      event.sceneVisit === hide.sceneVisit &&
+      event.order > commit.order &&
+      event.atMs <= sampleAt,
+  )
+  const ticks = scans.map(({ tick }) => tick)
+  if (
+    ticks.some((tick, index) => !Number.isInteger(tick) || tick <= (ticks[index - 1] ?? hide.tick))
+  )
+    return null
+  return {
+    hide: hide.order,
+    commit: commit.order,
+    ticks,
+    expected: Math.max(0, grass.cooldown - ticks.length),
+  }
+}
+
 function inspectEncounters(rows, report, raw, trace, source, issue) {
   const game = report.engine === 'game'
   const starts = rows.filter((row, i) => row.effects.battle && !rows[i - 1]?.effects.battle)
@@ -1796,16 +1954,8 @@ function inspectEncounters(rows, report, raw, trace, source, issue) {
   )
     issue('grass-flight-changed-party-or-reward-state', entry, { id: grass.id, before, after })
   if (game) {
-    const hide = trace.causes.find(
-      (event) =>
-        event.atMs >= final?.atMs &&
-        event.phase === 'command' &&
-        event.scene === grass.scene &&
-        event.actor === 206 &&
-        event.ip === grass.resume &&
-        equal(event.command, commands[grass.resume]),
-    )
-    if (!hide || after?.cooldown !== grass.cooldown)
+    const hide = inspectGameFlightHide(trace, encounter, final?.atMs, commands[grass.resume])
+    if (!hide || after?.cooldown !== hide.expected)
       issue('missing-original-grass-hide-after-flight', entry, {
         id: grass.id,
         hide,
@@ -1823,6 +1973,10 @@ function inspectEncounters(rows, report, raw, trace, source, issue) {
   const during = ({ atMs }) => atMs >= start?.atMs && atMs <= final?.atMs
   const paints = kind('paint').filter((row) => row.battle && during(row))
   const menus = kind('battle-ui').filter(during)
+  const dialogueDrawOrders =
+    game && report.profile === 'continuous'
+      ? gameBattleDialogueOrders(trace, menus, battleRows, start, final, issue)
+      : []
   const selector = menus.find(
     (row) =>
       row.selecting !== false || (game ? !['hidden', 'wait'].includes(row.menu) : row.menu != null),
@@ -1929,6 +2083,7 @@ function inspectEncounters(rows, report, raw, trace, source, issue) {
       firstFlightFrame: nearby?.id,
       firstReturn: witness(returned),
       resumedMovement: witness(onscreenUntil),
+      dialogueDrawOrders,
       evidence: {
         contact,
         start,
@@ -1970,7 +2125,7 @@ function verifyOpeningLake(rows, trace, source, engine, issue) {
   return motion.proof
 }
 
-function inspectDepartureFormation(rows, engine, issue) {
+function inspectDepartureFormation(rows, engine, issue, continuous) {
   const [key, count] = INN_DOOR_RETURN_LEGS[0].holds[0]
   assert.equal(key, 'ArrowLeft')
   const [x, y] = foot(INN_DOOR_RETURN_START.position)
@@ -1982,9 +2137,9 @@ function inspectDepartureFormation(rows, engine, issue) {
         equal(actor(row)?.position, [x - 16 * index, y - 8 * index]),
     ),
   )
-  // The first two moves consume the different 020 trails; the third uses the walking formation.
+  // The first two moves consume the 020 trail. A Reforge reload seeds a new trail.
   const inherited =
-    engine === 'game'
+    engine === 'game' || continuous
       ? [
           [1408, 368, 'right'],
           [1408, 368, 'right'],
@@ -2121,14 +2276,68 @@ async function inspectRecording(reportPath, engine, source) {
     assertBoatGameSaveCapture(save.value, capture.payload)
   }
 
-  const route = verifyRoute(report, story.value, fresh.value)
   const priorPresentation = await bound(
     readEvidenceArtifact,
     dirname(prior.path),
     prior.value.freshPresentation,
   )
-  const origin = drawingRows(priorPresentation.value, null, issue).find((row) => row.lit)
-  const rows = drawingRows(presentation.value, storyBounds, issue)
+  return inspectDoorReturnJourney({
+    reportPath,
+    report,
+    engine,
+    source,
+    presentation: presentation.value,
+    predecessor: predecessor.payload,
+    terminal: save.value,
+    story: story.value,
+    priorPresentation: priorPresentation.value,
+    escape: escapeTrace.value,
+    fresh: { trace: fresh.value, presentation: freshPresentation.value },
+    findings,
+    issue,
+    sourceChanges,
+    originals: [
+      file,
+      prior,
+      priorSave,
+      priorPresentation,
+      presentation,
+      story,
+      save,
+      fresh,
+      freshPresentation,
+      escapeTrace,
+    ],
+  })
+}
+
+async function inspectDoorReturnJourney({
+  reportPath,
+  report,
+  engine,
+  source,
+  presentation,
+  predecessor,
+  terminal,
+  story,
+  priorPresentation,
+  previousBounds,
+  escape: escapeEvidence,
+  fresh,
+  findings,
+  issue,
+  sourceChanges,
+  originals,
+  precedingTraces,
+}) {
+  const { storyBounds, markers } = report
+  assert.deepEqual(storyBounds, { startAtMs: markers.start.atMs, endAtMs: markers.end.atMs })
+  const route = verifyRoute(report, story, fresh?.trace)
+  const previous = drawingRows(priorPresentation, previousBounds ?? null, issue)
+  const origin = previousBounds
+    ? previous.findLast((row) => row.lit)
+    : previous.find((row) => row.lit)
+  const rows = drawingRows(presentation, storyBounds, issue)
   const first = rows.find((row) => row.lit)
   if (
     !origin ||
@@ -2142,32 +2351,48 @@ async function inspectRecording(reportPath, engine, source) {
       actual: witness(first),
     })
   const initial = verifyStanding(rows, markers.start, INN_DOOR_RETURN_START, 'start', issue)
-  const departure = inspectDepartureFormation(rows, engine, issue)
-  const restored = drawingRows(freshPresentation.value, null, issue)
-  const readback = verifyStanding(
-    restored,
-    markers.freshStart,
-    INN_DOOR_RETURN_END,
-    'fresh-start',
-    issue,
-  )
-  const travel = verifyStanding(
-    restored,
-    markers.freshStep,
-    { ...INN_DOOR_RETURN_FRESH.completion, facing: 'down' },
-    'fresh-step',
-    issue,
-  )
-  await verifyDraws(rows, story.value, source.atlas, issue)
-  await verifyDraws(restored, fresh.value, source.atlas, issue)
+  const departure = inspectDepartureFormation(rows, engine, issue, report.profile === 'continuous')
+  await verifyDraws(rows, story, source.atlas, issue)
+  const stride = inspectOrdinaryPlayerStride(report, story, presentation)
+  for (const { issue: kind, ...detail } of inspectStoryWalkCycle(report, story, presentation)
+    .findings)
+    issue(
+      kind,
+      rows.find(({ id }) => id === detail.paint),
+      { id: detail.phase, ...detail },
+    )
+  for (const { issue: kind, ...detail } of stride.findings) {
+    const row = rows.find(({ id }) => id === detail.paints?.[0]?.frame)
+    issue(kind, row, detail)
+  }
+  let restoredEvidence
+  if (fresh) {
+    const restored = drawingRows(fresh.presentation, null, issue)
+    const readback = verifyStanding(
+      restored,
+      markers.freshStart,
+      INN_DOOR_RETURN_END,
+      'fresh-start',
+      issue,
+    )
+    const travel = verifyStanding(
+      restored,
+      markers.freshStep,
+      { ...INN_DOOR_RETURN_FRESH.completion, facing: 'down' },
+      'fresh-step',
+      issue,
+    )
+    await verifyDraws(restored, fresh.trace, source.atlas, issue)
+    restoredEvidence = { readback, travel }
+  }
   const handoffs = inspectInnDoorReturnHandoffs(rows, arrivalPoints(), issue)
-  const calls = inspectNativeCalls(story.value, rows, report, source.commands, issue)
-  const pages = inspectPages(rows, report, story.value, source, calls, issue)
+  const calls = inspectNativeCalls(story, rows, report, source.commands, issue)
+  const pages = inspectPages(rows, report, story, source, calls, issue)
   const wangProgression = inspectWangProgression(
     engine,
-    predecessor.payload,
-    save.value,
-    story.value,
+    predecessor,
+    terminal,
+    story,
     pages,
     calls.find(({ id }) => id === 'wang-warning'),
     issue,
@@ -2176,7 +2401,7 @@ async function inspectRecording(reportPath, engine, source) {
     rows,
     pages,
     handoffs,
-    story.value,
+    story,
     engine,
     source.commands,
     calls[0],
@@ -2184,7 +2409,7 @@ async function inspectRecording(reportPath, engine, source) {
   )
   const ambientBoat = await inspectDockedBoat(
     rows,
-    story.value,
+    story,
     ferry,
     pages.find(({ ids }) => ids[0] === dockedBoat.page),
     engine,
@@ -2195,17 +2420,19 @@ async function inspectRecording(reportPath, engine, source) {
   )
   const arrivalBoat = inspectReturnBoatReveal(
     rows,
-    story.value,
-    predecessor.payload,
+    story,
+    predecessor,
     handoffs.find(({ id }) => id === returnBoat.scene),
     source.returnBoat,
     engine,
     issue,
+    precedingTraces,
   )
+  const encounters = inspectEncounters(rows, report, escapeEvidence, story, source, issue)
   try {
     verifyDialoguePresentation(
-      worldDialogueCauses(story.value.causes, rows, ferry),
-      story.value.worldRenders,
+      worldDialogueCauses(story.causes, rows, ferry, encounters),
+      story.worldRenders,
       engine,
     )
   } catch (error) {
@@ -2214,7 +2441,7 @@ async function inspectRecording(reportPath, engine, source) {
   const xiulan = inspectInnDoorReturnVillage(rows, pages, source, issue)
   const finalPage = pages.findLast(({ id }) => id === 'wang-warning')
   const warningRun = calls.find(({ id }) => id === 'wang-warning')?.runId
-  const exit = story.value.causes.find(
+  const exit = story.causes.find(
     (event) =>
       event.runId === warningRun &&
       event.atMs >= finalPage?.confirmedAtMs &&
@@ -2256,8 +2483,7 @@ async function inspectRecording(reportPath, engine, source) {
         actual: wangOnRelease,
       },
     )
-  const encounters = inspectEncounters(rows, report, escapeTrace.value, story.value, source, issue)
-  const lake = verifyOpeningLake(rows, story.value, source, engine, issue)
+  const lake = verifyOpeningLake(rows, story, source, engine, issue)
   const music = compact(rows.filter((row) => row.lit).map((row) => asset(row.effects.music)))
   const witnesses = [
     ...handoffs.flatMap(({ id, firstVisible, black }) => [
@@ -2304,20 +2530,8 @@ async function inspectRecording(reportPath, engine, source) {
     lake,
     music,
     encounters,
-    readback,
-    travel,
-    originals: [
-      file,
-      prior,
-      priorSave,
-      priorPresentation,
-      presentation,
-      story,
-      save,
-      fresh,
-      freshPresentation,
-      escapeTrace,
-    ].map(fields),
+    ...restoredEvidence,
+    originals: originals.map(fields),
     sourceChanges,
     findings: [...findings.values()],
   }
@@ -2498,7 +2712,10 @@ function reviewedDifferences(game, reforge) {
       ? [
           {
             id: 's019/party-member-1',
-            aspect: 'native-020-restore-formation-until-third-step',
+            aspect:
+              game.profile === 'continuous'
+                ? 'continuous-020-follower-gait-through-third-step'
+                : 'native-020-restore-formation-until-third-step',
             game: left,
             reforge: right,
           },
@@ -2545,7 +2762,7 @@ function reviewedDifferences(game, reforge) {
   ]
 }
 
-export async function compareInnDoorReturn(gamePath, reforgePath) {
+async function readInnDoorReturnSources() {
   const [
     events,
     locale,
@@ -2599,7 +2816,7 @@ export async function compareInnDoorReturn(gamePath, reforgePath) {
     dialogues.map(({ id }) => pages.filter((page) => page.id === id).length),
     [1, 7],
   )
-  const source = {
+  return {
     commands,
     locale,
     objects,
@@ -2611,9 +2828,92 @@ export async function compareInnDoorReturn(gamePath, reforgePath) {
     lake: { authored, objects },
     atlas: new Map(),
   }
+}
+
+export async function compareInnDoorReturn(gamePath, reforgePath) {
+  const source = await readInnDoorReturnSources()
   const game = await inspectRecording(resolve(gamePath), 'game', source)
   const reforge = await inspectRecording(resolve(reforgePath), 'reforge', source)
-  assert.equal(game.profile, reforge.profile)
+  return compareDoorReturnJourneys(game, reforge)
+}
+
+function inspectObservedInnDoorReturn(
+  {
+    report,
+    trace,
+    predecessor,
+    terminal,
+    files,
+    presentation,
+    escapeTrace,
+    previousReport,
+    previousPresentation,
+    precedingTraces = [],
+  },
+  source,
+  profile,
+) {
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    [fragment, profile, 'story', 'passed', 'passed'],
+  )
+  assert.deepEqual(report.endWorld, { ...INN_DOOR_RETURN_END, controlReturned: true })
+  assert.deepEqual(previousReport.endWorld, { ...INN_DOOR_RETURN_START, controlReturned: true })
+  assert.equal(previousReport.fragment, '020')
+  assert.equal(presentation.engine, report.engine)
+  const { findings, issue } = findingsFor(report.engine)
+  assertActorRecording(trace, report.engine)
+  const continuous = profile === 'continuous'
+  if (!continuous) {
+    assert.equal(report.engine, 'reforge')
+    assert.deepEqual(
+      report.checks.predecessorRestore,
+      verifyTempleRestore('reforge', trace, predecessor),
+    )
+  }
+  return inspectDoorReturnJourney({
+    reportPath: files[0].path,
+    report,
+    engine: report.engine,
+    source,
+    presentation,
+    predecessor,
+    terminal,
+    story: trace,
+    priorPresentation: previousPresentation,
+    previousBounds: continuous ? previousReport.storyBounds : undefined,
+    escape: escapeTrace,
+    findings,
+    issue,
+    sourceChanges: [],
+    originals: files,
+    precedingTraces: continuous ? precedingTraces : undefined,
+  })
+}
+
+export async function compareContinuousInnDoorReturn(sides) {
+  const source = await readInnDoorReturnSources()
+  const [game, reforge] = await Promise.all(
+    sides.map((side) => inspectObservedInnDoorReturn(side, source, 'continuous')),
+  )
+  return compareDoorReturnJourneys(game, reforge)
+}
+
+export async function compareDiagnosticInnDoorReturn(gamePath, side) {
+  const source = await readInnDoorReturnSources()
+  const [game, reforge] = await Promise.all([
+    inspectRecording(resolve(gamePath), 'game', source),
+    inspectObservedInnDoorReturn(side, source, 'continuous-diagnostic'),
+  ])
+  assert.equal(game.revision, reforge.revision)
+  return compareDoorReturnJourneys(game, reforge, 'continuous-diagnostic')
+}
+
+function compareDoorReturnJourneys(game, reforge, profile = game.profile) {
+  assert.deepEqual(
+    [game.profile, reforge.profile],
+    profile === 'continuous-diagnostic' ? ['verify', profile] : [profile, profile],
+  )
   const comparison = findingsFor('both')
   comparePresentations(game, reforge, comparison.issue)
   const findings = [...game.findings, ...reforge.findings, ...comparison.findings.values()]
@@ -2621,7 +2921,7 @@ export async function compareInnDoorReturn(gamePath, reforgePath) {
   return {
     fragment,
     case: 'story',
-    kind: game.profile,
+    kind: profile,
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     recordings: [game, reforge].map(({ rows: _rows, ...side }) => side),
     findings,

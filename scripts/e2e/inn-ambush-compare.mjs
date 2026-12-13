@@ -20,7 +20,7 @@ import {
   INN_AMBUSH_SCENES,
   INN_AMBUSH_START,
 } from './inn-ambush-route.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
+import { assertInputLedger, bindStoryPresses } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
@@ -238,7 +238,7 @@ function verifyRoute(report, story, fresh) {
   const game = engine === 'game'
   assertInputLedger(actions, { requireReceipts: true })
   assertInputLedger(route.inputs, { requireReceipts: true })
-  const legs = [...INN_AMBUSH_ROUTES, INN_AMBUSH_FRESH]
+  const legs = fresh ? [...INN_AMBUSH_ROUTES, INN_AMBUSH_FRESH] : INN_AMBUSH_ROUTES
   assert.equal(route.legs.length, legs.length)
   const out = legs.map((spec, index) => {
     const leg = route.legs[index]
@@ -287,7 +287,7 @@ function verifyRoute(report, story, fresh) {
       type === 'keydown' && !repeat && key === 'ArrowUp' && atMs <= contact.contacts[0].atMs,
   )
   assert(keydown.length >= 2, 'missing native approach keys')
-  return [...out.slice(0, -1), approach, out.at(-1)]
+  return fresh ? [...out.slice(0, -1), approach, out.at(-1)] : [...out, approach]
 }
 
 function inspectCalls(trace, engine, commands, issue) {
@@ -549,14 +549,32 @@ export function inspectInnAmbushDialogue(
       issue('dialogue-page-not-bound-to-real-draw', row, { id: ids[0], expected: group, page })
       return { ids }
     }
-    // The dispatch ledger uses millisecond wall time, while frames use the browser's sub-ms clock.
+    // The page sample, physical edge and composites share the same browser clock.
+    const ready = window.find((candidate) => candidate.id === page.readyFrame)
+    const confirmed = rows.filter(
+      (candidate) => candidate.atMs >= ready?.atMs && candidate.atMs < keydown?.atMs,
+    )
+    const changed = confirmed.find(
+      (candidate) =>
+        candidate.black || !candidate.slots.some((slot) => sameSlot(slot, group, locale)),
+    )
     if (
       !keydown ||
-      keydown.atMs < row.atMs - 3 ||
-      keydown.atMs < page.atMs - 3 ||
+      !ready ||
+      page.atMs - ready.atMs < 5 ||
+      (engine === 'reforge' && !row.effects.battle && ready.id === row.id) ||
+      page.sampledFrame !== row.id ||
+      page.sampledFrame !== window.at(-1)?.id ||
+      page.atMs - row.atMs < 3 ||
+      changed ||
+      keydown.atMs < page.atMs ||
       keydown.atMs >= (pages[i + 1]?.atMs ?? Infinity)
     )
-      issue('dialogue-page-not-confirmed-once', row, { id: ids[0], keydown })
+      issue('dialogue-page-not-confirmed-once', changed ?? row, {
+        id: ids[0],
+        keydown,
+        sampledFrame: page.sampledFrame,
+      })
     const visible = [...retained[i], group]
     const active = window.findIndex((entry) =>
       entry.slots.some((slot) => slot.slot === group.slot && caption(slot)),
@@ -572,48 +590,40 @@ export function inspectInnAmbushDialogue(
               !retainedInk(entry, expected),
           ),
         )
-    if (
-      gap ||
-      row.slots.filter(caption).length !== visible.length ||
-      visible.some((expected) => !row.slots.some((slot) => sameSlot(slot, expected, locale)))
-    )
-      issue('wrong-retained-dialogue-slots', gap || row, {
+    if (gap)
+      issue('wrong-retained-dialogue-slots', gap, {
         id: ids[0],
         expected: visible,
-        actual: (gap || row).slots,
+        actual: gap.slots,
       })
-    if (row.world && row.backdropBlack !== false)
-      issue('missing-live-background-under-dialogue', row, { id: ids[0] })
-    inspectInk(row, group, visible, engine, locale, issue)
+    for (const draw of confirmed) {
+      if (
+        !gap &&
+        (draw.slots.filter(caption).length !== visible.length ||
+          visible.some((expected) => !draw.slots.some((slot) => sameSlot(slot, expected, locale))))
+      )
+        issue('wrong-retained-dialogue-slots', draw, {
+          id: ids[0],
+          expected: visible,
+          actual: draw.slots,
+        })
+      if (draw.world && draw.backdropBlack !== false)
+        issue('missing-live-background-under-dialogue', draw, { id: ids[0] })
+      inspectInk(draw, group, visible, engine, locale, issue)
+    }
     return { ...witness(row), ids, slot: group.slot, confirmedAtMs: keydown?.atMs, ink: row.marks }
   })
 }
 
-function presses(report, trace, reason, timeOrigin) {
-  assert(Number.isFinite(timeOrigin), 'missing original browser clock origin')
+function presses(report, delivered, reason) {
   const confirm = report.engine === 'game' ? 'Space' : 'Enter'
   return report.actions
     .filter((action) => action.reason === reason)
     .map((action) => {
-      const down = action.execution.dispatches[0]
-      assert.deepEqual(
-        [action.kind, action.key, down.kind, down.key],
-        ['press', confirm, 'down', confirm],
-      )
-      const atMs = down.atMs - timeOrigin
-      assert(Number.isFinite(atMs))
-      if (report.engine === 'reforge')
-        assert(
-          trace.inputs.some(
-            (input) =>
-              input.key === confirm &&
-              input.type === 'keydown' &&
-              !input.repeat &&
-              Math.abs(input.atMs - atMs) <= 50,
-          ),
-          'unobserved native confirmation key',
-        )
-      return { key: confirm, atMs }
+      assert.equal(action.key, confirm)
+      const edge = delivered.get(action)
+      assert(edge, 'confirmation lacks an observed press')
+      return { key: confirm, atMs: edge.atMs }
     })
 }
 
@@ -1051,7 +1061,17 @@ export function inspectInnAmbushEffects({ engine, events, source, menu, reward, 
   return effectsDrawn
 }
 
-function nativeBattle(report, recording, story, prior, source, rows, calls, issue) {
+function nativeBattle(
+  report,
+  delivered,
+  recording,
+  prior,
+  predecessorRecord,
+  source,
+  rows,
+  calls,
+  issue,
+) {
   const { engine, events, timeOrigin } = recording
   const game = engine === 'game'
   assert.deepEqual(
@@ -1134,7 +1154,7 @@ function nativeBattle(report, recording, story, prior, source, rows, calls, issu
   const latestWorld = rows.findLast((row) => row.id < skirmish[0].id && row.painted)
   if (!latestWorld || hasInk(latestWorld)) issue('world-dialogue-carried-into-battle', latestWorld)
   const introRows = skirmish.filter(({ id, atMs }) => atMs >= entry.atMs && id < menuPaint.frame.id)
-  const confirm = presses(report, story, 'confirm a fully presented battle page', timeOrigin)
+  const confirm = presses(report, delivered, 'confirm a fully presented battle page')
   assert.equal(confirm.length, source.battlePages.length)
   const pages = inspectInnAmbushDialogue(
     introRows,
@@ -1201,14 +1221,10 @@ function nativeBattle(report, recording, story, prior, source, rows, calls, issu
   for (const [i, command] of commands.entries()) {
     const before = commands[i - 1]?.atMs ?? menu.atMs
     assert(
-      inputs.some(({ execution }) =>
-        execution.dispatches.some(
-          ({ kind, atMs }) =>
-            kind === 'down' &&
-            atMs - timeOrigin >= before - 3 &&
-            atMs - timeOrigin <= command.atMs + 3,
-        ),
-      ),
+      inputs.some((action) => {
+        const edge = delivered.get(action)
+        return edge && edge.atMs >= before - 3 && edge.atMs <= command.atMs + 3
+      }),
       'native order has no real menu key',
     )
   }
@@ -1251,7 +1267,7 @@ function nativeBattle(report, recording, story, prior, source, rows, calls, issu
     sorted(won.inventory.map(({ itemId, count }) => [String(itemId), count])),
     sorted(expectedBag),
   )
-  const settlement = presses(report, story, 'confirm an actually drawn settlement page', timeOrigin)
+  const settlement = presses(report, delivered, 'confirm an actually drawn settlement page')
   assert.equal(settlement.length, report.settlement.length)
   assert(report.settlement.length > 0 && report.settlement[0].kind === 'exp-cash')
   const settlementFrames = report.settlement.map(({ index, kind }, i) => {
@@ -1299,7 +1315,7 @@ function nativeBattle(report, recording, story, prior, source, rows, calls, issu
         enemy: source.escort,
         itemDefense: source.itemDefense,
       }),
-      checkpoint: report.predecessor.sha256,
+      ...predecessorRecord,
     }
   } catch (error) {
     if (!(error instanceof assert.AssertionError)) throw error
@@ -1471,8 +1487,6 @@ export function inspectInnAmbushBedroomFadeClock(rows, bedroom, { engine, start,
     palette: row.effects.paletteFade,
   }))
   const lastRamp = samples.find((sample) => sample.level >= 0.9)
-  const fullAt = settled.atMs - beganAt
-  const rampAt = lastRamp && lastRamp.atMs - beganAt
   const monotonic = samples.every(
     (sample, i) => i === 0 || sample.level >= samples[i - 1].level - 0.01,
   )
@@ -1486,6 +1500,11 @@ export function inspectInnAmbushBedroomFadeClock(rows, bedroom, { engine, start,
         const draw = draws.findLast(({ atMs }) => atMs <= sample.atMs)
         return { ...sample, draw: draw?.renderId, clockAt: draw?.clock?.now }
       })
+  const fullAt = (game ? settled.atMs : curtainFrames.at(-1)?.clockAt) - beganAt
+  const nativeRampAt = game
+    ? lastRamp?.atMs
+    : curtainFrames.find(({ frame }) => frame === lastRamp?.frame)?.clockAt
+  const rampAt = nativeRampAt - beganAt
   const badCurtain = curtainFrames.find((sample, i) => {
     const nativeElapsed = sample.clockAt - beganAt
     const previous = curtainFrames[i - 1]
@@ -1595,10 +1614,10 @@ function findDeadlineWait(causes, matches) {
   return Number.isFinite(nativeMs) ? { start, end, nativeMs } : null
 }
 
-export function proveInnAmbushAuntFirstBeat(rows, causes, owner, first, second) {
+export function proveInnAmbushAuntFirstBeat(rows, story, owner, first, second) {
   if (!first || !second) return null
-  // At battle return the first placement and the first approach step share the scripted timer.
-  const events = ambushCauses(causes, owner)
+  // The first postbattle placement must actually reach the canvas before its hold is armed.
+  const events = ambushCauses(story.causes, owner)
   const aunt = { scene: 's003', entity: 'e56' }
   const placement = events.find(
     (event) =>
@@ -1625,13 +1644,30 @@ export function proveInnAmbushAuntFirstBeat(rows, causes, owner, first, second) 
   )
   if (!moved) return null
   const twoRefreshes = 2 * (1000 / 60)
-  const submission = (event) => rows.find(({ atMs }) => atMs >= event.atMs)
+  const submission = (event) =>
+    rows.find(
+      (row) =>
+        row.atMs >= event.atMs &&
+        row.world?.scene === owner.scene &&
+        row.lit &&
+        !row.fading &&
+        !row.cinematic &&
+        !row.effects?.dither,
+    )
+  const drawAt = (row) => story.worldRenders.findLast(({ atMs }) => atMs <= row.atMs)
+  const draws = [drawAt(first), drawAt(second)]
   if (
+    draws.some(
+      (draw) => !draw || draw.scene !== owner.scene || draw.sceneVisit !== owner.sceneVisit,
+    ) ||
+    !(placement.order < draws[0].order && draws[0].order < wait.start.order) ||
+    !(moved.order < draws[1].order && first.atMs <= wait.start.atMs) ||
     wait.nativeMs < 99.5 ||
     wait.nativeMs > 128 ||
     second.atMs - first.atMs < 100 - twoRefreshes ||
-    first.atMs - placement.atMs > twoRefreshes ||
-    second.atMs - moved.atMs > twoRefreshes ||
+    // Check the native draw's delivery separately from the composite sampling and visible hold.
+    draws[0].atMs - placement.atMs > twoRefreshes ||
+    draws[1].atMs - moved.atMs > twoRefreshes ||
     submission(placement)?.id !== first.id ||
     submission(moved)?.id !== second.id
   )
@@ -1639,6 +1675,9 @@ export function proveInnAmbushAuntFirstBeat(rows, causes, owner, first, second) 
   return {
     placements: [placement.order, moved.order],
     submissions: [first.id, second.id],
+    draws: draws.map(({ order }) => order),
+    visibleStartAtMs: first.atMs,
+    timerStartAtMs: wait.start.atMs,
     waitId: wait.start.waitId,
     start: wait.start.order,
     end: wait.end.order,
@@ -2114,12 +2153,14 @@ function inspectAftermath(rows, pages, battle, recording, story, calls, issue) {
     recording.engine === 'reforge'
       ? proveInnAmbushAuntFirstBeat(
           rows,
-          story.causes,
+          story,
           calls.aftermath,
           entrance[0]?.row,
           entrance[1]?.row,
         )
       : null
+  if (recording.engine === 'reforge' && !firstAuntBeat)
+    issue('unproved-inn-aunt-first-visible-wait', entrance[0]?.row, { id: 'e56-arrive' })
   motionRhythm(entrance, 'e56-arrive', issue, firstAuntBeat)
   motionRhythm(auntBack, 'e56-return', issue)
   const lastAuntStep = auntBack.at(-1)?.row
@@ -2177,9 +2218,7 @@ function inspectAftermath(rows, pages, battle, recording, story, calls, issue) {
   }
 }
 
-function inspectHall(rows, report, source, battle, calls, pages, story, issue) {
-  const transfer = requireSceneTransferCoverage(rows, INN_AMBUSH_SCENES)
-  if (transfer) issue(transfer.issue, null, transfer)
+function inspectHallApproach(rows, source, battle, calls, issue) {
   const hall = inspectInnAmbushReveal(
     rows,
     calls.door.atMs,
@@ -2275,6 +2314,96 @@ function inspectHall(rows, report, source, battle, calls, pages, story, issue) {
       .some(({ facing, frame }) => facing !== 'up' || frame !== 6)
   )
     issue('ambush-contact-did-not-settle-into-standing-pose', hallway.at(-1), { actual: contact })
+  return hall
+}
+
+function verifyInnAmbushApproachInputs(report, story, battle) {
+  assertInputLedger(report.actions, { requireReceipts: true })
+  const { engine, contact } = report
+  const enter = report.route.legs.find(({ inputPlan }) => inputPlan.id === INN_AMBUSH_ROUTES[1].id)
+  assert(enter, 'missing inn-door movement receipt')
+  const specs = [INN_AMBUSH_ROUTES[1], INN_AMBUSH_CONTACT]
+  const plans = specs.map((spec) => fixedRoutePlan(engine, spec))
+  assert.deepEqual([enter.inputPlan, contact.inputPlan], plans)
+  const launches = battle.events.filter(({ kind }) => kind === 'prepared')
+  assert.deepEqual(launches, [contact.launch], 'missing unique native inn encounter')
+  const launch = launches[0]
+  const triggers = battle.events.filter(
+    ({ kind, order }) => kind === 'trigger' && order < launch.order,
+  )
+  assert.deepEqual(triggers, contact.contacts, 'inn contact does not match the native encounter')
+  assert.deepEqual(
+    triggers.map(({ owner, position }) => [owner, position]),
+    [['e59', [137, 68, 0]]],
+  )
+  const movementSource = plans[0].steps[0].source
+  const moves = story.events.filter(
+    ({ kind, id, source, before, state, order, atMs }) =>
+      kind === 'actor' &&
+      id === 'party' &&
+      source === movementSource &&
+      order > enter.startOrder &&
+      atMs < launch.atMs &&
+      before &&
+      !equal(before.position, state.position),
+  )
+  assert.deepEqual(
+    moves.map(({ scene, before, state }) => [scene, before.position, state.position]),
+    plans.flatMap(({ steps }) => steps.map(({ scene, from, to }) => [scene, from, to])),
+    'native door and approach must commit exactly one old-scene step and three new-scene steps',
+  )
+  const doorDown = story.inputs.findLast(
+    ({ order, key, type }) => order < moves[0].order && key === 'ArrowUp' && type === 'keydown',
+  )
+  assert(doorDown && doorDown.order > enter.startOrder, 'missing native inn-door keydown')
+  const keys = story.inputs.filter(
+    ({ order, atMs }) => order >= doorDown.order && atMs < launch.atMs,
+  )
+  assert.deepEqual(
+    keys.map(({ type, key, repeat }) => [type, key, repeat]),
+    [
+      ['keydown', 'ArrowUp', false],
+      ['keyup', 'ArrowUp', false],
+      ['keydown', 'ArrowUp', false],
+      ['keyup', 'ArrowUp', false],
+    ],
+    'the door and encounter must have distinct real ArrowUp holds',
+  )
+  for (const [index, move] of moves.entries()) {
+    const [down, up] = index === 0 ? keys.slice(0, 2) : keys.slice(2, 4)
+    assert(
+      down.order < move.order && move.order < up.order,
+      'direction committed outside its native hold',
+    )
+  }
+}
+
+export async function inspectInnAmbushApproachRecording({ report, story, presentation, battle }) {
+  assertActorRecording(story, report.engine)
+  assert.equal(presentation.engine, report.engine)
+  verifyInnAmbushApproachInputs(report, story, battle)
+  const { findings, issue } = collect(report.engine)
+  const [source, disk] = await Promise.all([
+    readSources(scenarios['inn-leader']),
+    read('data/extracted/events/all.json'),
+  ])
+  const { commands } = disk.segments.find(({ name }) => name === 'all')
+  const calls = inspectCalls(story, report.engine, commands, issue)
+  const rows = displayRows(presentation, report.storyBounds)
+  const victories = battle.events.filter(({ kind }) => kind === 'battle-finished')
+  assert.equal(victories.length, 1, '022 requires one native battle conclusion')
+  const hall = inspectHallApproach(rows, source, { won: victories[0] }, calls, issue)
+  return {
+    status: findings.size ? 'needs-review' : 'passed',
+    findings: [...findings.values()],
+    hall,
+  }
+}
+
+function inspectHall(rows, report, source, battle, calls, pages, story, issue) {
+  const transfer = requireSceneTransferCoverage(rows, INN_AMBUSH_SCENES)
+  if (transfer) issue(transfer.issue, null, transfer)
+  const hall = inspectHallApproach(rows, source, battle, calls, issue)
   const oldTaoist = rows.find((row) => row.lit && row.world.scene === 's003' && sprite(row, 'e62'))
   if (oldTaoist) issue('departed-taoist-still-visible', oldTaoist)
   const lastPage = pages.at(-1)
@@ -2598,54 +2727,114 @@ async function inspectRecording(path, engine, source) {
     assert.equal(completed.captureSeq, capture.seq)
     assertBoatGameSaveCapture(save.value, capture.payload)
   }
-  const route = verifyRoute(report, story.value, fresh.value)
-  const rows = displayRows(presentation.value, storyBounds)
-  const restored = displayRows(freshPresentation.value)
-  const starting = standing(rows, markers.start, INN_AMBUSH_START, issue, 'start')
-  const terminal = standing(rows, markers.end, INN_AMBUSH_END, issue, 'end')
-  const freshStart = standing(restored, markers.freshStart, INN_AMBUSH_END, issue, 'fresh-start')
-  const freshStep = standing(
-    restored,
-    markers.freshStep,
-    { ...INN_AMBUSH_FRESH.completion, facing: 'down' },
-    issue,
-    'fresh-step',
-  )
   const priorDraw = await bound(
     boot.value.freshPresentation,
     readEvidenceArtifact,
     dirname(boot.path),
   )
-  const origin = displayRows(priorDraw.value).find(
-    (row) => row.id === boot.value.markers.freshStart.frameId,
+  const pose = { presentation: priorDraw.value, frame: boot.value.markers.freshStart.frameId }
+  return inspectInnAmbushJourney({
+    engine,
+    file: reportFile,
+    presentation,
+    battle: recording,
+    story,
+    predecessor: prior.payload,
+    predecessorRecord: { checkpoint: report.predecessor.sha256 },
+    origin: pose,
+    fresh: { trace: fresh, presentation: freshPresentation },
+    source,
+    sourceChanges,
+    findings,
+    issue,
+    originals: [
+      reportFile,
+      presentation,
+      recording,
+      story,
+      save,
+      fresh,
+      freshPresentation,
+      boot,
+      bootSave,
+    ],
+  })
+}
+
+async function inspectInnAmbushJourney({
+  engine,
+  file,
+  presentation,
+  battle: battleArtifact,
+  story,
+  predecessor,
+  predecessorRecord,
+  origin,
+  fresh,
+  source,
+  sourceChanges,
+  findings,
+  issue,
+  originals,
+}) {
+  const report = file.value
+  const { markers, storyBounds } = report
+  assert.deepEqual(
+    [report.fragment, report.engine, report.case, report.status, report.route?.status],
+    [fragment, engine, 'story', 'passed', 'passed'],
   )
-  assert(origin?.lit, 'missing completed preceding native readback draw')
+  assert.deepEqual(storyBounds, { startAtMs: markers.start.atMs, endAtMs: markers.end.atMs })
+  assert.equal(presentation.value.engine, engine)
+  assertActorRecording(story.value, engine)
+  const route = verifyRoute(report, story.value, fresh?.trace.value)
+  const rows = displayRows(presentation.value, storyBounds)
+  const starting = standing(rows, markers.start, INN_AMBUSH_START, issue, 'start')
+  const terminal = standing(rows, markers.end, INN_AMBUSH_END, issue, 'end')
+  const original = displayRows(origin.presentation).find(({ id }) => id === origin.frame)
+  assert(original?.lit, 'missing preceding native standing draw')
   const startingCrew = starting?.cast.filter(({ id }) => crew(id)).map(actorPose)
-  if (!equal(startingCrew, origin.cast.filter(({ id }) => crew(id)).map(actorPose)))
+  if (!equal(startingCrew, original.cast.filter(({ id }) => crew(id)).map(actorPose)))
     issue('departure-does-not-use-the-021-native-readback-pose', rows[0], {
-      expected: witness(origin),
+      expected: witness(original),
       actual: starting,
     })
   await inspectDraws(rows, story.value, source.atlas, issue)
-  await inspectDraws(restored, fresh.value, source.atlas, issue)
+  const freshFrames = {}
+  if (fresh) {
+    const restored = displayRows(fresh.presentation.value)
+    freshFrames.freshStart = standing(
+      restored,
+      markers.freshStart,
+      INN_AMBUSH_END,
+      issue,
+      'fresh-start',
+    )
+    freshFrames.freshStep = standing(
+      restored,
+      markers.freshStep,
+      { ...INN_AMBUSH_FRESH.completion, facing: 'down' },
+      issue,
+      'fresh-step',
+    )
+    await inspectDraws(restored, fresh.trace.value, source.atlas, issue)
+  }
   const calls = inspectCalls(story.value, engine, source.commands, issue)
+  assert(Number.isFinite(battleArtifact.value.timeOrigin), 'missing original browser clock origin')
+  if (report.first) assert.equal(battleArtifact.value.timeOrigin, report.first.document)
+  const delivered = bindStoryPresses(report.actions, story.value.inputs)
   const battle = nativeBattle(
     report,
-    recording.value,
-    story.value,
-    prior.payload,
+    delivered,
+    battleArtifact.value,
+    predecessor,
+    predecessorRecord,
     source,
     rows,
     calls,
     issue,
   )
   const colors = rows.filter((row) => row.lit && row.atMs >= battle.won.atMs)
-  const confirms = presses(
-    report,
-    story.value,
-    'confirm a fully presented post-battle page',
-    battle.timeOrigin,
-  )
+  const confirms = presses(report, delivered, 'confirm a fully presented post-battle page')
   assert.equal(confirms.length, source.pages.length)
   const pages = inspectInnAmbushDialogue(
     colors,
@@ -2662,7 +2851,7 @@ async function inspectRecording(path, engine, source) {
     rows,
     pages,
     battle,
-    recording.value,
+    battleArtifact.value,
     story.value,
     calls,
     issue,
@@ -2698,21 +2887,11 @@ async function inspectRecording(path, engine, source) {
     engine,
     profile: report.profile,
     revision: report.revision,
-    report: path,
+    report: file.path,
     predecessor: report.predecessor,
     sourceChanges,
     findings: [...findings.values()],
-    originals: [
-      reportFile,
-      presentation,
-      recording,
-      story,
-      save,
-      fresh,
-      freshPresentation,
-      boot,
-      bootSave,
-    ].map(pin),
+    originals: originals.map(pin),
     route,
     battle,
     pages,
@@ -2721,8 +2900,7 @@ async function inspectRecording(path, engine, source) {
     witnesses,
     starting,
     terminal,
-    freshStart,
-    freshStep,
+    ...freshFrames,
   }
 }
 
@@ -2790,11 +2968,100 @@ function matchCountercastIdleDifference(game, reforge, gameTrack, reforgeTrack) 
   }
 }
 
+function inspectObservedInnAmbush(
+  { report, trace, predecessor, files, presentation, battle, previousReport, previousPresentation },
+  source,
+  profile,
+) {
+  const { engine } = report
+  assert.equal(report.profile, profile)
+  assert.equal(previousReport.fragment, '021')
+  const { findings, issue } = collect(engine)
+  const continuous = profile === 'continuous'
+  if (!continuous) {
+    assert.equal(engine, 'reforge')
+    const restored = verifyTempleRestore(engine, trace, predecessor)
+    assert.deepEqual(report.checks.predecessorRestore, restored)
+    assert(trace.inputs.every(({ order }) => order > restored.order))
+  }
+  const frame = continuous
+    ? previousReport.markers.end.frameId
+    : displayRows(previousPresentation).find(({ lit }) => lit)?.id
+  return inspectInnAmbushJourney({
+    engine,
+    file: { ...files[0], value: report },
+    presentation: { value: presentation },
+    battle: { value: battle },
+    story: { value: trace },
+    predecessor,
+    predecessorRecord: continuous
+      ? { observedWorldAt: previousReport.finishedAt }
+      : { checkpoint: report.restoredHandoff.sha256 },
+    origin: { presentation: previousPresentation, frame },
+    source,
+    sourceChanges: [],
+    findings,
+    issue,
+    originals: files,
+  })
+}
+
+/** A same-page 021→022 handoff uses actual preceding world and composite data. */
+export async function compareContinuousInnAmbush(sides) {
+  const source = await sourceFacts()
+  const recordings = await Promise.allSettled(
+    sides.map(async (side) => inspectObservedInnAmbush(side, source, 'continuous')),
+  )
+  const findings = recordings.flatMap((result, index) => {
+    if (result.status === 'fulfilled') return result.value.findings
+    if (!(result.reason instanceof assert.AssertionError)) throw result.reason
+    return [
+      {
+        engine: sides[index].report.engine,
+        issue: 'inn-ambush-native-story-oracle-rejected',
+        reason: result.reason.message,
+      },
+    ]
+  })
+  if (recordings.some(({ status }) => status === 'rejected'))
+    return {
+      fragment,
+      case: 'story',
+      kind: 'continuous',
+      status: 'needs-review',
+      recordings: recordings.map(
+        (recording, index) =>
+          recording.value ?? { engine: sides[index].report.engine, originals: sides[index].files },
+      ),
+      findings,
+      comparison: { findings },
+    }
+  const [game, reforge] = recordings.map(({ value }) => value)
+  return compareInnAmbushJourneys(game, reforge)
+}
+
 export async function compareInnAmbush(gamePath, reforgePath) {
   const source = await sourceFacts()
   const game = await inspectRecording(resolve(gamePath), 'game', source)
   const reforge = await inspectRecording(resolve(reforgePath), 'reforge', source)
-  assert.equal(game.profile, reforge.profile)
+  return compareInnAmbushJourneys(game, reforge)
+}
+
+export async function compareDiagnosticInnAmbush(gamePath, side) {
+  const source = await sourceFacts()
+  const [game, reforge] = await Promise.all([
+    inspectRecording(resolve(gamePath), 'game', source),
+    inspectObservedInnAmbush(side, source, 'continuous-diagnostic'),
+  ])
+  assert.equal(game.revision, reforge.revision)
+  return compareInnAmbushJourneys(game, reforge, 'continuous-diagnostic')
+}
+
+function compareInnAmbushJourneys(game, reforge, profile = game.profile) {
+  assert.deepEqual(
+    [game.profile, reforge.profile],
+    profile === 'continuous-diagnostic' ? ['verify', profile] : [profile, profile],
+  )
   const { findings: across, issue } = collect('both')
   const leftCommands = game.battle.commands.map(({ atMs: _, ...command }) => command)
   const rightCommands = reforge.battle.commands.map(({ atMs: _, ...command }) => command)
@@ -2986,7 +3253,7 @@ export async function compareInnAmbush(gamePath, reforgePath) {
   return {
     fragment,
     case: 'story',
-    kind: game.profile,
+    kind: profile,
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     recordings: [game, reforge],
     findings,

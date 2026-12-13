@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import bedroom from '../../projects/pal/content/scenes/s001.json' with { type: 'json' }
 import { verifyReplacedAutomaticWait } from './cancelled-auto-wait.mjs'
 import { verifyDialoguePresentation } from './dialogue-presentation-contract.mjs'
+import { verifySettledTouchNudge } from './landing-nudge-paint.mjs'
+import { partyPoseTimers, verifyPartyPoseTimer } from './party-pose-timing.mjs'
 import { checkPresentationEffects } from './presentation-contract.mjs'
 import {
   firstReforgeTimerEpoch,
@@ -56,6 +58,42 @@ export function verifyOpeningDrawClocks(events, worldRenders) {
       clocks[index].clock,
       'world draw belongs to a different causal frame',
     )
+  }
+}
+
+/** Explain delivery jitter only across complete visible world paints in real time. */
+export function verifyReforgeWorldPaintInterval(trace, first, last) {
+  assert(first && last && first.order < last.order, 'missing native interval endpoints')
+  const interval = trace.worldRenders.filter(
+    (draw) => draw.order >= first.order && draw.order <= last.order,
+  )
+  assert.equal(interval[0], first, 'native interval start is detached')
+  assert.equal(interval.at(-1), last, 'native interval end is detached')
+  verifyOpeningDrawClocks(trace.causes, interval)
+  for (const [index, draw] of interval.entries()) {
+    const clock = draw.causalFrame
+    assert.equal(draw.scene, first.scene, 'native interval crossed scenes')
+    assert.equal(draw.sceneVisit, first.sceneVisit, 'native interval crossed scene visits')
+    assert.equal(clock.engine, 'reforge')
+    assert(!clock.frozen && !clock.stepping, 'native interval stopped normal time')
+    assert(
+      Number.isFinite(clock.now) && Number.isFinite(clock.realNow) && draw.atMs >= clock.realNow,
+      'native paint lacks its real and gameplay clocks',
+    )
+    if (!index) continue
+    const previous = interval[index - 1]
+    const step = clock.realNow - previous.causalFrame.realNow
+    const elapsed = clock.now - previous.causalFrame.now
+    assert.equal(clock.frameId, previous.causalFrame.frameId + 1, 'missing intervening world paint')
+    // Reforge caps GameplayClock at 100ms. A lost real update or a frame still not
+    // drawn after one native beat is visible, regardless of the active script clock.
+    assert(step > 0 && step <= 100 && Math.abs(step - elapsed) < 0.000001, 'native frame stalled')
+    assert(draw.atMs - previous.atMs <= 100, 'world paint stalled')
+  }
+  return {
+    activeMs: last.causalFrame.now - first.causalFrame.now,
+    drawMs: last.atMs - first.atMs,
+    frames: interval.length,
   }
 }
 
@@ -134,7 +172,7 @@ export function verifyOpeningMotionCadence(
 }
 
 /** A settled auto timer can lose authority before its next leaf enters the real wake gate. */
-function verifySettledWaitGate(start, end, resumed, events, worldRenders) {
+function verifySettledWaitGate(start, end, resumed, events, worldRenders, actorEvents) {
   const owner = start.occurrence?.self
   assert(
     start.engine === 'reforge' && owner && start.occurrence.timing === 'auto',
@@ -186,6 +224,20 @@ function verifySettledWaitGate(start, end, resumed, events, worldRenders) {
       event.order > end.order &&
       event.order < ready.order,
   )
+  const after = worldRenders.find((draw) => draw.order > ready.order)
+  assert.equal(resumed.phase, 'command', 'gated wait lacks next actual command')
+  assert.equal(resumed.activityId, start.activityId, 'gated continuation activity changed')
+  assert.deepEqual(resumed.occurrence.self, owner, 'gated continuation owner changed')
+  assert.equal(resumed.occurrence.timing, 'auto', 'gated continuation channel changed')
+  assert.equal(resumed.clock.frameId, ready.clock.frameId, 'continuation missed wake frame')
+  assert(
+    after && ready.order < resumed.order && resumed.order < after.order,
+    'released continuation missed its first available draw',
+  )
+  if (!authorityCommands.length && actorEvents) {
+    const touch = verifySettledTouchNudge({ gate, ready, events, worldRenders, actorEvents })
+    return { gate, ready, completed: completed[0], after, touch }
+  }
   assert.equal(authorityCommands.length, 2, 'settled wait gate lacks exact take/release callers')
   const [take, release] = authorityCommands
   assert.equal(leaf(take).kind, 'takeEntity', 'settled wait gate lacks actual take')
@@ -259,16 +311,10 @@ function verifySettledWaitGate(start, end, resumed, events, worldRenders) {
     'wake gate release epoch differs',
   )
   assert.equal(ready.clock.frameId, released.clock.frameId, 'wake gate missed first release frame')
-  assert.equal(resumed.phase, 'command', 'gated wait lacks next actual command')
-  assert.equal(resumed.activityId, start.activityId, 'gated continuation activity changed')
-  assert.deepEqual(resumed.occurrence.self, owner, 'gated continuation owner changed')
-  assert.equal(resumed.occurrence.timing, 'auto', 'gated continuation channel changed')
-  assert.equal(resumed.clock.frameId, ready.clock.frameId, 'continuation missed wake frame')
-  assert(resumed.order > ready.order, 'continuation preceded gate readiness')
-  const after = worldRenders.find((draw) => draw.order > released.order)
-  assert(
-    after && ready.order < after.order && resumed.order < after.order,
-    'released continuation missed its first available draw',
+  assert.equal(
+    after,
+    worldRenders.find((draw) => draw.order > released.order),
+    'authority release missed its first available draw',
   )
   return { gate, ready, take, release, taken, released, completed: completed[0], after }
 }
@@ -397,7 +443,13 @@ export function verifyOpeningWaitReceipt(
   worldRenders,
   terminalCursor,
   runtimeHandoffs,
-  { requirePresented = true, allowFadePaintGate = false, waitIndex } = {},
+  {
+    requirePresented = true,
+    allowFadePaintGate = false,
+    allowTouchTurnGate = false,
+    actorEvents,
+    waitIndex,
+  } = {},
 ) {
   if (waitIndex) assert(waitIndex.events === events && waitIndex.worldRenders === worldRenders)
   const ends = waitIndex
@@ -411,6 +463,10 @@ export function verifyOpeningWaitReceipt(
 
   const fadePaintGate =
     allowFadePaintGate && start.engine === 'reforge' && leaf(start)?.kind === 'fade'
+  const touchTurnGate =
+    allowTouchTurnGate &&
+    start.engine === 'reforge' &&
+    ['faceEntityToParty', 'setEntityFacing'].includes(leaf(start)?.kind)
   if (start.engine === 'reforge') {
     const firstFrame = waitIndex
       ? waitIndex.firstClock
@@ -418,17 +474,18 @@ export function verifyOpeningWaitReceipt(
     const beforeFirstFrame = verifyReforgeTimerRegistration(start, firstFrame)
     const epoch = beforeFirstFrame ? firstReforgeTimerEpoch(firstFrame, events) : 0
     assert.equal(end.now, end.clock.now, 'timer end is not its actual gameplay clock')
-    if (!fadePaintGate) assert.equal(leaf(start)?.kind, 'wait', 'unclassified runtime timer')
+    if (!fadePaintGate && !touchTurnGate)
+      assert.equal(leaf(start)?.kind, 'wait', 'unclassified runtime timer')
     const consumed = runtimeHandoffs?.consumed.find((event) => event.waitId === start.waitId)
-    if (fadePaintGate) {
-      assert(!consumed, 'fade paint gate cannot restore a gameplay timer')
+    if (fadePaintGate || touchTurnGate) {
+      assert(!consumed, 'presentation gate cannot restore a gameplay timer')
     } else if (consumed) {
       assert.equal(consumed.durationMs, leaf(start).ms, 'restored wait changed authored duration')
       assert.equal(consumed.kind, 'command', 'restored wait changed command kind')
       assert.equal(consumed.runId, start.runId, 'restored wait changed invocation')
       assert.equal(consumed.occurrence.id, start.occurrence.id, 'restored wait changed occurrence')
       assert.equal(start.ms, consumed.remainingMs, 'timer differs from proven consumed remainder')
-    } else assert.equal(start.ms, leaf(start).ms, 'declared wait differs from actual timer')
+    } else if (start.ms !== leaf(start).ms) verifyPartyPoseTimer(start, partyPoseTimers(events))
     let deadline = start.deadline,
       remaining,
       eligible
@@ -580,7 +637,15 @@ export function verifyOpeningWaitReceipt(
         )
       )
         replacement = verifyReplacedAutomaticWait(start, end, resumed, after, events)
-      else sourceExit = verifySourceExitWakeGate(start, end, resumed, events, worldRenders)
+      else
+        sourceExit = verifySourceExitWakeGate(
+          start,
+          end,
+          resumed,
+          events,
+          worldRenders,
+          actorEvents,
+        )
     } else
       assert(
         after.sceneVisit !== start.sceneVisit && after.scene !== start.scene,
@@ -597,17 +662,18 @@ export function verifyOpeningWaitReceipt(
   const fadePaint = fadePaintGate
     ? verifyFadePaintGate(start, end, firstDraw, resumed, events)
     : null
-  const wakeGate =
+  const gateReceipt =
     sourceExit || resumed.order < after.order
       ? null
-      : verifySettledWaitGate(start, end, resumed, events, worldRenders)
+      : verifySettledWaitGate(start, end, resumed, events, worldRenders, actorEvents)
   return {
     start,
     end,
     firstDraw,
     resumed,
-    after: sourceExit?.after ?? wakeGate?.after ?? after,
-    wakeGate,
+    after: sourceExit?.after ?? gateReceipt?.after ?? after,
+    wakeGate: gateReceipt?.touch ? null : gateReceipt,
+    ...(gateReceipt?.touch ? { touchWake: gateReceipt } : {}),
     replacement,
     fadePaint,
     ...(sourceExit ? { sourceExit } : {}),
@@ -722,31 +788,87 @@ export function verifyOpeningDialogue(
           'unclassified render-driven dialogue ending',
         )
         const deadline = event.before.pageStartedAtMs + cue.autoAdvance
-        const frames = worldRenders.filter(
-          (draw) => draw.order > opened.order && draw.order < event.order,
-        )
-        const due = frames.find((draw) => draw.atMs >= deadline)
-        // World draw precedes DialogBox.render. This proves the displayed frame bracket,
-        // not its unrecorded nowMs argument. A deadline crossed inside that gap is unknown.
-        requireTrace(
-          due &&
-            due === frames.at(-1) &&
-            due.causalFrame?.frameId === event.clock?.frameId &&
-            frames.at(-2)?.atMs < deadline,
-          'automatic-narration-deadline-frame',
-          'first successful world presentation crossing authored deadline',
-          { deadline, closingFrame: event.clock?.frameId, due: due?.order },
-          'unknown',
-        )
+        const [previous, due] = worldRenders
+          .filter((draw) => draw.order > opened.order && draw.order < event.order)
+          .slice(-2)
         const update = phases.filter(
           (e) => e.source === 'update' && same(e.before, event.before) && e.after === null,
         )
         assert.equal(update.length, 1, 'automatic narration lacks unique actual update')
         assert(
-          due.order < update[0].order &&
+          previous &&
+            due &&
+            previous.renderId + 1 === due.renderId &&
+            previous.causalFrame?.frameId + 1 === due.causalFrame?.frameId &&
+            due.causalFrame?.frameId === event.clock?.frameId &&
+            due.order < update[0].order &&
             update[0].order < event.order &&
             update[0].clock?.frameId === event.clock?.frameId,
-          'automatic narration ended outside its rendering update',
+          'automatic narration ended outside its consecutive rendering updates',
+        )
+        const activeSlot = event.beforeSlots?.find(
+          ({ active, slot }) => active && slot === 'narration',
+        )
+        const paints = [previous, due].map((draw, index) => {
+          const receipts = events.filter(
+            (paint) =>
+              paint.phase === 'dialogue-presentation' &&
+              paint.source === 'draw' &&
+              paint.renderId === draw.renderId &&
+              paint.scene === event.scene &&
+              paint.sceneVisit === event.sceneVisit &&
+              paint.order > draw.order &&
+              paint.order < (index === 0 ? due.order : update[0].order),
+          )
+          assert.equal(receipts.length, 1, 'automatic narration lacks a unique overlay paint')
+          const [paint] = receipts
+          assert(
+            draw.scene === paint.scene &&
+              draw.sceneVisit === paint.sceneVisit &&
+              same(paint.clock, draw.causalFrame) &&
+              Number.isFinite(draw.atMs) &&
+              Number.isFinite(paint.atMs) &&
+              draw.atMs <= paint.atMs &&
+              activeSlot &&
+              paint.slots.some(
+                (slot) =>
+                  slot.active &&
+                  slot.slot === 'narration' &&
+                  slot.presentationId === activeSlot.presentationId &&
+                  slot.pageStartedAtMs === event.before.pageStartedAtMs &&
+                  slot.visibleText === event.before.pageText &&
+                  slot.owner?.runId === command.runId &&
+                  slot.owner.occurrence?.id === command.occurrence.id,
+              ),
+            'automatic narration overlay does not belong to its world frame/owner',
+          )
+          return paint
+        })
+        const clocks = paints.map(({ dialogueNowMs }) => dialogueNowMs)
+        // The native argument is sampled after the world and before the overlay witness.
+        // Earlier records can prove only the bracket whose two bounds straddle the deadline.
+        const legacy = clocks.every((time) => time === undefined)
+        const bracket = legacy
+          ? paints[0].atMs < deadline && deadline <= due.atMs
+          : clocks.every(
+              (time, index) =>
+                Number.isFinite(time) &&
+                time >= [previous, due][index].atMs &&
+                time <= paints[index].atMs,
+            ) &&
+            clocks[0] < deadline &&
+            deadline <= clocks[1]
+        requireTrace(
+          bracket,
+          'automatic-narration-deadline-frame',
+          'first actual narration update crossing the authored deadline',
+          {
+            deadline,
+            closingFrame: event.clock?.frameId,
+            paints: paints.map(({ order }) => order),
+            clocks,
+          },
+          'unknown',
         )
         const rendered = pages.find(
           (page) =>
@@ -759,7 +881,7 @@ export function verifyOpeningDialogue(
         consumedPages.add(rendered.order)
         automatic = {
           deadline,
-          previousFrame: frames.at(-2).order,
+          previousFrame: previous.order,
           dueFrame: due.order,
           update: update[0].order,
         }

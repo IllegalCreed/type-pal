@@ -209,6 +209,7 @@ export async function runInnRescue(args = process.argv.slice(2), live) {
             ready,
             health,
             evidence,
+            releaseOnCommit: game && story,
             finished: (state) =>
               at(state, leg.completion) &&
               (leg.completion.mode === 'dialogue'

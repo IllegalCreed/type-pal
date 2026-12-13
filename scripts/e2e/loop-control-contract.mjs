@@ -247,7 +247,7 @@ function validateResume(stage, resume, digest) {
   }
 }
 
-function proveRun(start, events, all, flow, stage, finalLifecycle) {
+function proveRun(start, events, all, flow, stage, finalLifecycle, checkpoint) {
   assert(
     start.scope === 'flow' && start.timing === 'auto',
     'loop contract requires automatic owner flow',
@@ -273,12 +273,31 @@ function proveRun(start, events, all, flow, stage, finalLifecycle) {
     terminal = null,
     end = null,
     commands = 0
+  let checkpointProved = false
   const cache = new WeakMap()
   const project = (command) => {
     if (!cache.has(command)) cache.set(command, executable(command))
     return cache.get(command)
   }
   for (const event of events) {
+    if (event.order === checkpoint?.order) {
+      assert(
+        event.phase === 'gate-wait' && !pending && !terminal && !end,
+        'loop checkpoint is not between actual instructions',
+      )
+      const next = frontier(states).map(({ stack }) => stack.at(-1))
+      assert(
+        next.length &&
+          next.every(
+            (top) =>
+              top?.type === 'sequence' &&
+              same(project(top.body[top.index]), checkpoint.occurrence.command) &&
+              same([...top.path, top.index], checkpoint.occurrence.path),
+          ),
+        'restored loop cursor is not the blocked canonical successor',
+      )
+      checkpointProved = true
+    }
     if (
       ['run-started', 'command', 'leaf-completed', 'stage-settled', 'run-ended'].includes(
         event.phase,
@@ -341,6 +360,7 @@ function proveRun(start, events, all, flow, stage, finalLifecycle) {
       end = event
     }
   }
+  if (checkpoint) assert(checkpointProved, 'loop checkpoint lacks an actual blocked gate')
   if (!end) {
     assert(
       !terminal &&
@@ -361,6 +381,26 @@ function proveRun(start, events, all, flow, stage, finalLifecycle) {
   }
 }
 
+function authoredStage(start, scenes) {
+  const author = start.author
+  const flow =
+    author?.kind === 'entity-behavior'
+      ? scenes[author.scene]?.entities?.find((entity) => entity.id === author.entity)?.behaviors?.[
+          author.channel
+        ]?.[author.behavior]?.flow
+      : null
+  return { flow, stage: flow?.stages.find((stage) => stage.id === start.stage) }
+}
+
+/** Bind a blocked native gate to the next leaf of the observed canonical control word. */
+export function verifyLoopCheckpointSuccessor(trace, start, gate, occurrence) {
+  const { flow, stage } = authoredStage(start, canonicalScenes)
+  assert(stage && gate.runId === start.runId, 'loop checkpoint lacks its canonical owner')
+  const all = trace.causes
+  const events = all.filter((row) => row.runId === start.runId)
+  proveRun(start, events, all, flow, stage, undefined, { order: gate.order, occurrence })
+}
+
 /** Covers canonical loop-bearing automatic runs, including loops missing from the
  * observed commands. Other scenario runs retain the required finite execution proof.
  * Lifecycle/handoff and hold contracts separately prove activation origin and dwell.
@@ -379,12 +419,7 @@ export function checkLoopControl(trace, scenes = canonicalScenes, { requiredAuth
   const selected = []
   for (const start of starts) {
     const author = start.author
-    const flow =
-      author?.kind === 'entity-behavior'
-        ? scenes[author.scene]?.entities?.find((entity) => entity.id === author.entity)
-            ?.behaviors?.[author.channel]?.[author.behavior]?.flow
-        : null
-    const stage = flow?.stages.find((stage) => stage.id === start.stage)
+    const { flow, stage } = authoredStage(start, scenes)
     const actual = runs.get(start.runId)
     if (
       requiredAuthors.some(

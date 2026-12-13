@@ -27,6 +27,7 @@ Template: governance-index-v1 / 1.0.0
 ## 当前状态
 
 - `status`: current（入口/参考职责）；原文对账和实现数字按其历史日期使用。`lastReviewed`: 2026-10-17。
+- D27 的现行规则采用 2026-10-01 后续裁定。大世界队长和正式队员可在被遮挡的角色像素内局部透视，NPC 和编外跟随者保持普通遮挡。下方引文中的仅队长触发、整瓦片透明是早期方案。 [002 用户裁定与技术复验](../tasks/archive/done/E2E-002-FEEDBACK-1-player-occlusion-and-held-input.md#返工分派2026-10-01)
 - 历史冲突/未决（quote 原文）：D25 补²「道具图标真索引PNG」实测被推翻（2026-07-06，别再当 TODO）；D17 菜单系统「暂搁」为当时状态，D16 落地后已实现（capability-map C 域）；D22 属历史推进，现行顺序见路线图。
 
 ## 入口与责任

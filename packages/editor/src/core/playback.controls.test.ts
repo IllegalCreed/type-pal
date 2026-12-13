@@ -1,7 +1,38 @@
 import { describe, expect, test, vi } from 'vitest'
-import { dialogue, flowOf, preview, settle } from './__tests__/playback-canonical-fixtures.js'
+import {
+  dialogue,
+  flowOf,
+  preview,
+  settle,
+  target,
+} from './__tests__/playback-canonical-fixtures.js'
 
 describe('Canonical preview controls', () => {
+  test('trigger activation keeps the camera while the next visible pose can take focus', async () => {
+    const r = preview()
+    const p = r.p
+    await r.start(
+      flowOf([
+        { kind: 'clearDialog' },
+        {
+          kind: 'setEntityTriggerActivation',
+          target,
+          selection: { kind: 'use', value: { on: 'interact', range: 2 } },
+        },
+        dialogue('guard'),
+        { kind: 'setEntityFacing', target, facing: 'up' },
+        dialogue('after posing'),
+      ]),
+    )
+    expect(p.view.dialog?.cue.rows).toEqual([{ text: 'guard' }])
+    expect(p.poi).toEqual({ kind: 'player' })
+    p.confirmDialog()
+    await settle()
+    expect(p.view.dialog?.cue.rows).toEqual([{ text: 'after posing' }])
+    expect(p.poi).toEqual({ kind: 'entity', id: target.entity })
+    r.unchanged()
+  })
+
   test('starts at the selected stage without executing the configured initial stage', async () => {
     const r = preview()
     await r.start(

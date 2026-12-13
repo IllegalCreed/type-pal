@@ -2,7 +2,11 @@ import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
 import test from 'node:test'
-import { createContinuousPreflightGate } from './continuous-preflight-gate.mjs'
+import {
+  continuousRunProgress,
+  createContinuousFragmentGate,
+  createContinuousPreflightGate,
+} from './continuous-preflight-gate.mjs'
 
 const worker = `
 import {waitContinuousPreflightRelease} from ${JSON.stringify(new URL('./continuous-preflight-gate.mjs', import.meta.url).href)};
@@ -112,4 +116,69 @@ test('real IPC delays all story input until both verified peers are ready; bypas
   }
   await run(false)
   await assert.rejects(run(true), /story started before peer preflight completed/)
+})
+
+test('the next fragment is released only after both native receipts and a persisted comparison', async () => {
+  const tested = []
+  const released = []
+  const { promise: persisted, resolve: finishWrite } = Promise.withResolvers()
+  const gate = createContinuousFragmentGate({
+    plan: ['001', '002', '003'],
+    async compare(fragment, inputs) {
+      tested.push([fragment, ...inputs.map(({ receipt }) => receipt.path)])
+      const findings = fragment === '002' ? [{ field: 'first-world-draw' }] : []
+      return {
+        fragment,
+        status: findings.length ? 'needs-review' : 'passed',
+        findings,
+        boundary: { fragment },
+      }
+    },
+    async persist({ fragment }) {
+      if (fragment === '001') await persisted
+      return { path: `${fragment}-comparison.json` }
+    },
+    release: (...input) => released.push(input),
+  })
+  const arrival = (engine, fragment) =>
+    gate.arrive(engine, fragment, {
+      receipt: { path: `${engine}-${fragment}.json` },
+    })
+  await arrival('game', '001')
+  const plan = ['001', '002', '003']
+  assert.equal(continuousRunProgress(plan, gate.receipt()).passed, 0)
+  assert.deepEqual(tested, [])
+  await assert.rejects(arrival('game', '002'), /out-of-order/)
+
+  const first = arrival('reforge', '001')
+  assert.deepEqual(tested, [['001', 'game-001.json', 'reforge-001.json']])
+  assert.deepEqual(released, [])
+  finishWrite()
+  assert.equal((await first).passed, true)
+  assert.deepEqual(released, [
+    ['game', '001'],
+    ['reforge', '001'],
+  ])
+
+  await arrival('reforge', '002')
+  const stopped = await arrival('game', '002')
+  assert.equal(stopped.passed, false)
+  assert.deepEqual(stopped.detail.findings, [{ field: 'first-world-draw' }])
+  assert.deepEqual(gate.receipt().boundaries, [{ fragment: '001' }])
+  assert.deepEqual(
+    gate.receipt().comparisons.map(({ status }) => status),
+    ['passed', 'needs-review'],
+  )
+  assert.equal(released.length, 2)
+  assert.deepEqual(continuousRunProgress(plan, gate.receipt()), {
+    passed: 1,
+    planned: 3,
+    lastPassed: '001',
+    next: '002',
+    stoppedAt: '002',
+  })
+  const foreign = structuredClone(gate.receipt())
+  delete foreign.comparisons[0].inputs.reforge
+  assert.throws(() => continuousRunProgress(plan, foreign), /paired receipts/)
+  await assert.rejects(arrival('game', '003'), /chapter comparison already stopped/)
 })

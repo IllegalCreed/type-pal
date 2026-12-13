@@ -7,6 +7,8 @@ import {
   applySceneInitialState,
   emptyScriptPreviewLibrary,
   type PreviewEntityState,
+  previewEntityFrames,
+  type SceneInitialState,
   type ScriptPreviewState,
   type ScriptPreviewUsage,
   SetScriptPreviewLibraryCommand,
@@ -35,7 +37,11 @@ import {
 import { PanelResizeHandle, useStoredPanelNumber } from './PanelResizeHandle.js'
 import { clampPanelSize } from './panel-layout.js'
 import { SceneCanvas } from './SceneCanvas.js'
-import { previewEntityName, SceneInitialStateInspector } from './SceneInitialStateEditor.js'
+import {
+  PreviewPlayerStartInspector,
+  previewEntityName,
+  SceneInitialStateInspector,
+} from './SceneInitialStateEditor.js'
 import { previewEntryDetails, previewUsageExists } from './script-preview-navigation.js'
 
 export function InitialStateWorkspace(props: {
@@ -54,6 +60,7 @@ export function InitialStateWorkspace(props: {
   onReturn?(): void
 }) {
   const library = props.state.scriptPreview ?? emptyScriptPreviewLibrary()
+  const revision = JSON.stringify(library)
   const selected = library.states.find((state) => state.id === props.stateId)
   const [search, setSearch] = useState('')
   const [inspectorTab, setInspectorTab] = useState('properties')
@@ -90,6 +97,7 @@ export function InitialStateWorkspace(props: {
       ? selection?.sceneId
       : selected?.scenes[0]?.sceneId
   const slice = selected?.scenes.find((candidate) => candidate.sceneId === sceneId)
+  const entityPreviewFrames = useMemo(() => previewEntityFrames(slice), [slice])
   const scene = props.state.scenes.find((candidate) => candidate.id === sceneId)
   const entityId =
     selection && selection.stateId === selected?.id && selection.sceneId === sceneId
@@ -144,14 +152,17 @@ export function InitialStateWorkspace(props: {
         states: library.states.map((state) => (state.id === next.id ? next : state)),
       }),
     )
-  const updateEntities = (entities: PreviewEntityState[]) => {
-    if (selected && slice)
+  const updateSlice = (next: SceneInitialState) => {
+    if (selected)
       update({
         ...selected,
         scenes: selected.scenes.map((candidate) =>
-          candidate.sceneId === slice.sceneId ? { ...slice, entities } : candidate,
+          candidate.sceneId === next.sceneId ? next : candidate,
         ),
       })
+  }
+  const updateEntities = (entities: PreviewEntityState[]) => {
+    if (slice) updateSlice({ ...slice, entities })
   }
   const selectEntity = (id: string) => {
     if (selected && sceneId) setSelection({ stateId: selected.id, sceneId, entityId: id })
@@ -317,6 +328,7 @@ export function InitialStateWorkspace(props: {
                 <SceneCanvas
                   key={sceneId}
                   scene={projected}
+                  entityPreviewFrames={entityPreviewFrames}
                   sprites={props.state.sprites}
                   actorsById={props.actorsById}
                   locale={props.state.locale}
@@ -502,6 +514,10 @@ export function InitialStateWorkspace(props: {
                     {slice.entities.map((entry) => {
                       const target = scene.entities.find((entity) => entity.id === entry.entityId)
                       const pos = entry.pos ?? target?.pos
+                      const appearance = projected?.entities.find(
+                        (entity) => entity.id === entry.entityId,
+                      )
+                      const hidden = appearance?.hidden ?? entry.hidden ?? target?.hidden
                       return (
                         <DsPressable
                           key={entry.entityId}
@@ -516,7 +532,7 @@ export function InitialStateWorkspace(props: {
                           </strong>
                           <span>
                             {pos ? `位置 ${pos.col}, ${pos.row}, ${pos.height}` : '引用失效'} ·{' '}
-                            {(entry.hidden ?? target?.hidden) ? '隐藏' : '显示'}
+                            {hidden ? '隐藏' : '显示'}
                           </span>
                         </DsPressable>
                       )
@@ -548,20 +564,35 @@ export function InitialStateWorkspace(props: {
               id: 'properties',
               label: '属性',
               panel: (
-                <SceneInitialStateInspector
-                  state={selected}
-                  sceneId={sceneId ?? ''}
-                  entity={entity}
-                  entityId={entityId}
-                  actorsById={props.actorsById}
-                  locale={props.state.locale}
-                  revision={JSON.stringify(library)}
-                  onChange={changeEntity}
-                  onRemove={(id) => {
-                    if (slice)
-                      updateEntities(slice.entities.filter((entry) => entry.entityId !== id))
-                  }}
-                />
+                <>
+                  {selected && scene && slice ? (
+                    <PreviewPlayerStartInspector
+                      player={slice.player}
+                      sceneEntry={scene.entry}
+                      sprites={props.state.sprites}
+                      draftKey={`initial-state:${selected.id}:${scene.id}:player`}
+                      revision={revision}
+                      onChange={(player) => {
+                        const { player: _previous, ...entitiesAndScene } = slice
+                        updateSlice(player ? { ...entitiesAndScene, player } : entitiesAndScene)
+                      }}
+                    />
+                  ) : null}
+                  <SceneInitialStateInspector
+                    state={selected}
+                    sceneId={sceneId ?? ''}
+                    entity={entity}
+                    entityId={entityId}
+                    actorsById={props.actorsById}
+                    locale={props.state.locale}
+                    revision={revision}
+                    onChange={changeEntity}
+                    onRemove={(id) => {
+                      if (slice)
+                        updateEntities(slice.entities.filter((entry) => entry.entityId !== id))
+                    }}
+                  />
+                </>
               ),
             },
             {

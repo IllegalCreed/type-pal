@@ -3,7 +3,11 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual as equal, parseArgs } from 'node:util'
 import { sha256 } from './browser-journey.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import {
+  installCommittedRoutePlayback,
+  recordStandingPartyInput,
+  waitForStandingPartyGait,
+} from './committed-route.mjs'
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
@@ -31,12 +35,14 @@ import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-jo
 import { settleHillsideEncounter } from './temple-return-encounter.mjs'
 import {
   returnPageContents,
+  sealInnDoor,
   TEMPLE_RETURN_CHECKPOINT,
   TEMPLE_RETURN_END,
   TEMPLE_RETURN_FRESH,
   TEMPLE_RETURN_MAPS,
   TEMPLE_RETURN_ROUTE,
   TEMPLE_RETURN_SCENES,
+  TEMPLE_RETURN_STANDING_START,
   TEMPLE_RETURN_START,
 } from './temple-return-route.mjs'
 
@@ -148,6 +154,7 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
           checks: {},
           pages: [],
           encounters: [],
+          standingInputs: {},
           httpDiagnostics: [],
           consoleDiagnostics: [],
         })
@@ -159,10 +166,10 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
         const archive = () => readLongEvidenceArchive(page)
         const presentation = () =>
           page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
-        const press = (key, reason) =>
+        const press = (key, reason, inputPhase = phase) =>
           pressRecordedKey({
             keyboard: page.keyboard,
-            action: canonicalInput({ phase, key, reason, scene }),
+            action: canonicalInput({ phase: inputPhase, key, reason, scene }),
             record: (action) => report.actions.push(action),
           })
         const restore = async (bytes, point) => {
@@ -196,7 +203,7 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
           await waitForOpeningFrame(page, until)
           return verifyTempleRestore(engine, await archive(), JSON.parse(bytes))
         }
-        const walk = async (leg, context = 'story') => {
+        const walk = async (leg, context = 'story', beforeFirstInput) => {
           phase = leg.id
           scene = leg.scene
           const receipt = await executeFixedRoute({
@@ -211,6 +218,7 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
             snapshot,
             ready,
             health,
+            beforeFirstInput,
             evidence: () => page.evaluate(() => window.__readErrandRouteEvidence()),
             finished: (s) =>
               at(s, leg.completion) &&
@@ -242,7 +250,7 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
             Boolean,
             `${id} fully drawn page`,
           )
-        const confirm = async (id, count, point) => {
+        const confirm = async (id, count, point, deferLast = false) => {
           phase = id
           let priorKey
           for (let i = 0; i < count; i++) {
@@ -257,7 +265,9 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
               assert(
                 await capture.readable(next.text, next.key, async () => (await readPage())?.key),
               )
-            await press('Enter', 'confirm the fully drawn return dialogue')
+            const advance = () => press('Enter', 'confirm the fully drawn return dialogue', id)
+            if (deferLast && i === count - 1) return advance
+            await advance()
             priorKey = next.key
           }
           await until(
@@ -302,10 +312,28 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
             grid: TEMPLE_RETURN_START.position,
           })
           const startAtMs = await page.evaluate(() => performance.now())
+          let confirmEnvoyLastLine
           for (const leg of TEMPLE_RETURN_ROUTE) {
-            await walk(leg)
+            const standingPhase = TEMPLE_RETURN_STANDING_START[leg.id]
+            // Arm the exit before the final confirmation so Right is held on the first free beat.
+            if (standingPhase !== undefined) {
+              report.standingInputs[leg.id] = await recordStandingPartyInput(
+                page,
+                engine,
+                standingPhase,
+                leg.holds[0][0],
+                (before) => walk(leg, 'story', before),
+              )
+            } else {
+              await walk(
+                leg,
+                'story',
+                leg.id === 'leave-temple-grounds' ? confirmEnvoyLastLine : undefined,
+              )
+            }
             if (leg.id === 'leave-temple') await confirm('dawn', 1, leg.completion)
-            if (leg.id === 'meet-white-miao-envoys') await confirm('envoys', 6, leg.completion)
+            if (leg.id === 'meet-white-miao-envoys')
+              confirmEnvoyLastLine = await confirm('envoys', 6, leg.completion, true)
             if (leg.id === 'leave-temple-grounds') {
               phase = 'hillside-encounter'
               report.encounters.push(
@@ -325,11 +353,12 @@ export async function runTempleReturn(args = process.argv.slice(2), live) {
             }
             if (leg.id === 'reach-inn-door') {
               phase = 'terminal-save'
+              if (live) report.doorStanding = await page.evaluate(sealInnDoor, game)
+              else await waitForStandingPartyGait(page, engine, 0)
               const state = await snapshot()
               assert(ready(state) && at(state, TEMPLE_RETURN_CHECKPOINT))
               assert.equal(state.facing, TEMPLE_RETURN_CHECKPOINT.facing)
               if (live) {
-                await page.evaluate(() => window.__palacePresentation.seal())
                 const rendered = await presentation()
                 assert.equal(rendered.overflow, false)
                 assert.deepEqual(rendered.errors, [])

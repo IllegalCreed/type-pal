@@ -20,6 +20,7 @@ import {
   verifyTempleRestore,
 } from './mountain-temple-checkpoint.mjs'
 import {
+  HILLSIDE_LEAD_BEATS,
   TEMPLE_END,
   TEMPLE_FRESH,
   TEMPLE_MAPS,
@@ -34,6 +35,31 @@ import {
 } from './palace-overnight-presentation.mjs'
 
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+
+async function waitForHillsideLead(page, game) {
+  const target = await page.evaluate(
+    ({ game, beats }) => {
+      const { events } = window.__readErrandNpcTrace(['e154'])
+      const first = events.find(
+        (row) => row.id === 'e154' && row.kind === 'actor' && row.scene === 's006',
+      )
+      if (first?.source !== 'observe:causal') throw new Error('missing inherited hillside gait')
+      // Game observes just before its first chase command. Reforge observes the previous tick.
+      return first.tick + beats - (game ? 1 : 0)
+    },
+    { game, beats: HILLSIDE_LEAD_BEATS },
+  )
+  await page.waitForFunction(
+    (tick) => {
+      const draw = window.__readErrandDrive().worldRender
+      if (!draw) return false
+      if (draw.scene !== 's006' || draw.tick > tick) throw new Error('missed hillside launch beat')
+      return draw.tick === tick
+    },
+    target,
+    { timeout: 3000 },
+  )
+}
 
 export async function runMountainTemple(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
@@ -115,6 +141,7 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
         const walk = async (leg) => {
           phase = leg.id
           scene = leg.scene
+          const inherited = live && !live.diagnosticStart && leg === TEMPLE_ROUTE[0]
           const end = await executeFixedRoute({
             page,
             engine,
@@ -126,6 +153,8 @@ export async function runMountainTemple(args = process.argv.slice(2), live) {
             snapshot,
             ready,
             health,
+            beforeFirstInput: inherited ? () => waitForHillsideLead(page, game) : undefined,
+            consecutiveSteps: Boolean(inherited),
             evidence: () => page.evaluate(() => window.__readErrandRouteEvidence()),
             finished: (state) => ready(state) && at(state, leg.completion),
           })

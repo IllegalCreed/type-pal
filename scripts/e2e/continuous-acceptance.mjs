@@ -1,15 +1,19 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import { basename, dirname, resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { checkBoatCheckpoint } from './boat-checkpoint-contract.mjs'
 import {
   CONTINUOUS_STORY_FRAGMENTS,
   continuousStoryActions,
   continuousStoryPlan,
 } from './continuous-story.mjs'
-import { readNpcTrace } from './npc-transition-contract.mjs'
+import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { recompareRecording } from './recompare-recording.mjs'
 import { readSaveHandoff } from './save-handoff.mjs'
+
+const engines = ['game', 'reforge']
 
 /** Receipts are JSON artifacts: optional undefined fields are absent on the wire. */
 export function assertComparisonReceipt(receipt, current) {
@@ -19,6 +23,16 @@ export function assertComparisonReceipt(receipt, current) {
     'comparison stale or not bound to complete current raw/provenance',
   )
   assert.equal(current.status, 'passed', 'current comparison not accepted')
+}
+
+/** Standalone comparators also publish the journey as the first original. */
+function recordedReportBinding({ report, originals }) {
+  const binding = report && typeof report === 'object' ? report : originals?.[0]
+  assert(binding?.path, 'comparison lacks an original journey report binding')
+  assert.match(binding.sha256 ?? '', /^[a-f0-9]{64}$/u, 'comparison lacks a journey report digest')
+  if (typeof report === 'string')
+    assert.equal(resolve(report), resolve(binding.path), 'journey report differs from bound origin')
+  return binding
 }
 
 /** Rebuild evidence/provenance from raw, not the receipt's self-declared file inventory. */
@@ -34,27 +48,79 @@ export async function verifyRecordedAcceptance(reference) {
   assert.equal(receipt.status, 'passed', 'dual-track comparison not accepted')
   assert.deepEqual(
     receipt.recordings?.map((r) => r.engine),
-    ['game', 'reforge'],
+    engines,
     'comparison engine pairing differs',
   )
-  const paths = receipt.recordings.map((recording) => recording.report.path)
+  const reportBindings = receipt.recordings.map(recordedReportBinding)
+  const paths = reportBindings.map(({ path }) => resolve(path))
   const current = await recompareRecording(reference.fragment, ...paths)
   assertComparisonReceipt(receipt, current)
   assert(
-    current.sourceChanges.every((change) => change.impact === 'declared-oracle'),
+    Array.isArray(current.sourceChanges) &&
+      current.sourceChanges.every((change) => change.impact === 'declared-oracle'),
     'recorded execution/collection inputs changed; impact review or new evidence required',
   )
-  const loaded = await Promise.all(paths.map(readNpcTrace))
+  const loaded = await Promise.all(
+    reportBindings.map(({ path, sha256, byteLength }) =>
+      readEvidenceArtifact(dirname(path), { path: basename(path), sha256, byteLength }),
+    ),
+  )
   return {
     fragment: reference.fragment,
-    reports: loaded.map((r) => r.report),
+    reports: loaded.map(({ value }) => value),
     paths,
+    reportBindings,
     receipt: {
       fragment: reference.fragment,
       comparison: reference.sha256,
-      verifier: current.verifier.sha256,
+      ...(current.verifier && { verifier: current.verifier.sha256 }),
     },
   }
+}
+
+/** Get the two pinned --from inputs only after the standalone story clears its dual gate. */
+export async function resolveRecordedPredecessors(reference, saveProviders = {}) {
+  assert.match(reference.fragment, /^\d{3}$/u, 'handoff requires a main-story fragment')
+  const { fragment, reports, paths, reportBindings } = await verifyRecordedAcceptance(reference)
+  const predecessors = await Promise.all(
+    engines.map(async (engine, index) => {
+      const report = reports[index]
+      assert.equal(report.profile ?? report.kind, 'verify', 'handoff requires a verify recording')
+      assert.equal(report.case ?? 'story', 'story', 'handoff requires a main-story recording')
+      const save = saveProviders[engine]
+      if (['004', '005'].includes(fragment)) {
+        assert(save, `missing ${engine} ${fragment} saves provider`)
+        const provider = await readSaveHandoff(save, report)
+        return {
+          report: provider.report.path,
+          reportSha256: provider.report.sha256,
+          sha256: provider.checkpoint,
+        }
+      }
+      assert(!save, `${fragment} owns its terminal checkpoint`)
+      const predecessor = {
+        report: paths[index],
+        reportSha256: reportBindings[index].sha256,
+        sha256: report.checkpoint?.sha256,
+      }
+      assert.match(
+        predecessor.sha256 ?? '',
+        /^[a-f0-9]{64}$/u,
+        'missing terminal checkpoint digest',
+      )
+      const {
+        artifacts: [observed],
+      } = await readCheckpointInput(predecessor, report.engine, fragment)
+      assert.equal(
+        observed.sha256,
+        predecessor.reportSha256,
+        'journey report changed during handoff',
+      )
+      if (fragment === '006') await checkBoatCheckpoint(predecessor.report, report)
+      return predecessor
+    }),
+  )
+  return Object.fromEntries(engines.map((engine, index) => [engine, predecessors[index]]))
 }
 
 /** Binding contract only. Callers must supply independently verified recordings, not a status flag. */
@@ -136,4 +202,14 @@ export async function prepareContinuousAcceptance(references) {
       )
     }
   return { validated, handoffs }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const [fragment, path, sha256, game, reforge, ...extra] = process.argv.slice(2)
+  assert(
+    path && sha256 && Boolean(game) === Boolean(reforge) && !extra.length,
+    'usage: continuous-acceptance.mjs FRAGMENT COMPARISON SHA256 [GAME_SAVES REFORGE_SAVES]',
+  )
+  const pair = await resolveRecordedPredecessors({ fragment, path, sha256 }, { game, reforge })
+  process.stdout.write(`${JSON.stringify(pair, null, 2)}\n`)
 }

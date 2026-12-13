@@ -205,6 +205,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s009",
+                        "entity": "e188"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s009",
+                        "entity": "e188"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "dialog",
                       "cue": {
                         "rows": [
@@ -215,7 +230,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.居民"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -235,7 +252,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.中年人"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -267,7 +285,9 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.中年人"
-                        }
+                        },
+                        "slot": "top",
+                        "autoAdvance": 0
                       }
                     },
                     {
@@ -287,7 +307,8 @@
                             "identity": {
                               "kind": "unbound",
                               "speaker": "spk.中年人"
-                            }
+                            },
+                            "slot": "top"
                           }
                         },
                         {
@@ -316,7 +337,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.中年人"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -348,7 +370,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.中年人"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -374,7 +397,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.中年人"
-                        }
+                        },
+                        "slot": "top"
                       }
                     },
                     {
@@ -417,12 +441,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.中年人",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.中年人"
+                        },
+                        "portraitLayout": true
                       }
                     },
                     {
@@ -444,12 +465,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.中年人",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.中年人"
+                        },
+                        "portraitLayout": true
                       }
                     },
                     {
@@ -480,12 +498,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.中年人",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.中年人"
+                        },
+                        "portraitLayout": true
                       }
                     },
                     {
@@ -507,12 +522,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.中年人",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.中年人"
+                        },
+                        "portraitLayout": true
                       }
                     },
                     {
@@ -534,12 +546,9 @@
                         ],
                         "identity": {
                           "kind": "unbound",
-                          "speaker": "spk.中年人",
-                          "portrait": {
-                            "asset": "portrait.pal.001",
-                            "side": "right"
-                          }
-                        }
+                          "speaker": "spk.中年人"
+                        },
+                        "portraitLayout": true
                       }
                     }
                   ],
@@ -565,7 +574,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.中年人"
-                        }
+                        },
+                        "slot": "top"
                       }
                     }
                   ],
@@ -591,7 +601,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.中年人"
-                        }
+                        },
+                        "slot": "top"
                       }
                     }
                   ]

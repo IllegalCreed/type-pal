@@ -115,6 +115,7 @@ export function collectScriptMovementPreview(options: {
   sharedScripts?: AuthorScriptLibrary
   self?: EntityAddress
   sceneEntry?: boolean
+  playerStart?: GridPos
 }): ScriptMovementPreview {
   const { scene, flow, cursor, self, sceneEntry } = options
   const sharedScripts = options.sharedScripts ?? {}
@@ -123,7 +124,7 @@ export function collectScriptMovementPreview(options: {
   const notes = new Set<string>()
   const state: RouteState = {
     positions: new Map([
-      [PARTY_KEY, { pos: { ...scene.entry.pos } }],
+      [PARTY_KEY, { pos: { ...(options.playerStart ?? scene.entry.pos) } }],
       ...scene.entities.map((entity): [string, Position] => [
         entityKey({ scene: scene.id, entity: entity.id }),
         { pos: { ...entity.pos } },

@@ -55,9 +55,47 @@ function applyCachedPose(saved, command) {
   return updated
 }
 
+// Only an actual self-step from this frame can account for a partial first beat.
+// Derive the elapsed part from the two cadence samples, independently of the timer.
+function remainingStepBeat(event, cadence, step, timer) {
+  const command = event.occurrence?.command?.command
+  assert(
+    !event.origin &&
+      event.kind === 'command' &&
+      command?.kind === 'wait' &&
+      event.occurrence.timing === 'auto' &&
+      event.occurrence.self?.entity === event.entity &&
+      event.durationMs === command.ms &&
+      command.ms === cadence?.stepMs &&
+      step?.entity === event.entity &&
+      step.slot.kind === 'step' &&
+      step.slot.source === 'auto' &&
+      step.slot.activationOwnerId === event.entity &&
+      step.worldTick === cadence.after.tick &&
+      step.worldTick === event.tick &&
+      cadence.after.tick === cadence.before.tick + 1 &&
+      !cadence.frozen &&
+      cadence.order < step.order &&
+      step.order < timer?.order &&
+      timer.order < event.order &&
+      [cadence, step, timer].every(
+        (row) =>
+          row.scene === event.scene &&
+          row.sceneVisit === event.sceneVisit &&
+          row.clock?.frameId === event.clock?.frameId,
+      ),
+    'automatic step wait lacks same-frame commit and cadence',
+  )
+  const elapsed = cadence.before.accumulator + cadence.dt - cadence.stepMs
+  assert(elapsed > 0 && elapsed < cadence.stepMs, 'invalid elapsed world step')
+  assert.equal(cadence.after.accumulator, elapsed, 'world step carry differs')
+  assert.equal(event.stepElapsedMs, elapsed, 'automatic step wait carry differs')
+  return command.ms - elapsed
+}
+
 /** A finite identity graph, not a duration tolerance. Source wait -> capture -> store/load ->
  * cursor-filtered projection -> one-shot consumption -> actual timer registration. */
-export function verifyRuntimeHandoffs(trace) {
+export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
   const snapshots = new Map(),
     current = new Map(),
     projected = new Map(),
@@ -73,6 +111,8 @@ export function verifyRuntimeHandoffs(trace) {
   const firstFrame = causes.find((event) => event.engine === 'reforge' && event.phase === 'clock')
   const preFrameTimers = []
   const pendingPoses = new Map()
+  const steps = new Map()
+  let cadence
   const cachedPoseWrites = []
   let pendingSave = null,
     assembled = null
@@ -82,8 +122,29 @@ export function verifyRuntimeHandoffs(trace) {
     assert(snapshots.has(event.snapshotId), 'runtime snapshot origin missing')
     return snapshots.get(event.snapshotId)
   }
+  if (previousCache) {
+    const { captured, stored } = previousCache
+    assert.equal(captured.phase, 'runtime-captured')
+    assert.equal(stored.phase, 'runtime-stored')
+    assert.equal(stored.destination, 'cache')
+    assert(captured.order < stored.order && captured.atMs <= stored.atMs)
+    assert(Number.isSafeInteger(stored.snapshotId))
+    equal(
+      [stored.engine, stored.scene, stored.snapshotId, stored.saved],
+      [captured.engine, captured.scene, captured.snapshotId, captured.saved],
+      'preceding cache commit does not match its native capture',
+    )
+    assert(causes[0] && stored.atMs <= causes[0].atMs, 'preceding cache is from a later visit')
+    snapshots.set(stored.snapshotId, stored)
+    current.set(stored.scene, { snapshotId: stored.snapshotId, saved: stored.saved })
+  }
   for (const event of causes) {
     if (event.engine !== 'reforge') continue
+    if (event.phase === 'cadence') {
+      cadence = event
+      steps.clear()
+    }
+    if (event.phase === 'motion-slot-committed') steps.set(event.runId, event)
     const command = event.occurrence?.command?.command
     const poseWrite =
       event.occurrence?.timing !== 'auto' &&
@@ -386,6 +447,14 @@ export function verifyRuntimeHandoffs(trace) {
     }
     if (event.phase === 'runtime-wait-consumed') {
       let expected = event.durationMs
+      if (Object.hasOwn(event, 'stepElapsedMs'))
+        expected = remainingStepBeat(
+          event,
+          cadence,
+          steps.get(event.runId),
+          waits.get(event.waitId),
+        )
+      steps.delete(event.runId)
       if (event.origin) {
         const prior = restored.get(key(event.origin.snapshotId, event.origin.entity))
         assert(prior && !prior.consumed, 'runtime wait missing or consumed twice')

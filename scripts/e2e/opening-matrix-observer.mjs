@@ -13,125 +13,7 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
     'commit:scene-ready': 'ready',
     'failed:scene-projection': 'failed',
   }
-  // Independent per-frame clock capacity: 240 seconds at up to 250 draws/second.
-  // State-change list limits stay unchanged; overflow still invalidates the trace.
-  const worldRenderLimit = 60_000
-  const worldRenders = [],
-    renderSpans = new Map()
-  let sceneVisit = 0,
-    observedScene = null,
-    observedInstance,
-    observedTick = null,
-    reportedVisit = 0,
-    nextRenderId = 0,
-    pointRender = null
-  // This boundary runs before scenario filters, so an untracked scene still ends a visit.
-  globalThis.__e2eSceneBoundary = ({ scene, instance, tick }) => {
-    if (
-      scene !== observedScene ||
-      (instance !== undefined &&
-        instance !== null &&
-        observedInstance !== undefined &&
-        instance !== observedInstance)
-    ) {
-      sceneVisit++
-      observedScene = scene
-      observedInstance = instance
-      control = undefined
-      renderSpans.clear()
-    } else if (instance !== undefined && instance !== null) observedInstance = instance
-    observedTick = Number.isFinite(tick) ? tick : null
-  }
-  const startPoint = (source, state) => {
-    globalThis.__e2eSceneBoundary({ scene: state.scene, tick: state.tick })
-    pointRender = null
-    if (source !== 'render:world') return
-    for (const key of renderSpans.keys())
-      if (!Object.hasOwn(state.actors, key.slice(key.indexOf('/') + 1))) renderSpans.delete(key)
-    const previous = worldRenders.at(-1),
-      atMs = state.renderEvidence?.atMs ?? performance.now()
-    const before = worldRenders.length
-    append(
-      worldRenders,
-      {
-        kind: 'world-render',
-        scene: state.scene,
-        source,
-        sceneVisit,
-        renderId: ++nextRenderId,
-        tick: observedTick,
-        atMs,
-        view: state.renderEvidence?.view ?? null,
-        causalFrame: causal?.clock() ?? null,
-        previousRenderId: previous?.renderId ?? null,
-        elapsedSincePreviousRenderMs: previous ? atMs - previous.atMs : null,
-      },
-      worldRenderLimit,
-    )
-    if (worldRenders.length === before) throw new Error('world render evidence overflow')
-    pointRender = worldRenders.at(-1)
-  }
-  const retainRender = (source, state, id, actor) => {
-    if (!pointRender) return
-    const evidence = state.renderEvidence,
-      drawn = evidence?.actors?.[id],
-      hasPass = evidence?.actors !== null && evidence?.actors !== undefined,
-      viewportCull =
-        !drawn && hasPass
-          ? recorder.recordViewportCull(evidence.actors, id, pointRender.atMs)
-          : null
-    const rendered = {
-      position: drawn?.position ?? actor.position,
-      facing: drawn?.facing ?? actor.facing,
-      visible: actor.visible,
-      geometry:
-        drawn?.geometry ?? viewportCull?.geometry ?? evidence?.candidates?.[id]?.geometry ?? null,
-      drawOrder: drawn?.drawOrder ?? null,
-      frame: drawn?.frame ?? null,
-      frameSource: drawn ? 'drawn' : hasPass ? 'none' : 'unknown',
-      drawStatus: drawn ? 'drawn' : hasPass ? 'not-drawn' : 'unknown',
-      ...(viewportCull ? { viewportCull } : {}),
-      ...(drawn
-        ? {
-            assetId: drawn.assetId ?? null,
-            resourceAssetId: drawn.resourceAssetId ?? null,
-            frameResourceId: drawn.frameResourceId ?? null,
-            spriteSource: drawn.spriteSource,
-            fallback: drawn.fallback,
-          }
-        : {}),
-    }
-    const key = `${sceneVisit}/${id}`,
-      previous = renderSpans.get(key)
-    const tail = {
-      throughRenderId: pointRender.renderId,
-      throughAtMs: pointRender.atMs,
-      throughOrder: pointRender.order,
-    }
-    if (previous && JSON.stringify(previous.state) === JSON.stringify(rendered)) {
-      recorder.extend(previous, tail)
-      return
-    }
-    const before = renders.length
-    append(
-      renders,
-      {
-        kind: 'actor-render',
-        scene: state.scene,
-        id,
-        source,
-        sceneVisit,
-        renderId: pointRender.renderId,
-        tick: pointRender.tick,
-        atMs: pointRender.atMs,
-        ...tail,
-        state: rendered,
-      },
-      2400,
-    )
-    if (renders.length > before) renderSpans.set(key, renders.at(-1))
-  }
-
+  let reportedVisit = 0
   const actors = [],
     lifecycle = [],
     renders = [],
@@ -146,12 +28,7 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
   let sample = 0
   let control
   const recorder = createRecorder({
-    context: (value) => ({
-      atMs: pointRender?.atMs ?? performance.now(),
-      ...(['actor', 'actor-render', 'control', 'scene'].includes(value.kind)
-        ? { sceneVisit, tick: observedTick, renderId: pointRender?.renderId ?? null }
-        : {}),
-    }),
+    context: (value) => ({ sample, ...draws.context(value) }),
     errors,
     onOverflow: () => {
       overflow = true
@@ -159,20 +36,32 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
   })
   const fail = recorder.fail
   const append = recorder.append
+  const draws = recorder.createWorldDrawRecorder({
+    append,
+    poses: renders,
+    poseLimit: 2400,
+    causalClock: () => causal?.clock() ?? null,
+    onVisit: () => {
+      control = undefined
+    },
+  })
+  const { startPoint, retainRender, worldRenders } = draws
+  globalThis.__e2eSceneBoundary = draws.sceneBoundary
+  globalThis.__openingMatrixError = fail
   globalThis.__openingMatrixPoint = (source, state) => {
     try {
       startPoint(source, state)
       if (!['s000', 's001'].includes(state.scene)) return
       sample++
       sources[source] = (sources[source] ?? 0) + 1
-      if (reportedVisit !== sceneVisit) {
-        reportedVisit = sceneVisit
+      if (reportedVisit !== draws.sceneVisit) {
+        reportedVisit = draws.sceneVisit
         append(actors, { kind: 'scene', source, scene: state.scene, sample }, 2400)
         lastScene = state.scene
       }
       for (const [id, value] of Object.entries(state.actors)) {
         if (!value?.position.every(Number.isFinite)) throw new Error(`missing actor ${id}`)
-        const key = `${sceneVisit}/${state.scene}/${id}`
+        const key = `${draws.sceneVisit}/${state.scene}/${id}`
         const before = previous.get(key)
         if (
           before &&
@@ -199,7 +88,7 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
             commitOrders.set(key, committed.order)
           }
         }
-        if (source === 'render:world' && id !== 'party') retainRender(source, state, id, value)
+        if (source === 'render:world') retainRender(source, state, id, value)
       }
       const phase = Object.hasOwn(sceneLifecyclePhases, source)
         ? sceneLifecyclePhases[source]
@@ -212,8 +101,8 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
             phase,
             source,
             scene: state.scene,
-            sceneVisit,
-            tick: observedTick,
+            sceneVisit: draws.sceneVisit,
+            tick: draws.tick,
             sample,
           },
           2400,
@@ -236,7 +125,7 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
     } catch (error) {
       fail(error)
     } finally {
-      pointRender = null
+      draws.finishPoint()
     }
   }
   globalThis.__openingMatrixPage = (engine, scene, page) => {
@@ -246,7 +135,7 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
       if (
         last?.engine === engine &&
         last.scene === scene &&
-        last.sceneVisit === sceneVisit &&
+        last.sceneVisit === draws.sceneVisit &&
         JSON.stringify(last.page) === JSON.stringify(page)
       )
         return
@@ -256,7 +145,7 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
           kind: 'page',
           engine,
           scene,
-          sceneVisit,
+          sceneVisit: draws.sceneVisit,
           renderId: worldRenders.at(-1)?.renderId ?? null,
           page,
         },
@@ -277,10 +166,8 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
       if (!gs || ![1, 2].includes(gs.wNumScene)) return
       const actors = {
         party: {
-          position: [gs.party.x, gs.party.y],
-          facing: gs.party.facing,
+          ...recorder.gameParty(gs),
           visible: true,
-          sprite: gs.PlayerRolesRuntime.rgwSpriteNum[gs.partyMembers[0] ?? 0],
           frame: gs.partyScriptedFrame[0] ?? null,
         },
       }
@@ -348,13 +235,13 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
     scenes: ['s000', 's001'],
     snapshotGame: (gs, source) => globalThis.__openingMatrixGame(gs, source),
     context: () => ({
-      scene: observedScene,
-      sceneVisit,
-      tick: observedTick,
+      scene: draws.scene,
+      sceneVisit: draws.sceneVisit,
+      tick: draws.tick,
       renderId: worldRenders.at(-1)?.renderId ?? null,
       poses: Object.fromEntries(
         [...previous]
-          .filter(([key]) => key.startsWith(`${sceneVisit}/${observedScene}/`))
+          .filter(([key]) => key.startsWith(`${draws.sceneVisit}/${draws.scene}/`))
           .map(([key, state]) => [
             key.split('/').at(-1),
             { state, commitOrder: commitOrders.get(key) },

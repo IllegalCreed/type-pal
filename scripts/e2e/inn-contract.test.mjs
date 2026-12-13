@@ -22,6 +22,7 @@ import { installInnObserver } from './inn-observer.mjs'
 import { INN_TRACE_TARGETS, instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 const observer = () => {
   const host = {}
@@ -884,7 +885,10 @@ test('same-instance progressive accumulation remains legal but metadata instance
 })
 test('game page identities follow actual body arrays: append is one page, actual reset is another', () => {
   const h = observer()
-  h.__innPoint('render:world', state())
+  h.__innPoint('render:world', {
+    ...state(),
+    renderEvidence: completedWorldDraw({ engine: 'game' }),
+  })
   const d = {
     shownLines: [],
     currentLineText: 'row 25',
@@ -1028,7 +1032,7 @@ test('sampling cannot pass as actual committed movement, and mid-sample round tr
   h.__innPoint('commit:move', state([1, 0, 0]))
   h.__innPoint('commit:move', state())
   assert.equal(h.__readInnEvidence().events.filter((e) => e.kind === 'actor').length, 3)
-  h.__innPoint('render:world', state([7, 0, 0]))
+  h.__innPoint('render:world', { ...state([7, 0, 0]), renderEvidence: completedWorldDraw() })
   assert.match(h.__readInnEvidence().errors[0], /unobserved committed move/)
 })
 test('inn DTOs detach source state and collector output; overflow rejects rather than truncates silently', () => {

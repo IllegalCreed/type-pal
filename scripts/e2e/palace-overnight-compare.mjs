@@ -3,6 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { bindPresentationRecording, recompareBoundStory } from './bound-story-comparison.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
 import {
@@ -11,6 +12,7 @@ import {
   checkBlackoutNarrationColor,
 } from './palace-overnight-color.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
+import { standingInputFinding } from './standing-input-comparison.mjs'
 
 const scene = 's020'
 const map = 'map-009'
@@ -55,6 +57,7 @@ export async function readPalacePresentation(path, engine) {
     report,
     presentation: presentation.value,
     trace: traces[0].value,
+    fresh: traces[1].value,
     audio: observedAudio(engine, traces[0].value),
     originals: [journey, predecessor, ...bound].map(({ path, sha256, byteLength }) => ({
       path,
@@ -504,6 +507,13 @@ export function proveWeddingReveal(
   const g = weddingOpening(game, fade.atMs)
   const lateStep = fade.tick % 2 === 0
   const nominalStep = lateStep ? 200 : 100
+  // SceneFade updates the NPC on the world tick. The palette and the final canvas
+  // are sampled separately, so that tick can still be the last fully black draw.
+  const lastBlackStep =
+    g.move.id + 1 === g.light.id &&
+    g.move.backdrop?.maximum === 0 &&
+    g.move.image.maximum === 0 &&
+    same(weddingPose(g.light), firstWeddingStep)
   assert(
     nativeGame &&
       g.first.atMs >= nativeGame.atMs &&
@@ -513,7 +523,9 @@ export function proveWeddingReveal(
       Math.abs(g.light.atMs - fade.atMs - 100) <= 36 &&
       Math.abs(g.move.atMs - fade.atMs - nominalStep) <= 36 &&
       g.light.id === game.reveals[0].through &&
-      (lateStep ? g.light.id < g.move.id : g.light.id === g.move.id),
+      g.light.backdrop?.maximum === g.light.image.maximum &&
+      g.light.image.maximum <= 255 >> 6 &&
+      (lateStep ? g.light.id < g.move.id : g.light.id === g.move.id || lastBlackStep),
     'Game first visible pose contradicts the original slow-step tick parity',
   )
 
@@ -716,14 +728,117 @@ function routePositions({ route: { legs }, engine }) {
   }))
 }
 
-export async function comparePalaceOvernight(gamePath, reforgePath) {
-  const [original, originalScene, locale, game, reforge] = await Promise.all([
-    readFile(resolve(repoRoot, 'data/extracted/events/all.json'), 'utf8').then(JSON.parse),
-    readFile(resolve(repoRoot, 'data/extracted/data/scene/20.json'), 'utf8').then(JSON.parse),
-    readFile(resolve(repoRoot, 'projects/pal/content/locale.json'), 'utf8').then(JSON.parse),
+const weddingSources = [
+  'data/extracted/events/all.json',
+  'data/extracted/data/scene/20.json',
+  'projects/pal/content/locale.json',
+]
+const blackoutPalette = 'data/extracted/data/palette/0.json'
+
+function readWeddingSources() {
+  return Promise.all(
+    weddingSources.map((path) => readFile(resolve(repoRoot, path), 'utf8').then(JSON.parse)),
+  )
+}
+
+function readPalaceRecordings(gamePath, reforgePath) {
+  return Promise.all([
     readPalacePresentation(gamePath, 'game'),
     readPalacePresentation(reforgePath, 'reforge'),
   ])
+}
+
+export async function comparePalaceOvernight(gamePath, reforgePath) {
+  const [source, recordings] = await Promise.all([
+    readWeddingSources(),
+    readPalaceRecordings(gamePath, reforgePath),
+  ])
+  return comparePalaceJourneys(source, ...recordings)
+}
+
+export async function recomparePalaceOvernight(gamePath, reforgePath) {
+  const recordings = await readPalaceRecordings(gamePath, reforgePath)
+  const capture = recordings.every(({ report }) => report.profile === 'capture')
+  return recompareBoundStory({
+    root: repoRoot,
+    fragment: '011',
+    verifierModule: import.meta.url,
+    recordings: recordings.map(bindPresentationRecording),
+    semanticPaths: [...weddingSources, ...(capture ? [blackoutPalette] : [])],
+    scope: '011 native palace arrival, wedding, overnight and terminal restore observations.',
+    compare: async () => comparePalaceJourneys(await readWeddingSources(), ...recordings),
+  })
+}
+
+function observedPalaceSide({ report, presentation, trace, files }, profile) {
+  assert.equal(report.profile, profile)
+  assert.equal(report.fragment, '011')
+  assert.equal(report.endWorld.controlReturned, true)
+  assert.equal(presentation.engine, report.engine)
+  return {
+    report,
+    presentation,
+    trace,
+    originals: files,
+    audio: observedAudio(report.engine, trace),
+  }
+}
+
+async function compareObservedPalacePair(sides, profile) {
+  assert.deepEqual(
+    sides.map(({ report }) => report.engine),
+    ['game', 'reforge'],
+  )
+  const [game, reforge] = sides.map((side) => observedPalaceSide(side, profile))
+  return comparePalaceJourneys(await readWeddingSources(), game, reforge)
+}
+
+export function compareContinuousPalaceOvernight(sides) {
+  return compareObservedPalacePair(sides, 'continuous')
+}
+
+export function compareDiagnosticPalacePair(sides) {
+  return compareObservedPalacePair(sides, 'continuous-diagnostic')
+}
+
+export async function compareDiagnosticPalaceOvernight(gamePath, side) {
+  const [sources, game] = await Promise.all([
+    readWeddingSources(),
+    readPalacePresentation(gamePath, 'game'),
+  ])
+  assert.equal(side.report.engine, 'reforge')
+  const [approach, restoreWalk, extra] = game.report.route.legs
+  assert(
+    approach.phase === 'approach' &&
+      restoreWalk?.phase === 'fresh-morning-control' &&
+      restoreWalk.replay.id === 'morning-control' &&
+      !extra,
+    'Game 011 has an unclassified route leg',
+  )
+  const [step, extraStep] = restoreWalk.replay.steps
+  const [restore, extraRestore] = game.fresh.gameRestores
+  const move = game.fresh.events.find(
+    (row) => row.order === step?.order && row.id === 'party' && row.scene === step.scene,
+  )
+  assert(
+    step &&
+      !extraStep &&
+      restore &&
+      !extraRestore &&
+      restore.order < step.order &&
+      move?.source === step.source &&
+      move.kind === 'actor',
+    'Game morning control step is not in its fresh restore trace',
+  )
+  assert.deepEqual([move.before.position, move.state.position], [step.from, step.to])
+  const story = {
+    ...game,
+    report: { ...game.report, route: { ...game.report.route, legs: [approach] } },
+  }
+  return comparePalaceJourneys(sources, story, observedPalaceSide(side, 'continuous-diagnostic'))
+}
+
+async function comparePalaceJourneys([original, originalScene, locale], game, reforge) {
   assert.equal(
     game.report.revision,
     reforge.report.revision,
@@ -760,11 +875,15 @@ export async function comparePalaceOvernight(gamePath, reforgePath) {
       wedding,
     ),
   ]
-  for (const { report } of [game, reforge]) {
+  for (const { report, trace } of [game, reforge]) {
+    const approach = report.route.legs.find(({ phase }) => phase === 'approach')
+    const gait = standingInputFinding(approach, trace.inputs, report.approachGait, 0)
+    if (gait) findings.push({ engine: report.engine, ...gait })
     if (
       report.status !== 'passed' ||
       report.route.status !== 'passed' ||
-      report.checks.terminalRestore !== 'passed'
+      (!['continuous', 'continuous-diagnostic'].includes(report.profile) &&
+        report.checks.terminalRestore !== 'passed')
     ) {
       findings.push({
         issue: 'native-journey-not-passed',
@@ -801,7 +920,7 @@ export async function comparePalaceOvernight(gamePath, reforgePath) {
     !findings.length &&
     [game.report, reforge.report].every(({ profile }) => profile === 'capture')
   ) {
-    const palettePath = 'data/extracted/data/palette/0.json'
+    const palettePath = blackoutPalette
     const bytes = await readFile(resolve(repoRoot, palettePath))
     const expected = JSON.parse(bytes).colors[0x2d]
     await Promise.all(

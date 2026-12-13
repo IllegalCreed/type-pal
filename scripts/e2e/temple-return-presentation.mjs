@@ -55,6 +55,7 @@ function sceneViews(presentation) {
     assert.equal(bytes.length, 2560)
     return {
       black: bytes.every((n) => n <= 7),
+      solidBlack: bytes.every((n) => n === 0),
       lit: bytes.filter((n) => n >= 15).length / bytes.length,
     }
   })
@@ -79,6 +80,7 @@ function sceneViews(presentation) {
       slots,
       marks,
       black: light[frame.pixels].black,
+      solidBlack: light[frame.pixels].solidBlack,
       underlying: light[frame.backdrop],
       party: cast.find((a) => a.id === 'party'),
       fade:
@@ -89,13 +91,13 @@ function sceneViews(presentation) {
   })
 }
 
-function collectCuts(rows, cuts, issue, battle) {
+export function collectCuts(rows, cuts, issue, battle) {
   const blackouts = []
   const handoffs = cuts.map((cut) => {
     const { id, from, to, atMs, trigger, arrival } = cut
     const start = rows.findIndex((r) => r.atMs >= atMs)
-    const black = rows.findIndex((r, i) => i >= start && r.black)
-    const reveal = rows.findIndex((r, i) => i > black && !r.black)
+    const black = rows.findIndex((r, i) => i >= start && r.solidBlack)
+    const reveal = rows.findIndex((r, i) => i > black && !r.solidBlack)
     const ready = rows.find((r, i) => i >= reveal && r.painted && !r.fade)
     if (start < 0 || black < start || reveal <= black || !ready) {
       issue('missing-cut', rows[start], { id })
@@ -126,7 +128,7 @@ function collectCuts(rows, cuts, issue, battle) {
   })
   for (const row of rows)
     if (
-      row.black &&
+      row.solidBlack &&
       !(battle && row.id >= battle.start && row.id <= battle.end) &&
       !blackouts.some(([first, last]) => first <= row.id && row.id < last)
     )
@@ -349,7 +351,18 @@ function inspectInnGreeting(rows, issue) {
 
 export function inspectReturnViews(
   presentation,
-  { cuts, groups, locale, originalActors, report, route, spriteProof, encounter, visualOracle },
+  {
+    cuts,
+    groups,
+    locale,
+    originalActors,
+    report,
+    route,
+    spriteProof,
+    encounter,
+    visualOracle,
+    end = TEMPLE_RETURN_END,
+  },
 ) {
   const rows = sceneViews(presentation),
     engine = presentation.engine
@@ -372,7 +385,11 @@ export function inspectReturnViews(
     presentation.pixels,
     visualOracle,
   )
-  const coverage = requireSceneTransferCoverage(rows, TEMPLE_RETURN_SCENES)
+  const entersInn = end.scene === TEMPLE_RETURN_END.scene
+  const coverage = requireSceneTransferCoverage(
+    rows,
+    entersInn ? TEMPLE_RETURN_SCENES : TEMPLE_RETURN_SCENES.slice(0, -1),
+  )
   if (coverage) issue(coverage.issue, rows[0], coverage)
   const castByCell = new Map(),
     actors = new Map(),
@@ -391,7 +408,7 @@ export function inspectReturnViews(
       's007',
       foot(route.find((l) => l.scene === 's007' && l.to === 's007').steps.at(-1).grid),
     ),
-    pointKey(TEMPLE_RETURN_END.scene, foot(TEMPLE_RETURN_END.position)),
+    ...(entersInn ? [pointKey(end.scene, foot(end.position))] : []),
   ])
   const points = new Set()
   for (const r of rows) {
@@ -483,13 +500,16 @@ export function inspectReturnViews(
   }
   const handoffs = collectCuts(rows, cuts, issue, battle)
   const storyRows = rows.filter(
-    (r) => !battle?.notices.some((n) => r.id >= n.firstFrame && r.id <= n.lastFrame),
+    (r) =>
+      !battle?.notices.some(
+        (n) => r.id >= n.firstFrame && r.id <= (n.fade?.lastFrame ?? n.lastFrame),
+      ),
   )
   const pages = pagesFromFrames(storyRows, report, groups, locale, issue)
   const stable = rows.filter((r) => r.painted && !r.black && !r.fade && r.party)
   for (const [row, p] of [
     [stable[0], TEMPLE_RETURN_START],
-    [stable.at(-1), TEMPLE_RETURN_END],
+    [stable.at(-1), end],
   ]) {
     if (
       !row ||
@@ -500,20 +520,28 @@ export function inspectReturnViews(
       issue('wrong-start-or-end-image', row, { id: p.scene, party: row?.party })
   }
   const last = stable.at(-1)
-  const greeting = inspectInnGreeting(rows, issue)
-  if (
-    !last?.slots.some(
-      (s) =>
-        normalized(s.lines.join('')) ===
-        normalized(
-          groups
-            .at(-1)
-            .rows.map((t) => t.text)
-            .join(''),
-        ),
+  const greeting = entersInn ? inspectInnGreeting(rows, issue) : undefined
+  if (entersInn) {
+    if (
+      !last?.slots.some(
+        (s) =>
+          normalized(s.lines.join('')) ===
+          normalized(
+            groups
+              .at(-1)
+              .rows.map((t) => t.text)
+              .join(''),
+          ),
+      )
     )
-  )
-    issue('inn-first-page-not-held-at-stop', last)
+      issue('inn-first-page-not-held-at-stop', last)
+  } else if (
+    rows.some((r) => r.world?.scene === TEMPLE_RETURN_END.scene) ||
+    last?.marks.length ||
+    last?.slots.some((slot) => slot.lines.some(Boolean) || slot.speaker || slot.portrait)
+  ) {
+    issue('inn-dialogue-or-entrance-before-next-fragment', last)
+  }
   for (const leg of route)
     for (const s of leg.steps.slice(0, leg.scene !== leg.to ? -1 : undefined))
       if (!points.has(pointKey(leg.scene, foot(s.grid))))
@@ -528,6 +556,7 @@ export function inspectReturnViews(
     music,
     initial: stable[0]?.cast,
     terminal: last?.cast,
+    terminalFrame: last?.id,
     frameCount: rows.length,
     drawnWalkCells: points.size,
     actors: Object.fromEntries(
@@ -576,7 +605,50 @@ export function inspectRestoredArrival(presentation, cut, group, arrivalPage, st
   return { findings, handoff, page, greeting: inspectInnGreeting(rows, issue) }
 }
 
-export function compareReturnViews(game, reforge, originalActors) {
+export function compareInnDoorCast(game, reforge) {
+  const findings = []
+  const reviewedDifferences = []
+  const match = (issue, a, b, id) => {
+    if (!equal(a, b)) findings.push({ issue, id, game: a, reforge: b })
+  }
+  const patrol = (side) => side.terminal?.find(({ id }) => id === 'e93')
+  const [left, right] = [game.doorPatrol, reforge.doorPatrol]
+  findings.push(...(left?.findings ?? []), ...(right?.findings ?? []))
+  if (
+    !left?.paints?.length ||
+    !right?.paints?.length ||
+    !left.spriteSha256 ||
+    left.spriteSha256 !== right.spriteSha256 ||
+    !patrol(game) ||
+    !patrol(reforge)
+  ) {
+    findings.push({ issue: 'inn-door-patrol-missing-paired-draw', id: 's004/e93' })
+  } else if (patrol(game).frame !== patrol(reforge).frame) {
+    const nativeBody = (cast) =>
+      cast.map((pose) => {
+        if (pose.id !== 'e93') return pose
+        const { frame: _frame, rect: _rect, ...body } = pose
+        return body
+      })
+    match('inn-door-cast', nativeBody(game.terminal), nativeBody(reforge.terminal))
+    reviewedDifferences.push({
+      id: 's004/e93',
+      aspect: 'original-patrol-branch-at-inn-door',
+      game: left.paints.at(-1),
+      reforge: right.paints.at(-1),
+    })
+  } else match('inn-door-cast', game.terminal, reforge.terminal)
+  if (left?.paints?.length && right?.paints?.length)
+    match(
+      'inn-door-native-patrol-draw-order',
+      left.paints.at(-1).cast.drawOrder,
+      right.paints.at(-1).cast.drawOrder,
+      's004/e93',
+    )
+  return { findings, reviewedDifferences }
+}
+
+export function compareReturnViews(game, reforge, originalActors, endpoint = 'inn-arrival-cast') {
   const findings = [game, reforge].flatMap((s) =>
     s.findings.map((f) => ({ engine: s.engine, ...f })),
   )
@@ -620,7 +692,11 @@ export function compareReturnViews(game, reforge, originalActors) {
     }
   }
   match('start-cast', game.initial, reforge.initial)
-  match('inn-arrival-cast', game.terminal, reforge.terminal)
+  if (endpoint === 'inn-door-cast') {
+    const door = compareInnDoorCast(game, reforge)
+    findings.push(...door.findings)
+    reviewedDifferences.push(...door.reviewedDifferences)
+  } else match(endpoint, game.terminal, reforge.terminal)
   for (const [i, p] of game.pages.entries())
     for (const field of ['ids', 'camera', 'ink', 'cursor', 'cast']) {
       match(`page-${field}`, p[field], reforge.pages[i][field], p.ids[0])

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { runBrowserJourney, sha256 } from './browser-journey.mjs'
+import { sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
 import {
   committedRouteReceipt,
@@ -9,10 +9,11 @@ import {
   recordFacingInput,
   replayCommittedRoute,
 } from './committed-route.mjs'
+import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
 import { readWorld } from './game-observer.mjs'
-import { assertInnRestoreCommitted } from './inn-contract.mjs'
+import { assertInnRestoreCommitted, assertInnStoryHandoff } from './inn-contract.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import {
@@ -40,12 +41,108 @@ import { waitForOpeningFrame } from './opening-frame.mjs'
 import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
+import { runStoryJourney } from './story-journey.mjs'
 
-export async function runKitchenJourney(engine) {
-  const options = kitchenArguments(process.argv.slice(2)),
-    predecessor = await readKitchenPredecessor(options['--from'], engine),
+export async function restoreKitchenPredecessor({
+  engine,
+  page,
+  baseURL,
+  bytes,
+  snapshot,
+  press,
+  until,
+}) {
+  const ready = (state) => kitchenReady(state, engine)
+  if (engine === 'reforge') {
+    await page.route('**/__kitchen-checkpoint.json', (route) =>
+      route.fulfill({ contentType: 'application/json', body: bytes }),
+    )
+    await page.goto(`${baseURL}/?e2e-load=${encodeURIComponent('/__kitchen-checkpoint.json')}`)
+    await until(
+      snapshot,
+      (s) => {
+        assert.notEqual(s.boot?.checkpointLoad, 'failed', 'formal checkpoint rejected')
+        return s.boot?.checkpointLoad === 'loaded' && ready(s)
+      },
+      'formal checkpoint loaded',
+      60000,
+    )
+  } else {
+    await page.goto(baseURL)
+    await until(
+      async () => {
+        const opt = page.getByRole('button', { name: '拒绝', exact: true })
+        if (await opt.isVisible()) await opt.click()
+        const boot = page.locator('#boot-loading-enter-btn')
+        if (await boot.isVisible()) await boot.click()
+        const start = page.getByText('点击屏幕开始 / Click to start', { exact: true })
+        if (await start.isVisible()) await start.click()
+        const video = await page.evaluate(() => document.querySelector('video')?.currentSrc ?? null)
+        if (video) {
+          assert(
+            ['/extracted/videos/1.mp4', '/extracted/videos/2.mp4'].some((path) =>
+              video.endsWith(path),
+            ),
+          )
+          await press('Enter', 'close title prelude outside 003', 'boundary')
+          await until(
+            () => page.evaluate(() => document.querySelector('video')?.currentSrc ?? null),
+            (next) => next !== video,
+            'title prelude closes',
+          )
+          return false
+        }
+        return (await snapshot()).menu?.kind === 'opening'
+      },
+      Boolean,
+      'formal opening menu',
+      60000,
+    )
+    const slots = await page.evaluate(async () => {
+      const { Save } = await import('/src/core/save/api.ts')
+      return (await Save.listSlots()).length
+    })
+    assert.equal(slots, 0)
+    const staged = await page.evaluate(async (text) => {
+      const { Save } = await import('/src/core/save/api.ts'),
+        { parseImportedSave, serializeSave } = await import('/src/tools/save-io.ts')
+      await Save.saveSlot(1, parseImportedSave(text))
+      return serializeSave(await Save.loadSlot(1))
+    }, bytes)
+    assert.equal(sha256(staged), sha256(bytes), 'staged save bytes changed')
+    await press('ArrowDown', 'select 旧的回忆', 'boundary')
+    await until(
+      snapshot,
+      (s) => s.menu?.kind === 'opening' && s.menu.cursor === 1,
+      'load selection',
+    )
+    await press('Enter', 'open formal slot menu', 'boundary')
+    await until(snapshot, (s) => s.menu?.kind === 'save-slot', 'slot menu')
+    assert.equal((await snapshot()).menu.cursor, 0)
+    await press('Enter', 'load actual slot1', 'boundary')
+    await until(snapshot, ready, 'formal game checkpoint restore', 60000)
+  }
+}
+
+export async function readRestoredKitchen(page, engine, expected) {
+  const trace = await readEvidenceArchive(page, '__readKitchenEvidence')
+  const world =
+    engine === 'game' ? await page.evaluate(readWorld) : assertInnRestoreCommitted(trace, expected)
+  const sha = sha256(JSON.stringify(world))
+  assert.equal(sha, sha256(JSON.stringify(expected)), 'restored persistent kitchen world differs')
+  return { world, trace, sha }
+}
+
+export async function runKitchenJourney(engine, live) {
+  const options = live ? {} : kitchenArguments(process.argv.slice(2)),
+    predecessor = live ? null : await readKitchenPredecessor(options['--from'], engine),
     contract = await readKitchenContract()
-  await runBrowserJourney({
+  const predecessorPayload = live ? live.previous?.world : predecessor.payload
+  if (live) {
+    assert.equal(live.previous?.fragment, '002')
+    assertInnStoryHandoff(predecessorPayload, engine)
+  }
+  const journey = {
     name: `${engine}-003`,
     packageName: `@type-pal/${engine}`,
     environment: engine === 'game' ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' },
@@ -72,17 +169,19 @@ export async function runKitchenJourney(engine) {
     journey: async ({ newPage, baseURL, out, report, until, health, capture }) => {
       report.fragment = '003'
       report.engine = engine
-      report.predecessor = {
-        report: predecessor.path,
-        revision: predecessor.revision,
-        sha256: predecessor.sha256,
-        source: predecessor.source,
+      if (predecessor) {
+        report.predecessor = {
+          report: predecessor.path,
+          revision: predecessor.revision,
+          sha256: predecessor.sha256,
+          source: predecessor.source,
+        }
+        report.predecessorSourceDifferences = Object.entries(predecessor.report.hashes)
+          .filter(([file, hash]) => contract.hashes[file] && contract.hashes[file] !== hash)
+          .map(([file, hash]) => ({ file, predecessor: hash, current: contract.hashes[file] }))
       }
-      report.predecessorSourceDifferences = Object.entries(predecessor.report.hashes)
-        .filter(([file, hash]) => contract.hashes[file] && contract.hashes[file] !== hash)
-        .map(([file, hash]) => ({ file, predecessor: hash, current: contract.hashes[file] }))
       report.pending = ['004 pickup/serving excluded', 'audio/video recording']
-      let page,
+      let page = live?.page,
         lastKey,
         phase = 'bootstrap'
       const read = engine === 'game' ? readKitchenGame : readKitchenReforge
@@ -103,88 +202,17 @@ export async function runKitchenJourney(engine) {
           record: (action) => appendBounded(report.actions, action, 320),
         })
       }
+      const openSavedKitchen = async (label, bytes) => {
+        await page?.close()
+        page = await newPage(label)
+        lastKey = undefined
+        await restoreKitchenPredecessor({ engine, page, baseURL, bytes, snapshot, press, until })
+      }
       const evidence = () => readEvidenceArchive(page, '__readKitchenEvidence')
       const progress = () => page.evaluate(() => window.__readKitchenProgress())
       const evidenceOrder = () => page.evaluate(() => window.__readKitchenProgress().order)
       const ready = (s) => kitchenReady(s, engine)
       const inScene = (s, sid) => kitchenScene(s, engine, sid)
-      const bootstrap = async (label, bytes) => {
-        page = await newPage(label)
-        lastKey = undefined
-        if (engine === 'reforge') {
-          await page.route('**/__kitchen-checkpoint.json', (route) =>
-            route.fulfill({ contentType: 'application/json', body: bytes }),
-          )
-          await page.goto(
-            `${baseURL}/?e2e-load=${encodeURIComponent('/__kitchen-checkpoint.json')}`,
-          )
-          await until(
-            snapshot,
-            (s) => {
-              assert.notEqual(s.boot?.checkpointLoad, 'failed', 'formal checkpoint rejected')
-              return s.boot?.checkpointLoad === 'loaded' && ready(s)
-            },
-            'formal checkpoint loaded',
-            60000,
-          )
-        } else {
-          await page.goto(baseURL)
-          await until(
-            async () => {
-              const opt = page.getByRole('button', { name: '拒绝', exact: true })
-              if (await opt.isVisible()) await opt.click()
-              const boot = page.locator('#boot-loading-enter-btn')
-              if (await boot.isVisible()) await boot.click()
-              const start = page.getByText('点击屏幕开始 / Click to start', { exact: true })
-              if (await start.isVisible()) await start.click()
-              const video = await page.evaluate(
-                () => document.querySelector('video')?.currentSrc ?? null,
-              )
-              if (video) {
-                assert(
-                  ['/extracted/videos/1.mp4', '/extracted/videos/2.mp4'].some((path) =>
-                    video.endsWith(path),
-                  ),
-                )
-                await press('Enter', 'close title prelude outside 003', 'boundary')
-                await until(
-                  () => page.evaluate(() => document.querySelector('video')?.currentSrc ?? null),
-                  (next) => next !== video,
-                  'title prelude closes',
-                )
-                return false
-              }
-              return (await snapshot()).menu?.kind === 'opening'
-            },
-            Boolean,
-            'formal opening menu',
-            60000,
-          )
-          const slots = await page.evaluate(async () => {
-            const { Save } = await import('/src/core/save/api.ts')
-            return (await Save.listSlots()).length
-          })
-          assert.equal(slots, 0)
-          const staged = await page.evaluate(async (text) => {
-            const { Save } = await import('/src/core/save/api.ts'),
-              { parseImportedSave, serializeSave } = await import('/src/tools/save-io.ts')
-            await Save.saveSlot(1, parseImportedSave(text))
-            return serializeSave(await Save.loadSlot(1))
-          }, bytes)
-          assert.equal(sha256(staged), sha256(bytes), 'staged save bytes changed')
-          await press('ArrowDown', 'select 旧的回忆', 'boundary')
-          await until(
-            snapshot,
-            (s) => s.menu?.kind === 'opening' && s.menu.cursor === 1,
-            'load selection',
-          )
-          await press('Enter', 'open formal slot menu', 'boundary')
-          await until(snapshot, (s) => s.menu?.kind === 'save-slot', 'slot menu')
-          assert.equal((await snapshot()).menu.cursor, 0)
-          await press('Enter', 'load actual slot1', 'boundary')
-          await until(snapshot, ready, 'formal game checkpoint restore', 60000)
-        }
-      }
       const navigate = async (sid, finished) => {
         const startOrder = await evidenceOrder(),
           routeId = report.route.legs.length
@@ -315,10 +343,11 @@ export async function runKitchenJourney(engine) {
       }
       report.milestones = {}
       try {
-        await bootstrap('002-real-predecessor', predecessor.bytes)
+        if (predecessor) await openSavedKitchen('002-real-predecessor', predecessor.bytes)
         const start = await snapshot()
         assert(inScene(start, 's003'))
         assert.equal(start.cash, 500)
+        if (live) assert(ready(start), '003 needs actual hall control from 002')
         report.storyScope = { start: npcStoryBoundary(await evidence()) }
         report.route.startOrder = await evidenceOrder()
         report.route.start = start
@@ -375,6 +404,25 @@ export async function runKitchenJourney(engine) {
         report.route.scriptedOrPlacement = partition.placements
         report.route.status = 'passed'
         report.core = assertKitchenTrace(trace, engine, contract, report.stairs)
+        if (live) {
+          const end = await snapshot()
+          assert(ready(end), '003 did not return control after the aunt commission')
+          const payload = await readCaptureWorld(page, engine)
+          assertKitchenStoryEnd(payload, engine, predecessorPayload, contract)
+          report.endFrame = await waitForOpeningFrame(page, until)
+          await recordEarlyLiveStory({
+            page,
+            out,
+            report,
+            trace,
+            point: {
+              scene: 's001',
+              position: end.position,
+              facing: engine === 'game' ? end.facing : end.runtime.facing,
+            },
+          })
+          return
+        }
         if (capture.enabled) {
           report.captureEndWorld = await readCaptureWorld(page, engine)
           assertKitchenStoryEnd(report.captureEndWorld, engine, predecessor.payload, contract)
@@ -456,18 +504,14 @@ export async function runKitchenJourney(engine) {
         }
         report.contextTraces = [await writeEvidenceArtifact(out, 'kitchen-trace.json', trace)]
         phase = 'restore'
-        await bootstrap('003-real-restore', bytes)
-        const restoredTrace = await evidence()
-        report.restoredWorld =
-          engine === 'game'
-            ? await page.evaluate(readWorld)
-            : assertInnRestoreCommitted(restoredTrace, report.endWorld)
-        report.restoredWorldHash = sha256(JSON.stringify(report.restoredWorld))
-        assert.equal(
-          report.restoredWorldHash,
-          report.endWorldHash,
-          'restored persistent kitchen world differs',
-        )
+        await openSavedKitchen('003-real-restore', bytes)
+        const {
+          trace: restoredTrace,
+          world,
+          sha,
+        } = await readRestoredKitchen(page, engine, report.endWorld)
+        report.restoredWorld = world
+        report.restoredWorldHash = sha
         if (engine === 'reforge') {
           report.restoreCommits = restoredTrace.restoreCommits
           report.postResumeWorld = openingSaveView(await formalSnapshot('post-resume'))
@@ -487,7 +531,7 @@ export async function runKitchenJourney(engine) {
         )
       } finally {
         report.lastPhase = phase
-        if (page)
+        if (page && (!live || report.route.status !== 'passed' || !report.contextTraces))
           await writeFile(
             resolve(
               out,
@@ -500,5 +544,6 @@ export async function runKitchenJourney(engine) {
         assert.deepEqual(after.hashes, contract.hashes, 'sources changed during 003')
       }
     },
-  })
+  }
+  await runStoryJourney(journey, live)
 }

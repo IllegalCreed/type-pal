@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
   inspectDockedBoatDraws,
+  inspectGameFlightHide,
   inspectGrassFlight,
   inspectInnDoorReturnClearance,
   inspectInnDoorReturnHandoffs,
@@ -216,9 +217,27 @@ test('return boat reveal checks the native saved pose and requires the entry gat
     scene,
     sceneVisit: 1,
     renderId,
-    atMs,
+    atMs: atMs + 8,
+    causalFrame: { engine: 'reforge', frameId: renderId, realNow: atMs - 1 },
     order: 20 + index * 10,
     view: { camera: { x: world.camera[0], y: world.camera[1] } },
+  }))
+  // At full light the next rAF timestamp already precedes this canvas
+  // sample. Its callback and resumed world draw both happen afterwards.
+  worldRenders.push({
+    ...worldRenders[2],
+    order: 52,
+    renderId: 3,
+    atMs: 55,
+    causalFrame: { engine: 'reforge', frameId: 3, realNow: 35 },
+  })
+  const clocks = worldRenders.map((pass) => ({
+    scene,
+    sceneVisit: 1,
+    phase: 'clock',
+    clock: pass.causalFrame,
+    atMs: pass.renderId === 3 ? 49 : pass.atMs - 9,
+    order: pass.renderId === 3 ? 49 : pass.order - 2,
   }))
   const resume = {
     phase: 'action-gate',
@@ -258,6 +277,7 @@ test('return boat reveal checks the native saved pose and requires the entry gat
       },
     ],
     causes: [
+      ...clocks,
       {
         phase: 'action-track',
         trackId: 7,
@@ -292,6 +312,7 @@ test('return boat reveal checks the native saved pose and requires the entry gat
       },
     ],
   }
+  trace.causes.sort((a, b) => a.order - b.order)
   const inspect = () =>
     probe((issue) => inspectReturnBoatReveal(rows, trace, prior, handoff, source, 'reforge', issue))
   assert.deepEqual(inspect(), [])
@@ -302,9 +323,57 @@ test('return boat reveal checks the native saved pose and requires the entry gat
     [['unproved-return-boat-phase-through-reveal', 1, 1]],
   )
   rows[1].cast[1].frame = 1
+  clocks[2].atMs = 41
+  assert.equal(inspect()[0]?.issue, 'unproved-return-boat-phase-through-reveal')
+  clocks[2].atMs = 39
   resume.order = 39
   assert.deepEqual(
     inspect().map(({ issue }) => issue),
     ['unproved-return-boat-phase-through-reveal'],
   )
+})
+
+test('Game grass cooldown ages only on recorded trigger scans before the state sample', () => {
+  const context = { scene: 's015', sceneVisit: 2 }
+  const command = { op: 'raw', opcode: 82, operands: [100, 0, 0] }
+  const hide = {
+    ...context,
+    phase: 'command',
+    tick: 3,
+    atMs: 200,
+    order: 3,
+    actor: 206,
+    ip: 41180,
+    command,
+  }
+  const commit = {
+    ...context,
+    kind: 'actor',
+    id: 'e206',
+    source: 'commit:applyRawOpcode',
+    tick: 3,
+    atMs: 201,
+    order: 4,
+    before: { state: 1 },
+    state: { state: -1 },
+  }
+  const scan = { ...context, phase: 'auto-explore-triggered', tick: 11, atMs: 1100, order: 11 }
+  const trace = {
+    causes: [
+      hide,
+      { ...scan, phase: 'auto-explore-start', tick: 10, order: 10, atMs: 1000 },
+      scan,
+      { ...scan, tick: 12, atMs: 1200, order: 12 },
+      { ...scan, tick: 13, atMs: 1300, order: 13 },
+    ],
+    events: [commit],
+  }
+  const encounter = { readyAtMs: 1350, after: { sampledAtMs: 1250 } }
+  const inspect = () => inspectGameFlightHide(trace, encounter, 199, command)
+  assert.deepEqual(inspect(), { hide: 3, commit: 4, ticks: [11, 12], expected: 98 })
+  trace.causes[3].tick = 11
+  assert.equal(inspect(), null)
+  trace.causes[3].tick = 12
+  commit.state.state = 1
+  assert.equal(inspect(), null)
 })

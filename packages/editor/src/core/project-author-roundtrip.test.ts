@@ -180,6 +180,7 @@ test('nested confirmation, named loop control and shared returns survive current
                   id: 'choose',
                   label: '确认与重试',
                   body: [
+                    { kind: 'wait', ms: 100, alignWorldCadence: true },
                     {
                       kind: 'repeat',
                       id: 'attempt',

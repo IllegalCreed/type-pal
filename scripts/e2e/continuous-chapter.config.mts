@@ -5,6 +5,8 @@ import game from '../../packages/game/vite.config'
 import reforge from '../../packages/reforge/vite.config'
 import escapeGame from './battle-enemy-escape-game.config.mts'
 import escapeReforge from './battle-enemy-escape-reforge.config.mts'
+import { withContinuousChapterProbes } from './continuous-chapter-probes.mjs'
+import { chapterFrameParkingPlugin } from './continuous-frame-parking.mjs'
 import { CHAPTER_SCENES } from './continuous-story.mjs'
 import { enemyEscapeRoutePlugins } from './enemy-escape-route-probe.mts'
 import { fairyIslandMazeTracePlugin } from './fairy-island-maze-reforge-trace.mjs'
@@ -118,7 +120,10 @@ const config = withPalacePresentation(
       ...base.plugins,
       ...boss,
       escapeProbe,
-      engine === 'game' ? islandEntranceTracePlugin(CHAPTER_SCENES) : chapterReforgeTrace,
+      withContinuousChapterProbes(
+        engine === 'game' ? islandEntranceTracePlugin(CHAPTER_SCENES) : chapterReforgeTrace,
+      ),
+      chapterFrameParkingPlugin(),
       innVictory,
       engine === 'game'
         ? islandGameBattlePlugin([islandGameAdmission, { scene: 7, teams: [[165, 6]] }])

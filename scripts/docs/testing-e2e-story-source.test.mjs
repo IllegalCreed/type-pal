@@ -1,25 +1,46 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { gunzipSync, gzipSync } from 'node:zlib'
 import { documentLocationAdmission } from './document-location-admission.mjs'
+import {
+  readPublishedStorySource,
+  readTestingE2EChapterOneSourceArchive,
+  testingE2EChapterOneArchivePath,
+} from './testing-e2e-chapter-one-source-archive.mjs'
 import {
   restoreTestingE2EChapterOneCommonIssues,
   restoreTestingE2EChapterOneContinuousContract,
+  restoreTestingE2EChapterOneDockDialogueSource,
   restoreTestingE2EChapterOneEntrySource,
   restoreTestingE2EChapterOneErrandSource,
+  restoreTestingE2EChapterOneInnFadeCaller,
+  restoreTestingE2EChapterOneInnFadeOracle,
+  restoreTestingE2EChapterOneMotionSource,
   restoreTestingE2EChapterOneWorldSource,
+  restoreTestingE2EOpeningRenderFixture,
+  restoreTestingE2ESideStoryInteractionSource,
   restoreTestingE2EStoryBindings,
   restoreTestingE2ESuzhouArrivalPublication,
   restoreTestingE2ESuzhouArrivalSource,
+  restoreTestingE2EVisibleTouchSource,
   testingE2EChapterOneCommonIssuesPath,
+  testingE2EChapterOneDockDialogueSourcePath,
   testingE2EChapterOneErrandSourcePath,
+  testingE2EChapterOneInnFadeCallerPath,
+  testingE2EChapterOneInnFadeOraclePath,
+  testingE2EChapterOneInnFadeWitnessPath,
+  testingE2EChapterOneMotionSourcePath,
   testingE2EChapterOneWorldSourcePath,
   testingE2EStorySourceBase,
   testingE2ESuzhouArrivalReceiptPath,
   testingE2ESuzhouArrivalSourcePath,
 } from './testing-e2e-story-source.mjs'
+import { fixedTestingDocumentSourceReader } from './testing-source-bridge.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const catalog = 'docs/testing/catalog.json'
@@ -29,6 +50,14 @@ const source = 'scripts/e2e/opening-trace.test.mjs'
 const git = (args) => execFileSync('git', args, { cwd: root, maxBuffer: 32 * 1024 * 1024 })
 const fixed = documentLocationAdmission.testingE2EStorySourceRevision
 const snapshots = new Map()
+const archiveAdmission = documentLocationAdmission.testingE2EChapterOneSourceArchive
+let archivedSources
+function readArchivedSource(path) {
+  archivedSources ??= readTestingE2EChapterOneSourceArchive(root, archiveAdmission)
+  const bytes = archivedSources.get(path)
+  assert(bytes, 'expected an archived story source')
+  return bytes
+}
 function readSnapshot(revision, path) {
   const object = `${revision}:${path}`
   if (!snapshots.has(object)) snapshots.set(object, git(['show', object]))
@@ -64,6 +93,44 @@ test('story source maintenance replays the accepted catalog entries, paired reco
         inputs,
       ),
     /reviewed story E2E contract drift/,
+  )
+})
+
+test('only a byte-exact published catalog gets its fixed source reader', () => {
+  const published = readSource(catalog)
+  const changed = Buffer.concat([published, Buffer.from('\n')])
+  const live = (name) => readFileSync(resolve(root, name))
+  const confirmed = fixedTestingDocumentSourceReader(catalog, published, readSource, live)
+  assert.equal(confirmed, readSource)
+  assert.deepEqual(
+    restoreTestingE2EStoryBindings(catalog, published, { ...inputs, readSource: confirmed }),
+    inputs.readBase(catalog),
+  )
+  const current = fixedTestingDocumentSourceReader(catalog, changed, readSource, live)
+  assert.equal(current, live)
+  assert.deepEqual(current(source), live(source))
+  assert.throws(
+    () => restoreTestingE2EStoryBindings(catalog, changed, { ...inputs, readSource: current }),
+    /story testing catalog drift/,
+  )
+  const paired = 'docs/testing/e2e/evidence/e2e-003.json'
+  const readAcquisition = (name) =>
+    readSnapshot(documentLocationAdmission.testingCatalogBattlePublicationBaseRevision, name)
+  const encode = (bytes) => Buffer.from(JSON.stringify(JSON.parse(bytes)))
+  const compact = encode(readAcquisition(paired))
+  assert.equal(
+    fixedTestingDocumentSourceReader(paired, compact, readAcquisition, live, encode),
+    readAcquisition,
+  )
+  assert.equal(
+    fixedTestingDocumentSourceReader(
+      paired,
+      Buffer.concat([compact, Buffer.from('\n')]),
+      readAcquisition,
+      live,
+      encode,
+    ),
+    live,
   )
 })
 
@@ -464,6 +531,141 @@ test('chapter one recovers the exact 024 caller and rejects unrelated source cha
   )
 })
 
+test('an admitted E2E source does not grant a different current catalog reference', () => {
+  const published = JSON.parse(
+    readSnapshot(documentLocationAdmission.testingCatalogInnDeparturePublicationRevision, catalog),
+  )
+  const entry = published.entries.find(({ id }) => id === 'e2e-001')
+  const entries = new Map([[entry.id, entry]])
+  const current = Buffer.concat([readArchivedSource(source), Buffer.from('\n')])
+  assert.equal(readPublishedStorySource(entries, entry, source, readSource), readSource(source))
+  assert.equal(
+    readPublishedStorySource(entries, entry, source, () => current),
+    undefined,
+  )
+  const changed = {
+    ...entry,
+    sourceRefs: entry.sourceRefs.map((ref) =>
+      ref.path === source
+        ? { ...ref, sha256: createHash('sha256').update(current).digest('hex') }
+        : ref,
+    ),
+  }
+  assert.equal(readPublishedStorySource(entries, changed, source, readSource), undefined)
+  assert.throws(
+    () => restoreTestingE2EOpeningRenderFixture(current, readSource(source)),
+    /changed outside its admitted field/,
+  )
+})
+
+test('the chapter one archive rejects an altered witness even if the carrier is rehashed', () => {
+  const original = readFileSync(
+    new URL(`../../${testingE2EChapterOneArchivePath}`, import.meta.url),
+  )
+  const patch = gunzipSync(Buffer.from(original.toString('ascii'), 'base64')).toString('utf8')
+  const changedPatch = patch.replace(
+    "assert from 'node:assert/strict'",
+    "assert from 'node:assert'",
+  )
+  assert.notEqual(changedPatch, patch)
+  const changed = Buffer.from(gzipSync(changedPatch).toString('base64'))
+  assert(!changed.equals(original))
+  assert.throws(
+    () => readTestingE2EChapterOneSourceArchive(root, archiveAdmission, changed),
+    /historical source archive differs from admission/,
+  )
+  assert.throws(
+    () =>
+      readTestingE2EChapterOneSourceArchive(
+        root,
+        {
+          ...archiveAdmission,
+          sha256: createHash('sha256').update(changed).digest('hex'),
+        },
+        changed,
+      ),
+    /historical source bytes differ: scripts\/e2e\/inn-departure-fade.mjs/,
+  )
+})
+
+test('side story interaction rebinds only the verified addition to the old world source', () => {
+  const previous = readSnapshot(
+    documentLocationAdmission.testingE2EChapterOneSourceRevision,
+    testingE2ESuzhouArrivalSourcePath,
+  )
+  const visibleTouch = readArchivedSource(testingE2ESuzhouArrivalSourcePath)
+  const admitted = documentLocationAdmission.testingE2ESideStoryInteractionSourceSha256
+  const current = restoreTestingE2EVisibleTouchSource(
+    visibleTouch,
+    documentLocationAdmission.testingE2EChapterOneVisibleTouchSourceSha256,
+    admitted,
+  )
+  assert.equal(restoreTestingE2ESideStoryInteractionSource(current, previous, admitted), previous)
+  const extra = Buffer.concat([current, Buffer.from('\n')])
+  assert.throws(
+    () => restoreTestingE2ESideStoryInteractionSource(extra, previous, admitted),
+    /differs from the admitted bytes/,
+  )
+  assert.throws(
+    () =>
+      restoreTestingE2ESideStoryInteractionSource(
+        extra,
+        previous,
+        createHash('sha256').update(extra).digest('hex'),
+      ),
+    /changed outside its admitted block/,
+  )
+})
+
+test('visible touch keeps historical source bindings exact across the paint and its fixture', () => {
+  const current = readArchivedSource(testingE2ESuzhouArrivalSourcePath)
+  const previous = documentLocationAdmission.testingE2ESideStoryInteractionSourceSha256
+  const admitted = documentLocationAdmission.testingE2EChapterOneVisibleTouchSourceSha256
+  const changed = Buffer.concat([current, Buffer.from('\n')])
+  assert.throws(
+    () => restoreTestingE2EVisibleTouchSource(changed, admitted, previous),
+    /differs from the admitted bytes/,
+  )
+  assert.throws(
+    () =>
+      restoreTestingE2EVisibleTouchSource(
+        changed,
+        createHash('sha256').update(changed).digest('hex'),
+        previous,
+      ),
+    /changed outside its admitted blocks/,
+  )
+
+  const fixture = readArchivedSource(source)
+  assert.equal(
+    restoreTestingE2EOpeningRenderFixture(fixture, readSource(source)),
+    readSource(source),
+  )
+  assert.throws(
+    () =>
+      restoreTestingE2EOpeningRenderFixture(
+        Buffer.concat([fixture, Buffer.from('\n')]),
+        readSource(source),
+      ),
+    /changed outside its admitted field/,
+  )
+})
+
+test('the slow gait handoff preserves the exact prior world motion binding', () => {
+  const path = testingE2EChapterOneMotionSourcePath
+  const current = readArchivedSource(path)
+  const previous = readSource(path)
+  assert.equal(restoreTestingE2EChapterOneMotionSource(current, previous), previous)
+  assert.throws(
+    () =>
+      restoreTestingE2EChapterOneMotionSource(
+        Buffer.concat([current, Buffer.from('\n')]),
+        previous,
+      ),
+    /slow gait changed outside its blocks/,
+  )
+})
+
 test('chapter one world source replays only its exact event viewport changes', () => {
   const path = testingE2EChapterOneWorldSourcePath
   const previous = readSource(path)
@@ -503,4 +705,147 @@ test('chapter one preserves historical issue and observer bytes around the verif
     assert.throws(() => restore(forged, historical, admitted), /differs from Git/)
     assert.throws(() => restore(forged, historical, forged), /changed outside/)
   }
+})
+
+test('005 historical evidence accepts only the admitted dock assertion changes', () => {
+  const path = testingE2EChapterOneDockDialogueSourcePath
+  const predecessor = readSnapshot(
+    documentLocationAdmission.testingAcquisitionSourceBaseRevision,
+    path,
+  )
+  assert.deepEqual(readSnapshot(fixed, path), predecessor)
+  assert.equal(restoreTestingE2EChapterOneDockDialogueSource(predecessor, predecessor), predecessor)
+  const current = readFileSync(new URL(`../../${path}`, import.meta.url))
+  assert(!current.equals(predecessor), 'expected the actual 005 dock assertion candidate')
+  assert.equal(restoreTestingE2EChapterOneDockDialogueSource(current, predecessor), predecessor)
+
+  const weakened = Buffer.from(
+    current
+      .toString('utf8')
+      .replace("assert.equal(slot.slot, 'top'", "assert.notEqual(slot.slot, 'top'"),
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneDockDialogueSource(weakened, predecessor),
+    /assertion block differs from the admitted bytes/,
+  )
+  const disconnected = Buffer.from(
+    current.toString('utf8').replace('  return assertErrandDockDialogue(trace, engine)\n', ''),
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneDockDialogueSource(disconnected, predecessor),
+    /assertion import or caller changed/,
+  )
+  const call = '  return assertErrandDockDialogue(trace, engine)\n'
+  const moved = Buffer.from(
+    disconnected
+      .toString('utf8')
+      .replace(
+        '  assertErrandCollector(trace)\n  const progress',
+        `${call}  assertErrandCollector(trace)\n  const progress`,
+      ),
+  )
+  assert(moved.toString('utf8').includes(`${call}  assertErrandCollector(trace)`))
+  assert.throws(
+    () => restoreTestingE2EChapterOneDockDialogueSource(moved, predecessor),
+    /assertion import or caller changed/,
+  )
+  const suffix = Buffer.concat([current, Buffer.from('\n')])
+  assert.throws(
+    () => restoreTestingE2EChapterOneDockDialogueSource(suffix, predecessor),
+    /source changed outside its dock assertions/,
+  )
+})
+
+test('023 historical evidence recovers the comparator before its room fade witness', () => {
+  const path = testingE2EChapterOneInnFadeOraclePath
+  const predecessor = readSnapshot(
+    documentLocationAdmission.testingCatalogInnDeparturePublicationRevision,
+    path,
+  )
+  assert.deepEqual(readSnapshot(fixed, path), predecessor)
+  assert.equal(restoreTestingE2EChapterOneInnFadeOracle(predecessor, predecessor), predecessor)
+  const current = readArchivedSource(path)
+  const witness = readArchivedSource(testingE2EChapterOneInnFadeWitnessPath)
+  assert(!current.equals(predecessor), 'expected the actual 023 room fade candidate')
+  assert.equal(restoreTestingE2EChapterOneInnFadeOracle(current, predecessor, witness), predecessor)
+
+  const swappedEvidence = Buffer.from(
+    current
+      .toString('utf8')
+      .replace(
+        'assertInnDepartureAuntRoomFade(presentation.value, story.value, engine)',
+        'assertInnDepartureAuntRoomFade(freshPresentation.value, story.value, engine)',
+      ),
+  )
+  assert.throws(
+    () => restoreTestingE2EChapterOneInnFadeOracle(swappedEvidence, predecessor, witness),
+    /source changed outside the room fade witness/,
+  )
+  const suffix = Buffer.concat([current, Buffer.from('\n')])
+  assert.throws(
+    () => restoreTestingE2EChapterOneInnFadeOracle(suffix, predecessor, witness),
+    /source changed outside the room fade witness/,
+  )
+})
+
+test('023 historical evidence binds room fade and restricts 022 restore checks to diagnostics', () => {
+  const path = testingE2EChapterOneInnFadeCallerPath
+  const predecessor = readSnapshot(
+    documentLocationAdmission.testingE2EChapterOneContinuationRevision,
+    path,
+  )
+  const current = readFileSync(new URL(`../../${path}`, import.meta.url))
+  const witness = readFileSync(
+    new URL(`../../${testingE2EChapterOneInnFadeWitnessPath}`, import.meta.url),
+  )
+  assert.equal(restoreTestingE2EChapterOneInnFadeCaller(predecessor, predecessor), predecessor)
+  assert(!current.equals(predecessor), 'expected the actual 023 room fade caller')
+  assert.equal(restoreTestingE2EChapterOneInnFadeCaller(current, predecessor, witness), predecessor)
+
+  const detachedOracle = Buffer.from(
+    current
+      .toString('utf8')
+      .replace(
+        "savePresentation('023-presentation.json', storyTrace)",
+        "savePresentation('023-presentation.json')",
+      ),
+  )
+  const freshRunChanged = Buffer.from(
+    current
+      .toString('utf8')
+      .replace(
+        "savePresentation('023-fresh-presentation.json')",
+        "savePresentation('023-fresh-presentation.json', storyTrace)",
+      ),
+  )
+  const restoreOnContinuousRun = Buffer.from(
+    current.toString('utf8').replace('if (live.diagnosticStart && !game)', 'if (!game)'),
+  )
+  const wrongSceneRuntime = Buffer.from(
+    current
+      .toString('utf8')
+      .replace('live.previous.world.sceneRuntime', 'handoff.payload.sceneRuntime'),
+  )
+  const suffix = Buffer.concat([current, Buffer.from('\n')])
+  for (const changed of [
+    detachedOracle,
+    freshRunChanged,
+    restoreOnContinuousRun,
+    wrongSceneRuntime,
+    suffix,
+  ]) {
+    assert(!changed.equals(current))
+    assert.throws(
+      () => restoreTestingE2EChapterOneInnFadeCaller(changed, predecessor, witness),
+      /continuous caller changed outside the room fade witness/,
+    )
+  }
+  const alteredWitness = Buffer.from(
+    witness.toString('utf8').replace('const durationMs = 600', 'const durationMs = 0'),
+  )
+  assert(!alteredWitness.equals(witness))
+  assert.throws(
+    () => restoreTestingE2EChapterOneInnFadeCaller(current, predecessor, alteredWitness),
+    /room fade witness differs from its admitted source/,
+  )
 })

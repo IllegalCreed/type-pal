@@ -1236,7 +1236,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.洪大夫"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -2030,6 +2031,9 @@
                         "slot": "top"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "setParty",
@@ -3124,8 +3128,8 @@
                   ],
                   "reveal": {
                     "kind": "fade",
-                    "outMs": 0,
-                    "inMs": 260
+                    "outMs": 600,
+                    "inMs": 600
                   }
                 }
               }

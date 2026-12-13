@@ -16,6 +16,46 @@ const panelWidth = 640
 const panelHeight = 400
 const chunkBytes = 1024 * 1024
 
+/** Diagnostic only. Native submissions and effects keep their own timestamps and limits. */
+export function installFrameTiming() {
+  const type = 'long-animation-frame'
+  const supported = globalThis.PerformanceObserver?.supportedEntryTypes?.includes(type) ?? false
+  let frames = []
+  let omitted = 0
+  const collect = (entries) => {
+    for (const entry of entries) {
+      if (frames.length >= 512) {
+        omitted++
+        continue
+      }
+      const { startTime, duration, blockingDuration, renderStart, styleAndLayoutStart } = entry
+      const scripts = entry.scripts.map((script) => ({
+        start: script.startTime,
+        duration: script.duration,
+        function: script.sourceFunctionName,
+        invoker: script.invokerType,
+      }))
+      frames.push({
+        startTime,
+        duration,
+        blockingDuration,
+        renderStart,
+        styleAndLayoutStart,
+        scripts,
+      })
+    }
+  }
+  const observer = supported && new PerformanceObserver((list) => collect(list.getEntries()))
+  if (observer) observer.observe({ type })
+  globalThis.__readChapterFrameTiming = () => {
+    if (observer) collect(observer.takeRecords())
+    const batch = { supported, throughMs: performance.now(), frames, omitted }
+    frames = []
+    omitted = 0
+    return batch
+  }
+}
+
 /** Reuse the fragment recorder at panel size without changing frozen producer inputs. */
 export function continuousRecordingScript() {
   let source = installLocalCapture.toString()
@@ -27,7 +67,7 @@ export function continuousRecordingScript() {
     assert.equal(source.split(before).length, 2, `continuous recording anchor changed: ${before}`)
     source = source.replace(before, after)
   }
-  return `(${source})()`
+  return `(${source})();(${installFrameTiming})()`
 }
 
 function captureCheckpoint() {
@@ -43,8 +83,10 @@ function captureCheckpoint() {
   for (let i = 0; i < luma.length; i++)
     luma[i] = Math.round(0.299 * data[4 * i] + 0.587 * data[4 * i + 1] + 0.114 * data[4 * i + 2])
   return {
-    atMs: performance.now(),
+    atMs: capture.wallAt,
+    timing: window.__readChapterFrameTiming(),
     document: performance.timeOrigin,
+    activeElapsedMs: capture.activeElapsedMs,
     phase: capture.phase,
     failures: capture.failures,
     frames: capture.renderedFrames,
@@ -108,13 +150,17 @@ export function createContinuousRecording({ page, out, engine, health }) {
     },
     async mark(fragment) {
       healthy()
-      const { intro, phase, failures, ...mark } = await page.evaluate(captureCheckpoint)
-      assert.equal(phase, 'recording', `continuous recording stopped before ${fragment}`)
+      const { intro, phase, failures, timing, ...mark } = await page.evaluate(captureCheckpoint)
+      assert(
+        phase === 'recording' || (phase === 'parked' && fragment === '005'),
+        `continuous recording stopped before ${fragment}`,
+      )
       assert.deepEqual(failures, [])
       assertIntroCapture(intro)
       assert(marks.length === 0 || mark.document === marks[0].document)
       assert(marks.length === 0 || mark.frames > marks.at(-1).frames)
       marks.push({ fragment, ...mark })
+      return timing
     },
     async finish() {
       healthy()

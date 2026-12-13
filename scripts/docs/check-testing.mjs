@@ -585,7 +585,14 @@ export function auditTestingDocs({ root = testingRoot, today } = {}) {
       : undefined
   const issues = [
     ...catalog.entries.flatMap((entry) =>
-      canonicalEvidenceIssues(entry, root, repoRoot, locations?.readTestingSourcePredecessor),
+      canonicalEvidenceIssues(
+        entry,
+        root,
+        repoRoot,
+        (path) =>
+          locations?.readPublishedTestingSource(entry, path) ??
+          locations?.readTestingSourcePredecessor(path),
+      ),
     ),
     ...validateTestingOrphans(catalog, root),
     ...validateIndexes(catalog, root),

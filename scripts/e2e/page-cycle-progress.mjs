@@ -5,7 +5,9 @@ import sprites from '../../projects/pal/content/sprites.json' with { type: 'json
 import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
+import { verifyGameAutoBatches, verifyGameAutoCycles } from './game-auto-contract.mjs'
 import { originalSpriteNumber } from './game-pose-semantics.mjs'
+import { scopeNpcStoryTrace } from './npc-story-scope.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 
 const commands = original.segments[0].commands
@@ -45,18 +47,33 @@ function sourcePageSteps(meta) {
   assert.fail('page cycle exceeds finite source budget')
 }
 
-function verifySourcePageExecution(trace, proof, { scene, id, visit, source, meta, seed, draws }) {
+function savedPagePhase(actor, meta, source) {
+  assert(!actor || actor.autoLabel === meta.autoLabel, 'page cycle saved a foreign source label')
+  return {
+    ip: actor?.autoCursor?.ip ?? source.entry,
+    frame: actor?.scriptedFrame ?? meta.currentFrameNum,
+    idle: actor?.autoCursor?.idleFrameCount ?? 0,
+  }
+}
+
+function materializedSaveOrigin(trace, seed, meta, source) {
+  const restored = trace.gameRestores?.findLast((event) => event.order < seed.order)
+  const actor = restored?.payload.gs.allEventObjects.find((entry) => entry.id === meta.id)
+  return { phase: savedPagePhase(actor, meta, source), saveOrder: restored?.order ?? null }
+}
+
+function verifySourcePageExecution(
+  trace,
+  proof,
+  { scene, id, visit, source, meta, seed, draws },
+  origin,
+) {
   assert.equal(seed.source, 'commit:scene-materialized')
   assert.equal(seed.state.auto, meta.autoLabel)
-  const restored = trace.gameRestores?.findLast((event) => event.order < seed.order)
-  const saved = restored?.payload.gs.allEventObjects.find((event) => event.id === meta.id)
-  const ip = saved?.autoCursor?.ip ?? source.entry
-  const frame = saved?.scriptedFrame ?? meta.currentFrameNum
-  const idle = saved?.autoCursor?.idleFrameCount ?? 0
+  const { ip, frame, idle } = origin.phase
   assert(source.domain.has(ip), 'page cycle starts outside its source loop')
   assert.equal(seed.state.autoIp, ip, 'page cycle materialized the wrong source cursor')
   assert.equal(seed.state.frame, frame, 'page cycle materialized the wrong source frame')
-  assert(!saved || saved.autoLabel === meta.autoLabel, 'page cycle saved a foreign source label')
   const sameVisit = (event) => event.scene === scene && event.sceneVisit === visit
   const calls = proof.gameCycles.filter((event) => sameVisit(event) && event.actor === id)
   const dispatched = trace.causes.filter(
@@ -98,8 +115,108 @@ function verifySourcePageExecution(trace, proof, { scene, id, visit, source, met
     entry: ip,
     initialFrame: frame,
     initialIdle: idle,
-    saveOrder: restored?.order ?? null,
+    saveOrder: origin.saveOrder,
     calls: calls.length,
+    through: calls.at(-1)?.to ?? null,
+    terminal: expected,
+    ...(origin.predecessor && { predecessor: origin.predecessor }),
+  }
+}
+
+/** Consume the previous actual visit before accepting a materialized cursor on re-entry. */
+function sourcePageOrigin(trace, context, { renders, states }) {
+  const { scene, id, meta, source, seed } = context
+  const initial = materializedSaveOrigin(trace, seed, meta, source)
+  const history = trace.precedingRuntime
+  if (initial.saveOrder !== null || !history) return initial
+  const { previous, document, address, causes } = history
+  const { report, raw } = previous
+  assert(
+    report.engine === 'game' &&
+      report.status === 'passed' &&
+      report.last?.document === document &&
+      report.last?.address === address &&
+      causes.at(-1)?.chapterCauseOrder + 1 === trace.causes[0]?.chapterCauseOrder,
+    'page cycle predecessor belongs to another native document or interval',
+  )
+  const actor = report.world?.gs?.allEventObjects.find((entry) => entry.id === meta.id)
+  assert(actor, 'page cycle lacks the preceding native event object')
+  const phase = savedPagePhase(actor, meta, source)
+  const ready = raw.events.findLast(
+    (row) => row.kind === 'scene-lifecycle' && row.phase === 'ready' && row.scene === scene,
+  )
+  if (!ready) {
+    assert.deepEqual(phase, initial.phase, 'page cycle lacks the previous visited source')
+    return initial
+  }
+  const lastCause = raw.causes.at(-1)
+  assert(
+    report.causalRange?.last === lastCause?.chapterCauseOrder &&
+      causes.some(
+        (row) =>
+          row.chapterCauseOrder === lastCause.chapterCauseOrder && row.atMs === lastCause.atMs,
+      ),
+    'page cycle predecessor lost its original causal boundary',
+  )
+  const leave = raw.events.find(
+    (row) => row.kind === 'scene' && ready.order < row.order && row.scene !== scene,
+  )
+  assert(
+    leave && leave.order < report.storyScope?.end?.afterOrder && leave.atMs < seed.atMs,
+    'page cycle preceding scene did not leave before the source re-entry',
+  )
+  const before = states(raw, id, scene).findLast(
+    (row) => row.sceneVisit === ready.sceneVisit && row.order < ready.order,
+  )
+  assert(before, 'page cycle preceding visit lacks materialization')
+  const visit = scopeNpcStoryTrace(raw, {
+    start: { afterOrder: ready.order },
+    end: { afterOrder: leave.order - 1 },
+  })
+  const draws = renders(visit, id, scene)
+  assert.deepEqual(
+    draws.map(({ renderId }) => renderId),
+    raw.worldRenders
+      .filter((draw) => ready.order < draw.order && draw.order < leave.order)
+      .map(({ renderId }) => renderId),
+    'page cycle preceding visit lost an actual draw',
+  )
+  assert(draws.length, 'page cycle preceding visit did not draw')
+  const gameCycles = verifyGameAutoCycles(raw, [{ scene, entity: id }], verifyGameAutoBatches(raw))
+  const witness = verifySourcePageExecution(
+    { ...raw, causes: raw.causes.filter(({ order }) => order < leave.order) },
+    { gameCycles: gameCycles.filter(({ to }) => to < leave.order) },
+    { ...context, seed: before, visit: ready.sceneVisit, draws },
+    materializedSaveOrigin(raw, before, meta, source),
+  )
+  assert(
+    witness.calls > 0 && witness.through < leave.order,
+    'page cycle preceding visit did not run',
+  )
+  assert.deepEqual(
+    phase,
+    witness.terminal,
+    'page cycle previous snapshot lost the last source phase',
+  )
+  assert(
+    [
+      ...raw.causes.filter((row) => row.order >= leave.order),
+      ...trace.causes.filter((row) => row.order < seed.order),
+    ].every((row) => row.actor !== meta.id && row.entity !== meta.id),
+    'page cycle has an off-scene writer before re-entry',
+  )
+  return {
+    phase,
+    saveOrder: null,
+    predecessor: {
+      fragment: report.fragment,
+      visit: ready.sceneVisit,
+      ready: ready.order,
+      leave: leave.order,
+      terminalCall: witness.through,
+      calls: witness.calls,
+      draws: draws.length,
+    },
   }
 }
 
@@ -261,7 +378,11 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
     const world = trace.worldRenders.filter(
       (event) => event.scene === scene && event.sceneVisit === visit && event.order > ready.order,
     )
-    assert.equal(world.length, draws.length, 'page cycle omitted world draws')
+    assert.deepEqual(
+      draws.map(({ renderId }) => renderId),
+      world.map(({ renderId }) => renderId),
+      'page cycle omitted or duplicated a world draw',
+    )
     for (const event of trace.causes.filter(
       (event) => event.scene === scene && event.sceneVisit === visit && event.order > ready.order,
     )) {
@@ -309,15 +430,13 @@ function verifyPageCycle(game, reforge, scene, id, proof, { renders, states }) {
       }
     }
     if (index === 0) {
-      sourceExecution = verifySourcePageExecution(trace, proof, {
-        scene,
-        id,
-        visit,
-        source,
-        meta,
-        seed,
-        draws,
-      })
+      const context = { scene, id, visit, source, meta, seed, draws }
+      sourceExecution = verifySourcePageExecution(
+        trace,
+        proof,
+        context,
+        sourcePageOrigin(trace, context, { renders, states }),
+      )
       continue
     }
     const installation = trace.causes.findLast(

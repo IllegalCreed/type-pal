@@ -27,7 +27,7 @@ export default {
         switch (file) {
           case 'main.ts': {
             const touch =
-              "    if (runner) return\n    const triggerOwnerId =\n      key.startsWith('s:') || key.startsWith('hostile:') ? null : (selfId ?? key)"
+              "    const triggerOwnerId =\n      key.startsWith('s:') || key.startsWith('hostile:') ? null : (selfId ?? key)"
             const drawn = '    if (showingGameOver) return'
             const moving = '            player.pos = { ...playerOutcome.to }'
             const battleDrawn = '      battleHost.active.render(ctx, WORLD_SCALE)'

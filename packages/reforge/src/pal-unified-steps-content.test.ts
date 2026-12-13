@@ -54,14 +54,13 @@ const miaoDepartures = [
   { entity: 'e61', auto: 'c8-714c2db7894a', firstMoveMs: 500, steps: [4, 9, 1, 2] },
 ]
 // The original L_3969 slow walk advances a quarter grid cell every other eligible tick.
-const envoyDepartures = [
-  { entity: 'e171', startCol: 103.5 },
-  { entity: 'e172', startCol: 105.75 },
-]
+const envoyDepartures = ['e171', 'e172']
 const retiredWeddingAutos = ['s020/e344/auto/legacy-001', 's020/e344/auto/default']
 const retiredRowerAuto = 's005/e117/auto/legacy-001'
+const retiredPondSlideAuto = 's016/e220/auto/default'
 const rowerContinuationAuto = 's005/e117/auto/row-away'
 const boundedAutoEffects = 90
+const dingXiulanPatrol = 's008/e177/auto/default'
 const suzhouArrivalAutos = new Set(['s021/e405/auto/default', 's021/e406/auto/default'])
 const innRescueRetiredAutos = [
   's001/e25/auto/legacy-001',
@@ -84,6 +83,7 @@ const innDepartureArrivals = [
 const openingForegroundAutos = [
   ...retiredWeddingAutos,
   retiredRowerAuto,
+  retiredPondSlideAuto,
   ...miaoDepartures.map(({ entity, auto }) => `s003/${entity}/auto/${auto}`),
   ...innRescueRetiredAutos,
   ...innAmbushRetiredAutos,
@@ -100,6 +100,8 @@ const openingLakeAutos = new Map<
 const governedAutoKeys = new Set([
   ...openingForegroundAutos,
   ...motionTransitionLedger.rows.map((row) => row.key),
+  // The original chance gate and patrol ticks supersede the migrated trace.
+  dingXiulanPatrol,
   // E2E006: the boat's retired auto is now exercised by main.ride-presentation.test.ts.
   's005/e116/auto/default',
   's016/e218/auto/default',
@@ -470,8 +472,42 @@ test('all current scene scripts project to steps; automatic phases are inside on
     'from-yuhang-ferry'
   ]
   expect(suzhou?.flow.stages[0]?.entry?.reveal).toEqual({ kind: 'fade', outMs: 0, inMs: 600 })
+
+  // L_1301 selects L_1256. Its reset at L_1261 returns to the L_1252 invitation.
+  const village = scenes.find(({ id }) => id === 's004')
+  const xianglan = village?.entities.find(({ id }) => id === 'e83')
+  const xiulan = village?.entities.find(({ id }) => id === 'e84')
+  const missingSack = xianglan?.behaviors?.trigger?.['missing-sack']?.flow
+  const invitation = xianglan?.behaviors?.trigger?.['legacy-001']?.flow
+  const boots = xiulan?.behaviors?.trigger?.['legacy-001']?.flow
+  if (missingSack?.kind !== 'stages' || invitation?.kind !== 'stages' || boots?.kind !== 'stages')
+    throw new Error('missing Ding sisters follow-up')
+  const [notice, reminder] = missingSack.stages
+  const target = { scene: 's004', entity: 'e83' }
+  const talkPose = [
+    { kind: 'takeEntity', target },
+    { kind: 'faceEntityToParty', target },
+    { kind: 'setEntityFrame', target, frame: 0 },
+  ]
+  expect(notice?.body.slice(0, 3)).toEqual(talkPose)
+  expect(reminder?.body.slice(0, 3)).toEqual(talkPose)
+  const message = notice?.body[3]
+  if (message?.kind !== 'dialog') throw new Error('missing sack notice')
+  expect(message.cue.rows).toEqual([{ text: 'dlg.466' }, { text: 'dlg.467' }, { text: 'dlg.468' }])
+  expect(notice?.next).toBe('laba-reminder')
+  expect(reminder?.id).toBe('laba-reminder')
+  expect(reminder?.body.slice(3)).toEqual(
+    invitation.stages.find(({ id }) => id === 'laba-reminder')?.body,
+  )
+  expect(reminder?.next).toBeUndefined()
+  expect(boots.stages.find(({ id }) => id === 'keep-the-gift-private')?.body.at(-1)).toEqual({
+    kind: 'selectEntityBehavior',
+    target: { scene: 's004', entity: 'e83' },
+    channel: 'trigger',
+    selection: { kind: 'use', value: 'missing-sack' },
+  })
   expect(flows).toBe(
-    oracle.q2.flowCount + openingAutoDelta + 1 + innDepartureArrivals.length + 2, // One foreground voyage and one first-arrival hook.
+    oracle.q2.flowCount + openingAutoDelta + 1 + innDepartureArrivals.length + 2 + 1,
   )
   for (const flow of autos.values()) expect(flow.stages).toHaveLength(1)
   const text = JSON.stringify(scenes)
@@ -816,7 +852,7 @@ test('017 continues both envoys after their own handoff during the four-beat wai
     { scene: 's007', entity: 'e172' },
     { scene: 's007', entity: 'e171' },
   ])
-  for (const { entity, startCol } of envoyDepartures) {
+  for (const entity of envoyDepartures) {
     const target = { scene: 's007', entity }
     const prefix = `s007/${entity}/auto/`
     // Old saves select legacy-001 at "initial"; the original bounded cases still execute that flow.
@@ -824,19 +860,20 @@ test('017 continues both envoys after their own handoff during the four-beat wai
     const flow = autos.get(`${prefix}after-inn-question`)
     if (!flow) throw new Error(`missing new envoy departure for ${entity}`)
     const actual = await observe(flow, { seed: 1, environment: false })
-    const steps = (112 - startCol) * 4
-    const arrival = steps * 200
+    // This recording host models a move as one scheduling request. The shell integration
+    // verifies the live quarter strides, one rest after handoff and the continuing gait.
     expect(actual.trace).toEqual([
-      ...Array.from({ length: steps - 1 }, (_, index) => [
-        { at: (index + 1) * 200, command: { kind: 'nudgeEntity', target, dx: 4, dy: 2 } },
-        { at: (index + 1) * 200, command: { kind: 'animEntity', target } },
-      ]).flat(),
       {
-        at: arrival,
-        command: { kind: 'setEntityPos', target, pos: { col: 112, row: 12, height: 0 } },
+        at: 0,
+        command: {
+          kind: 'moveEntity',
+          target,
+          to: { col: 112, row: 12, height: 0 },
+          speed: 'slow',
+        },
       },
-      { at: arrival, command: { kind: 'setEntityFrame', target, frame: 0 } },
-      { at: arrival + 100, command: { kind: 'setEntityState', target, state: 0 } },
+      { at: 100, command: { kind: 'setEntityFrame', target, frame: 0 } },
+      { at: 200, command: { kind: 'setEntityState', target, state: 0 } },
     ])
     expect(actual.cursor?.kind).toBe('completed')
   }
@@ -969,6 +1006,7 @@ test('governed auto transitions retain their original oracle evidence while usin
   for (const key of [
     retiredPalaceGuideAuto,
     retiredYangzhouThiefAuto,
+    retiredPondSlideAuto,
     ...innRescueRetiredAutos,
     ...innAmbushRetiredAutos,
     ...innDepartureRetiredAutos,
@@ -1085,29 +1123,130 @@ test('the Yangzhou defeat trigger stages the scene before loading the new party'
   ])
 })
 
-// The pond plans preserve their frame times with one facing write per cycle.
+test('009 keeps the pool reveal and each slide pose in one foreground step', () => {
+  const scene = scenes.find(({ id }) => id === 's016')
+  if (!scene) throw new Error('missing peach grove')
+  expect(scene.entities.some(({ id }) => id === 'e220')).toBe(false)
+  const landing = scene.entities.find(({ id }) => id === 'e213')
+  const flow = landing?.behaviors?.trigger?.default?.flow
+  if (flow?.kind !== 'stages') throw new Error('missing the second pool encounter')
+  const body = flow.stages[0]?.body ?? []
+  const landingPoses = body.slice(0, 10).map((command) => {
+    if (command.kind === 'wait') return command.ms
+    if (command.kind === 'setPartyFacing') return command.facing
+    return command.kind
+  })
+  expect(landingPoses).toEqual([
+    'setEntityState',
+    'down',
+    600,
+    'right',
+    100,
+    'up',
+    800,
+    'right',
+    'clearDialog',
+    100,
+  ])
+
+  const timelineIndex = body.findIndex(({ kind }) => kind === 'sceneTimeline')
+  const timeline = body[timelineIndex]
+  if (timeline?.kind !== 'sceneTimeline') throw new Error('missing Ling’er arrival timeline')
+  const target = { scene: 's016', entity: 'e219' }
+  expect(body.slice(timelineIndex - 5, timelineIndex)).toEqual([
+    { kind: 'clearDialog' },
+    { kind: 'wait', ms: 600 },
+    { kind: 'takeEntity', target },
+    { kind: 'setEntityState', target, state: 2 },
+    { kind: 'playSound', asset: 'sound.pal.170' },
+  ])
+  expect(timeline.tracks).toHaveLength(1)
+  const [arrival] = timeline.tracks
+  expect(arrival).toMatchObject({ id: 'linger-arrival', target })
+  // L_5572–L_5579: one unmoved frame, ten full steps, one stationary beat,
+  // two half steps and four quarter steps. L_5582–L_5586 advances one pose per beat.
+  const stride = [0, ...Array<number>(10).fill(8), 0, 4, 4, 2, 2, 2, 2]
+  const cues = Array.from({ length: 33 }, (_, beat) => {
+    const dx = stride[beat] ?? 0
+    const frame = beat === 0 ? 0 : (beat - 1) % 4
+    return {
+      atMs: beat * 100,
+      body: [
+        ...(beat === 0 ? [{ kind: 'setEntityFacing', facing: 'down' }] : []),
+        ...(dx ? [{ kind: 'nudgeEntity', dx, dy: dx / 2 }] : []),
+        ...(beat !== 1 ? [{ kind: 'setEntityFrame', frame }] : []),
+      ],
+    }
+  })
+  expect(arrival?.cues).toEqual(cues)
+  expect(body[timelineIndex + 1]).toMatchObject({
+    kind: 'dialog',
+    cue: { rows: [{ text: 'dlg.1941' }, { text: 'dlg.1942' }] },
+  })
+  const lastThunder = body
+    .map((command) => command.kind === 'playSound' && command.asset === 'sound.pal.107')
+    .lastIndexOf(true)
+  expect(lastThunder).toBeGreaterThan(timelineIndex + 1)
+  expect(
+    body.filter((command) => command.kind === 'releaseEntity' && command.target?.entity === 'e219'),
+  ).toEqual([{ kind: 'releaseEntity', target }])
+  expect(body[lastThunder + 1]).toEqual({ kind: 'releaseEntity', target })
+})
+
+// L_5582–L_5586 resumes from the held frame3 on the next exploration beat.
 const pondAutoPoses = new Map([
   [
     's016/e219/auto/default',
     {
-      starts: [0, 1640],
       frames: [0, 1, 2, 3, 0, 1, 2, 3],
-      windowMs: 3280,
-      elapsedMs: 3280,
+      frameIntervalMs: 100,
+      windowMs: 900,
+      elapsedMs: 900,
       completes: false,
     },
   ],
   [
     's016/e219/auto/legacy-001',
     {
-      starts: [0],
       frames: [4, 5, 6, 7, 8, 9, 10],
+      frameIntervalMs: 200,
       windowMs: 1500,
       elapsedMs: 1400,
       completes: true,
     },
   ],
 ])
+
+test('Ding Xiulan patrol rolls on the original gate and completes both legs on the world clock', async () => {
+  const patrol = autos.get(dingXiulanPatrol)
+  if (!patrol) throw new Error('missing Ding Xiulan patrol')
+  const target = { scene: 's008', entity: 'e177' }
+  // L_2039–L_2052. At L_2040 a roll of 10 jumps, while 9 advances to the walk.
+  const actual = await observe(patrol, {
+    seed: 1,
+    environment: false,
+    rolls: [10, 9, 10],
+    milliseconds: 2200,
+  })
+  // The host logs step dispatch one world tick before each committed step.
+  expect(actual.trace).toEqual([
+    { at: 100, chance: 9, result: false },
+    { at: 200, chance: 9, result: true },
+    ...[200, 300, 400, 500].map((at) => ({
+      at,
+      command: { kind: 'stepEntity', target, dir: 'down' },
+    })),
+    ...[1000, 1100, 1200, 1300].map((at) => ({
+      at,
+      command: { kind: 'stepEntity', target, dir: 'up' },
+    })),
+    { at: 1800, command: { kind: 'setEntityFacing', target, facing: 'right' } },
+    { at: 1800, command: { kind: 'setEntityFrame', target, frame: 0 } },
+    { at: 2100, chance: 9, result: false },
+  ])
+  expect(actual.now).toBe(2200)
+  expect(actual.cursor?.kind).not.toBe('completed')
+})
 
 test.each(
   cases,
@@ -1229,13 +1368,13 @@ test.each(
   }
 
   const target = { scene: 's016', entity: 'e219' }
-  const expected = pose.starts.flatMap((start) => [
-    { at: start, command: { kind: 'setEntityFacing', target, facing: 'down' } },
+  const expected = [
+    { at: 0, command: { kind: 'setEntityFacing', target, facing: 'down' } },
     ...pose.frames.map((frame, index) => ({
-      at: start + 100 + index * 200,
+      at: 100 + index * pose.frameIntervalMs,
       command: { kind: 'setEntityFrame', target, frame },
     })),
-  ])
+  ]
   expect(actual.trace).toEqual(expected)
   expect(actual.now).toBe(pose.elapsedMs)
   expect(actual.cursor?.kind === 'completed').toBe(pose.completes)

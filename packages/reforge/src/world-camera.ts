@@ -36,6 +36,10 @@ export class WorldCamera {
     return this.displacement
   }
 
+  get center(): { x: number; y: number } {
+    return { x: this.position.x + VIEW_W / 2, y: this.position.y + VIEW_H / 2 }
+  }
+
   update(): void {
     const pp = gridToPixel(this.playerPosition())
     const bounds = this.sceneBounds()

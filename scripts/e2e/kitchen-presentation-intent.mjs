@@ -10,6 +10,7 @@ import { firstReforgeTimerEpoch, verifyRuntimeHandoffs } from './runtime-handoff
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
 import { verifySourceExitAutoWait } from './source-exit-wait.mjs'
+import { touchTurnCompletion, verifyVisibleTouchTurn } from './visible-touch-turn.mjs'
 
 const leaf = (e) => e.occurrence?.command?.command
 const base = { down: 0, left: 3, up: 6, right: 9 }
@@ -293,8 +294,8 @@ export function verifyKitchenSourceCycle(
 }
 
 /** Check complete timers plus the real restore/scene-exit partial cycles, without dropping either. */
-export function verifyKitchenAutomaticWaits(trace) {
-  const events = [...(trace.initialCauses ?? []), ...trace.causes]
+export function verifyKitchenAutomaticWaits(trace, history) {
+  const events = [...(history?.causes ?? []), ...(trace.initialCauses ?? []), ...trace.causes]
   const handoffs = verifyRuntimeHandoffs({ ...trace, causes: events })
   const starts = events.filter(
     (e) =>
@@ -326,13 +327,41 @@ export function verifyKitchenAutomaticWaits(trace) {
         trace.worldRenders,
         undefined,
         handoffs,
+        { actorEvents: trace.events },
       )
+      const sourceExit = receipt.sourceExit
+      const wake = receipt.touchWake
       results.push({
         actor: start.occurrence.self.entity,
         start: start.order,
         end: end.order,
         next: receipt.resumed.order,
         ms: start.ms,
+        ...(wake && {
+          touchWake: {
+            order: wake.gate.order,
+            ready: wake.ready.order,
+            landing: wake.touch.landing.order,
+            trigger: wake.touch.claim.order,
+            nudge: wake.touch.nudge.order,
+            draws: wake.touch.held,
+          },
+        }),
+        ...(sourceExit && {
+          exitGate: {
+            order: sourceExit.gate.order,
+            rejected: sourceExit.rejected.order,
+            draws: trace.worldRenders
+              .filter(
+                (draw) =>
+                  draw.scene === start.scene &&
+                  draw.sceneVisit === start.sceneVisit &&
+                  draw.order > sourceExit.gate.order &&
+                  draw.order < sourceExit.rejected.order,
+              )
+              .map(({ order }) => order),
+          },
+        }),
       })
     } else {
       assert.equal(start.occurrence.self.entity, 'e62', '003 unexpected automatic cancellation')
@@ -381,7 +410,14 @@ export function verifyKitchenAutomaticWaits(trace) {
           '003 outgoing wait lost its remaining time',
         )
         assert(pause.remainingMs > 0, '003 outgoing wait paused after its deadline')
-        const proof = verifySourceExitAutoWait(start, pause, end, events, trace.worldRenders)
+        const proof = verifySourceExitAutoWait(
+          start,
+          pause,
+          end,
+          events,
+          trace.worldRenders,
+          trace.events,
+        )
         const captures = handoffs.snapshots.filter(
           (capture) =>
             capture.phase === 'runtime-captured' &&
@@ -431,7 +467,90 @@ export function verifyKitchenAutomaticWaits(trace) {
   return results
 }
 
-function initialTaoistFrame(trace, draw) {
+export function verifyContinuousKitchenGameOwner(trace, history) {
+  const isCall = (event) =>
+    event.phase === 'auto-before' && event.actor === 62 && event.scene === 's003'
+  const previous = history.previous.trace.causes.findLast(isCall)
+  const first = [...trace.initialCauses, ...trace.causes].find(isCall)
+  assert(previous?.runId && first?.runId === previous.runId, '003 source changed its Taoist owner')
+  assert(first.sceneVisit === trace.events.find((event) => event.kind === 'scene').sceneVisit)
+  return { runId: first.runId, previous: previous.order, first: first.order }
+}
+
+function continuousTaoistFrame(trace, draw, history, renders) {
+  const prior = history.previous
+  const lastDraw = prior.raw.worldRenders.findLast(
+    (event) => event.scene === 's003' && event.order <= prior.trace.renderScope.throughOrder,
+  )
+  const priorFrame = renders(prior.trace, 'e62', 's003').at(-1)
+  assert(lastDraw && priorFrame?.renderId === lastDraw.renderId, '003 lacks preceding Taoist draw')
+  const events = [...history.causes, ...trace.initialCauses, ...trace.causes]
+  const sameOwner = (event) =>
+    event.author?.entity === 'e62' && event.author.channel === 'auto' && event.scene === 's003'
+  const start = history.causes.findLast(
+    (event) => event.phase === 'run-started' && sameOwner(event),
+  )
+  assert(start?.runId && start.activityId, '003 lacks preceding Taoist activation')
+  assert(
+    events.every(
+      (e) =>
+        e.order <= start.order ||
+        e.order >= draw.order ||
+        (e.phase !== 'runtime-projection-start' &&
+          e.scene === 's003' &&
+          !(e.phase === 'run-ended' && e.runId === start.runId)),
+    ),
+    '003 lost its preceding live scene or Taoist owner',
+  )
+  const priorOrdinal = prior.raw.causes.findLast(
+    (event) => event.order < lastDraw.order,
+  )?.chapterCauseOrder
+  assert(Number.isSafeInteger(priorOrdinal), '003 preceding draw is detached from recorded causes')
+  const deriveFrame = (beforeDraw) => {
+    const setter = events.findLast(
+      (e) =>
+        beforeDraw(e) &&
+        e.phase === 'leaf-completed' &&
+        e.runId === start.runId &&
+        leaf(e)?.kind === 'setEntityFrame' &&
+        leaf(e).target.scene === 's003' &&
+        leaf(e).target.entity === 'e62',
+    )
+    assert(setter?.activityId === start.activityId, '003 live Taoist frame lacks its own setter')
+    const [stage, loop, body, index] = setter.occurrence.path
+    const flow = bodyOf('e62', 'auto')
+    assert.equal(stage, flow.id)
+    assert.equal(body, 'body')
+    assert.deepEqual(
+      leaf(setter),
+      flow.body[loop].body[index],
+      '003 preceding Taoist setter changed',
+    )
+    return leaf(setter).frame
+  }
+  const previousFrame = deriveFrame((event) => event.chapterCauseOrder <= priorOrdinal)
+  assert(
+    priorFrame.drawStatus === 'drawn'
+      ? priorFrame.frame === previousFrame && priorFrame.frameSource === 'drawn'
+      : proveReforgeEventCull(priorFrame, lastDraw, previousFrame),
+    '003 preceding Taoist frame differs from native setter',
+  )
+  const frame = deriveFrame((event) => event.order < draw.order)
+  const seed = [...trace.initialEvents, ...trace.events].findLast(
+    (event) =>
+      event.kind === 'actor' &&
+      event.id === 'e62' &&
+      event.scene === 's003' &&
+      event.sceneVisit === draw.sceneVisit &&
+      event.order < draw.order,
+  )
+  assert.equal(seed?.state.frameDebug.override, frame, '003 actual actor lost live fixed frame')
+  assert.equal(seed.state.frame, frame, '003 live actor materialized a different frame')
+  return frame
+}
+
+function initialTaoistFrame(trace, draw, history, renders) {
+  if (history) return continuousTaoistFrame(trace, draw, history, renders)
   const events = [...(trace.initialCauses ?? []), ...trace.causes]
   const projected = events.filter(
     (event) =>
@@ -484,8 +603,33 @@ function initialTaoistFrame(trace, draw) {
   return saved.fixedFrame
 }
 
+/** The kitchen contact uses the original L_355 dispatch in the occupied hall. */
+export function verifyKitchenTouchTurn(game, reforge, renders, position, continuous = false) {
+  const calls = (trace, predicate) =>
+    trace.causes.filter((row) => row.phase === 'command' && predicate(row))
+  const commands = calls(
+    reforge,
+    (row) => leaf(row)?.kind === 'faceEntityToParty' && row.occurrence.self?.entity === 'e56',
+  )
+  const sourceCalls = calls(game, (row) => row.actor === 56 && row.ip === 355)
+  assert.equal(commands.length, 1, '003 lacks the unique authored interaction turn')
+  assert.equal(sourceCalls.length, 1, '003 lacks the unique source interaction')
+  const [command] = commands
+  const [sourceCall] = sourceCalls
+  assert.deepEqual(sourceCall.command, source.segments[0].commands[355])
+  return verifyVisibleTouchTurn(game, reforge, {
+    command,
+    sourceCall,
+    actor: 'e56',
+    layout: 3,
+    renders,
+    position,
+    requireGate: continuous,
+  })
+}
+
 /** Independently replay explicit poses and checked motion; every actual draw must be accounted for. */
-export function verifyKitchenPresentation(trace, renders, moves, states, motion) {
+export function verifyKitchenPresentation(trace, renders, moves, states, motion, history) {
   const result = []
   for (const [id, scene] of actors) {
     const draws = trace.worldRenders.filter((e) => e.scene === scene && within(trace, e))
@@ -495,7 +639,8 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion)
       position: id === 'e19' ? [89, 45] : id === 'e56' ? [137, 66] : [137, 73],
       facing: id === 'e19' ? 'up' : 'down',
       visible: true,
-      frame: id === 'e19' ? 6 : id === 'e56' ? 0 : initialTaoistFrame(trace, draws[0]),
+      frame:
+        id === 'e19' ? 6 : id === 'e56' ? 0 : initialTaoistFrame(trace, draws[0], history, renders),
     }
     assert.deepEqual(
       baseline.position.slice(0, 2),
@@ -508,7 +653,14 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion)
         (e) =>
           e.phase === 'command' && leaf(e)?.target?.scene === scene && leaf(e).target.entity === id,
       )
-      .map((e) => ({ ...e, type: 'command' }))
+      .map((e) => ({
+        ...e,
+        type: 'command',
+        order:
+          leaf(e)?.kind === 'faceEntityToParty'
+            ? touchTurnCompletion(trace.causes, e).order
+            : e.order,
+      }))
     for (const route of motion.filter((r) => r.actor === id)) {
       const commits = moves(trace, id, scene).filter(
         (e) => e.order > route.command && e.order < route.continuation,
@@ -663,6 +815,27 @@ export function verifyKitchenHolds(trace, timing) {
             e.occurrence?.id === command.occurrence.id,
         )
         const end = events.find((e) => e.phase === 'wait-end' && e.waitId === start?.waitId)
+        const timer = timing.automaticWaits?.find(({ start: order }) => order === start?.order)
+        const gate = timer?.exitGate
+        if (gate?.draws.includes(draw.order)) {
+          causes.push({ run: command.runId, reason: 'source-exit-gate', order: gate.order })
+          continue
+        }
+        // Only the paints proved by verifySettledTouchNudge belong to the
+        // staircase reservation. The expired timer no longer owns any draw.
+        const wake = timer?.touchWake
+        if (
+          wake &&
+          end &&
+          timer.end === end.order &&
+          end.order < wake.order &&
+          wake.order < draw.order &&
+          draw.order < wake.ready &&
+          wake.draws.includes(draw.order)
+        ) {
+          causes.push({ run: command.runId, reason: 'staircase-touch-gate', order: wake.order })
+          continue
+        }
         assert(
           start && end && start.order < draw.order && draw.order < end.order,
           '003 draw outside real wait lifetime',
@@ -674,6 +847,12 @@ export function verifyKitchenHolds(trace, timing) {
             (receipt.opened < draw.order || receipt.preparation.draws.includes(draw.order)) &&
             draw.order < receipt.closed,
           '003 draw outside real dialogue lifetime',
+        )
+      } else if (kind === 'faceEntityToParty') {
+        assert(
+          timing.touchTurn?.command === command.order &&
+            timing.touchTurn.paints.includes(draw.order),
+          '003 interaction paint lacks the actual touch-turn gate',
         )
       } else if (kind === 'moveEntity') {
         assert(

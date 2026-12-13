@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import {
   innDepartureTargets,
   verifyInnGamePresentation,
@@ -18,6 +19,7 @@ import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
 import { storyExecutionSpecifications } from './story-execution-specs.mjs'
 import { requireTrace } from './trace-refinement.mjs'
+import { verifyVisibleTouchTurn } from './visible-touch-turn.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const participants = ['e56', 'e59', 'e60', 'e61']
@@ -475,7 +477,15 @@ export function verifyInnAtomicActions(events, draws) {
 }
 
 /** A bounded timing receipt, not a waiver for movement or pose findings. Those remain independent. */
-export function compareInnTimingIntent(game, reforge, renders, moves, states, position) {
+export function compareInnTimingIntent(
+  game,
+  reforge,
+  renders,
+  moves,
+  states,
+  position,
+  continuous = false,
+) {
   const result = {
     status: 'needs-review',
     fixedWaits: [],
@@ -582,7 +592,30 @@ export function compareInnTimingIntent(game, reforge, renders, moves, states, po
       reforge.pages.filter((event) => event.page),
     )
     result.gameDialogueInputs = verifyOpeningGameDialogue(a)
-    result.readyContinuations = verifyInnReadyContinuations(reforge, moves)
+    const sourceTurns = a.filter(
+      (event) => event.phase === 'command' && event.actor === 56 && event.ip === 285,
+    )
+    const turns = b.filter(
+      (event) =>
+        event.phase === 'command' &&
+        event.occurrence?.self?.entity === 'e56' &&
+        leaf(event)?.kind === 'faceEntityToParty',
+    )
+    assert.equal(sourceTurns.length, 1, '002 lacks its unique source contact')
+    assert.equal(turns.length, 1, '002 lacks its unique authored turn')
+    const [sourceCall] = sourceTurns
+    const [command] = turns
+    assert.deepEqual(sourceCall.command, original.segments[0].commands[285])
+    result.touchTurn = verifyVisibleTouchTurn(game, reforge, {
+      sourceCall,
+      command,
+      actor: 'e56',
+      layout: 3,
+      renders,
+      position,
+      requireGate: continuous,
+    })
+    result.readyContinuations = verifyInnReadyContinuations(reforge, moves, result.touchTurn)
     result.sourceDeparture = verifyInnSourceDeparture(game, moves, states, position)
     assert.deepEqual(
       result.motionCadence.filter((event) => event.actor === 'e56').map((event) => event.to),
@@ -590,7 +623,13 @@ export function compareInnTimingIntent(game, reforge, renders, moves, states, po
       'authored departure differs from the six approved source waypoints',
     )
     result.gamePresentation = verifyInnGamePresentation(game, renders, states, position)
-    result.presentation = verifyInnPresentation(reforge, renders, moves, result.motionCadence)
+    result.presentation = verifyInnPresentation(
+      reforge,
+      renders,
+      moves,
+      result.motionCadence,
+      result.touchTurn,
+    )
     result.holdSchedule = verifyInnHoldSchedule(reforge, result)
     result.status = 'passed'
   } catch (error) {

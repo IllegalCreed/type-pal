@@ -35,6 +35,7 @@ Template: governance-index-v1 / 1.0.0
 | [CODE-QUALITY-103 — editor 残余测试逐文件复核（ControlCommandForm / ItemUseEffectEditor）](CODE-QUALITY-103-editor-residual-tests-review.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [CONTENT-ASSET-RECORD-OWNERSHIP-1 — 资源引用诊断识别实际登记项](CONTENT-ASSET-RECORD-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-005-1 买虾出门与香兰报信](E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [E2E-005-SHOES-1 — 首次出客栈的丁秀兰赠布靴支线](E2E-005-SHOES-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-018-1 — 客栈守门与卧房救人](E2E-018-1-inn-bedroom-rescue.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-020-1 — 水月宫重返与姥姥临终托付](E2E-020-1-palace-farewell.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [E2E-021-1 — 仙灵岛返航与客栈门外报信](E2E-021-1-inn-door-return.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -53,6 +54,7 @@ Template: governance-index-v1 / 1.0.0
 | [GAME-OUTSIDE-MAGIC-DISABLED-1 — 大世界已学法术的显示与禁用](GAME-OUTSIDE-MAGIC-DISABLED-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1 — 占位精灵与 FBP 预览的输出所有权](MIGRATION-BATTLE-PLACEHOLDER-OUTPUT-OWNERSHIP-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [MIGRATION-PAL-HANDKERCHIEF-SCHEME-1 — 凤纹手绢旧自动方案退役](MIGRATION-PAL-HANDKERCHIEF-SCHEME-1.md) | review | 以任务卡当前准入与看板分工为准。 |
+| [PAL-CH1-ACTOR-CURATION-1 — 第一章人物提取与实体关联](PAL-CH1-ACTOR-CURATION-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [PAL-ENTRY-FADE-1 — 场景淡入同时执行前景正文](PAL-ENTRY-FADE-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-BATTLE-MAGIC-PARITY-1 — pre-94 战斗模拟法术与自动防御返工](QUALITY-BATTLE-MAGIC-PARITY-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-1 — editor 测试异步生命周期诊断清理](QUALITY-EDITOR-DIAGNOSTICS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -518,7 +520,9 @@ Template: governance-index-v1 / 1.0.0
 | [E2E-016-1 — 酒剑仙山神庙授艺](E2E-016-1-jiu-jianxian-teaching.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-017-1 — 山神庙回客栈](E2E-017-1-temple-return.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-019-1 — 送灵儿回仙灵岛至水月宫门前](E2E-019-1-island-return.md) | done | 完成证据、历史签字与交接见原卡。 |
-| [E2E-CH1-1 — 第一章双端 E2E 收口](E2E-CH1-1-chapter-one-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-CH1-1 — 第一章 001–024 主线双端验收](E2E-CH1-1-chapter-one-closeout.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-CH1-SIDE-STORIES-1 — 第一章可选剧情分片](E2E-CH1-SIDE-STORIES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [E2E-INFRA-1 — 双端采集、比较与执行基建重构](E2E-INFRA-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [E2E-Q2-1 — Q2 战斗专项与首批小闭环](E2E-Q2-1-battle-foundation.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-ADD-PICKER-ACTIVE-SELECTION-1 — 候选高亮与待提交选择](EDITOR-ADD-PICKER-ACTIVE-SELECTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-BATTLE-SPRITE-IMPORT-SELECTION-1 — 战斗精灵导入只应用最后选择](EDITOR-BATTLE-SPRITE-IMPORT-SELECTION-1.md) | done | 完成证据、历史签字与交接见原卡。 |

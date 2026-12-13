@@ -1,5 +1,31 @@
 import assert from 'node:assert/strict'
 
+/** Only the first local segment may restore. Later segments inherit a live page. */
+export function assertDiagnosticPair(sides, from, to) {
+  assert.equal(sides.length, 2)
+  for (const [i, side] of sides.entries()) {
+    const { previousReport: prior, report, trace } = side
+    const engine = ['game', 'reforge'][i]
+    assert.equal(side.mode, 'continuous-diagnostic')
+    for (const [step, id] of [
+      [prior, from],
+      [report, to],
+    ]) {
+      assert.deepEqual(
+        [step.engine, step.fragment, step.status, step.profile],
+        [engine, id, 'passed', side.mode],
+      )
+      assert(Number.isFinite(step.first.document))
+      assert.equal(step.first.document, step.last.document)
+    }
+    assert.equal(prior.last.document, report.first.document)
+    assert(!report.restoredHandoff)
+    assert.deepEqual(side.predecessor, prior.world)
+    for (const key of ['gameRestores', 'restoreCommits', 'saveCaptures', 'saveCompletions'])
+      assert.deepEqual(trace[key], [], `unexpected ${key} during local handoff`)
+  }
+}
+
 export const continuousScene = (state, engine) =>
   engine === 'game' ? `s${String(state.scene - 1).padStart(3, '0')}` : state.scene
 

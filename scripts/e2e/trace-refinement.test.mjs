@@ -131,6 +131,7 @@ test('001/002 actual projection commit captures each real selection immediately,
       motionRuntime: { authority: new Map() },
       autoMotionSlots: new Map(),
       scriptMotionSlots: new Map(),
+      autoActivationBySignal: new WeakMap(),
       currentMotionSceneSessionId: () => 1,
       host: { getEntityState: () => 2 },
       worldPresentation: { renderedEntityFrame: () => 0, entityFrame: () => 0 },
@@ -164,6 +165,7 @@ test('001/002 actual projection commit captures each real selection immediately,
       'scope',
       `with(scope) { ${ts.transpile(parts.join('\n'), { target: ts.ScriptTarget.ES2022 })}; return refreshRuntimeProjection; }`,
     )(scope)
+    const signal = new AbortController().signal
     const actorEvents = () =>
       (host[read]().actors ?? host[read]().events).filter(
         (e) => e.kind === 'actor' && e.id === 'e10',
@@ -174,7 +176,11 @@ test('001/002 actual projection commit captures each real selection immediately,
       { kind: 'inherit' },
     ]) {
       api.selectEntityBehavior(world.script, entities[2], target, 'trigger', selection)
-      commit({ kind: 'selectEntityBehavior', target, channel: 'trigger', selection })
+      commit(
+        { kind: 'selectEntityBehavior', target, channel: 'trigger', selection },
+        undefined,
+        signal,
+      )
       assert.deepEqual(
         actorEvents().at(-1).state.behavior?.trigger?.selection ?? null,
         selection.kind === 'inherit' ? null : selection,
@@ -184,9 +190,9 @@ test('001/002 actual projection commit captures each real selection immediately,
       kind: 'use',
       value: { on: 'touch', range: 2 },
     })
-    commit({ kind: 'setEntityTriggerActivation', target })
+    commit({ kind: 'setEntityTriggerActivation', target }, undefined, signal)
     api.selectBaseEntityPage(world.script, entities[2], target, { kind: 'use', value: 'away' })
-    commit({ kind: 'selectEntityPage', target })
+    commit({ kind: 'selectEntityPage', target }, undefined, signal)
     const events = actorEvents(),
       last = events.at(-1)
     assert.deepEqual(
@@ -245,7 +251,7 @@ test('001/002 actual projection commit captures each real selection immediately,
 })
 
 test('001 actual Game snapshot preserves equal-visibility state and script changes; state-only overflow fails the producer gate', () => {
-  const host = {}
+  const host = { __e2eGameLeaderSprite: () => 21 }
   new Function(
     'globalThis',
     evidenceObserverScript(installOpeningMatrix, createScriptCausalObserver),

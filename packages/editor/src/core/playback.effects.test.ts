@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { flowOf, preview, settle, target } from './__tests__/playback-canonical-fixtures.js'
+import { Playback } from './playback.js'
 
 describe('Canonical preview effect boundaries', () => {
   test('stopping a preview during the RGB fade cancels its continuation and permits a fresh run', async () => {
@@ -180,9 +181,51 @@ describe('Canonical preview effect boundaries', () => {
       facing: 'down',
       gesture: null,
       spriteId: null,
+      walkStep: 1,
     })
     expect(p.mode).toBe('done')
     r.unchanged()
+  })
+
+  test('a configured leader frame seeds presentation and returns on reset after a script pose', async () => {
+    const { scene, authorScene } = preview()
+    const start = {
+      pos: { col: 4, row: 5, height: 0 },
+      facing: 'down' as const,
+      frame: 7,
+      spriteId: 'sprite-193',
+    }
+    const playback = new Playback(scene, undefined, undefined, undefined, start)
+    const { frame, ...startPose } = start
+    const player = () => playback.presentation.view.player
+    expect(player()).toEqual({ ...startPose, gesture: frame })
+
+    const flow = flowOf([
+      { kind: 'setPartyFacing', facing: 'left', gesture: 2 },
+      { kind: 'wait', ms: 100 },
+    ])
+    try {
+      playback.playCanonical('leader-preview-frame', flow, {
+        scene: authorScene,
+        sharedScripts: {},
+        actorsById: {},
+        paused: true,
+      })
+      await settle()
+      expect(player()).toEqual({ ...startPose, gesture: frame })
+      playback.step()
+      await settle()
+      expect(player()).toEqual({ ...startPose, facing: 'left', gesture: 2 })
+    } finally {
+      playback.stop()
+    }
+    expect(player()).toEqual({ ...startPose, gesture: frame })
+    expect(
+      new Playback(scene, undefined, undefined, undefined, startPose).presentation.view.player,
+    ).toEqual({
+      ...startPose,
+      gesture: null,
+    })
   })
 
   test('teleport without facing retains facing and actor sprite swap only changes preview', async () => {

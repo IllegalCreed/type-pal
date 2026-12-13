@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual as same } from 'node:util'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
 import { verifyAutomaticCapturePhase } from './automatic-capture-phase.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
+import { verifyLoopCheckpointSuccessor } from './loop-control-contract.mjs'
 
 const one = (items, message) => {
   assert.equal(items.length, 1, message)
@@ -49,8 +51,79 @@ export function verifyRestoredPosition(
   return { kind: 'unchanged-factory-position', order: null }
 }
 
-/** Actual identity edges only. Currently supports captured command waits and
- * cancelled, uncommitted self steps; committed continuations decline here. */
+function verifyRestoredSuccessor(trace, binding, previous, oldRun, capture, ended, firstLeaf) {
+  const { entity, scene } = binding
+  const { causes } = trace
+  const { sourceCommand, sourceCompletion } = previous
+  assert.deepEqual(
+    capture.waits?.[entity],
+    { value: null, origin: null },
+    'restored loop successor retained an unexplained timer',
+  )
+  const sameGateOwner = (row) =>
+    row.scene === scene &&
+    row.sceneVisit === oldRun.sceneVisit &&
+    row.runId === oldRun.runId &&
+    row.runnerId === oldRun.runnerId &&
+    row.activityId === oldRun.activityId &&
+    row.signalActivityId === oldRun.activityId &&
+    same(row.occurrence, sourceCommand.occurrence)
+  const gate = one(
+    causes.filter(
+      (row) =>
+        row.phase === 'gate-wait' &&
+        sameGateOwner(row) &&
+        (sourceCompletion ?? sourceCommand).order < row.order &&
+        row.order < capture.order,
+    ),
+    'restored loop cursor lacks its actual blocked successor',
+  )
+  assert(Number.isSafeInteger(gate.gateId), 'restored loop successor gate lacks identity')
+  assert.deepEqual(
+    gate.poses?.[entity]?.state.behavior?.auto?.cursor,
+    capture.saved.automatic[entity].cursor,
+    'restored loop cursor differs from the blocked successor observation',
+  )
+  const rejected = one(
+    causes.filter(
+      (row) => ['gate-ready', 'gate-rejected'].includes(row.phase) && row.gateId === gate.gateId,
+    ),
+    'restored loop successor gate lost its unique settlement',
+  )
+  const aborted = one(
+    causes.filter(
+      (row) =>
+        row.phase === 'auto-aborted' &&
+        row.entity === entity &&
+        row.activationId === oldRun.activityId &&
+        row.scene === scene &&
+        row.sceneVisit === oldRun.sceneVisit &&
+        row.sceneSession === oldRun.author.sceneSession,
+    ),
+    'restored loop successor lacks its actual source activation cancellation',
+  )
+  assert(
+    sameGateOwner(rejected) &&
+      rejected.phase === 'gate-rejected' &&
+      rejected.aborted === true &&
+      aborted.aborted === true &&
+      capture.order < aborted.order &&
+      aborted.order < rejected.order &&
+      rejected.order < ended.order &&
+      same(aborted.clock, rejected.clock),
+    'restored loop successor escaped source cancellation',
+  )
+  verifyLoopCheckpointSuccessor(trace, oldRun, gate, firstLeaf.occurrence)
+  return {
+    previous: sourceCommand.order,
+    completed: sourceCompletion?.order ?? null,
+    gate: gate.order,
+    rejected: rejected.order,
+    command: firstLeaf.order,
+  }
+}
+
+/** Bind a restored automatic cursor to its verified wait, pending step or blocked loop successor. */
 export function verifyRestoredAutomaticActivations(game, reforge, binding, receipts) {
   const phase = verifyAutomaticCapturePhase(reforge, binding, receipts),
     entity = binding.entity,
@@ -203,10 +276,15 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
       'restored cycle saved cursor differs from its latest source actor observation',
     )
     assert(sourceCommand, 'restored cycle lacks source cursor command')
-    assert.deepEqual(
-      sourceCommand.occurrence.path,
-      path,
-      'restored cycle saved cursor is detached from its source occurrence path',
+    const sameSource = same(sourceCommand.occurrence.path, path)
+    const sourceCompletion = reforge.causes.find(
+      (event) =>
+        event.phase === 'leaf-completed' &&
+        event.runId === oldRun.runId &&
+        event.sceneVisit === oldRun.sceneVisit &&
+        sourceCommand.order < event.order &&
+        event.order < capture.order &&
+        same(event.occurrence, sourceCommand.occurrence),
     )
     const firstLeaf = reforge.causes.find(
       (event) =>
@@ -228,7 +306,9 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
       'restored cycle old activation did not cancel after capture',
     )
     let pending = null
+    let successor = null
     if (saved.wait) {
+      assert(sameSource, 'restored wait cursor is detached from its source occurrence path')
       assert.equal(
         firstLeaf.occurrence.command.command.kind,
         'wait',
@@ -249,6 +329,16 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
         'restored cycle wait belongs to another leaf',
       )
       assert.deepEqual(consumed.resumed, saved.wait, 'restored cycle changed saved wait')
+    } else if (!sameSource || sourceCompletion) {
+      successor = verifyRestoredSuccessor(
+        reforge,
+        binding,
+        { sourceCommand, sourceCompletion },
+        oldRun,
+        capture,
+        ended,
+        firstLeaf,
+      )
     } else {
       assert.equal(
         firstLeaf.occurrence.command.command.kind,
@@ -408,6 +498,7 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
       capture: capture.order,
       projection: poseReceipt.order,
       pending,
+      ...(successor ? { successor } : {}),
       staging: staging.map((event) => event.order),
       positionRestoration,
     })

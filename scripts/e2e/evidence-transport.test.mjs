@@ -92,3 +92,117 @@ test('route/status projections never read archive providers; JSON transport pres
     await assert.rejects(readEvidenceArchive(page, '__missing'), /missing evidence reader/)
   }
 })
+
+test('long archive transport reads one detached snapshot and rejects a missing tail', async () => {
+  const live = {
+    events: [{ order: 0 }, { order: 1 }, { order: 2 }],
+    causes: [{ order: 3 }],
+    errors: [],
+    overflow: false,
+  }
+  const expected = structuredClone(live)
+  let snapshots = 0
+  let disposed = 0
+  let shorten = false
+  const page = {
+    evaluateHandle(_fn, name) {
+      assert.equal(name, '__readErrandArchive')
+      snapshots++
+      const snapshot = structuredClone(live)
+      live.events[0].order++
+      live.events.push({ order: 4 })
+      return {
+        evaluate(fn, slice) {
+          if (shorten && slice?.key === 'events' && slice.start === 2) return '[]'
+          return fn(snapshot, slice)
+        },
+        dispose() {
+          disposed++
+        },
+      }
+    },
+  }
+  assert.deepEqual(
+    await readEvidenceArchive(page, '__readErrandArchive', { chunkRows: 2 }),
+    expected,
+  )
+  assert.deepEqual([snapshots, disposed], [1, 1])
+  shorten = true
+  await assert.rejects(
+    readEvidenceArchive(page, '__readErrandArchive', { chunkRows: 2 }),
+    /archive chunk row count differs/,
+  )
+  assert.deepEqual([snapshots, disposed], [2, 2])
+  await assert.rejects(
+    readEvidenceArchive(page, '__readErrandArchive', { chunkRows: -1 }),
+    /positive integer/,
+  )
+  assert.equal(snapshots, 2)
+})
+
+test('long wire cut keeps mutable draw spans and newly appended rows outside the exported archive', async () => {
+  let wall = 10
+  const host = { addEventListener() {} }
+  new Function(
+    'globalThis',
+    'causal',
+    'recorder',
+    'graph',
+    `(${installErrandObserver})(causal, recorder, graph)`,
+  )(
+    host,
+    () => ({ clock: () => null, read: () => [] }),
+    new Function('globalThis', `return (${createEvidenceRecorder})`)(host),
+    createSnapshotGraph,
+  )
+  const render = () =>
+    host.__errandPoint('render:world', {
+      scene: 's004',
+      tick: wall,
+      actors: { party: { position: [140, 31, 0], facing: 'down', visible: true } },
+      money: 500,
+      persistent: {},
+      hooks: {},
+      control: true,
+      renderEvidence: {
+        atMs: wall,
+        view: {
+          camera: { x: 0, y: 0 },
+          canvasSize: [320, 200],
+          transform: [1, 0, 0, 1, 0, 0],
+          pixelRounding: 'unrounded',
+        },
+        actors: {
+          party: {
+            geometry: { worldRect: [1, 1, 8, 8] },
+            frame: 2,
+            drawOrder: 0,
+            position: [140, 31, 0],
+            facing: 'down',
+            frameResourceId: 8,
+          },
+        },
+      },
+    })
+  render()
+  const original = JSON.stringify(host.__readErrandArchive())
+  let snapshots = 0
+  const page = {
+    evaluateHandle(fn, name) {
+      snapshots++
+      const cut = new Function('window', 'name', `return (${fn})(name)`)(host, name)
+      wall++
+      render()
+      host.__e2eRecordSpriteFrame({ width: 1, height: 1, pixels: [7], opaque: [1] })
+      return { evaluate: (read, data) => read(cut, data), dispose() {} }
+    },
+  }
+  const candidate = await readEvidenceArchive(page, '__readErrandArchiveCut', { chunkRows: 1 })
+  assert.equal(snapshots, 1)
+  assert.equal(JSON.stringify(candidate), original, 'wire evidence bytes changed at the same cut')
+  assert.equal(candidate.events.find(({ kind }) => kind === 'actor-render').throughRenderId, 1)
+  const after = host.__readErrandArchive()
+  assert.equal(after.events.find(({ kind }) => kind === 'actor-render').throughRenderId, 2)
+  assert.equal(after.worldRenders.length, 2)
+  assert.equal(after.resources.length, 1)
+})

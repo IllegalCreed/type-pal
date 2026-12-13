@@ -171,6 +171,24 @@ test('real motion queues retain invocation identity through commit, acknowledgem
   assert.equal(proof.slots.size, 5)
   assert.equal(proof.dropped.length, 1)
   assert.equal([...proof.slots.values()].filter((e) => e.phase === 'cancelled').length, 2)
+  const carried = causes.findIndex(
+    (event) => event.phase === 'motion-slot-registered' && event.slot.kind === 'move',
+  )
+  const previous = causes.slice(0, carried + 1)
+  const current = causes.slice(carried + 1)
+  const continued = verifyMotionSlotLifetimes(current, previous)
+  const id = causes[carried].slotId
+  assert.deepEqual([...continued.slots.keys()], [id])
+  assert.deepEqual(continued.slots.get(id), proof.slots.get(id))
+  assert.deepEqual(continued.dropped, [])
+  assert.throws(
+    () => verifyMotionSlotLifetimes(current, previous.slice(0, -1)),
+    /lacks registration/,
+  )
+  assert.throws(
+    () => verifyMotionSlotLifetimes(current, [...previous, current[0]]),
+    /motion history overlaps/,
+  )
   for (const corrupt of [
     (events) => {
       events.find((e) => e.phase === 'motion-slot-settled').runId++
@@ -343,6 +361,7 @@ test('real motion queues retain invocation identity through commit, acknowledgem
     motion,
     player,
     walkTick,
+    settleWalkAnimation: (await server.ssrLoadModule('/src/sprite-anim.ts')).settleWalkAnimation,
     trail: [],
     pushTrail() {},
     deriveFollowers() {},

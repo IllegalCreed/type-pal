@@ -174,6 +174,12 @@ export function instrumentOpeningCausalTrace(code, file) {
         )
     }
     if (file.endsWith('/main.ts')) {
+      if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'foregroundPoseScreen')
+        add(
+          'party-pose-screen',
+          statement(node).end,
+          '\nglobalThis.__openingCausePoseScreen = signal => ({foreground:signal===scriptAbort?.signal,...foregroundPoseScreen()});\n',
+        )
       if (
         ts.isVariableDeclaration(node) &&
         node.name.getText(ast) === 'currentMotionSceneSessionId'
@@ -655,6 +661,7 @@ export function instrumentOpeningCausalTrace(code, file) {
                             'dialog-portrait-start': 1,
                             'dialog-portrait-end': 1,
                             'lifecycle-snapshot': 1,
+                            'party-pose-screen': 1,
                             'auto-started': 1,
                             'auto-ended': 1,
                             'auto-error': 1,

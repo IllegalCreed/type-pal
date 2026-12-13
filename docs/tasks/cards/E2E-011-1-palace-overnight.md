@@ -74,7 +74,7 @@ Reforge 归档 001–010 的自动续跑摘要均与当前正常保存不同。�
 ```bash
 node scripts/e2e/palace-overnight.mjs --engine game --from GAME_010_REPORT
 node scripts/e2e/palace-overnight.mjs --engine reforge --from REFORGE_010_REPORT
-node scripts/e2e/palace-overnight-compare.mjs GAME_011_REPORT REFORGE_011_REPORT PROOF_JSON
+node scripts/e2e/recompare-recording.mjs 011 GAME_011_REPORT REFORGE_011_REPORT PROOF_JSON
 node scripts/e2e/palace-overnight-split.mjs GAME_011_CAPTURE_REPORT REFORGE_011_CAPTURE_REPORT VIDEO_MP4 MEDIA_PROOF_JSON
 ```
 

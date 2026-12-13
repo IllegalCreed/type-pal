@@ -1,7 +1,11 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
+import locale from '../../projects/pal/content/locale.json' with { type: 'json' }
 import { repoRoot, sha256 } from './browser-journey.mjs'
+import { sourceDialogueText } from './causal-recording-contract.mjs'
+import { canonicalPosition } from './coordinate-evidence.mjs'
 import { readCheckpointInput } from './evidence-artifact.mjs'
 import {
   LONG_EVIDENCE_MAX_BYTES,
@@ -301,6 +305,292 @@ export const errandZhangSelected = (state, engine) =>
     ? state.persistent?.e123?.trigger === 'L_1436'
     : state.persistent?.s005?.e123?.trigger?.selection?.value === 'legacy-001'
 
+const dockScene = 's005'
+const dockPages = [
+  {
+    actor: 127,
+    rows: ERRAND_PHASE_ROWS.fish,
+    pose: { position: [114, 67], facing: 'down', frame: 0, sprite: 51 },
+    gameEntry: 1606,
+    gameHeading: 1606,
+    gameEnd: 1611,
+    gameResult: 'dialog-end',
+    gameWait: 'waiting-end-key',
+  },
+  {
+    actor: 124,
+    rows: ERRAND_PHASE_ROWS.water.slice(0, 4),
+    pose: { position: [122, 57], facing: 'left', frame: 1, sprite: 41 },
+    gameEntry: 1528,
+    gameHeading: 1530,
+    gameEnd: 1535,
+    gameResult: 'page-advance',
+    gameWait: 'waiting-page-key',
+  },
+]
+const dialogueText = (text) => text.replace(/\s/gu, '')
+
+function oneDockReceipt(events, predicate, label) {
+  const matches = events.filter(predicate)
+  assert.equal(matches.length, 1, `expected one ${label}`)
+  return matches[0]
+}
+
+function gameDockPage(events, page, expectedText) {
+  const commands = events.filter(
+    (event) =>
+      event.phase === 'command' && event.channel === 'trigger' && event.actor === page.actor,
+  )
+  const start = oneDockReceipt(commands, (event) => event.ip === page.gameEntry, 'trigger entry')
+  const belongs = (event) => event.runId === start.runId && event.sceneVisit === start.sceneVisit
+  const body = commands.filter(belongs)
+  const open = oneDockReceipt(body, (event) => event.ip === page.gameHeading, 'page heading')
+  const rows = body.filter((event) => event.ip > page.gameHeading && event.ip < page.gameEnd)
+  assert.deepEqual(
+    rows.map((event) => event.command.messageIndex),
+    page.rows,
+    'original row order',
+  )
+  assert.equal(
+    dialogueText(rows.map((event) => sourceDialogueText(event.command.text)).join('')),
+    expectedText,
+  )
+  const confirm = oneDockReceipt(
+    events,
+    (event) =>
+      belongs(event) &&
+      event.phase === 'dialog-input' &&
+      event.occurrence?.ip === page.gameEnd &&
+      event.result === page.gameResult,
+    'page confirmation',
+  )
+  const instance = rows[0].dialogue?.instance
+  assert(Number.isSafeInteger(instance), 'first row lacks its drawn dialogue instance')
+  assert(
+    start.order <= open.order && open.order < rows[0].order && rows.at(-1).order < confirm.order,
+  )
+  return { open, confirm, instance, instanceField: 'instance', waitPhase: page.gameWait }
+}
+
+function reforgeDockPage(events, page, rowIds) {
+  const entity = `e${page.actor}`
+  const start = oneDockReceipt(
+    events,
+    (event) =>
+      event.phase === 'run-started' &&
+      event.stage === 'initial' &&
+      event.parentRunId === null &&
+      event.author?.kind === 'entity-behavior' &&
+      event.author.scene === dockScene &&
+      event.author.entity === entity &&
+      event.author.channel === 'trigger' &&
+      event.author.behavior === 'default',
+    'trigger entry',
+  )
+  const belongs = (event) => event.runId === start.runId && event.sceneVisit === start.sceneVisit
+  const command = oneDockReceipt(
+    events,
+    (event) => {
+      const occurrence = event.occurrence,
+        leaf = occurrence?.command?.command
+      return (
+        belongs(event) &&
+        event.phase === 'command' &&
+        occurrence?.self?.entity === entity &&
+        occurrence.self.scene === dockScene &&
+        occurrence.timing === 'interactive' &&
+        occurrence.path?.length === 2 &&
+        occurrence.path[0] === 'initial' &&
+        leaf?.kind === 'dialog' &&
+        leaf.cue?.rows?.[0]?.text === rowIds[0]
+      )
+    },
+    'dialogue command',
+  )
+  const cue = command.occurrence.command?.command
+  assert.equal(cue?.kind, 'dialog')
+  assert.deepEqual(
+    cue.cue.rows.map(({ text }) => text),
+    rowIds,
+    'canonical row order',
+  )
+  const lifecycle = events.filter(
+    (event) =>
+      belongs(event) &&
+      event.phase === 'dialogue' &&
+      event.occurrence?.id === command.occurrence.id,
+  )
+  const open = oneDockReceipt(lifecycle, (event) => event.source === 'open', 'page opening')
+  const confirm = oneDockReceipt(
+    lifecycle,
+    (event) =>
+      event.source === 'advance' && event.before?.phase === 'waiting-input' && event.after === null,
+    'page confirmation',
+  )
+  const instance = open.after?.dialogueInstance
+  assert(
+    Number.isSafeInteger(instance) && confirm.before.dialogueInstance === instance,
+    'confirmation belongs to another dialogue instance',
+  )
+  assert(start.order < command.order && command.order < open.order && open.order < confirm.order)
+  return { open, confirm, instance, instanceField: 'presentationId', waitPhase: 'waiting-input' }
+}
+
+function dockActorDraws(trace, worlds, draws, page, engine) {
+  const id = `e${page.actor}`
+  const spans = trace.events.filter(
+    (event) =>
+      event.kind === 'actor-render' &&
+      event.scene === dockScene &&
+      event.sceneVisit === worlds[0].sceneVisit &&
+      event.id === id &&
+      event.source === 'render:world',
+  )
+  const expected = {
+    ...page.pose,
+    sprite:
+      engine === 'game'
+        ? page.pose.sprite
+        : `sprite.pal.${String(page.pose.sprite).padStart(3, '0')}`,
+    height: 0,
+  }
+  const projected = worlds.map((world, index) => {
+    const hits = spans.filter((span) =>
+      span.renderId === world.renderId
+        ? world.order < span.order && span.order < draws[index].order
+        : span.renderId < world.renderId &&
+          world.renderId <= span.throughRenderId &&
+          world.order <= span.throughOrder,
+    )
+    const hit = hits.length === 1 ? hits[0] : null,
+      state = hit?.state
+    const pose =
+      state?.visible === true &&
+      state.frameSource === 'drawn' &&
+      state.drawStatus === 'drawn' &&
+      Number.isSafeInteger(state.frameResourceId)
+        ? {
+            position: canonicalPosition(state.position),
+            facing: state.facing,
+            frame: state.frame,
+            sprite: engine === 'game' ? state.assetId : state.resourceAssetId,
+            height: state.position?.[2] ?? 0,
+          }
+        : null
+    return {
+      renderId: world.renderId,
+      order: world.order,
+      actorOrder: hit?.order ?? null,
+      frameResourceId: state?.frameResourceId ?? null,
+      pose,
+    }
+  })
+  const mismatch = projected.find(({ pose }) => !isDeepStrictEqual(pose, expected))
+  return {
+    expected,
+    first: projected[0],
+    last: projected.at(-1),
+    frames: projected.length,
+    mismatch,
+  }
+}
+
+/** Scope each first dock page to its actual source trigger and confirmation. */
+export function assertErrandDockDialogue(trace, engine) {
+  assert(['game', 'reforge'].includes(engine), 'unknown 005 dialogue engine')
+  const events = trace.causes.filter(
+    (event) => event.engine === engine && event.scene === dockScene,
+  )
+  const results = [],
+    errors = []
+  for (const page of dockPages) {
+    try {
+      const rowIds = page.rows.map((id) => `dlg.${id}`)
+      const lines = rowIds.map((id) => locale[id])
+      assert(
+        lines.every((line) => typeof line === 'string' && line.length > 0),
+        'missing source text',
+      )
+      const expected = dialogueText(lines.join(''))
+      const { open, confirm, instance, instanceField, waitPhase } =
+        engine === 'game'
+          ? gameDockPage(events, page, expected)
+          : reforgeDockPage(events, page, rowIds)
+      const within = (event) =>
+        event.scene === dockScene &&
+        event.sceneVisit === open.sceneVisit &&
+        open.order < event.order &&
+        event.order < confirm.order
+      const worlds = trace.worldRenders.filter(within)
+      const draws = events.filter(
+        (event) => event.phase === 'dialogue-presentation' && within(event),
+      )
+      assert(worlds.length > 0, 'missing native world frames')
+      assert.deepEqual(
+        draws.map((event) => event.renderId),
+        worlds.map((event) => event.renderId),
+        'missing or misbound dialogue draw',
+      )
+      const actorDraws = dockActorDraws(trace, worlds, draws, page, engine)
+      if (actorDraws.mismatch)
+        errors.push(
+          `${dockScene}/e${page.actor}: wrong actor pose at render ${actorDraws.mismatch.renderId} ` +
+            `(order ${actorDraws.mismatch.order}), expected ${JSON.stringify(actorDraws.expected)}, ` +
+            `observed ${JSON.stringify(actorDraws.mismatch.pose)}`,
+        )
+      let firstText,
+        complete,
+        previous = ''
+      for (const [index, draw] of draws.entries()) {
+        assert(draw.source === 'draw' && worlds[index].order < draw.order, 'not a native draw')
+        const slot = oneDockReceipt(
+          draw.slots ?? [],
+          (slot) =>
+            slot.active &&
+            slot.owner?.runId === open.runId &&
+            slot.owner.occurrence?.id === open.occurrence.id &&
+            slot[instanceField] === instance,
+          'active drawn page from this trigger',
+        )
+        assert.equal(slot.slot, 'top', `wrong drawn slot at order ${draw.order}`)
+        if (engine === 'reforge') assert.deepEqual(slot.pageTextIds, rowIds, 'wrong drawn rows')
+        assert.equal(typeof slot.visibleText, 'string', 'missing displayed text')
+        const text = dialogueText(slot.visibleText)
+        assert(
+          expected.startsWith(text) && text.startsWith(previous),
+          `wrong drawn message at order ${draw.order}`,
+        )
+        previous = text
+        if (text && firstText === undefined) firstText = draw.order
+        if (text === expected && complete === undefined) complete = draw.order
+        if (index === draws.length - 1)
+          assert.equal(slot.phase, waitPhase, 'last drawn page did not await its confirmation')
+      }
+      assert(
+        firstText !== undefined && complete !== undefined,
+        'whole message never drawn before confirmation',
+      )
+      results.push({
+        entity: `e${page.actor}`,
+        runId: open.runId,
+        slot: 'top',
+        rowIds,
+        firstDraw: draws[0].order,
+        firstText,
+        complete,
+        confirm: confirm.order,
+        draws: draws.length,
+        actorDraws,
+      })
+    } catch (error) {
+      if (!(error instanceof assert.AssertionError)) throw error
+      errors.push(`${dockScene}/e${page.actor}: ${error.message}`)
+    }
+  }
+  assert(errors.length === 0, errors.join('\n'))
+  return results
+}
+
 export function assertErrandStory(trace, engine, shown) {
   assertErrandCollector(trace)
   const progress = trace.events.filter((e) => e.kind === 'progress')
@@ -341,6 +631,7 @@ export function assertErrandStory(trace, engine, shown) {
       JSON.stringify(e.before.position) !== JSON.stringify(e.state.position),
   )
   assert(arrival.length > 1, 'missing actual Xianglan approach')
+  return assertErrandDockDialogue(trace, engine)
 }
 
 export function assertErrandBackground(trace, engine, continuation) {

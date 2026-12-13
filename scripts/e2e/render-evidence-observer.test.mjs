@@ -6,12 +6,179 @@ import ts from 'typescript'
 import { errandCausalObserverScript, installErrandObserver } from './errand-observer.mjs'
 import { instrumentErrandTrace } from './errand-trace-plugin.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
+import { fairyIslandMazeObserverScript } from './fairy-island-maze-reforge-trace.mjs'
 import { installInnObserver } from './inn-observer.mjs'
 import { installKitchenObserver } from './kitchen-observer.mjs'
+import { decodeLongEvidence, encodeLongEvidence } from './long-evidence.mjs'
 import { assertMealCollector } from './meal-contract.mjs'
 import { installMealObserver } from './meal-observer.mjs'
 import { installOpeningMatrix } from './opening-matrix-observer.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { extendDoorRecording } from './temple-return-inn-door-patrol.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
+
+test('indexed backdrop, final composite and recorded surface retain separate exact luminance bytes', () => {
+  const host = vm.createContext({
+    btoa,
+    performance,
+    OffscreenCanvas: class {
+      getContext() {
+        return {
+          drawImage(data) {
+            this.data = data
+          },
+          getImageData() {
+            return { data: this.data }
+          },
+        }
+      }
+    },
+  })
+  vm.runInContext(palacePresentationObserver('game'), host)
+  const tap = host.__palacePresentation
+  const rgba = new Uint8Array(64 * 40 * 4)
+  tap.arm()
+  tap.indexedBackdrop({ width: 2, height: 1, indices: [0, 1] }, [[255, 0, 0]])
+  rgba.set([0, 255, 0, 255])
+  tap.commit(rgba, {})
+  rgba.set([0, 0, 255, 255])
+  host.__e2eSceneHandoff.sample(rgba, 18, 200)
+  tap.canvasBackdrop(rgba, false)
+  rgba.fill(0)
+  tap.commit(rgba, {})
+  const { pixels, frames, media } = tap.read()
+  assert.equal(pixels.length, 4)
+  assert.equal(media[0].native, frames[0].id)
+  assert.equal(media[0].pixels, frames[1].backdrop)
+  const bytes = (id) => Buffer.from(pixels[id], 'base64')
+  const expected = Buffer.alloc(64 * 40)
+  for (let y = 0; y < 40; y++) expected.fill(76, y * 64, y * 64 + 32)
+  assert.deepEqual(bytes(frames[0].backdrop), expected)
+  for (const [id, first] of [
+    [frames[0].pixels, 150],
+    [media[0].pixels, 29],
+    [frames[1].pixels, 0],
+  ]) {
+    expected.fill(0)
+    expected[0] = first
+    assert.deepEqual(bytes(id), expected)
+  }
+})
+
+test('repeated world projections retain detached cursors, transient changes and the current roster', () => {
+  const host = vm.createContext({
+    structuredClone,
+    TextEncoder,
+    performance,
+    addEventListener() {},
+  })
+  vm.runInContext(errandCausalObserverScript(), host)
+  const cursor = { ip: 12 }
+  const actor = { position: [1, 2, 0], behavior: { auto: { cursor } } }
+  const state = { scene: 's005', tick: 1, actors: { e116: actor }, control: true }
+  host.__errandPoint('commit:scene-ready', state)
+  host.__errandPoint('observe:causal', state)
+  const cut = host.__readErrandArchiveCut()
+  cursor.ip++
+  host.__errandPoint('commit:refreshRuntimeProjection', state)
+  cursor.ip--
+  host.__errandPoint('commit:refreshRuntimeProjection', state)
+  delete state.actors.e116
+  host.__errandPoint('observe:causal', state)
+  const trace = host.__readErrandEvidence()
+  assert.deepEqual(trace.errors, [])
+  assert.equal(cut.final.actors.e116.behavior.auto.cursor.ip, 12)
+  assert.deepEqual(trace.final.actors, {})
+  assert.deepEqual(
+    trace.events
+      .filter((row) => row.id === 'e116')
+      .map((row) => [row.before?.behavior.auto.cursor.ip, row.state.behavior.auto.cursor.ip]),
+    [
+      [undefined, 12],
+      [12, 13],
+      [13, 12],
+    ],
+  )
+})
+
+test('NPC animation across an archive cut retains every predecessor in live views and on disk', () => {
+  const host = vm.createContext({
+    structuredClone,
+    TextEncoder,
+    performance,
+    addEventListener() {},
+  })
+  vm.runInContext(errandCausalObserverScript(), host)
+  const actor = { position: [1, 2, 0], frame: 0, behavior: { cursor: 1 } }
+  const state = { scene: 's005', actors: { e116: actor, e117: structuredClone(actor) } }
+  const commit = () => host.__errandPoint('commit:refreshRuntimeProjection', state)
+  commit()
+  const cut = host.__readErrandArchiveCut()
+  for (const frame of [1, 2, 0]) {
+    actor.frame = frame
+    actor.behavior.cursor++
+    commit()
+  }
+  const wire = JSON.parse(JSON.stringify(host.__readErrandArchiveCut()))
+  const decoded = decodeLongEvidence(structuredClone(wire))
+  const animations = (rows) =>
+    rows
+      .filter((row) => row.id === 'e116' && row.before)
+      .map(({ before, state }) => [
+        before.frame,
+        state.frame,
+        before.behavior.cursor,
+        state.behavior.cursor,
+      ])
+  for (const rows of [
+    decoded.events,
+    host.__readErrandNpcTrace(['e116']).events,
+    host.__readErrandWorldTail(cut.order).events,
+  ])
+    assert.deepEqual(animations(rows), [
+      [0, 1, 1, 2],
+      [1, 2, 2, 3],
+      [2, 0, 3, 4],
+    ])
+  assert.deepEqual(encodeLongEvidence(decoded), wire)
+  const commits = wire.events.filter((event) => event.id === 'e116')
+  const last = commits.at(-1)
+  assert.equal(last.beforeSeq, commits.at(-2).seq)
+  assert(!Object.hasOwn(last, 'before'))
+  for (const beforeSeq of [
+    commits[0].seq,
+    wire.events.find((event) => event.id === 'e117').seq,
+    last.seq,
+  ]) {
+    const corrupt = structuredClone(wire)
+    corrupt.events[last.seq].beforeSeq = beforeSeq
+    assert.throws(() => decodeLongEvidence(corrupt), /actor predecessor/)
+  }
+})
+
+test('the maze keeps a raft’s current pose even between sparse movement commits', () => {
+  const host = vm.createContext({
+    structuredClone,
+    TextEncoder,
+    performance,
+    addEventListener() {},
+  })
+  vm.runInContext(fairyIslandMazeObserverScript(), host)
+  const raft = { position: [61, 42, 0], frame: 0, facing: 'up', visible: true }
+  const state = { scene: 's017', tick: 1, actors: { e243: raft }, control: true }
+  host.__errandPoint('commit:scene-ready', state)
+  raft.frame = 1
+  host.__errandPoint('observe:causal', state)
+  raft.frame = 2
+  const trace = host.__readErrandEvidence()
+  assert.deepEqual(trace.errors, [])
+  assert.deepEqual(
+    trace.events.filter((row) => row.id === 'e243').map((row) => row.state.frame),
+    [0],
+  )
+  assert.equal(trace.final.actors.e243.frame, 1)
+})
 
 test('actual projection completion retains a repeated party pose after its redundant setter', () => {
   const file = 'packages/reforge/src/main.ts'
@@ -213,7 +380,7 @@ test('scene lifecycle boundaries share the state log order and preserve initiali
     state.actors.e19.visible = true
     state.actors.e19.state = 2
     point('commit:scene-ready', state)
-    point('render:world', { ...state, renderEvidence: { engine: 'reforge', actors: {}, atMs: 30 } })
+    point('render:world', { ...state, renderEvidence: completedWorldDraw({ atMs: 30 }) })
     const trace = read(),
       events = trace.actors ?? trace.events
     assert.deepEqual(trace.errors, [], prefix)
@@ -281,7 +448,7 @@ test('one completed draw uses its boundary clock for all derived events and rele
     context[`__${prefix}Point`]('render:world', {
       scene,
       tick: 9,
-      renderEvidence: { engine: 'reforge', atMs: 10 },
+      renderEvidence: completedWorldDraw({ atMs: 10 }),
       actors: { e59: { position: [3, 4, 0], facing: 'down', visible: true, frameRendered: 1 } },
       roomActors: [],
       control: true,
@@ -357,7 +524,8 @@ test('per-frame clocks do not consume state-change budgets and remain bounded', 
       persistent: {},
       inventory: [],
     }
-    for (let i = 0; i < 17000; i++) point('render:world', state)
+    for (let i = 0; i < 17000; i++)
+      point('render:world', { ...state, renderEvidence: completedWorldDraw({ atMs: i }) })
     point('commit:control', { ...state, control: false })
     const trace = read()
     assert.equal(trace.overflow, false, prefix)
@@ -377,7 +545,7 @@ test('per-frame clocks do not consume state-change budgets and remain bounded', 
     tick: 1,
     actors: {},
     control: true,
-    renderEvidence: { engine: 'reforge' },
+    renderEvidence: completedWorldDraw(),
   }
   for (let i = 0; i < 60000; i++) context.__openingMatrixPoint('render:world', state)
   context.__openingMatrixPoint('commit:control', { ...state, control: false })
@@ -427,10 +595,10 @@ test('all collectors retain completed draw clocks and split identical poses acro
     const state = (scene) => ({
       scene,
       tick: 7,
-      renderEvidence: {
-        engine: 'reforge',
+      renderEvidence: completedWorldDraw({
+        atMs: now,
         actors: scene === a ? { e59: { position: [3, 4, 0], facing: 'down', frame: 1 } } : {},
-      },
+      }),
       actors: {
         party: { position: [2, 4, 0], facing: 'down', visible: true },
         ...(scene === a
@@ -540,6 +708,7 @@ test('Game collector adapters consume renderer evidence and never use predicted 
         : evidenceObserverScript(install, createScriptCausalObserver),
       context,
     )
+    context.__e2eGameLeaderSprite = () => 2
     const id = prefix === 'openingMatrix' ? 10 : 59
     const all = [3, 8, 10, 11, 15, 16, 19, 20, 24, 25, 26, 56, 59, 60, 61, 62].map((id) => ({
       id,
@@ -574,12 +743,25 @@ test('Game collector adapters consume renderer evidence and never use predicted 
       spriteSource: 'npcSpriteFrames',
       drawOrder: 0,
     }
-    context[`__${prefix}Game`](gs, 'render:world', {
-      engine: 'game',
-      tick: 27,
-      atMs: 3,
-      actors: { [`e${id}`]: draw },
-    })
+    const partyDraw = {
+      position: [18, 10],
+      facing: 'left',
+      frame: 7,
+      drawOrder: 1,
+      assetId: 1,
+      frameResourceId: 10,
+      geometry: { worldRect: [9, 2, 20, 40] },
+    }
+    context[`__${prefix}Game`](
+      gs,
+      'render:world',
+      completedWorldDraw({
+        engine: 'game',
+        tick: 27,
+        atMs: 3,
+        actors: { [`e${id}`]: draw, party: partyDraw },
+      }),
+    )
     const read =
       context[
         prefix === 'openingMatrix'
@@ -593,12 +775,28 @@ test('Game collector adapters consume renderer evidence and never use predicted 
     assert.equal(rendered.state.frame, 0, prefix)
     assert.equal(rendered.state.frameSource, 'drawn', prefix)
     assert.equal(rendered.atMs, 3, prefix)
-    context[`__${prefix}Game`](gs, 'render:world', {
-      engine: 'game',
-      tick: 27,
-      atMs: 5,
-      actors: {},
-    })
+    const party = renders.find((event) => event.id === 'party')
+    assert.equal(party.renderId, trace.worldRenders[0].renderId, prefix)
+    assert.deepEqual(party.state.position, partyDraw.position, prefix)
+    assert.equal(party.state.facing, partyDraw.facing, prefix)
+    assert.equal(party.state.frame, partyDraw.frame, prefix)
+    assert.equal(party.state.drawOrder, partyDraw.drawOrder, prefix)
+    assert.equal(party.state.frameResourceId, partyDraw.frameResourceId, prefix)
+    if (prefix === 'openingMatrix') {
+      assert.equal(trace.actors.find((event) => event.id === 'party').state.sprite, 2)
+      assert.equal(party.state.assetId, partyDraw.assetId)
+    }
+    assert.deepEqual(party.state.geometry, partyDraw.geometry, prefix)
+    context[`__${prefix}Game`](
+      gs,
+      'render:world',
+      completedWorldDraw({
+        engine: 'game',
+        tick: 27,
+        atMs: 5,
+        actors: {},
+      }),
+    )
     const hidden = read(),
       hiddenRenders =
         hidden.renders ?? hidden.events.filter((event) => event.kind === 'actor-render')
@@ -608,7 +806,7 @@ test('Game collector adapters consume renderer evidence and never use predicted 
   }
 })
 
-test('Reforge collectors consume only actual draws, not the selected-frame cache or a previous pass', () => {
+test('Reforge collectors distinguish completed draws, an empty pass and missing draw evidence', () => {
   for (const [install, prefix] of [
     [installOpeningMatrix, 'openingMatrix'],
     [installInnObserver, 'inn'],
@@ -643,8 +841,7 @@ test('Reforge collectors consume only actual draws, not the selected-frame cache
       inventory: [],
       roomActors: [],
       actors: { e19: { position: [3, 4, 0], facing: 'down', visible: true, frameRendered: 9 } },
-      renderEvidence: {
-        engine: 'reforge',
+      renderEvidence: completedWorldDraw({
         atMs: 5,
         actors: {
           e19: {
@@ -655,7 +852,7 @@ test('Reforge collectors consume only actual draws, not the selected-frame cache
             spriteSource: 'shared',
           },
         },
-      },
+      }),
     }
     const rendered = () => {
       const trace = read()
@@ -669,9 +866,100 @@ test('Reforge collectors consume only actual draws, not the selected-frame cache
     assert.equal(rendered().drawOrder, 2, prefix)
     context[`__${prefix}Point`]('render:world', {
       ...state,
-      renderEvidence: { engine: 'reforge', atMs: 7, actors: {} },
+      renderEvidence: completedWorldDraw({ atMs: 7 }),
     })
     assert.equal(rendered().frame, null, prefix)
     assert.equal(rendered().drawStatus, 'not-drawn', prefix)
+    for (const [field, expected] of [
+      ['actors', /missing completed world draw pass/],
+      ['atMs', /missing completed world draw clock/],
+      ['view', /missing completed world draw view/],
+    ]) {
+      const renderEvidence = completedWorldDraw({ atMs: 8 })
+      delete renderEvidence[field]
+      context[`__${prefix}Point`]('render:world', { ...state, renderEvidence })
+      const trace = read()
+      assert.match(trace.errors.at(-1), expected, prefix)
+      assert.equal(trace.worldRenders.length, 2, prefix)
+    }
   }
+})
+
+test('017 to 018 retains held patrol draws and newly decoded frames across the live comparison', () => {
+  const host = vm.createContext({
+    structuredClone,
+    TextEncoder,
+    performance,
+    addEventListener() {},
+  })
+  vm.runInContext(errandCausalObserverScript(), host)
+  const render = (tick, x, frame, pixel) => {
+    const frameResourceId = host.__e2eRecordSpriteFrame({
+      width: 1,
+      height: 1,
+      pixels: [pixel],
+      opaque: [1],
+    })
+    const actor = { position: [x, 952 + (x - 1104) / 2], facing: 'right', visible: true }
+    host.__errandPoint('commit:applyRawOpcode', {
+      scene: 's004',
+      tick,
+      control: true,
+      actors: { e93: actor },
+    })
+    host.__errandPoint('render:world', {
+      scene: 's004',
+      tick,
+      control: true,
+      actors: { e93: actor },
+      renderEvidence: {
+        engine: 'game',
+        atMs: tick * 100,
+        view: {
+          camera: { x: 1104, y: 788 },
+          canvasSize: [320, 200],
+          transform: [1, 0, 0, 1, 0, 0],
+          pixelRounding: 'unrounded',
+        },
+        actors: {
+          e93: {
+            ...actor,
+            frame,
+            frameResourceId,
+            assetId: 47,
+            geometry: { worldRect: [x, actor.position[1] + 6, 1, 1] },
+          },
+        },
+      },
+    })
+  }
+  render(1, 1104, 7, 1)
+  const previous = host.__readErrandEvidence()
+  render(2, 1104, 7, 1)
+  render(3, 1108, 6, 2)
+  render(4, 1112, 7, 1)
+  const bridge = {
+    from: '017',
+    to: '018',
+    afterOrder: previous.order,
+    ...host.__readErrandWorldTail(previous.order),
+  }
+  const full = host.__readErrandEvidence()
+  assert.deepEqual(full.errors, [])
+  const extended = extendDoorRecording(previous, bridge)
+  for (const field of ['events', 'causes', 'worldRenders', 'resources'])
+    assert.deepEqual(extended[field], full[field], field)
+  assert.equal(bridge.heldDraws.length, 1)
+  assert.equal(bridge.resources.length, 1)
+  const cut = bridge.worldRenders.slice(1)
+  assert.throws(
+    () => extendDoorRecording(previous, { ...bridge, worldRenders: cut }),
+    /gap in native/u,
+  )
+  const held = structuredClone(bridge.heldDraws)
+  held[0].state.facing = 'left'
+  assert.throws(
+    () => extendDoorRecording(previous, { ...bridge, heldDraws: held }),
+    /held pose changed/u,
+  )
 })

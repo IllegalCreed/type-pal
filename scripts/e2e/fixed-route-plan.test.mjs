@@ -3,7 +3,7 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { errandCausalObserverScript } from './errand-observer.mjs'
-import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
+import { executeFixedRoute, fixedRoutePlan, recordFixedRouteLeg } from './fixed-route-plan.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 
@@ -86,7 +86,15 @@ test('fixed journey binds actual input ledger, event route and independent compl
     else {
       await run()
       assertInputLedger(report.actions, { requireReceipts: true })
-      assert.deepEqual(report.route.legs[0].replay.completion, plan.completion)
+      const [leg] = JSON.parse(JSON.stringify(report)).route.legs
+      assert.deepEqual(leg.replay.completion, plan.completion)
+      assert.deepEqual(leg.inputPlan, plan)
+      const incomplete = { route: { legs: [] } }
+      assert.throws(
+        () => recordFixedRouteLeg(incomplete, leg, () => plan),
+        /requires an expanded authored input plan/,
+      )
+      assert.deepEqual(incomplete.route.legs, [])
       assert.equal(report.actions[0].scope, 'story')
       assert.equal(report.actions[0].routeId, 0)
     }

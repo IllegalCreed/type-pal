@@ -14,125 +14,7 @@ export function installInnObserver(createCausalObserver, createRecorder) {
     'commit:scene-ready': 'ready',
     'failed:scene-projection': 'failed',
   }
-  // Independent per-frame clock capacity: 240 seconds at up to 250 draws/second.
-  // State-change list limits stay unchanged; overflow still invalidates the trace.
-  const worldRenderLimit = 60_000
-  const worldRenders = [],
-    renderSpans = new Map()
-  let sceneVisit = 0,
-    observedScene = null,
-    observedInstance,
-    observedTick = null,
-    reportedVisit = 0,
-    nextRenderId = 0,
-    pointRender = null
-  // This boundary runs before scenario filters, so an untracked scene still ends a visit.
-  globalThis.__e2eSceneBoundary = ({ scene, instance, tick }) => {
-    if (
-      scene !== observedScene ||
-      (instance !== undefined &&
-        instance !== null &&
-        observedInstance !== undefined &&
-        instance !== observedInstance)
-    ) {
-      sceneVisit++
-      observedScene = scene
-      observedInstance = instance
-      control = undefined
-      renderSpans.clear()
-    } else if (instance !== undefined && instance !== null) observedInstance = instance
-    observedTick = Number.isFinite(tick) ? tick : null
-  }
-  const startPoint = (source, state) => {
-    globalThis.__e2eSceneBoundary({ scene: state.scene, tick: state.tick })
-    pointRender = null
-    if (source !== 'render:world') return
-    for (const key of renderSpans.keys())
-      if (!Object.hasOwn(state.actors, key.slice(key.indexOf('/') + 1))) renderSpans.delete(key)
-    const previous = worldRenders.at(-1),
-      atMs = state.renderEvidence?.atMs ?? performance.now()
-    const before = worldRenders.length
-    append(
-      worldRenders,
-      {
-        kind: 'world-render',
-        scene: state.scene,
-        source,
-        sceneVisit,
-        renderId: ++nextRenderId,
-        tick: observedTick,
-        atMs,
-        view: state.renderEvidence?.view ?? null,
-        causalFrame: causal?.clock() ?? null,
-        previousRenderId: previous?.renderId ?? null,
-        elapsedSincePreviousRenderMs: previous ? atMs - previous.atMs : null,
-      },
-      worldRenderLimit,
-    )
-    if (worldRenders.length === before) throw new Error('world render evidence overflow')
-    pointRender = worldRenders.at(-1)
-  }
-  const retainRender = (source, state, id, actor) => {
-    if (!pointRender) return
-    const evidence = state.renderEvidence,
-      drawn = evidence?.actors?.[id],
-      hasPass = evidence?.actors !== null && evidence?.actors !== undefined,
-      viewportCull =
-        !drawn && hasPass
-          ? recorder.recordViewportCull(evidence.actors, id, pointRender.atMs)
-          : null
-    const rendered = {
-      position: drawn?.position ?? actor.position,
-      facing: drawn?.facing ?? actor.facing,
-      visible: actor.visible,
-      geometry:
-        drawn?.geometry ?? viewportCull?.geometry ?? evidence?.candidates?.[id]?.geometry ?? null,
-      drawOrder: drawn?.drawOrder ?? null,
-      frame: drawn?.frame ?? null,
-      frameSource: drawn ? 'drawn' : hasPass ? 'none' : 'unknown',
-      drawStatus: drawn ? 'drawn' : hasPass ? 'not-drawn' : 'unknown',
-      ...(viewportCull ? { viewportCull } : {}),
-      ...(drawn
-        ? {
-            assetId: drawn.assetId ?? null,
-            resourceAssetId: drawn.resourceAssetId ?? null,
-            frameResourceId: drawn.frameResourceId ?? null,
-            spriteSource: drawn.spriteSource,
-            fallback: drawn.fallback,
-          }
-        : {}),
-    }
-    const key = `${sceneVisit}/${id}`,
-      previous = renderSpans.get(key)
-    const tail = {
-      throughRenderId: pointRender.renderId,
-      throughAtMs: pointRender.atMs,
-      throughOrder: pointRender.order,
-    }
-    if (previous && JSON.stringify(previous.state) === JSON.stringify(rendered)) {
-      recorder.extend(previous, tail)
-      return
-    }
-    const before = events.length
-    append(
-      events,
-      {
-        kind: 'actor-render',
-        scene: state.scene,
-        id,
-        source,
-        sceneVisit,
-        renderId: pointRender.renderId,
-        tick: pointRender.tick,
-        atMs: pointRender.atMs,
-        ...tail,
-        state: rendered,
-      },
-      6000,
-    )
-    if (events.length > before) renderSpans.set(key, events.at(-1))
-  }
-
+  let reportedVisit = 0
   const events = [],
     pages = [],
     restoreCommits = [],
@@ -151,13 +33,7 @@ export function installInnObserver(createCausalObserver, createRecorder) {
     // Full frame-selection inputs and command-kind runtime receipts share this storage group.
     // Capacity only: preserve every receipt and the existing hard count/overflow checks.
     budgets: { events: 32 * 1024 * 1024 },
-    context: (value) => ({
-      sample,
-      atMs: pointRender?.atMs ?? performance.now(),
-      ...(['actor', 'actor-render', 'control', 'scene'].includes(value.kind)
-        ? { sceneVisit, tick: observedTick, renderId: pointRender?.renderId ?? null }
-        : {}),
-    }),
+    context: (value) => ({ sample, ...draws.context(value) }),
     errors,
     onOverflow: () => {
       overflow = true
@@ -165,20 +41,31 @@ export function installInnObserver(createCausalObserver, createRecorder) {
   })
   const fail = recorder.fail
   const append = recorder.append
+  const draws = recorder.createWorldDrawRecorder({
+    append,
+    poses: events,
+    poseLimit: 6000,
+    causalClock: () => causal?.clock() ?? null,
+    onVisit: () => {
+      control = undefined
+    },
+  })
+  const { startPoint, retainRender, worldRenders } = draws
+  globalThis.__e2eSceneBoundary = draws.sceneBoundary
   const record = (source, state) => {
     try {
       startPoint(source, state)
       if (!['s001', 's002', 's003', 's004', 's005', 's014'].includes(state.scene)) return
       sample++
       sources[source] = (sources[source] ?? 0) + 1
-      if (reportedVisit !== sceneVisit) {
-        reportedVisit = sceneVisit
+      if (reportedVisit !== draws.sceneVisit) {
+        reportedVisit = draws.sceneVisit
         append(events, { kind: 'scene', scene: state.scene, source }, 6000)
         scene = state.scene
       }
       for (const [id, actor] of Object.entries(state.actors)) {
         if (!actor.position.every(Number.isFinite)) throw new Error(`invalid inn actor ${id}`)
-        const key = `${sceneVisit}/${state.scene}/${id}`,
+        const key = `${draws.sceneVisit}/${state.scene}/${id}`,
           before = previous.get(key)
         if (
           before &&
@@ -211,8 +98,8 @@ export function installInnObserver(createCausalObserver, createRecorder) {
             phase,
             source,
             scene: state.scene,
-            sceneVisit,
-            tick: observedTick,
+            sceneVisit: draws.sceneVisit,
+            tick: draws.tick,
           },
           6000,
         )
@@ -246,21 +133,21 @@ export function installInnObserver(createCausalObserver, createRecorder) {
         }
       }
       final = structuredClone(state)
-      globalThis.__routeObserve?.(source, { ...state, sceneVisit })
+      globalThis.__routeObserve?.(source, { ...state, sceneVisit: draws.sceneVisit })
     } catch (error) {
       fail(error)
     } finally {
-      pointRender = null
+      draws.finishPoint()
     }
   }
   const rendered = (engine, page) => {
     try {
       if (scene !== 's003') return
       if (
-        pages.at(-1)?.sceneVisit !== sceneVisit ||
+        pages.at(-1)?.sceneVisit !== draws.sceneVisit ||
         JSON.stringify(pages.at(-1)?.page) !== JSON.stringify(page)
       )
-        append(pages, { kind: 'page', engine, scene, sceneVisit, page }, 600)
+        append(pages, { kind: 'page', engine, scene, sceneVisit: draws.sceneVisit, page }, 600)
     } catch (error) {
       fail(error)
     }
@@ -382,13 +269,13 @@ export function installInnObserver(createCausalObserver, createRecorder) {
     scenes: ['s001', 's003'],
     snapshotGame: globalThis.__innGame,
     context: () => ({
-      scene: observedScene,
-      sceneVisit,
-      tick: observedTick,
+      scene: draws.scene,
+      sceneVisit: draws.sceneVisit,
+      tick: draws.tick,
       renderId: worldRenders.at(-1)?.renderId ?? null,
       poses: Object.fromEntries(
         [...previous]
-          .filter(([key]) => key.startsWith(`${sceneVisit}/${observedScene}/`))
+          .filter(([key]) => key.startsWith(`${draws.sceneVisit}/${draws.scene}/`))
           .filter(([key]) =>
             ['party', 'e54', 'e55', 'e56', 'e59', 'e60', 'e61', 'e73', 'e74'].includes(
               key.split('/').at(-1),

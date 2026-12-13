@@ -268,8 +268,12 @@ export function CanonicalSceneScriptWorkspace(props: {
     try {
       if (resolved?.stateId && !initialState)
         throw new Error(`初始状态 ${resolved.stateId} 已失效，请重新选择。`)
+      const player = initialState?.scenes.find(({ sceneId }) => sceneId === props.scene.id)?.player
+      if (player?.spriteId && !props.sprites.some(({ id }) => id === player.spriteId))
+        throw new Error(`预览玩家造型 ${player.spriteId} 已失效，请在初态编排中重选。`)
       return {
         scene: applySceneInitialState(props.scene, initialState),
+        player,
         canonical: canonicalScene
           ? applySceneInitialState(canonicalScene, initialState)
           : undefined,
@@ -278,7 +282,14 @@ export function CanonicalSceneScriptWorkspace(props: {
     } catch (error) {
       return { error: error instanceof Error ? error.message : String(error) }
     }
-  }, [props.scene, props.state.scenes, canonicalScene, initialState, resolved?.stateId])
+  }, [
+    props.scene,
+    props.state.scenes,
+    props.sprites,
+    canonicalScene,
+    initialState,
+    resolved?.stateId,
+  ])
   const playback = useMemo(
     () =>
       new Playback(
@@ -286,9 +297,33 @@ export function CanonicalSceneScriptWorkspace(props: {
         undefined,
         new Map(props.state.items.map((item) => [item.id, item.name])),
         props.locale,
+        projection.player,
+        projection.scene ? initialState : undefined,
       ),
-    [projection.scene, props.scene, props.state.items, props.locale],
+    [
+      projection.scene,
+      projection.player,
+      props.scene,
+      props.state.items,
+      props.locale,
+      initialState,
+    ],
   )
+  const triggerActivation = activePageTriggerActivation(canonicalEntityPage)
+  const playerLayout = props.sprites.find(
+    ({ id }) => id === (projection.player?.spriteId ?? props.leaderSpriteId),
+  )?.layout
+  const landingZone =
+    entry?.channel === 'trigger' &&
+    canonicalEntityPage?.trigger === entry.schemeId &&
+    triggerActivation?.on === 'touch' &&
+    triggerActivation.range === 0
+      ? projection.canonical?.entities.find(({ id }) => id === entry.entityId)
+      : undefined
+  const touchLanding =
+    landingZone && 'zone' in landingZone && playerLayout
+      ? { position: landingZone.pos, layout: playerLayout }
+      : undefined
   const schemeEntry = (schemeId: string): ScriptPreviewSchemeEntry => ({
     sceneId: props.scene.id,
     ...(owner === 'entity' ? { entityId: props.selectedEntityId! } : {}),
@@ -541,9 +576,7 @@ export function CanonicalSceneScriptWorkspace(props: {
             sourceKey={previewSelectionKey}
             playIdentity={props.playIdentity}
             focusEntityId={owner === 'entity' ? (props.selectedEntityId ?? undefined) : undefined}
-            focusTriggerActivation={
-              owner === 'entity' ? activePageTriggerActivation(canonicalEntityPage) : undefined
-            }
+            focusTriggerActivation={owner === 'entity' ? triggerActivation : undefined}
             sprites={props.sprites}
             actorsById={props.actorsById}
             leaderSpriteId={props.leaderSpriteId}
@@ -582,6 +615,7 @@ export function CanonicalSceneScriptWorkspace(props: {
                       allowSceneEntry: owner === 'scene' && hookSlot === 'onEnter',
                       runSceneEntry: owner === 'scene' && hookSlot === 'onEnter',
                       paused,
+                      ...(touchLanding ? { touchLanding } : {}),
                       ...(owner === 'entity' && props.selectedEntityId
                         ? { ownerId: props.selectedEntityId }
                         : {}),

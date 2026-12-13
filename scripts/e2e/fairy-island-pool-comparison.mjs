@@ -11,10 +11,16 @@ import { verifyDialoguePresentation } from './dialogue-presentation-contract.mjs
 import { assertErrandCollector } from './errand-contract.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertFairyPoolGameTrace } from './fairy-island-pool-game-observer.mjs'
-import { assertFairyPoolGameStory } from './fairy-island-pool-game-oracle.mjs'
+import {
+  assertFairyPoolGameStory,
+  assertFairyPoolGameTerminalSave,
+} from './fairy-island-pool-game-oracle.mjs'
+import { compareFairyPoolOpening } from './fairy-island-pool-opening.mjs'
 import { verifyFairyIslandPoolTrace } from './fairy-island-pool-reforge-trace.mjs'
 import { fairyPoolRoutes } from './fairy-island-pool-route.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
+import { standingInputFinding } from './standing-input-comparison.mjs'
+import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 import { checkTransitionTrace, requireTrace, TraceObligation } from './trace-refinement.mjs'
 
 const scene = 's016'
@@ -31,7 +37,7 @@ async function readRecording(path, engine) {
     readTrace: game ? readEvidenceArtifact : readLongEvidenceArtifact,
     assertTrace: game ? assertFairyPoolGameTrace : assertErrandCollector,
   })
-  const { report, trace } = result
+  const { report } = result
   const { definition } = report.dependencies
   assert.equal(definition.entry, `scripts/e2e/fairy-island-pool-${engine}.mjs`)
   assert.equal(definition.packageName, engine)
@@ -39,8 +45,6 @@ async function readRecording(path, engine) {
     definition.traceConfig,
     `scripts/e2e/fairy-island-pool-${engine}${game ? '.config.mts' : '.config.mjs'}`,
   )
-  if (game) assertFairyPoolGameStory(trace, report)
-  else verifyFairyIslandPoolTrace(trace)
   return result
 }
 
@@ -401,6 +405,52 @@ function prove(check) {
   }
 }
 
+export async function compareFairyIslandPoolStory(root, game, reforge, semanticSources) {
+  assertFairyPoolGameTrace(game.trace, '009 story')
+  assertErrandCollector(reforge.trace, '009 story')
+  const gameStory = assertFairyPoolGameStory(game.trace, game.report)
+  if (game.fresh) assertFairyPoolGameTerminalSave(game.trace, gameStory.departure)
+  verifyFairyIslandPoolTrace(reforge.trace)
+  const original = await readFile(resolve(root, rawScriptPath))
+  if (semanticSources) assert.equal(digest(original), semanticSources[rawScriptPath])
+  assert.equal(
+    digest(original),
+    game.report.hashes[rawScriptPath],
+    'original script source differs from Game recording',
+  )
+  const raw = JSON.parse(original)
+  const comparison = {
+    route: prove(() => compareRoute(game, reforge)),
+    camera: prove(() => compareCamera(game.trace, reforge.trace, raw)),
+    dialogue: prove(() => compareDialogue(game.trace, reforge.trace)),
+    foregroundPaint: prove(() =>
+      compareFairyPoolOpening(game.trace, reforge.trace, raw.segments[0].commands),
+    ),
+  }
+  const worldResources = await compareStoryWorldResources(root, [
+    { engine: 'game', trace: game.trace, packedGame: true },
+    { engine: 'reforge', trace: reforge.trace },
+  ])
+  return {
+    ...comparison,
+    worldResources: worldResources.proofs,
+    findings: [
+      ...Object.entries(comparison).flatMap(([field, proof]) =>
+        proof.status === 'proved'
+          ? []
+          : [{ type: 'fairy-pool', field, status: proof.status, reason: proof.reason }],
+      ),
+      ...[game, reforge].flatMap(({ report, trace }) => {
+        const id = fairyPoolRoutes(report.engine).return.id
+        const leg = report.route.legs.find(({ replay }) => replay.id === id)
+        const finding = standingInputFinding(leg, trace.inputs, report.checks?.returnStartGait, 2)
+        return finding ? [{ engine: report.engine, ...finding }] : []
+      }),
+      ...worldResources.findings,
+    ],
+  }
+}
+
 export async function recompareFairyIslandPool(root, gamePath, reforgePath) {
   const [game, reforge] = await Promise.all([
     readRecording(gamePath, 'game'),
@@ -408,33 +458,13 @@ export async function recompareFairyIslandPool(root, gamePath, reforgePath) {
   ])
   return recompareBoundStory({
     root,
+    verifierModule: import.meta.url,
     fragment: '009',
     recordings: [game, reforge],
     semanticPaths: [rawScriptPath],
     scope:
-      '009 frozen route, authored opening pan and pool-transition dialogue draws. Native journey and terminal restore required for both engines.',
-    async compare({ semanticSources }) {
-      const original = await readFile(resolve(root, rawScriptPath))
-      assert.equal(digest(original), semanticSources[rawScriptPath])
-      assert.equal(
-        digest(original),
-        game.report.hashes[rawScriptPath],
-        'original script source differs from Game recording',
-      )
-      const raw = JSON.parse(original)
-      const comparison = {
-        route: prove(() => compareRoute(game, reforge)),
-        camera: prove(() => compareCamera(game.trace, reforge.trace, raw)),
-        dialogue: prove(() => compareDialogue(game.trace, reforge.trace)),
-      }
-      return {
-        ...comparison,
-        findings: Object.entries(comparison).flatMap(([field, proof]) =>
-          proof.status === 'proved'
-            ? []
-            : [{ type: 'fairy-pool', field, status: proof.status, reason: proof.reason }],
-        ),
-      }
-    },
+      '009 frozen route, opening pan, both dialogue transitions, touch landing and Ling’er arrival. Native journey and terminal restore required for both engines.',
+    compare: ({ semanticSources }) =>
+      compareFairyIslandPoolStory(root, game, reforge, semanticSources),
   })
 }

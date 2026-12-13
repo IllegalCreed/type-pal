@@ -89,6 +89,15 @@ const cases: Array<{
   })),
 ]
 describe('场景指令的移动、姿态和呈现字段', () => {
+  test('editing a foreground wait keeps its world cadence option', async () => {
+    const command = { kind: 'wait', ms: 100, alignWorldCadence: true } as const
+    const form = await commandForm(command, {
+      commandScope: { kind: 'flow', currentStep: 'start', steps: [{ id: 'start', label: '入场' }] },
+    })
+    await input('毫秒', 200)
+    await form.finish({ ...command, ms: 200 })
+  })
+
   test.each(cases)('$name commits exact sibling-preserving command', async ({
     command,
     label,

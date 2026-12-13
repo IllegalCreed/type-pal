@@ -8,6 +8,9 @@ import { readKitchenContract } from './kitchen-contract.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
 
+// Both native engines have presented the complete kitchen exit on this legal idle phase.
+export const MEAL_KITCHEN_EXIT_STANDING_PHASE = 2
+
 export const MEAL_ROWS = Object.freeze([
   141, 142, 95, 96, 98, 99, 101, 102, 103, 104, 106, 107, 109, 111, 112, 172, 173, 175, 176, 178,
   180, 182, 183, 185, 187, 188, 190, 192, 193, 195, 197, 198, 199, 201, 202, 203, 204, 205, 207,

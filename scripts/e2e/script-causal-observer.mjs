@@ -6,6 +6,7 @@ export function createScriptCausalObserver({
   fail,
   scenes,
   includeFullReforgeSnapshot = () => true,
+  observeNativeSaveSnapshot = () => true,
 }) {
   const causes = [],
     ownerIds = new WeakMap(),
@@ -381,7 +382,16 @@ export function createScriptCausalObserver({
     invocation.occurrence = { id: ++nextOccurrence, ...data }
     if (data.command?.kind === 'leaf' && data.command.command.kind === 'dialog')
       dialogOwner = binding(invocation)
-    cause('reforge', 'command', {}, binding(invocation))
+    const poseContext =
+      data.timing === 'interactive' && data.command?.kind === 'leaf'
+        ? (globalThis.__openingCausePoseScreen?.(invocation.signal) ?? null)
+        : undefined
+    cause(
+      'reforge',
+      'command',
+      poseContext === undefined ? {} : { poseContext },
+      binding(invocation),
+    )
   }
   globalThis.__openingCauseCadence = (data) => {
     snapshotReforge()
@@ -425,34 +435,41 @@ export function createScriptCausalObserver({
     if (!receipt) throw new Error('runtime wait handle without actual registration')
     waitHandles.set(handle, receipt)
   }
-  globalThis.__openingCauseWaitRemaining = (timer, data) => {
+  const nativeSaveSnapshot =
+    (observe) =>
+    (...args) => {
+      if (observeNativeSaveSnapshot()) observe(...args)
+    }
+  globalThis.__openingCauseWaitRemaining = nativeSaveSnapshot((timer, data) => {
     const receipt = waits.get(timer)
     if (!receipt) throw new Error('runtime remaining read without actual timer')
     cause('reforge', 'wait-remaining', { ...data, waitId: receipt.waitId }, receipt.owner)
     receipt.remaining = structuredClone(data)
-  }
+  })
   const runtimeSnapshotId = (saved) => {
     if (!runtimeSnapshots.has(saved)) runtimeSnapshots.set(saved, ++nextSnapshot)
     return runtimeSnapshots.get(saved)
   }
-  globalThis.__openingCauseRuntimeWaitCapture = (saved, entity, handle, restored, value) => {
-    const live = handle && waitHandles.get(handle),
-      prior = restored && restoredWaitOrigins.get(restored)
-    if (handle && !live) throw new Error('capture uses unknown wait handle')
-    if (restored && !prior) throw new Error('capture uses unknown restored wait')
-    if (!capturedWaitOrigins.has(saved)) capturedWaitOrigins.set(saved, {})
-    capturedWaitOrigins.get(saved)[entity] = {
-      value: value ?? null,
-      origin: handle
-        ? live.immediateId
-          ? { kind: 'immediate', immediateId: live.immediateId }
-          : { kind: 'timer', waitId: live.waitId, remaining: live.remaining ?? null }
-        : prior
-          ? { kind: 'restored', ...prior }
-          : null,
-    }
-  }
-  globalThis.__openingCauseRuntimeCapture = (saved, data) => {
+  globalThis.__openingCauseRuntimeWaitCapture = nativeSaveSnapshot(
+    (saved, entity, handle, restored, value) => {
+      const live = handle && waitHandles.get(handle),
+        prior = restored && restoredWaitOrigins.get(restored)
+      if (handle && !live) throw new Error('capture uses unknown wait handle')
+      if (restored && !prior) throw new Error('capture uses unknown restored wait')
+      if (!capturedWaitOrigins.has(saved)) capturedWaitOrigins.set(saved, {})
+      capturedWaitOrigins.get(saved)[entity] = {
+        value: value ?? null,
+        origin: handle
+          ? live.immediateId
+            ? { kind: 'immediate', immediateId: live.immediateId }
+            : { kind: 'timer', waitId: live.waitId, remaining: live.remaining ?? null }
+          : prior
+            ? { kind: 'restored', ...prior }
+            : null,
+      }
+    },
+  )
+  globalThis.__openingCauseRuntimeCapture = nativeSaveSnapshot((saved, data) => {
     snapshotReforge()
     cause('reforge', 'runtime-captured', {
       ...data,
@@ -461,7 +478,7 @@ export function createScriptCausalObserver({
       waits: capturedWaitOrigins.get(saved) ?? {},
       source: 'captureSceneRuntime',
     })
-  }
+  })
   globalThis.__openingCauseRuntimeStore = (destination, scene, saved) => {
     if (!runtimeSnapshots.has(saved)) throw new Error('runtime store without capture/load identity')
     cause('reforge', 'runtime-stored', {
@@ -471,12 +488,13 @@ export function createScriptCausalObserver({
       saved,
     })
   }
-  globalThis.__openingCauseRuntimeSave = (scenes, activeScene) => {
+  globalThis.__openingCauseRuntimeSave = nativeSaveSnapshot((scenes, activeScene) => {
     globalThis.__openingCauseRuntimeStore('save', activeScene, scenes[activeScene])
     cause('reforge', 'runtime-save-assembled', { activeScene, scenes })
-  }
-  globalThis.__openingCauseRuntimeSavePayload = (payload, scenes) =>
-    cause('reforge', 'runtime-save-payload', { scenes, output: payload.sceneRuntime })
+  })
+  globalThis.__openingCauseRuntimeSavePayload = nativeSaveSnapshot((payload, scenes) =>
+    cause('reforge', 'runtime-save-payload', { scenes, output: payload.sceneRuntime }),
+  )
   globalThis.__openingCauseRuntimeLoad = (scenes, payload) => {
     const loadId = ++nextLoad
     runtimeLoads.set(payload, loadId)
@@ -881,7 +899,7 @@ export function createScriptCausalObserver({
       owner,
     )
   }
-  globalThis.__openingCauseDialogueDraw = (engine, value, assets) => {
+  globalThis.__openingCauseDialogueDraw = (engine, value, assets, dialogueNowMs) => {
     const renderId = context(false).renderId ?? null
     let slots
     if (engine === 'reforge') {
@@ -942,7 +960,14 @@ export function createScriptCausalObserver({
         ]
       })
     } else throw new Error('unknown dialogue draw engine')
-    cause(engine, 'dialogue-presentation', { source: 'draw', renderId, slots }, null)
+    const timing =
+      dialogueNowMs !== undefined && slots.some((slot) => slot.active && slot.slot === 'narration')
+    cause(
+      engine,
+      'dialogue-presentation',
+      { source: 'draw', renderId, slots, ...(timing && { dialogueNowMs }) },
+      null,
+    )
   }
   globalThis.__openingCauseDialogClearContext = (phase, signal, receipt, role) => {
     if (phase === 'start') {

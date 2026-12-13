@@ -909,7 +909,17 @@ export function bindPalaceDoorFish(row, renders, fish, resources, sprite, engine
   return { ...proof, valid, submitted, resource }
 }
 
-function inspectPalaceOpening(rows, handoffs, predecessor, trace, source, engine, issue, observed) {
+function inspectPalaceOpening(
+  rows,
+  handoffs,
+  predecessor,
+  trace,
+  source,
+  engine,
+  issue,
+  observed,
+  continuous,
+) {
   const entry = handoffs.find(({ id }) => id === 'enter-palace')
   if (!entry?.fadeOut || !predecessor) return null
   const opening = rows.filter(
@@ -953,7 +963,7 @@ function inspectPalaceOpening(rows, handoffs, predecessor, trace, source, engine
     if (step < 0) continue
     const [x, y] = positions[step]
     const followerFoot =
-      engine === 'game' && originalFollower
+      (engine === 'game' || continuous) && originalFollower
         ? [originalFollower.position[0] + 16 * step, originalFollower.position[1] - 8 * step]
         : originalFollower?.position
     if (
@@ -1822,15 +1832,16 @@ function verifyRoute(report, story, fresh) {
   const { engine, route } = report
   assert.equal(route.status, 'passed')
   assertInputLedger(report.actions, { requireReceipts: true })
+  const expectedLegs = fresh ? legs : PALACE_FAREWELL_LEGS
   assert.deepEqual(
     route.legs.map((leg) => leg.inputPlan.id),
-    legs.map(({ id }) => id),
+    expectedLegs.map(({ id }) => id),
   )
   return route.legs.map((leg, index) => {
     const { inputPlan, startOrder, endOrder, replay, scene } = leg
-    const trace = index === legs.length - 1 ? fresh : story
-    const expected = fixedRoutePlan(engine, legs[index])
-    assert.equal(scene, legs[index].scene)
+    const trace = expectedLegs[index] === PALACE_FAREWELL_FRESH ? fresh : story
+    const expected = fixedRoutePlan(engine, expectedLegs[index])
+    assert.equal(scene, expectedLegs[index].scene)
     assert.deepEqual(inputPlan, expected)
     const { scene: dest, position, mode } = expected.completion
     const result = committedRouteReceipt({
@@ -1959,8 +1970,64 @@ async function inspectRecording(path, engine, source) {
     dirname(prior.path),
     prior.value.freshPresentation,
   )
-  const original = drawingRows(oldPresentation.value, null, issue).find((row) => row.lit)
-  const rows = drawingRows(presentation.value, report.storyBounds, issue)
+  const originals = [file, prior, priorSave, oldPresentation, presentation, story]
+  let freshContext
+  if (!survey) {
+    assert.deepEqual(restored, report.checks.predecessorRestore)
+    const [save, fresh, freshPresentation] = await Promise.all([
+      readBound(readEvidenceArtifact, directory, report.checkpoint),
+      readBound(readLongEvidenceArtifact, directory, report.contextTraces[1]),
+      readBound(readEvidenceArtifact, directory, report.freshPresentation),
+    ])
+    verifyTempleRestore(engine, fresh.value, save.value)
+    if (engine === 'game') {
+      const capture = story.value.saveCaptures.at(-1)
+      const acknowledgement = story.value.saveCompletions.at(-1)
+      assert(capture && acknowledgement && capture.order < acknowledgement.order)
+      assert.equal(acknowledgement.captureSeq, capture.seq)
+      assertBoatGameSaveCapture(save.value, capture.payload)
+    }
+    originals.push(save, fresh, freshPresentation)
+    freshContext = { trace: fresh.value, presentation: freshPresentation.value }
+  }
+  return inspectPalaceJourney({
+    path,
+    report,
+    engine,
+    source,
+    presentation: presentation.value,
+    trace: story.value,
+    originalPresentation: oldPresentation.value,
+    fresh: freshContext,
+    survey,
+    issue,
+    findings,
+    sourceChanges,
+    originals,
+  })
+}
+
+async function inspectPalaceJourney({
+  path,
+  report,
+  engine,
+  source,
+  presentation,
+  trace,
+  originalPresentation,
+  previousBounds,
+  fresh,
+  survey,
+  issue,
+  findings,
+  sourceChanges,
+  originals,
+}) {
+  const previous = drawingRows(originalPresentation, previousBounds ?? null, issue)
+  const original = previousBounds
+    ? previous.findLast((row) => row.lit)
+    : previous.find((row) => row.lit)
+  const rows = drawingRows(presentation, report.storyBounds, issue)
   const start = rows.find((row) => row.lit)
   if (
     !start ||
@@ -1975,27 +2042,28 @@ async function inspectRecording(path, engine, source) {
       expected: witness(original),
       actual: witness(start),
     })
-  const observed = bindDraws(rows, story.value, source.atlas, issue)
+  const observed = bindDraws(rows, trace, source.atlas, issue)
   const handoffs = inspectPalaceFarewellHandoffs(rows, issue, engine)
   const opening = inspectPalaceOpening(
     rows,
     handoffs,
     original,
-    story.value,
+    trace,
     source,
     engine,
     issue,
     observed,
+    report.profile === 'continuous',
   )
   await verifyDrawResources(observed, issue)
   const pages = inspectPages(rows, report, source.pages, source.locale, issue)
-  const cause = inspectCauses(story.value, engine, source.commands, issue)
-  const cues = inspectNativePresentationCues(story.value, engine, source.commands, cause, issue)
+  const cause = inspectCauses(trace, engine, source.commands, issue)
+  const cues = inspectNativePresentationCues(trace, engine, source.commands, cause, issue)
   const approach = inspectAftermathApproach(
     rows,
     pages,
     source.commands,
-    story.value,
+    trace,
     engine,
     cause,
     cues,
@@ -2005,7 +2073,7 @@ async function inspectRecording(path, engine, source) {
     rows,
     pages,
     source.commands,
-    story.value,
+    trace,
     engine,
     approach.poses,
     issue,
@@ -2016,7 +2084,7 @@ async function inspectRecording(path, engine, source) {
     pages,
     report,
     source.commands,
-    story.value,
+    trace,
     approach.poses,
     issue,
   )
@@ -2024,7 +2092,7 @@ async function inspectRecording(path, engine, source) {
     rows,
     pages,
     handoffs,
-    story.value,
+    trace,
     source.commands,
     engine,
     cause.find(({ id }) => id === 'grave-farewell'),
@@ -2035,7 +2103,7 @@ async function inspectRecording(path, engine, source) {
     rows,
     pages,
     handoffs,
-    story.value,
+    trace,
     source.commands,
     engine,
     cause,
@@ -2044,7 +2112,7 @@ async function inspectRecording(path, engine, source) {
   const freeWalk = inspectFreePalaceWalk(
     rows,
     report,
-    story.value,
+    trace,
     approach,
     pages,
     approach.poses,
@@ -2064,14 +2132,13 @@ async function inspectRecording(path, engine, source) {
     end.fading
   )
     issue('wrong-first-terminal-world', end, { expected: terminal, actual: witness(end) })
-  const originals = [file, prior, priorSave, oldPresentation, presentation, story]
   let route = null
   if (!survey) {
-    verifyConfirmations(report, story.value, issue)
+    verifyConfirmations(report, trace, issue)
     try {
       verifyDialoguePresentation(
-        story.value.causes.filter(({ order }) => !maskedOrders.has(order)),
-        story.value.worldRenders,
+        trace.causes.filter(({ order }) => !maskedOrders.has(order)),
+        trace.worldRenders,
         engine,
       )
     } catch (error) {
@@ -2092,22 +2159,10 @@ async function inspectRecording(path, engine, source) {
       startAtMs: report.markers.start.atMs,
       endAtMs: report.markers.end.atMs,
     })
-    assert.deepEqual(restored, report.checks.predecessorRestore)
-    const [save, fresh, freshPresentation] = await Promise.all([
-      readBound(readEvidenceArtifact, directory, report.checkpoint),
-      readBound(readLongEvidenceArtifact, directory, report.contextTraces[1]),
-      readBound(readEvidenceArtifact, directory, report.freshPresentation),
-    ])
-    verifyTempleRestore(engine, fresh.value, save.value)
-    if (engine === 'game') {
-      const capture = story.value.saveCaptures.at(-1)
-      const acknowledgement = story.value.saveCompletions.at(-1)
-      assert(capture && acknowledgement && capture.order < acknowledgement.order)
-      assert.equal(acknowledgement.captureSeq, capture.seq)
-      assertBoatGameSaveCapture(save.value, capture.payload)
-    }
-    route = verifyRoute(report, story.value, fresh.value)
-    const freshRows = drawingRows(freshPresentation.value, null, issue)
+    route = verifyRoute(report, trace, fresh?.trace)
+  }
+  if (fresh) {
+    const freshRows = drawingRows(fresh.presentation, null, issue)
     verifyStandingMarkers(
       freshRows,
       report.markers,
@@ -2131,8 +2186,7 @@ async function inspectRecording(path, engine, source) {
       stop?.slots.length
     )
       issue('wrong-fresh-control-render', opening, { first: witness(opening), last: witness(stop) })
-    await verifyDrawResources(bindDraws(freshRows, fresh.value, source.atlas, issue), issue)
-    originals.push(save, fresh, freshPresentation)
+    await verifyDrawResources(bindDraws(freshRows, fresh.trace, source.atlas, issue), issue)
   }
   const witnesses = [
     ...(opening?.steps.flatMap(({ draws }, step) =>
@@ -2181,7 +2235,7 @@ async function inspectRecording(path, engine, source) {
   }
 }
 
-export async function comparePalaceFarewell(gamePath, reforgePath) {
+async function readPalaceFarewellSources() {
   const [events, locale, authored, { eventObjects: objects }] = await Promise.all([
     read('data/extracted/events/all.json'),
     read('projects/pal/content/locale.json'),
@@ -2195,10 +2249,77 @@ export async function comparePalaceFarewell(gamePath, reforgePath) {
     sourceDialogueGroups(commands, [{ scene, first, last }]).map((group) => ({ ...group, id })),
   )
   assert.equal(pages.length, 30, 'original playback path no longer supplies thirty pages')
-  const source = { commands, pages, locale, lake: { authored, objects }, atlas: new Map() }
+  return { commands, pages, locale, lake: { authored, objects }, atlas: new Map() }
+}
+
+export async function comparePalaceFarewell(gamePath, reforgePath) {
+  const source = await readPalaceFarewellSources()
   const game = await inspectRecording(resolve(gamePath), 'game', source)
   const reforge = await inspectRecording(resolve(reforgePath), 'reforge', source)
-  assert.equal(game.profile, reforge.profile)
+  return comparePalaceFarewellJourneys(game, reforge)
+}
+
+function inspectObservedPalaceFarewell(
+  { report, presentation, trace, previousReport, previousPresentation, files, predecessor },
+  source,
+  profile,
+) {
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    [fragment, profile, 'story', 'passed', 'passed'],
+  )
+  assert.deepEqual(report.endWorld, terminal)
+  assert.deepEqual(previousReport.endWorld, boot)
+  assert.equal(previousReport.fragment, '019')
+  const { issue, findings } = collector(report.engine)
+  assertActorRecording(trace, report.engine)
+  if (profile === 'continuous-diagnostic') {
+    assert.equal(report.engine, 'reforge')
+    assert.deepEqual(
+      report.checks.predecessorRestore,
+      verifyTempleRestore('reforge', trace, predecessor),
+    )
+  }
+  return inspectPalaceJourney({
+    path: files[0].path,
+    report,
+    engine: report.engine,
+    source,
+    presentation,
+    trace,
+    originalPresentation: previousPresentation,
+    previousBounds: profile === 'continuous' ? previousReport.storyBounds : undefined,
+    survey: false,
+    issue,
+    findings,
+    sourceChanges: [],
+    originals: files,
+  })
+}
+
+export async function compareContinuousPalaceFarewell(sides) {
+  const source = await readPalaceFarewellSources()
+  const [game, reforge] = await Promise.all(
+    sides.map((side) => inspectObservedPalaceFarewell(side, source, 'continuous')),
+  )
+  return comparePalaceFarewellJourneys(game, reforge)
+}
+
+export async function compareDiagnosticPalaceFarewell(gamePath, side) {
+  const source = await readPalaceFarewellSources()
+  const [game, reforge] = await Promise.all([
+    inspectRecording(resolve(gamePath), 'game', source),
+    inspectObservedPalaceFarewell(side, source, 'continuous-diagnostic'),
+  ])
+  assert.equal(game.revision, reforge.revision)
+  return comparePalaceFarewellJourneys(game, reforge, 'continuous-diagnostic')
+}
+
+function comparePalaceFarewellJourneys(game, reforge, profile = game.profile) {
+  assert.deepEqual(
+    [game.profile, reforge.profile],
+    profile === 'continuous-diagnostic' ? ['verify', profile] : [profile, profile],
+  )
   const cross = collector('both')
   comparePresentations(game, reforge, cross.issue)
   const findings = [...game.findings, ...reforge.findings, ...cross.findings.values()]
@@ -2207,7 +2328,7 @@ export async function comparePalaceFarewell(gamePath, reforgePath) {
   return {
     fragment,
     case: 'story',
-    kind: game.profile,
+    kind: profile,
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     findings,
     sourceChanges,

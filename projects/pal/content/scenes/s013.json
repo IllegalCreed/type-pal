@@ -110,7 +110,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.林木匠"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -134,9 +135,9 @@
                           }
                         ],
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.林木匠"
-                        }
+                          "kind": "narration"
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
@@ -155,7 +156,8 @@
                           {
                             "text": "dlg.1236"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },

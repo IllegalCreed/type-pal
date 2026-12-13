@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { repoRoot, sha256 } from './browser-journey.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { assertErrandCollector, errandSaveView } from './errand-contract.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
@@ -194,11 +194,12 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           }
         }
 
-        const walk = (plan) =>
+        const walk = (plan, beforeFirstInput) =>
           executeFixedRoute({
             page,
             engine,
             plan,
+            beforeFirstInput,
             scene: plan.steps[0].scene,
             id: plan.id,
             phase,
@@ -278,7 +279,13 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           await walk(routes.exterior)
           mark('palace-exterior-ready')
           phase = 'guide'
-          await walk(routes.guide)
+          report.checks.guideStartGait = await recordStandingPartyInput(
+            page,
+            engine,
+            2,
+            routes.guide.steps[0].key,
+            (beforeFirstInput) => walk(routes.guide, beforeFirstInput),
+          )
           mark('guide-start')
           await waitForPage('dlg.1615')
           const guided = await drive(
@@ -347,7 +354,22 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           if (live) {
             const trace = await readLongEvidenceArchive(page)
             report.checks.causality = verifyWaterMoonPalaceReforgeTrace(trace)
-            await recordLiveStory({ report, out, point: report.endWorld, archive: () => trace })
+            let diagnosticRestore
+            if (live.diagnosticStart) {
+              const handoff = live.previous.diagnosticHandoff
+              assert.equal(handoff.status, 'captured')
+              assert.equal(handoff.document, live.previous.last.document)
+              assert.equal(sha256(JSON.stringify(handoff.payload)), live.previous.checkpoint.sha256)
+              diagnosticRestore = assertReforgeRestoreInput(trace, handoff.payload)
+              report.checks.predecessorRestore = diagnosticRestore
+            }
+            await recordLiveStory({
+              report,
+              out,
+              point: report.endWorld,
+              archive: () => trace,
+              diagnosticRestore,
+            })
             return
           }
           phase = 'terminal-save'

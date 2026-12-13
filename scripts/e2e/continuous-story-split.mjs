@@ -2,9 +2,13 @@ import assert from 'node:assert/strict'
 import { execFile } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { createReadStream } from 'node:fs'
-import { readFile } from 'node:fs/promises'
+import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { promisify } from 'node:util'
+import { compareContinuousChapterStory } from './continuous-chapter-parity.mjs'
+import { probeContinuousRecording } from './continuous-media-probe.mjs'
+import { bindChapterRecordingPause } from './continuous-story-evidence.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
 const run = promisify(execFile)
@@ -15,6 +19,7 @@ const readJson = async (path) => JSON.parse(await readFile(path, 'utf8'))
 const fragments = Array.from({ length: 24 }, (_, index) => String(index + 1).padStart(3, '0'))
 const engines = ['game', 'reforge']
 const summary = await readJson(receiptPath)
+assert.equal(summary.execution, 'fragment-drivers', 'chapter must use one fragment executor')
 assert(summary.wholeChapter && summary.terminal === '024', 'whole chapter replay is required')
 assert(
   engines.every((engine) => typeof summary.engineReports?.[engine] === 'string'),
@@ -35,52 +40,18 @@ assert.deepEqual(
   engines.map((id) => [id, 0]),
 )
 
+const parity = await compareContinuousChapterStory(receiptPath)
+if (parity.status !== 'passed') {
+  await writeFile(outputReceipt, `${JSON.stringify(parity, null, 2)}\n`, { flag: 'wx' })
+  assert.fail(
+    `chapter story comparison failed at ${parity.fragments.find(({ status }) => status !== 'passed').fragment}`,
+  )
+}
+
 async function sha256(path) {
   const hash = createHash('sha256')
   for await (const bytes of createReadStream(path)) hash.update(bytes)
   return hash.digest('hex')
-}
-
-async function probe(path, expectedDuration) {
-  const { stdout } = await run(
-    'ffprobe',
-    [
-      '-v',
-      'error',
-      '-show_streams',
-      '-show_packets',
-      '-show_entries',
-      'stream=codec_type,codec_name,width,height,sample_rate:packet=stream_index,pts_time',
-      '-of',
-      'json',
-      path,
-    ],
-    { maxBuffer: 32 * 1024 * 1024, timeout: 90_000 },
-  )
-  const { streams, packets } = JSON.parse(stdout)
-  const [video, audio] = streams
-  assert.equal(streams.length, 2)
-  assert.deepEqual([video.codec_type, video.width, video.height], ['video', 640, 400])
-  assert.equal(audio.codec_type, 'audio')
-  assert.equal(audio.sample_rate, '48000')
-  const timestamps = packets
-    .filter(({ stream_index }) => stream_index === 0)
-    .map(({ pts_time }) => Number(pts_time))
-  const lastSeconds = timestamps.at(-1)
-  assert(Math.abs(lastSeconds - expectedDuration) < 1.5, 'continuous recording was truncated')
-  const lastAudioSeconds = Number(
-    packets.findLast(({ stream_index }) => stream_index === 1)?.pts_time,
-  )
-  assert(Math.abs(lastAudioSeconds - lastSeconds) < 1.5, 'original audio ended before the chapter')
-  let longestGap = 0
-  let gapsOver150Ms = 0
-  for (let i = 1; i < timestamps.length; i++) {
-    const gap = timestamps[i] - timestamps[i - 1]
-    assert(Number.isFinite(gap) && gap > 0, 'non-monotonic original video clock')
-    longestGap = Math.max(longestGap, gap)
-    if (gap > 0.15) gapsOver150Ms++
-  }
-  return { lastSeconds, lastAudioSeconds, frames: timestamps.length, longestGap, gapsOver150Ms }
 }
 
 const recordings = []
@@ -96,6 +67,7 @@ for (const engine of engines) {
   )
   assert.equal(browser.status, 'passed')
   assert.equal(story.status, 'passed')
+  assert.equal(story.execution, summary.execution)
   assert.equal(media.engine, engine)
   assert.deepEqual(
     story.fragments.map(({ fragment }) => fragment),
@@ -109,38 +81,38 @@ for (const engine of engines) {
   assert.deepEqual(browser.contexts[0].initialDatabases, [])
   assert.equal(story.actions.filter(({ reason }) => reason === '新的故事').length, 1)
   assert(!story.actions.some(({ key }) => ['F5', 'F9'].includes(key)))
-  const document = story.fragments[0].first.document
-  const address = story.fragments[0].first.address
-  const nativeRestoreField = engine === 'game' ? 'gameRestores' : 'restoreCommits'
-  const originals = new Set()
-  for (const [index, { fragment, luma, document: markDocument }] of media.marks.entries()) {
-    assert.equal(markDocument, document, `recording document changed at ${fragment}`)
-    const row = story.fragments[index]
-    const start = row.first ?? row.session
-    const end = row.last ?? row.session
-    for (const boundary of [start, end])
-      assert.deepEqual([boundary.document, boundary.address], [document, address])
-    const reference = row.contextTrace ?? row.contextTraces[0]
-    const file = resolve(directory, reference.path)
-    assert.equal(dirname(file), directory)
-    assert(!originals.has(file), `reused native recording at ${fragment}`)
-    originals.add(file)
-    const traceBytes = await readFile(file)
-    assert.equal(createHash('sha256').update(traceBytes).digest('hex'), reference.sha256)
-    const trace = JSON.parse(traceBytes)
-    assert.equal(trace.overflow, false)
-    for (const field of [nativeRestoreField, 'saveCaptures', 'saveCompletions', 'errors'])
-      assert.deepEqual(trace[field], [], `${engine} ${fragment} ${field}`)
+  const opening = story.fragments[0]
+  const { first } = opening.receipt
+    ? (await readEvidenceArtifact(directory, opening.receipt)).value
+    : opening
+  for (const { fragment, luma, document: markDocument } of media.marks) {
+    assert.equal(markDocument, first.document, `recording document changed at ${fragment}`)
     assert.equal(Buffer.from(luma, 'base64').length, 640)
   }
   const recording = resolve(directory, 'continuous-story.webm')
   assert.equal(media.path, recording)
   assert.equal(await sha256(recording), media.sha256, 'original continuous recording changed')
-  const timing = await probe(recording, media.stats.durationMs / 1000)
-  const marks = media.marks.map(({ atMs, ...mark }) => ({
-    ...mark,
-    seconds: (atMs - media.stats.startedAt) / 1000,
-  }))
+  const { startedAt, durationMs, activeDurationMs, finishedAt, boundaryPauses = [] } = media.stats
+  const pause = await bindChapterRecordingPause(directory, story, media)
+  const activeAt = (wallAt) =>
+    wallAt -
+    startedAt -
+    boundaryPauses.reduce(
+      (total, { wallFrom, wallThrough }) =>
+        total + Math.max(0, Math.min(wallAt, wallThrough) - wallFrom),
+      0,
+    )
+  if (activeDurationMs !== undefined) assert.equal(activeDurationMs, activeAt(finishedAt))
+  const timing = await probeContinuousRecording(
+    recording,
+    (activeDurationMs ?? durationMs) / 1000,
+    pause?.seconds,
+  )
+  const marks = media.marks.map(({ atMs, activeElapsedMs, ...mark }) => {
+    const elapsed = activeAt(atMs)
+    if (activeElapsedMs !== undefined) assert.equal(activeElapsedMs, elapsed)
+    return { ...mark, seconds: elapsed / 1000 }
+  })
   const spans = marks.map(({ fragment, seconds, luma }) => ({
     id: fragment,
     start: seconds - 0.04,
@@ -157,6 +129,7 @@ for (const engine of engines) {
     revision: browser.revision,
     recording,
     recordingSha256: media.sha256,
+    ...(pause && { pause }),
     anchor: media.startSeconds,
     ...timing,
     marks,
@@ -249,6 +222,7 @@ await publishWorldDialogueSplit(
     kind: 'whole-chapter-continuous-review',
     receipt: receiptPath,
     boundaries: summary.boundaries,
+    parity,
     recordings,
   },
   output,

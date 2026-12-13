@@ -19,6 +19,7 @@ import { installKitchenObserver, kitchenCausalObserverScript } from './kitchen-o
 import { instrumentKitchenTrace, KITCHEN_TRACE_TARGETS } from './kitchen-trace-plugin.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 const observer = () => {
   const host = {}
@@ -478,7 +479,7 @@ test('003 observer detached copies and captures kitchen-scene pages without alte
       control: true,
     }
   const original = structuredClone(state)
-  host.__kitchenPoint('render:world', state)
+  host.__kitchenPoint('render:world', { ...state, renderEvidence: completedWorldDraw() })
   host.__openingCauseDialog('open', null, { phase: 'typing' })
   host.__kitchenRendered({ phase: 'waiting-input', pageText: 'hello' })
   assert.deepEqual(state, original)
@@ -500,7 +501,7 @@ test('003 NPC renders have a separate baseline from commits and record control h
   const render = () =>
     host.__kitchenPoint('render:world', {
       ...state,
-      renderEvidence: { engine: 'reforge', actors: { e19: { ...state.actors.e19, frame: 1 } } },
+      renderEvidence: completedWorldDraw({ actors: { e19: { ...state.actors.e19, frame: 1 } } }),
     })
   host.__kitchenPoint('commit:entity.pos', state)
   render()
@@ -534,10 +535,11 @@ test('003 observer reports movement missing a commit, overflow and multiple rest
       money: 500,
       inventory: [],
     }
-  host.__kitchenPoint('render:world', state)
+  host.__kitchenPoint('render:world', { ...state, renderEvidence: completedWorldDraw() })
   host.__kitchenPoint('render:world', {
     ...state,
     actors: { party: { position: [1, 0], visible: true } },
+    renderEvidence: completedWorldDraw(),
   })
   assert(host.__readKitchenEvidence().errors.some((e) => e.includes('unobserved committed move')))
   for (let i = 0; i < 4001; i++) host.__kitchenPartyFrame('game', { position: [i, 0] })
@@ -572,7 +574,7 @@ test('003 browser init installs causal hooks and retains detached scene poses', 
   }
   host.__kitchenPoint('commit:test', state)
   host.__openingCauseFrame({ now: 100, realNow: 100, frozen: false, stepping: false })
-  host.__kitchenPoint('render:world', state)
+  host.__kitchenPoint('render:world', { ...state, renderEvidence: completedWorldDraw() })
   state.actors.e56.position[0] = 999
   const trace = host.__readKitchenEvidence()
   assert.deepEqual(trace.errors, [])

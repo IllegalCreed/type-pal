@@ -315,3 +315,89 @@ test('an already pending real load cancels a nudge wait without late movement or
     held.release()
   }
 })
+
+test.each([
+  'stand',
+  'leave',
+  'disabled',
+] as const)('a foreground landing checks the next field step and the live touch eligibility (%s)', async (choice) => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const sprites = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const first = shellScene('a')
+  const zone = (id: string, col: number, body: AuthorCommand[]) => ({
+    id,
+    pos: { col, row: 2, height: 0 },
+    zone: true as const,
+    initialPage: 'active',
+    pages: [
+      {
+        id: 'active',
+        label: id,
+        trigger: 'touch',
+        triggerActivation: { on: 'touch' as const, range: 0 },
+      },
+    ],
+    behaviors: {
+      trigger: {
+        touch: {
+          label: id,
+          order: 0,
+          flow: {
+            kind: 'stages' as const,
+            initial: 'open',
+            stages: [{ id: 'open', body }],
+          },
+        },
+      },
+    },
+  })
+  first.entities = [
+    zone('stairs', 3, [
+      { kind: 'nudgeParty', dx: 16, dy: 8 },
+      { kind: 'wait', ms: 100 },
+    ]),
+    { ...zone('arrival', 4, [{ kind: 'giveMoney', delta: 9 }]), hidden: choice === 'disabled' },
+  ]
+  const fixture = await bootScenario(host, { first, party: ['hero'] })
+  await key(host, 'ArrowRight')
+  await advance(host, () => state().player.pos.col === 4 && !state().script.running)
+  expect(state().world.money).toBe(50)
+  if (choice === 'leave') {
+    await key(host, 'ArrowDown')
+    expect(state().player.pos.row).toBe(3)
+  } else {
+    await host.frame(100)
+    expect(sprites.mock.lastCall?.[0].player.walking).toBe(false)
+  }
+  expect(state().world.money).toBe(50)
+  await host.frame(100)
+  expect(state().world.money).toBe(50)
+  if (choice === 'stand') {
+    expect(state().script.running).toBe(true)
+    expect(sprites.mock.lastCall?.[0].player).toMatchObject({
+      pos: { col: 4, row: 2, height: 0 },
+      walking: false,
+    })
+  }
+  await host.frame(100)
+  expect(state().world.money).toBe(choice === 'stand' ? 59 : 50)
+  fixture.assertInputUnchanged()
+})
+
+test('a completed party walk advances its last stride before settling and handing off to a nudge', async () => {
+  const h = await bootNudge([
+    { kind: 'moveParty', to: { col: 3, row: 2, height: 0 }, speed: 'run' },
+    { kind: 'nudgeParty', dx: 16, dy: 8 },
+    { kind: 'wait', ms: 200 },
+  ])
+  await advance(h.h, () => !state().script.running && state().world.money === 59)
+  const actual = h.sprites.mock.calls.map(([world]) => world.player)
+  const start = actual.filter((party) => party.pos.col === 2).at(-1)
+  const landing = actual.find((party) => party.pos.col === 3)
+  const next = actual.find((party) => party.pos.col === 4 && party.walking)
+  expect(start).toBeDefined()
+  const finalStride = (((start!.stepFrame + 1) % 4) & 2) ^ 2
+  expect(landing).toMatchObject({ walking: false, stepFrame: finalStride })
+  expect(next).toMatchObject({ stepFrame: (finalStride + 1) % 4 })
+})

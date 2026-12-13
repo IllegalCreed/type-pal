@@ -1,6 +1,7 @@
 import {
   type AuthorSceneDef,
   emptyWorldScriptState,
+  type FadeColor,
   resolveAuthorDialogueTree,
   validateActors,
   validateAuthorScenes,
@@ -13,7 +14,12 @@ import islandJson from '../../../../projects/pal/content/scenes/s014.json' with 
 import previewJson from '../../../../projects/pal/editor/script-preview.json' with { type: 'json' }
 import { flowOf, settle } from './__tests__/playback-canonical-fixtures.js'
 import { Playback } from './playback.js'
-import { applyScriptPreviewState, parseScriptPreviewLibrary } from './script-preview-library.js'
+import {
+  applyScriptPreviewState,
+  type PreviewPlayerStart,
+  parseScriptPreviewLibrary,
+  type ScriptPreviewState,
+} from './script-preview-library.js'
 
 const live: Playback[] = []
 afterEach(() => {
@@ -27,9 +33,13 @@ function room(id: string): AuthorSceneDef {
     entities: [{ id: 'npc', zone: true, pos: { col: 3, row: 4, height: 0 } }],
   }
 }
-function playback(scene: AuthorSceneDef) {
+function playback(scene: AuthorSceneDef, player?: PreviewPlayerStart) {
   const p = new Playback(
     runtimeSceneView(resolveAuthorDialogueTree(scene, {}, 'test.scene'), emptyWorldScriptState()),
+    undefined,
+    undefined,
+    undefined,
+    player,
   )
   live.push(p)
   return p
@@ -95,6 +105,238 @@ test('in-place transfer composes the target at the live preview footpoint', asyn
   )
   await advanceTo(p, () => p.presentation.scene.id === target.id && p.view.dialog !== null)
   expect(p.view.player).toMatchObject({ pos, facing: 'up' })
+  expect(p.view.followPartyCamera).toBeUndefined()
+})
+
+test('a transferred scene keeps its landing camera through an actor-only reveal', async () => {
+  const source = room('source')
+  const target = room('target')
+  const p = playback(source)
+  const flow = flowOf([say('arrived')])
+  flow.stages[0]!.entry = {
+    prepare: [
+      { kind: 'setEntityFacing', target: { scene: target.id, entity: 'npc' }, facing: 'left' },
+    ],
+    reveal: { kind: 'fade', outMs: 0, inMs: 400 },
+  }
+  target.hooks = {
+    onEnter: { initial: 'arrival', variants: { arrival: { label: 'Arrival', order: 0, flow } } },
+  }
+  start(p, source, [source, target], [{ kind: 'loadScene', scene: target.id }])
+  await advanceTo(p, () => p.view.entity.get('npc')?.facing === 'left')
+  expect(p.presentation.scene.id).toBe(target.id)
+  expect(p.poi).toEqual({ kind: 'entity', id: 'npc' })
+
+  p.tick(100)
+  expect(p.view.fadeBlack).toBe(0.75)
+  expect(p.view.player.pos).toEqual(target.entry.pos)
+  expect(p.presentation.view.followPartyCamera).toBe(true)
+  expect(p.view.dialog).toBeNull()
+})
+
+test('standalone scene entry covers preparation and keeps the landing camera through the reveal', async () => {
+  const source = room('source')
+  const initial = { pos: { col: 5, row: 6, height: 0 }, facing: 'left' } as const
+  const landing = { col: 31, row: 22, height: 0 }
+  const p = playback(source, initial)
+  const flow = flowOf([say('different step')])
+  flow.stages.push({
+    id: 'arrival',
+    entry: {
+      prepare: [
+        { kind: 'teleportParty', pos: landing, facing: 'right' },
+        { kind: 'setEntityFacing', target: { scene: source.id, entity: 'npc' }, facing: 'left' },
+      ],
+      reveal: { kind: 'fade', outMs: 200, inMs: 400 },
+    },
+    body: [say('after the arrival reveal'), { kind: 'cameraSnap' }],
+  })
+  p.playCanonical('arrival', flow, {
+    scene: source,
+    sharedScripts: {},
+    actorsById: {},
+    cursor: { kind: 'stage', stage: 'arrival' },
+    allowSceneEntry: true,
+    runSceneEntry: true,
+    paused: true,
+  })
+  expect(p.view.fadeBlack).toBe(1)
+  await settle()
+  expect(p.stepNumber).toBe(0)
+  expect(p.view.player).toMatchObject(initial)
+
+  p.step()
+  await settle()
+  expect(p.stepNumber).toBe(1)
+  expect(p.view.fadeBlack).toBe(1)
+  expect(p.view.player).toMatchObject({ pos: landing, facing: 'right' })
+  expect(p.presentation.view.followPartyCamera).toBe(true)
+
+  p.step()
+  await settle()
+  expect(p.view.entity.get('npc')?.facing).toBe('left')
+  expect(p.poi).toEqual({ kind: 'entity', id: 'npc' })
+  p.tick(100)
+  expect(p.view.fadeBlack).toBe(0.75)
+  expect(p.presentation.view.followPartyCamera).toBe(true)
+  expect(p.view.dialog).toBeNull()
+
+  await advanceTo(p, () => p.view.fadeBlack === 0)
+  p.step()
+  await settle()
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'after the arrival reveal' }])
+  expect(p.presentation.view.followPartyCamera).toBe(true)
+  p.step()
+  await settle()
+  expect(p.presentation.view.followPartyCamera).toBeUndefined()
+  p.stop()
+  expect(p.presentation.view.player).toMatchObject(initial)
+  expect(p.presentation.view.followPartyCamera).toBeUndefined()
+  expect(p.view.fadeBlack).toBe(0)
+})
+
+test.each([
+  { label: 'fade with empty preparation', kind: 'fade', withPreparation: false, covered: true },
+  { label: 'fade with actor preparation', kind: 'fade', withPreparation: true, covered: true },
+  { label: 'cut with party preparation', kind: 'cut', withPreparation: true, covered: false },
+  { label: 'dither with actor preparation', kind: 'dither', withPreparation: true, covered: false },
+  {
+    label: 'body without entry presentation',
+    kind: 'body',
+    withPreparation: false,
+    covered: false,
+  },
+] as const)('$label uses the corresponding reveal camera', async ({
+  kind,
+  withPreparation,
+  covered,
+}) => {
+  const source = room('source')
+  const p = playback(source)
+  const flow = flowOf([say('preview ready')])
+  if (kind !== 'body') {
+    const faceActor = {
+      kind: 'setEntityFacing',
+      target: { scene: source.id, entity: 'npc' },
+      facing: 'left',
+    } as const
+    const landParty = { kind: 'teleportParty', pos: { col: 31, row: 22, height: 0 } } as const
+    const reveals = {
+      fade: { kind: 'fade', outMs: 200, inMs: 400 },
+      cut: { kind: 'cut' },
+      dither: { kind: 'dither', ms: 400, source: 'previousPresentedFrame' },
+    } as const
+    flow.stages[0]!.entry = {
+      prepare: withPreparation ? [kind === 'cut' ? landParty : faceActor] : [],
+      reveal: reveals[kind],
+    }
+  }
+  p.playCanonical('arrival', flow, {
+    scene: source,
+    sharedScripts: {},
+    actorsById: {},
+    allowSceneEntry: true,
+    runSceneEntry: true,
+  })
+  expect(p.view.fadeBlack).toBe(covered ? 1 : 0)
+  await advanceTo(p, () => p.view.dialog !== null)
+  expect(p.presentation.view.followPartyCamera).toBe(covered ? true : undefined)
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'preview ready' }])
+})
+
+test.each([
+  { label: 'named black', color: 'black', follow: true },
+  { label: 'RGB black', color: [0, 0, 0], follow: true },
+  { label: 'red', color: 'red', follow: undefined },
+] satisfies {
+  label: string
+  color: FadeColor
+  follow: true | undefined
+}[])('in-place teleport under $label commits the expected camera through the reveal', async ({
+  color,
+  follow,
+}) => {
+  const source = room('source')
+  const p = playback(source)
+  const landing = { col: 31, row: 22, height: 0 }
+  start(
+    p,
+    source,
+    [source],
+    [
+      { kind: 'fade', dir: 'out', ms: 0, color },
+      { kind: 'teleportParty', pos: landing },
+      { kind: 'setEntityFacing', target: { scene: source.id, entity: 'npc' }, facing: 'up' },
+      { kind: 'fade', dir: 'in', ms: 400 },
+      say('after reveal'),
+      { kind: 'cameraSnap' },
+      say('after camera instruction'),
+    ],
+  )
+  await settle()
+  expect(p.view.fadeBlack).toBe(1)
+  expect(p.poi).toEqual({ kind: 'entity', id: 'npc' })
+  p.tick(100)
+  expect(p.view.fadeBlack).toBe(0.75)
+  expect(p.presentation.view.followPartyCamera).toBe(follow)
+  expect(p.presentation.view.player.pos).toEqual(landing)
+  await advanceTo(p, () => p.view.dialog !== null)
+  expect(p.presentation.view.followPartyCamera).toBe(follow)
+  p.confirmDialog()
+  await advanceTo(p, () => p.view.dialog !== null)
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'after camera instruction' }])
+  expect(p.presentation.view.followPartyCamera).toBeUndefined()
+  p.stop()
+  expect(p.presentation.view.followPartyCamera).toBeUndefined()
+})
+
+test('a custom preview start survives reset while both scene loads use authored entries', async () => {
+  const source = room('source')
+  const target = room('target')
+  target.entry = { pos: { col: 20, row: 30, height: 0 }, facing: 'left' }
+  const player = {
+    pos: { col: 58, row: -16, height: 0 },
+    facing: 'right',
+    spriteId: 'sprite-193',
+  } as const
+  const p = playback(source, player)
+  expect(p.presentation.view.player).toMatchObject(player)
+  start(
+    p,
+    source,
+    [source, target],
+    [
+      say('source ready'),
+      { kind: 'loadScene', scene: target.id },
+      say('target loaded'),
+      { kind: 'setActorAppearance', actor: 'li-xiaoyao', spriteId: 'sprite-208' },
+      { kind: 'loadScene', scene: source.id, facing: 'up' },
+      say('source reloaded'),
+    ],
+  )
+  await advanceTo(p, () => p.view.dialog !== null)
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'source ready' }])
+  expect(p.presentation.view.player).toMatchObject(player)
+  expect(p.poiPos()).toEqual(player.pos)
+  p.confirmDialog()
+  await advanceTo(p, () => p.view.dialog !== null)
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'target loaded' }])
+  expect(p.presentation.view.player).toMatchObject({
+    pos: target.entry.pos,
+    facing: 'right',
+    spriteId: 'sprite-193',
+  })
+  p.confirmDialog()
+  await advanceTo(p, () => p.view.dialog !== null)
+  expect(p.view.dialog?.cue.rows).toEqual([{ text: 'source reloaded' }])
+  expect(p.presentation.view.player).toMatchObject({
+    pos: source.entry.pos,
+    facing: 'up',
+    spriteId: 'sprite-208',
+  })
+  p.stop()
+  expect(p.view.player).toMatchObject(player)
+  expect(p.presentation.view.player).toMatchObject(player)
 })
 
 async function advanceTo(p: Playback, ready: () => boolean) {
@@ -364,4 +606,64 @@ test('PAL 006 boat departure reveals s014, runs its arrival dialogue, and return
   expect(p.presentation.scene.entities.find((entity) => entity.id === 'e117')?.hidden).toBe(false)
   expect(p.presentation.scene.entities.find((entity) => entity.id === 'e123')?.hidden).toBe(true)
   expect({ authors, scenes, flow }).toEqual(before)
+})
+
+test.each([
+  1,
+  0,
+  undefined,
+])('a source curtain preserves the landing camera and consumes an exact preview state %s', async (entityState) => {
+  const source = room('source')
+  const target = room('target')
+  const address = { scene: target.id, entity: 'npc' }
+  const state: ScriptPreviewState = {
+    id: 'approach',
+    name: 'Gallery departure',
+    scenes: [{ sceneId: target.id, entities: [{ entityId: 'npc', entityState }] }],
+  }
+  const projected = applyScriptPreviewState([source, target], state)
+  const originalTarget = structuredClone(target)
+  const p = new Playback(
+    runtimeSceneView(resolveAuthorDialogueTree(source, {}, 'test.source'), emptyWorldScriptState()),
+    undefined,
+    undefined,
+    undefined,
+    undefined,
+    state,
+  )
+  live.push(p)
+  const flow = flowOf([
+    {
+      kind: 'loadScene',
+      scene: target.id,
+      transition: {
+        kind: 'source',
+        outMs: 600,
+        inMs: 600,
+        color: 'black',
+        evidenceId: 'gallery-exit',
+      },
+    },
+    {
+      kind: 'branch',
+      cond: { kind: 'entityState', target: address, is: 1 },
+      then: [{ kind: 'setEntityFrame', target: address, frame: 2 }],
+    },
+  ])
+  const play = () =>
+    p.playCanonical('exit', flow, {
+      scene: projected[0]!,
+      scenes: projected,
+      sharedScripts: {},
+      actorsById: {},
+    })
+  play()
+  await advanceTo(p, () => p.presentation.scene.id === target.id && p.view.fadeBlack > 0)
+  expect(p.presentation.view.followPartyCamera).toBe(true)
+  expect(p.presentation.view.player).toMatchObject(target.entry)
+  await advanceTo(p, () => p.mode === 'done')
+  expect(p.view.entity.get('npc')?.frame).toBe(entityState === 1 ? 2 : undefined)
+  p.stop()
+  expect(p.view.entity.has('npc')).toBe(false)
+  expect(target).toEqual(originalTarget)
 })

@@ -63,3 +63,38 @@ export function compareBoatObservations(game, reforge) {
     observations: { game, reforge },
   }
 }
+
+/** The alternate leader footpoint applies only to a fully proved interrupted source route. */
+export function compareBoatStory(game, reforge, timing) {
+  const boat = compareBoatObservations(game, reforge)
+  const findings = [...boat.findings]
+  if (!game.villageHandoff?.carry || !reforge.villageHandoff?.carry) {
+    findings.push({ type: 'boat-village-handoff-evidence-missing', scene: 's004', id: 'e83' })
+  } else if (
+    JSON.stringify(game.villageHandoff.carry) !== JSON.stringify(reforge.villageHandoff.carry)
+  ) {
+    findings.push({
+      type: 'boat-village-handoff-state',
+      scene: 's004',
+      id: 'e83',
+      game: game.villageHandoff,
+      reforge: reforge.villageHandoff,
+    })
+  }
+  const gameHold = JSON.stringify(game.leaderPosition)
+  const reforgeHold = JSON.stringify(reforge.leaderPosition)
+  if (
+    gameHold !== reforgeHold &&
+    !(
+      timing?.status === 'passed' &&
+      JSON.stringify(timing.interruptedRoute?.gameHold) === gameHold &&
+      JSON.stringify(timing.interruptedRoute?.reforgeHold) === reforgeHold
+    )
+  )
+    findings.push({
+      type: 'boat-leader-dialogue-position',
+      game: game.leaderPosition,
+      reforge: reforge.leaderPosition,
+    })
+  return { boat, findings }
+}

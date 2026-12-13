@@ -73,6 +73,26 @@ describe('canonical script compiler', () => {
     ])
   })
 
+  test('world-aligned waits retain the option when lowered and reject automatic timing', () => {
+    const command = { kind: 'wait', ms: 100, alignWorldCadence: true } as const
+    const flow: BaseScriptFlow = {
+      kind: 'stages',
+      initial: 'one',
+      stages: [{ id: 'one', body: [{ kind: 'wait', ms: 0 }, command] }],
+    }
+    const compiled = compileBaseScriptFlow(flow, {
+      canonicalContentDigest: digest,
+      timing: 'interactive',
+    })
+    expect(compiled.flow.stages[0]?.body).toEqual([
+      { kind: 'leaf', command: { kind: 'wait', ms: 0 } },
+      { kind: 'leaf', command },
+    ])
+    expect(() =>
+      compileBaseScriptFlow(flow, { canonicalContentDigest: digest, timing: 'auto' }),
+    ).toThrow(/wait\.alignWorldCadence/)
+  })
+
   test('binds compiled shared scripts to timing and canonical digest without boundary variants', () => {
     const library: BaseScriptLibrary = {
       helper: { name: '帮助脚本', self: 'required', body: [{ kind: 'clearDialog' }] },

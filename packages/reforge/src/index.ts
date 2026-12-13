@@ -231,6 +231,7 @@ export {
   compositeAmbienceTint,
 } from './ambience-compositor.js'
 export type { SaveScope } from './save/scope.js'
+export { WorldCamera } from './world-camera.js'
 export type { RenderSceneFrameArgs }
 // 引擎启动函数(编辑器 play 页同源试玩;页面须备 <canvas id="screen">)
 export { bootGame, renderSceneFrame }
@@ -242,6 +243,7 @@ import {
   FACING_TO_DIR,
   idleFrameIndex,
   loopFrameIndex,
+  settleWalkAnimation,
   walkFrameIndex,
 } from './sprite-anim.js'
 
@@ -251,6 +253,7 @@ export {
   FACING_TO_DIR,
   idleFrameIndex,
   loopFrameIndex,
+  settleWalkAnimation,
   walkFrameIndex,
 }
 
@@ -351,6 +354,7 @@ export {
 } from './battle-trial-prepare.js'
 export { drawScriptFade } from './fade-driver.js'
 export { resolveSceneSpawn } from './scene-transition.js'
+export { dialogColorRgb } from './text/palette-color.js'
 export type {
   FrameAnimationFrameSnapshot,
   FrameSequenceAssetReader,

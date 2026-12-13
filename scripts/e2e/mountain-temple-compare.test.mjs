@@ -4,7 +4,98 @@ import {
   canReviewHillsideCull,
   verifyHillsideInputPause,
   verifyStationaryChase,
+  verifyTempleAmbient,
 } from './mountain-temple-compare.mjs'
+
+test('an ambient sound across a fragment boundary requires the original active caller', () => {
+  const sound = (scene, entity, runId, startAtMs) => {
+    const sceneSession = `${scene}:2`
+    const source = { scene, runId, activityId: runId + 1, runnerId: runId + 2 }
+    return {
+      start: {
+        ...source,
+        phase: 'run-started',
+        atMs: startAtMs,
+        author: { scene, entity, sceneSession, channel: 'auto' },
+        self: { scene, entity },
+      },
+      played: {
+        ...source,
+        phase: 'leaf-completed',
+        atMs: startAtMs + 200,
+        lifecycle: { sceneSession },
+        occurrence: { command: { command: { kind: 'playSound', asset: 'sound.pal.066' } } },
+      },
+    }
+  }
+  const hillside = sound('s006', 'e168', 10, 100)
+  const grounds = sound('s007', 'e173', 20, 400)
+  const trace = { causes: [hillside.played, grounds.start, grounds.played] }
+  const verify = (prior) =>
+    verifyTempleAmbient('reforge', trace, [], { startAtMs: 200, endAtMs: 700 }, prior)
+  assert.deepEqual(verify([{ causes: [hillside.start] }]), [
+    { scene: 's006', id: 66, atMs: 300 },
+    { scene: 's007', id: 66, atMs: 600 },
+  ])
+  assert.throws(() => verify([]), /missing native ambient caller/)
+  const { author } = hillside.start
+  assert.throws(() =>
+    verify([{ causes: [{ ...hillside.start, author: { ...author, sceneSession: 's006:1' } }] }]),
+  )
+  assert.throws(() =>
+    verify([{ causes: [hillside.start, { phase: 'run-ended', runId: 10, atMs: 250 }] }]),
+  )
+})
+
+test('a hillside sound before the first key needs an uninterrupted visit through exit', () => {
+  const commands = {
+    38641: { opcode: 9, operands: [8, 0, 0] },
+    38642: { opcode: 71, operands: [66, 0, 0] },
+    38643: { opcode: 6, operands: [60, 38648, 0] },
+  }
+  const cursor = (tick) => ({ ip: 38641 + Math.max(0, tick - 7), idle: tick < 8 ? tick : 0 })
+  const step = (tick) => {
+    const before = cursor(tick)
+    const ip = before.ip
+    const row = {
+      actor: 168,
+      scene: 's006',
+      autoCallId: tick + 1,
+      atMs: tick * 100,
+      tick,
+      occurrence: { id: tick + 1, ip },
+    }
+    return [
+      { ...row, phase: 'command', channel: 'auto', ip, command: commands[ip] },
+      { ...row, phase: 'auto-step', before, after: cursor(tick + 1) },
+    ]
+  }
+  const previous = { causes: step(0) }
+  const bridge = {
+    from: '014',
+    to: '015',
+    causes: Array.from({ length: 8 }, (_, i) => step(i + 1)).flat(),
+  }
+  const last = step(9)
+  const grounds = { ...step(8)[0], atMs: 2200, actor: 173, scene: 's007' }
+  const check = (causes) =>
+    verifyTempleAmbient(
+      'game',
+      { causes },
+      commands,
+      { startAtMs: 850, endAtMs: 2300 },
+      [previous, bridge],
+      9,
+    )
+  assert.deepEqual(check([...last, grounds]), [
+    { scene: 's006', id: 66, atMs: 800 },
+    { scene: 's007', id: 66, atMs: 2200 },
+  ])
+  assert.throws(() => check([grounds]), /ended before contact/)
+  assert.throws(() => check(last), /no native insect audio in s007/)
+  bridge.causes.splice(-2, 1)
+  assert.throws(() => check([...last, grounds]), /missing original hillside ambient command/)
+})
 
 function hillside(engine) {
   const game = engine === 'game'
@@ -115,6 +206,76 @@ function hillside(engine) {
     savedPhase: 0,
   }
 }
+
+test('the next collector must inherit the same visible world tick and hostile gait', () => {
+  const side = hillside('reforge')
+  const entry = side.trace.events[0]
+  Object.assign(entry, { source: 'observe:causal', atMs: 300 })
+  const previous = { ...structuredClone(entry), atMs: 280, order: 40, sceneVisit: 3 }
+  side.history = {
+    predecessor: { events: [previous], worldRenders: [] },
+    bridge: { events: [], worldRenders: [{ scene: 's006', sceneVisit: 3, order: 45, tick: 0 }] },
+  }
+  assert.equal(verifyStationaryChase(side).advances, 1)
+  previous.state.frameDebug.gait = 2
+  assert.throws(() => verifyStationaryChase(side), /missing initial native gait/)
+})
+
+test('Game samples the inherited pose after frameNum increments but before the first chase batch', () => {
+  const side = hillside('game')
+  const { trace } = side
+  const entry = trace.events[0]
+  const previous = { ...structuredClone(entry), atMs: 280, order: 40, sceneVisit: 3 }
+  side.history = {
+    predecessor: { events: [], worldRenders: [] },
+    bridge: {
+      events: [previous],
+      worldRenders: [{ scene: 's006', sceneVisit: 3, order: 45, tick: 0 }],
+    },
+  }
+  Object.assign(entry, { source: 'observe:causal', before: null, order: 1, tick: 1, atMs: 300 })
+  const [caller] = trace.causes
+  caller.batchId = 78
+  const phases = [
+    'auto-mode-dispatch',
+    'auto-event-decision',
+    'clock',
+    'auto-explore-start',
+    'auto-explore-triggered',
+    'auto-owed',
+    'auto-batch-start',
+  ]
+  trace.causes.unshift(
+    ...phases.map((phase, i) => ({
+      engine: 'game',
+      scene: entry.scene,
+      sceneVisit: entry.sceneVisit,
+      phase,
+      order: i + 2,
+      tick: 1,
+      clock: { frameId: i < 2 ? 0 : 1 },
+    })),
+  )
+  trace.causes[0].mode = 'explore'
+  Object.assign(trace.causes[6], { batchId: 78, commandsReady: true, npcIds: [151] })
+  assert.equal(verifyStationaryChase(side).advances, 1)
+  for (const mutate of [
+    (t) => t.causes.shift(),
+    (t) => t.causes[0].clock.frameId++,
+    (t) => t.causes[2].clock.frameId--,
+    (t) => t.causes[5].sceneVisit++,
+    (t) => t.causes[6].npcIds.pop(),
+    (t) => t.causes.at(-1).batchId++,
+    (t) => t.events[0].tick++,
+    (t) => t.events[0].state.frame++,
+    (t) => (t.events[0].order = t.causes[0].order),
+    (t) => (t.worldRenders[0].order = t.events[1].order - 1),
+  ]) {
+    const changed = structuredClone(side)
+    mutate(changed.trace)
+    assert.throws(() => verifyStationaryChase(changed), /missing initial native gait/)
+  }
+})
 
 test('a stationary hostile can advance its gait and submit a wholly transparent screen edge', () => {
   const game = verifyStationaryChase(hillside('game'))

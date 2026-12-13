@@ -4,7 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
-import { installCommittedRoutePlayback } from './committed-route.mjs'
+import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
 import {
@@ -270,8 +270,9 @@ ${palacePresentationObserver(engine)}`,
           await waitForOpeningFrame(page, until)
           return { restored, proof: verifyRestore(await archive(), JSON.parse(bytes)) }
         }
-        const walk = (plan, mode) =>
+        const walk = (plan, mode, beforeFirstInput) =>
           executeFixedRoute({
+            beforeFirstInput,
             page,
             engine,
             plan,
@@ -310,7 +311,14 @@ ${palacePresentationObserver(engine)}`,
           )
           await capture.arm(page, { event: 'before-palace-door-route', scene, grid: start })
           phase = 'approach'
-          await walk(approach, 'dialogue')
+          const firstDirection = approach.steps[0].key
+          report.approachGait = await recordStandingPartyInput(
+            page,
+            engine,
+            0,
+            firstDirection,
+            (beforeFirstInput) => walk(approach, 'dialogue', beforeFirstInput),
+          )
           console.log(`[011/${engine}] reached the door dialogue by the frozen input plan`)
           phase = 'door-through-morning'
           let previousKey = null

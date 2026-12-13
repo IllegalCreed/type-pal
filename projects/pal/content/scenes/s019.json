@@ -17544,6 +17544,10 @@
                     "kind": "setPartyFacing"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",

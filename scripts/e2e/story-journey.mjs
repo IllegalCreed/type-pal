@@ -7,10 +7,50 @@ import {
   liveCausalObserverEntry,
   retainLiveScriptOwners,
 } from './continuous-causal-observation.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArchive } from './evidence-transport.mjs'
 import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 
 export function directStoryCommand(moduleURL) {
   return process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === moduleURL
+}
+
+/** Count real persistence requests and commits across every observer replacement. */
+export function installContinuousPersistence({ recordRestore = false } = {}) {
+  const gameRestores = [],
+    restoreCommits = [],
+    saveCaptures = [],
+    saveCompletions = [],
+    sceneAutosaves = []
+  globalThis.__chapterPersistence = {
+    gameRestore: () => gameRestores.push({ atMs: performance.now() }),
+    reforgeRestore(payload, input, loadId) {
+      restoreCommits.push({ loadId, atMs: performance.now() })
+      if (recordRestore) globalThis.__errandRestoreCommitted(payload, input, loadId)
+    },
+    saveCapture(slot, sceneAutosave = false) {
+      const native = sceneAutosave && slot === 'auto'
+      const captures = native ? sceneAutosaves : saveCaptures
+      const index = captures.length
+      captures.push({ index, slot, atMs: performance.now() })
+      return { index, native }
+    },
+    saveCompleted({ index, native }) {
+      if (native) sceneAutosaves[index].committedAtMs = performance.now()
+      else saveCompletions.push({ index, atMs: performance.now() })
+    },
+  }
+  globalThis.__readContinuousPersistence = () =>
+    structuredClone({ gameRestores, restoreCommits, saveCaptures, saveCompletions, sceneAutosaves })
+}
+
+const nativeWorldPredecessors = { '015': '014', '018': '017' }
+
+const observationProfiles = {
+  '001': 'openingMatrix',
+  '002': 'inn',
+  '003': 'kitchen',
+  '004': 'meal',
 }
 
 function installStoryRouteObservation(install) {
@@ -48,16 +88,34 @@ export function waitLiveRouteObservation(page, until) {
 }
 
 /** Collector replacement advances an evidence boundary within the same game document. */
-export function liveStoryObservation(fragment, scripts) {
+export function liveStoryObservation(
+  fragment,
+  scripts,
+  { prior, worldPrior, diagnosticStart = false } = {},
+) {
+  const prefix = JSON.stringify(`__${observationProfiles[fragment] ?? 'errand'}`)
   const init = scripts
     .filter((script) => script !== installCommittedRoutePlayback)
     .map((script) => (typeof script === 'string' ? script : `(${script})()`))
     .map(retainLiveScriptOwners)
     .join(';\n')
   return `(() => {
+    const worldPrior = ${JSON.stringify(worldPrior)};
+    globalThis.__readChapterWorldBridge = undefined;
+    if (worldPrior) {
+      const tail = globalThis.__readErrandWorldTail(worldPrior.afterOrder);
+      const bridge = {
+        document: performance.timeOrigin,
+        from: worldPrior.fragment,
+        to: ${JSON.stringify(fragment)},
+        afterOrder: worldPrior.afterOrder,
+        ...tail,
+      };
+      globalThis.__readChapterWorldBridge = () => bridge;
+    }
     globalThis.__continuousStoryFragment = ${JSON.stringify(fragment)};
     globalThis.__liveStoryMapIds ??= new WeakMap();
-    ${liveCausalObserverEntry()}
+    ${liveCausalObserverEntry(fragment, prior, diagnosticStart)}
     (${installStoryRouteObservation})(${installCommittedRoutePlayback});
     globalThis.__continuousObservation?.abort();
     const signal = (globalThis.__continuousObservation = new AbortController()).signal;
@@ -66,8 +124,11 @@ export function liveStoryObservation(fragment, scripts) {
       '__bossForeground', '__bossMusicFade', '__bossDrop', '__bossSettlement',
       '__bossNarration', '__bossReforgeNarration', '__battleGameRandom', '__battleGameTerminal',
       '__battleGameActionStart', '__battleGameActionComplete', '__e2eWantsNpcPixels',
-      '__palacePresentation', '__readErrandStatus'
+      '__palacePresentation', '__readErrandStatus', '__islandVerify',
+      '__openingTraceGame', '__openingRendered', '__chapterObservationHook'
     ]) globalThis[key] = undefined;
+    for (const key of Object.keys(globalThis))
+      if (key.startsWith(${prefix})) globalThis[key] = undefined;
     const subscribe = globalThis.addEventListener;
     globalThis.addEventListener = (name, listener, options) => subscribe.call(
       globalThis, name, listener,
@@ -76,6 +137,7 @@ export function liveStoryObservation(fragment, scripts) {
     try {
       ${init}
     } finally { globalThis.addEventListener = subscribe; }
+    globalThis.__chapterObservationHook = (hook) => globalThis[${prefix} + hook];
     const presentation = globalThis.__palacePresentation;
     if (presentation) {
       const observeWorld = presentation.world;
@@ -93,17 +155,96 @@ export async function runStoryJourney(options, live) {
   if (!live) return runBrowserJourney(options)
   const { page } = live
   const document = await page.evaluate(() => performance.timeOrigin)
-  await page.evaluate(liveStoryObservation(live.report.fragment, options.initScripts ?? []))
-  await waitLiveRouteObservation(page, live.until)
-  await options.journey({
-    ...live,
-    newPage: () => assert.fail('a live story driver requested another browser page'),
-  })
-  assert.equal(
-    await page.evaluate(() => performance.timeOrigin),
-    document,
-    'a live story driver navigated or reloaded the page',
-  )
+  const { fragment } = live.report
+  const prior = live.previous?.causalRange
+  let worldPrior
+  const predecessor = nativeWorldPredecessors[fragment]
+  if (predecessor && !live.diagnosticStart) {
+    assert.equal(live.previous.fragment, predecessor, 'missing native world predecessor')
+    assert(Number.isSafeInteger(live.previous.nativeWorldThrough), 'missing prior native world cut')
+    worldPrior = { fragment: predecessor, afterOrder: live.previous.nativeWorldThrough }
+  }
+  if (live.diagnosticStart) {
+    assert.equal(live.report.profile, 'continuous-diagnostic', 'chapter cannot start mid-story')
+    assert(
+      await page.evaluate(
+        (fragment) => window.__continuousStoryFragment === fragment && !!window.__liveStoryRoute,
+        fragment,
+      ),
+      'diagnostic recorder must observe the actual checkpoint restore',
+    )
+  } else {
+    await page.evaluate(
+      liveStoryObservation(fragment, options.initScripts ?? [], { prior, worldPrior }),
+    )
+  }
+  const bridges = []
+  if (worldPrior) bridges.push(['nativeWorldBridge', '__readChapterWorldBridge', 'native-world'])
+  if (!live.diagnosticStart && /^00[2-7]$/u.test(fragment))
+    bridges.push(['causalBridge', '__readChapterCausalBridge', 'causal'])
+
+  // The old observer's tail was sealed before the driver started. Export it after
+  // the new route so a large snapshot cannot consume the next input window.
+  async function exportBridges() {
+    for (const [field, reader, name] of bridges) {
+      const evidence = await readEvidenceArchive(page, reader, { chunkRows: 500 })
+      live.report[field] = await writeEvidenceArtifact(
+        live.out,
+        `${fragment}-${name}-bridge.json`,
+        evidence,
+      )
+    }
+  }
+  try {
+    const parked = live.previous?.frameParkId
+    let release
+    if (parked) {
+      assert.equal(fragment, '006', '005 native frame park must be released into 006')
+      release = await page.evaluate(async (id) => {
+        if (window.__continuousStoryFragment !== '006' || !window.__liveStoryRoute)
+          throw new Error('006 observer must be present before releasing the frame park')
+        const media = await window.__localCapture?.releaseChapterBoundary(id)
+        return { media, releasedAt: window.__chapterFrameParking.release(id) }
+      }, parked)
+    }
+    if (!options.startsAtTitle) await waitLiveRouteObservation(page, live.until)
+    if (parked) {
+      const native = await live.until(
+        () => page.evaluate(() => window.__chapterFrameParking.read()),
+        (receipt) => receipt?.firstOrdinary?.frameId > receipt?.epoch?.frameId,
+        'first ordinary native frame after release',
+      )
+      assert.equal(native.park.id, parked, '006 resumed a different frame park')
+      assert.equal(native.park.document, document)
+      assert.equal(native.releasedAt, release.releasedAt)
+    }
+    await options.journey({
+      ...live,
+      newPage: () => assert.fail('a live story driver requested another browser page'),
+    })
+    if (parked) {
+      const native = await page.evaluate(() => window.__chapterFrameParking.read())
+      assert(
+        native.park.id === parked && native.firstInput?.up && !native.unexpectedInput,
+        '006 is missing the first controlled keydown and keyup',
+      )
+      live.report.frameResume = await writeEvidenceArtifact(live.out, '006-frame-resume.json', {
+        native,
+        media: release.media,
+      })
+    }
+    assert.equal(
+      await page.evaluate(() => performance.timeOrigin),
+      document,
+      'a live story driver navigated or reloaded the page',
+    )
+  } catch (error) {
+    await exportBridges().catch((archiveError) => {
+      live.report.bridgeEvidenceError = String(archiveError)
+    })
+    throw error
+  }
+  await exportBridges()
 }
 
 export async function recordLiveStory({
@@ -111,18 +252,56 @@ export async function recordLiveStory({
   out,
   point,
   archive,
+  diagnosticRestore,
   persist = writeLongEvidenceArtifact,
 }) {
   const trace = await archive()
   assert.equal(trace.overflow, false, 'live story recording overflowed')
   assert.deepEqual(trace.errors, [], 'live story recorder reported an error')
   const restoreField = report.engine === 'game' ? 'gameRestores' : 'restoreCommits'
-  for (const field of [restoreField, 'saveCaptures', 'saveCompletions']) {
+  if (diagnosticRestore) {
+    assert.equal(report.profile, 'continuous-diagnostic', 'same-page runs must not restore')
+    assert.equal(restoreField, 'restoreCommits', 'diagnostic receipt is for Reforge')
+    const [restore, extra] = trace.restoreCommits
+    assert(restore && !extra, 'diagnostic must contain exactly one actual load')
+    assert.deepEqual(
+      [restore.loadId, restore.order],
+      [diagnosticRestore.loadId, diagnosticRestore.order],
+    )
+    assert(
+      trace.inputs.length > 0 && trace.inputs.every(({ order }) => order > restore.order),
+      'diagnostic load must precede the recorded route inputs',
+    )
+  } else {
+    assert(
+      Array.isArray(trace[restoreField]) && trace[restoreField].length === 0,
+      `live story crossed a production persistence entry: ${restoreField}`,
+    )
+  }
+  for (const field of ['saveCaptures', 'saveCompletions']) {
     assert.deepEqual(
       trace[field],
       [],
       `live story crossed a production persistence entry: ${field}`,
     )
+  }
+  if (/^00[1-7]$/u.test(report.fragment)) {
+    const { causes } = trace
+    const first = causes[0]?.chapterCauseOrder
+    const last = causes.at(-1)?.chapterCauseOrder
+    assert(
+      Number.isSafeInteger(first) && first >= 0 && last === first + causes.length - 1,
+      'missing native causal interval',
+    )
+    assert(
+      causes.every((event, index) => event.chapterCauseOrder === first + index),
+      'causal interval contains a gap',
+    )
+    report.causalRange = { fragment: report.fragment, first, last }
+  }
+  if (Object.values(nativeWorldPredecessors).includes(report.fragment)) {
+    assert(Number.isSafeInteger(trace.order), 'native world recorder lacks its current order')
+    report.nativeWorldThrough = trace.order
   }
   report.endWorld ??= { ...point, controlReturned: true }
   report.contextTraces = [await persist(out, `${report.fragment}-live-trace.json`, trace)]

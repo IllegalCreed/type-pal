@@ -217,6 +217,7 @@ export async function runFairyMazeReforge(args = process.argv.slice(2), live) {
               same(state.position, completion.position) &&
               (completion.mode === 'dialogue' ? !!state.runtime.dialogue : isReady(state)),
             health,
+            releaseOnCommit: true,
           })
         }
 

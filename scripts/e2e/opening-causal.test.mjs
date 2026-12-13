@@ -35,6 +35,7 @@ import {
   verifyStoryWaits,
   verifyStoryWorkIO,
 } from './story-presentation-intent.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 const require = createRequire(new URL('../../packages/reforge/package.json', import.meta.url))
 const { createServer } = await import(require.resolve('vite'))
@@ -219,16 +220,17 @@ test('dialogue cold IO permits only pending draws, never a draw after real wake 
   )
 })
 
-function collector() {
-  const host = {}
+function collector(clock = performance) {
+  const host = { __e2eGameLeaderSprite: () => 2 }
   new Function(
     'globalThis',
+    'performance',
     evidenceObserverScript(installOpeningMatrix, createScriptCausalObserver),
-  )(host)
+  )(host, clock)
   return host
 }
 
-async function pageLifecycleRuntime(t) {
+async function pageLifecycleRuntime(t, clock) {
   const cacheDir = await mkdtemp(join(tmpdir(), 'type-pal-page-lifecycle-'))
   const server = await createServer({
     configFile: false,
@@ -239,7 +241,7 @@ async function pageLifecycleRuntime(t) {
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     appType: 'custom',
   })
-  const host = collector(),
+  const host = collector(clock),
     old = new Map()
   for (const [key, value] of Object.entries(host)) {
     old.set(key, Object.getOwnPropertyDescriptor(globalThis, key))
@@ -417,11 +419,9 @@ test('actual parent/child invocation, sequential runner reuse and inherited effe
     for (const e of wrong.causes) e.order *= 4
     wrong.causes.push({ ...structuredClone(completion), order: insertBefore * 4 - 1 })
     wrong.causes.sort((a, b) => a.order - b.order)
-    assert.equal(
-      checkScriptInvocations(wrong).status,
-      'rejected',
-      `invalid completion at ${insertBefore}`,
-    )
+    const proof = checkScriptInvocations(wrong)
+    assert.equal(proof.status, 'rejected', `invalid completion at ${insertBefore}`)
+    assert(proof.witness.before.order < proof.witness.event.order)
   }
   for (const corrupt of [
     (events) =>
@@ -811,7 +811,11 @@ test('actual Game style switch records kept and active slots through explicit cl
 
 test('actual Reforge reopening identical dialogue at the same timestamp is a new page, not a redraw', async (t) => {
   const { server, host } = await pageLifecycleRuntime(t)
-  host.__openingMatrixPoint('render:world', { scene: 's001', actors: {} })
+  host.__openingMatrixPoint('render:world', {
+    scene: 's001',
+    actors: {},
+    renderEvidence: completedWorldDraw(),
+  })
   const { DialogBox } = await server.ssrLoadModule('/packages/reforge/src/dialog/dialog-box.ts')
   const { startDialogue } = await server.ssrLoadModule('/packages/reforge/src/dialogue.ts')
   const { ScriptRunnerCore } = await server.ssrLoadModule(
@@ -828,7 +832,11 @@ test('actual Reforge reopening identical dialogue at the same timestamp is a new
       execute(command) {
         box.open(startDialogue({ id: 'same', cues: [command.cue] }), 100)
         for (let draw = 0; draw < 2; draw++) {
-          host.__openingMatrixPoint('render:world', { scene: 's001', actors: {} })
+          host.__openingMatrixPoint('render:world', {
+            scene: 's001',
+            actors: {},
+            renderEvidence: completedWorldDraw(),
+          })
           box.render(100)
         }
         box.advance(100)
@@ -872,7 +880,7 @@ test('native battle slots keep successful draw receipts without a world script c
   const state = {
     scene: 's001',
     actors: {},
-    renderEvidence: { atMs: 100 },
+    renderEvidence: completedWorldDraw({ atMs: 100 }),
   }
   host.__openingMatrixPoint('render:world', state)
   const open = (slot, text, now, lifetime) => {
@@ -941,7 +949,7 @@ test('real script-cue draws retain source identity and reject early disappearanc
     host.__openingMatrixPoint('render:world', {
       scene: 's001',
       actors: {},
-      renderEvidence: { atMs: now },
+      renderEvidence: completedWorldDraw({ atMs: now }),
     })
     if (box.visible) box.render(now)
     else host.__openingCauseDialogueDraw('reforge', [])
@@ -1306,7 +1314,11 @@ test('a settled real timer gates on an authored take and resumes before the firs
     presentBattle: () => false,
     routeInput() {},
     presentWorld() {
-      host.__openingMatrixPoint('render:world', { scene: 's001', actors: {} })
+      host.__openingMatrixPoint('render:world', {
+        scene: 's001',
+        actors: {},
+        renderEvidence: completedWorldDraw(),
+      })
     },
   }
   await frames.tick(0, ports)
@@ -1483,7 +1495,8 @@ test('a real self-hiding leaf completes before its next effect blocks at the act
 
 for (const terminalDialogue of [false, true])
   test(`actual automatic narration closes on its authored deadline frame (terminal=${terminalDialogue})`, async (t) => {
-    const { server, host } = await pageLifecycleRuntime(t)
+    let now = 100
+    const { server, host } = await pageLifecycleRuntime(t, { now: () => now })
     const { ScriptRunnerCore } = await server.ssrLoadModule(
       '/packages/reforge/src/script-runner-core.ts',
     )
@@ -1493,9 +1506,8 @@ for (const terminalDialogue of [false, true])
     const { DialogBox } = await server.ssrLoadModule('/packages/reforge/src/dialog/dialog-box.ts')
     const { startDialogue } = await server.ssrLoadModule('/packages/reforge/src/dialogue.ts')
     const box = new DialogBox({ drawImage() {} }, new Map(), [])
-    let now = 100,
-      finish
-    const frame = (time) => {
+    let finish
+    const frame = (time, worldPaint = time) => {
       now = time
       host.__openingCauseFrame({
         now,
@@ -1507,7 +1519,7 @@ for (const terminalDialogue of [false, true])
       host.__openingMatrixPoint('render:world', {
         scene: 's001',
         actors: {},
-        renderEvidence: { atMs: now },
+        renderEvidence: completedWorldDraw({ atMs: worldPaint }),
       })
       box.render(now)
       if (!box.active && finish) {
@@ -1560,7 +1572,7 @@ for (const terminalDialogue of [false, true])
     frame(100)
     frame(1499)
     assert.equal(box.active, true)
-    frame(1500)
+    frame(1500, 1499.75)
     await execution
     frame(1501)
     const trace = host.__readOpeningMatrix()
@@ -1577,7 +1589,22 @@ for (const terminalDialogue of [false, true])
     ]
     const verify = (copy, specs = specifications) =>
       verifyOpeningDialogue(copy.causes, copy.worldRenders, copy.pages, specs)
-    assert.equal(verify(trace)[0].automatic.deadline, 1500)
+    const { automatic } = verify(trace)[0]
+    assert.equal(automatic.deadline, 1500)
+    const world = trace.worldRenders.find(({ order }) => order === automatic.dueFrame)
+    const isDueOverlay = (event) =>
+      event.phase === 'dialogue-presentation' && event.renderId === world.renderId
+    assert.equal(world.atMs, 1499.75)
+    assert.equal(trace.causes.find(isDueOverlay).dialogueNowMs, 1500)
+    const incompleteClock = structuredClone(trace)
+    delete incompleteClock.causes.find(isDueOverlay).dialogueNowMs
+    assert.throws(() => verify(incompleteClock), /automatic-narration-deadline-frame/)
+    const earlyClock = structuredClone(trace)
+    earlyClock.causes.find(isDueOverlay).dialogueNowMs = 1499.875
+    assert.throws(() => verify(earlyClock), /automatic-narration-deadline-frame/)
+    const borrowed = structuredClone(trace)
+    borrowed.causes.find(isDueOverlay).slots[0].owner.occurrence.id++
+    assert.throws(() => verify(borrowed), /automatic narration overlay/)
     if (terminalDialogue) {
       assert.equal(verify(trace)[0].terminal.decision, 'continue')
       const unfinished = structuredClone(specifications)
@@ -1840,7 +1867,11 @@ test('native loop words preserve lexical transfers, ambiguous branches, restored
   )
   const self = { scene: 's001', entity: 'e10' },
     digest = 'a'.repeat(64)
-  host.__openingMatrixPoint('render:world', { scene: 's001', actors: {} })
+  host.__openingMatrixPoint('render:world', {
+    scene: 's001',
+    actors: {},
+    renderEvidence: completedWorldDraw(),
+  })
   const wait = (ms) => ({ kind: 'wait', ms })
   const loop = (body) => ({ kind: 'loop', mode: 'forever', body })
   let world = {},
@@ -1933,7 +1964,7 @@ test('native loop words preserve lexical transfers, ambiguous branches, restored
       host.__openingMatrixPoint('render:world', {
         scene: 's001',
         actors: {},
-        renderEvidence: { atMs: 0 },
+        renderEvidence: completedWorldDraw({ atMs: 0 }),
       })
     } else await execution
     const observed = host.__readOpeningMatrix()
@@ -2219,6 +2250,112 @@ test('a loadScene occurrence cannot authorize an extra gameplay wait after its f
   // Legal timer/run/occurrence fields do not make the old un-authored 340ms wait intentional.
   // The positive producer runs through the actual fade in main.auto-pose-authority.test.ts.
   assert.throws(() => verifyStoryWaits(base), /un-authored scene-load gameplay wait/)
+})
+
+test('story presentation verifies the native landing paint and timer before a touch turn', () => {
+  const self = { scene: 's005', entity: 'e124' }
+  const occurrence = {
+    id: 3,
+    self,
+    path: ['initial', 0],
+    timing: 'interactive',
+    command: { kind: 'leaf', command: { kind: 'faceEntityToParty', target: self } },
+  }
+  const scene = { scene: self.scene, sceneVisit: 1 }
+  const previous = { position: [122, 57, 0], facing: 'right' }
+  const turned = { ...previous, facing: 'left' }
+  const party = { position: [120, 57, 0] }
+  const poses = (state) => ({ party: { state: party }, [self.entity]: { state } })
+  const clock = (frameId, now) => ({ frameId, now })
+  const first = clock(3, 200),
+    held = clock(4, 250),
+    due = clock(5, 300)
+  const event = (order, phase, frame, fields = {}) => ({
+    ...scene,
+    engine: 'reforge',
+    order,
+    phase,
+    clock: frame,
+    now: frame.now,
+    tick: frame === due ? 8 : 7,
+    ...fields,
+  })
+  const command = { runId: 4, activityId: 5, occurrence }
+  const trace = {
+    renderScope: { afterOrder: 0, throughOrder: 8 },
+    events: [
+      {
+        ...scene,
+        kind: 'actor',
+        id: 'party',
+        order: 2,
+        tick: 7,
+        source: 'commit:player.input',
+        before: { position: [119, 57, 0] },
+        state: party,
+      },
+    ],
+    causes: [
+      event(1, 'clock', first),
+      event(3, 'run-started', first, { runId: 4 }),
+      event(4, 'command', first, { ...command, poses: poses(previous) }),
+      event(6, 'wait-start', first, { ...command, waitId: 6, ms: 100, deadline: 300 }),
+      event(7, 'clock', held),
+      event(9, 'clock', due),
+      event(10, 'wait-end', due, { ...command, waitId: 6, reason: 'deadline', tick: 7 }),
+      event(11, 'leaf-completed', due, { ...command, poses: poses(turned) }),
+      event(12, 'command', due, {
+        ...command,
+        occurrence: { ...occurrence, id: 4, command: { command: { kind: 'clearDialog' } } },
+      }),
+    ],
+    worldRenders: [
+      { ...scene, order: 5, renderId: 3, causalFrame: first },
+      { ...scene, order: 8, renderId: 4, causalFrame: held },
+      { ...scene, order: 13, renderId: 5, causalFrame: due },
+    ],
+  }
+  const paint = (draw, state) => ({
+    ...draw,
+    // The actor's sample can be appended after the completed world draw.
+    order: draw.order + 1,
+    position: state.position.slice(0, 2),
+    facing: state.facing,
+    drawStatus: 'drawn',
+  })
+  const draws = trace.worldRenders.map((draw) =>
+    paint(draw, draw.renderId === 5 ? turned : previous),
+  )
+  const waits = verifyStoryWaits(trace, undefined, () => draws)
+  assert.deepEqual(
+    waits.map(({ touchLandingPaint, start, end }) => [touchLandingPaint, start, end]),
+    [[5, 6, 10]],
+  )
+  const holds = verifyStoryHolds(trace, [self], {
+    waits,
+    dialogues: [],
+    motion: [],
+    partyMotion: [],
+  })
+  assert.deepEqual(
+    holds.map(({ reasons }) => reasons[0].kind),
+    ['landing-paint', 'wait'],
+  )
+  const long = structuredClone(trace)
+  Object.assign(
+    long.causes.find((row) => row.phase === 'wait-start'),
+    { ms: 101, deadline: 301 },
+  )
+  assert.throws(() => verifyStoryWaits(long, undefined, () => draws), /different source beat/)
+  assert.throws(
+    () => verifyStoryWaits(trace, undefined, () => draws.slice(1)),
+    /paint is not visible/,
+  )
+  assert.throws(
+    () =>
+      verifyStoryWaits(trace, undefined, () => [...draws.slice(0, 2), paint(draws[2], previous)]),
+    /draw differs from the native pose/,
+  )
 })
 
 test('native automatic state synchronization uses the addressed pre-state, including signed state operands', async (t) => {
@@ -2614,7 +2751,12 @@ test('instrumented real runner, frame timer and dialogue produce causal receipts
     press = false,
     completed = false,
     testScene = 's001'
-  const render = () => host.__openingMatrixPoint('render:world', { scene: testScene, actors: {} })
+  const render = () =>
+    host.__openingMatrixPoint('render:world', {
+      scene: testScene,
+      actors: {},
+      renderEvidence: completedWorldDraw(),
+    })
   host.__e2eSceneBoundary({ scene: 's001' })
   const ports = {
     afterScriptWork: (action) => queue.whenIdle(action),

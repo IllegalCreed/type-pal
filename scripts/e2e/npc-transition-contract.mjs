@@ -1789,6 +1789,9 @@ function compareObservedState(
 }
 
 export function compareNpcStateTraces(gameTrace, reforgeTrace, fragment, options = {}) {
+  const { causalOwnerTraces } = options
+  const gameCausality = causalOwnerTraces?.game ?? gameTrace
+  const reforgeCausality = causalOwnerTraces?.reforge ?? reforgeTrace
   const ids = {
     '001': ['e3', 'e8', 'e10', 'e11', 'party'],
     '002': ['e54', 'e55', 'e56', 'e59', 'e60', 'e61', 'e73', 'e74', 'party'],
@@ -1870,6 +1873,7 @@ export function compareNpcStateTraces(gameTrace, reforgeTrace, fragment, options
             movementTransitions,
             actorTransitions,
             canonicalPosition,
+            options.continuousHistory,
           )
         : undefined,
     innTiming =
@@ -1881,6 +1885,7 @@ export function compareNpcStateTraces(gameTrace, reforgeTrace, fragment, options
             movementTransitions,
             actorTransitions,
             canonicalPosition,
+            Boolean(causalOwnerTraces),
           )
         : undefined,
     holdIntent =
@@ -1901,6 +1906,11 @@ export function compareNpcStateTraces(gameTrace, reforgeTrace, fragment, options
             frameCounts: options.frameCounts ?? {},
             terminalSpecifications: storyExecutionSpecifications(fragment),
             capturedAncestors: options.capturedAncestors,
+            ...(fragment === '006' && {
+              staticSourceExits: [
+                { scene: 's003', entity: 'e44', destination: 's004', label: '006 inn exit' },
+              ],
+            }),
           })
         : { status: 'needs-review', errors: ['missing explicit story scope'] }
       : undefined,
@@ -1980,9 +1990,9 @@ export function compareNpcStateTraces(gameTrace, reforgeTrace, fragment, options
     })
     return {
       commandCoverage: checkCommandCoverage(reforgeTrace),
-      gameLineage: checkOccurrenceLineage(gameTrace),
-      reforgeLineage: checkOccurrenceLineage(reforgeTrace),
-      reforgeInvocations: checkScriptInvocations(reforgeTrace),
+      gameLineage: checkOccurrenceLineage(gameCausality),
+      reforgeLineage: checkOccurrenceLineage(reforgeCausality),
+      reforgeInvocations: checkScriptInvocations(reforgeCausality),
       loopControl: checkLoopControl(fullReforge ?? reforgeTrace),
       gameDialogue,
       dialogueCorrespondence: checkDialogueCorrespondence(gameDialogue, reforgeTrace),
@@ -1999,7 +2009,7 @@ export function compareNpcStateTraces(gameTrace, reforgeTrace, fragment, options
           proof,
         })
   const storyExecutions = checkStoryExecutions(reforgeTrace, fragment)
-  const lifecycle = checkAutomaticLifecycle(reforgeTrace)
+  const lifecycle = checkAutomaticLifecycle(reforgeCausality)
   if (lifecycle.status !== 'proved')
     findings.push({
       type: lifecycle.status === 'unknown' ? 'evidence-gap' : 'effect-conformance',
