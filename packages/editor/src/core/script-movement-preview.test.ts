@@ -17,6 +17,17 @@ import {
 import { collectScriptMovementPreview } from './script-movement-preview.js'
 
 describe('selected author movement preview', () => {
+  test('the configured preview player anchors the first visible party trajectory', () => {
+    const playerStart = pos(5)
+    const result = collectScriptMovementPreview({
+      scene,
+      playerStart,
+      flow: flowOf([{ kind: 'moveParty', to: pos(8), speed: 'normal' }]),
+    })
+    expect(result.tracks[0]?.nodes.map((node) => node.pos)).toEqual([playerStart, pos(8)])
+    expect(scene.entry.pos).toEqual(pos(0))
+  })
+
   test('fixed repeats preserve their exact route while named continue skips unreachable movement', () => {
     const result = preview([
       {

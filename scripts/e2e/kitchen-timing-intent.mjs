@@ -6,12 +6,14 @@ import { verifyInnMotionCadence } from './inn-timing-intent.mjs'
 import {
   kitchenTargets,
   kitchenTerminalCursor,
+  verifyContinuousKitchenGameOwner,
   verifyKitchenAutomaticWaits,
   verifyKitchenBindings,
   verifyKitchenHolds,
   verifyKitchenPresentation,
   verifyKitchenSourceCycle,
   verifyKitchenSourceWalk,
+  verifyKitchenTouchTurn,
 } from './kitchen-presentation-intent.mjs'
 import { checkTerminalSubdivision } from './motion-refinement.mjs'
 import {
@@ -20,6 +22,7 @@ import {
   verifyOpeningGameDialogue,
   verifyOpeningWaitReceipt,
 } from './opening-hold-intent.mjs'
+import { partyPoseTimers, verifyPartyPoseTimer } from './party-pose-timing.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const sourceWaits = [
@@ -30,9 +33,11 @@ const sourceWaits = [
   [364, 9, 6, 'e56', 600],
   [366, 9, 4, 'e56', 400],
   [368, 9, 2, 'e56', 200],
+  [608, 5, 0, 'e62', 100],
+  [618, 5, 0, 'e62', 100],
 ]
 
-/** Source exploration frames are 100ms; dialog-clearing 0x05 is not an extra delay. */
+/** Pair each source wait with the matching authored beat, including a visible clear-and-redraw. */
 export function verifyKitchenWaitPlan(game, reforge) {
   const a = game.filter((event) => event.phase === 'wait-start')
   const b = reforge.filter(
@@ -43,6 +48,7 @@ export function verifyKitchenWaitPlan(game, reforge) {
   )
   assert.equal(a.length, sourceWaits.length, '003 source fixed wait count changed')
   assert.equal(b.length, sourceWaits.length, '003 missing/extra authored fixed wait')
+  const plans = partyPoseTimers(reforge)
   return sourceWaits.map(([ip, opcode, operand, owner, ms], index) => {
     const source = original.segments[0].commands[ip]
     assert.equal(source.opcode, opcode, `L${ip}: source opcode changed`)
@@ -55,14 +61,22 @@ export function verifyKitchenWaitPlan(game, reforge) {
       opcode === 9 ? Math.max(1, operand) : 60,
     )
     assert.equal(b[index].occurrence?.self?.entity, owner, '003 wait belongs to wrong actor')
-    assert.equal(b[index].ms, ms, `L${ip}: wrong authored wait duration`)
-    assert.deepEqual(leaf(b[index]), { kind: 'wait', ms }, '003 timer differs from command')
+    assert.deepEqual(leaf(b[index]), { kind: 'wait', ms }, `L${ip}: wrong authored wait duration`)
+    verifyPartyPoseTimer(b[index], plans)
     return { ip, ms, game: a[index].order, reforge: b[index].order }
   })
 }
 
 /** Local causal receipt, not a waiver for the separate full-pose/movement comparison. */
-export function compareKitchenTimingIntent(game, reforge, renders, moves, states, position) {
+export function compareKitchenTimingIntent(
+  game,
+  reforge,
+  renders,
+  moves,
+  states,
+  position,
+  history,
+) {
   const result = { status: 'needs-review', fixedWaits: [], errors: [] }
   const check = (name, fn) => {
     try {
@@ -71,9 +85,30 @@ export function compareKitchenTimingIntent(game, reforge, renders, moves, states
       result.errors.push(`${name}: ${error.message}`)
     }
   }
+  const events = history
+    ? [...history.reforge.causes, ...reforge.initialCauses, ...reforge.causes]
+    : reforge.causes
+  if (history)
+    check('continuousSourceOwner', () => verifyContinuousKitchenGameOwner(game, history.game))
   check('automaticTake', () => {
+    const takes = reforge.causes.filter(
+      (event) =>
+        event.phase === 'command' &&
+        event.occurrence?.timing === 'interactive' &&
+        event.occurrence.self?.entity === 'e62' &&
+        leaf(event)?.kind === 'takeEntity' &&
+        leaf(event).target?.entity === 'e62' &&
+        leaf(event).target.scene === event.scene,
+    )
+    assert.equal(takes.length, 1, '003 first Taoist conversation lacks its unique take')
+    const [take] = takes
     const pauses = reforge.causes.filter(
-      (event) => event.phase === 'wait-pause' && event.occurrence?.self?.entity === 'e62',
+      (event) =>
+        event.phase === 'wait-pause' &&
+        event.occurrence?.self?.entity === 'e62' &&
+        event.order > take.order &&
+        event.sceneVisit === take.sceneVisit &&
+        event.clock?.frameId === take.clock?.frameId,
     )
     assert.equal(
       pauses.length,
@@ -81,11 +116,11 @@ export function compareKitchenTimingIntent(game, reforge, renders, moves, states
       '003 first Taoist conversation must pause its live automatic wait',
     )
     const pause = pauses[0]
-    const start = reforge.causes.find(
+    const start = events.find(
       (event) => event.phase === 'wait-start' && event.waitId === pause.waitId,
     )
     assert(start, '003 paused wait has no start')
-    const receipt = verifyOpeningWaitReceipt(start, reforge.causes, reforge.worldRenders)
+    const receipt = verifyOpeningWaitReceipt(start, events, reforge.worldRenders)
     const resume = reforge.causes.find(
       (event) => event.phase === 'wait-resume' && event.waitId === pause.waitId,
     )
@@ -164,7 +199,7 @@ export function compareKitchenTimingIntent(game, reforge, renders, moves, states
   )
   check('gameDialogueInputs', () => verifyOpeningGameDialogue(game.causes))
   check('bindings', () => verifyKitchenBindings(reforge))
-  check('automaticWaits', () => verifyKitchenAutomaticWaits(reforge))
+  check('automaticWaits', () => verifyKitchenAutomaticWaits(reforge, history?.reforge))
   check('sourceCycle', () => verifyKitchenSourceCycle(game, renders))
   check('sourceWalk', () => verifyKitchenSourceWalk(game, moves, states, position))
   check('motionCadence', () => {
@@ -231,8 +266,18 @@ export function compareKitchenTimingIntent(game, reforge, renders, moves, states
       }
     })
   })
+  check('touchTurn', () =>
+    verifyKitchenTouchTurn(game, reforge, renders, position, Boolean(history)),
+  )
   check('presentation', () =>
-    verifyKitchenPresentation(reforge, renders, moves, states, result.motionCadence ?? []),
+    verifyKitchenPresentation(
+      reforge,
+      renders,
+      moves,
+      states,
+      result.motionCadence ?? [],
+      history?.reforge,
+    ),
   )
   check('holdSchedule', () => verifyKitchenHolds(reforge, result))
   if (!result.errors.length) result.status = 'passed'

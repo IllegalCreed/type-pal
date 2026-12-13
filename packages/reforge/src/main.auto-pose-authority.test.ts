@@ -100,6 +100,123 @@ const poseCommands: AuthorCommand[] = [
   { kind: 'stopEntityAction', target, reset: true },
 ]
 
+test('foreground nudges keep the motion phase across a late frame but do not shorten a separate hold', async () => {
+  const step = { kind: 'nudgeEntity', target, dx: 0, dy: 2 } as const
+  const beat = { kind: 'wait', ms: 100 } as const
+  const first = sceneWithCommands('a', [
+    { kind: 'takeEntity', target },
+    beat,
+    step,
+    beat,
+    { kind: 'clearDialog' },
+    step,
+    beat,
+    step,
+    beat,
+    beat,
+    { kind: 'giveMoney', delta: 7 },
+  ])
+  first.entities = [automatic('target', [{ kind: 'wait', ms: 3000 }])]
+  const { h, unchanged } = await boot(first)
+  const col = () => state().entities.find(({ id }) => id === target.entity)?.pos.col
+  await advance(h, () => col() === 4.125)
+  await h.frame(99.9)
+  expect(col()).toBe(4.125)
+  await h.frame(16.8)
+  expect(col()).toBe(4.25)
+  await h.frame(83.2)
+  expect(col()).toBe(4.25)
+  await h.frame(16.8)
+  expect(col()).toBe(4.375)
+  await h.frame(100)
+  await h.frame(99)
+  expect(state().world.money).toBe(50)
+  await h.frame(1)
+  expect(state().world.money).toBe(57)
+  unchanged()
+})
+
+test('a one-beat wait after an automatic step resumes on the next world tick under uneven frames', async () => {
+  const first = shellScene('a')
+  first.entities = [
+    automatic(target.entity, [
+      { kind: 'stepEntity', target, dir: 'down' },
+      { kind: 'wait', ms: 100 },
+      { kind: 'nudgeEntity', target, dx: 0, dy: 2 },
+      { kind: 'animEntity', target },
+      { kind: 'wait', ms: 100 },
+      { kind: 'giveMoney', delta: 7 },
+    ]),
+  ]
+  const { h, unchanged } = await boot(first)
+  const pos = () => state().entities.find(({ id }) => id === target.entity)?.pos
+  const start = { col: 4, row: 4, height: 0 }
+  const stepped = { col: 4, row: 4.25, height: 0 }
+  await h.frame(99)
+  expect(pos()).toEqual(start)
+  await h.frame(51)
+  expect(pos()).toEqual(stepped)
+  await h.frame(49)
+  expect(pos()).toEqual(stepped)
+  await h.frame(17)
+  expect(pos()).toEqual({ col: 4.125, row: 4.375, height: 0 })
+  await h.frame(99)
+  expect(state().world.money).toBe(50)
+  await h.frame(1)
+  expect(state().world.money).toBe(57)
+  unchanged()
+})
+
+test.each([
+  true,
+  false,
+])('automatic selection respects the target scene slot (earlier: %s)', async (earlier) => {
+  const first = shellScene('a')
+  const moving = automatic(target.entity, [
+    { kind: 'nudgeEntity', target, dx: 2, dy: 1 },
+    { kind: 'wait', ms: 1000 },
+  ])
+  moving.pages = [{ id: 'normal', label: 'Normal' }]
+  const selector = automatic(neighbor.entity, [
+    { kind: 'wait', ms: 200 },
+    {
+      kind: 'selectEntityBehavior',
+      target,
+      channel: 'auto',
+      selection: { kind: 'use', value: 'routine' },
+    },
+  ])
+  first.entities = earlier ? [moving, selector] : [selector, moving]
+  const { h } = await boot(first)
+  const { WorldMotionRuntime } = await import('./world-motion-runtime.js')
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const cadence = vi.spyOn(WorldMotionRuntime.prototype, 'advanceCadence')
+  const painted = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  let selectedOn: number | undefined
+  let movedOn: number | undefined
+  for (let i = 0; i < 80 && movedOn === undefined; i++) {
+    await h.frame(20)
+    await drain()
+    await h.settleIO()
+    const motion = cadence.mock.contexts.at(-1)
+    const presentation = painted.mock.contexts.at(-1)
+    if (!(motion instanceof WorldMotionRuntime && presentation instanceof WorldScenePresentation))
+      continue
+    const current = state()
+    const selection = current.world.script?.behaviors?.entities?.a?.target?.auto?.selection
+    if (selection?.kind === 'use') selectedOn ??= motion.worldTick
+    const visible = current.entities.find(({ id }) => id === target.entity)
+    if (
+      visible &&
+      visible.pos.col > 4 &&
+      presentation.renderedEntityFrame(target.entity) !== undefined
+    )
+      movedOn = motion.worldTick
+  }
+  if (selectedOn === undefined) throw new Error('automatic selection did not commit')
+  expect(movedOn).toBe(selectedOn + Number(earlier))
+})
+
 test('take preserves the remaining automatic wait while the neighbor continues, then release resumes it', async () => {
   const first = sceneWithCommands('a', [
     { kind: 'wait', ms: 300 },
@@ -1001,8 +1118,17 @@ test('canonical boat boarding never moves the rower away from its source positio
   if (entry?.kind !== 'stages') throw new Error('canonical boat boarding missing')
   const stage = entry.stages.find((value) => value.id === entry.initial)
   if (!stage) throw new Error('canonical boat boarding stage missing')
+  expect(stage.body.slice(-2)).toEqual([
+    { kind: 'loadScene', scene: 's014' },
+    {
+      kind: 'selectEntityBehavior',
+      target: { scene: 's005', entity: 'e117' },
+      channel: 'auto',
+      selection: { kind: 'use', value: 'row-away' },
+    },
+  ])
   const rowerAuto = market?.entities.find((entity) => entity.id === 'e117')?.behaviors?.auto?.[
-    'legacy-001'
+    'row-away'
   ]?.flow
   if (rowerAuto?.kind !== 'stages') throw new Error('canonical rower automatic flow missing')
   const remapRower = (command: AuthorCommand): AuthorCommand => {
@@ -1015,7 +1141,6 @@ test('canonical boat boarding never moves the rower away from its source positio
     { kind: 'wait', ms: 200 },
     ...stage.body.flatMap((command): AuthorCommand[] => {
       if (command.kind === 'takeEntity') return [remapRower(command)]
-      if (command.kind === 'selectEntityBehavior') return [remapRower(command)]
       if (command.kind === 'mountParty')
         return [
           {
@@ -1046,7 +1171,7 @@ test('canonical boat boarding never moves the rower away from its source positio
       facing: 'up',
       behaviors: {
         auto: {
-          'legacy-001': {
+          'row-away': {
             label: 'Canonical rower',
             order: 0,
             flow: {
@@ -1821,4 +1946,407 @@ test.each([
   }
   expect(actions.capture()).toEqual(atReturn)
   unchanged()
+})
+
+test.each([
+  'source',
+  'modern',
+  'authored',
+  'aborted source',
+] as const)('%s presentation keeps its own outgoing-world and recovery semantics', async (variant) => {
+  const source = variant === 'source' || variant === 'aborted source'
+  const transition: AuthorCommand =
+    variant === 'authored'
+      ? { kind: 'fade', dir: 'out', ms: 600 }
+      : {
+          kind: 'loadScene',
+          scene: 'b',
+          transition: source
+            ? {
+                kind: 'source',
+                outMs: 600,
+                inMs: 600,
+                color: 'black',
+                evidenceId: 'pal-load-scene-1650',
+              }
+            : { kind: 'modern', outMs: 260, inMs: 260, color: 'black' },
+        }
+  const first = sceneWithCommands('a', [{ kind: 'wait', ms: 400 }, transition])
+  first.entities = [
+    automatic('target', [
+      { kind: 'moveEntity', target, to: { col: 30, row: 4, height: 0 }, speed: 'slow' },
+    ]),
+  ]
+  const second = shellScene('b')
+  second.entities = [automatic('target', [{ kind: 'giveMoney', delta: 9 }])]
+  let departingCol: number | undefined
+  let fadeEnded = false
+  const duringFade: Array<number | undefined> = []
+  const frozenCadence: Array<{ dt: number; frozen: boolean; stepped: boolean }> = []
+  const { h, unchanged } = await boot(first, second, async () => {
+    const { WorldMotionRuntime } = await import('./world-motion-runtime.js')
+    const advanceCadence = WorldMotionRuntime.prototype.advanceCadence
+    vi.spyOn(WorldMotionRuntime.prototype, 'advanceCadence').mockImplementation(function (
+      this: InstanceType<typeof WorldMotionRuntime>,
+      dt,
+      frozen,
+    ) {
+      const stepped = advanceCadence.call(this, dt, frozen)
+      if (departingCol !== undefined && !fadeEnded && state().sceneId === 'a')
+        frozenCadence.push({ dt, frozen, stepped })
+      return stepped
+    })
+    const { SupersedingFadeDriver } = await import('./fade-driver.js')
+    const begin = SupersedingFadeDriver.prototype.begin
+    vi.spyOn(SupersedingFadeDriver.prototype, 'begin').mockImplementation(function (
+      this: InstanceType<typeof SupersedingFadeDriver>,
+      ...args
+    ) {
+      const result = begin.apply(this, args)
+      if (args[0] !== 1 || state().sceneId !== 'a') return result
+      departingCol = state().entities.find(({ id }) => id === 'target')?.pos.col
+      return result.then(() => {
+        fadeEnded = true
+        if (variant === 'aborted source')
+          throw new DOMException('scene exit cancelled', 'AbortError')
+      })
+    })
+  })
+  for (let tick = 0; tick < 25; tick++) {
+    await h.frame(100)
+    await drain()
+    if (departingCol !== undefined && !fadeEnded)
+      duringFade.push(state().entities.find(({ id }) => id === 'target')?.pos.col)
+  }
+  if (departingCol === undefined) throw new Error('outgoing fade did not start')
+  expect(departingCol).toBeGreaterThan(4)
+  expect(duringFade.length).toBeGreaterThan(1)
+  expect(fadeEnded).toBe(true)
+  if (source) {
+    expect(new Set(duringFade)).toEqual(new Set([departingCol]))
+    expect(frozenCadence).toEqual(
+      Array.from({ length: duringFade.length }, () => ({ dt: 100, frozen: true, stepped: false })),
+    )
+  } else {
+    expect(duringFade.some((col) => col !== departingCol)).toBe(true)
+  }
+  if (variant === 'aborted source') {
+    expect(state().sceneId).toBe('a')
+    expect(state().entities.find(({ id }) => id === 'target')?.pos.col).toBeGreaterThan(
+      departingCol,
+    )
+  } else if (variant !== 'authored') {
+    expect(state().sceneId).toBe('b')
+    expect(state().world.money).toBe(59)
+  }
+  unchanged()
+})
+
+test.each([
+  {
+    timing: 'jittered frames',
+    intervals: [17, 48, 37, 62, 35, 76, 54, 41, 54, 26, 19, 33],
+    preWait: 0,
+  },
+  { timing: '77ms frames', intervals: [77], preWait: 0 },
+  { timing: 'world alignment after a short foreword', intervals: [16], preWait: 4 },
+  { timing: 'world alignment later in the cadence', intervals: [16], preWait: 38 },
+])('two scheduled departures inherit their foreground stride with $timing', async ({
+  intervals,
+  preWait,
+}) => {
+  const aligned = preWait > 0
+  const cast = [
+    { address: neighbor, col: 6 },
+    { address: target, col: 4 },
+  ]
+  const first = sceneWithCommands('a', [
+    ...(aligned ? [{ kind: 'wait', ms: preWait } satisfies AuthorCommand] : []),
+    ...cast.map(({ address }): AuthorCommand => ({ kind: 'takeEntity', target: address })),
+    ...cast.map(
+      ({ address }): AuthorCommand => ({
+        kind: 'selectEntityBehavior',
+        target: address,
+        channel: 'auto',
+        selection: { kind: 'use', value: 'routine' },
+      }),
+    ),
+    { kind: 'wait', ms: 100, ...(aligned ? { alignWorldCadence: true } : {}) },
+    { kind: 'setEntityFacing', target: neighbor, facing: 'right' },
+    { kind: 'nudgeEntity', target: neighbor, dx: 4, dy: 2 },
+    { kind: 'animEntity', target: neighbor },
+    {
+      kind: 'moveEntity',
+      target,
+      to: { col: 4.25, row: 4, height: 0 },
+      speed: 'slow',
+    },
+    { kind: 'animEntity', target },
+    ...cast.flatMap(({ address, col }): AuthorCommand[] => [
+      {
+        kind: 'moveEntity',
+        target: address,
+        to: { col: col + 0.5, row: 4, height: 0 },
+        speed: 'slow',
+      },
+      { kind: 'releaseEntity', target: address },
+    ]),
+  ])
+  first.entities = cast.map(({ address, col }) => ({
+    ...automatic(address.entity, [
+      {
+        kind: 'moveEntity',
+        target: address,
+        to: { col: col + 3, row: 4, height: 0 },
+        speed: 'slow',
+      },
+    ]),
+    pages: [{ id: 'normal', label: 'Normal' }],
+  }))
+  if (aligned)
+    first.entities.push(
+      automatic('ambient', [
+        { kind: 'wait', ms: 251 },
+        { kind: 'giveMoney', delta: 17 },
+      ]),
+    )
+  const waitStarted = new Map<number, number>()
+  const observeWaits = async () => {
+    const { RuntimeFrameSession } = await import('./runtime-frame-session.js')
+    const schedule = RuntimeFrameSession.prototype.scheduleWait
+    vi.spyOn(RuntimeFrameSession.prototype, 'scheduleWait').mockImplementation(function (
+      this: InstanceType<typeof RuntimeFrameSession>,
+      ms,
+      signal,
+    ) {
+      if (!waitStarted.has(ms)) waitStarted.set(ms, this.now)
+      return schedule.call(this, ms, signal)
+    })
+  }
+  const { h, unchanged } = await boot(first, undefined, aligned ? observeWaits : undefined, {
+    ...sprite,
+    layout: { kind: 'directional', framesPerDir: 2 },
+  })
+  const { WorldMotionRuntime } = await import('./world-motion-runtime.js')
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const cadence = vi.spyOn(WorldMotionRuntime.prototype, 'advanceCadence')
+  const rendered = vi.spyOn(WorldScenePresentation.prototype, 'sprites')
+  const samples = cast.map(
+    () =>
+      [] as Array<{
+        tick: number
+        atMs: number
+        position: { col: number; row: number; height: number }
+        facing: string
+        phase: number | undefined
+        frame: number | undefined
+      }>,
+  )
+  let atMs = 100
+  let ambientFinishedAt: number | undefined
+  for (let i = 0; i < 80 && samples.some((actor) => actor.length < 5); i++) {
+    const dt = intervals[i % intervals.length] ?? 17
+    await h.frame(dt)
+    atMs += dt
+    await drain()
+    await h.settleIO()
+    if (state().world.money === 67) ambientFinishedAt ??= atMs
+    const motion = cadence.mock.contexts.at(-1)
+    const renderer = rendered.mock.contexts.at(-1)
+    if (!(motion instanceof WorldMotionRuntime) || !(renderer instanceof WorldScenePresentation))
+      throw new Error('actual world movement and drawing missing')
+    for (const [index, { address, col }] of cast.entries()) {
+      const npc = state().entities.find(({ id }) => id === address.entity)
+      const actor = samples[index]
+      if (!npc || !actor) throw new Error('active cast missing')
+      if (npc.pos.col <= (actor.at(-1)?.position.col ?? col) || actor.length >= 5) continue
+      actor.push({
+        tick: motion.worldTick,
+        atMs,
+        position: structuredClone(npc.pos),
+        facing: npc.facing,
+        phase: motion.gaitPhase(address.entity) ?? motion.explicitAnimation(address.entity),
+        frame: renderer.renderedEntityFrame(address.entity),
+      })
+    }
+  }
+  for (const [index, { col }] of cast.entries()) {
+    const actual = samples[index]
+    const start = actual?.[0]?.tick
+    if (!actual || start === undefined) throw new Error('expected five painted strides')
+    expect(actual.map(({ atMs: _atMs, ...draw }) => draw)).toEqual(
+      [1, 2, 3, 4, 5].map((stride) => ({
+        tick: start + (stride - 1) * 2,
+        position: { col: col + stride * 0.25, row: 4, height: 0 },
+        facing: 'right',
+        phase: stride,
+        frame: 6 + (stride % 2),
+      })),
+    )
+  }
+  expect(samples[1]?.[0]?.tick).toBe((samples[0]?.[0]?.tick ?? -2) + 1)
+  if (aligned) {
+    const alignmentStarted = waitStarted.get(100)
+    const ambientStarted = waitStarted.get(251)
+    if (alignmentStarted === undefined || ambientStarted === undefined || !ambientFinishedAt)
+      throw new Error('foreground and background wait receipts missing')
+    const ambientElapsed = ambientFinishedAt - Math.max(100, ambientStarted)
+    expect(ambientStarted).toBeLessThan(alignmentStarted)
+    expect(ambientElapsed).toBeGreaterThanOrEqual(251)
+    expect(ambientElapsed).toBeLessThan(267)
+
+    const renderedTimes = samples
+      .flatMap((actor) => actor.map((draw) => draw.atMs))
+      .sort((a, b) => a - b)
+    for (const [index, time] of renderedTimes.slice(0, 6).entries()) {
+      const due = alignmentStarted + (index + 1) * 100
+      expect(time).toBeGreaterThanOrEqual(due)
+      expect(time).toBeLessThan(due + 16)
+    }
+  }
+  expect(state().script.running).toBe(false)
+  unchanged()
+})
+
+test.each([
+  'ready',
+  'failed',
+  'cancelled',
+] as const)('source touch keeps the landing and freezes the cast while destination resources are %s', async (outcome) => {
+  const first = shellScene('a')
+  const landing = { col: 4, row: 2, height: 0 }
+  first.entities = [
+    automatic('target', [
+      { kind: 'moveEntity', target, to: { col: 7, row: 4, height: 0 }, speed: 'slow' },
+    ]),
+    {
+      id: 'exit',
+      zone: true,
+      pos: landing,
+      initialPage: 'normal',
+      pages: [
+        {
+          id: 'normal',
+          label: 'Exit',
+          trigger: 'depart',
+          triggerActivation: { on: 'touch', range: 0 },
+        },
+      ],
+      behaviors: {
+        trigger: {
+          depart: {
+            label: 'Depart',
+            order: 0,
+            flow: {
+              kind: 'stages',
+              initial: 'once',
+              stages: [
+                {
+                  id: 'once',
+                  body: [
+                    {
+                      kind: 'loadScene',
+                      scene: 'b',
+                      transition: {
+                        kind: 'source',
+                        outMs: 600,
+                        inMs: 600,
+                        color: 'black',
+                        evidenceId: 'pal-load-scene-1650',
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+          },
+        },
+      },
+    },
+  ]
+  const { h, fixture, unchanged } = await boot(first, shellScene('b'))
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const draws = vi.spyOn(WorldScenePresentation.prototype, 'renderWorld')
+  const { SupersedingFadeDriver } = await import('./fade-driver.js')
+  const fades = vi.spyOn(SupersedingFadeDriver.prototype, 'begin')
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+  const castCol = () => state().entities.find(({ id }) => id === 'target')?.pos.col ?? -1
+  const drawnFoot = () => {
+    const leader = draws.mock.lastCall?.[0].sprites.find((draw) => draw.occlusionTrigger)
+    return leader && [leader.worldX, leader.worldY]
+  }
+  const { AsyncIntentController } = await import('./async-intent.js')
+  const requests = vi.spyOn(AsyncIntentController.prototype, 'begin')
+  let departureCol: number | undefined
+  let release: () => void = () => {}
+  const blocked = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  fixture.hooks.read = async (path) => {
+    if (path !== 'content/maps/b.json') return
+    departureCol = castCol()
+    await blocked
+    if (outcome === 'failed') throw new DOMException('target map unavailable', 'NotFoundError')
+  }
+  try {
+    await key(h, 'ArrowRight')
+    expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
+    expect(drawnFoot()).toEqual([16, 40])
+    expect(departureCol).toBeUndefined()
+
+    requests.mockClear()
+    await key(h, 'ArrowRight')
+    const castAtLanding = castCol()
+    expect(state().script.running).toBe(true)
+    expect(drawnFoot()).toEqual([32, 48])
+    expect(departureCol).toBeUndefined()
+    await h.frame(100)
+    expect(departureCol).toBeUndefined()
+    expect(drawnFoot()).toEqual([32, 48])
+    expect(castCol()).toBe(castAtLanding)
+    await advance(h, () => departureCol !== undefined)
+    expect(departureCol).toBe(castAtLanding)
+    expect(state().script.running).toBe(true)
+    expect(state().player.pos).toEqual(landing)
+    expect(drawnFoot()).toEqual([32, 48])
+
+    for (let i = 0; i < 4; i++) {
+      await h.frame(100)
+      await drain()
+      expect(state().sceneId).toBe('a')
+      expect(state().player.pos).toEqual(landing)
+      expect(drawnFoot()).toEqual([32, 48])
+      expect(fades).not.toHaveBeenCalled()
+      expect(castCol()).toBe(departureCol)
+    }
+
+    if (outcome === 'cancelled') {
+      expect(requests.mock.contexts).toHaveLength(1)
+      const intent = requests.mock.contexts[0]
+      if (!(intent instanceof AsyncIntentController)) throw new Error('scene intent missing')
+      intent.invalidate()
+    }
+    release()
+    if (outcome === 'ready') {
+      await advance(h, () => state().sceneId === 'b' && !state().script.running)
+      expect(fades.mock.calls.map(([opacity]) => opacity)).toEqual([1, 0])
+      expect(state().player.pos).toEqual({ col: 4, row: 3, height: 0 })
+      expect(drawnFoot()).toEqual([16, 56])
+      expect(error).not.toHaveBeenCalled()
+    } else {
+      await advance(h, () => !state().script.running)
+      expect(state().sceneId).toBe('a')
+      expect(state().player.pos).toEqual(landing)
+      expect(drawnFoot()).toEqual([32, 48])
+      expect(fades).not.toHaveBeenCalled()
+      expect(error).toHaveBeenCalledTimes(outcome === 'failed' ? 1 : 0)
+      await advance(h, () => castCol() !== departureCol, 5)
+      await key(h, 'ArrowLeft')
+      expect(state().player.pos).toEqual({ col: 3, row: 2, height: 0 })
+      expect(drawnFoot()).toEqual([16, 40])
+    }
+    unchanged()
+  } finally {
+    release()
+  }
 })

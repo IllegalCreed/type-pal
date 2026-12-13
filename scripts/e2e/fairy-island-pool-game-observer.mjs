@@ -95,7 +95,7 @@ export function installFairyPoolGameObserver(_causal, createRecorder) {
         previousNpcs = gs.npcs
       }
       const { routeReady, routeDialogue } = globalThis.__routeGameReadiness(gs)
-      const party = { position: position(gs.party), facing: gs.party.facing }
+      const party = recorder.gameParty(gs)
       const context = { source, scene, sceneVisit, tick: gs.frameNum }
       const cursor = cursorState(gs.eventCursor)
       const control = { ready: routeReady, cursor }
@@ -253,9 +253,11 @@ export function installFairyPoolGameObserver(_causal, createRecorder) {
   })
 
   for (const type of ['keydown', 'keyup']) {
-    globalThis.addEventListener(type, ({ key, repeat }) =>
-      append(inputs, { type, key, repeat }, 1_000),
-    )
+    globalThis.addEventListener(type, (event) => {
+      const { key, repeat } = event
+      const standingGait = globalThis.__routeStandingInput?.(event)
+      append(inputs, { type, key, repeat, ...(standingGait && { standingGait }) }, 1_000)
+    })
   }
   globalThis.__fairyPoolGameRouteEvidence = () => ({ events, errors, overflow })
   globalThis.__fairyPoolGameArchive = () => ({

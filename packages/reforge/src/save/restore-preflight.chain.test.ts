@@ -21,6 +21,7 @@ import { clearRestoredWorldActorConditions } from '../actor-condition-lifecycle.
 import { AsyncIntentController, asyncIntentAbortError, isAbortError } from '../async-intent.js'
 import { collectSceneSoundAssets } from '../audio/sfx-readiness.js'
 import { expectDefined } from '../defined.js'
+import { deriveEntityLifecycleGates } from '../entity-lifecycle.js'
 import { seedFormationTrail } from '../follower.js'
 import { ItemUseSession } from '../menu/item-use-session.js'
 import { buildBlankProjectMap } from '../project-map.js'
@@ -31,26 +32,35 @@ import {
   refreshSceneViewBindings,
   runtimeSceneView,
 } from '../runtime-project-view.js'
-import { ScriptProjectRuntime } from '../runtime-script-project.js'
-import { readOwnEntry, writeSceneEntityValue } from '../scene-entity-values.js'
+import { type ProjectScriptHostOptions, ScriptProjectRuntime } from '../runtime-script-project.js'
+import { readOwnEntry, writeOwnEntry, writeSceneEntityValue } from '../scene-entity-values.js'
 import { type PreparedScene, ScenePreparer } from '../scene-preparer.js'
+import type { SceneRuntimeStates } from '../scene-runtime-state.js'
 import {
   assertSceneSwitchDependenciesCurrent,
   captureSceneSwitchDependencies,
 } from '../scene-switch-transaction.js'
 import { resolveSceneSpawn } from '../scene-transition.js'
 import { ScreenShakePresentation } from '../screen-shake-presentation.js'
+import { executeScriptHostEffect, resolveEntityPoseTarget } from '../script-host-adapter.js'
+import { ScriptWakeGate } from '../script-wake-gate.js'
 import { scriptWorkIO } from '../script-work-queue.js'
 import { parseBdfGlyphs } from '../text/glyph.js'
 import { measureSpans } from '../text/text-render.js'
+import { WorldMotionRuntime } from '../world-motion-runtime.js'
 import { normalizeCurrentSave, preflightCurrentSave } from './current-codec.js'
 import { CurrentSaveStructureError, SAVE_STRUCTURE_TOAST_TEXT } from './current-structure.js'
 import { buildCurrentSavePayload, resolveRestoredMusic } from './ops.js'
 import { MemorySaveStore } from './store.js'
+import type { StoredSavePayload } from './types.js'
 
 interface ChainApi {
   doLoad: (slotId: string, signal?: AbortSignal) => Promise<'loaded' | 'absent' | 'rejected'>
   quickLoad: () => Promise<void>
+  executeProjectScriptEffect: ProjectScriptHostOptions['executeEffect']
+  captureCurrentSavePayload: () => StoredSavePayload
+  switchScene: (sceneId: string) => Promise<void>
+  applyWorldToScene: () => void
   prepareSceneSwitch: (
     sceneId: string,
     world: content.WorldState,
@@ -74,8 +84,13 @@ const restoreBindings = [
   'commitSceneSwitch',
   'switchScene',
   'abortScript',
+  'setSourceExitFadeOwner',
+  'syncAutomaticWaits',
   'currentWorldSnapshot',
   'captureCurrentSavePayload',
+  'captureSceneRuntime',
+  'executeProjectScriptEffect',
+  'beginsWithVisibleTouchTurn',
   'payloadBelongsToProject',
   'normalizeStoredPayload',
   'restorePayload',
@@ -236,6 +251,10 @@ function harness(
     actorSpriteOverrides: new Map(),
     worldMutationIntent: new AsyncIntentController(),
     sceneSwitchIntent: new AsyncIntentController(),
+    sourceExitFadeOwner: undefined,
+    autoActivations: new Map(),
+    autoActivationBySignal: new WeakMap(),
+    autoWakeGate: new ScriptWakeGate(),
     loadIntent: new AsyncIntentController(),
     battleHost: { cancel: empty },
     hostileEncounter: undefined,
@@ -338,6 +357,7 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
         hostileEncounter: { abort: () => encounter.abort() },
         hostileBusy: true,
         victoryFrame: { signal: encounter.signal },
+        sourceExitFadeOwner: {},
       },
     )
     const result = await h.api.doLoad('quick')
@@ -347,6 +367,7 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
     expect(h.env.hostileEncounter).toBeUndefined()
     expect(h.env.hostileBusy).toBe(false)
     expect(h.env.victoryFrame).toBeUndefined()
+    expect(h.env.sourceExitFadeOwner).toBeUndefined()
     expect(h.events).toEqual([
       // restore's target validation and prepare both read the canonical definition (cached in main).
       'scene-definition:saved-scene',
@@ -358,6 +379,192 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
       'bgm-stop',
       'start-auto',
     ])
+  })
+
+  test('scripted remote pose survives saving and entering the target scene', async () => {
+    const actor: content.RuntimeEntityDef = {
+      id: 'guard',
+      sprite: 'sprite.guard',
+      pos: { col: 1, row: 1, height: 0 },
+      facing: 'right',
+    }
+    const target = { scene: 'saved-scene', entity: actor.id }
+    const unvisited = { scene: 'unvisited-scene', entity: actor.id }
+    const source: content.RuntimeSceneDef = {
+      ...sceneDef('live-scene'),
+      entities: [
+        {
+          ...actor,
+          initialPage: 'first',
+          pages: [
+            {
+              id: 'first',
+              label: '告知守卫',
+              trigger: 'first',
+              triggerActivation: { on: 'interact', range: 1 },
+            },
+          ],
+          behaviors: {
+            trigger: {
+              first: {
+                label: '通知隔壁守卫',
+                order: 0,
+                flow: {
+                  kind: 'stages',
+                  initial: 'initial',
+                  stages: [
+                    {
+                      id: 'initial',
+                      body: [
+                        { kind: 'setEntityFacing', target, facing: 'down' },
+                        { kind: 'setEntityFrame', target, frame: 0 },
+                        { kind: 'setEntityFrame', target: unvisited, frame: 1 },
+                      ],
+                    },
+                  ],
+                },
+              },
+            },
+          },
+        },
+      ],
+    }
+    const scenes = [
+      source,
+      { ...sceneDef(target.scene), entities: [actor] },
+      { ...sceneDef('other-scene'), entities: [actor] },
+      { ...sceneDef(unvisited.scene), entities: [actor] },
+    ]
+    const sceneAt = (id: string) => expectDefined(scenes.find((scene) => scene.id === id))
+    const lifecycleReferences = content.buildEntityLifecycleReferenceIndex(scenes)
+    const world = makeWorld()
+    const script = expectDefined(world.script)
+    const activeScene = new ActiveScene(runtimeSceneView(source, script), () => {})
+    const motion = new WorldMotionRuntime(100)
+    motion.setExplicitAnimation(actor.id, 3)
+    const frames = new Map([[actor.id, 3]])
+    const otherScene = {
+      entities: { guard: { facing: 'up', fixedFrame: 2, motion: { explicitAnimation: 2 } } },
+      automatic: {},
+      actions: [],
+      chaseClaims: [],
+    } satisfies SceneRuntimeStates[string]
+    const sceneRuntimeStates: SceneRuntimeStates = {
+      'saved-scene': {
+        entities: { guard: { facing: 'left', motion: { gait: { phase: 2, source: 'script' } } } },
+        automatic: {},
+        actions: [],
+        chaseClaims: [],
+      },
+      'other-scene': structuredClone(otherScene),
+    }
+    const spriteFrames = Array.from({ length: 12 }, () => ({
+      width: 1,
+      height: 1,
+      pixels: Uint8Array.of(1),
+    }))
+    const loadedSprite = { frames: spriteFrames, anchorX: 0, anchorY: 1 }
+    const oldPosition = { col: 2, row: 1, height: 0 }
+    script.entityPos = {
+      [target.scene]: { guard: oldPosition },
+      'other-scene': { guard: actor.pos },
+    }
+    const saveStore = new MemorySaveStore({ kind: 'project', projectId: 'audit' })
+    const h = harness(undefined, {
+      activeScene,
+      entityStaticBaseline: activeScene.entityStaticBaseline,
+      entityActions: activeScene.actions,
+      world,
+      canonicalScript: script,
+      sceneRuntimeStates,
+      saveStore,
+      getCanonicalScene: async (id: string) => structuredClone(sceneAt(id)),
+      getLifecycleReferences: async () => lifecycleReferences,
+      sceneResources: { peek: sceneAt },
+      spriteCache: {
+        load: async () => loadedSprite,
+        get: () => loadedSprite,
+        prune: () => {},
+      },
+      motion,
+      clearEntityGait: motion.clearGait.bind(motion),
+      clearMotionStick: motion.clearStick.bind(motion),
+      deriveEntityLifecycleGates,
+      lifecycleEntryFor: () => undefined,
+      pendingChaseTerminal: new Map(),
+      worldPresentation: {
+        clearEntityFrames: () => frames.clear(),
+        clearPartyPoses: () => {},
+        entityFrame: (id: string) => frames.get(id),
+        setEntityFrame: (id: string, frame: number) => frames.set(id, frame),
+      },
+      executeScriptHostEffect,
+      resolveEntityPoseTarget,
+      writeOwnEntry,
+      scriptHost: {},
+      autoHost: {},
+    })
+    h.spritesById['sprite.guard'] = {
+      id: 'sprite.guard',
+      label: '守卫',
+      asset: 'sprite.guard',
+      layout: { kind: 'directional', framesPerDir: 3 },
+    }
+    const runtime = new ScriptProjectRuntime(
+      { sharedScripts: {} },
+      world,
+      digest,
+      hostOptions(source, {
+        currentSceneId: () => activeScene.scene.id,
+        scene: sceneAt,
+        lifecycleReferences,
+        executeEffect: h.api.executeProjectScriptEffect,
+      }),
+    )
+    h.env.scriptRuntime = runtime
+    await h.api.executeProjectScriptEffect(
+      { kind: 'setEntityFacing', target: unvisited, facing: 'left' },
+      { self: { scene: source.id, entity: actor.id }, timing: 'auto' },
+      new AbortController().signal,
+    )
+    expect(sceneRuntimeStates[unvisited.scene]).toBeUndefined()
+    expect(script.entityPos?.[unvisited.scene]).toBeUndefined()
+    expect(
+      await runtime.runEntityBehavior(source, actor.id, 'trigger', {
+        signal: new AbortController().signal,
+      }),
+    ).toBe(true)
+    const saved = h.api.captureCurrentSavePayload()
+    expect(saved.sceneRuntime[source.id]?.entities.guard).toEqual({
+      facing: 'right',
+      fixedFrame: 3,
+      motion: { explicitAnimation: 3 },
+    })
+    expect(saved.sceneRuntime[target.scene]?.entities.guard).toEqual({
+      facing: 'down',
+      fixedFrame: 0,
+      motion: { explicitAnimation: 0 },
+    })
+    expect(saved.sceneRuntime['other-scene']).toEqual(otherScene)
+    expect(saved.world.script?.entityPos?.[target.scene]?.guard).toEqual(oldPosition)
+    expect(saved.world.script?.entityPos?.[unvisited.scene]?.guard).toEqual(actor.pos)
+    await saveStore.putSlot(
+      { slotId: 'quick', kind: 'quick', party: [], mapName: source.id, savedAt: 0 },
+      saved,
+      new Blob(),
+    )
+    expect(await h.api.doLoad('quick'), h.toasts.join(' | ')).toBe('loaded')
+    expect(activeScene.scene.id).toBe(source.id)
+    await h.api.switchScene(target.scene)
+    h.api.applyWorldToScene()
+    expect(activeScene.scene.entities[0]).toMatchObject({ facing: 'down', pos: oldPosition })
+    expect(frames.get(actor.id)).toBe(0)
+    expect(motion.explicitAnimation(actor.id)).toBe(0)
+    await h.api.switchScene(unvisited.scene)
+    h.api.applyWorldToScene()
+    expect(activeScene.scene.entities[0]).toMatchObject({ facing: 'right', pos: actor.pos })
+    expect(frames.get(actor.id)).toBe(1)
+    expect(motion.explicitAnimation(actor.id)).toBe(1)
   })
 
   test('scene preflight prepares the restored page cue and the canonical command sound', async () => {
@@ -699,7 +906,11 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
   })
 
   test('prepare 中调用方取消：AbortError 上抛、live 世界与旧脚本保留', async () => {
-    const h = harness(corrupted(() => {}))
+    const exitOwner = {}
+    const h = harness(
+      corrupted(() => {}),
+      { sourceExitFadeOwner: exitOwner },
+    )
     const entered = deferred<void>()
     const gate = deferred<void>()
     const controller = new AbortController()
@@ -720,6 +931,7 @@ describe('SAVE-PREFLIGHT-1 真实调用链（AST 抽取 main.ts 原函数体）'
     const liveWorld = h.env.world as { script?: { flags: Record<string, unknown> } }
     expect(liveWorld.script?.flags.live).toBe(true)
     expect(h.oldAbort.signal.aborted).toBe(false)
+    expect(h.env.sourceExitFadeOwner).toBe(exitOwner)
   })
 
   test('合法载荷带有限分数坐标：guard 不取整、不移动输入坐标', async () => {

@@ -31,7 +31,7 @@ export function decodeLongEvidence(wire) {
   freezeTree(wire.events)
   const graph = createSnapshotGraph()
   trace.causes = graph.unpack(wire.causes, snapshotNodes)
-  trace.events = graph.expandProgress(wire.events)
+  trace.events = graph.expandEvents(wire.events)
   originals.set(trace.causes, { causes: wire.causes, snapshotNodes })
   progressOriginals.set(trace.events, wire.events)
   return trace
@@ -52,8 +52,11 @@ export function encodeLongEvidence(trace) {
   }
 }
 
-export async function readLongEvidenceArchive(page) {
-  return decodeLongEvidence(await readEvidenceArchive(page, '__readErrandArchive'))
+export async function readLongEvidenceArchive(page, transport) {
+  const snapshot = await readEvidenceArchive(page, '__readErrandArchiveCut', {
+    chunkRows: transport?.chunkRows ?? 500,
+  })
+  return decodeLongEvidence(snapshot)
 }
 
 export function longEvidenceArtifact(trace, maxBytes = LONG_EVIDENCE_MAX_BYTES) {

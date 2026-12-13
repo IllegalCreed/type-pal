@@ -1,6 +1,7 @@
 /** Editor-only scene layouts, persisted as a project sidecar, never game content or runtime saves. */
-import type { AuthorSceneDef, Facing, GridPos, SceneDef } from '@type-pal/content'
+import type { AuthorSceneDef, Facing, GridPos, SceneDef, WorldScriptState } from '@type-pal/content'
 import type { FileSource } from '@type-pal/reforge/author-io'
+import { deriveEntityLifecycleGates } from '@type-pal/reforge/entity-lifecycle'
 import type { Command, EditorState } from './edit-session.js'
 import { assertProjectSidecarPathAvailable } from './project-sidecar-path.js'
 import { registeredValue } from './script-editor-state.js'
@@ -12,14 +13,28 @@ export interface PreviewEntityState {
   entityId: string
   pos?: GridPos
   facing?: Facing
+  /** Offset from the facing's idle frame, as in setEntityFrame. */
+  frame?: number
+  /** Exact starting value for script conditions and entity visibility. */
+  entityState?: number
   hidden?: boolean
   collide?: boolean
   zBias?: number
 }
 
+export interface PreviewPlayerStart {
+  pos: GridPos
+  facing: Facing
+  spriteId?: string
+  /** Offset from the facing's idle frame, as with setPartyFacing gesture. */
+  frame?: number
+}
+
 export interface SceneInitialState {
   sceneId: string
   entities: PreviewEntityState[]
+  /** Only used when preview starts from this scene. */
+  player?: PreviewPlayerStart
 }
 
 export interface ScriptPreviewState {
@@ -220,6 +235,27 @@ function finite(value: unknown, where: string): number {
   return value
 }
 
+function frameOffset(value: unknown, where: string): number {
+  const frame = finite(value, where)
+  if (!Number.isSafeInteger(frame) || frame < 0) throw new Error(`${where}: 需要非负安全整数`)
+  return frame
+}
+
+function position(value: unknown, where: string): GridPos {
+  const p = object(value, ['col', 'row', 'height'], where)
+  return {
+    col: finite(p.col, 'col'),
+    row: finite(p.row, 'row'),
+    height: finite(p.height, 'height'),
+  }
+}
+
+function facing(value: unknown, where: string): Facing {
+  if (value !== 'up' && value !== 'down' && value !== 'left' && value !== 'right')
+    throw new Error(`${where}: 无效朝向`)
+  return value
+}
+
 function array(value: unknown, where: string): unknown[] {
   if (!Array.isArray(value)) throw new Error(`${where}: 需要数组`)
   return value
@@ -259,31 +295,21 @@ export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary 
   const states = array(v.states, 'states').map((raw): ScriptPreviewState => {
     const s = object(raw, ['id', 'name', 'scenes'], '初始状态')
     const scenes = array(s.scenes, 'state.scenes').map((rawScene): SceneInitialState => {
-      const slice = object(rawScene, ['sceneId', 'entities'], '初始场景')
+      const slice = object(rawScene, ['sceneId', 'entities', 'player'], '初始场景')
       const entities = array(slice.entities, 'entities').map((rawEntity): PreviewEntityState => {
         const e = object(
           rawEntity,
-          ['entityId', 'pos', 'facing', 'hidden', 'collide', 'zBias'],
+          ['entityId', 'pos', 'facing', 'frame', 'entityState', 'hidden', 'collide', 'zBias'],
           '实体状态',
         )
         const result: PreviewEntityState = { entityId: id(e.entityId, 'entityId') }
-        if (Object.hasOwn(e, 'pos')) {
-          const p = object(e.pos, ['col', 'row', 'height'], 'pos')
-          result.pos = {
-            col: finite(p.col, 'col'),
-            row: finite(p.row, 'row'),
-            height: finite(p.height, 'height'),
-          }
-        }
-        if (Object.hasOwn(e, 'facing')) {
-          if (
-            e.facing !== 'up' &&
-            e.facing !== 'down' &&
-            e.facing !== 'left' &&
-            e.facing !== 'right'
-          )
-            throw new Error('facing: 无效朝向')
-          result.facing = e.facing
+        if (Object.hasOwn(e, 'pos')) result.pos = position(e.pos, 'pos')
+        if (Object.hasOwn(e, 'facing')) result.facing = facing(e.facing, 'facing')
+        if (Object.hasOwn(e, 'frame')) result.frame = frameOffset(e.frame, 'frame')
+        if (Object.hasOwn(e, 'entityState')) {
+          const entityState = finite(e.entityState, 'entityState')
+          if (!Number.isSafeInteger(entityState)) throw new Error('entityState: 需要安全整数')
+          result.entityState = entityState
         }
         for (const key of ['hidden', 'collide'] as const) {
           if (!Object.hasOwn(e, key)) continue
@@ -297,7 +323,21 @@ export function parseScriptPreviewLibrary(value: unknown): ScriptPreviewLibrary 
         entities.map((e) => e.entityId),
         'entities',
       )
-      return { sceneId: id(slice.sceneId, 'sceneId'), entities }
+      const result: SceneInitialState = { sceneId: id(slice.sceneId, 'sceneId'), entities }
+      if (Object.hasOwn(slice, 'player')) {
+        const player = object(slice.player, ['pos', 'facing', 'spriteId', 'frame'], 'player')
+        result.player = {
+          pos: position(player.pos, 'player.pos'),
+          facing: facing(player.facing, 'player.facing'),
+          ...(Object.hasOwn(player, 'spriteId')
+            ? { spriteId: id(player.spriteId, 'player.spriteId') }
+            : {}),
+          ...(Object.hasOwn(player, 'frame')
+            ? { frame: frameOffset(player.frame, 'player.frame') }
+            : {}),
+        }
+      }
+      return result
     })
     unique(
       scenes.map((slice) => slice.sceneId),
@@ -382,6 +422,27 @@ export function scriptPreviewRemovalPaths(library: ScriptPreviewLibrary | undefi
   return !library || isScriptPreviewLibraryEmpty(library) ? [SCRIPT_PREVIEW_PATH] : []
 }
 
+export function previewEntityFrames(slice: SceneInitialState | undefined): Map<string, number> {
+  const frames = new Map<string, number>()
+  for (const entity of slice?.entities ?? []) {
+    if (entity.frame !== undefined) frames.set(entity.entityId, entity.frame)
+  }
+  return frames
+}
+
+export function previewScriptEntityStates(
+  state: ScriptPreviewState | undefined,
+): WorldScriptState['entityState'] {
+  return Object.fromEntries(
+    (state?.scenes ?? []).flatMap(({ sceneId, entities }) => {
+      const values = entities.flatMap(({ entityId, entityState }) =>
+        entityState === undefined ? [] : [[entityId, entityState] as const],
+      )
+      return values.length ? [[sceneId, Object.fromEntries(values)] as const] : []
+    }),
+  )
+}
+
 /** Detached projection for rendering/execution only. Never pass this result to a project command. */
 export function applySceneInitialState<
   T extends { id: string; entities: readonly Pick<SceneDef['entities'][number], 'id' | 'pos'>[] },
@@ -391,16 +452,21 @@ export function applySceneInitialState<
   for (const entry of slice.entities) {
     const entity = scene.entities.find((e) => e.id === entry.entityId)
     if (!entity) throw new Error(`初始状态“${state.name}”引用已不存在的实体 ${entry.entityId}`)
-    if ('zone' in entity && entry.facing !== undefined)
-      throw new Error(`触发区 ${entry.entityId} 不能设置朝向`)
+    if ('zone' in entity) {
+      if (entry.facing !== undefined) throw new Error(`触发区 ${entry.entityId} 不能设置朝向`)
+      if (entry.frame !== undefined) throw new Error(`触发区 ${entry.entityId} 不能设置定帧`)
+    }
   }
   return {
     ...scene,
     entities: scene.entities.map((entity) => {
       const entry = slice.entities.find((e) => e.entityId === entity.id)
       if (!entry) return entity
-      const { entityId: _id, ...properties } = entry
-      return { ...entity, ...properties, pos: { ...(entry.pos ?? entity.pos) } }
+      const { entityId: _id, frame: _frame, entityState, ...properties } = entry
+      const appearance = { ...entity, ...properties, pos: { ...(entry.pos ?? entity.pos) } }
+      if (entityState === undefined) return appearance
+      const { visible, collidable } = deriveEntityLifecycleGates({ entityState })
+      return { ...appearance, hidden: !visible, collide: collidable }
     }),
   }
 }

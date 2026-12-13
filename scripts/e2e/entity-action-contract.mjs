@@ -80,10 +80,21 @@ export function verifyEntityActionTimelines(
     expectedFrame = false,
     actualFrame = null,
     completedFrame = false
-  const installations = []
+  let installation = null,
+    visitInstallation = null
   const expectedBindings = (event) => {
     const scene = scenes[event.scene]
-    assert(scene && event.pageState, 'action canonical scene/page state missing')
+    assert(scene, 'action canonical scene missing')
+    // The native 001 setup can replace an animation-free scene before its page
+    // state is observable. Only the historical initial installation can omit it.
+    if (
+      !event.pageState &&
+      event.order < firstOrder &&
+      event.reason === 'replaceScene' &&
+      !scene.entities.some((entity) => entity.pages?.some((page) => page.animation))
+    )
+      return new Map()
+    assert(event.pageState, 'action canonical page state missing')
     return new Map(
       scene.entities.flatMap((entity) => {
         const page = entity.pages?.find(
@@ -115,13 +126,39 @@ export function verifyEntityActionTimelines(
     for (const gate of gates.values()) assert(gate.paused, 'eligible action failed to advance')
     gates.clear()
   }
+  const history = trace.runtimeHistory ?? []
+  const sources = [...history, ...(trace.causes ?? [])]
+  const previousClock = history.findLast((event) => event.phase === 'clock')
+  const currentCauses = trace.causes ?? []
+  const firstOrder = currentCauses[0]?.order ?? Infinity
+  const firstClock = currentCauses.find((event) => event.phase === 'clock')
+  if (history.length) {
+    assert(previousClock && firstClock, 'action clock is missing at the live boundary')
+    assert.equal(
+      firstClock.clock.frameId,
+      previousClock.clock.frameId + 1,
+      'action clock is missing at the live boundary',
+    )
+  }
+  // Local visit numbers restart with the collector. Only the still-installed
+  // tracks can cross the adjacent scene and frame boundary.
+  const installedInVisit = (origin, draw) =>
+    origin?.scene === draw.scene &&
+    origin.order < draw.order &&
+    (origin.order >= firstOrder
+      ? origin.sceneVisit === draw.sceneVisit
+      : previousClock?.scene === draw.scene &&
+        firstClock?.scene === draw.scene &&
+        firstClock.sceneVisit === draw.sceneVisit &&
+        firstClock.order < draw.order)
   let previousNow = 0,
     previousReal = 0,
     frameDt = null,
     frameId = null,
+    sourceExit = null,
     carry = null
   const timeline = [
-    ...(trace.causes ?? []),
+    ...sources,
     ...(trace.worldRenders ?? []).map((event) => ({
       ...event,
       engine: 'reforge',
@@ -130,18 +167,36 @@ export function verifyEntityActionTimelines(
   ].sort((a, b) => a.order - b.order)
   for (const event of timeline) {
     if (event.engine !== 'reforge') continue
+    if (event.phase === 'presentation-start') {
+      const command = event.occurrence?.command?.command
+      if (
+        command?.kind === 'loadScene' &&
+        command.transition?.kind === 'source' &&
+        command.transition.outMs > 0 &&
+        event.presentation?.kind === 'fade' &&
+        event.presentation.to === 1 &&
+        event.presentation.ms === command.transition.outMs
+      )
+        sourceExit = { start: event, end: null }
+    }
+    if (event.phase === 'presentation-end' && sourceExit?.start.effectId === event.effectId)
+      sourceExit.end = event
     if (event.phase === 'proof:world-render') {
       const scene = scenes[event.scene]
       if (scene?.entities.some((entity) => entity.pages?.some((page) => page.animation))) {
-        const origin = installations.findLast(
-          (entry) => entry.scene === event.scene && entry.sceneVisit === event.sceneVisit,
+        assert(
+          installedInVisit(installation, event),
+          'rendered scene missing page-action installation evidence',
         )
-        assert(origin, 'rendered scene missing page-action installation evidence')
-        const expected = expectedBindings(origin)
+        const expected = expectedBindings(installation)
         assert.deepEqual(
           [...installed.keys()].sort(),
           [...expected.keys()].sort(),
           'world draw lost canonical page actions',
+        )
+        assert(
+          installedInVisit(visitInstallation, event),
+          'rendered scene missing page-action installation evidence',
         )
         for (const [entity, binding] of expected)
           assert.deepEqual(
@@ -222,7 +277,7 @@ export function verifyEntityActionTimelines(
         )
         const preparation = event.origin.preparation
         assert(preparation, 'action restoration has no actual preparation identity')
-        const preparing = (trace.causes ?? []).find(
+        const preparing = sources.find(
           (e) =>
             e.phase === 'action-preparing' &&
             e.snapshotId === preparation.snapshotId &&
@@ -232,13 +287,13 @@ export function verifyEntityActionTimelines(
           preparing && preparing.scene === preparation.scene,
           'action restoration lacks earlier preparation',
         )
-        const captured = (trace.causes ?? []).find(
+        const captured = sources.find(
           (e) =>
             e.phase === 'runtime-captured' &&
             e.snapshotId === preparation.snapshotId &&
             e.order < preparing.order,
         )
-        const loaded = (trace.causes ?? []).find(
+        const loaded = sources.find(
           (e) =>
             e.phase === 'runtime-loaded' &&
             e.scene === preparation.scene &&
@@ -252,7 +307,7 @@ export function verifyEntityActionTimelines(
         const saved = captured?.saved ?? input
         assert(saved, 'action restore source is not earlier capture or identity-bound load input')
         if (JSON.stringify(preparing.saved) !== JSON.stringify(saved)) {
-          const mutations = (trace.causes ?? []).filter((candidate) => {
+          const mutations = sources.filter((candidate) => {
             const command = candidate.occurrence?.command?.command,
               target = command?.target
             return (
@@ -333,6 +388,7 @@ export function verifyEntityActionTimelines(
         )
       }
       if (['syncBases', 'replaceScene', 'restored'].includes(event.reason)) {
+        visitInstallation = event
         const expected = expectedBindings(event)
         assert.deepEqual(
           [...next.keys()].sort(),
@@ -357,9 +413,10 @@ export function verifyEntityActionTimelines(
               'unchanged page action restarted',
             )
         }
-      } else if (event.reason === 'clearScene')
+      } else if (event.reason === 'clearScene') {
         assert.equal(next.size, 0, 'scene action clear incomplete')
-      else {
+        visitInstallation = null
+      } else {
         assert.equal(event.reason, 'clearEntity', 'unclassified action installation')
         const previous = new Map(installed)
         previous.delete(event.entity)
@@ -370,7 +427,7 @@ export function verifyEntityActionTimelines(
         )
       }
       installed = next
-      installations.push(event)
+      installation = event
     }
     if (event.phase === 'action-frame-start') {
       assert(!actualFrame && !completedFrame, 'duplicate action advance for gameplay frame')
@@ -411,15 +468,27 @@ export function verifyEntityActionTimelines(
       assert.equal(input.source, track.state.source, 'action gate uses wrong source')
       assert.equal(input.owner, track.state.owner, 'action gate uses wrong owner')
       assert.equal(event.dtMs, frameDt, 'action gate dt differs from actual gameplay clock')
+      if (input.sourceExitHeld)
+        assert(
+          sourceExit &&
+            sourceExit.start.scene === event.scene &&
+            sourceExit.start.sceneVisit === event.sceneVisit &&
+            (!sourceExit.end ||
+              (sourceExit.end.presentation.error === null &&
+                sourceExit.end.clock.frameId === event.clock.frameId)),
+          'page action pause has no same-visit native source fade',
+        )
       assert.equal(
         event.paused,
-        input.battle ||
+        input.sourceExitHeld === true ||
+          input.battle ||
           !input.present ||
           !input.visible ||
           input.fixed ||
           input.gait ||
           input.explicit ||
-          (input.source === 'automatic' && (input.held || input.ownerHeld)),
+          (input.source === 'automatic' &&
+            (input.entryHeld === true || input.held || input.ownerHeld)),
         'action pause differs from eligibility inputs',
       )
       gates.set(event.trackId, event)
@@ -459,12 +528,13 @@ export function verifyEntityActionTimelines(
         ? { entity: event.entity, remaining: receipt.expected.remaining }
         : null
       receipt.ended = true
-      outputs.push({
-        order: event.order,
-        trackId: event.trackId,
-        entity: event.entity,
-        state: event.state,
-      })
+      if (event.order >= firstOrder)
+        outputs.push({
+          order: event.order,
+          trackId: event.trackId,
+          entity: event.entity,
+          state: event.state,
+        })
     }
     if (event.phase === 'action-selected') {
       assert(
@@ -480,25 +550,13 @@ export function verifyEntityActionTimelines(
         event.trackId === null ? event.slot === null : ['base', 'override'].includes(event.slot),
         'unknown action selection slot',
       )
-      selections.set(`${event.sceneVisit}/${event.scene}/${event.entity}`, event)
-      outputs.push(event)
+      if (event.order >= firstOrder) {
+        selections.set(`${event.sceneVisit}/${event.scene}/${event.entity}`, event)
+        outputs.push(event)
+      }
     }
   }
   closeFrame()
-  for (const render of trace.worldRenders ?? []) {
-    const scene = scenes[render.scene]
-    if (scene?.entities.some((entity) => entity.pages?.some((page) => page.animation)))
-      assert(
-        installations.some(
-          (event) =>
-            event.scene === render.scene &&
-            event.sceneVisit === render.sceneVisit &&
-            event.order < render.order &&
-            ['replaceScene', 'syncBases', 'restored'].includes(event.reason),
-        ),
-        'rendered scene missing page-action installation evidence',
-      )
-  }
   assert(
     [...advances.values()].every((e) => e.ended),
     'action advance end evidence missing',

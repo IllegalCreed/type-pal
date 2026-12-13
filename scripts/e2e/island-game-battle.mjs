@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 
 const battleSystem = '/packages/game/src/core/battle/battle-system.ts'
-const tickStart = `export function tickBattle(gs: GameState, input: InputSnapshot, bus: CommandBus): void {
+const tickSignature =
+  'export function tickBattle(gs: GameState, input: InputSnapshot, bus: CommandBus): void {'
+const tickState = `
   const state = gs.battleState
   if (!state) return`
 const phaseSwitch = `  switch (state.phase) {
     case 'preBattle':
       tickPreBattle(state)`
 
-const islandAdmission = {
+export const islandGameAdmission = {
   scene: 16,
   teams: [
     [206, 16],
@@ -20,7 +22,12 @@ const islandAdmission = {
 
 // Serialize the caller's narrow encounter allowlist into its verification-only Vite build.
 function islandBattleVerification(getGlobalCommands, tickMs, admission) {
-  const teamByEvent = new Map(admission.teams)
+  const allowed = new Map(
+    (Array.isArray(admission) ? admission : [admission]).map(({ scene, teams }) => [
+      scene,
+      new Map(teams),
+    ]),
+  )
   const observations = new WeakMap()
   let game
   let battleNumber = 0
@@ -31,6 +38,7 @@ function islandBattleVerification(getGlobalCommands, tickMs, admission) {
     const command = resume && (resume.commands ?? getGlobalCommands())[resume.wonIp - 1]
     const operands = command?.op === 'raw' && command.opcode === 7 ? command.operands : []
     const team = operands[0]
+    const expectedTeam = allowed.get(gs.wNumScene)?.get(event)
     const soloHero =
       gs.partyMembers.length === 1 &&
       gs.partyMembers[0] === 0 &&
@@ -40,11 +48,10 @@ function islandBattleVerification(getGlobalCommands, tickMs, admission) {
       entityId: Number.isInteger(event) ? `e${event}` : null,
       teamId: Number.isInteger(team) ? `team-${team}` : null,
       allowed:
-        gs.wNumScene === admission.scene &&
         battle.isBoss === false &&
         soloHero &&
-        teamByEvent.has(event) &&
-        teamByEvent.get(event) === team &&
+        expectedTeam !== undefined &&
+        expectedTeam === team &&
         resume.triggerOwnerId === event &&
         operands[1] === 41075 &&
         operands[2] === 41073,
@@ -137,13 +144,17 @@ function islandBattleVerification(getGlobalCommands, tickMs, admission) {
   }
 }
 
-export function islandGameBattlePlugin(admission = islandAdmission) {
+export function islandGameBattlePlugin(admission = islandGameAdmission) {
   return {
     name: 'island-game-battle-verification',
     apply: 'serve',
     enforce: 'pre',
     transform(code, id) {
       if (!id.endsWith(battleSystem)) return null
+      const wrapped = `${tickSignature}\ntry {\n`
+      const tickStart = code.includes(wrapped)
+        ? `${wrapped}${tickState}`
+        : `${tickSignature}${tickState}`
       const start = code.indexOf(tickStart)
       const dispatch = code.indexOf(phaseSwitch)
       assert(start >= 0 && start === code.lastIndexOf(tickStart), '007 Game tick anchor changed')

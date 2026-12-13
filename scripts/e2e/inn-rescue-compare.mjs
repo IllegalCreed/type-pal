@@ -5,11 +5,16 @@ import { isDeepStrictEqual as equal } from 'node:util'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
-import { continuousGrid } from './continuous-route.mjs'
+import { assertDiagnosticPair, continuousGrid } from './continuous-route.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
-import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
+import {
+  assertDependencyClosure,
+  hashRepositoryFiles,
+  recordingDependencies,
+} from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { gameNpcRequestedFrame } from './game-pose-semantics.mjs'
+import { patrolEffects, patrolFoot } from './inn-door-patrol.mjs'
 import {
   INN_RESCUE_END,
   INN_RESCUE_FRESH,
@@ -18,12 +23,17 @@ import {
   INN_RESCUE_SCENES,
   INN_RESCUE_START,
 } from './inn-rescue-route.mjs'
+import { verifyInnTouchLeads } from './inn-touch-lead.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
+import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { inspectOrdinaryPlayerStride } from './ordinary-player-stride.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
+import { extendDoorRecording, proveDoorHandoff } from './temple-return-inn-door-patrol.mjs'
 import { readWorldSpritePose } from './world-dialogue-review.mjs'
 
 const startWorld = { ...INN_RESCUE_START, controlReturned: true }
@@ -65,10 +75,10 @@ function groupDialogue(commands, mode) {
   )
 }
 
-function verifyRoute(report, traces) {
+function verifyRoute(report, traces, continuous) {
   const { engine, route } = report
   const main = INN_RESCUE_ROUTES[report.case]
-  const specs = report.case === 'story' ? [...main, INN_RESCUE_FRESH] : main
+  const specs = report.case === 'story' && !continuous ? [...main, INN_RESCUE_FRESH] : main
   assert.equal(route.legs.length, specs.length)
   return route.legs.map(({ inputPlan, replay, startOrder, endOrder }, index) => {
     const spec = specs[index]
@@ -647,119 +657,13 @@ function inspectPages(rows, report, groups, locale, issue) {
   })
 }
 
-// Original instruction, canonical Reforge body address, and position before the effect.
-// The position index counts quarter-tile steps east from the original map position.
-const entryPatrolEffects = [
-  [36311, '0/body/0', 0],
-  [36312, '0/body/2', 0],
-  [36315, '0/body/7', 0],
-  [36318, '3', 0],
-  [36320, '6', 0],
-  [36321, '9', 0],
-  [36323, '12', 0],
-  [36325, '15', 0],
-  [36326, '18', 0],
-  [36328, '20/body/0', 0],
-  [36330, '21', 0],
-  [36331, '22', 1],
-  [36332, '24/body/0', 2],
-  [36335, '26', 2],
-  [36337, '28', 3],
-  [36339, '30/body/0', 4],
-  [36342, '30/body/4/branch/2', 4],
-  [36345, '31', 4],
-  [36346, '33', 3],
-  [36347, '35', 3],
-  [36349, '37', 3],
-  [36350, '38', 2],
-  [36352, '40/body/1', 1],
-  [36354, '40/body/6', 1],
-  [36357, '42', 1],
-  [36359, '44', 1],
-  [36360, '46', 1],
-  [36362, '48', 1],
-]
-
-function patrolEffects(trace, cause, commands, throughOrder, game) {
-  const effects = []
-  const commits = new Map()
-  let turn
-  for (const row of trace.causes) {
-    if (
-      row.order < cause.order ||
-      row.order > throughOrder ||
-      row.runId !== cause.runId ||
-      row.sceneVisit !== cause.sceneVisit ||
-      row.scene !== 's004'
-    )
-      continue
-    let proof
-    if (game) {
-      if (row.phase !== 'command' || row.actor !== 93 || row.channel !== 'auto') continue
-      if (row.ip < 36311 || row.ip > 36363 || !equal(row.command, commands[row.ip])) return null
-      if (![12, 14, 20, 135].includes(row.command.opcode)) continue
-      proof = entryPatrolEffects.find(([ip]) => ip === row.ip)
-    } else {
-      const command = leaf(row)
-      if (!command || command.kind === 'wait') continue
-      if (row.phase === 'motion-slot-committed') commits.set(row.slotId, row)
-      const step = command.kind === 'stepEntity'
-      if (row.phase !== (step ? 'motion-slot-settled' : 'leaf-completed')) continue
-      const { path } = row.occurrence
-      if (!equal(path.slice(0, 3), ['patrol', 0, 'body']) || !equal(command.target, cause.self))
-        return null
-      const address = path.slice(3).join('/')
-      if (command.kind === 'setEntityFacing') {
-        if (command.facing !== 'down' || turn) return null
-        turn = { order: row.order, path }
-        continue
-      }
-      proof = entryPatrolEffects.find(([, bound]) => bound === address)
-      if (!proof) return null
-      const { opcode, operands } = commands[proof[0]]
-      if (step) {
-        const commit = commits.get(row.slotId)
-        if (
-          ![12, 14].includes(opcode) ||
-          command.dir !== (opcode === 14 ? 'right' : 'left') ||
-          row.slot?.source !== 'auto' ||
-          row.entity !== 'e93' ||
-          row.outcome !== 'attempted' ||
-          commit?.occurrence?.id !== row.occurrence.id ||
-          commit.order >= row.order
-        )
-          return null
-      } else if (command.kind === 'setEntityFrame') {
-        const facingPath = [...path.slice(0, -1), path.at(-1) - 1]
-        if (opcode !== 20 || command.frame !== operands[0] || !equal(turn?.path, facingPath))
-          return null
-      } else if (command.kind !== 'animEntity' || opcode !== 135) return null
-      if (turn && command.kind !== 'setEntityFrame') return null
-    }
-    if (!proof) return null
-    const [ip, , from] = proof
-    effects.push({
-      ip,
-      from,
-      order: row.order,
-      opcode: commands[ip].opcode,
-      ...(turn && { facingOrder: turn.order }),
-    })
-    turn = undefined
-  }
-  return effects
-}
-
 function patrolWidth([x, y, width, height], [cameraX, cameraY]) {
   if (y + height <= cameraY || y >= cameraY + 200) return 0
   return Math.max(0, Math.min(x + width, cameraX + 320) - Math.max(x, cameraX))
 }
 
-function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
-  const actor = initial?.cast.find(({ id }) => id === 'e93')
-  if (!actor || initial.scene !== 's004' || actor.sprite !== 47 || original.autoLabel !== 'L_36311')
-    return null
-  const game = engine === 'game'
+function savedPatrolSeed(initial, trace, prior, original, game) {
+  if (!initial?.cast.some((actor) => actor.id === 'e93')) return null
   const saved = game
     ? prior.gs.allEventObjects.find(({ id }) => id === 93)
     : prior.sceneRuntime.s004?.entities?.e93
@@ -767,10 +671,11 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
   const origin = game ? position : position && foot([position.col, position.row])
   const facing = saved?.facing
   const layout = original.nSpriteFrames
-  const footAt = (index) => [original.x + 4 * index, original.y + 2 * index]
-  const savedIndex = [0, 1, 2, 3, 4].findIndex((index) => equal(footAt(index), origin))
+  const savedIndex = [0, 1, 2, 3, 4].findIndex((index) =>
+    equal(patrolFoot(original, index), origin),
+  )
   if (savedIndex < 0 || !['down', 'left', 'right'].includes(facing) || layout !== 2) return null
-  let phase =
+  const phase =
     (game ? saved?.scriptedFrame : saved.fixedFrame) ??
     (saved.motion?.explicitAnimation ?? saved.motion?.walkPhase ?? 0) % layout
   const cause = trace.causes.find(
@@ -804,6 +709,133 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
   )
     return null
 
+  return { origin, facing, cursor, phase, savedIndex, cause, causes: trace.causes }
+}
+
+const isPatrolState = (entry) =>
+  entry.scene === 's004' && entry.id === 'e93' && entry.kind === 'actor'
+
+function livePatrolSeed(trace, previous, bridge, original, game, commands) {
+  const extended = extendDoorRecording(previous, bridge)
+  const patrol = proveDoorHandoff(extended, bridge, commands, original, game)
+  const oldDraw = extended.worldRenders.at(-1)
+  const newDraw = trace.worldRenders.find((entry) => entry.scene === 's004')
+  const left = extended.causes
+  const lastClock = left.findLast((row) => row.phase === 'clock')
+  const firstClock = trace.causes.find((row) => row.phase === 'clock')
+  if (
+    !oldDraw ||
+    !newDraw ||
+    oldDraw.atMs >= newDraw.atMs ||
+    lastClock?.scene !== 's004' ||
+    firstClock?.scene !== 's004' ||
+    firstClock.clock?.frameId !== lastClock.clock?.frameId + 1
+  )
+    return null
+
+  const middle = (event) => event.sceneVisit === oldDraw.sceneVisit && event.order < oldDraw.order
+  const seed = extended.events.findLast((entry) => isPatrolState(entry) && middle(entry))
+  const owner = previous.causes.findLast(
+    (row) =>
+      row.scene === 's004' &&
+      middle(row) &&
+      (game
+        ? row.phase === 'auto-before' && row.actor === 93
+        : row.phase === 'run-started' &&
+          equal(row.self, { scene: 's004', entity: 'e93' }) &&
+          row.author?.channel === 'auto' &&
+          row.author?.behavior === 'default' &&
+          row.stage === 'patrol'),
+  )
+  const first = trace.causes.find(
+    (row) =>
+      row.scene === 's004' &&
+      (game
+        ? row.phase === 'auto-before' && row.actor === 93
+        : row.occurrence?.timing === 'auto' &&
+          equal(row.occurrence.self, { scene: 's004', entity: 'e93' })),
+  )
+  if (
+    !seed ||
+    !owner?.runId ||
+    !first ||
+    first.runId !== owner.runId ||
+    first.activityId !== owner.activityId ||
+    first.sceneVisit !== newDraw.sceneVisit ||
+    left.some((row) => row.runId === owner.runId && row.phase === 'run-ended')
+  )
+    return null
+
+  const { state } = seed
+  const origin = game ? state.position : foot(state.position)
+  const savedIndex = [0, 1, 2, 3, 4].findIndex((index) =>
+    equal(patrolFoot(original, index), origin),
+  )
+  const debug = state.frameDebug
+  const phase = game
+    ? (state.localFrame ?? state.scriptedFrame ?? state.frame)
+    : (debug?.override ?? (debug?.gait ?? debug?.explicit ?? 0) % 2)
+  const cursor = game ? [state.auto, state.autoIp] : state.behavior?.auto?.cursor
+  if (
+    savedIndex < 0 ||
+    !['down', 'left', 'right'].includes(state.facing) ||
+    original.nSpriteFrames !== 2 ||
+    !Number.isInteger(phase) ||
+    (game
+      ? state.auto !== original.autoLabel || !Number.isSafeInteger(state.autoIp)
+      : cursor?.behavior !== 'default' ||
+        cursor?.at?.stage !== 'patrol' ||
+        debug?.authority !== 'world')
+  )
+    return null
+  // Previous draws and owners remain independent native receipts. Shift only
+  // the causal inputs compared against the new collector's local draw order.
+  const rebased = -bridge.throughOrder - 1
+  const causes = [
+    ...left
+      .filter(
+        (row) =>
+          row.scene === 's004' &&
+          row.sceneVisit === oldDraw.sceneVisit &&
+          row.order > oldDraw.order,
+      )
+      .map((row) => ({ ...row, sceneVisit: newDraw.sceneVisit, order: row.order + rebased })),
+    ...trace.causes,
+  ]
+  const cause = { ...owner, sceneVisit: newDraw.sceneVisit, order: oldDraw.order + rebased }
+  return {
+    origin,
+    facing: state.facing,
+    cursor,
+    phase,
+    savedIndex,
+    cause,
+    causes,
+    extended,
+    ancestry: {
+      patrol,
+      ownerOrder: owner.order,
+      drawOrder: oldDraw.order,
+      fromFrame: lastClock.clock.frameId,
+      toFrame: firstClock.clock.frameId,
+    },
+  }
+}
+
+function entryPatrol(initial, rows, trace, original, commands, engine, seed) {
+  const actor = initial?.cast.find(({ id }) => id === 'e93')
+  if (
+    !actor ||
+    initial.scene !== 's004' ||
+    actor.sprite !== 47 ||
+    original.autoLabel !== 'L_36311' ||
+    !seed
+  )
+    return null
+  const game = engine === 'game'
+  const { origin, facing, cursor, savedIndex, cause, causes, ancestry } = seed
+  let { phase } = seed
+  const layout = original.nSpriteFrames
   const village = rows.filter(
     (row) =>
       row.id >= initial.frame && row.world?.scene === 's004' && row.painted && !row.light.black,
@@ -825,9 +857,17 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
       row.renderId <= lastPass.renderId,
   )
   if (!draws.length) return null
-  const effects = patrolEffects(trace, cause, commands, draws.at(-1).order, game)
+  const effects = patrolEffects({ causes }, cause, commands, draws.at(-1).order, game)
   if (!effects) return null
   const resources = new Map(trace.resources.map((resource) => [resource.order, resource]))
+  const cullPoses = new Map(
+    game
+      ? []
+      : renderedPoseEvidence(trace, 'e93', 's004')
+          .filter((pose) => pose.sceneVisit === cause.sceneVisit && pose.viewportCull)
+          .map((pose) => [pose.renderId, pose]),
+  )
+  const culls = []
   const moves = []
   const poses = []
   const history = new Map()
@@ -851,7 +891,7 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
           currentFacing = east ? 'right' : 'left'
           index += east ? 1 : -1
           if (index === 0 || index === 4) returning = index === 4
-          step = { ...effect, position: footAt(index), drawOrder: draw.order }
+          step = { ...effect, position: patrolFoot(original, index), drawOrder: draw.order }
           moves.push(step)
         }
       }
@@ -861,19 +901,20 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
     const rect = state.geometry?.worldRect
     if (
       !state.visible ||
-      !equal(actual, footAt(index)) ||
+      !equal(actual, patrolFoot(original, index)) ||
       state.facing !== currentFacing ||
       !rect?.every(Number.isFinite) ||
       rect[2] <= 0 ||
       rect[3] <= 0
     )
       return null
+    const expectedFrame = gameNpcRequestedFrame(layout, phase, currentFacing)
     if (state.drawStatus === 'drawn') {
       const asset = game ? state.assetId : identifier(state.resourceAssetId)
       const resource = resources.get(state.frameResourceId)
       if (
         asset !== actor.sprite ||
-        state.frame !== gameNpcRequestedFrame(layout, phase, currentFacing) ||
+        state.frame !== expectedFrame ||
         !resource ||
         !equal(rect, [
           actual[0] - Math.floor(resource.width / 2),
@@ -883,10 +924,31 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
         ])
       )
         return null
-    } else {
+    } else if (game) {
       const camera = byRender.get(draw.renderId)?.view.camera
       if (state.drawStatus !== 'not-drawn' || !camera || patrolWidth(rect, [camera.x, camera.y]))
         return null
+    } else {
+      const selected = state.viewportCull
+      if (identifier(selected?.resourceAssetId) !== actor.sprite) return null
+      const throughRenderId = Math.min(draw.throughRenderId ?? draw.renderId, lastPass.renderId)
+      for (let renderId = draw.renderId; renderId <= throughRenderId; renderId++) {
+        const pose = cullPoses.get(renderId)
+        const clock = byRender.get(renderId)
+        if (
+          !pose ||
+          !proveReforgeEventCull(pose, clock, expectedFrame) ||
+          patrolWidth(rect, [clock.view.camera.x, clock.view.camera.y])
+        )
+          return null
+      }
+      culls.push({
+        renderId: draw.renderId,
+        throughRenderId,
+        drawOrder: draw.order,
+        selectedFrame: selected.frame,
+        selectedFrameResourceId: selected.selectedFrameResourceId,
+      })
     }
     history.set(draw.order, { actual, effect: effects[lastEffect - 1] })
   }
@@ -934,10 +996,12 @@ function entryPatrol(initial, rows, trace, prior, original, commands, engine) {
     origin,
     facing,
     cursor,
-    scriptOrder: cause.order,
+    scriptOrder: ancestry?.ownerOrder ?? cause.order,
+    ...(ancestry && { ancestry, runId: cause.runId }),
     throughFrame: village.at(-1).id,
     moves,
     poses,
+    culls,
   }
 }
 
@@ -1432,23 +1496,23 @@ function checkTerminalSave(report, trace, saved, fresh) {
     const capture = trace.saveCaptures.at(-1)
     assert.equal(trace.saveCompletions.at(-1).captureSeq, capture.seq)
     assertBoatGameSaveCapture(saved, capture.payload)
-    assert.deepEqual(saved.gs.partyMembers, [0, 1])
-  } else
-    assert.deepEqual(
-      saved.world.party.map((role) => role.template),
-      party,
-    )
-  const position =
-    engine === 'game'
-      ? continuousGrid([saved.gs.party.x, saved.gs.party.y], engine)
-      : [saved.position.pos.col, saved.position.pos.row]
+  }
+  checkTerminalWorld(engine, saved, checkpointWorld)
+}
+
+function checkTerminalWorld(engine, payload, point) {
+  const game = engine === 'game'
   assert.deepEqual(
-    [
-      engine === 'game' ? saved.gs.wNumScene : sceneNumber(saved.position.sceneId),
-      position,
-      engine === 'game' ? saved.gs.party.facing : saved.position.facing,
-    ],
-    [sceneNumber(checkpointWorld.scene), checkpointWorld.position, checkpointWorld.facing],
+    game ? payload.gs.partyMembers : payload.world.party.map(({ template }) => template),
+    game ? [0, 1] : party,
+  )
+  const native = game ? payload.gs.party : (payload.position.pos ?? payload.position)
+  const scene = game ? payload.gs.wNumScene : sceneNumber(payload.position.sceneId)
+  const position = game ? continuousGrid([native.x, native.y], engine) : [native.col, native.row]
+  const facing = game ? native.facing : payload.position.facing
+  assert.deepEqual(
+    [scene, position, facing],
+    [sceneNumber(point.scene), point.position, point.facing],
   )
 }
 
@@ -1508,18 +1572,7 @@ async function readSide(path, engine, mode, source) {
     report.checks.predecessorRestore,
     verifyTempleRestore(engine, trace, prior.payload),
   )
-  assert.equal(report.endWorld.controlReturned, true)
-  const end = story ? INN_RESCUE_END : INN_RESCUE_GUARD
-  assert.deepEqual(
-    [
-      report.endWorld.scene,
-      continuousGrid(report.endWorld.position, engine),
-      report.endWorld.facing,
-    ],
-    [end.scene, end.position, end.facing],
-  )
   let battle
-  let followers
   let freshFollowers
   if (story) {
     const [terminal, nativeBattle, freshPresentation] = await Promise.all(
@@ -1534,8 +1587,7 @@ async function readSide(path, engine, mode, source) {
     )
     evidence.push(terminal, nativeBattle, freshPresentation)
     checkTerminalSave(report, trace, terminal.value, traces[1].value)
-    battle = inspectBattle(report, nativeBattle.value, source, prior.payload, trace.inputs)
-    followers = await followerResources(presentation.value, trace)
+    battle = nativeBattle.value
     freshFollowers = await followerResources(freshPresentation.value, traces[1].value)
     const restoreFrames = freshPresentation.value.frames
     const rows = readRows(freshPresentation.value, {
@@ -1546,8 +1598,8 @@ async function readSide(path, engine, mode, source) {
     const last = rows.findLast((row) => row.painted && !row.light.black && !row.fade)
     assert(
       first &&
-        first.world?.scene === end.scene &&
-        equal(first.leader?.position, foot(end.position)) &&
+        first.world?.scene === INN_RESCUE_END.scene &&
+        equal(first.leader?.position, foot(INN_RESCUE_END.position)) &&
         first.cast.some(({ id, sprite }) => id === 'party-member-1' && sprite === 3) &&
         !hasDialogue(first),
       'the fresh save did not present the playable bedroom with both party members',
@@ -1597,11 +1649,82 @@ async function readSide(path, engine, mode, source) {
     )
     assert(!withheld, 'a native world position advanced in the blocked input window')
   }
-  const route = verifyRoute(
-    report,
-    traces.map(({ value }) => value),
+  return inspectSide(
+    {
+      report,
+      trace,
+      presentation: presentation.value,
+      battle,
+      predecessor: prior.payload,
+      traces: traces.map(({ value }) => value),
+      originals: [raw, ...prior.artifacts, ...evidence],
+      sourceChanges,
+      freshFollowers,
+      path,
+    },
+    mode,
+    source,
   )
+}
+
+async function inspectSide(
+  {
+    report,
+    trace,
+    presentation,
+    battle: recordedBattle,
+    predecessor,
+    previousReport,
+    precedingTraces,
+    worldBridge,
+    terminal,
+    traces = [trace],
+    files,
+    originals = files,
+    sourceChanges = [],
+    freshFollowers,
+    path,
+    mode: inputMode,
+  },
+  mode,
+  source,
+) {
+  const { engine } = report
+  const story = mode === 'story'
+  const continuous =
+    inputMode === 'continuous' ||
+    (inputMode === 'continuous-diagnostic' && Boolean(precedingTraces?.length))
+  const live = continuous || inputMode === 'continuous-diagnostic'
+  if (live) {
+    assert.deepEqual(
+      [report.fragment, report.case, report.profile, report.status, report.route.status],
+      ['018', 'story', inputMode, 'passed', 'passed'],
+    )
+    assert.equal(report.battle?.victory?.mode, 'quick-victory')
+    assert(terminal && predecessor && presentation && recordedBattle)
+    assert.deepEqual(
+      [previousReport?.fragment, previousReport?.endWorld],
+      ['017', startWorld],
+      '018 did not inherit the actual inn door boundary',
+    )
+  }
+  assert.equal(presentation.engine, engine)
+  assert.equal(report.endWorld.controlReturned, true)
+  const end = story ? INN_RESCUE_END : INN_RESCUE_GUARD
+  assert.deepEqual(
+    [
+      report.endWorld.scene,
+      continuousGrid(report.endWorld.position, engine),
+      report.endWorld.facing,
+    ],
+    [end.scene, end.position, end.facing],
+  )
+  if (live) checkTerminalWorld(engine, terminal, end)
+  const battle = story && inspectBattle(report, recordedBattle, source, predecessor, trace.inputs)
+  const followers = story && (await followerResources(presentation, trace))
+  const route = verifyRoute(report, traces, live)
   const anchors = inspectCauses(trace, engine, mode, source.commands)
+  const touchLeads = mode === 'stairs' && verifyInnTouchLeads(trace, engine, '018', mode)
   const spriteProof = await checkSpriteResources(trace, engine, repoRoot)
   assert.equal(spriteProof.status, 'proved', JSON.stringify(spriteProof.witness))
   const findings = new Map()
@@ -1617,8 +1740,13 @@ async function readSide(path, engine, mode, source) {
         ...details,
       })
   }
-  const rows = readRows(presentation.value, report.storyBounds)
+  const rows = readRows(presentation, report.storyBounds)
   assert(rows.length > 30, 'missing story frame stream')
+  const stride = inspectOrdinaryPlayerStride(report, trace, presentation)
+  for (const { issue: kind, ...detail } of stride.findings) {
+    const row = rows.find(({ id }) => id === detail.paints?.[0]?.frame)
+    issue(kind, row, detail)
+  }
   const views = inspectWorld(
     rows,
     report,
@@ -1630,6 +1758,31 @@ async function readSide(path, engine, mode, source) {
     battle,
     issue,
   )
+  const seed = continuous
+    ? livePatrolSeed(
+        trace,
+        precedingTraces?.[0],
+        worldBridge,
+        source.actors.s004.e93,
+        engine === 'game',
+        source.commands,
+      )
+    : savedPatrolSeed(views.initial, trace, predecessor, source.actors.s004.e93, engine === 'game')
+  if (continuous) {
+    assert(seed, 'cannot bind inn patrol to the previous live visit')
+    const resources = await checkSpriteResources(seed.extended, engine, repoRoot)
+    assert.equal(resources.status, 'proved', JSON.stringify(resources.witness))
+  }
+  const patrol = entryPatrol(
+    views.initial,
+    rows,
+    trace,
+    source.actors.s004.e93,
+    source.commands,
+    engine,
+    seed,
+  )
+  if (continuous) assert(patrol, 'missing native patrol proof at inn entry')
   return {
     engine,
     profile: report.profile,
@@ -1638,26 +1791,19 @@ async function readSide(path, engine, mode, source) {
     predecessor: report.predecessor,
     route,
     battle,
-    entryPatrol: entryPatrol(
-      views.initial,
-      rows,
-      trace,
-      prior.payload,
-      source.actors.s004.e93,
-      source.commands,
-      engine,
-    ),
+    entryPatrol: patrol,
     findings: [...findings.values()],
     sourceChanges,
     spriteProof,
+    ...(touchLeads && { touchLeads }),
     ...(followers && {
       followerResources: {
         story: followers.frames,
-        fresh: freshFollowers.frames,
+        ...(freshFollowers && { fresh: freshFollowers.frames }),
         sources: followers.sources,
       },
     }),
-    originals: [raw, ...prior.artifacts, ...evidence].map(({ path, sha256, byteLength }) => ({
+    originals: originals.map(({ path, sha256, byteLength }) => ({
       path,
       sha256,
       byteLength,
@@ -1666,16 +1812,23 @@ async function readSide(path, engine, mode, source) {
   }
 }
 
-export async function compareInnRescue(gameReport, reforgeReport, mode) {
+export const innRescueSemanticPaths = [
+  'data/extracted/events/all.json',
+  'projects/pal/content/locale.json',
+  'projects/pal/content/enemy-teams.json',
+  'projects/pal/content/enemies.json',
+  'projects/pal/content/scenes/s001.json',
+  ...INN_RESCUE_SCENES.map((id) => `data/extracted/data/scene/${Number(id.slice(1))}.json`),
+]
+
+async function compareInnRescueSides(inputs, mode, profile = 'verify') {
+  const continuous = profile === 'continuous'
+  const diagnostic = profile === 'continuous-diagnostic'
+  const savedGame = diagnostic && typeof inputs[0] === 'string'
   assert(['story', 'stairs'].includes(mode))
-  const [events, locale, enemyTeams, enemiesData, bedroom, ...maps] = await Promise.all([
-    read('data/extracted/events/all.json'),
-    read('projects/pal/content/locale.json'),
-    read('projects/pal/content/enemy-teams.json'),
-    read('projects/pal/content/enemies.json'),
-    read('projects/pal/content/scenes/s001.json'),
-    ...INN_RESCUE_SCENES.map((id) => read(`data/extracted/data/scene/${Number(id.slice(1))}.json`)),
-  ])
+  const [events, locale, enemyTeams, enemiesData, bedroom, ...maps] = await Promise.all(
+    innRescueSemanticPaths.map(read),
+  )
   assert.deepEqual(enemyTeams.find(({ id }) => id === 'team-18').slots, enemies)
   const source = {
     commands: events.segments.find(({ name }) => name === 'all').commands,
@@ -1695,14 +1848,31 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
       ]),
     ),
   }
-  const recordings = await Promise.all([
-    readSide(resolve(gameReport), 'game', mode, source),
-    readSide(resolve(reforgeReport), 'reforge', mode, source),
-  ])
+  const current =
+    (continuous || diagnostic) && (await hashRepositoryFiles(repoRoot, innRescueSemanticPaths))
+  const recordings = await Promise.all(
+    inputs.map((input, index) => {
+      const engine = ['game', 'reforge'][index]
+      if (!continuous && (!diagnostic || (savedGame && engine === 'game')))
+        return readSide(resolve(input), engine, mode, source)
+      assert.equal(input.report.engine, engine)
+      assert.equal(input.mode, profile)
+      const sourceChanges = Object.entries(current).flatMap(([file, hash]) => {
+        const recorded = input.report.hashes?.[file] ?? null
+        return recorded === hash ? [] : [{ engine, file, recorded, current: hash }]
+      })
+      return inspectSide({ ...input, sourceChanges }, mode, source)
+    }),
+  )
   const [game, reforge] = recordings
-  assert.equal(game.profile, reforge.profile)
   assert.equal(game.revision, reforge.revision)
-  assert.deepEqual(game.route, reforge.route)
+  if (savedGame) {
+    assert.deepEqual([game.profile, reforge.profile], ['verify', profile])
+    assert.deepEqual(game.route.slice(0, -1), reforge.route)
+  } else {
+    assert.equal(game.profile, reforge.profile)
+    assert.deepEqual(game.route, reforge.route)
+  }
   const findings = recordings.flatMap((side) => side.findings)
   const reviewedDifferences = []
   const match = (issue, id, a, b) => {
@@ -1751,7 +1921,10 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
     ) {
       reviewedDifferences.push({
         id,
-        aspect: 'source-verified-entry-patrol-from-each-017-save',
+        aspect:
+          continuous || (diagnostic && !savedGame)
+            ? 'source-verified-same-page-017-entry-patrol'
+            : 'source-verified-entry-patrol-from-each-017-save',
         game: game.entryPatrol,
         reforge: reforge.entryPatrol,
       })
@@ -1839,10 +2012,34 @@ export async function compareInnRescue(gameReport, reforgeReport, mode) {
   return {
     fragment: '018',
     case: mode,
-    kind: 'archived-recording-recomparison',
+    kind: continuous ? 'continuous-story-comparison' : 'archived-recording-recomparison',
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     recordings,
     comparison: { findings, reviewedDifferences },
     sourceChanges,
   }
+}
+
+export function compareInnRescue(gameReport, reforgeReport, mode) {
+  return compareInnRescueSides([gameReport, reforgeReport], mode)
+}
+
+export function compareContinuousInnRescue(sides) {
+  assert.equal(sides.length, 2)
+  return compareInnRescueSides(sides, 'story', 'continuous')
+}
+
+export function compareDiagnosticInnRescue(gameReport, reforge) {
+  assert.equal(typeof gameReport, 'string')
+  return compareInnRescueSides([gameReport, reforge], 'story', 'continuous-diagnostic')
+}
+
+/** A local 017→018 rehearsal retains the live patrol on both sides. */
+export function compareDiagnosticInnRescuePair(sides) {
+  assertDiagnosticPair(sides, '017', '018')
+  for (const side of sides) {
+    assert.equal(side.precedingTraces.length, 1)
+    assert(side.worldBridge)
+  }
+  return compareInnRescueSides(sides, 'story', 'continuous-diagnostic')
 }

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import authorInn from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
+import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import {
   innDepartureTargets,
   verifyInnGamePresentation,
@@ -14,9 +14,12 @@ import {
   verifyOpeningGameDialogue,
   verifyOpeningWaitReceipt,
 } from './opening-hold-intent.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
+import { storyExecutionSpecifications } from './story-execution-specs.mjs'
 import { requireTrace } from './trace-refinement.mjs'
+import { verifyVisibleTouchTurn } from './visible-touch-turn.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const participants = ['e56', 'e59', 'e60', 'e61']
@@ -24,28 +27,9 @@ const participants = ['e56', 'e59', 'e60', 'e61']
 export function verifyInnExecutionBindings(events) {
   const bindings = verifyFiniteScriptRuns(
     events,
-    [
-      ['e56', 'interactive', 'default', '李大娘接客'],
-      ['e56', 'auto', 'legacy-006', '李大娘离开柜台'],
-      ['e59', 'auto', 'legacy-003', '苗人头领进房'],
-      ['e60', 'auto', 'legacy-003', '苗人开门随从进房'],
-      ['e61', 'auto', 'legacy-003', '苗人随行随从进房'],
-    ].map(([id, timing, plan, label]) => ({
-      name: `002 ${label}`,
-      scene: 's003',
-      self: { scene: 's003', entity: id },
-      timing,
-      author: {
-        kind: 'entity-behavior',
-        scene: 's003',
-        entity: id,
-        channel: timing === 'auto' ? 'auto' : 'trigger',
-        behavior: plan,
-      },
-      flow: authorInn.entities.find((e) => e.id === id).behaviors[
-        timing === 'auto' ? 'auto' : 'trigger'
-      ][plan].flow,
-    })),
+    storyExecutionSpecifications('002')
+      .filter(({ scene }) => scene === 's003')
+      .map((spec) => ({ ...spec, name: `002 ${spec.name}` })),
   )
   const commands = events.filter(
     (e) => e.phase === 'command' && bindings.some((b) => b.runId === e.runId),
@@ -173,6 +157,17 @@ function verifyInnTerminals(trace, bindings) {
   })
 }
 
+const standingFrames = { down: 0, left: 3, up: 6, right: 9 }
+
+function assertInnMovementDraw(pose, draw, frame, id) {
+  if (proveReforgeEventCull(pose, draw, frame)) return false
+  assert(
+    pose.frameSource === 'drawn' && pose.drawStatus === 'drawn' && !pose.viewportCull,
+    `${id}: actual movement frame missing`,
+  )
+  return true
+}
+
 /** Compare owed world steps, including each slow rest and explicit take, not polling intervals. */
 export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
   const active = options.actors ?? participants
@@ -282,9 +277,8 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
       assert(
         pose &&
           pose.renderId === draw.renderId &&
-          pose.visible &&
-          pose.frameSource === 'drawn' &&
-          pose.drawStatus === 'drawn',
+          pose.sceneVisit === draw.sceneVisit &&
+          pose.visible,
         `${id}: actual movement frame missing`,
       )
       assert.deepEqual(pose.position, commit.to, `${id}: draw bound to wrong movement`)
@@ -293,13 +287,11 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
       const facing = dy < 0 ? (dx < 0 ? 'left' : 'up') : dx < 0 ? 'down' : 'right'
       assert.equal(pose.facing, facing, `${id}: movement facing differs from target direction`)
       const targetStep = index === actual.length - 1
-      const frame =
-        { down: 0, left: 3, up: 6, right: 9 }[facing] + (targetStep ? 0 : [1, 0, 2, 0][index % 4])
-      assert.equal(
-        pose.frame,
-        heldAt(id, pose.order) ? { down: 0, left: 3, up: 6, right: 9 }[facing] : frame,
-        `${id}: discontinuous actual walking frame`,
-      )
+      const frame = standingFrames[facing] + (targetStep ? 0 : [1, 0, 2, 0][index % 4])
+      const expectedFrame = heldAt(id, pose.order) ? standingFrames[facing] : frame
+      const drawsSprite = assertInnMovementDraw(pose, draw, expectedFrame, id)
+      if (drawsSprite)
+        assert.equal(pose.frame, expectedFrame, `${id}: discontinuous actual walking frame`)
       if (index)
         assert.deepEqual(commit.from, actual[index - 1].to, `${id}: position continuity lost`)
       const speed = { slow: 0.25, normal: 0.375 }[leaf(command).speed]
@@ -334,7 +326,7 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
           const held = heldAt(id, clock.order)
           const painted = poses.find((event) => event.renderId === clock.renderId)
           assert(
-            painted?.visible && painted.frameSource === 'drawn' && painted.drawStatus === 'drawn',
+            painted?.visible && painted.sceneVisit === clock.sceneVisit,
             `${id}: intermediate actual draw missing`,
           )
           assert.deepEqual(
@@ -343,11 +335,13 @@ export function verifyInnMotionCadence(trace, moves, renders, options = {}) {
             `${id}: unexplained intermediate displacement`,
           )
           assert.equal(painted.facing, facing, `${id}: unexplained intermediate turn`)
-          assert.equal(
-            painted.frame,
-            held ? { down: 0, left: 3, up: 6, right: 9 }[facing] : frame,
-            `${id}: unexplained intermediate pose/stride reset`,
-          )
+          const expectedFrame = held ? standingFrames[facing] : frame
+          if (assertInnMovementDraw(painted, clock, expectedFrame, id))
+            assert.equal(
+              painted.frame,
+              expectedFrame,
+              `${id}: unexplained intermediate pose/stride reset`,
+            )
         }
       }
       covered.add(commit.order)
@@ -379,9 +373,12 @@ const sourceWaits = [
   [295, 'redraw', 60],
   [296, 'delay', 320],
   [298, 'redraw', 60],
+  [301, 'redraw', 60],
   [303, 'redraw', 60],
   [308, 'frames', 10],
   [312, 'frames', 15],
+  [323, 'redraw', 60],
+  [331, 'redraw', 60],
   [343, 'redraw', 60],
   [346, 'frames', 8],
   [348, 'frames', 1],
@@ -480,7 +477,15 @@ export function verifyInnAtomicActions(events, draws) {
 }
 
 /** A bounded timing receipt, not a waiver for movement or pose findings. Those remain independent. */
-export function compareInnTimingIntent(game, reforge, renders, moves, states, position) {
+export function compareInnTimingIntent(
+  game,
+  reforge,
+  renders,
+  moves,
+  states,
+  position,
+  continuous = false,
+) {
   const result = {
     status: 'needs-review',
     fixedWaits: [],
@@ -587,7 +592,30 @@ export function compareInnTimingIntent(game, reforge, renders, moves, states, po
       reforge.pages.filter((event) => event.page),
     )
     result.gameDialogueInputs = verifyOpeningGameDialogue(a)
-    result.readyContinuations = verifyInnReadyContinuations(reforge, moves)
+    const sourceTurns = a.filter(
+      (event) => event.phase === 'command' && event.actor === 56 && event.ip === 285,
+    )
+    const turns = b.filter(
+      (event) =>
+        event.phase === 'command' &&
+        event.occurrence?.self?.entity === 'e56' &&
+        leaf(event)?.kind === 'faceEntityToParty',
+    )
+    assert.equal(sourceTurns.length, 1, '002 lacks its unique source contact')
+    assert.equal(turns.length, 1, '002 lacks its unique authored turn')
+    const [sourceCall] = sourceTurns
+    const [command] = turns
+    assert.deepEqual(sourceCall.command, original.segments[0].commands[285])
+    result.touchTurn = verifyVisibleTouchTurn(game, reforge, {
+      sourceCall,
+      command,
+      actor: 'e56',
+      layout: 3,
+      renders,
+      position,
+      requireGate: continuous,
+    })
+    result.readyContinuations = verifyInnReadyContinuations(reforge, moves, result.touchTurn)
     result.sourceDeparture = verifyInnSourceDeparture(game, moves, states, position)
     assert.deepEqual(
       result.motionCadence.filter((event) => event.actor === 'e56').map((event) => event.to),
@@ -595,7 +623,13 @@ export function compareInnTimingIntent(game, reforge, renders, moves, states, po
       'authored departure differs from the six approved source waypoints',
     )
     result.gamePresentation = verifyInnGamePresentation(game, renders, states, position)
-    result.presentation = verifyInnPresentation(reforge, renders, moves, result.motionCadence)
+    result.presentation = verifyInnPresentation(
+      reforge,
+      renders,
+      moves,
+      result.motionCadence,
+      result.touchTurn,
+    )
     result.holdSchedule = verifyInnHoldSchedule(reforge, result)
     result.status = 'passed'
   } catch (error) {

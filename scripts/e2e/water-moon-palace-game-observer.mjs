@@ -137,7 +137,7 @@ export function installWaterMoonPalaceGameObserver(_causal, createRecorder) {
         previousDraw = undefined
         previousOverlay = undefined
       }
-      const party = { position: position(gs.party), facing: gs.party.facing }
+      const party = recorder.gameParty(gs)
       const { routeReady, routeDialogue } = globalThis.__routeGameReadiness(gs)
       const cursor = cursorState(gs.eventCursor)
       const control = { ready: routeReady, cursor }
@@ -287,9 +287,11 @@ export function installWaterMoonPalaceGameObserver(_causal, createRecorder) {
     append(saveCompletions, { source: 'commit:Save.saveSlot', captureSeq }, 2)
 
   for (const type of ['keydown', 'keyup']) {
-    globalThis.addEventListener(type, ({ key, repeat }) =>
-      append(inputs, { type, key, repeat }, 1_000),
-    )
+    globalThis.addEventListener(type, (event) => {
+      const { key, repeat } = event
+      const standingGait = globalThis.__routeStandingInput?.(event)
+      append(inputs, { type, key, repeat, ...(standingGait && { standingGait }) }, 1_000)
+    })
   }
   globalThis.__waterMoonGameSaveStatus = () => ({
     captures: saveCaptures.length,

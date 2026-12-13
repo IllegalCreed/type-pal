@@ -173,7 +173,18 @@ function firstInputReady(trace, after, through) {
   return { order: ready.order, atMs: ready.atMs, clearDraw: paint.order }
 }
 
-function entryReceipt(run, first) {
+function entryReceipt(run, first, poseIds) {
+  const missing = poseIds.filter((id) => !first.poses?.[id]?.state)
+  assert.deepEqual(
+    missing,
+    [],
+    `009 first command ${run.author.entity}/${run.stage} at ${first.order} lost required poses`,
+  )
+  assert.equal(
+    Object.hasOwn(first.poses, 'e220'),
+    poseIds.includes('e220'),
+    '009 first command contains a retired slide controller pose',
+  )
   return {
     author: run.author,
     stage: run.stage,
@@ -181,7 +192,7 @@ function entryReceipt(run, first) {
     runStartedOrder: run.order,
     firstCommandOrder: first.order,
     firstCommandPath: first.occurrence.path,
-    poses: Object.fromEntries(relevant.map((id) => [id, first.poses[id].state])),
+    poses: Object.fromEntries(poseIds.map((id) => [id, first.poses[id].state])),
   }
 }
 
@@ -312,20 +323,53 @@ function verifyClothesMotion(trace, clothes, end) {
   }
 }
 
-function verifyLingerApproach(trace, lightning, end, glide) {
-  const glideEnd = ended(trace, glide)
+function verifyLingerApproach(trace, lightning, end, glideRuns) {
+  const targetsLinger = (command) =>
+    command?.target?.scene === scene && command.target.entity === 'e219'
+  const nudge = (event) => leaf(event)?.kind === 'nudgeEntity' && targetsLinger(leaf(event))
+  const commands = commandsFor(trace, lightning)
+  const ownSteps = commands.filter(nudge)
+  const oldSteps = glideRuns.flatMap((run) => commandsFor(trace, run).filter(nudge))
+  assert(
+    !(ownSteps.length && glideRuns.length),
+    'a legacy slide controller was active during the foreground approach',
+  )
+  const [startOrder, endOrder, steps, caller] = ownSteps.length
+    ? foregroundLingerApproach(trace, commands, ownSteps)
+    : legacyLingerApproach(trace, glideRuns, oldSteps)
   const moves = trace.events.filter(
     (event) =>
       event.id === 'e219' &&
       event.kind === 'actor' &&
       event.source === 'commit:e.pos' &&
-      glide.order < event.order &&
-      event.order < glideEnd.order &&
+      startOrder < event.order &&
+      event.order < endOrder &&
       !same(event.before?.position, event.state.position),
   )
-  const increments = moves.map(({ before, state }) => {
+  assert.equal(
+    moves.length,
+    steps.length,
+    'a slide command lost its native move or an extra actor moved',
+  )
+  const increments = moves.map(({ order, tick, before, state }, i) => {
+    const entry = steps[i]
+    const done = exactlyOne(
+      trace.causes.filter(
+        (event) =>
+          event.phase === 'leaf-completed' &&
+          event.runId === entry.runId &&
+          event.occurrence.id === entry.occurrence.id,
+      ),
+      'slide cue completion',
+    )
+    assert(
+      entry.order < order && order < done.order && entry.tick === tick,
+      'slide position did not commit in its own cue',
+    )
     assert.equal(state.position[1], 49)
-    return state.position[0] - before.position[0]
+    const increment = state.position[0] - before.position[0]
+    assert.deepEqual([leaf(entry).dx, leaf(entry).dy], [16 * increment, 8 * increment])
+    return increment
   })
   assert.deepEqual(increments, [...Array(10).fill(0.5), 0.25, 0.25, ...Array(4).fill(0.125)])
   assert.deepEqual(moves[0].before.position, [105, 49, 0])
@@ -339,7 +383,84 @@ function verifyLingerApproach(trace, lightning, end, glide) {
     raised.some(({ state }) => state.frame === 10 && same(state.position, [111, 49, 0])),
     'missing Ling’er reaction',
   )
-  return { startOrder: moves[0].order, endOrder: moves.at(-1).order, steps: increments }
+  return { startOrder: moves[0].order, endOrder: moves.at(-1).order, steps: increments, caller }
+}
+
+function foregroundLingerApproach(trace, commands, steps) {
+  const addressesLinger = (event, kind) =>
+    leaf(event)?.kind === kind &&
+    leaf(event).target?.scene === scene &&
+    leaf(event).target.entity === 'e219'
+  const reveal = exactlyOne(
+    commands.filter((event) => addressesLinger(event, 'setEntityState') && leaf(event).state === 2),
+    'foreground Ling’er reveal',
+  )
+  const take = exactlyOne(
+    commands.filter((event) => addressesLinger(event, 'takeEntity')),
+    'foreground Ling’er take',
+  )
+  const release = exactlyOne(
+    commands.filter((event) => addressesLinger(event, 'releaseEntity')),
+    'foreground Ling’er release',
+  )
+  const openingPage = exactlyOne(
+    commands.filter(
+      (event) =>
+        leaf(event)?.kind === 'dialog' &&
+        leaf(event).cue.rows.some(({ text }) => text === 'dlg.1941'),
+    ),
+    'Ling’er first response',
+  )
+  const lastThunder = commands.findLast(
+    (event) => leaf(event)?.kind === 'playSound' && leaf(event).asset === 'sound.pal.107',
+  )
+  const timeline = exactlyOne(
+    commands.filter(
+      (event) =>
+        event.occurrence.command.kind === 'sceneTimeline' &&
+        event.occurrence.command.cues.some(({ track }) => track === 'linger-arrival'),
+    ),
+    'Ling’er arrival timeline',
+  )
+  assert(
+    take.order < reveal.order &&
+      reveal.order < timeline.order &&
+      timeline.order < openingPage.order &&
+      openingPage.order < lastThunder.order &&
+      lastThunder.order < release.order,
+    'Ling’er foreground ownership did not cover her approach and first dialogue',
+  )
+  const movementCues = [...Array.from({ length: 10 }, (_, i) => i + 1), 12, 13, 14, 15, 16, 17]
+  assert.deepEqual(
+    steps.map((event) => event.occurrence.path),
+    movementCues.map((cue) => [
+      ...timeline.occurrence.path,
+      'tracks',
+      'linger-arrival',
+      'cues',
+      cue,
+      'body',
+      0,
+    ]),
+  )
+  const otherMoves = trace.events.filter(
+    (event) =>
+      event.id === 'e219' &&
+      event.kind === 'actor' &&
+      event.source === 'commit:e.pos' &&
+      openingPage.order < event.order &&
+      event.order < release.order &&
+      !same(event.before?.position, event.state.position),
+  )
+  assert.equal(otherMoves.length, 0, 'Ling’er moved after reaching her opening pose')
+  return [reveal.order, openingPage.order, steps, 's016/e213 foreground sceneTimeline']
+}
+
+function legacyLingerApproach(trace, runs, steps) {
+  const glide = exactlyOne(runs, 'recorded legacy Ling’er slide control')
+  const glideEnd = ended(trace, glide)
+  assert(steps.length, 'legacy Ling’er slide has no movement leaves')
+  return [glide.order, glideEnd.order, steps, 's016/e220 recorded auto behavior']
 }
 
 export function verifyFairyIslandPoolTrace(trace) {
@@ -395,12 +516,9 @@ export function verifyFairyIslandPoolTrace(trace) {
 
   const bathing = verifyClothesMotion(trace, clothes, clothesEnd)
   const flashes = verifyLightning(trace, named('e218', 'auto'), lightning, lightningEnd)
-  const approach = verifyLingerApproach(
-    trace,
-    lightning,
-    lightningEnd,
-    exactlyOne(named('e220', 'auto'), 'Ling’er slide control'),
-  )
+  const glides = named('e220', 'auto')
+  const approach = verifyLingerApproach(trace, lightning, lightningEnd, glides)
+  const poseIds = glides.length ? relevant : relevant.filter((id) => id !== 'e220')
 
   const departureMoves = trace.events.filter(
     (event) =>
@@ -426,7 +544,7 @@ export function verifyFairyIslandPoolTrace(trace) {
   return {
     entries: runs.flatMap((run) => {
       const first = commandsFor(trace, run).find((event) => leaf(event))
-      return first ? [entryReceipt(run, first)] : []
+      return first ? [entryReceipt(run, first, poseIds)] : []
     }),
     setupOnly: runs
       .filter((run) => !commandsFor(trace, run).some((event) => leaf(event)))

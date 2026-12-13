@@ -21,7 +21,7 @@ export class SupersedingFadeDriver {
     | {
         from: number
         to: number
-        start: number
+        start: number | undefined
         ms: number
         resolve: () => void
         reject: (error: Error) => void
@@ -35,7 +35,7 @@ export class SupersedingFadeDriver {
 
   begin(
     to: number,
-    start: number,
+    start: number | undefined,
     ms: number,
     signal?: AbortSignal,
     owner: FadeOwner = {},
@@ -75,6 +75,8 @@ export class SupersedingFadeDriver {
   advance(now: number): number {
     const effect = this.effect
     if (!effect) return this.value
+    // A reveal without a start uses the first fresh frame after scene preparation.
+    effect.start ??= now
     const progress = effect.ms <= 0 ? 1 : Math.max(0, Math.min(1, (now - effect.start) / effect.ms))
     this.value = effect.from + (effect.to - effect.from) * progress
     if (progress >= 1) {

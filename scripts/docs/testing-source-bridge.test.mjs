@@ -2,8 +2,11 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import test from 'node:test'
 import {
+  assertTestingInnDepartureStagePublication,
   assertTestingSourceBridge,
+  assertTestingStageEvidence,
   assertTestingStagePublication,
+  isPublishedTestingStagePath,
 } from './testing-source-bridge.mjs'
 import { testingSourceRefIssues } from './testing-source-refs.mjs'
 
@@ -199,6 +202,72 @@ test('publication cannot modify existing entries or governance, or widen the app
     mutate(f)
     assert.throws(f.check, reason)
   }
+})
+
+test('023 appends its own paired execution while retaining every previously accepted catalog fact', () => {
+  const f = stagePublicationFixture()
+  const before = bytes(f.published)
+  const current = structuredClone(f.published)
+  const stage = {
+    id: 'e2e-023',
+    kind: 'e2e-stage',
+    canonical: 'e2e/stages/023-inn-departure/report.md',
+    index: 'e2e/stages/023-inn-departure/README.md',
+    evidence: 'e2e/evidence/e2e-023.json',
+  }
+  current.entries.push(stage)
+  current._governance.entryReadings.push({ id: stage.id, conclusion: '023 original run reviewed.' })
+  const stageEvidence = `docs/testing/${stage.evidence}`
+  const additions = new Map([
+    [`docs/testing/${stage.canonical}`, { templateId: 'test-run-report-v1' }],
+    [`docs/testing/${stage.index}`, { templateId: 'test-e2e-stage-v1' }],
+    [stageEvidence, { templateId: 'test-machine-evidence-v1' }],
+  ])
+  assertTestingInnDepartureStagePublication(before, bytes(current), additions)
+  assert.equal(
+    isPublishedTestingStagePath(stageEvidence),
+    false,
+    '023 is absent from the 010 snapshot',
+  )
+  const evidence = {
+    id: stage.id,
+    schemaVersion: 2,
+    kind: 'runtime-execution',
+    runtimeExecution: { performed: true },
+    _governance: { variant: 'execution' },
+    claims: [{ result: 'runtime-backed' }],
+  }
+  assertTestingStageEvidence(stageEvidence, bytes(evidence))
+  assert.throws(
+    () => assertTestingStageEvidence(stageEvidence, bytes({ ...evidence, id: 'e2e-022' })),
+    /testing stage evidence identity differs/,
+  )
+  assert.throws(
+    () =>
+      assertTestingStageEvidence(
+        stageEvidence,
+        bytes({ ...evidence, runtimeExecution: { performed: false } }),
+      ),
+    /must declare its actual native execution/,
+  )
+
+  const changedPast = structuredClone(current)
+  changedPast.entries[0].status = 'rework'
+  assert.throws(
+    () => assertTestingInnDepartureStagePublication(before, bytes(changedPast), additions),
+    /changed existing catalog facts/,
+  )
+  const extraStage = structuredClone(current)
+  extraStage.entries.push({ ...stage, id: 'e2e-024' })
+  assert.throws(
+    () => assertTestingInnDepartureStagePublication(before, bytes(extraStage), additions),
+    /only the admitted 023 stage entry may be appended/,
+  )
+  additions.delete(stageEvidence)
+  assert.throws(
+    () => assertTestingInnDepartureStagePublication(before, bytes(current), additions),
+    /requires an admitted pair: e2e\/evidence\/e2e-023.json/,
+  )
 })
 
 const activeSceneEvidence = 'docs/testing/domains/runtime/scene/active-scene/evidence.json'

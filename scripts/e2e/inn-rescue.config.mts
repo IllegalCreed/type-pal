@@ -10,7 +10,7 @@ function withVictoryHook(code: string, anchor: string, replacement: string): str
   return code.replace(anchor, replacement)
 }
 
-const innVictory: Plugin = {
+export const innVictory: Plugin = {
   name: 'inn-rescue-quick-victory',
   apply: 'serve',
   enforce: 'pre',
@@ -46,7 +46,7 @@ const innVictory: Plugin = {
   },
 }
 
-const plugs = base.plugins.map((plugin: Plugin): Plugin => {
+export const innBattleObservers = base.plugins.map((plugin: Plugin): Plugin => {
   const battleFrame = plugin.name === 'world-boss-frame-observation'
   if (!battleFrame && plugin.name !== 'scripted-defeat-observation') return plugin
   const transform = plugin.transform
@@ -101,7 +101,7 @@ const plugs = base.plugins.map((plugin: Plugin): Plugin => {
 export default withPalacePresentation(
   {
     ...base,
-    plugins: [...plugs, innVictory, islandEntranceTracePlugin(INN_RESCUE_SCENES)],
+    plugins: [...innBattleObservers, innVictory, islandEntranceTracePlugin(INN_RESCUE_SCENES)],
   },
   { auditAmbience: true },
 )

@@ -618,10 +618,33 @@ test('the entire approved batch preserves every original first body and all rest
       binding.behavior
     ]
     if (!behavior || behavior.flow.kind !== 'stages') throw new Error('missing repaired behavior')
-    expect(behavior.flow.stages[0]?.id).toBe('initial')
-    expect(await sha256(JSON.stringify(behavior.flow.stages[0]?.body))).toBe(
-      binding.firstBodySha256,
-    )
+    const first = behavior.flow.stages[0]
+    if (!first) throw new Error('missing repaired first step')
+    expect(first.id).toBe('initial')
+    // Check the later E2E staging before still verifying the original content hash.
+    const historicalBody = structuredClone(first.body)
+    const target = { scene: binding.scene, entity: binding.entity }
+    const facing = { kind: 'faceEntityToParty', target }
+    const idle = { kind: 'setEntityFrame', target, frame: 0 }
+    if (
+      binding.scene === 's010' &&
+      binding.entity === 'e191' &&
+      binding.behavior === 'legacy-001'
+    ) {
+      expect(historicalBody.splice(0, 3)).toEqual([{ kind: 'takeEntity', target }, facing, idle])
+      const greeting = historicalBody[0]
+      if (greeting?.kind !== 'dialog') throw new Error('missing Doctor Hong gift dialogue')
+      expect(greeting.cue.slot).toBe('top')
+      delete greeting.cue.slot
+    }
+    if (
+      binding.scene === 's008' &&
+      binding.entity === 'e176' &&
+      binding.behavior === 'legacy-004'
+    ) {
+      expect(historicalBody.splice(0, 2)).toEqual([facing, idle])
+    }
+    expect(await sha256(JSON.stringify(historicalBody))).toBe(binding.firstBodySha256)
     expect(behavior.label).toBe(binding.behaviorLabel)
     expect(behavior.flow.stages.every((stage) => Boolean(stage.label?.trim()))).toBe(true)
   }

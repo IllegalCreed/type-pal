@@ -46,8 +46,8 @@ function createMazeCausalObserver(createCausal, options) {
   })
 }
 
-function mazeActorHasChanged(id, before, actor, exact) {
-  if (!before || exact || !isMazeRaft(id)) return JSON.stringify(before) !== JSON.stringify(actor)
+function mazeActorHasChanged(id, before, actor, state, changed) {
+  if (!before || state.mazeExactSnapshot || !isMazeRaft(id)) return changed
   return (
     before.position.some((value, axis) => value !== actor.position[axis]) ||
     before.facing !== actor.facing ||
@@ -138,30 +138,6 @@ export function fairyIslandMazeObserverScript() {
   )
   observer = replaceAnchor(
     observer,
-    'JSON.stringify(before) !== JSON.stringify(actor)',
-    'mazeActorHasChanged(id, before, actor, state.mazeExactSnapshot)',
-    1,
-  )
-  observer = replaceAnchor(
-    observer,
-    "(id === 'party' && (newVisit || source === 'commit:refreshRuntimeProjection'))",
-    "(id === 'party' && newVisit)",
-    1,
-  )
-  observer = replaceAnchor(
-    observer,
-    'startPoint(source, state)\n',
-    'startPoint(source, state)\n      const orderBeforePoint = order\n',
-    1,
-  )
-  observer = replaceAnchor(
-    observer,
-    'final = structuredClone(state)',
-    "if (source !== 'commit:refreshRuntimeProjection' || order !== orderBeforePoint) final = structuredClone(state)",
-    1,
-  )
-  observer = replaceAnchor(
-    observer,
     "if (source === 'render:world') retainRender(source, state, id, actor)",
     "if (source === 'render:world' && (!isMazeRaft(id) || id === 'e259')) retainRender(source, state, id, actor)",
     1,
@@ -197,13 +173,13 @@ export function fairyIslandMazeObserverScript() {
   return `(() => {
     let skipMazeCausalSnapshot = false;
     const isMazeRaft = ${isMazeRaft};
-    const mazeActorHasChanged = ${mazeActorHasChanged};
-    (${observer})(options => (${createMazeCausalObserver})((${causal}), options), ${createEvidenceRecorder}, ${createSnapshotGraph});
+    (${observer})(options => (${createMazeCausalObserver})((${causal}), options), ${createEvidenceRecorder}, ${createSnapshotGraph},
+      { actorChanged: ${mazeActorHasChanged}, sparseRefresh: true });
     (${installMazePointSampling})(skip => { skipMazeCausalSnapshot = skip; });
   })()`
 }
 
-export function fairyIslandMazeTracePlugin() {
+export function fairyIslandMazeTracePlugin({ scenes = mazeScenes, continuous = false } = {}) {
   return {
     name: 'isolated-fairy-island-maze-trace',
     enforce: 'pre',
@@ -218,13 +194,13 @@ export function fairyIslandMazeTracePlugin() {
         code = replaceAnchor(
           code,
           "['s001','s002','s003','s004','s005','s014']",
-          JSON.stringify(mazeScenes),
+          JSON.stringify(scenes),
           1,
         )
         code = replaceAnchor(
           code,
           'const slot=value=>value?{selection:value.selection,cursor:value.cursor}:null;',
-          `if ((source==='render:world'||source==='before:render') && !globalThis.__mazeCaptureDraw(source,sid,tick,
+          `if (${continuous ? "globalThis.__continuousStoryFragment === '008' && " : ''}(source==='render:world'||source==='before:render') && !globalThis.__mazeCaptureDraw(source,sid,tick,
             !runner&&!dialogBox.active&&!presentation.busy()&&!menus.active&&!battleHost.active&&fadeDriver.value===0&&ditherTransition.active===null,
             dialogBox.active)) return;
           const slot=value=>value?{selection:value.selection,cursor:value.cursor}:null;`,

@@ -1,7 +1,7 @@
 /**
  * Canvas 2D 渲染（D10）。**遮挡按 Y 深度**（你说的现代化模型）——正确实现 = 原版
  * 「高度感知的 baseY」cover-tile（port sdlpal present.ts + scene.c PAL_CalcCoverTiles）：
- *   1) 全图基底两层全画（地板 + 墙/家具，layer0 后 layer1）。
+ *   1) 基底按图层顺序画，整块出屏的图像可略过。遮挡候选仍取完整房间。
  *   2) 精灵 + 「会盖住该精灵的高瓦片」(cover tile) 入同一表，按 baseY 升序画。
  *      tile baseY = 行*16 + 子行*8 + 高度*8（= 把这块瓦片按高度投影回地板的 Y）；精灵 baseY = 脚 Y。
  *   于是投影靠前者后画、盖住投影靠后者 → 正确遮挡（堆叠高墙的每块小瓦片也对）。
@@ -89,6 +89,8 @@ export interface SpriteDraw {
   coverSortOffset?: number
   /** 不透明度(编辑器幽灵渲染等;缺省 1)。 */
   alpha?: number
+  /** World event sprite using the event-object screen admission rule. */
+  eventObject?: true
   /** 是否允许局部前景透视：大世界仅主角队伍 true；普通遮挡/深度排序与此标记无关。 */
   occlusionTrigger?: boolean
 }
@@ -112,6 +114,18 @@ export function spriteBlitRect(s: {
     w: s.frame.width,
     h: s.frame.height,
   }
+}
+
+export function eventObjectInViewport(
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  viewport: { width: number; height: number },
+): boolean {
+  // Event-object admission uses the foot offset +11, four pixels below the blit top.
+  const cullTop = y + 4
+  return !(x >= viewport.width || x < -width || cullTop >= viewport.height || cullTop < -height)
 }
 
 interface DrawEntry {
@@ -188,7 +202,7 @@ function intersectsCover(
   )
 }
 
-/** 渲染层开关(编辑器图层显隐;引擎不传 = 全画)。 */
+/** Render-layer options and optional logical viewport for world event objects. */
 export interface RenderLayerOpts {
   /** 跳过基底 tile(地板)。 */
   skipBase?: boolean
@@ -201,6 +215,7 @@ export interface RenderLayerOpts {
   focusHeight?: number
   showAll?: boolean
   dimAlpha?: number
+  eventViewport?: { width: number; height: number }
 }
 
 export interface Renderer {
@@ -226,6 +241,34 @@ export interface Renderer {
 
 /** tileId 仅在来源内唯一；渲染器始终通过稳定 tileset id 解析。 */
 export type TilesetFrameRegistry = ReadonlyMap<string, ReadonlyMap<number, RleFrame>>
+
+// Only use the world's logical viewport when it covers the actual drawing surface.
+// Editor transforms and effects can bring pixels from outside the rectangle into view.
+function clipsBaseTiles(
+  ctx: CanvasRenderingContext2D,
+  viewport: NonNullable<RenderLayerOpts['eventViewport']>,
+) {
+  if (
+    typeof ctx.getTransform !== 'function' ||
+    ctx.globalCompositeOperation !== 'source-over' ||
+    (ctx.filter && ctx.filter !== 'none') ||
+    ctx.shadowBlur ||
+    ctx.shadowOffsetX ||
+    ctx.shadowOffsetY
+  )
+    return false
+  const { a, b, c, d, e, f } = ctx.getTransform()
+  return (
+    b === 0 &&
+    c === 0 &&
+    e === 0 &&
+    f === 0 &&
+    a > 0 &&
+    d > 0 &&
+    a * viewport.width === ctx.canvas.width &&
+    d * viewport.height === ctx.canvas.height
+  )
+}
 
 export class Canvas2DRenderer implements Renderer {
   private readonly tileCache = new Map<string, HTMLCanvasElement>()
@@ -464,9 +507,11 @@ export class Canvas2DRenderer implements Renderer {
   ): void {
     const ox = -camera.x
     const oy = -camera.y
+    const viewport = opts?.eventViewport
     const tiles = projectMapTilesInView(map, view, new Set(opts?.hiddenLayerIds ?? []))
     const tilesByLattice = new Map<string, ProjectMapTileDraw[]>()
     for (const tile of tiles) {
+      if (opts?.skipCover || tile.height <= 0) continue
       const key = `${tile.col}:${tile.row}`
       const bucket = tilesByLattice.get(key)
       if (bucket) bucket.push(tile)
@@ -493,11 +538,19 @@ export class Canvas2DRenderer implements Renderer {
     }
 
     if (!opts?.skipBase) {
+      const bounds = viewport && clipsBaseTiles(this.ctx, viewport) ? viewport : undefined
       for (const tile of tiles) {
         const image = this.bakedTile(tile.tilesetId, tile.tileId)
         if (image) {
           const rect = projectMapTileBlitRect(tile, image)
-          drawTile(image, rect.x + ox, rect.y + oy, tileAlpha(tile))
+          const x = rect.x + ox
+          const y = rect.y + oy
+          if (
+            bounds &&
+            (x >= bounds.width || y >= bounds.height || x + rect.width <= 0 || y + rect.height <= 0)
+          )
+            continue
+          drawTile(image, x, y, tileAlpha(tile))
         }
       }
     }
@@ -512,10 +565,12 @@ export class Canvas2DRenderer implements Renderer {
       opts?.focusHeight === undefined
     if (!occlusionActive) this.occlusionLatch.reset()
     for (const sprite of sprites) {
-      const image = this.bake(sprite.frame)
       const rect = spriteBlitRect(sprite)
       const x = Math.round(rect.x + ox)
       const y = Math.round(rect.y + oy)
+      if (sprite.eventObject && viewport && !eventObjectInViewport(x, y, rect.w, rect.h, viewport))
+        continue
+      const image = this.bake(sprite.frame)
       const alpha = sprite.alpha
       const candidates = opts?.skipCover ? [] : this.coverTileCandidates(tilesByLattice, sprite)
       const coverKeys = new Set<string>()
@@ -556,9 +611,11 @@ export class Canvas2DRenderer implements Renderer {
       const ordinaryCoverKeys = new Set(covers.keys())
       const retainedCandidates = occlusionActive ? this.occlusionLatch.retained() : []
       if (retainedCandidates.length > 0) {
-        const currentTiles = new Map(tiles.map((tile) => [coverKey(tile), tile]))
         for (const candidate of retainedCandidates) {
-          const current = currentTiles.get(candidate.key)
+          const { col, row } = candidate.tile
+          const current = tiles.find(
+            (tile) => tile.col === col && tile.row === row && coverKey(tile) === candidate.key,
+          )
           if (
             !current ||
             current.tileId !== candidate.tile.tileId ||

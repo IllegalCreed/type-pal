@@ -6,6 +6,7 @@ import { createEvidenceRecorder, evidenceObserverScript } from './evidence-recor
 import { gameRouteActors, innCausalObserverScript, installInnObserver } from './inn-observer.mjs'
 import { installMealObserver } from './meal-observer.mjs'
 import { movementFrameEvidence } from './npc-transition-contract.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 test('live inn progress never clones causal or resource archives; the final export still includes them', () => {
   let causalReads = 0
@@ -38,6 +39,7 @@ test('live inn progress never clones causal or resource archives; the final expo
   )
   context.__e2eRecordSpriteFrame({ width: 1, height: 1, pixels: [7], opaque: [1] })
   context.__innPoint('render:world', {
+    renderEvidence: completedWorldDraw(),
     scene: 's003',
     actors: {},
     roomActors: [],
@@ -90,7 +92,7 @@ test('002 observes actual causal clocks and wait ownership without changing acto
     command: { kind: 'leaf', command: { kind: 'wait', ms: 100 } },
   })
   context.__openingCauseTimer('wait-start', timer, signal, { now: 100, deadline: 200, ms: 100 })
-  context.__innPoint('render:world', state)
+  context.__innPoint('render:world', { ...state, renderEvidence: completedWorldDraw() })
   context.__openingCauseFrame({ now: 200, realNow: 200, frozen: false })
   context.__openingCauseTimer('wait-end', timer, signal, { reason: 'deadline' })
   const trace = context.__readInnEvidence()
@@ -147,10 +149,9 @@ test('all NPC collectors retain a real render after a move even when the display
       read = context[`__read${prefix[0].toUpperCase()}${prefix.slice(1)}Evidence`]
     const state = (col, frame) => ({
       scene: 's003',
-      renderEvidence: {
-        engine: 'reforge',
+      renderEvidence: completedWorldDraw({
         actors: { e59: { position: [col, 0, 0], facing: 'down', frame } },
-      },
+      }),
       actors: {
         e59: { position: [col, 0, 0], facing: 'down', visible: true, frame, frameRendered: frame },
       },

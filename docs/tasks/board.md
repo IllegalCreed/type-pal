@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-03
+Last reviewed: 2026-12-13
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -162,8 +162,15 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 | E2E-PILLAR-CINEMATIC-1 | [末柱至雪崖首句](cards/E2E-PILLAR-CINEMATIC-1.md) | review | 双端分片 E2E | 同局双端逐帧、交付拦截、编辑器预览和带声分屏已复验 | Codex / 原速分屏交作者查看 |
 | PAL-ENTRY-FADE-1 | [场景淡入与前景正文](cards/PAL-ENTRY-FADE-1.md) | review | Reforge 入场编排 | 同局双端、脚本权属及编辑器初态已复验到首句 | Codex / 原速分屏交作者查看 |
 | E2E-018-1 | [客栈守门与卧房救人](cards/E2E-018-1-inn-bedroom-rescue.md) | review | 双端分片 E2E | 从各自 017 终档验证楼梯守卫、柴房密道、麻袋、战斗与还权 | Codex / 速胜、原生结算与战后还权已双端复验，新版分屏供作者验收 |
+| E2E-020-1 | [水月宫重返与姥姥临终托付](cards/E2E-020-1-palace-farewell.md) | review | 双端分片 E2E | 从各自 019 终档入宫，完成托付及墓前拜别 | Codex / 双端复验和作者观感验收通过，待集成 |
+| E2E-021-1 | [仙灵岛返航与客栈门外报信](cards/E2E-021-1-inn-door-return.md) | review | 双端分片 E2E | 020 墓前终档至客栈门外对白后的自由行动 | Codex / 双端复验和作者观感验收通过，待集成 |
+| E2E-022-1 | [余杭客栈伏击与安顿灵儿](cards/E2E-022-1-inn-ambush.md) | review | 双端分片 E2E | 从各自 021 终档进客栈，实打剧情 Boss 并完成战后演出 | Codex / 双端复验和作者观感验收通过，待集成 |
+| E2E-023-1 | [客栈夜话与赴苗疆托付](cards/E2E-023-1-inn-departure.md) | review | 双端分片 E2E | 从 022 客房到大厅、走廊夜话和次晨托付 | Codex / 正式测试已登记，作者验收通过，待集成 |
+| E2E-024-1 | [客栈启程与苏州码头登陆](cards/E2E-024-1-suzhou-arrival.md) | review | 双端分片 E2E | 从 023 李大娘房内终档，经物品、装备、会合与坐船，到苏州还权 | Codex / 双端实测和作者验收通过，确认第一章止于苏州码头，候选待集成 |
 | E2E-R4-1 | [路线驱动与合法检查点薄基线](cards/E2E-R4-1-route-and-checkpoint-foundation.md) | build | 第二阶段与双阶段对照 | 同引擎真实前驱与检查点，完整战斗专项后置 | Codex / 001–010 已分段验收，N6b 同基线复验与用户视觉已收口；010 正式终档为 011 前驱 |
 | E2E-005-1 | [买虾出门与香兰报信](cards/E2E-005-1-shrimp-errand-and-xianglan-news.md) | review | 第二阶段；双阶段对照 | 原卡技术接收与用户观感分开；005 也是 006 前驱 | Codex / 核后继连续链和用户裁决覆盖范围，回写原卡；后继跑通不自动接收未覆盖专项 |
+| E2E-005-SHOES-1 | [丁秀兰赠布靴支线](cards/E2E-005-SHOES-1.md) | review | 双端分片 E2E | 各自 004 正式终档接首次出客栈，独立验证赠靴及复谈 | Codex / 双端正式与录像复比通过，原速带声分屏待作者过目 |
+| PAL-CH1-ACTOR-CURATION-1 | [第一章人物提取与实体关联](cards/PAL-CH1-ACTOR-CURATION-1.md) | draft | 第二阶段 / 作者内容 | 李大娘为本轮试点，其余 001–024 相关人物待核 | Codex / 按分片核身份、场景实例和对白引用 |
 | ED-ENTITY-STATE-PLAN-1 | [实体状态方案与编辑器预览](cards/ED-ENTITY-STATE-PLAN-1.md) | review | 第二阶段 | 初态编排UI已获用户接受；跨场景预览已接入，006船入口到仙灵岛对白/暂停/返回实页通过 | /root/ui_affordances / Codex；编辑选择与起播视角保持，载具/音乐等预览桩限制保留；001–006当前场景静态前态与保存已在R4有限收尾，完整现场恢复不外推 |
 | SCRIPT-AUTHOR-2 | [脚本用途命名与编排整理](cards/SCRIPT-AUTHOR-2-readable-inn-choreography.md) | build | 第二阶段 / 作者内容 | 已核正文、真实调用和 E2E 现场；保存 counter 已有后继闭合 | Codex / 按实际剧情补用途名、整理复杂流程；不猜未读剧情、不恢复退役转换规则 |
 | REFORGE-OPENING-LOAD-ERROR-1 | [标题读档 IO 失败](cards/REFORGE-OPENING-LOAD-ERROR-1.md) | draft | 第二阶段 | 失败传播、真实 caller、Owner 与白名单尚待准入 | Codex / 先复现并核当前前提，再决定有限修复；draft 不授权实现 |

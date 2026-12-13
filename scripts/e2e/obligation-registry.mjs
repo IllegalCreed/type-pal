@@ -9,6 +9,11 @@ const SPECIAL = {
   '005': 'assertErrandStory',
   '006': 'assertBoatStoryEnd/compareBoatObservations',
 }
+const requiredProofs = {
+  '008': ['route', 'actions', 'riderFacing', 'gate', 'statuePresentation'],
+  '009': ['route', 'camera', 'dialogue', 'foregroundPaint'],
+}
+const worldResourceFragments = new Set(['007', '008', '009', '010'])
 
 /** Required evidence inventory, not a replacement for the actual proof checkers. */
 export const STORY_OBLIGATIONS = Object.freeze(
@@ -133,4 +138,56 @@ export function inspectTraceCapabilities(fragment, trace, engine) {
       missing,
     }
   })
+}
+
+/** Use the same evidence inventory and missing-field verdict in both story runners. */
+export function auditStoryCapabilities(fragment, sides) {
+  const capabilityAudit = sides.map(({ report, trace }) => ({
+    engine: report.engine,
+    obligations: inspectTraceCapabilities(
+      fragment,
+      { ...trace, actions: report.actions },
+      report.engine === 'phase1-game' ? 'game' : report.engine,
+    ),
+  }))
+  const findings = capabilityAudit.flatMap(({ engine, obligations }) =>
+    obligations.flatMap(({ id, status, missing }) =>
+      status === 'unknown' ? [{ type: 'evidence-gap', engine, field: id, missing }] : [],
+    ),
+  )
+  return { capabilityAudit, findings }
+}
+
+/** An unresolved verdict cannot count as an empty list of differences. */
+export function storyComparisonFindings(proof, fragment) {
+  const body = proof?.comparison ?? proof
+  const findings = proof?.findings ?? body?.findings
+  if (!Array.isArray(findings)) return [{ type: 'evidence-gap', field: 'comparison-findings' }]
+  if (findings.length) return findings
+  if (proof.status !== undefined && proof.status !== 'passed')
+    return [
+      {
+        type: 'comparison-unresolved',
+        field: 'comparison-outcome',
+        status: proof.status,
+        ...(proof.sourceChanges?.length && { sourceChanges: proof.sourceChanges }),
+      },
+    ]
+  const missing = (requiredProofs[fragment] ?? []).filter(
+    (field) => body[field]?.status !== 'proved',
+  )
+  if (worldResourceFragments.has(fragment)) {
+    const resources = body.worldResources
+    if (
+      !Array.isArray(resources) ||
+      resources.length !== 2 ||
+      !['game', 'reforge'].every((engine) =>
+        resources.some(
+          (result) => result.engine === engine && result.status === 'proved' && result.draws > 0,
+        ),
+      )
+    )
+      missing.push('worldResources')
+  }
+  return missing.map((field) => ({ type: 'evidence-gap', field }))
 }

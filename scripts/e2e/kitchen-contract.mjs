@@ -433,7 +433,7 @@ export function assertKitchenStoryEnd(payload, engine, predecessor, contract) {
     )
     assert.deepEqual(
       JSON.parse(JSON.stringify(world.party)),
-      predecessor.world.party,
+      JSON.parse(JSON.stringify(predecessor.world.party)),
       '003 changed persistent party before pickup',
     )
     assert.notEqual(world.party[0].appearance?.spriteId, 'sprite-208', 'food already carried')

@@ -1,20 +1,35 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
+import { dirname, relative, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
-  assertDependencyClosure,
   dependencyImpact,
   hashRepositoryFiles,
   localDependencyGraph,
   recordingDependencies,
 } from './evidence-dependencies.mjs'
+import { storyComparisonFindings } from './obligation-registry.mjs'
+import { assessRecordingApplicability } from './recording-applicability.mjs'
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
+
+/** Existing presentation comparators keep display order; the receipt names the actual story trace. */
+export function bindPresentationRecording({ report, originals }) {
+  assert.deepEqual(report.hashes, report.dependencies?.hashes, 'recorded source receipts disagree')
+  const [journey, ...artifacts] = originals
+  const story = report.contextTraces[0]
+  const storyPath = resolve(dirname(journey.path), story.path)
+  const trace = artifacts.find(({ path }) => path === storyPath)
+  assert.equal(trace?.sha256, story.sha256, 'comparison needs a bound story trace')
+  return { report, files: [journey, trace, ...artifacts.filter((artifact) => artifact !== trace)] }
+}
 
 /** Keep the frozen producer receipt separate from what the current verifier executes. */
 export async function recompareBoundStory({
   root,
   fragment,
+  verifierModule,
   recordings,
   semanticPaths,
   scope,
@@ -26,10 +41,13 @@ export async function recompareBoundStory({
     reforge.report.revision,
     `${fragment} used different candidates`,
   )
-  const graph = await localDependencyGraph(root, ['scripts/e2e/recompare-recording.mjs'])
+  const cli = 'scripts/e2e/recompare-recording.mjs'
+  const entry = relative(root, fileURLToPath(verifierModule))
+  const graph = await localDependencyGraph(root, [entry])
+  const verifierPaths = [...new Set([cli, ...graph.files])].sort()
   const paths = [
     ...new Set([
-      ...graph.files,
+      ...verifierPaths,
       ...semanticPaths,
       ...recordings.flatMap(({ report }) => Object.keys(report.hashes)),
       'package.json',
@@ -38,8 +56,10 @@ export async function recompareBoundStory({
   ]
   const current = await hashRepositoryFiles(root, paths)
   const semanticSources = Object.fromEntries(semanticPaths.map((path) => [path, current[path]]))
-  const comparison = await compare({ semanticSources })
+  const proof = await compare({ semanticSources })
+  const comparison = { ...proof, findings: [...storyComparisonFindings(proof, fragment)] }
   const sourceChanges = []
+  const applicability = []
   for (const { report } of recordings) {
     const { engine, hashes, dependencies } = report
     for (const [path, recorded] of Object.entries(hashes))
@@ -53,21 +73,20 @@ export async function recompareBoundStory({
         })
     const now = await recordingDependencies(root, dependencies.definition)
     try {
-      assertDependencyClosure(dependencies, now)
+      const { status } = assessRecordingApplicability({ recorded: dependencies, current: now })
+      applicability.push({ engine, status })
     } catch (error) {
       if (!(error instanceof assert.AssertionError)) throw error
-      comparison.findings.push({
-        type: 'producer-dependency-change',
-        engine,
-        reason: error.message.split('\n')[0],
-      })
+      const reason = error.message.split('\n')[0]
+      applicability.push({ engine, status: 'requires-impact-review', closureChange: reason })
+      comparison.findings.push({ type: 'producer-dependency-change', engine, reason })
     }
   }
   assert.deepEqual(await hashRepositoryFiles(root, paths), current, 'verifier/source changed')
   for (const { files } of recordings)
     for (const artifact of files)
       assert.equal(digest(await readFile(artifact.path)), artifact.sha256, 'native input changed')
-  const sources = Object.fromEntries(graph.files.map((path) => [path, current[path]]))
+  const sources = Object.fromEntries(verifierPaths.map((path) => [path, current[path]]))
   return {
     kind: 'archived-recording-recomparison',
     fragment,
@@ -84,9 +103,11 @@ export async function recompareBoundStory({
       dependencies: report.dependencies,
     })),
     sourceChanges,
+    applicability,
     currentSemanticSources: semanticSources,
     verifier: {
-      entry: 'scripts/e2e/recompare-recording.mjs',
+      entry: cli,
+      module: entry,
       external: graph.external,
       sources,
       sha256: digest(JSON.stringify(sources)),

@@ -477,6 +477,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "setEntityTriggerActivation",
                       "target": {
                         "scene": "s004",
@@ -500,17 +522,62 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.王小虎"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "next": "wants-attention"
+                },
+                {
+                  "id": "wants-attention",
+                  "label": "没被搭理便撒娇",
+                  "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "dialog",
+                      "cue": {
+                        "identity": {
+                          "kind": "narration"
+                        },
+                        "rows": [
+                          {
+                            "text": "dlg.1174"
+                          }
+                        ],
+                        "slot": "top"
+                      }
+                    }
+                  ],
+                  "next": "initial"
                 }
               ]
             }
           },
           "legacy-004": {
-            "label": "触发行为 4",
+            "label": "客栈门外报信",
             "order": 4,
             "flow": {
               "kind": "stages",
@@ -532,6 +599,28 @@
                           "range": 2
                         }
                       }
+                    },
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e76"
+                      },
+                      "frame": 0
                     },
                     {
                       "cue": {
@@ -696,7 +785,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "向逍遥与灵儿说明来人"
                 }
               ]
             }
@@ -1992,6 +2082,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "kind": "setEntityTriggerActivation",
                       "target": {
                         "scene": "s004",
@@ -2070,6 +2182,32 @@
                       "selection": {
                         "kind": "use",
                         "value": "legacy-001"
+                      }
+                    }
+                  ],
+                  "next": "laba-reminder"
+                },
+                {
+                  "id": "laba-reminder",
+                  "label": "再次叮嘱赴约",
+                  "body": [
+                    {
+                      "kind": "dialog",
+                      "cue": {
+                        "identity": {
+                          "kind": "unbound",
+                          "speaker": "spk.香兰",
+                          "portrait": {
+                            "asset": "portrait.pal.052",
+                            "side": "left"
+                          }
+                        },
+                        "rows": [
+                          {
+                            "text": "dlg.464"
+                          }
+                        ],
+                        "slot": "top"
                       }
                     }
                   ]
@@ -2230,6 +2368,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -2249,6 +2391,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "stopMusic"
@@ -2450,6 +2596,116 @@
                         "slot": "top"
                       },
                       "kind": "dialog"
+                    }
+                  ]
+                }
+              ]
+            }
+          },
+          "missing-sack": {
+            "label": "发现麻布袋不见了",
+            "order": 5,
+            "flow": {
+              "kind": "stages",
+              "initial": "initial",
+              "stages": [
+                {
+                  "id": "initial",
+                  "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "dialog",
+                      "cue": {
+                        "identity": {
+                          "kind": "unbound",
+                          "speaker": "spk.香兰",
+                          "portrait": {
+                            "asset": "portrait.pal.052",
+                            "side": "left"
+                          }
+                        },
+                        "rows": [
+                          {
+                            "text": "dlg.466"
+                          },
+                          {
+                            "text": "dlg.467"
+                          },
+                          {
+                            "text": "dlg.468"
+                          }
+                        ],
+                        "slot": "top"
+                      }
+                    }
+                  ],
+                  "next": "laba-reminder"
+                },
+                {
+                  "id": "laba-reminder",
+                  "label": "再提赴约",
+                  "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "dialog",
+                      "cue": {
+                        "identity": {
+                          "kind": "unbound",
+                          "speaker": "spk.香兰",
+                          "portrait": {
+                            "asset": "portrait.pal.052",
+                            "side": "left"
+                          }
+                        },
+                        "rows": [
+                          {
+                            "text": "dlg.464"
+                          }
+                        ],
+                        "slot": "top"
+                      }
                     }
                   ]
                 }
@@ -2992,7 +3248,7 @@
                   "body": [
                     {
                       "kind": "wait",
-                      "ms": 100
+                      "ms": 200
                     },
                     {
                       "kind": "setEntityFacing",
@@ -3011,6 +3267,27 @@
                       "frame": 0
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "moveEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      },
+                      "to": {
+                        "col": 139.5,
+                        "row": 43.5,
+                        "height": 0
+                      },
+                      "speed": "slow"
+                    },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                    {
                       "kind": "moveEntity",
                       "target": {
                         "scene": "s004",
@@ -3021,7 +3298,7 @@
                         "row": 44,
                         "height": 0
                       },
-                      "speed": "slow"
+                    "speed": "fast"
                     },
                     {
                       "kind": "wait",
@@ -3219,6 +3496,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -3314,6 +3613,28 @@
                   "id": "legacy-002",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -3347,6 +3668,28 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -3409,6 +3752,70 @@
                         "value": "legacy-001"
                       }
                     }
+                  ],
+                  "label": "赠布靴",
+                  "next": "keep-the-gift-private"
+                },
+                {
+                  "id": "keep-the-gift-private",
+                  "label": "叮嘱别说赠靴的事",
+                  "body": [
+                    {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      },
+                      "frame": 0
+                    },
+                    {
+                      "kind": "dialog",
+                      "cue": {
+                        "identity": {
+                          "kind": "unbound",
+                          "speaker": "spk.秀兰",
+                          "portrait": {
+                            "asset": "portrait.pal.033",
+                            "side": "left"
+                          }
+                        },
+                        "rows": [
+                          {
+                            "text": "dlg.491"
+                          },
+                          {
+                            "text": "dlg.492"
+                          }
+                        ],
+                        "slot": "top"
+                      }
+                    },
+                    {
+                      "kind": "selectEntityBehavior",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e83"
+                      },
+                      "channel": "trigger",
+                      "selection": {
+                        "kind": "use",
+                        "value": "missing-sack"
+                      }
+                    }
                   ]
                 }
               ]
@@ -3460,6 +3867,21 @@
                 {
                   "id": "initial",
                   "body": [
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e84"
+                      },
+                      "frame": 0
+                    },
                     {
                       "cue": {
                         "identity": {
@@ -4237,7 +4659,7 @@
                           "kind": "setEntityFrame",
                           "target": {
                             "scene": "s004",
-                          "entity": "e84"
+                            "entity": "e84"
                           },
                           "frame": 0
                         },
@@ -4273,7 +4695,8 @@
             }
           }
         }
-      }
+      },
+      "facing": "up"
     },
     {
       "id": "e85",
@@ -7078,7 +7501,7 @@
             }
           },
           "legacy-001": {
-            "label": "触发行为 1",
+            "label": "启程时由盛渔村进码头",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -7086,11 +7509,19 @@
               "stages": [
                 {
                   "id": "initial",
+                  "label": "进入码头市集",
                   "body": [
                     {
                       "entryId": "pal-entry-d6e632b6",
                       "kind": "loadScene",
-                      "scene": "s005"
+                      "scene": "s005",
+                      "transition": {
+                        "kind": "source",
+                        "outMs": 600,
+                        "inMs": 600,
+                        "color": "black",
+                        "evidenceId": "pal-load-scene-1389"
+                      }
                     }
                   ]
                 }
@@ -7117,8 +7548,12 @@
                           {
                             "text": "dlg.1314"
                           }
-                        ]
+                        ],
+                        "slot": "top"
                       }
+                    },
+                    {
+                      "kind": "clearDialog"
                     },
                     {
                       "kind": "setPartyFacing",
@@ -7126,7 +7561,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "kind": "setPartyFacing",
@@ -7134,7 +7569,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "kind": "repeat",
@@ -7147,7 +7582,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     }
@@ -7768,7 +8203,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 120
+                          "ms": 300
                         }
                       ]
                     },
@@ -8001,25 +8436,19 @@
                       }
                     },
                     {
-                      "kind": "teleportParty",
-                      "pos": {
-                        "col": 58,
-                        "height": 0,
-                        "row": -16
-                      }
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setPartyFacing"
-                    },
-                    {
                       "dir": "out",
                       "kind": "fade",
                       "ms": 600
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s008"
+                      "scene": "s008",
+                      "pos": {
+                        "col": 58,
+                        "row": -16,
+                        "height": 0
+                      },
+                      "facing": "right"
                     }
                   ]
                 }
@@ -8178,7 +8607,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 120
+                          "ms": 300
                         }
                       ]
                     },
@@ -8411,25 +8840,19 @@
                       }
                     },
                     {
-                      "kind": "teleportParty",
-                      "pos": {
-                        "col": 58,
-                        "height": 0,
-                        "row": -16
-                      }
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setPartyFacing"
-                    },
-                    {
                       "dir": "out",
                       "kind": "fade",
                       "ms": 600
                     },
                     {
                       "kind": "loadScene",
-                      "scene": "s008"
+                      "scene": "s008",
+                      "pos": {
+                        "col": 58,
+                        "row": -16,
+                        "height": 0
+                      },
+                      "facing": "right"
                     }
                   ]
                 }
@@ -8972,6 +9395,13 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e112"
+                      }
+                    },
+                    {
                       "cue": {
                         "rows": [
                           {
@@ -8984,7 +9414,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.林木匠"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -9001,9 +9432,20 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.李逍遥"
-                        }
+                        },
+                        "slot": "bottom"
                       },
                       "kind": "dialog"
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s004",
+                        "entity": "e112"
+                      }
                     }
                   ],
                   "next": "legacy-002"
@@ -9561,7 +10003,7 @@
           }
         },
         "legacy-002": {
-          "label": "进场行为 2",
+          "label": "带灵儿离开客栈",
           "order": 2,
           "flow": {
             "kind": "stages",
@@ -9571,19 +10013,35 @@
                 "id": "initial",
                 "body": [
                   {
-                    "kind": "repeat",
-                    "count": 4,
-                    "body": [
-                      {
-                        "dx": -8,
-                        "dy": 4,
-                        "kind": "nudgeParty"
-                      },
-                      {
-                        "kind": "wait",
-                        "ms": 40
-                      }
-                    ]
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "nudgeParty",
+                    "dx": -8,
+                    "dy": 4
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "nudgeParty",
+                    "dx": -8,
+                    "dy": 4
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
+                    "kind": "nudgeParty",
+                    "dx": -8,
+                    "dy": 4
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -9606,6 +10064,25 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "到村道后交还操控",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "nudgeParty",
+                      "dx": -8,
+                      "dy": 4
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 200
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 600,
+                    "inMs": 600
+                  }
                 }
               }
             ]

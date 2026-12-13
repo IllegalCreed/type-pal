@@ -1,6 +1,34 @@
 import assert from 'node:assert/strict'
 import { committedRouteReceipt, replayCommittedRoute } from './committed-route.mjs'
 
+/** Require one native move per world beat on a route authored without pauses. */
+export function assertConsecutiveRouteSteps(trace, steps) {
+  const commits = new Map(
+    trace.events
+      .filter(({ kind, id }) => kind === 'actor' && id === 'party')
+      .map((row) => [row.order, row]),
+  )
+  for (let i = 1; i < steps.length; i++) {
+    const previous = steps[i - 1]
+    const next = steps[i]
+    const before = commits.get(previous.order)
+    const after = commits.get(next.order)
+    assert(
+      Number.isSafeInteger(before?.tick) &&
+        Number.isSafeInteger(after?.tick) &&
+        before.sceneVisit === after.sceneVisit &&
+        before.source === previous.source &&
+        after.source === next.source,
+      `route step ${i}→${i + 1} lacks its native movement clock`,
+    )
+    assert.equal(
+      after.tick,
+      before.tick + 1,
+      `route step ${i}→${i + 1} used an extra world beat (${before.tick}→${after.tick})`,
+    )
+  }
+}
+
 /** Expand an authored hold plan, never a path derived from the world being tested. */
 export function fixedRoutePlan(engine, { id, scene, start, holds, completion }) {
   assert(['game', 'reforge'].includes(engine), 'unknown input-plan engine')
@@ -31,6 +59,93 @@ export function fixedRoutePlan(engine, { id, scene, start, holds, completion }) 
   return { id, steps, completion: { ...completion, position: position(completion.position) } }
 }
 
+/** Persist the expanded authored plan with the exact native actions that fulfilled it. */
+export function recordFixedRouteLeg(report, leg, inputPlan) {
+  assert(
+    Array.isArray(inputPlan?.steps) && inputPlan.completion,
+    'route receipt requires an expanded authored input plan',
+  )
+  assert.deepEqual(
+    leg.replay.steps.map(({ order: _order, ...step }) => step),
+    inputPlan.steps,
+    'recorded input commits differ from fixed plan',
+  )
+  assert.deepEqual(
+    leg.replay.completion,
+    inputPlan.completion,
+    'recorded final boundary differs from fixed plan',
+  )
+  report.route.legs.push({ ...leg, inputPlan })
+}
+
+const lastEvidenceOrder = (trace) =>
+  trace.throughOrder ??
+  Math.max(
+    -1,
+    ...Object.values(trace)
+      .filter(Array.isArray)
+      .map((records) => records.at(-1)?.order ?? -1),
+  )
+
+function recordFixedInput(report, { phase, scene, id, context }, input) {
+  const action = {
+    phase,
+    scene,
+    routeId: id,
+    ...(context ? { context } : {}),
+    atMs: Date.now(),
+    scope: 'story',
+    ...input,
+  }
+  report.route.inputs.push(action)
+  report.actions.push(action)
+}
+
+function recordFixedRouteResult(
+  report,
+  {
+    engine,
+    phase,
+    id,
+    context,
+    scene,
+    startOrder,
+    endOrder,
+    trace,
+    end,
+    ready,
+    inputCount,
+    plan,
+    consecutiveSteps,
+  },
+) {
+  const replay = committedRouteReceipt({
+    id,
+    engine,
+    trace,
+    startOrder,
+    endOrder,
+    scene,
+    end,
+    ready,
+    inputCount,
+  })
+  if (consecutiveSteps) assertConsecutiveRouteSteps(trace, replay.steps)
+  recordFixedRouteLeg(
+    report,
+    {
+      phase,
+      scene,
+      ...(context ? { context } : {}),
+      startOrder,
+      endOrder,
+      replay,
+      moveSources: [engine === 'game' ? 'commit:tickSceneInput' : 'commit:player.input'],
+    },
+    plan,
+  )
+}
+
 /** The same executor is used by every frozen-route caller; business completion stays outside it. */
 export async function executeFixedRoute({
   page,
@@ -46,71 +161,138 @@ export async function executeFixedRoute({
   ready,
   finished,
   health,
+  beforeFirstInput,
+  consecutiveSteps = false,
+  releaseOnCommit = false,
 }) {
-  const lastOrder = (trace) =>
-    trace.throughOrder ??
-    Math.max(
-      -1,
-      ...Object.values(trace)
-        .filter(Array.isArray)
-        .map((list) => list.at(-1)?.order ?? -1),
-    )
-  const startOrder = lastOrder(await evidence())
+  const startOrder = lastEvidenceOrder(await evidence())
   if (plan.steps.length) assert.equal(plan.steps[0].scene, scene, 'fixed route scene mismatch')
   let inputCount = 0
   await replayCommittedRoute({
+    beforeFirstInput,
     page,
     route: plan,
     health,
+    consecutiveSteps,
+    releaseOnCommit,
     onInput: (input) => {
-      const action = {
-        phase,
-        scene,
-        routeId: id,
-        ...(context ? { context } : {}),
-        atMs: Date.now(),
-        scope: 'story',
-        ...input,
-      }
       inputCount++
-      report.route.inputs.push(action)
-      report.actions.push(action)
+      recordFixedInput(report, { phase, scene, id, context }, input)
     },
   })
   const end = await snapshot(),
     trace = await evidence(startOrder),
-    endOrder = lastOrder(trace)
+    endOrder = lastEvidenceOrder(trace)
   assert(finished(end), `${plan.id}: fixed inputs ended before the independent story condition`)
-  const replay = committedRouteReceipt({
+  recordFixedRouteResult(report, {
     id,
     engine,
-    trace,
+    phase,
+    context,
+    scene,
     startOrder,
     endOrder,
-    scene,
+    trace,
     end,
     ready: ready(end),
     inputCount,
+    plan,
+    consecutiveSteps,
   })
-  assert.deepEqual(
-    replay.steps.map(({ order: _order, ...step }) => step),
-    plan.steps,
-    'recorded input commits differ from fixed plan',
+  return end
+}
+
+/** Queue a normal key while the incoming paint is still blocked. Store the first ready
+ * pose from the same native commit that consumes that already-held key. */
+export async function executeFixedRouteHandoff({
+  page,
+  engine,
+  entering,
+  departing,
+  phase,
+  context,
+  report,
+  snapshot,
+  evidence,
+  ready,
+  finished,
+  health,
+  beforeFirstInput,
+  beforeDepartureInput,
+  arrivalActor,
+  observeNativeKeyups = false,
+  consecutiveSteps = false,
+  routeIdentities,
+}) {
+  const startOrder = lastEvidenceOrder(await evidence())
+  const legs = [entering, departing].map((plan, index) => ({
+    plan,
+    id: routeIdentities?.[index]?.id ?? report.route.legs.length + index,
+    phase: routeIdentities?.[index]?.phase ?? phase,
+    context,
+    scene: plan.steps[0].scene,
+    inputCount: 0,
+  }))
+  const [first, next] = legs
+  const onInput = (leg) => (input) => {
+    leg.inputCount++
+    recordFixedInput(report, leg, input)
+  }
+  const arrived = await replayCommittedRoute({
+    page,
+    route: { ...entering, completion: { ...entering.completion, mode: 'blocked-world' } },
+    health,
+    beforeFirstInput,
+    onInput: onInput(first),
+  })
+  const { readyStart } = await replayCommittedRoute({
+    page,
+    route: departing,
+    health,
+    beforeFirstInput: beforeDepartureInput,
+    fromBlockedWorld: arrived,
+    arrivalActor,
+    observeNativeKeyups,
+    consecutiveSteps,
+    onInput: onInput(next),
+  })
+  assert(readyStart?.ready, 'missing native first controllable pose at the handoff')
+  const end = await snapshot()
+  assert(
+    finished(end),
+    `${departing.id}: fixed inputs ended before the independent story condition`,
   )
-  assert.deepEqual(
-    replay.completion,
-    plan.completion,
-    'recorded final boundary differs from fixed plan',
+  const trace = await evidence(startOrder)
+  const exit = trace.events.findLast(
+    ({ kind, id, scene, source }) =>
+      kind === 'actor' &&
+      id === 'party' &&
+      scene === first.scene &&
+      source === entering.steps[0].source,
   )
-  report.route.legs.push({
-    phase,
-    scene,
-    ...(context ? { context } : {}),
-    inputPlan: plan,
+  assert(exit, 'missing actual input commit that entered the handoff')
+  const arrivalEndpoint = {
+    scene: engine === 'game' ? Number(readyStart.scene.slice(1)) + 1 : readyStart.scene,
+    position: readyStart.position,
+  }
+  recordFixedRouteResult(report, {
+    ...first,
+    engine,
+    trace,
     startOrder,
-    endOrder,
-    replay,
-    moveSources: [engine === 'game' ? 'commit:tickSceneInput' : 'commit:player.input'],
+    endOrder: exit.order,
+    end: arrivalEndpoint,
+    ready: readyStart.ready,
+  })
+  recordFixedRouteResult(report, {
+    ...next,
+    engine,
+    trace,
+    startOrder: exit.order,
+    endOrder: lastEvidenceOrder(trace),
+    end,
+    ready: ready(end),
+    consecutiveSteps,
   })
   return end
 }

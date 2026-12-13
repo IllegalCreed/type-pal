@@ -104,6 +104,82 @@ test('MHB-ENTRY-REVEAL-1 脚本切场景进入带 fade 入场契约的目标：�
   h.assertInputUnchanged()
 })
 
+test('target entry keeps the page action at its starting phase through the reveal', async () => {
+  host = await installShellHost()
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const assemble = WorldScenePresentation.prototype.sprites
+  const samples: { frame: number; opacity: number; scriptRunning: boolean }[] = []
+  vi.spyOn(WorldScenePresentation.prototype, 'sprites').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const sprites = assemble.call(this, input)
+    if (input.entities.some(({ id }) => id === 'lantern')) {
+      const frame = this.renderedEntityFrame('lantern')
+      if (frame !== undefined) {
+        const { renderDebug, script } = fadeState()
+        samples.push({ frame, opacity: renderDebug.fadeBlack, scriptRunning: script.running })
+      }
+    }
+    return sprites
+  })
+  const first = sceneWithCommands('a', [{ kind: 'loadScene', scene: 'b' }])
+  const second = sceneWithEntry(
+    'b',
+    { kind: 'fade', outMs: 260, inMs: 260 },
+    [
+      { kind: 'wait', ms: 500 },
+      { kind: 'giveMoney', delta: 9 },
+    ],
+    [{ kind: 'wait', ms: 200 }],
+  )
+  second.entities = [
+    {
+      id: 'lantern',
+      sprite: 'walker',
+      pos: { col: 4, row: 4, height: 0 },
+      initialPage: 'lit',
+      pages: [
+        {
+          id: 'lit',
+          label: 'Lit',
+          animation: { sprite: 'walker', action: 'flicker', loop: true, startAtMs: 75 },
+        },
+      ],
+    },
+  ]
+  const fixture = await bootScenario(host, {
+    first,
+    second,
+    sprites: [
+      {
+        id: 'walker',
+        label: 'Walker',
+        asset: 'sprite',
+        layout: { kind: 'static' },
+        poses: {
+          flicker: {
+            label: 'Flicker',
+            steps: [
+              { frame: 0, durationMs: 100 },
+              { frame: 1, durationMs: 1000 },
+            ],
+            loopFrom: 0,
+          },
+        },
+      },
+    ],
+  })
+  await advance(host, () => samples.some(({ opacity, frame }) => opacity === 0 && frame === 1))
+  const firstClear = samples.findIndex(({ opacity }) => opacity === 0)
+  const reveal = samples.slice(0, firstClear + 1)
+  expect(reveal.some(({ opacity }) => opacity > 0 && opacity < 1)).toBe(true)
+  expect(new Set(reveal.map(({ frame }) => frame))).toEqual(new Set([0]))
+  expect(samples.at(-1)).toEqual({ frame: 1, opacity: 0, scriptRunning: true })
+  await advance(host, () => !state().script.running && state().world.money === 59)
+  fixture.assertInputUnchanged()
+})
+
 test('the authored arrival score is ready behind the curtain before the destination appears', async () => {
   host = await installShellHost()
   const first = sceneWithCommands('a', [{ kind: 'loadScene', scene: 'b' }])
@@ -314,6 +390,44 @@ test('MHB-TRIAL-ERROR-1 ?battle= 非法敌队：试打失败公开回执、零�
   h.assertInputUnchanged()
 })
 
+test.each([
+  ['?battle=encounter&battle-scene=b', true],
+  ['?battle=encounter', false],
+])('trial %s only runs choreography from an explicitly requested scene', async (url, hasChoreography) => {
+  host = await installShellHost(url)
+  const trial = await bootScenario(host, {
+    second: sceneWithCommands('b', [{ kind: 'callScript', script: 'trial-intro' }]),
+    sharedScripts: {
+      'trial-intro': {
+        name: 'Trial introduction',
+        self: 'none',
+        body: [
+          {
+            kind: 'startBattle',
+            enemyTeamId: 'encounter',
+            choreography: [
+              {
+                at: 'battleStart',
+                body: [{ kind: 'endBattle', result: 'terminate' }],
+              },
+            ],
+          },
+        ],
+      },
+    },
+  })
+  if (hasChoreography) {
+    await waitForHost(() => spanText((text) => text === '试打结束:terminated'))
+    expect(state().renderDebug.inBattle).toBe(false)
+  } else {
+    await advance(host, () => state().renderDebug.inBattle)
+    await pumpFrames(40)
+    expect(session().debugReadiness().phase).toBe('menu')
+    expect(spanText((text) => text.startsWith('试打结束:'))).toBe(false)
+  }
+  trial.assertInputUnchanged()
+})
+
 test('MHB-SAVE-FAIL-1 F5 缩略图外部 IO 失败：存档失败公开回执、savedTimes 不消费、写队列不毒化，重试成功得首号', async () => {
   host = await installShellHost()
   const error = vi.spyOn(console, 'error').mockImplementation(() => {})
@@ -344,4 +458,319 @@ test('MHB-SAVE-FAIL-1 F5 缩略图外部 IO 失败：存档失败公开回执、
   expect(error.mock.calls).toEqual([
     ['[save] 存档失败:', expect.objectContaining({ message: 'thumbnail: toBlob null' })],
   ])
+})
+
+const directionalPartySprite = {
+  id: 'walker',
+  label: 'Walker',
+  asset: 'sprite',
+  layout: { kind: 'directional' as const, framesPerDir: 3 },
+}
+
+interface PartyWorldPaint {
+  scene: string
+  opacity: number
+  position: [number, number]
+  facing: string
+  walking: boolean
+  phase: number
+  members: Array<{ frame: number; foot: [number, number] }>
+}
+
+async function observePartyWorldPaint(): Promise<PartyWorldPaint[]> {
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const assemble = WorldScenePresentation.prototype.sprites
+  const paint = WorldScenePresentation.prototype.renderWorld
+  const assembled = new WeakMap<object, PartyWorldPaint>()
+  const draws: PartyWorldPaint[] = []
+  vi.spyOn(WorldScenePresentation.prototype, 'sprites').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const result = assemble.call(this, input)
+    const { player } = input
+    const members = result
+      .filter(({ occlusionTrigger }) => occlusionTrigger)
+      .map(({ frame, worldX, worldY }, index) => {
+        const member = input.party[index]
+        if (!member) throw new Error('painted party slot is missing')
+        const sprite = input.partyVisual(member)
+        const frameIndex = sprite?.frames.frames.indexOf(frame)
+        if (frameIndex === undefined || frameIndex < 0)
+          throw new Error('painted party frame is absent from its sprite')
+        return { frame: frameIndex, foot: [worldX, worldY] as [number, number] }
+      })
+    assembled.set(result, {
+      scene: state().sceneId,
+      opacity: fadeState().renderDebug.fadeBlack,
+      position: [player.pos.col, player.pos.row],
+      facing: player.facing,
+      walking: player.walking,
+      phase: player.stepFrame,
+      members,
+    })
+    return result
+  })
+  vi.spyOn(WorldScenePresentation.prototype, 'renderWorld').mockImplementation(function (
+    this: InstanceType<typeof WorldScenePresentation>,
+    input,
+  ) {
+    const result = paint.call(this, input)
+    const snapshot = assembled.get(input.sprites)
+    if (snapshot) draws.push(snapshot)
+    return result
+  })
+  return draws
+}
+
+function sceneWithTouch(col: number, row: number, body: AuthorCommand[]): AuthorSceneDef {
+  const scene = shellScene('a')
+  scene.entities = [
+    {
+      id: 'touch',
+      zone: true,
+      pos: { col, row, height: 0 },
+      initialPage: 'active',
+      pages: [
+        {
+          id: 'active',
+          label: 'Active',
+          trigger: 'touch',
+          triggerActivation: { on: 'touch', range: 0 },
+        },
+      ],
+      behaviors: {
+        trigger: {
+          touch: {
+            label: 'Touch',
+            order: 0,
+            flow: { kind: 'stages', initial: 'landing', stages: [{ id: 'landing', body }] },
+          },
+        },
+      },
+    },
+  ]
+  return scene
+}
+
+test.each([
+  { startPhase: 0, firstMemberFrame: 2 },
+  { startPhase: 2, firstMemberFrame: 1 },
+])('024 touch load presents the departure and carries phase $startPhase through the entry nudge', async ({
+  startPhase,
+  firstMemberFrame,
+}) => {
+  host = await installShellHost()
+  const first = sceneWithTouch(4, 4, [
+    {
+      kind: 'loadScene',
+      scene: 'b',
+      transition: {
+        kind: 'source',
+        outMs: 260,
+        inMs: 260,
+        color: 'black',
+        evidenceId: 'pal-load-scene-1650',
+      },
+    },
+  ])
+  first.entry.pos = { col: 4, row: 2, height: 0 }
+  const second = sceneWithEntry(
+    'b',
+    { kind: 'fade', outMs: 260, inMs: 260 },
+    [{ kind: 'wait', ms: 300 }],
+    [{ kind: 'nudgeParty', dx: -8, dy: 4 }],
+  )
+  const draws = await observePartyWorldPaint()
+  const fixture = await bootScenario(host, {
+    first,
+    second,
+    party: ['hero', 'friend'],
+    sprites: [directionalPartySprite],
+  })
+  await advance(host, () => {
+    const last = draws.at(-1)
+    return last?.scene === 'a' && last.phase === startPhase && !last.walking
+  })
+  host.key('ArrowDown')
+  await host.frame(100)
+  await host.frame(100)
+  host.release('ArrowDown')
+  await drain()
+  expect(state().player.pos).toEqual({ col: 4, row: 4, height: 0 })
+  expect(state().script.running).toBe(true)
+  await advance(host, () => draws.some(({ scene, opacity }) => scene === 'b' && opacity < 1))
+  const departure = draws.find(
+    ({ scene, position, opacity }) =>
+      scene === 'a' && position[0] === 4 && position[1] === 4 && opacity === 0,
+  )
+  expect(departure).toMatchObject({ walking: true, phase: (startPhase + 2) % 4, facing: 'down' })
+  expect(departure?.members.map(({ frame }) => frame)).toEqual([0, 0])
+  const arrival = draws.find(({ scene, opacity }) => scene === 'b' && opacity < 1)
+  expect(arrival).toMatchObject({ walking: true, phase: (startPhase + 3) % 4, facing: 'down' })
+  expect(arrival?.members.map(({ frame }) => frame)).toEqual([firstMemberFrame, firstMemberFrame])
+  expect(arrival?.members[0]?.foot).toEqual([8, 60])
+  fixture.assertInputUnchanged()
+})
+
+test('024 a physical direction handoff keeps the last drawn step until the next native beat', async () => {
+  host = await installShellHost()
+  const draws = await observePartyWorldPaint()
+  const fixture = await bootScenario(host, {
+    party: ['hero', 'friend'],
+    sprites: [directionalPartySprite],
+  })
+  await advance(host, () => draws.at(-1)?.phase === 0)
+  await key(host, 'ArrowRight')
+  const last = draws.at(-1)!
+  expect(last).toMatchObject({ walking: true, facing: 'right' })
+  expect(last.members).toHaveLength(2)
+  expect(last.members[0]?.frame).toBe(10)
+  await host.frame(16)
+  expect(draws.at(-1)).toEqual(last)
+  host.key('ArrowUp')
+  await host.frame(16)
+  expect(draws.at(-1)).toEqual(last)
+  await host.frame(100)
+  host.release('ArrowUp')
+  expect(draws.at(-1)).toMatchObject({ walking: true, facing: 'up', phase: (last.phase + 1) % 4 })
+  const moved = draws.at(-1)!
+  expect(moved.position).not.toEqual(last.position)
+  await host.frame(100)
+  expect(draws.at(-1)).toMatchObject({
+    walking: false,
+    facing: 'up',
+    position: moved.position,
+    phase: (moved.phase & 2) ^ 2,
+  })
+  fixture.assertInputUnchanged()
+})
+
+test.each([
+  'pose',
+  'stair',
+] as const)('a static touch retains its actual landing until native dispatch (%s)', async (action) => {
+  host = await installShellHost()
+  const scene = sceneWithTouch(3, 2, [
+    { kind: 'setPartyFacing', facing: 'right' },
+    ...(action === 'stair' ? [{ kind: 'nudgeParty' as const, dx: 16, dy: 8 }] : []),
+    { kind: 'wait', ms: 100 },
+  ])
+  const draws = await observePartyWorldPaint()
+  const fixture = await bootScenario(host, { first: scene, sprites: [directionalPartySprite] })
+  await advance(host, () => {
+    const draw = draws.at(-1)
+    return draw?.phase === 0 && !draw.walking
+  })
+  host.key('ArrowRight')
+  await host.frame(100)
+  host.release('ArrowRight')
+  const contact = draws.at(-1)
+  expect(contact).toMatchObject({ position: [3, 2], facing: 'right', walking: true, phase: 1 })
+  expect(contact?.members[0]?.frame).toBe(10)
+  expect(state().script.running).toBe(true)
+
+  // Presentation frames in the first beat cannot age the claimed contact.
+  await host.frame(16)
+  expect(draws.at(-1)).toEqual(contact)
+  await host.frame(84)
+  expect(draws.at(-1)).toEqual(contact)
+
+  const beforeNativeDispatch = draws.length
+  await host.frame(100)
+  const [first] = draws.slice(beforeNativeDispatch)
+  if (action === 'pose') {
+    expect(first).toMatchObject({ position: [3, 2], facing: 'right', walking: false })
+    expect(first?.members[0]?.frame).toBe(9)
+  } else {
+    expect(first).toMatchObject({ position: [4, 2], facing: 'right', walking: true, phase: 2 })
+    expect(first?.members[0]?.frame).toBe(9)
+  }
+  fixture.assertInputUnchanged()
+})
+
+test.each([
+  true,
+  false,
+])('touch-turn timing after a late landing with explicit first beat = %s', async (lead) => {
+  host = await installShellHost()
+  const scene = sceneWithTouch(3, 2, [
+    ...(lead ? [{ kind: 'wait' as const, ms: 100 }] : []),
+    { kind: 'setEntityFacing', target: { scene: 'a', entity: 'touch' }, facing: 'down' },
+    { kind: 'setEntityFrame', target: { scene: 'a', entity: 'touch' }, frame: 0 },
+    { kind: 'wait', ms: 100 },
+    { kind: 'giveMoney', delta: 7 },
+  ])
+  const contact = scene.entities[0]
+  if (!contact) throw new Error('missing touch fixture')
+  const { id, pos, initialPage, pages, behaviors } = contact
+  scene.entities = [
+    { id, pos, initialPage, pages, behaviors, sprite: 'walker', facing: 'right', collide: false },
+  ]
+  const canvas = document.querySelector('canvas')
+  if (!canvas) throw new Error('missing game canvas')
+  canvas.width = 1280
+  canvas.height = 800
+  const { WorldScenePresentation } = await import('./world-scene-presentation.js')
+  const paints = vi.spyOn(WorldScenePresentation.prototype, 'renderWorld')
+  const fixture = await bootScenario(host, { first: scene, sprites: [directionalPartySprite] })
+  const pose = () => {
+    const presentation = paints.mock.contexts.at(-1)
+    if (presentation instanceof WorldScenePresentation)
+      return presentation.renderedEntityFrame('touch')
+  }
+  await advance(host, () => pose() === 9)
+  await host.frame(16.7)
+  host.key('ArrowRight')
+  await host.frame(100)
+  host.release('ArrowRight')
+  expect(state().player.pos.col).toBe(3)
+  expect(pose()).toBe(9)
+  await host.frame(83.2)
+  expect(pose()).toBe(9)
+  await host.frame(16.7)
+  if (!lead) {
+    // The automatic presentation hold starts at the first paint, not the field beat.
+    expect(pose()).toBe(9)
+    await host.frame(16.7)
+  }
+  expect(pose()).toBe(0)
+  await host.frame(99)
+  expect(state().world.money).toBe(50)
+  await host.frame(1)
+  expect(state().world.money).toBe(57)
+  fixture.assertInputUnchanged()
+})
+
+test('a delayed touch party reorder starts its scripted walk from the landed trail', async () => {
+  host = await installShellHost()
+  const scene = sceneWithTouch(7, 3, [
+    { kind: 'setParty', members: ['friend', 'hero'] },
+    { kind: 'nudgeParty', dx: 8, dy: -4 },
+    { kind: 'wait', ms: 100 },
+  ])
+  scene.entry.pos = { col: 7, row: 6, height: 0 }
+  scene.entry.facing = 'up'
+  const draws = await observePartyWorldPaint()
+  const fixture = await bootScenario(host, {
+    first: scene,
+    party: ['hero', 'friend'],
+    sprites: [directionalPartySprite],
+  })
+  await advance(host, () => draws.at(-1)?.position[1] === 6)
+  host.key('ArrowUp')
+  for (let i = 0; i < 3; i++) await host.frame(100)
+  host.release('ArrowUp')
+  const landing = draws.at(-1)
+  expect(landing).toMatchObject({ position: [7, 3], facing: 'up', walking: true })
+  expect(landing?.members[1]?.foot).toEqual([16, 104])
+  await host.frame(100)
+  expect(draws.at(-1)).toEqual(landing)
+
+  await advance(host, () => draws.some(({ position }) => position[1] === 2.5))
+  expect(state().world.party.map(({ id }) => id)).toEqual(['friend', 'hero'])
+  const firstScriptStep = draws.find(({ position }) => position[1] === 2.5)
+  expect(firstScriptStep).toMatchObject({ position: [7, 2.5], facing: 'up', walking: true })
+  expect(firstScriptStep?.members[1]?.foot).toEqual([32, 96])
+  fixture.assertInputUnchanged()
 })

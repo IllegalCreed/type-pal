@@ -10499,6 +10499,7 @@
     "use": {
       "target": "scene",
       "consuming": true,
+      "menuAfterUse": "close",
       "effects": [
         {
           "kind": "itemPrivateScript",
@@ -11427,6 +11428,7 @@
     "use": {
       "target": "scene",
       "consuming": true,
+      "menuAfterUse": "close",
       "effects": [
         {
           "kind": "itemPrivateScript",

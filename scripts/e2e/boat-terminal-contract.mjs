@@ -4,15 +4,93 @@ import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
+import { checkPresentationEffects } from './presentation-contract.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
+const primary = source.segments[0].commands
+const carrier = { scene: 's005', entity: 'e116' }
+const rower = { scene: 's005', entity: 'e117' }
+const pixel = ([col, row]) => [16 * (col - row), 8 * (col + row)]
+const stride = (from, to) =>
+  from.map(
+    (axis, i) => axis + Math.sign(to[i] - axis) * Math.min([4, 2][i], Math.abs(to[i] - axis)),
+  )
+
+export function sourceRowerWord() {
+  assert.deepEqual(primary[1515], { op: 'raw', opcode: 0x24, operands: [118, 36147, 0] })
+  const word = primary.slice(36147, 36163)
+  assert.deepEqual(primary[36163], { op: 'goto', to: 'L_36147', frameDelay: 0 })
+  for (const command of word) {
+    assert(
+      command.op === 'raw' && [0x6c, 0x7d].includes(command.opcode),
+      'unsupported primary rower instruction',
+    )
+    assert.deepEqual(command.operands, [65535, 4, 65534], 'primary rower stride changed')
+  }
+  return word
+}
+
+export function sourceBoatFrames() {
+  const word = sourceRowerWord()
+  let frame = 0
+  // The first carrier step occurs before the rower's first independent update.
+  return Array.from({ length: 72 }, (_, index) => {
+    if (index && word[(index - 1) % word.length].opcode === 0x6c) frame = 1 - frame
+    return frame
+  })
+}
+
+function sourceBoatPositions(boat, party) {
+  assert.deepEqual(primary[1516].operands, [47, 77, 0], 'unclassified primary boat ride')
+  const goal = [47 * 32, 77 * 16]
+  const points = []
+  let next = party
+  while (!same(next, goal)) {
+    assert(points.length < 72, 'boat start detached from the primary route')
+    next = stride(next, goal)
+    points.push(canonicalPosition(next.map((axis, i) => axis + boat[i] - party[i])))
+  }
+  assert.equal(points.length, 72, 'boat start detached from the primary route')
+  return points
+}
+
+function ownedBoatBody() {
+  const flow = canonicalScenes.s005.entities.find((entity) => entity.id === carrier.entity)
+    .behaviors.trigger['legacy-001'].flow
+  return flow.stages.find((stage) => stage.id === 'initial').body
+}
+
+function proveBoatFade(causes, command, finalRide) {
+  const owned = causes.filter(
+    (event) => event.runId === command.runId && event.occurrence?.id === command.occurrence.id,
+  )
+  const begins = owned.filter((event) => event.phase === 'presentation-start')
+  const ends = owned.filter((event) => event.phase === 'presentation-end')
+  assert.equal(begins.length, 1, 'boat fade lacks its actual start')
+  assert.equal(ends.length, 1, 'boat fade lacks its actual settlement')
+  const [start] = begins,
+    [end] = ends
+  assert(end.order < finalRide.order, 'boat committed the final step before the actual blackout')
+  const proof = checkPresentationEffects({ causes: [...owned, finalRide] })
+  assert.equal(proof.status, 'proved', `boat fade actual output: ${proof.witness?.rule}`)
+  assert.equal(end.presentation.value, 1, 'boat fade did not reach full black')
+  return {
+    fadeStart: { order: start.order, atMs: start.atMs },
+    fadeEnd: { order: end.order, atMs: end.atMs },
+  }
+}
 
 /** A fade may begin in the same Game tick as the final ride commit, before another
  * world draw. Prove completion from the actual source continuation/slot settlement;
  * the last sampled draw remains a separate observation, never an endpoint oracle.
  */
-export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
+export function assertBoatRouteTerminal(
+  raw,
+  engine,
+  { startOrder, endOrder, readPose = 'causal-snapshot' },
+) {
   assert(['game', 'reforge'].includes(engine), 'unknown boat engine')
+  assert(['causal-snapshot', 'actor-observation'].includes(readPose), 'unknown boat pose recording')
   const causes = raw.causes.filter(
     (event) => event.order > startOrder && event.order <= endOrder && event.scene === 's005',
   )
@@ -39,16 +117,38 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
         actor.order < event.order,
     )
     assert(
-      latest && pose?.commitOrder === latest.order && same(pose.state, latest.state),
-      `boat ${id} terminal pose lacks its latest same-visit actor observation`,
+      latest?.state?.position?.every(Number.isFinite),
+      `boat ${id} has no actual same-visit actor observation`,
     )
-    return pose.state.position
+    if (pose || readPose === 'causal-snapshot')
+      assert(
+        pose?.commitOrder === latest.order && same(pose.state, latest.state),
+        `boat ${id} terminal pose lacks its latest same-visit actor observation`,
+      )
+    return latest.state.position
   }
   let continuation,
     terminal,
     target,
     settlement = null,
     legs = []
+  let curtain = null
+  let commitRows = []
+  let settlementAtMs
+  const toCanonical = (pose) => canonicalPosition(pose)
+  const footprints = sourceBoatPositions(
+    engine === 'game' ? ownPose(first, 'e116') : pixel(ownPose(first, 'e116')),
+    engine === 'game' ? ownPose(first, 'party') : pixel(ownPose(first, 'party')),
+  )
+  const visibleFootprints = footprints.slice(0, -1)
+  const last = footprints.length - 1
+  const sameRide = (event) => event.scene === 's005' && event.sceneVisit === first.sceneVisit
+  const fromActor = (event, source) =>
+    event.kind === 'actor' &&
+    event.id === 'e116' &&
+    sameRide(event) &&
+    event.source === source &&
+    !same(event.before?.position, event.state.position)
   if (engine === 'game') {
     const primary = source.segments[0].commands[1516]
     assert(
@@ -94,46 +194,55 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
       'boat terminal differs from source commit',
     )
     settlement = commit.order
+    settlementAtMs = commit.atMs
+    commitRows = raw.events.filter(
+      (event) =>
+        fromActor(event, 'commit:partyRideEventObject') &&
+        event.order > first.order &&
+        event.order < continuation.order,
+    )
   } else {
-    assert.equal(rides.length, 2, 'boat authored ride lacks its two exact source legs')
-    const scene = canonicalScenes.s005
-    const flow = scene.entities.find((entity) => entity.id === 'e116').behaviors.trigger[
-      'legacy-001'
-    ].flow
-    const body = flow.stages.find((stage) => stage.id === 'initial').body
-    const sourceRide = source.segments[0].commands[1516]
-    assert.deepEqual(sourceRide.operands, [47, 77, 0], 'unclassified primary boat ride')
-    const [boatCol, boatRow] = ownPose(first, 'e116'),
-      [partyCol, partyRow] = ownPose(first, 'party'),
-      partyTarget = [sourceRide.operands[0] * 32, sourceRide.operands[1] * 16],
-      partyGoal = canonicalPosition(partyTarget),
-      xOffset = partyTarget[0] - 16 * (partyCol - partyRow),
-      yOffset = partyTarget[1] - 8 * (partyCol + partyRow),
-      dx = Math.sign(xOffset) * Math.min(4, Math.abs(xOffset)),
-      dy = Math.sign(yOffset) * Math.min(2, Math.abs(yOffset)),
-      firstGoal = [boatCol + dx / 32 + dy / 16, boatRow + dy / 16 - dx / 32]
-    target = [partyGoal[0] + boatCol - partyCol, partyGoal[1] + boatRow - partyRow]
+    const body = ownedBoatBody()
+    const phases = sourceBoatFrames()
+    const boundaries = visibleFootprints
+      .map((_, index) => index)
+      .filter((index) => index === 0 || index === last - 1 || phases[index] !== phases[index - 1])
+      .concat(last)
+    assert.equal(
+      rides.length,
+      boundaries.length,
+      'boat authored ride lacks its exact source stroke legs',
+    )
+    const firstLeg = boundaries[0]
     assert.deepEqual(
       [leaf(first).to.col, leaf(first).to.row],
-      firstGoal,
+      footprints[firstLeg],
       'boat first leg differs from the actual primary first stride',
     )
-    assert.deepEqual(
-      [leaf(rides[1]).to.col, leaf(rides[1]).to.row],
-      target,
-      'boat final leg differs from the primary party target and actual mounting offset',
-    )
+    const authoredRides = body.flatMap((command, index) => (command.kind === 'ride' ? [index] : []))
+    assert.equal(authoredRides.length, boundaries.length, 'boat canonical ride legs changed')
+    target = footprints[last]
     // Boarding may cancel an ambient slot registered before this interval.
-    // Keep its real origin, then select only the two actual ride occurrences.
-    const slotProof = verifyMotionSlotLifetimes(raw.causes)
+    // Keep its real origin, then select only the actual ride occurrences.
+    const slotProof = verifyMotionSlotLifetimes(raw.causes, raw.precedingRuntime?.causes)
     for (const [leg, ride] of rides.entries()) {
-      const index = [9, 11][leg]
+      const index = authoredRides[leg]
+      const edge = boundaries[leg]
+      const goal = footprints[edge]
+      const command = leaf(ride)
       assert.deepEqual(
         ride.occurrence.path,
         ['initial', index],
         'boat ride uses another occurrence',
       )
-      assert.deepEqual(leaf(ride), body[index], 'boat ride differs from canonical author')
+      assert.deepEqual(command, body[index], 'boat ride differs from canonical author')
+      assert.deepEqual(command.target, carrier)
+      assert.equal(command.speed, 'slow')
+      assert.deepEqual(
+        command.to,
+        { col: goal[0], row: goal[1], height: 0 },
+        'boat leg omitted or changed an exact source stroke',
+      )
       const slots = [...slotProof.slots.values()].filter(
         (receipt) =>
           receipt.registration.runId === ride.runId &&
@@ -144,6 +253,11 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
         slots[0].registration.slot.preserveFacing,
         true,
         'boat ride changed carrier facing',
+      )
+      assert.equal(
+        slots[0].registration.slot.slowCadence,
+        false,
+        'boat introduced slow movement rest ticks',
       )
       const end = slots[0].events.find((event) => event.phase === 'motion-slot-settled')
       assert(end && end.outcome !== 'droppedByAuthority', 'boat ride did not settle')
@@ -173,7 +287,7 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
       terminal = canonicalPosition(ownPose(end, 'e116'))
       assert.deepEqual(
         terminal,
-        leg ? target : firstGoal,
+        goal,
         leg
           ? 'boat actual terminal differs from its source/authored target'
           : 'boat first leg missed its exact source target',
@@ -188,6 +302,19 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
         terminal,
         'boat next leaf changed terminal',
       )
+      const actual = raw.events.filter(
+        (event) =>
+          fromActor(event, 'commit:meta.entity.pos') &&
+          event.order > slots[0].registration.order &&
+          event.order < end.order,
+      )
+      const previous = (boundaries[leg - 1] ?? -1) + 1
+      assert.deepEqual(
+        actual.map((commit) => toCanonical(commit.state.position)),
+        footprints.slice(previous, edge + 1),
+        'boat leg lost an actual source position or added a stride',
+      )
+      commitRows.push(...actual)
       if (!leg) {
         assert.equal(leaf(next).kind, 'mountParty', 'boat first step lacks rower mounting')
         const mounted = causes.find(
@@ -198,18 +325,36 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
           mounted && mounted.order < rides[1].order,
           'boat rower mounting did not complete before departure',
         )
+        assert.deepEqual(leaf(next).riders, [{ target: rower, dx: -2, dy: 2.25 }])
         assert.deepEqual(
           ownPose(mounted, 'e117'),
           ownPose(next, 'e117'),
           'boat mounting teleported the rower',
         )
-      } else {
-        assert(
-          leaf(next)?.kind === 'fade' && leaf(next).dir === 'out',
+      } else if (edge === last - 1) {
+        const fade = commands.find(
+          (event) => event.runId === ride.runId && event.order > next.order,
+        )
+        assert.deepEqual(
+          leaf(next),
+          { kind: 'wait', ms: 80 },
+          'boat penultimate step lost its last visible hold',
+        )
+        assert.deepEqual(
+          leaf(fade),
+          { kind: 'fade', dir: 'out', ms: 600 },
           'boat ride lacks its actual fade continuation',
+        )
+        curtain = proveBoatFade(causes, fade, rides.at(-1))
+      } else if (edge < last) {
+        assert.deepEqual(
+          leaf(next),
+          { kind: 'setEntityFrame', target: rower, frame: phases[edge] },
+          'boat rower strike differs from the primary word',
         )
       }
       settlement = end.order
+      settlementAtMs = end.atMs
       legs.push({
         command: ride.order,
         settlement,
@@ -217,8 +362,42 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
         position: terminal,
       })
     }
+    assert(curtain, 'boat final step lacks its actual black curtain')
   }
   assert.deepEqual(terminal, target, 'boat actual terminal differs from its source/authored target')
+  assert.deepEqual(
+    commitRows.map((event) => toCanonical(event.state.position)),
+    footprints,
+    'boat actual trace lost primary carrier steps',
+  )
+  const worldDraws = raw.worldRenders.filter(sameRide)
+  const actorDraws = raw.events.filter(
+    (event) => event.kind === 'actor-render' && event.id === 'e116' && sameRide(event),
+  )
+  const steps = commitRows.map((commit, index) => {
+    const through = commitRows[index + 1]?.order ?? continuation.order
+    const draw = worldDraws.find((event) => event.order > commit.order && event.order < through)
+    if (index !== last) {
+      assert(draw, 'boat actual movement missed a world draw')
+      const actor = actorDraws.find(
+        (event) =>
+          event.renderId <= draw.renderId &&
+          (event.throughRenderId ?? event.renderId) >= draw.renderId,
+      )
+      assert(actor?.state.drawStatus === 'drawn', 'boat movement lacks an actual carrier sprite')
+      assert.deepEqual(
+        toCanonical(actor.state.position),
+        footprints[index],
+        'boat drawn position detached from the actual move',
+      )
+    } else if (engine === 'game') assert(!draw, 'boat exposed the primary final step before fade')
+    return {
+      order: commit.order,
+      atMs: commit.atMs,
+      position: footprints[index],
+      draw: draw && { order: draw.order, renderId: draw.renderId, atMs: draw.atMs },
+    }
+  })
   return {
     status: 'proved',
     runId: first.runId,
@@ -228,5 +407,8 @@ export function assertBoatRouteTerminal(raw, engine, { startOrder, endOrder }) {
     continuation: continuation.order,
     position: terminal,
     legs,
+    steps,
+    settlementAtMs,
+    ...curtain,
   }
 }

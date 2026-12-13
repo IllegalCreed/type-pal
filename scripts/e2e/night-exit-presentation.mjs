@@ -73,6 +73,7 @@ export function inspectNightExitPresentation(
   anchors,
   mode,
   nightTint,
+  stairContacts,
 ) {
   const { engine, frames, worlds, dialogues, ink, pixels, errors, overflow } = presentation
   const game = engine === 'game'
@@ -169,6 +170,25 @@ export function inspectNightExitPresentation(
   const painted = rows.filter((row) => row.painted && !row.image.black && row.world && row.party)
   const stable = painted.filter((row) => !row.effect)
   const range = (begin, end) => stable.filter((row) => row.atMs >= begin && row.atMs < end)
+  for (const { to, start, end, independent } of stairContacts) {
+    const last = range(start, end).at(-1)
+    const [foot, facing, frame] =
+      to === 'aunt' ? [[1264, 1464], 'right', 9] : [[1248, 1456], 'left', 3]
+    if (!independent)
+      issue('next-stair-trigger-before-field-control-returned', last, { id: to, start, end })
+    if (
+      last?.world.scene !== 's003' ||
+      !equal(last.party.position, foot) ||
+      last.party.facing !== facing ||
+      last.party.frame !== frame
+    )
+      issue('missing-standing-field-paint-before-next-stair-trigger', last, {
+        id: to,
+        start,
+        end,
+        actual: last?.party,
+      })
+  }
   const blackoutWindows = []
 
   const cuts = transitions
@@ -345,6 +365,14 @@ export function inspectNightExitPresentation(
     )
     const last = signature.filter(Boolean).map(([, , frame]) => frame)
     const base = facing === 'left' ? 3 : 9
+    // The lower stair starts one rightward move from standing phase zero.
+    // The eight scripted nudges continue that same cycle after the touch.
+    if (name === 'lowerStair') {
+      const actual = [landing?.party.frame, ...last]
+      const expectedFrames = [10, 9, 11, 9, 10, 9, 11, 9, 10]
+      if (!equal(actual, expectedFrames))
+        issue('wrong-stair-walk-cycle', landing, { id: name, actual, expectedFrames })
+    }
     if (
       !landing ||
       landing.party.facing !== facing ||

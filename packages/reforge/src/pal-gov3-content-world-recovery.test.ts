@@ -12,6 +12,8 @@ interface RecoveryRow {
 const rows: RecoveryRow[] = []
 for (const file of receipts.receipts) for (const row of file.rows) rows.push(row)
 
+const boardingRecoveryKey = 's005/e125/legacy-001/initial'
+
 // Fragment 018 gives each visible hatch step its own hold after the reveal.
 const cellarRecoveryKeys = new Set(['s001/e7/default/initial', 's001/e7/legacy-001/initial'])
 const cellarCover: Extract<RuntimeCommand, { kind: 'repeat' }> = {
@@ -112,6 +114,44 @@ test('Content接收的恢复点为三十五条，Motion四条和RNG首帧依赖�
 test.each(
   rows,
 )('$key/$beforePath actual compiler and fade driver uncover before its specific next action', async (row) => {
+  if (row.key === boardingRecoveryKey) {
+    const run = gov3Runtime('s005')
+    await run.install('e125', 'legacy-001')
+    await run.activate('e125')
+
+    const firstDialogue = run.effects.findIndex(({ command }) => command.kind === 'dialog')
+    expect(firstDialogue).toBeGreaterThan(0)
+    expect(run.effects[firstDialogue - 1]).toEqual({
+      command: { kind: 'wait', ms: 100 },
+      opacity: 0,
+    })
+    const firstRide = run.effects.findIndex(({ command }) => command.kind === 'ride')
+    expect(firstRide).toBeGreaterThan(firstDialogue)
+    expect(run.effects[firstRide - 1]).toEqual({ command: { kind: 'wait', ms: 300 }, opacity: 0 })
+    // Fragment 024 clears the farewell during blackout and then sails with the deck visible.
+    const sequence = run.effects.filter(({ command }) =>
+      ['fade', 'clearDialog', 'ride', 'loadScene'].includes(command.kind),
+    )
+    expect(sequence).toEqual([
+      { command: { kind: 'clearDialog' }, opacity: 0 },
+      { command: { kind: 'clearDialog' }, opacity: 0 },
+      { command: { kind: 'fade', dir: 'out', ms: 600 }, opacity: 0 },
+      { command: { kind: 'clearDialog' }, opacity: 1 },
+      { command: { kind: 'fade', dir: 'in', ms: 700 }, opacity: 1 },
+      {
+        command: {
+          kind: 'ride',
+          speed: 'slow',
+          target: { scene: 's005', entity: 'e126' },
+          to: { col: 96.25, row: 36, height: 0 },
+        },
+        opacity: 0,
+      },
+      { command: { kind: 'fade', dir: 'out', ms: 600 }, opacity: 0 },
+      { command: { kind: 'loadScene', scene: 's021' }, opacity: 1 },
+    ])
+    return
+  }
   const source = segment(row)
   expect(source.recovery).toBeGreaterThanOrEqual(0)
   const run = gov3Runtime(source.scene)
@@ -147,6 +187,26 @@ test.each(
 test.each(
   rows,
 )('$key/$beforePath aborted blackout cannot execute success recovery or subsequent scene actions', async (row) => {
+  if (row.key === boardingRecoveryKey) {
+    const run = gov3Runtime('s005', {
+      beforeEffect: (command, _opacity, controller) => {
+        if (command.kind === 'fade' && command.dir === 'out') controller.abort()
+      },
+    })
+    await run.install('e125', 'legacy-001')
+    await expect(run.activate('e125')).rejects.toMatchObject({ name: 'AbortError' })
+    expect(run.effects.filter(({ command }) => command.kind === 'dialog')).toHaveLength(4)
+    expect(
+      run.effects.filter(({ command }) =>
+        ['fade', 'clearDialog', 'teleportParty', 'ride', 'loadScene'].includes(command.kind),
+      ),
+    ).toEqual([
+      { command: { kind: 'clearDialog' }, opacity: 0 },
+      { command: { kind: 'clearDialog' }, opacity: 0 },
+    ])
+    expect(run.fade.value).toBe(0)
+    return
+  }
   const source = segment(row)
   const run = gov3Runtime(source.scene, {
     beforeEffect: (command, _opacity, controller) => {

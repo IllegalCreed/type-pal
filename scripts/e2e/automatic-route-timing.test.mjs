@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import { isDeepStrictEqual } from 'node:util'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import village from '../../projects/pal/content/scenes/s004.json' with { type: 'json' }
@@ -71,7 +72,12 @@ async function runtime(t) {
         command = source[ip]
       const before = [npc.x, npc.y]
       tickAutoScripts(gs)
-      if (npc.x !== before[0] || npc.y !== before[1]) events.movements.push({ at: tick * 100, ip })
+      if (npc.x !== before[0] || npc.y !== before[1])
+        events.movements.push({
+          at: tick * 100,
+          ip,
+          foot: [npc.x / 32 + npc.y / 16, npc.y / 16 - npc.x / 32],
+        })
       if (command.op === 'raw' && command.opcode === 15)
         events.push({ kind: 'pose', facing: npc.facing, at: tick * 100, ip })
       if (command.op === 'raw' && [16, 17].includes(command.opcode) && npc.autoCursor.ip !== ip)
@@ -121,7 +127,11 @@ async function runtime(t) {
           if (!rest.attempt) continue
           const step = walkTick(position, slot.to, slot.speed)
           if (step.pos.col !== position.col || step.pos.row !== position.row)
-            movements.push({ at: frames.now - 1, to: [slot.to.col, slot.to.row] })
+            movements.push({
+              at: frames.now - 1,
+              to: [slot.to.col, slot.to.row],
+              foot: [step.pos.col, step.pos.row],
+            })
           position = step.pos
           facing = step.facing
           slot.slowRestPending = restAfterMoveAttempt(slot.speed)
@@ -196,8 +206,8 @@ async function runtime(t) {
 
 // Actual automatic op execution is the timing oracle. A move's duration is intentionally
 // opaque: modern vector movement is approved. Pauses are measured FROM the actual arrival.
-function arrivalRelative(events) {
-  let origin = 0
+function arrivalRelative(events, release = 0) {
+  let origin = release
   return events.map((event) => {
     if (event.kind === 'arrival') {
       origin = event.at
@@ -210,11 +220,32 @@ function arrivalRelative(events) {
 test('Xianglan return preserves each source pose slot, without splitting a single atomic pose', async (t) => {
   const run = await runtime(t),
     start = { col: 139.5, row: 34, height: 0 }
-  const expected = arrivalRelative(run.game(83, 888, start, 35633))
+  const source = run.game(83, 888, start, 35633)
+  // Actual release precedes the first eligible source tick at L_888 by one native beat.
+  const expected = arrivalRelative(source, -100)
   const body = village.entities.find((e) => e.id === 'e83').behaviors.auto['legacy-002'].flow
     .stages[0].body
   const actual = await run.reforge(body, start)
-  assert.deepEqual(arrivalRelative(actual.events), expected)
+  const turningPoint = [139.5, 43.5]
+  assert.deepEqual(
+    arrivalRelative(actual.events.filter((event) => !isDeepStrictEqual(event.to, turningPoint))),
+    expected,
+  )
+  const sourceSteps = source.movements.filter((step) => step.ip === 890)
+  const terminal = actual.movements.findIndex((step) => isDeepStrictEqual(step.foot, [140, 44]))
+  const relativeSteps = (steps) =>
+    steps.map(({ at, foot }) => ({
+      elapsed: at - steps[0].at,
+      foot: foot.map((axis) => Math.round(axis * 1e9) / 1e9),
+    }))
+  assert.deepEqual(
+    relativeSteps(actual.movements.slice(0, terminal + 1)),
+    relativeSteps(sourceSteps),
+  )
+  const early = structuredClone(body)
+  early[0].ms = 100
+  const premature = await run.reforge(early, start)
+  assert.notEqual(arrivalRelative(premature.events)[0].afterArrivalMs, expected[0].afterArrivalMs)
   const before = JSON.parse(
     await readFile(
       new URL('../../packages/migrate/baselines/pal/content/scenes/s004.json', import.meta.url),

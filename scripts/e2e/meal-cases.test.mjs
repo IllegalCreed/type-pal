@@ -28,6 +28,7 @@ import { installMealObserver, readMealReforge } from './meal-observer.mjs'
 import { instrumentMealTrace } from './meal-trace-plugin.mjs'
 import { appendBounded } from './opening-policy.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 const journeyArrow = (
   name,
@@ -350,9 +351,10 @@ test('004 complete return uses terminal plus actual draw events, retaining all e
       inventory: [],
     }
     const draw = (frame) => {
-      state.renderEvidence = {
+      state.renderEvidence = completedWorldDraw({
+        engine,
         actors: { e26: { position: actor.position, facing: 'left', frame } },
-      }
+      })
       host.__mealPoint('render:world', state)
     }
     host.__mealPoint('commit:input', state)
@@ -657,15 +659,20 @@ test('004 pickup waits for the actual native cooking command, its own auto call 
     if (defect === 'wrong-setter') commands[35630].operands[0] = 0
     api.setGlobalEvents(commands)
     const draw = () =>
-        host.__mealGame(gs, 'render:world', {
-          actors: {
-            e19: {
-              position: [npc.x, npc.y],
-              facing: npc.facing,
-              frame: npc.facing === 'up' ? 6 : 0,
+        host.__mealGame(
+          gs,
+          'render:world',
+          completedWorldDraw({
+            engine: 'game',
+            actors: {
+              e19: {
+                position: [npc.x, npc.y],
+                facing: npc.facing,
+                frame: npc.facing === 'up' ? 6 : 0,
+              },
             },
-          },
-        }),
+          }),
+        ),
       tick = () => api.tickAutoScripts(gs)
     host.__mealGame(gs, 'commit:pickup')
     const marker = host.__mealSetInputPhase('pickup')

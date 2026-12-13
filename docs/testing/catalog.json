@@ -333,10 +333,10 @@
         },
         {
           "path": "scripts/e2e/opening-trace.test.mjs",
-          "lines": "565-680",
+          "lines": "580-695",
           "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
           "role": "real transformed caller oracle",
-          "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
+          "sha256": "b1b9bf9b39e68cd552e6da35f289745c24b5cbf033cd518524ab24445ce7ddc7"
         }
       ],
       "publicCallers": [
@@ -535,6 +535,22 @@
               }
             ],
             "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+          },
+          {
+            "action": "inn-departure-blackout-source-rebinding",
+            "date": "2026-12-05",
+            "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+            "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/opening-trace.test.mjs",
+                "lines": "565-680",
+                "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
+                "role": "real transformed caller oracle",
+                "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
+              }
+            ],
+            "scope": "夜间入场共用实体幕布判定。实绘反控执行同一生产辅助函数，Game 原执行片段逐字节沿用。"
           }
         ]
       },
@@ -611,10 +627,10 @@
         },
         {
           "path": "scripts/e2e/opening-trace.test.mjs",
-          "lines": "565-680",
+          "lines": "580-695",
           "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
           "role": "real transformed caller oracle",
-          "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
+          "sha256": "b1b9bf9b39e68cd552e6da35f289745c24b5cbf033cd518524ab24445ce7ddc7"
         }
       ],
       "publicCallers": ["pnpm e2e:001", "pnpm e2e:001:reforge", "pnpm e2e:001:both"],
@@ -834,6 +850,22 @@
               }
             ],
             "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+          },
+          {
+            "action": "inn-departure-blackout-source-rebinding",
+            "date": "2026-12-05",
+            "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+            "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+            "previousSourceRefs": [
+              {
+                "path": "scripts/e2e/opening-trace.test.mjs",
+                "lines": "565-680",
+                "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
+                "role": "real transformed caller oracle",
+                "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
+              }
+            ],
+            "scope": "夜间入场共用实体幕布判定。实绘反控执行同一生产辅助函数，Game 原执行片段逐字节沿用。"
           }
         ]
       },
@@ -1901,17 +1933,17 @@
       "sourceRefs": [
         {
           "path": "packages/reforge/src/main.ts",
-          "lines": "409-416",
+          "lines": "406-413",
           "anchor": "const activeScene = new ActiveScene",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
         },
         {
           "path": "packages/reforge/src/main.ts",
-          "lines": "448-455",
+          "lines": "445-452",
           "anchor": "const cameraSession = new WorldCamera",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
         },
         {
           "path": "packages/reforge/src/active-scene.ts",
@@ -2904,6 +2936,98 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "409-416",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "448-455",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
+          },
+          {
+            "action": "inn-door-return-remote-pose-source-rebinding",
+            "date": "2026-12-04",
+            "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+            "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "409-416",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "448-455",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+              }
+            ],
+            "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+          },
+          {
+            "action": "inn-ambush-encounter-source-rebinding",
+            "date": "2026-12-04",
+            "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+            "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "409-416",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "448-455",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+              }
+            ],
+            "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
+          },
+          {
+            "action": "inn-departure-blackout-source-rebinding",
+            "date": "2026-12-05",
+            "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+            "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "406-413",
+                "anchor": "const activeScene = new ActiveScene",
+                "role": "caller",
+                "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "445-452",
+                "anchor": "const cameraSession = new WorldCamera",
+                "role": "caller",
+                "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+              }
+            ],
+            "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
           }
         ]
       },
@@ -2972,10 +3096,10 @@
       "sourceRefs": [
         {
           "path": "packages/reforge/src/main.ts",
-          "lines": "1296-1398",
+          "lines": "1297-1399",
           "anchor": "const battleHost = new BattleHost",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
         },
         {
           "path": "packages/reforge/src/battle/battle-host.ts",
@@ -3823,6 +3947,70 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1296-1398",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
+          },
+          {
+            "action": "inn-door-return-remote-pose-source-rebinding",
+            "date": "2026-12-04",
+            "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+            "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1296-1398",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+              }
+            ],
+            "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+          },
+          {
+            "action": "inn-ambush-encounter-source-rebinding",
+            "date": "2026-12-04",
+            "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+            "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1296-1398",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+              }
+            ],
+            "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
+          },
+          {
+            "action": "inn-departure-blackout-source-rebinding",
+            "date": "2026-12-05",
+            "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+            "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "1293-1395",
+                "anchor": "const battleHost = new BattleHost",
+                "role": "caller",
+                "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+              }
+            ],
+            "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
           }
         ]
       },
@@ -3898,21 +4086,21 @@
           "lines": "251-253",
           "anchor": "private readonly selection = new BattleCommandSelection",
           "role": "caller",
-          "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+          "sha256": "2fc8913f9c16fce3f54251249ae8720e8de0f1d37c926960ccfb342128d972d9"
         },
         {
           "path": "packages/reforge/src/battle/battle-session.ts",
           "lines": "426-438",
           "anchor": "this.readiness = new BattleTurnReadinessGate",
           "role": "caller",
-          "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+          "sha256": "2fc8913f9c16fce3f54251249ae8720e8de0f1d37c926960ccfb342128d972d9"
         },
         {
           "path": "packages/reforge/src/battle/battle-session.ts",
-          "lines": "1312-1321",
+          "lines": "1316-1325",
           "anchor": "this.selection.advance(context",
           "role": "caller",
-          "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+          "sha256": "2fc8913f9c16fce3f54251249ae8720e8de0f1d37c926960ccfb342128d972d9"
         },
         {
           "path": "packages/reforge/src/battle/battle-turn-readiness.test.ts",
@@ -5250,6 +5438,36 @@
               }
             ],
             "scope": "现行引用片段逐字节相同。旧执行、原有版本、判据和附件维持原身份。"
+          },
+          {
+            "action": "inn-ambush-encounter-source-rebinding",
+            "date": "2026-12-04",
+            "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+            "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/battle/battle-session.ts",
+                "lines": "251-253",
+                "anchor": "private readonly selection = new BattleCommandSelection",
+                "role": "caller",
+                "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+              },
+              {
+                "path": "packages/reforge/src/battle/battle-session.ts",
+                "lines": "426-438",
+                "anchor": "this.readiness = new BattleTurnReadinessGate",
+                "role": "caller",
+                "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+              },
+              {
+                "path": "packages/reforge/src/battle/battle-session.ts",
+                "lines": "1312-1321",
+                "anchor": "this.selection.advance(context",
+                "role": "caller",
+                "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+              }
+            ],
+            "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
           }
         ]
       },
@@ -5319,10 +5537,10 @@
       "sourceRefs": [
         {
           "path": "packages/reforge/src/main.ts",
-          "lines": "433-445",
+          "lines": "430-442",
           "anchor": "const motion = new WorldMotionRuntime",
           "role": "caller",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
         },
         {
           "path": "packages/reforge/src/world-motion-runtime.ts",
@@ -6128,6 +6346,70 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "433-445",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
+          },
+          {
+            "action": "inn-door-return-remote-pose-source-rebinding",
+            "date": "2026-12-04",
+            "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+            "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "433-445",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+              }
+            ],
+            "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+          },
+          {
+            "action": "inn-ambush-encounter-source-rebinding",
+            "date": "2026-12-04",
+            "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+            "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "433-445",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+              }
+            ],
+            "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
+          },
+          {
+            "action": "inn-departure-blackout-source-rebinding",
+            "date": "2026-12-05",
+            "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+            "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "lines": "430-442",
+                "anchor": "const motion = new WorldMotionRuntime",
+                "role": "caller",
+                "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+              }
+            ],
+            "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
           }
         ]
       },
@@ -8718,24 +9000,24 @@
         },
         {
           "path": "projects/pal/content/scenes/s016.json",
-          "lines": "121-121",
+          "lines": "122-122",
           "anchor": "\"id\": \"e212\"",
           "role": "authored-first-pool-entry",
-          "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+          "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
         },
         {
           "path": "projects/pal/content/scenes/s016.json",
-          "lines": "1146-1146",
+          "lines": "1147-1147",
           "anchor": "\"id\": \"e213\"",
           "role": "authored-return-trigger",
-          "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+          "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
         },
         {
           "path": "projects/pal/content/scenes/s016.json",
-          "lines": "4218-4218",
+          "lines": "4219-4219",
           "anchor": "\"id\": \"e233\"",
           "role": "authored-visible-pickup",
-          "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+          "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
         },
         {
           "path": "packages/content/src/character.ts",
@@ -8953,6 +9235,36 @@
               }
             ],
             "scope": "复核新增的分片比较入口。原片段的分派顺序、来源行和执行回执均与前版一致。"
+          },
+          {
+            "action": "inn-door-return-grove-label-source-rebinding",
+            "date": "2026-12-04",
+            "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+            "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+            "previousSourceRefs": [
+              {
+                "path": "projects/pal/content/scenes/s016.json",
+                "lines": "121-121",
+                "anchor": "\"id\": \"e212\"",
+                "role": "authored-first-pool-entry",
+                "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+              },
+              {
+                "path": "projects/pal/content/scenes/s016.json",
+                "lines": "1146-1146",
+                "anchor": "\"id\": \"e213\"",
+                "role": "authored-return-trigger",
+                "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+              },
+              {
+                "path": "projects/pal/content/scenes/s016.json",
+                "lines": "4218-4218",
+                "anchor": "\"id\": \"e233\"",
+                "role": "authored-visible-pickup",
+                "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+              }
+            ],
+            "scope": "重绑桃花林返程出口补名后的来源。e212、e213、e233 的引用段及运行正文保持原字节。"
           }
         ]
       },
@@ -9444,7 +9756,7 @@
           "anchor": "\"environment-sound-duet\": {",
           "role": "pal-ten-mile-world-ambience",
           "lines": "2",
-          "sha256": "472e455033ccff3566538c3c9d8fc9edb365eddc228d354246f5f532667dfa9f"
+          "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
         },
         {
           "path": "projects/pal/manifest.json",
@@ -9513,8 +9825,8 @@
           "path": "packages/reforge/src/main.ts",
           "anchor": "async function restorePayload(",
           "role": "save-restore-caller",
-          "lines": "6100",
-          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+          "lines": "6146",
+          "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
         },
         {
           "path": "packages/reforge/src/menu/save-browser-box.ts",
@@ -11821,6 +12133,170 @@
               }
             ],
             "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+          },
+          {
+            "action": "palace-farewell-touch-formation-source-rebinding",
+            "date": "2026-12-04",
+            "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+            "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6100",
+                "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+              }
+            ],
+            "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
+          },
+          {
+            "action": "inn-door-return-remote-pose-source-rebinding",
+            "date": "2026-12-04",
+            "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+            "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6100",
+                "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+              }
+            ],
+            "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+          },
+          {
+            "action": "inn-ambush-encounter-source-rebinding",
+            "date": "2026-12-04",
+            "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+            "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+            "previousSourceRefs": [
+              {
+                "path": "projects/pal/content/shared-scripts.json",
+                "anchor": "\"environment-sound-duet\": {",
+                "role": "pal-ten-mile-world-ambience",
+                "lines": "2",
+                "sha256": "472e455033ccff3566538c3c9d8fc9edb365eddc228d354246f5f532667dfa9f"
+              },
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6139",
+                "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+              }
+            ],
+            "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
+          },
+          {
+            "action": "inn-departure-blackout-source-rebinding",
+            "date": "2026-12-05",
+            "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+            "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+            "previousSourceRefs": [
+              {
+                "path": "packages/reforge/src/main.ts",
+                "anchor": "async function restorePayload(",
+                "role": "save-restore-caller",
+                "lines": "6136",
+                "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+              }
+            ],
+            "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
+          }
+        ]
+      }
+    },
+    {
+      "id": "e2e-023",
+      "kind": "e2e-stage",
+      "title": "客栈夜话与赴苗疆托付",
+      "status": "verified",
+      "phase": ["phase1", "phase2"],
+      "engines": ["game", "reforge"],
+      "owner": "Codex",
+      "provenance": ["Codex", "User"],
+      "domain": "e2e",
+      "module": "inn-departure",
+      "canonical": "e2e/stages/023-inn-departure/report.md",
+      "index": "e2e/stages/023-inn-departure/README.md",
+      "evidence": "e2e/evidence/e2e-023.json",
+      "tags": ["story", "npc", "dialogue", "checkpoint", "visual"],
+      "lastVerified": "2026-12-05",
+      "dependsOn": ["e2e-contract"],
+      "sourceRefs": [
+        {
+          "path": "scripts/e2e/inn-departure.mjs",
+          "lines": "38-69",
+          "anchor": "023 requires the same-engine formal 022 report",
+          "role": "caller",
+          "sha256": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-route.mjs",
+          "lines": "30-40",
+          "anchor": "export const INN_DEPARTURE_ROUTE",
+          "role": "route-contract",
+          "sha256": "0c0662c0782202ed4f64cab7dfe6e1fd95a232034d2323265bbc647c004db955"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-compare.mjs",
+          "lines": "919-937",
+          "anchor": "export async function compareInnDeparture",
+          "role": "oracle",
+          "sha256": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5"
+        },
+        {
+          "path": "scripts/e2e/inn-departure-split.mjs",
+          "lines": "17-30",
+          "anchor": "need both verify reports, both capture reports, an MP4 and a receipt",
+          "role": "media-oracle",
+          "sha256": "c636e600bf8636bc00f9c87117e68f6d67b3053823ea7299d76099810e4ad6d7"
+        },
+        {
+          "path": "projects/pal/manifest.json",
+          "lines": "4-5",
+          "anchor": "\"contentVersion\": 23",
+          "role": "version",
+          "sha256": "ec4b4ceb924edcf4e30756c22295c84474d38204602b93f2d4830052021820c4"
+        }
+      ],
+      "publicCallers": [
+        "node scripts/e2e/inn-departure.mjs --engine ENGINE --from SAME_ENGINE_022_REPORT",
+        "node scripts/e2e/recompare-recording.mjs 023 GAME_REPORT REFORGE_REPORT NEW_COMPARISON_JSON",
+        "node scripts/e2e/inn-departure-split.mjs GAME_REPORT REFORGE_REPORT GAME_CAPTURE REFORGE_CAPTURE NEW_MP4 NEW_SPLIT_JSON"
+      ],
+      "legalInputs": [
+        "Game 和 Reforge 各用已读回复验的 022 正式报告和原生存档，从客房 s001 [43,-2] 朝上恢复。",
+        "由锁定路线提交走格、门扇交互与逐页确认；录制使用各自正式前驱，以 --capture 独立执行。",
+        "离线比较读取绑定的实际原件；只有正式与录制均通过才出原速双声道分屏。"
+      ],
+      "businessOracle": {
+        "type": "native-story-replay-and-presentation",
+        "assertions": [
+          "双端逐页绘制 43 页，覆盖七处场景首帧、演员姿态、遮挡、两个字幕色窗、走廊退场和配乐。",
+          "走廊的 32 点逍遥位姿序列完整。仅接受原版实测的整体起脚相位变化，脚点、站姿和转身继续精确比较。",
+          "包袱各增加一个。末页清屏后在 s002 [89,2] 朝右还权，独立会话读档可走到 [88,2]。",
+          "六个实际调用现场有正式前态、持久化预设、实际起播、重置和重开绑定。"
+        ]
+      },
+      "dedupe": {
+        "result": "唯一 023 正式报告；复用共同剧情合同、机器原件和原时点回执。",
+        "against": ["e2e-contract", "E2E-023-1 任务卡及固定原生回执"]
+      },
+      "revision": {
+        "currentSha": "38c1547c961460a1516760be1f551baba7489ea3",
+        "contentVersion": 23,
+        "minimumSaveVersion": 12,
+        "history": [
+          {
+            "revision": "38c1547c961460a1516760be1f551baba7489ea3",
+            "date": "2026-12-05",
+            "action": "formal-stage-publication",
+            "executionBase": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+            "evidence": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+            "scope": "接入已核的 023 原生执行、六个预览初态和作者验收，保留首次失败及原执行身份。"
           }
         ]
       }
@@ -11958,6 +12434,10 @@
       {
         "id": "q2-battle-foundation",
         "conclusion": "Root accepted frozen a867 first-batch normal public battle inputs, original trace bytes, independent finite state oracles, native repeats, actual business mutant/restoration and offline entry controls. Full rules/AI/audiovisual/world-save/user visual remain unaccepted. On 2026-11-12 Codex independently accepted the round feedback and the named battle audio in seven fixtures, with native starts and a separately recorded battle review. The follow-up independently verified actual drawn recovery and automatic-block poses, native outcomes and sound in the expanded eight-fixture matrix. The cadence follow-up independently verified the four visible time points and the old Reforge interval rejection with the same legal seed72 input. The two-round casualty fixture independently verifies drawn recoil, distinct actual player sounds, the lethal-hit probability draw and the surviving player’s victory rewards. This round adds the actual casualty pages, enemy thunder, round-end poison pose and the retained red-frame plus fixed-slot readback in one ordinary world encounter. Five wider player casts retain open damage findings. A later frozen pair closes the tested elemental damage and draw discrepancies, and checks co-op, throwing, sleep and Protect with legal real menus and render/audio facts. A later user-reported occlusion is reproduced with 20 native Reforge paint-order failures and restored in the same fixtures. Current evidence additionally binds the original signed layer and actual FIRE draws. The latest same-input follow-up rejects old Reforge’s missing second cooperative fallback strike and early caster return, then verifies both fixes with native damage, animation, sound and RNG. The item group adds seven matching legal use/throw fixtures with recorded RNG, actual number placement, normal settlement and four original-speed stereo captures. The full 34-fixture matrix also passed after a Game teardown retry. Threshold and zero-script throw-menu differences remain diagnostic. The status followup has five same-input fixed fixtures and separate bounded native evidence for empty throws, threshold targeting/feedback, other condition removal and protect expiry. Actual frame and audio comparisons cover ten enemy casting fixtures, with all 52 enemy skill definitions reconciled to source. Thirty-six disjoint poison cases use separate fixed inputs, verified original recordings and a source-bound offline judge. Seven native settlement screens and the ordinary Reforge cash label were independently replayed and compared to source bitmaps and PAL colors. Twenty special-status and buff fixtures compare independently repeated real actions, draws, physical effects and status-dependent audio. New revival cases and actual bee encounters prove separately bounded action and world reward sequences. The PAL world transition discrepancy is retained. A new same-source presentation run closes the recorded world fade and sound discrepancies and checks the actual transformation, menu, and casualty frames."
+      },
+      {
+        "id": "e2e-023",
+        "conclusion": "复用已独立核对的 023 双端正式运行、终档读回、六个实际预览起点及作者通过的分屏。脚本余项见正式报告。"
       }
     ],
     "beforeAfter": "Plain schema2 index with three wrong phase/engine scopes → governed JSON catalog with explicit publication/history boundaries and four field corrections across three entries; all other business fields untouched.",

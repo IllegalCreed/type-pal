@@ -195,11 +195,6 @@ export function assertFairyPoolGameStory(trace, report) {
     'delivered story keys differ from native DOM input',
   )
 
-  const f5 = inputs.filter(({ key, type }) => key === 'F5' && type === 'keydown')
-  assert.equal(f5.length, 1)
-  assert(departure.order < f5[0].order, 'terminal save preceded Ling’er finishing her departure')
-  const capture = trace.saveCaptures.at(-1)
-  assert(f5[0].order < capture.order, 'terminal save snapshot preceded F5')
   return {
     start,
     pickup,
@@ -212,4 +207,12 @@ export function assertFairyPoolGameStory(trace, report) {
     lightning,
     scriptedWalks: [...scriptedWalks.values()],
   }
+}
+
+export function assertFairyPoolGameTerminalSave(trace, departure) {
+  const f5 = trace.inputs.filter(({ key, type }) => key === 'F5' && type === 'keydown')
+  assert.equal(f5.length, 1, 'independent 009 needs exactly one terminal save input')
+  assert(departure.order < f5[0].order, 'terminal save preceded Ling’er finishing her departure')
+  const capture = trace.saveCaptures.at(-1)
+  assert(f5[0].order < capture?.order, 'terminal save snapshot did not follow F5')
 }

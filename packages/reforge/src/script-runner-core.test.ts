@@ -565,7 +565,7 @@ describe('ScriptRunnerCore flow semantics', () => {
     host.wait = (ms, signal) => frames.wait(ms, signal)
     host.revealSceneEntry = (reveal, signal) => {
       if (reveal.kind !== 'fade') throw new Error('test entrance requires a fade')
-      return fade.begin(0, frames.now, reveal.inMs, signal)
+      return fade.begin(0, undefined, reveal.inMs, signal)
     }
     host.execute = (command, _context, signal) => {
       if (command.kind === 'wait') return frames.wait(command.ms, signal)
@@ -602,10 +602,11 @@ describe('ScriptRunnerCore flow semantics', () => {
     try {
       for (let frame = 1; frame <= 85; frame++) await frames.tick(1_000 + frame * 19, ports)
       await running
+      expect(output[1]).toMatchObject({ opacity: 1, at: 1_019 })
       expect(output.find(({ opacity }) => opacity === 0)).toEqual({
         opacity: 0,
         walked: 7,
-        at: 1_608,
+        at: 1_627,
       })
       expect(walkedAt).toHaveLength(15)
       const firstBody = 1_000

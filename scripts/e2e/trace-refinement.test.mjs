@@ -131,6 +131,7 @@ test('001/002 actual projection commit captures each real selection immediately,
       motionRuntime: { authority: new Map() },
       autoMotionSlots: new Map(),
       scriptMotionSlots: new Map(),
+      autoActivationBySignal: new WeakMap(),
       currentMotionSceneSessionId: () => 1,
       host: { getEntityState: () => 2 },
       worldPresentation: { renderedEntityFrame: () => 0, entityFrame: () => 0 },
@@ -164,6 +165,7 @@ test('001/002 actual projection commit captures each real selection immediately,
       'scope',
       `with(scope) { ${ts.transpile(parts.join('\n'), { target: ts.ScriptTarget.ES2022 })}; return refreshRuntimeProjection; }`,
     )(scope)
+    const signal = new AbortController().signal
     const actorEvents = () =>
       (host[read]().actors ?? host[read]().events).filter(
         (e) => e.kind === 'actor' && e.id === 'e10',
@@ -174,7 +176,11 @@ test('001/002 actual projection commit captures each real selection immediately,
       { kind: 'inherit' },
     ]) {
       api.selectEntityBehavior(world.script, entities[2], target, 'trigger', selection)
-      commit({ kind: 'selectEntityBehavior', target, channel: 'trigger', selection })
+      commit(
+        { kind: 'selectEntityBehavior', target, channel: 'trigger', selection },
+        undefined,
+        signal,
+      )
       assert.deepEqual(
         actorEvents().at(-1).state.behavior?.trigger?.selection ?? null,
         selection.kind === 'inherit' ? null : selection,
@@ -184,9 +190,9 @@ test('001/002 actual projection commit captures each real selection immediately,
       kind: 'use',
       value: { on: 'touch', range: 2 },
     })
-    commit({ kind: 'setEntityTriggerActivation', target })
+    commit({ kind: 'setEntityTriggerActivation', target }, undefined, signal)
     api.selectBaseEntityPage(world.script, entities[2], target, { kind: 'use', value: 'away' })
-    commit({ kind: 'selectEntityPage', target })
+    commit({ kind: 'selectEntityPage', target }, undefined, signal)
     const events = actorEvents(),
       last = events.at(-1)
     assert.deepEqual(
@@ -245,7 +251,7 @@ test('001/002 actual projection commit captures each real selection immediately,
 })
 
 test('001 actual Game snapshot preserves equal-visibility state and script changes; state-only overflow fails the producer gate', () => {
-  const host = {}
+  const host = { __e2eGameLeaderSprite: () => 21 }
   new Function(
     'globalThis',
     evidenceObserverScript(installOpeningMatrix, createScriptCausalObserver),
@@ -715,6 +721,124 @@ test('finite author model accepts actual compiler/runner entry and nested repeti
     assert.throws(() => verifyFiniteScriptRuns(copy, specifications), /execution-/)
   }
   assert.throws(() => verifyFiniteScriptRuns([], specifications), /required finite run/)
+})
+
+test('a scene continuation must select a source automatic behavior after the same load settles', () => {
+  const self = { scene: 'dock', entity: 'boat' }
+  const target = { scene: 'dock', entity: 'rower' }
+  const load = { kind: 'loadScene', scene: 'island' }
+  const select = {
+    kind: 'selectEntityBehavior',
+    channel: 'auto',
+    target,
+    selection: { kind: 'use', value: 'row-away' },
+  }
+  const author = { kind: 'entity-behavior', ...self, channel: 'trigger', behavior: 'depart' }
+  const spec = {
+    name: 'dock departure',
+    scene: 'dock',
+    self,
+    timing: 'interactive',
+    author,
+    continuationScene: 'island',
+    flow: { initial: 'depart', stages: [{ id: 'depart', body: [load, select] }] },
+  }
+  const runner = { engine: 'reforge', runId: 1, activityId: 2, runnerId: 3 }
+  const cause = (order, phase, scene, sceneVisit) => ({
+    ...runner,
+    order,
+    phase,
+    scene,
+    sceneVisit,
+  })
+  const occurrence = (index, command) => ({
+    id: index + 1,
+    self,
+    timing: 'interactive',
+    scope: 'flow',
+    path: ['depart', index],
+    command: { kind: 'leaf', command },
+  })
+  const observedSelection = (selection) => ({
+    script: { behaviors: { entities: { dock: { rower: { auto: { selection } } } } } },
+  })
+  const loading = { ...cause(2, 'command', 'dock', 1), occurrence: occurrence(0, load) }
+  const pending = {
+    ...cause(7, 'command', 'island', 2),
+    occurrence: occurrence(1, select),
+    world: observedSelection({ kind: 'disabled' }),
+  }
+  const causes = [
+    { ...cause(1, 'run-started', 'dock', 1), author },
+    loading,
+    { ...loading, ...cause(6, 'leaf-completed', 'island', 2), source: 'script-runner-core' },
+    pending,
+    {
+      ...pending,
+      ...cause(8, 'leaf-completed', 'island', 2),
+      source: 'script-runner-core',
+      world: observedSelection(select.selection),
+    },
+  ]
+  const boundaries = ['materialized', 'ready'].map((phase, index) => ({
+    kind: 'scene-lifecycle',
+    phase,
+    scene: 'island',
+    sceneVisit: 2,
+    order: 3 + index,
+    source: `commit:scene-${phase}`,
+  }))
+  const [proved] = verifyFiniteScriptRuns(causes, [spec], boundaries)
+  assert.deepEqual(proved.continuation, {
+    scene: 'island',
+    sceneVisit: 2,
+    load: 2,
+    materialized: 3,
+    ready: 4,
+    loaded: 6,
+    command: 7,
+    completed: 8,
+  })
+  assert.throws(
+    () => verifyFiniteScriptRuns(causes, [spec], boundaries.slice(0, 1)),
+    /arrival-lifecycle/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns(
+        causes.map((e) => (e === pending ? { ...e, order: 5 } : e)),
+        [spec],
+        boundaries,
+      ),
+    /arrival-order/,
+  )
+  assert.throws(
+    () => verifyFiniteScriptRuns([...causes, { ...loading, runId: 99 }], [spec], boundaries),
+    /arrival-owner/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns(
+        causes.map((e) => (e === pending ? { ...e, runnerId: 6 } : e)),
+        [spec],
+        boundaries,
+      ),
+    /arrival-runner/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns([...causes, { ...pending, order: 5, runId: 99 }], [spec], boundaries),
+    /arrival-selection/,
+  )
+  assert.throws(
+    () =>
+      verifyFiniteScriptRuns(
+        causes.map((e) => (e.order === 8 ? { ...e, world: pending.world } : e)),
+        [spec],
+        boundaries,
+      ),
+    /arrival-selection/,
+  )
 })
 
 test('all six independent author paths are supported before any matching recording is available', () => {

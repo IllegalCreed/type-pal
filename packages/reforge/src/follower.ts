@@ -101,9 +101,10 @@ export function computeFollowerPos(
         dir: curDir,
       }
     }
-    // 未捕获冻结快照(0x46 摆位/刚进场景):原版直接取 rgTrail[m]。0x46 的相邻槽本身
-    // 已按 16×8(一个菱形格)铺开；WALKING_BASE_SLOT 只属于连续走路轨迹的半步采样，不能套到这里。
-    const frozen = s.trail[m] ?? expectDefined(s.trail[s.trail.length - 1])
+    // After placement both engines seed the current position in slot zero.
+    // On a walked trail Reforge retains the current position before Game's first departure.
+    const memberSlot = s.trail[0]?.formationSeed ? m : m + 1
+    const frozen = s.trail[memberSlot] ?? expectDefined(s.trail[s.trail.length - 1])
     return { pos: { ...frozen.pos }, dir: curDir }
   }
 

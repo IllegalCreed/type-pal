@@ -60,24 +60,24 @@
     },
     {
       "path": "projects/pal/content/scenes/s016.json",
-      "lines": "121-121",
+      "lines": "122-122",
       "anchor": "\"id\": \"e212\"",
       "role": "authored-first-pool-entry",
-      "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+      "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
     },
     {
       "path": "projects/pal/content/scenes/s016.json",
-      "lines": "1146-1146",
+      "lines": "1147-1147",
       "anchor": "\"id\": \"e213\"",
       "role": "authored-return-trigger",
-      "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+      "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
     },
     {
       "path": "projects/pal/content/scenes/s016.json",
-      "lines": "4218-4218",
+      "lines": "4219-4219",
       "anchor": "\"id\": \"e233\"",
       "role": "authored-visible-pickup",
-      "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+      "sha256": "cbc2f271ee4958b8fd3a06132cff67757c8f71d9ba60f36a2b71516060e6059d"
     },
     {
       "path": "packages/content/src/character.ts",
@@ -767,6 +767,36 @@
         }
       ],
       "scope": "复核新增的分片比较入口。原片段的分派顺序、来源行和执行回执均与前版一致。"
+    },
+    {
+      "action": "inn-door-return-grove-label-source-rebinding",
+      "date": "2026-12-04",
+      "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+      "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "projects/pal/content/scenes/s016.json",
+          "lines": "121-121",
+          "anchor": "\"id\": \"e212\"",
+          "role": "authored-first-pool-entry",
+          "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+        },
+        {
+          "path": "projects/pal/content/scenes/s016.json",
+          "lines": "1146-1146",
+          "anchor": "\"id\": \"e213\"",
+          "role": "authored-return-trigger",
+          "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+        },
+        {
+          "path": "projects/pal/content/scenes/s016.json",
+          "lines": "4218-4218",
+          "anchor": "\"id\": \"e233\"",
+          "role": "authored-visible-pickup",
+          "sha256": "2290610b8fc80ade1f34dc630614ffb40702a054a7a168cdce22ed85f1cb5c74"
+        }
+      ],
+      "scope": "重绑桃花林返程出口补名后的来源。e212、e213、e233 的引用段及运行正文保持原字节。"
     }
   ],
   "_governance": {

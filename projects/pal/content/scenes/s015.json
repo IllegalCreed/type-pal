@@ -112,7 +112,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "返回仙灵岛渡口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -133,7 +133,8 @@
                         "evidenceId": "pal-load-scene-4040"
                       }
                     }
-                  ]
+                  ],
+                  "label": "从岛口走到渡口"
                 }
               ]
             }

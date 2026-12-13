@@ -1,0 +1,435 @@
+{
+  "fragment": "023",
+  "status": "review",
+  "executedAt": "2026-12-05T04:37:01.580Z",
+  "scope": "从 022 客房终档找李大娘，走完夜醒、走廊夜话和次晨托付，止于包袱入袋清屏还权。",
+  "candidate": {
+    "baseRevision": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+    "changedSources": {
+      "packages/reforge/src/main.ts": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28",
+      "packages/reforge/src/script-compiler-core.ts": "76977c04fc281f1df57aebee5c40298ea4e440dc2bb3e9683539640a74f32d91",
+      "packages/content/src/author-script-core.ts": "84acac84375cbac78c58021fb8f2c20fe84c5aa0b0c7d369c379a52898abd887",
+      "projects/pal/content/scenes/s001.json": "eb8b7d304757890c37c4675da9df5602f76397641e205ef3e75a419f5ba4c723",
+      "projects/pal/content/scenes/s002.json": "48c773cec71363de1efadf88096b1e95deb7ef91615bff79a154b853f84daf4c",
+      "projects/pal/content/scenes/s003.json": "2a2cda73cfc57ae3e2c5da34ae9d6689b8154433fe40dcc69bbdaca2f94363f5",
+      "scripts/e2e/inn-departure.mjs": "fa7a650cfd068e0cf7281f7787b76b25da944d4b9c8c76f798df5675feca1fa4",
+      "scripts/e2e/inn-departure.config.mts": "efb2ed138eacdeec3fcc27bd6318f5abcd08470d502ebbe759decb49fe78f3a2",
+      "scripts/e2e/inn-departure-route.mjs": "0c0662c0782202ed4f64cab7dfe6e1fd95a232034d2323265bbc647c004db955"
+    },
+    "verifiers": {
+      "scripts/e2e/inn-departure-compare.mjs": "9031d8d9582c5ffeb5a771c62bade6dd9a7bd0dd103b8afaf40b1f49227a99b5",
+      "scripts/e2e/inn-departure-split.mjs": "c636e600bf8636bc00f9c87117e68f6d67b3053823ea7299d76099810e4ad6d7"
+    }
+  },
+  "runtime": {
+    "status": "passed",
+    "game": {
+      "verify": {
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/game/report.json",
+          "sha256": "e4e92d46a3f5aa1082b45e015223cc4a17704e7c64ebb1811460b7bfb5362407",
+          "byteLength": 276685
+        },
+        "predecessor": {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+          "sha256": "6fb252f4423567ff83fc3715acfce282454e9471e898326b1edb506186d0f7b5",
+          "byteLength": 220311
+        },
+        "predecessorSaveSha256": "a4cf1cc94e7ae97b20f50275edb266f3a50b50ae1621bc91cb125fd5ca5d99fa",
+        "artifacts": [
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/game/023-presentation.json",
+            "sha256": "3397a3e003e062960f5e2f32bd02c6fa70194f4aea007d7839b2bfcd58392ca3",
+            "byteLength": 4618864
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/game/023-fresh-presentation.json",
+            "sha256": "ade4ff2eb541762e2cb55a6d3b19563853478bac539d1b097881a09b31da9617",
+            "byteLength": 13006
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/game/023-trace.json",
+            "sha256": "96f27f556ae50b0cab0977210f764626402d50563cdcbd5af72f7ba7f82e3dea",
+            "byteLength": 14089419
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/game/023-fresh-trace.json",
+            "sha256": "df88ca62cb660c1e45267179b557ca03cc7b99d2d8c884ead4f8480896dc5c7a",
+            "byteLength": 2200680
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/game/023.end.save.json",
+            "sha256": "7bd196fe324d65c761a98acd4c4a5cbc18fbc49d3f431c2768fe0fcf08fcceec",
+            "byteLength": 1024819
+          }
+        ],
+        "draws": {
+          "frames": 1030,
+          "worldDraws": 1030
+        }
+      },
+      "capture": {
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/game/report.json",
+          "sha256": "b3045558876cb04a14b2ec9fc9c603ec460376b1bcf395d0757888b862451d6c",
+          "byteLength": 317967
+        },
+        "predecessor": {
+          "path": "build/e2e/022-inn-ambush-20261204/verified/game-frozen/report.json",
+          "sha256": "6fb252f4423567ff83fc3715acfce282454e9471e898326b1edb506186d0f7b5",
+          "byteLength": 220311
+        },
+        "predecessorSaveSha256": "a4cf1cc94e7ae97b20f50275edb266f3a50b50ae1621bc91cb125fd5ca5d99fa",
+        "artifacts": [
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/game/023-presentation.json",
+            "sha256": "e9f7a5ff67c9068dba671ee37d7180d31ab403a09896e8306ac2528b9c676e86",
+            "byteLength": 6198687
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/game/023-fresh-presentation.json",
+            "sha256": "5f86c8ea451c63453423e15f72be692d910ecb09eda07967f18553d5e8083784",
+            "byteLength": 13007
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/game/023-trace.json",
+            "sha256": "fe3e6da63d69666ffa5b513ecff1afff5ef9e54e33d5ac59289cec558249a747",
+            "byteLength": 19792419
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/game/023-fresh-trace.json",
+            "sha256": "eb948ab66362078e6d0095ae40bced60a194497215df22d72db02ae89ba8b0a5",
+            "byteLength": 2188628
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/game/023.end.save.json",
+            "sha256": "53c589f6ddf54a28cfdce3edd8e7341efd087207b1e42d27f6b21b0e691ebdde",
+            "byteLength": 1024820
+          }
+        ],
+        "draws": {
+          "frames": 1893,
+          "worldDraws": 1893
+        },
+        "recording": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/game/story.mp4",
+          "sha256": "23d584e6144c36d74807258c997e1d8d5c7cabac134390c6de8c651bcf9c5e29",
+          "byteLength": 22447881
+        }
+      }
+    },
+    "reforge": {
+      "verify": {
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/verified/reforge/report.json",
+          "sha256": "38f9ca409cb8e2c6923c3bb1fa6365442a756fd38fe280a454b7bf56bf1956cd",
+          "byteLength": 295364
+        },
+        "predecessor": {
+          "path": "build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json",
+          "sha256": "93b91936e2fe3916aeeb0dabe01007e2b8494c554ea60f4f2727de938891997f",
+          "byteLength": 217217
+        },
+        "predecessorSaveSha256": "6068b756f6b9f7b7c8e92e6358ba6820337636e6ea1cd08086d97c92f7a0f71a",
+        "artifacts": [
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/reforge/023-presentation.json",
+            "sha256": "1b050123130934a9f1f348e20fe6f3908d9ea9f49eb7ffc691bb4b896cc844be",
+            "byteLength": 7744988
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/reforge/023-fresh-presentation.json",
+            "sha256": "0bb96f3d5879372c99f27cd9ce68e2dc347ef1ef0051cd7abce8b64ae325cd82",
+            "byteLength": 31259
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/reforge/023-trace.json",
+            "sha256": "d50f88a020685281de1081e32a73c0dd47b58da2e34b369e90041b45077d4c7e",
+            "byteLength": 22491565
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/reforge/023-fresh-trace.json",
+            "sha256": "4753462aa1dbf91e107c4b7ae7dc936566594d51b8bfdda6cc1ae0c83a1ddf98",
+            "byteLength": 719781
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/verified/reforge/023.end.save.json",
+            "sha256": "bc82566a9922aeaeb52cb289f6fbdc150b4609eedf31578642856c08d5c96e76",
+            "byteLength": 107280
+          }
+        ],
+        "draws": {
+          "frames": 3408,
+          "worldDraws": 3408
+        }
+      },
+      "capture": {
+        "report": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/reforge/report.json",
+          "sha256": "0eba75873b6123ec52963df0d9469ff8b12311dc7e0a3c4f54f58ba7194cb773",
+          "byteLength": 346258
+        },
+        "predecessor": {
+          "path": "build/e2e/023-inn-departure-20261205/reforge-chain-final/022/report.json",
+          "sha256": "93b91936e2fe3916aeeb0dabe01007e2b8494c554ea60f4f2727de938891997f",
+          "byteLength": 217217
+        },
+        "predecessorSaveSha256": "6068b756f6b9f7b7c8e92e6358ba6820337636e6ea1cd08086d97c92f7a0f71a",
+        "artifacts": [
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/reforge/023-presentation.json",
+            "sha256": "385d5ba35040aba293a5e47eecd0f55c50d5afcd82b39b79ab1055783b19f168",
+            "byteLength": 10595544
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/reforge/023-fresh-presentation.json",
+            "sha256": "e461824a16d1d68acf72744885db7ae7ed46d045db07884eed9fc433ea6b2655",
+            "byteLength": 29823
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/reforge/023-trace.json",
+            "sha256": "2237cbdb15f61968d722b7f23ebc383b7665152c519b03067623dfb364418a85",
+            "byteLength": 41958030
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/reforge/023-fresh-trace.json",
+            "sha256": "9600866ebf82d0543be206cf1c6d59ef8a94367528237ed86b9f1c6cb71a566b",
+            "byteLength": 713794
+          },
+          {
+            "path": "build/e2e/023-inn-departure-20261205/capture/reforge/023.end.save.json",
+            "sha256": "bc82566a9922aeaeb52cb289f6fbdc150b4609eedf31578642856c08d5c96e76",
+            "byteLength": 107280
+          }
+        ],
+        "draws": {
+          "frames": 8394,
+          "worldDraws": 8394
+        },
+        "recording": {
+          "path": "build/e2e/023-inn-departure-20261205/capture/reforge/story.mp4",
+          "sha256": "d2172b6656901fac5e0fc0ef1a9cb12a4a982f2b463860d005a66a96131f951b",
+          "byteLength": 22592806
+        }
+      }
+    },
+    "formalComparison": {
+      "path": "build/e2e/023-inn-departure-20261205/verified/comparison-native-gait-final.json",
+      "sha256": "af7a12d1f44b0fe38ffeed88e7d9f5187a64a9afdcf7d9641dc1daf298c399fe",
+      "byteLength": 595396
+    },
+    "checkpointWorld": {
+      "scene": "s002",
+      "position": [89, 2],
+      "facing": "right",
+      "controlReturned": true
+    },
+    "pages": 43,
+    "priorComparison": {
+      "path": "build/e2e/023-inn-departure-20261205/proof/023-first-full-comparison.json",
+      "sha256": "63749838e67776ff43e65b874d1971dd16c3a44b229750893548e0d371299dc4",
+      "byteLength": 596002,
+      "findings": 51
+    },
+    "nativeStartingFoot": {
+      "path": "build/e2e/023-inn-departure-20261205/proof/023-publish-split.log",
+      "sha256": "33dcb739e190437c27b12535bdfffbbf989789b4097b1f156a0e17d58d9a3c6a",
+      "byteLength": 6246,
+      "context": "夜间走廊的 Game 正式和独立录制展现两个起脚相位。两端 32 个姿态点的脚点、朝向及站姿逐一复核。",
+      "equivalent": [
+        {
+          "id": "night-hall/party",
+          "reason": "opposite-native-starting-foot"
+        }
+      ]
+    },
+    "correctionRebuild": {
+      "path": "build/e2e/023-inn-departure-20261205/proof/reforge-rebuild-final.log",
+      "sha256": "2a1cfb2b6452034ced096270af49169f275aa06252c97262c2cc6a658dd0d5bf",
+      "byteLength": 23823
+    },
+    "scriptEntries": [
+      {
+        "entry": {
+          "sceneId": "s003",
+          "entityId": "e56",
+          "channel": "trigger",
+          "schemeId": "legacy-003",
+          "stageId": "initial"
+        },
+        "gameIp": 2887,
+        "gameOrder": 3440,
+        "order": 3197,
+        "runId": 25,
+        "sceneVisit": 5,
+        "firstCommand": {
+          "order": 3200,
+          "path": ["initial", 0]
+        },
+        "note": "大厅触碰先转向逍遥，问话后切到黑幕。",
+        "changed": "转身定帧与夜醒交接由该次互动负责。",
+        "preview": {
+          "stateId": "e2e023-hall-aunt-day",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s001",
+          "channel": "onEnter",
+          "schemeId": "legacy-002",
+          "stageId": "initial"
+        },
+        "gameIp": 2920,
+        "gameOrder": 3971,
+        "order": 4167,
+        "runId": 30,
+        "sceneVisit": 6,
+        "firstCommand": {
+          "order": 4168,
+          "path": ["initial", "entry", "prepare", 0]
+        },
+        "note": "夜间首帧提交躺姿、夜色、脚点。",
+        "changed": "前景入场准备持有遮罩，正文处理起身和走廊触发。",
+        "preview": {
+          "stateId": "e2e023-bedroom-at-night",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s003",
+          "entityId": "e68",
+          "channel": "trigger",
+          "schemeId": "legacy-001",
+          "stageId": "initial"
+        },
+        "gameIp": 2939,
+        "gameOrder": 5547,
+        "order": 5539,
+        "runId": 53,
+        "sceneVisit": 7,
+        "firstCommand": {
+          "order": 5540,
+          "path": ["initial", 0]
+        },
+        "note": "走廊触碰、问话、三人动作和离场。",
+        "changed": "一次性走位、显隐及淡出共用前景时钟。",
+        "preview": {
+          "stateId": "e2e023-hall-linger-night",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s001",
+          "channel": "onEnter",
+          "schemeId": "inn-departure-morning",
+          "stageId": "initial"
+        },
+        "gameIp": 3062,
+        "gameOrder": 14280,
+        "order": 15504,
+        "runId": 57,
+        "sceneVisit": 8,
+        "firstCommand": {
+          "order": 15505,
+          "path": ["initial", "entry", "prepare", 0]
+        },
+        "note": "次晨首帧和新配乐。",
+        "changed": "目标入场准备配乐，揭幕后立即还权。",
+        "preview": {
+          "stateId": "e2e023-bedroom-morning",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s002",
+          "channel": "onEnter",
+          "schemeId": "inn-departure-aunt-room",
+          "stageId": "initial"
+        },
+        "gameIp": 3058,
+        "gameOrder": 14238,
+        "order": 18590,
+        "runId": 90,
+        "sceneVisit": 10,
+        "firstCommand": {
+          "order": 18591,
+          "path": ["initial", "entry", "prepare", 0]
+        },
+        "note": "进李大娘房间时使用已核的等候姿势。",
+        "changed": "该次入场显式提交已露出的灵儿静止帧。",
+        "preview": {
+          "stateId": "e2e023-aunt-room-arrival",
+          "selection": "default"
+        }
+      },
+      {
+        "entry": {
+          "sceneId": "s002",
+          "entityId": "e38",
+          "channel": "trigger",
+          "schemeId": "default",
+          "stageId": "initial"
+        },
+        "gameIp": 3081,
+        "gameOrder": 18007,
+        "order": 18962,
+        "runId": 93,
+        "sceneVisit": 10,
+        "firstCommand": {
+          "order": 18963,
+          "path": ["initial", 0]
+        },
+        "note": "次晨托付、交付包袱及后续关联。",
+        "changed": "前景负责托付中的两次走位、最后转身和道具交接。",
+        "preview": {
+          "stateId": "e2e023-room-aunt-morning",
+          "selection": "default"
+        }
+      }
+    ]
+  },
+  "editor": {
+    "status": "passed",
+    "live": {
+      "path": "build/e2e/023-inn-departure-20261205/proof/023-editor-live-bound-2026-12-05T04-30-34-589Z/report.json",
+      "sha256": "672349c880b06a8e8a097619f6b09001eab9cfca7c7d8cf28a60777804473597",
+      "byteLength": 32029
+    },
+    "nativeBinding": {
+      "path": "build/e2e/023-inn-departure-20261205/proof/editor-023-native-binding-final-visit.json",
+      "sha256": "104c287c005554653faba4a78250aff9b26a19039c002c59ba1061bf53a52d6d",
+      "byteLength": 6623
+    }
+  },
+  "media": {
+    "status": "passed",
+    "split": {
+      "path": "build/e2e/023-inn-departure-20261205/023-story.mp4",
+      "sha256": "46c6839a84ef8361b10deb79c26e36d5a07e259f51479b1d95f46b7df7be7866",
+      "byteLength": 21004172
+    },
+    "receipt": {
+      "path": "build/e2e/023-inn-departure-20261205/023-split.json",
+      "sha256": "30d058e7cdfe56d21220af8a381f58de09a995a9b37fdadf303d4a430474289c",
+      "byteLength": 682918
+    },
+    "originalAudio": {
+      "path": "build/e2e/023-inn-departure-20261205/proof/023-original-audio.json",
+      "sha256": "2a49621c419741d6c2dbfda09b4929529649bc5b1a0a9805e61d525a9d00095b",
+      "byteLength": 544
+    },
+    "duration": 142.767,
+    "speed": 1,
+    "channels": {
+      "left": "game",
+      "right": "reforge"
+    }
+  },
+  "user": {
+    "status": "pending"
+  }
+}

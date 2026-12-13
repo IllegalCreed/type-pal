@@ -144,6 +144,10 @@ function compileCommand(command: BaseAuthorCommand, timing: ScriptTiming): Execu
   const body = (commands: readonly BaseAuthorCommand[]) =>
     compileBaseCommandsUncheckedAfterValidation(commands, timing)
   switch (command.kind) {
+    case 'wait':
+      if (command.alignWorldCadence && timing !== 'interactive')
+        throw new Error('wait.alignWorldCadence 仅允许 interactive 编译时序')
+      return { kind: 'leaf', command: structuredClone(command) }
     case 'runEntityTrigger':
       if (timing !== 'interactive') throw new Error('runEntityTrigger 仅允许 interactive 编译时序')
       return { kind: 'leaf', command: structuredClone(command) }
@@ -242,7 +246,12 @@ function compileTimelineTrack(
     }
     const body = compile(
       cue.body.map((action) => {
-        if (action.kind === 'fade') return action
+        if (
+          action.kind === 'fade' ||
+          action.kind === 'setPartyFacing' ||
+          action.kind === 'nudgeParty'
+        )
+          return action
         if (!track.target) throw new Error('sceneTimeline actor track requires a target')
         return { ...action, target: track.target }
       }),

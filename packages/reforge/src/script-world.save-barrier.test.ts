@@ -55,13 +55,18 @@ test('a barrier waits for each active flow and only its release allows a new own
 
 test('a transient activity prevents saving until it closes', async () => {
   const coordinator = new FlowRuntimeCoordinator()
+  expect(coordinator.canReadSnapshot()).toBe(true)
   const activity = expectDefined(coordinator.beginActivity())
+  expect(coordinator.canReadSnapshot()).toBe(false)
+  expect(coordinator.gateClosed()).toBe(false)
   const barrier = coordinator.requestSaveBarrier()
   expect(await settlement(barrier.ready)).toBe('waiting')
   expect(coordinator.beginActivity()).toBeUndefined()
   activity.close()
   await barrier.ready
+  expect(coordinator.canReadSnapshot()).toBe(false)
   barrier.release()
+  expect(coordinator.canReadSnapshot()).toBe(true)
   expectDefined(coordinator.beginActivity()).close()
 })
 
@@ -71,7 +76,9 @@ test('a running automatic command publishes its first valid checkpoint before th
   const lease = expectDefined(
     coordinator.begin(automatic, (at, resume) => committed.push({ cursor: at, resume })),
   )
+  expect(coordinator.canReadSnapshot()).toBe(true)
   expect(lease.setCheckpointReady(false)).toBe('continue')
+  expect(coordinator.canReadSnapshot()).toBe(false)
   const barrier = coordinator.requestSaveBarrier()
   const resume = { digest: 'a'.repeat(64), frames: [{ index: 0 }] } satisfies AutoScriptContinuation
 
@@ -83,6 +90,7 @@ test('a running automatic command publishes its first valid checkpoint before th
   expect(committed).toEqual([{ cursor, resume }])
   expect(coordinator.hasActiveLease(lease)).toBe(true)
   barrier.release()
+  expect(coordinator.canReadSnapshot()).toBe(true)
   lease.close()
 })
 

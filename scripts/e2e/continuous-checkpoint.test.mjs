@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
+  assertContinuousEndpoint,
   assertContinuousWorldCheckpoint,
   assertRecordedStoryEndpoint,
 } from './continuous-checkpoint.mjs'
@@ -80,4 +81,62 @@ test('continuous endpoint uses the independent final world, including exact posi
       }),
     /independent 006 control return/,
   )
+})
+
+// Actual chapter cuts, in order. Keep both native units independent of the converter.
+test('chapter drivers bind exact stage and control positions including native 018 between grid pairs', () => {
+  const cuts = [
+    [1344, 288, 60, -24, 'opening'],
+    [1280, 1376, 126, 46],
+    [688, 1080, 89, 46],
+    [1040, 1672, 137, 72, 'triple'],
+    [1744, 1368, 140, 31, 'triple'],
+    [752, 808, 74, 27, 'triple'],
+    [576, 1152, 90, 54],
+    [304, 824, 61, 42],
+    [1056, 1296, 114, 48],
+    [1152, 960, 96, 24],
+    [528, 1512, 111, 78],
+    [1232, 760, 86, 9],
+    [1312, 272, 58, -24],
+    [1792, 1904, 175, 63],
+    [688, 392, 46, 3],
+    [672, 400, 46, 4],
+    [1264, 888, 95, 16, 'pair'],
+    [1296, 264, 57, -24],
+    [1024, 624, 71, 7, 'pair'],
+    [1424, 376, 68, -21, 'pair'],
+    [1344, 960, 102, 18, 'pair'],
+    [720, 328, 43, -2, 'pair'],
+    [1392, 728, 89, 2, 'pair'],
+    [1104, 1384, 121, 52, 'pair'],
+  ]
+  for (const [index, [x, y, col, row, shape]] of cuts.entries()) {
+    const fragment = String(index + 1).padStart(3, '0')
+    const position = [col, row]
+    const triple = [col, row, 0]
+    const facing = 'right'
+    const scene = 's001'
+    for (const engine of ['game', 'reforge']) {
+      const game = engine === 'game'
+      const state = game
+        ? { scene: 2, position: [x, y], facing }
+        : { scene, position: triple, runtime: { facing } }
+      const world = game
+        ? { gs: { wNumScene: 2, party: { x, y, facing } } }
+        : { position: { sceneId: scene, col, row, height: 0, facing } }
+      const endWorld = { scene, position: state.position, facing }
+      if (shape === 'triple') endWorld.position = triple
+      if (shape === 'pair') endWorld.position = position
+      if (!game && shape === 'opening') endWorld.position = { col, row, height: 0 }
+      const check = () => assertContinuousEndpoint({ engine, fragment, world, endWorld, state })
+      assert.deepEqual(check(), { scene, position, facing })
+      if (fragment !== '018') continue
+      state.position = game ? [x + 1, y] : [col, row, 1]
+      assert.throws(check, /terminal control observation differs/u)
+      state.position = game ? [x, y] : triple
+      endWorld.position = position
+      assert.throws(check, /stage end differs/u)
+    }
+  }
 })

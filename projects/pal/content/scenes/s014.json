@@ -54,12 +54,14 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.张四哥"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     }
                   ],
-                  "next": "legacy-002"
+                  "next": "legacy-002",
+                  "label": "初登岛：询问仙药"
                 },
                 {
                   "id": "legacy-002",
@@ -77,7 +79,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.张四哥"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -86,7 +89,8 @@
                       "kind": "giveItem"
                     }
                   ],
-                  "next": "legacy-003"
+                  "next": "legacy-003",
+                  "label": "赠送行军丹"
                 },
                 {
                   "id": "legacy-003",
@@ -107,7 +111,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.张四哥"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -129,7 +134,8 @@
                       },
                       "kind": "dialog"
                     }
-                  ]
+                  ],
+                  "label": "劝返与拒绝放弃"
                 }
               ]
             }
@@ -441,7 +447,7 @@
             }
           },
           "legacy-003": {
-            "label": "触发行为 3",
+            "label": "灵儿同行返航",
             "order": 3,
             "flow": {
               "kind": "stages",
@@ -522,6 +528,16 @@
                       }
                     },
                     {
+                      "kind": "selectSceneHooks",
+                      "scene": "s005",
+                      "selection": {
+                        "onEnter": {
+                          "kind": "use",
+                          "value": "return-with-linger"
+                        }
+                      }
+                    },
+                    {
                       "kind": "loadScene",
                       "scene": "s005",
                       "transition": {
@@ -531,12 +547,9 @@
                         "color": "black",
                         "evidenceId": "pal-load-scene-5053"
                       }
-                    },
-                    {
-                      "asset": "music.pal.049",
-                      "kind": "playMusic"
                     }
-                  ]
+                  ],
+                  "label": "答话后返回盛渔村码头"
                 }
               ]
             }
@@ -646,25 +659,38 @@
             "stages": [
               {
                 "id": "initial",
+                "entry": {
+                  "prepare": [
+                    {
+                      "asset": "music.pal.070",
+                      "kind": "playMusic"
+                    },
+                    {
+                      "facing": "down",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 74,
+                        "height": 0,
+                        "row": 27
+                      }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
+                },
                 "body": [
                   {
-                    "asset": "music.pal.070",
-                    "kind": "playMusic"
-                  },
-                  {
-                    "facing": "down",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 74,
-                      "height": 0,
-                      "row": 27
-                    }
-                  },
-                  {
-                    "kind": "clearDialog"
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {

@@ -85,6 +85,20 @@ test('source drift is rejected even when catalog and evidence claim the same has
   assert.ok(f.issues().some((issue) => issue.includes('sourceRef hash mismatch')))
 })
 
+test('a fixture source with the 024 source path still verifies its own bytes', (t) => {
+  const f = pairedFixture(t)
+  const path = 'packages/reforge/src/main.ts'
+  mkdirSync(join(f.root, 'packages/reforge/src'), { recursive: true })
+  const live = join(f.root, path)
+  writeFileSync(live, 'export function buy() { return 1 }\n')
+  f.entry.sourceRefs[0].path = path
+  f.evidence.claims[0].evidence = [`${path}:1-1`]
+  f.publish()
+  assert.deepEqual(f.issues(), [])
+  writeFileSync(live, 'export function buy() { return 99 }\n')
+  assert.ok(f.issues().some((issue) => issue.includes(`sourceRef hash mismatch ${path}`)))
+})
+
 test('a positive claim cannot cite an undeclared source or disguise source inspection as runtime execution', (t) => {
   const f = pairedFixture(t)
   f.evidence.claims = [{ id: 'purchase', result: 'source-backed', evidence: ['missing.mjs:1-1'] }]

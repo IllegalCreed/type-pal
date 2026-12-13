@@ -14,21 +14,21 @@
       "lines": "251-253",
       "anchor": "private readonly selection = new BattleCommandSelection",
       "role": "caller",
-      "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+      "sha256": "2fc8913f9c16fce3f54251249ae8720e8de0f1d37c926960ccfb342128d972d9"
     },
     {
       "path": "packages/reforge/src/battle/battle-session.ts",
       "lines": "426-438",
       "anchor": "this.readiness = new BattleTurnReadinessGate",
       "role": "caller",
-      "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+      "sha256": "2fc8913f9c16fce3f54251249ae8720e8de0f1d37c926960ccfb342128d972d9"
     },
     {
       "path": "packages/reforge/src/battle/battle-session.ts",
-      "lines": "1312-1321",
+      "lines": "1316-1325",
       "anchor": "this.selection.advance(context",
       "role": "caller",
-      "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+      "sha256": "2fc8913f9c16fce3f54251249ae8720e8de0f1d37c926960ccfb342128d972d9"
     },
     {
       "path": "packages/reforge/src/battle/battle-turn-readiness.test.ts",
@@ -85,7 +85,7 @@
       "evidence": [
         "packages/reforge/src/battle/battle-session.ts:251-253",
         "packages/reforge/src/battle/battle-session.ts:426-438",
-        "packages/reforge/src/battle/battle-session.ts:1312-1321",
+        "packages/reforge/src/battle/battle-session.ts:1316-1325",
         "packages/reforge/src/battle/battle-turn-readiness.test.ts:36-58",
         "packages/reforge/src/battle/battle-command-selection.test.ts:73-96",
         "packages/content/src/character.ts:169-171"
@@ -1412,6 +1412,36 @@
         }
       ],
       "scope": "现行引用片段逐字节相同。旧执行、原有版本、判据和附件维持原身份。"
+    },
+    {
+      "action": "inn-ambush-encounter-source-rebinding",
+      "date": "2026-12-04",
+      "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+      "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/battle/battle-session.ts",
+          "lines": "251-253",
+          "anchor": "private readonly selection = new BattleCommandSelection",
+          "role": "caller",
+          "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+        },
+        {
+          "path": "packages/reforge/src/battle/battle-session.ts",
+          "lines": "426-438",
+          "anchor": "this.readiness = new BattleTurnReadinessGate",
+          "role": "caller",
+          "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+        },
+        {
+          "path": "packages/reforge/src/battle/battle-session.ts",
+          "lines": "1312-1321",
+          "anchor": "this.selection.advance(context",
+          "role": "caller",
+          "sha256": "aa9d485618f765b1c168d1732db3f857ff06fa4c1d9b46efa5d07fece79e0d2d"
+        }
+      ],
+      "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
     }
   ],
   "_governance": {

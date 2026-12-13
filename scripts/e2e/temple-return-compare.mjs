@@ -1,25 +1,41 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
+import { isDeepStrictEqual as equal } from 'node:util'
 import { assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
-import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
+import {
+  assertDependencyClosure,
+  hashRepositoryFiles,
+  recordingDependencies,
+} from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
+import { inspectRouteLeaderPaints } from './ordinary-player-stride.mjs'
 import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
-import { readHillsideVisualOracle, verifyReturnEncounter } from './temple-return-battle-compare.mjs'
+import { standingInputFinding } from './standing-input-comparison.mjs'
+import {
+  hillsideVisualPaths,
+  readHillsideVisualOracle,
+  verifyReturnEncounter,
+} from './temple-return-battle-compare.mjs'
 import {
   verifyAmbientActors,
   verifyEnvoyDepartures,
   verifyTimedCast,
 } from './temple-return-cast-compare.mjs'
-import { readChaseLineage } from './temple-return-chase-compare.mjs'
+import {
+  inspectContinuousChaseLineage,
+  inspectRestoredChaseLineage,
+  readChaseLineage,
+} from './temple-return-chase-compare.mjs'
+import { inspectInnDoorPatrol } from './temple-return-inn-door-patrol.mjs'
 import {
   compareReturnViews,
   inspectRestoredArrival,
@@ -27,9 +43,11 @@ import {
 } from './temple-return-presentation.mjs'
 import {
   returnPageContents,
+  TEMPLE_RETURN_CHECKPOINT,
   TEMPLE_RETURN_FRESH,
   TEMPLE_RETURN_ROUTE,
   TEMPLE_RETURN_SCENES,
+  TEMPLE_RETURN_STANDING_START,
 } from './temple-return-route.mjs'
 
 const read = async (file) => JSON.parse(await readFile(resolve(repoRoot, file), 'utf8'))
@@ -80,7 +98,7 @@ function verifyLeg(leg, spec, trace, engine) {
   }
 }
 
-function verifyCalls(trace, route, engine, commands, fresh = false) {
+function verifyCalls(trace, route, engine, commands, { fresh = false, continuous = false } = {}) {
   const game = engine === 'game'
   const calls = trace.causes.filter((row) =>
     game ? row.phase === 'command' : row.phase === 'run-started',
@@ -97,7 +115,12 @@ function verifyCalls(trace, route, engine, commands, fresh = false) {
     assert.equal(hits.length, 1, `${scene}/${entity} requires one actual trigger`)
     return hits[0]
   }
-  const cuts = (fresh ? originalCuts.slice(-1) : originalCuts).map((cut) => {
+  const expectedCuts = fresh
+    ? originalCuts.slice(-1)
+    : continuous
+      ? originalCuts.slice(0, -1)
+      : originalCuts
+  const cuts = expectedCuts.map((cut) => {
     const trigger = entry(cut.from, cut.entity, cut.ip)
     const load = trace.causes.filter(
       (r) =>
@@ -133,11 +156,15 @@ function verifyCalls(trace, route, engine, commands, fresh = false) {
       ),
       'unexpected battle',
     )
-  const aunt = entry('s003', 'e56', 2369)
-  const show = triggers.filter((r) => r.runId === aunt.runId)
-  if (game) {
-    assert(show.some((r) => r.ip === 2375))
-    assert(!show.some((r) => r.ip > 2376), 'arrival advanced beyond the first inn page')
+  if (continuous) {
+    assert(!triggers.some((row) => row.scene === 's003'), '017 ran the inn greeting before 018')
+  } else {
+    const aunt = entry('s003', 'e56', 2369)
+    const show = triggers.filter((r) => r.runId === aunt.runId)
+    if (game) {
+      assert(show.some((r) => r.ip === 2375))
+      assert(!show.some((r) => r.ip > 2376), 'arrival advanced beyond the first inn page')
+    }
   }
   if (fresh) return cuts
   const envoys = entry('s007', 'e171', 3930)
@@ -172,7 +199,84 @@ function verifyCalls(trace, route, engine, commands, fresh = false) {
   return cuts
 }
 
-async function readSide(file, engine, commands, groups, locale, originalActors, opposition) {
+function verifyEnvoyInputs(report) {
+  assert.deepEqual(
+    report.actions
+      .filter((a) => a.kind === 'press' && ['dawn', 'envoys'].includes(a.phase))
+      .map((a) => a.key),
+    Array(7).fill('Enter'),
+  )
+}
+
+function verifyInnDoorWorld(report, saved, predecessor) {
+  const { engine } = report
+  const game = engine === 'game'
+  const position = saved.position?.pos ?? saved.position
+  const pos = game
+    ? continuousGrid([saved.gs.party.x, saved.gs.party.y], engine)
+    : [position.col, position.row]
+  assert.deepEqual(
+    [
+      game ? saved.gs.wNumScene : saved.position.sceneId,
+      pos,
+      game ? saved.gs.party.facing : saved.position.facing,
+    ],
+    [game ? 5 : 's004', [95, 16], 'up'],
+  )
+  const inventory = game ? saved.gs.inventory : saved.world.inventory
+  const incoming = game ? predecessor.gs.inventory : predecessor.world.inventory
+  const other = (rows) => rows.filter((r) => Number(r.itemId) !== 115)
+  const honeycombs = (rows) => rows.find((r) => Number(r.itemId) === 115)?.count ?? 0
+  assert.deepEqual(other(inventory), other(incoming))
+  assert.equal(honeycombs(incoming), report.encounters[0].before.hive)
+  assert.equal(honeycombs(inventory), report.encounters[0].after.hive)
+  const skills = game
+    ? saved.gs.PlayerRolesRuntime.rgwMagic.map(([n]) => String(n))
+    : saved.world.learnedSkills['li-xiaoyao']
+  assert.equal(skills.filter((id) => id === '345').length, 1)
+  for (const [scene, id] of [
+    ['s011', 195],
+    ['s007', 171],
+    ['s007', 172],
+  ]) {
+    assert.equal(
+      game
+        ? saved.gs.allEventObjects.find((e) => e.id === id).sState
+        : saved.world.script.entityState[scene][`e${id}`],
+      0,
+    )
+  }
+}
+
+function inspectReturnLeader(report, trace, presentation) {
+  const legs = report.route.legs.slice(0, TEMPLE_RETURN_ROUTE.length - 1)
+  const { standingInputs } = report
+  const { route, findings } = inspectRouteLeaderPaints(legs, trace, presentation, {
+    threeFrameWalk: true,
+    standingInputs,
+  })
+  const anchored = []
+  if (standingInputs) {
+    for (const [phase, standing] of Object.entries(TEMPLE_RETURN_STANDING_START)) {
+      const leg = legs.find((item) => item.phase === phase)
+      const finding = standingInputFinding(leg, trace.inputs, standingInputs[phase], standing)
+      if (finding) findings.push(finding)
+      else anchored.push(phase)
+    }
+  }
+  return { route, findings, anchored }
+}
+
+async function readSide(
+  file,
+  engine,
+  commands,
+  groups,
+  locale,
+  originalActors,
+  opposition,
+  { toDoor = false } = {},
+) {
   const dir = dirname(file)
   const raw = await readEvidenceArtifact(dir, { path: basename(file) })
   const report = raw.value
@@ -257,12 +361,7 @@ async function readSide(file, engine, commands, groups, locale, originalActors, 
       nativeArrival.page.pageTextIds,
       arrival.rows.map((r) => r.id),
     )
-  assert.deepEqual(
-    report.actions
-      .filter((a) => a.kind === 'press' && ['dawn', 'envoys'].includes(a.phase))
-      .map((a) => a.key),
-    Array(7).fill('Enter'),
-  )
+  verifyEnvoyInputs(report)
   assert.deepEqual(
     [
       report.endWorld.scene,
@@ -277,40 +376,7 @@ async function readSide(file, engine, commands, groups, locale, originalActors, 
     assert.equal(story.value.saveCompletions.at(-1).captureSeq, capture.seq)
     assertBoatGameSaveCapture(saved, capture.payload)
   }
-  const pos = game
-    ? continuousGrid([saved.gs.party.x, saved.gs.party.y], engine)
-    : [saved.position.pos.col, saved.position.pos.row]
-  assert.deepEqual(
-    [
-      game ? saved.gs.wNumScene : saved.position.sceneId,
-      pos,
-      game ? saved.gs.party.facing : saved.position.facing,
-    ],
-    [game ? 5 : 's004', [95, 16], 'up'],
-  )
-  const inventory = game ? saved.gs.inventory : saved.world.inventory
-  const incoming = game ? prior.payload.gs.inventory : prior.payload.world.inventory
-  const other = (rows) => rows.filter((r) => Number(r.itemId) !== 115)
-  const honeycombs = (rows) => rows.find((r) => Number(r.itemId) === 115)?.count ?? 0
-  assert.deepEqual(other(inventory), other(incoming))
-  assert.equal(honeycombs(incoming), report.encounters[0].before.hive)
-  assert.equal(honeycombs(inventory), report.encounters[0].after.hive)
-  const skills = game
-    ? saved.gs.PlayerRolesRuntime.rgwMagic.map(([n]) => String(n))
-    : saved.world.learnedSkills['li-xiaoyao']
-  assert.equal(skills.filter((id) => id === '345').length, 1)
-  for (const [scene, id] of [
-    ['s011', 195],
-    ['s007', 171],
-    ['s007', 172],
-  ]) {
-    assert.equal(
-      game
-        ? saved.gs.allEventObjects.find((e) => e.id === id).sState
-        : saved.world.script.entityState[scene][`e${id}`],
-      0,
-    )
-  }
+  verifyInnDoorWorld(report, saved, prior.payload)
   assert.equal(report.route.legs.length, TEMPLE_RETURN_ROUTE.length + 1)
   const legs = report.route.legs.map((leg, i) =>
     verifyLeg(
@@ -322,7 +388,7 @@ async function readSide(file, engine, commands, groups, locale, originalActors, 
   )
   const route = legs.slice(0, -1)
   const cuts = verifyCalls(story.value, route, engine, commands)
-  const [arrivalCut] = verifyCalls(fresh.value, legs.slice(-1), engine, commands, true)
+  const [arrivalCut] = verifyCalls(fresh.value, legs.slice(-1), engine, commands, { fresh: true })
   const spriteProof = await checkSpriteResources(story.value, engine, repoRoot)
   assert.equal(spriteProof.status, 'proved', JSON.stringify(spriteProof.witness))
   const encounter = verifyReturnEncounter(report, story.value, commands, saved, opposition)
@@ -368,7 +434,49 @@ async function readSide(file, engine, commands, groups, locale, originalActors, 
   const departures = verifyEnvoyDepartures(presentation.value, story.value, report, cuts[1], views)
   const timedCast = verifyTimedCast(presentation.value, story.value)
   const restoredCast = verifyTimedCast(restored.value, fresh.value)
+  const leader = inspectReturnLeader(report, story.value, presentation.value)
   views.findings.push(...freshArrival.findings, ...timedCast.findings, ...restoredCast.findings)
+  views.findings.push(...leader.findings)
+  let comparedViews = views
+  let doorPatrol
+  if (toDoor) {
+    const next = route.at(-1).steps[0]
+    const save = story.value.saveCaptures.at(-1)
+    const boundary = story.value.inputs.find(
+      (row) =>
+        row.type === 'keydown' &&
+        row.key === 'F5' &&
+        row.order < save.order &&
+        row.order > route.at(-2).endOrder,
+    )
+    assert(next && boundary && save.order < next.order, 'native inn-door cut missing')
+    const beforeSave = presentation.value.frames.filter((frame) => frame.atMs < boundary.atMs)
+    comparedViews = inspectReturnViews(
+      { ...presentation.value, frames: beforeSave },
+      {
+        encounter,
+        visualOracle: opposition.visualOracle,
+        cuts: cuts.slice(0, -1),
+        groups: groups.slice(0, -1),
+        locale,
+        originalActors,
+        report: { ...report, pages: report.pages.slice(0, -1) },
+        route: route.slice(0, -1),
+        spriteProof,
+        end: TEMPLE_RETURN_CHECKPOINT,
+      },
+    )
+    comparedViews.findings.push(...views.findings)
+    doorPatrol = inspectInnDoorPatrol(
+      report,
+      story.value,
+      presentation.value,
+      comparedViews.terminalFrame,
+      commands,
+      originalActors.s004.e93,
+      spriteProof,
+    )
+  }
   return {
     engine,
     freshArrival,
@@ -376,6 +484,8 @@ async function readSide(file, engine, commands, groups, locale, originalActors, 
     chaseLineage,
     timedCast,
     departures,
+    doorPatrol,
+    leader,
     restoredCast,
     encounter,
     report: file,
@@ -392,31 +502,137 @@ async function readSide(file, engine, commands, groups, locale, originalActors, 
       story,
       fresh,
     ].map(({ path, sha256, byteLength }) => ({ path, sha256, byteLength })),
-    moves: legs.map(({ steps }) => steps.map(({ key, grid }) => [key, grid])),
+    moves: (toDoor ? route.slice(0, -1) : legs).map(({ steps }) =>
+      steps.map(({ key, grid }) => [key, grid]),
+    ),
+    spriteProof,
+    ...comparedViews,
+  }
+}
+
+const templeSemanticInputs = [
+  'data/extracted/events/all.json',
+  'projects/pal/content/locale.json',
+  'projects/pal/content/enemy-teams.json',
+  'projects/pal/content/enemies.json',
+  'data/extracted/data/level-up-exp.json',
+  ...TEMPLE_RETURN_SCENES.map((id) => `data/extracted/data/scene/${Number(id.slice(1))}.json`),
+]
+
+export const templeReturnSemanticPaths = [...templeSemanticInputs, ...hillsideVisualPaths]
+
+async function inspectContinuousSide(
+  side,
+  engine,
+  commands,
+  groups,
+  locale,
+  originalActors,
+  opposition,
+  sourceChanges,
+  profile = 'continuous',
+) {
+  const { mode, report, trace, presentation, predecessor, terminal, files } = side
+  assert.deepEqual(
+    [
+      mode,
+      report.engine,
+      report.fragment,
+      report.case,
+      report.status,
+      report.route.status,
+      report.profile,
+    ],
+    [profile, engine, '017', 'story', 'passed', 'passed', profile],
+  )
+  assert.deepEqual(report.endWorld, { ...TEMPLE_RETURN_CHECKPOINT, controlReturned: true })
+  assert.equal(presentation.engine, engine)
+  verifyEnvoyInputs(report)
+  verifyInnDoorWorld(report, terminal, predecessor)
+  assert.equal(report.route.legs.length, TEMPLE_RETURN_ROUTE.length - 1)
+  const route = report.route.legs.map((leg, i) =>
+    verifyLeg(leg, TEMPLE_RETURN_ROUTE[i], trace, engine),
+  )
+  const cuts = verifyCalls(trace, route, engine, commands, { continuous: true })
+  const spriteProof = await checkSpriteResources(trace, engine, repoRoot)
+  assert.equal(spriteProof.status, 'proved', JSON.stringify(spriteProof.witness))
+  const encounter = verifyReturnEncounter(report, trace, commands, terminal, opposition)
+  const inspectLineage =
+    profile === 'continuous' ? inspectContinuousChaseLineage : inspectRestoredChaseLineage
+  const { lineage, sceneRuntime, frames } = inspectLineage(
+    side,
+    originalActors.s006,
+    commands,
+    spriteProof,
+  )
+  encounter.entranceBeeFrame = frames.e165
+  const views = inspectReturnViews(presentation, {
+    encounter,
+    visualOracle: opposition.visualOracle,
+    cuts,
+    groups,
+    locale,
+    originalActors,
+    report,
+    route,
+    spriteProof,
+    end: TEMPLE_RETURN_CHECKPOINT,
+  })
+  const autonomous = verifyAmbientActors(
+    views,
+    trace,
+    engine,
+    originalActors,
+    commands,
+    predecessor,
+    spriteProof,
+    sceneRuntime,
+  )
+  const departures = verifyEnvoyDepartures(presentation, trace, report, cuts[1], views)
+  const timedCast = verifyTimedCast(presentation, trace)
+  const doorPatrol = inspectInnDoorPatrol(
+    report,
+    trace,
+    presentation,
+    views.terminalFrame,
+    commands,
+    originalActors.s004.e93,
+    spriteProof,
+  )
+  const leader = inspectReturnLeader(report, trace, presentation)
+  views.findings.push(...lineage.findings, ...timedCast.findings, ...leader.findings)
+  return {
+    engine,
+    autonomous,
+    chaseLineage: lineage,
+    timedCast,
+    departures,
+    doorPatrol,
+    leader,
+    encounter,
+    revision: report.revision,
+    profile: report.profile,
+    sourceChanges,
+    originals: files,
+    moves: route.map(({ steps }) => steps.map(({ key, grid }) => [key, grid])),
     spriteProof,
     ...views,
   }
 }
 
-export async function compareTempleReturn(gamePath, reforgePath) {
-  const [events, locale, teams, enemies, levelCosts, visualOracle, ...scenes] = await Promise.all([
-    read('data/extracted/events/all.json'),
-    read('projects/pal/content/locale.json'),
-    read('projects/pal/content/enemy-teams.json'),
-    read('projects/pal/content/enemies.json'),
-    read('data/extracted/data/level-up-exp.json'),
-    readHillsideVisualOracle(repoRoot),
-    ...TEMPLE_RETURN_SCENES.map((id) =>
-      read(`data/extracted/data/scene/${Number(id.slice(1))}.json`),
-    ),
-  ])
+async function compareTempleReturnSides(inputs, mode = 'verify') {
+  const continuous = mode === 'continuous'
+  const diagnostic = mode === 'continuous-diagnostic'
+  const [[events, locale, teams, enemies, levelCosts, ...scenes], visualOracle] = await Promise.all(
+    [Promise.all(templeSemanticInputs.map(read)), readHillsideVisualOracle(repoRoot)],
+  )
   const commands = events.segments.find((s) => s.name === 'all').commands
   const groups = sourceDialogueGroups(commands, [
     { scene: 's007', first: 2360, last: 2367 },
     { scene: 's007', first: 3930, last: 3968 },
-    { scene: 's003', first: 2369, last: 2376 },
+    ...(!continuous ? [{ scene: 's003', first: 2369, last: 2376 }] : []),
   ])
-  assert.equal(groups.length, 8)
+  assert.equal(groups.length, continuous ? 7 : 8)
   const originalActors = Object.fromEntries(
     scenes.map(({ sceneId, eventObjects }) => [
       `s${String(sceneId).padStart(3, '0')}`,
@@ -435,15 +651,85 @@ export async function compareTempleReturn(gamePath, reforgePath) {
     exp: enemy.stats.exp * slots.length,
     cash: enemy.stats.cash * slots.length,
   }
-  const sides = await Promise.all([
-    readSide(resolve(gamePath), 'game', commands, groups, locale, originalActors, opposition),
-    readSide(resolve(reforgePath), 'reforge', commands, groups, locale, originalActors, opposition),
-  ])
+  const current = (continuous || diagnostic) && {
+    ...(await hashRepositoryFiles(repoRoot, templeSemanticInputs)),
+    ...visualOracle.sources,
+  }
+  const sides = await Promise.all(
+    inputs.map((input, index) => {
+      const engine = ['game', 'reforge'][index]
+      if (!continuous && (!diagnostic || engine === 'game'))
+        return readSide(
+          resolve(input),
+          engine,
+          commands,
+          groups,
+          locale,
+          originalActors,
+          opposition,
+          { toDoor: diagnostic },
+        )
+      const sourceChanges = Object.entries(current).flatMap(([file, hash]) => {
+        const recorded = input.report.hashes?.[file] ?? null
+        return recorded === hash ? [] : [{ engine, file, recorded, current: hash }]
+      })
+      return inspectContinuousSide(
+        input,
+        engine,
+        commands,
+        diagnostic ? groups.slice(0, -1) : groups,
+        locale,
+        originalActors,
+        opposition,
+        sourceChanges,
+        mode,
+      )
+    }),
+  )
   const [game, reforge] = sides
-  assert.equal(game.profile, reforge.profile)
+  if (diagnostic)
+    assert.deepEqual([game.profile, reforge.profile], ['verify', 'continuous-diagnostic'])
+  else assert.equal(game.profile, reforge.profile)
   assert.equal(game.revision, reforge.revision)
   assert.deepEqual(game.moves, reforge.moves)
-  const { findings, reviewedDifferences } = compareReturnViews(game, reforge, originalActors)
+  const { findings, reviewedDifferences } = compareReturnViews(
+    game,
+    reforge,
+    originalActors,
+    continuous || diagnostic ? 'inn-door-cast' : undefined,
+  )
+  if (game.leader && reforge.leader) {
+    for (const [index, steps] of game.leader.route.entries()) {
+      const actual = reforge.leader.route[index]
+      const leg = TEMPLE_RETURN_ROUTE[index].id
+      const samePhase = game.leader.anchored.includes(leg) && reforge.leader.anchored.includes(leg)
+      const comparable = (pose) =>
+        pose && [pose.position, pose.facing, ...(samePhase ? [pose.frame] : [])]
+      const first = steps.findIndex(
+        (pose, step) => !equal(comparable(pose), comparable(actual[step])),
+      )
+      if (first >= 0)
+        findings.push({
+          issue: 'return-player-first-painted-step',
+          leg,
+          step: first + 1,
+          game: steps[first],
+          reforge: actual[first],
+        })
+    }
+  }
+  const gameLanding = game.departures.landing
+  const reforgeLanding = reforge.departures.landing
+  for (const [index, actor] of gameLanding.actors.entries()) {
+    const actual = reforgeLanding.actors[index]
+    if (!equal(actor, actual))
+      findings.push({
+        issue: 'envoy-source-landing-pose-difference',
+        id: actor?.id ?? actual?.id,
+        game: { frame: gameLanding.frame, actor },
+        reforge: { frame: reforgeLanding.frame, actor: actual },
+      })
+  }
   for (const field of [
     'position',
     'entityId',
@@ -466,10 +752,23 @@ export async function compareTempleReturn(gamePath, reforgePath) {
   const sourceChanges = sides.flatMap((s) => s.sourceChanges)
   return {
     fragment: '017',
-    kind: 'archived-recording-recomparison',
+    kind: continuous ? 'continuous-story-comparison' : 'archived-recording-recomparison',
     status: findings.length || sourceChanges.length ? 'needs-review' : 'passed',
     recordings: sides,
     comparison: { findings, reviewedDifferences },
     sourceChanges,
   }
+}
+
+export function compareTempleReturn(gamePath, reforgePath) {
+  return compareTempleReturnSides([gamePath, reforgePath])
+}
+
+export function compareContinuousTempleReturn(sides) {
+  assert.equal(sides.length, 2)
+  return compareTempleReturnSides(sides, 'continuous')
+}
+
+export function compareDiagnosticTempleReturn(gamePath, reforge) {
+  return compareTempleReturnSides([gamePath, reforge], 'continuous-diagnostic')
 }

@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import actors from '../../projects/pal/content/actors.json' with { type: 'json' }
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
 import { canonicalScenes } from './entity-action-contract.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { assertRestoredPoseHandoff } from './runtime-handoff-contract.mjs'
 import { authoredMotionStep } from './story-motion-contract.mjs'
 
 const direction = { down: 0, left: 1, up: 2, right: 3 }
 const leaf = (event) => event.occurrence?.command?.command
 const vector = (position) => [position.col, position.row, position.height]
-const spriteDefinition = (value) =>
+export const spriteDefinition = (value) =>
   sprites.find(
     (sprite) =>
       sprite.id ===
@@ -57,6 +58,7 @@ export function verifyStoryPoses(
   frameCounts,
   renders,
   states,
+  history,
 ) {
   const models = new Map(),
     authority = new Map(),
@@ -112,7 +114,9 @@ export function verifyStoryPoses(
       entity: route.actor,
     })),
   )
+  const inherited = history && activeScenePoseHistory(history, trace)
   const events = [
+    ...(inherited?.causes ?? []),
     ...trace.causes,
     ...motions,
     ...noOps,
@@ -165,7 +169,17 @@ export function verifyStoryPoses(
         ]
       }
   }
+  let carried = false
   for (const event of events) {
+    if (inherited && !carried && event.order >= 0) {
+      const { scene, previousVisit, currentVisit } = inherited
+      for (const { entity } of participants.filter((actor) => actor.scene === scene)) {
+        const model = models.get(key(scene, previousVisit, entity))
+        assert(model, 'living scene pose lacks its preceding native projection')
+        models.set(key(scene, currentVisit, entity), model)
+      }
+      carried = true
+    }
     if (event.phase === 'runtime-projection-start') {
       assert(
         event.worldSource === 'observe:causal' && event.world?.script,
@@ -420,19 +434,37 @@ export function verifyStoryPoses(
             page,
             `${entity}: action selection differs from independent timeline`,
           )
+          const totalFrames = frameCounts[definition.asset]
+          assert(
+            Number.isSafeInteger(totalFrames) && totalFrames > 0,
+            `${scene}/${entity}: sprite frame count lacks resource proof for ${definition.asset}`,
+          )
           const expected = projectAuthoredFrame(
             definition.layout,
             model.facing,
             { ...model, held: authority.has(entity), action: page },
-            frameCounts[definition.asset],
+            totalFrames,
           )
-          assert.equal(
-            pose.frame,
-            expected,
-            `${entity}: incorrect actual rendered frame at ${event.order}`,
+          const culled = proveReforgeEventCull(pose, event, expected)
+          assert(
+            !pose.viewportCull || culled,
+            `${entity}: invalid event viewport rejection at ${event.order}`,
           )
-          assert.equal(pose.frameSource, 'drawn', `${entity}: missing successful draw`)
-          assert.equal(pose.drawStatus, 'drawn', `${entity}: missing successful draw status`)
+          if (culled) {
+            assert.equal(
+              pose.viewportCull.resourceAssetId,
+              definition.asset,
+              `${entity}: culled selection used a different sprite`,
+            )
+          } else {
+            assert.equal(
+              pose.frame,
+              expected,
+              `${entity}: incorrect actual rendered frame at ${event.order}`,
+            )
+            assert.equal(pose.frameSource, 'drawn', `${entity}: missing successful draw`)
+            assert.equal(pose.drawStatus, 'drawn', `${entity}: missing successful draw status`)
+          }
           const rect = pose.geometry?.worldRect
           assert(rect?.length === 4 && rect[2] > 0 && rect[3] > 0, 'sprite bounds missing')
           assert.equal(
@@ -445,7 +477,10 @@ export function verifyStoryPoses(
             8 * (model.position[0] + model.position[1]) - model.position[2] * 16 + 7 - rect[3],
             'sprite y detached from actor',
           )
-        } else assert.equal(pose.frame, null, 'hidden or sprite-less entity was drawn')
+        } else {
+          assert.equal(pose.frame, null, 'hidden or sprite-less entity was drawn')
+          assert(!pose.viewportCull, 'hidden or sprite-less entity supplied a viewport rejection')
+        }
         const entry = result.get(`${scene}/${entity}`) ?? {
           id: entity,
           scene,
@@ -460,5 +495,53 @@ export function verifyStoryPoses(
       proofDraws.push({ order: event.order, renderId: event.renderId, actors: checked })
     }
   }
-  return { actors: [...result.values()], draws: proofDraws }
+  return {
+    actors: [...result.values()],
+    draws: proofDraws,
+    ...(inherited && { continuation: inherited.identity }),
+  }
+}
+
+function activeScenePoseHistory(history, trace) {
+  const { previous, causes } = history
+  const oldDraw = previous.raw.worldRenders.at(-1)
+  const firstDraw = trace.worldRenders[0]
+  assert(oldDraw && firstDraw && oldDraw.atMs <= firstDraw.atMs, 'missing same-page pose boundary')
+  assert.equal(oldDraw.scene, firstDraw.scene, 'same-page pose scope changed scene')
+  const oldProjection = causes.findLast((event) => event.phase === 'runtime-projection-start')
+  assert(
+    oldProjection?.scene === oldDraw.scene && oldProjection.sceneVisit === oldDraw.sceneVisit,
+    'preceding scene draw detached from its native projection',
+  )
+  const priorRaw = previous.raw.causes.find(
+    ({ chapterCauseOrder }) => chapterCauseOrder === oldProjection.chapterCauseOrder,
+  )
+  assert(
+    priorRaw && priorRaw.order < oldDraw.order,
+    'pose projection is not from the preceding recording',
+  )
+  const nextProjection = trace.causes.find((event) => event.phase === 'runtime-projection-start')
+  assert(
+    !nextProjection || nextProjection.order > firstDraw.order,
+    'same-page scene with a new local projection cannot borrow prior poses',
+  )
+  return {
+    scene: firstDraw.scene,
+    previousVisit: oldDraw.sceneVisit,
+    currentVisit: firstDraw.sceneVisit,
+    causes: causes.filter(
+      (event) =>
+        event.order >= oldProjection.order &&
+        event.scene === oldProjection.scene &&
+        event.sceneVisit === oldProjection.sceneVisit,
+    ),
+    identity: {
+      scene: firstDraw.scene,
+      previousVisit: oldDraw.sceneVisit,
+      currentVisit: firstDraw.sceneVisit,
+      snapshotId: oldProjection.snapshotId,
+      order: priorRaw.order,
+      native: oldProjection.chapterCauseOrder,
+    },
+  }
 }

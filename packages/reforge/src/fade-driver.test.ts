@@ -24,6 +24,17 @@ describe('scripted RGB curtain', () => {
 })
 
 describe('SupersedingFadeDriver', () => {
+  test('a long frame under the curtain does not consume the first part of the scene reveal', async () => {
+    const driver = new SupersedingFadeDriver(1)
+    const revealed = driver.begin(0, undefined, 600)
+
+    expect(driver.advance(200)).toBe(1)
+    expect(driver.advance(220)).toBeCloseTo(1 - 20 / 600)
+    expect(driver.advance(799)).toBeGreaterThan(0)
+    expect(driver.advance(800)).toBe(0)
+    await expect(revealed).resolves.toBeUndefined()
+  })
+
   test('新 fade 以 AbortError 收敛旧 Promise，并从当前亮度连续接管', async () => {
     const driver = new SupersedingFadeDriver(0)
     const oldDone = vi.fn()

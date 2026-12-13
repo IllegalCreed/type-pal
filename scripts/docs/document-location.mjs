@@ -15,6 +15,7 @@ import { markdownLinks } from './markdown.mjs'
 import { preservedMarkdownRanges } from './markdown-source-spans.mjs'
 import { rewriteLinks } from './relocate.mjs'
 import { fileState } from './review-record-storage-io.mjs'
+import { parseTerminalJson } from './terminal-json.mjs'
 import {
   assertTestingAcquisitionSourceBridge,
   isTestingAcquisitionSourceBridgePath,
@@ -241,12 +242,43 @@ import {
 } from './testing-battle-publication.mjs'
 import { loadTestingContentVersionRebinding } from './testing-content-version-rebinding.mjs'
 import {
+  readPublishedStorySource,
+  readTestingE2EChapterOneSourceArchive,
+  testingE2EChapterOneArchivePath,
+} from './testing-e2e-chapter-one-source-archive.mjs'
+import {
   isTestingE2EStoryReceipt,
   isTestingE2EStorySource,
+  restoreTestingE2EChapterOneCommonIssues,
+  restoreTestingE2EChapterOneContinuousContract,
+  restoreTestingE2EChapterOneDockDialogueSource,
+  restoreTestingE2EChapterOneEntrySource,
+  restoreTestingE2EChapterOneErrandSource,
+  restoreTestingE2EChapterOneInnFadeCaller,
+  restoreTestingE2EChapterOneInnFadeOracle,
+  restoreTestingE2EChapterOneMotionSource,
+  restoreTestingE2EChapterOneWorldSource,
+  restoreTestingE2EOpeningRenderFixture,
+  restoreTestingE2ESideStoryInteractionSource,
   restoreTestingE2EStoryBindings,
+  restoreTestingE2ESuzhouArrivalPublication,
+  restoreTestingE2ESuzhouArrivalSource,
+  restoreTestingE2EVisibleTouchSource,
   storyReceiptTemplateId,
   storyReceiptVariant,
+  testingE2EChapterOneCommonIssuesPath,
+  testingE2EChapterOneDockDialogueSourcePath,
+  testingE2EChapterOneErrandSourcePath,
+  testingE2EChapterOneInnFadeCallerPath,
+  testingE2EChapterOneInnFadeOraclePath,
+  testingE2EChapterOneInnFadeWitnessPath,
+  testingE2EChapterOneMotionSourcePath,
+  testingE2EChapterOneWorldSourcePath,
+  testingE2EOpeningOraclePath,
+  testingE2EStoryContractPath,
   testingE2EStorySourceBase,
+  testingE2ESuzhouArrivalReceiptPath,
+  testingE2ESuzhouArrivalSourcePath,
 } from './testing-e2e-story-source.mjs'
 import {
   editorCommandFormSourceBase,
@@ -256,12 +288,15 @@ import {
 } from './testing-editor-command-form-source.mjs'
 import {
   assertTestingChestSourceBridge,
+  assertTestingInnDepartureStagePublication,
   assertTestingPalaceStagePublication,
   assertTestingSourceBridge,
   assertTestingStageEvidence,
   assertTestingStagePublication,
+  fixedTestingDocumentSourceReader,
   isPublishedTestingStagePath,
   isTestingChestSourceBridgePath,
+  isTestingInnDepartureStagePath,
   isTestingSourceBridgePath,
   isTestingStageEvidencePath,
   testingChestSourcePath,
@@ -687,22 +722,33 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     revision,
     baseRevision,
     restoreBindings,
+    restoreSource,
+    readPublishedSource,
     isSource,
     retiredSource,
   }) {
     if (!revision) return { read: readCurrent, restore: (_path, bytes) => bytes }
     const fixed = gitTree(root, revision, [])
     const base = gitTree(root, baseRevision, [])
+    const readCandidate = (path, readSource = readCurrent) =>
+      restoreSource
+        ? restoreSource(path, readSource(path), fixed.read, readSource)
+        : readSource(path)
+    const readPublishedCandidate = readPublishedSource
+      ? (path) => readCandidate(path, (name) => readPublishedSource(name, fixed.read))
+      : readCandidate
     const restore = (path, bytes) =>
       restoreBindings(path, bytes, {
-        readSource: readCurrent,
+        readSource: readPublishedCandidate,
         readBase: base.read,
         readFixed: fixed.read,
       })
     return {
       restore,
+      readCandidate,
+      readPublishedCandidate,
       read(path) {
-        const live = readCurrent(path)
+        const live = readPublishedCandidate(path)
         if (!isSource(path)) return live && restore(path, live)
         const pinned = fixed.read(path)
         if (path === retiredSource) {
@@ -762,11 +808,249 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const e2eStoryRevision = admission.testingE2EStorySourceRevision
   if (e2eStoryRevision)
     assert(editorCommandFormRevision && /^[a-f0-9]{40}$/u.test(e2eStoryRevision))
+  const innDepartureRevision = admission.testingCatalogInnDeparturePublicationRevision
+  if (innDepartureRevision !== undefined)
+    assert(
+      e2eStoryRevision &&
+        /^[a-f0-9]{40}$/u.test(innDepartureRevision) &&
+        changes.get(testingCatalogPath)?.mode === 'testing-source-bridge',
+      '023 stage publication requires a fixed story catalog predecessor',
+    )
+  const innDeparture =
+    innDepartureRevision && gitTree(root, innDepartureRevision, [testingCatalogPath])
+  const suzhouArrivalRevision = admission.testingE2ESuzhouArrivalPublicationRevision
+  if (suzhouArrivalRevision !== undefined)
+    assert(
+      innDeparture &&
+        typeof suzhouArrivalRevision === 'string' &&
+        /^[a-f0-9]{40}$/u.test(suzhouArrivalRevision) &&
+        changes.get(testingE2EStoryContractPath)?.mode === 'reviewed',
+      '024 publication requires the reviewed story contract and the admitted 023 predecessor',
+    )
+  const suzhouArrival =
+    suzhouArrivalRevision &&
+    gitTree(root, suzhouArrivalRevision, [
+      testingE2EStoryContractPath,
+      testingE2ESuzhouArrivalReceiptPath,
+      testingE2ESuzhouArrivalSourcePath,
+    ])
+  const chapterOneRevision = admission.testingE2EChapterOneSourceRevision
+  const chapterOneRecording = ['scripts/e2e/boat-game.mjs', 'scripts/e2e/boat-journey.mjs']
+  const chapterOneRenderSources = new Set([
+    'scripts/e2e/evidence-recorder.mjs',
+    'scripts/e2e/inn-observer.mjs',
+    'scripts/e2e/kitchen-observer.mjs',
+    'scripts/e2e/meal-observer.mjs',
+    'scripts/e2e/npc-transition-contract.mjs',
+    'scripts/e2e/opening-matrix-observer.mjs',
+  ])
+  if (chapterOneRevision !== undefined)
+    assert(suzhouArrival, 'chapter one source requires the admitted 024 predecessor')
+  const chapterOne =
+    chapterOneRevision &&
+    gitTree(root, chapterOneRevision, [
+      testingE2ESuzhouArrivalSourcePath,
+      testingE2EChapterOneWorldSourcePath,
+      testingE2EChapterOneErrandSourcePath,
+      testingE2EChapterOneCommonIssuesPath,
+      ...chapterOneRecording,
+      ...chapterOneRenderSources,
+    ])
+  const chapterOneEntryRevision = admission.testingE2EChapterOneEntrySourceRevision
+  if (chapterOneEntryRevision !== undefined)
+    assert(chapterOne && /^[a-f0-9]{40}$/u.test(chapterOneEntryRevision))
+  const chapterOneEntry =
+    chapterOneEntryRevision &&
+    gitTree(root, chapterOneEntryRevision, [testingE2ESuzhouArrivalSourcePath])
+  const sideStoryInteraction = admission.testingE2ESideStoryInteractionSourceSha256
+  if (sideStoryInteraction !== undefined)
+    assert(chapterOne && /^[a-f0-9]{64}$/u.test(sideStoryInteraction))
+  const visibleTouchSource = admission.testingE2EChapterOneVisibleTouchSourceSha256
+  if (visibleTouchSource !== undefined)
+    assert(sideStoryInteraction && /^[a-f0-9]{64}$/u.test(visibleTouchSource))
+  const continuousCallers = new Set([
+    'scripts/e2e/island-entrance.mjs',
+    'scripts/e2e/fairy-island-maze-game.mjs',
+    'scripts/e2e/fairy-island-maze-reforge.mjs',
+    'scripts/e2e/fairy-island-pool-game.mjs',
+    'scripts/e2e/fairy-island-pool-reforge.mjs',
+    'scripts/e2e/water-moon-palace-game.mjs',
+    'scripts/e2e/water-moon-palace-reforge.mjs',
+    testingE2EChapterOneInnFadeCallerPath,
+  ])
+  const continuationRevision = admission.testingE2EChapterOneContinuationRevision
+  if (continuationRevision !== undefined)
+    assert(chapterOne && /^[a-f0-9]{40}$/u.test(continuationRevision))
+  const continuation =
+    continuationRevision && gitTree(root, continuationRevision, [...continuousCallers])
+  const archivedChapterOne = admission.testingE2EChapterOneSourceArchive
+  const archivedChapterOnePatch =
+    archivedChapterOne && readCurrentSource(testingE2EChapterOneArchivePath)
+  if (archivedChapterOne)
+    assert(
+      visibleTouchSource && continuation && archivedChapterOnePatch,
+      'chapter one historical archive requires its admitted source chain',
+    )
+  const chapterOneSources =
+    archivedChapterOne &&
+    readTestingE2EChapterOneSourceArchive(root, archivedChapterOne, archivedChapterOnePatch)
+  const publishedStoryEntries =
+    chapterOneSources &&
+    new Map(
+      parseTerminalJson(innDeparture.read(testingCatalogPath)).entries.map((entry) => [
+        entry.id,
+        entry,
+      ]),
+    )
+
+  function readBeforeContinuation(path, current, readSource = readCurrentSource) {
+    if (!continuation || !continuousCallers.has(path)) return undefined
+    const before = chapterOne.read(path)
+    const admitted = continuation.read(path)
+    const live = current ?? readSource(path)
+    const candidate =
+      path === testingE2EChapterOneInnFadeCallerPath
+        ? restoreTestingE2EChapterOneInnFadeCaller(
+            live,
+            admitted,
+            readSource(testingE2EChapterOneInnFadeWitnessPath),
+          )
+        : live
+    assert(
+      before && candidate?.equals(admitted),
+      `chapter one continuous caller differs from its admitted Git tree: ${path}`,
+    )
+    return before
+  }
   const e2eStory = sourceApplicability({
     readCurrent: readCurrentSource,
     revision: e2eStoryRevision,
     baseRevision: testingE2EStorySourceBase,
-    restoreBindings: restoreTestingE2EStoryBindings,
+    readPublishedSource:
+      chapterOneSources &&
+      ((path, readFixed) => {
+        if (chapterOneSources.has(path)) return chapterOneSources.get(path)
+        if (continuousCallers.has(path)) return continuation.read(path)
+        if (
+          chapterOneRenderSources.has(path) ||
+          path === testingE2EChapterOneWorldSourcePath ||
+          path === testingE2EChapterOneErrandSourcePath
+        )
+          return chapterOne.read(path)
+        // The published ownership checks predate the foreground timing tests.
+        if (
+          isTestingE2EStorySource(path) ||
+          path === 'packages/reforge/src/world-motion-runtime.test.ts'
+        )
+          return readFixed(path)
+        return readCurrentSource(path)
+      }),
+    restoreSource(path, current, readFixed, readSource) {
+      const previousCaller = readBeforeContinuation(path, current, readSource)
+      if (previousCaller) return previousCaller
+      if (chapterOne && chapterOneRenderSources.has(path)) {
+        const previous = readFixed(path)
+        assert(
+          current && chapterOne.read(path)?.equals(current) && previous,
+          `chapter one render source drift: ${path}`,
+        )
+        return previous
+      }
+      if (chapterOne && path === testingE2EChapterOneWorldSourcePath)
+        return restoreTestingE2EChapterOneWorldSource(
+          current,
+          readFixed(path),
+          chapterOne.read(path),
+        )
+      if (chapterOne && path === testingE2EChapterOneErrandSourcePath)
+        return restoreTestingE2EChapterOneErrandSource(
+          current,
+          readFixed(path),
+          chapterOne.read(path),
+        )
+      if (chapterOne && path === testingE2EChapterOneDockDialogueSourcePath)
+        return restoreTestingE2EChapterOneDockDialogueSource(current, readFixed(path))
+      if (chapterOne && path === testingE2EChapterOneInnFadeOraclePath)
+        return restoreTestingE2EChapterOneInnFadeOracle(
+          current,
+          readFixed(path),
+          readSource(testingE2EChapterOneInnFadeWitnessPath),
+        )
+      if (visibleTouchSource && path === testingE2EOpeningOraclePath)
+        return restoreTestingE2EOpeningRenderFixture(current, readFixed(path))
+      if (visibleTouchSource && path === testingE2EChapterOneMotionSourcePath)
+        return restoreTestingE2EChapterOneMotionSource(current, readFixed(path))
+      if (!suzhouArrival || path !== testingE2ESuzhouArrivalSourcePath) return current
+      if (visibleTouchSource)
+        current = restoreTestingE2EVisibleTouchSource(
+          current,
+          visibleTouchSource,
+          sideStoryInteraction,
+        )
+      if (sideStoryInteraction)
+        current = restoreTestingE2ESideStoryInteractionSource(
+          current,
+          chapterOne.read(path),
+          sideStoryInteraction,
+        )
+      const published = suzhouArrival.read(path)
+      const suzhouSource = chapterOne
+        ? restoreTestingE2EChapterOneEntrySource(
+            current,
+            published,
+            chapterOne.read(path),
+            chapterOneEntry ? chapterOneEntry.read(path) : undefined,
+          )
+        : current
+      return restoreTestingE2ESuzhouArrivalSource(suzhouSource, readFixed(path), published)
+    },
+    restoreBindings(path, current, inputs) {
+      const restoreStory = (bytes) =>
+        restoreTestingE2EStoryBindings(path, bytes, {
+          ...inputs,
+          readSource:
+            chapterOneSources && path.startsWith('docs/testing/')
+              ? fixedTestingDocumentSourceReader(path, bytes, inputs.readFixed, inputs.readSource)
+              : inputs.readSource,
+        })
+      if (chapterOne && path === testingE2EChapterOneCommonIssuesPath) {
+        const previous = restoreTestingE2EChapterOneCommonIssues(
+          current,
+          inputs.readFixed(path),
+          chapterOne.read(path),
+        )
+        return restoreStory(previous)
+      }
+      if (
+        suzhouArrival &&
+        (path === testingE2EStoryContractPath || path === testingE2ESuzhouArrivalReceiptPath)
+      ) {
+        const publication =
+          continuation && path === testingE2EStoryContractPath
+            ? restoreTestingE2EChapterOneContinuousContract(
+                current,
+                suzhouArrival.read(path),
+                changes.get(path).afterSha256,
+              )
+            : current
+        return restoreTestingE2ESuzhouArrivalPublication(
+          path,
+          publication,
+          inputs,
+          suzhouArrival.read,
+        )
+      }
+      if (innDeparture && path === testingCatalogPath) {
+        assert(
+          innDeparture.read(path)?.equals(current),
+          '023 stage publication differs from its fixed catalog',
+        )
+        const previous = inputs.readFixed(path)
+        assertTestingInnDepartureStagePublication(previous, current, additions)
+        return restoreStory(previous)
+      }
+      return restoreStory(current)
+    },
     isSource: isTestingE2EStorySource,
   })
   const editorCommandForm = sourceApplicability({
@@ -2226,7 +2510,17 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
   const assertAcquisitionSuccessor = (path, previous, current) => {
     if (previous.equals(current)) return
     assert(preAcquisition, 'acquisition source snapshot missing')
-    assertTestingAcquisitionSourceBridge(path, previous, current, readAcquisitionSource, {
+    const readCandidate = fixedTestingDocumentSourceReader(
+      path,
+      current,
+      preBattle?.read,
+      readAcquisitionSource,
+      // The earlier project victory bridge emits a compact JSON body.
+      projectVictoryInputs && path.endsWith('.json')
+        ? (bytes) => Buffer.from(JSON.stringify(parseTerminalJson(bytes)))
+        : undefined,
+    )
+    assertTestingAcquisitionSourceBridge(path, previous, current, readCandidate, {
       revision: acquisitionRevision,
       readSource: preAcquisition.read,
     })
@@ -2236,11 +2530,15 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     const nativeStage =
       stagePublicationRevision !== undefined &&
       isTestingStageEvidencePath(row.path) &&
+      (!isTestingInnDepartureStagePath(row.path) || innDeparture !== undefined) &&
       (row.path !== 'docs/testing/e2e/evidence/e2e-010.json' ||
         palacePublicationRevision !== undefined)
     const nativeBattle =
       battlePublicationRevision !== undefined && isTestingBattleEvidencePath(row.path)
-    const nativeStory = e2eStoryRevision !== undefined && isTestingE2EStoryReceipt(row.path)
+    const nativeStory =
+      e2eStoryRevision !== undefined &&
+      isTestingE2EStoryReceipt(row.path) &&
+      (row.path !== testingE2ESuzhouArrivalReceiptPath || suzhouArrival !== undefined)
     assert(
       row.path.startsWith('docs/') &&
         (row.path.endsWith('.md') ||
@@ -2261,6 +2559,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     reviewValid(row.review, row.path)
     additions.set(row.path, row)
   }
+  if (suzhouArrival)
+    assert(
+      additions.has(testingE2ESuzhouArrivalReceiptPath),
+      '024 publication requires its admitted receipt',
+    )
   for (const row of manifest.artifacts ?? []) {
     safePath(row.path)
     assert(
@@ -2398,6 +2701,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     }
     const addition = additions.get(path)
     if (addition) {
+      if (isTestingInnDepartureStagePath(path))
+        assert(
+          innDeparture?.read(path)?.equals(current),
+          `023 stage publication differs from its fixed carrier: ${path}`,
+        )
       if (postPalace && isPublishedTestingStagePath(path)) {
         const older = beforeProjectVictory(path, beforePartyPose(path, priorVersionBody))
         const predecessor = acquisitionPrevious(path, older)
@@ -2476,12 +2784,13 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           /^[a-f\d]{40}$/u.test(maintenanceRevision),
           'fixed catalog maintenance revision required',
         )
-        bridgeSource = gitTree(root, maintenanceRevision, [path]).read(path)
+        const maintenance = gitTree(root, maintenanceRevision, [path])
+        bridgeSource = maintenance.read(path)
         assertTestingSourceMaintenance({
           path,
           before: previous,
           current: bridgeSource,
-          readBuffer: readPredecessorSource,
+          readBuffer: chapterOneSources ? maintenance.read : readPredecessorSource,
         })
       }
       const readPublishedSource = postPalace
@@ -2534,7 +2843,12 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
           path,
           before: bridgeSource,
           current: predecessor,
-          readBuffer: readPredecessorSource,
+          readBuffer: fixedTestingDocumentSourceReader(
+            path,
+            predecessor,
+            preAcquisition?.read,
+            readPredecessorSource,
+          ),
         })
       } else {
         assert(
@@ -2679,6 +2993,44 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
     retiredArtifacts: artifactRetirements.entries,
     read,
     readBuffer,
+    readPublishedTestingSource(entry, path) {
+      const original = readPublishedStorySource(
+        publishedStoryEntries,
+        entry,
+        path,
+        innDeparture?.read,
+      )
+      if (original) return original
+      return readPublishedStorySource(publishedStoryEntries, entry, path, (name) =>
+        chapterOneRecording.includes(name)
+          ? suzhouArrival.read(name)
+          : e2eStory.readPublishedCandidate(name),
+      )
+    },
+    readTestingSourcePredecessor(path) {
+      const previousCaller = readBeforeContinuation(path)
+      if (previousCaller) return previousCaller
+      if (suzhouArrival && path === testingE2ESuzhouArrivalSourcePath)
+        return e2eStory.readCandidate(path)
+      if (
+        visibleTouchSource &&
+        (path === testingE2EOpeningOraclePath || path === testingE2EChapterOneMotionSourcePath)
+      )
+        return e2eStory.readCandidate(path)
+      if (!chapterOne) return undefined
+      if (
+        path === testingE2EChapterOneWorldSourcePath ||
+        path === testingE2EChapterOneErrandSourcePath ||
+        path === testingE2EChapterOneDockDialogueSourcePath ||
+        path === testingE2EChapterOneInnFadeOraclePath ||
+        chapterOneRenderSources.has(path)
+      )
+        return e2eStory.readCandidate(path)
+      if (!chapterOneRecording.includes(path)) return undefined
+      const current = readCurrentSource(path)
+      assert(current?.equals(chapterOne.read(path)), `chapter one recorder source drift: ${path}`)
+      return suzhouArrival.read(path)
+    },
     currentPath: (path) => compressed.get(aliases.resolve(path))?.stored ?? aliases.resolve(path),
     artifactAliases: aliases.entries,
     compressedArtifacts: compressed.entries,
@@ -2704,6 +3056,11 @@ export function loadDocumentLocations(root, admission = documentLocationAdmissio
       )
     },
     assertUnchanged: () => {
+      if (archivedChapterOnePatch)
+        assert(
+          readCurrentSource(testingE2EChapterOneArchivePath)?.equals(archivedChapterOnePatch),
+          'chapter one historical source archive changed while the documents were checked',
+        )
       assert(
         ordinaryBytes(root, documentLocationManifest)?.equals(manifestBytes),
         'location contract changed during read',

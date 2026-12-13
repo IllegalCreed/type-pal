@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual as same } from 'node:util'
 import { recompareBoundStory } from './bound-story-comparison.mjs'
 import { readBoundStoryRecording } from './bound-story-recording.mjs'
+import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
+import { standingInputFinding } from './standing-input-comparison.mjs'
+import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 import { assertWaterMoonPalaceGameTrace } from './water-moon-palace-game-observer.mjs'
 import { assertWaterMoonPalaceGameStory } from './water-moon-palace-game-oracle.mjs'
 import { verifyWaterMoonPalaceReforgeTrace } from './water-moon-palace-reforge-trace.mjs'
@@ -177,7 +181,7 @@ async function readRecording(path, engine) {
     readTrace: game ? readEvidenceArtifact : readLongEvidenceArtifact,
     assertTrace: game ? assertWaterMoonPalaceGameTrace : assertErrandCollector,
   })
-  const { report, trace } = result
+  const { report } = result
   assert.equal(report.dependencies.definition.packageName, engine)
   assert.equal(report.dependencies.definition.entry, `scripts/e2e/water-moon-palace-${engine}.mjs`)
   assert.equal(
@@ -186,10 +190,7 @@ async function readRecording(path, engine) {
       ? 'scripts/e2e/fairy-island-pool-game.config.mts'
       : 'scripts/e2e/water-moon-palace-reforge.config.mjs',
   )
-  return {
-    ...result,
-    story: game ? assertWaterMoonPalaceGameStory(trace) : verifyWaterMoonPalaceReforgeTrace(trace),
-  }
+  return result
 }
 
 function normalizeDraws(draws, engine) {
@@ -198,6 +199,77 @@ function normalizeDraws(draws, engine) {
     facing,
     frame,
   }))
+}
+
+function repeatGuidePaint(trace, previous, current) {
+  if (
+    previous.tick !== current.tick ||
+    previous.sceneVisit !== current.sceneVisit ||
+    previous.throughRenderId + 1 !== current.renderId
+  )
+    return false
+  const { drawOrder: beforeRank, ...beforePose } = previous.state
+  const { drawOrder: afterRank, ...afterPose } = current.state
+  if (
+    !Number.isSafeInteger(beforeRank) ||
+    !Number.isSafeInteger(afterRank) ||
+    !same(beforePose, afterPose)
+  )
+    return false
+  const before = trace.worldRenders.find(({ renderId }) => renderId === previous.throughRenderId)
+  const after = trace.worldRenders.find(({ renderId }) => renderId === current.renderId)
+  if (
+    before?.tick !== previous.tick ||
+    after?.tick !== current.tick ||
+    before.sceneVisit !== previous.sceneVisit ||
+    after.sceneVisit !== current.sceneVisit ||
+    after.previousRenderId !== before.renderId ||
+    !same(before.view, after.view)
+  )
+    return false
+
+  // Static depth is unchanged at this camera. Account for the changed rank with
+  // actual actor blits and retain any actor whose pixels could cover the guide.
+  const [x, y, width, height] = beforePose.geometry.worldRect
+  const overlapsGuide = ({ geometry }) => {
+    const [left, top, w, h] = geometry.worldRect
+    return x < left + w && left < x + width && y < top + h && top < y + height
+  }
+  const actors = (frame) =>
+    new Map(
+      trace.events
+        .filter(
+          (row) =>
+            row.kind === 'actor-render' &&
+            row.id !== 'e270' &&
+            row.sceneVisit === frame.sceneVisit &&
+            row.state.drawStatus === 'drawn' &&
+            row.renderId <= frame.renderId &&
+            frame.renderId <= row.throughRenderId,
+        )
+        .map(({ id, state }) => [id, state]),
+    )
+  const beforeCast = actors(before)
+  const afterCast = actors(after)
+  const reordered = []
+  let rankChange = 0
+  for (const id of new Set([...beforeCast.keys(), ...afterCast.keys()])) {
+    const old = beforeCast.get(id)
+    const next = afterCast.get(id)
+    const oldDrawnBefore = old !== undefined && old.drawOrder < beforeRank
+    const nextDrawnBefore = next !== undefined && next.drawOrder < afterRank
+    if ((old && overlapsGuide(old)) || (next && overlapsGuide(next))) {
+      if (!old || !next || oldDrawnBefore !== nextDrawnBefore) return false
+      const { drawOrder: _oldOrder, ...oldPose } = old
+      const { drawOrder: _nextOrder, ...nextPose } = next
+      if (!same(oldPose, nextPose)) return false
+    }
+    if (oldDrawnBefore !== nextDrawnBefore) reordered.push(id)
+    rankChange += Number(nextDrawnBefore) - Number(oldDrawnBefore)
+  }
+  return rankChange === afterRank - beforeRank
+    ? { tick: current.tick, renders: [before.renderId, after.renderId], reordered }
+    : false
 }
 
 export function compareWaterMoonPalaceGuide(game, reforge, gameGuide, reforgeGuide) {
@@ -229,10 +301,14 @@ export function compareWaterMoonPalaceGuide(game, reforge, gameGuide, reforgeGui
     gameGuide.walkDraws.map(({ actors }) => actors.e270),
     'game',
   )
-  const drawnReforge = normalizeDraws(
-    reforgeGuide.walkDraws.map(({ state }) => state),
-    'reforge',
-  )
+  const guidePaint = []
+  const repeatedPaint = []
+  for (const [index, draw] of reforgeGuide.walkDraws.entries()) {
+    const repeated = index > 0 && repeatGuidePaint(reforge, reforgeGuide.walkDraws[index - 1], draw)
+    if (repeated) repeatedPaint.push(repeated)
+    else guidePaint.push(draw.state)
+  }
+  const drawnReforge = normalizeDraws(guidePaint, 'reforge')
   assert.equal(drawnGame.length, 13, 'Game must hide the guide on the fourteenth step')
   assert.deepEqual(drawnReforge, drawnGame, 's019/e270 guide drawings differ')
 
@@ -282,6 +358,7 @@ export function compareWaterMoonPalaceGuide(game, reforge, gameGuide, reforgeGui
       steps: right.map(({ order }) => order),
       cleared: reforgeDraws.get(reforgeGuide.walkDraws[0].renderId).order,
       departed: departedReforge.order,
+      repeatedPaint,
     },
   }
 }
@@ -453,64 +530,228 @@ function compareChest(game, reforge) {
   })
 }
 
-export function compareWaterMoonPalaceMedicineFacing(game, reforge) {
-  const gameDraws = (trace) =>
-    trace.events
-      .filter(({ kind, scene }) => kind === 'world-draw' && scene === 's020')
-      .map(({ order, actors }) => ({ order, throughOrder: order, pose: actors.e342 }))
-  const reforgeDraws = (trace) =>
-    trace.events
-      .filter(
-        ({ kind, scene, id, state }) =>
-          kind === 'actor-render' &&
-          scene === 's020' &&
-          id === 'e342' &&
-          state.drawStatus === 'drawn',
-      )
-      .map(({ order, throughOrder, renderId, throughRenderId, state }) => ({
-        order,
-        throughOrder,
-        renderId,
-        throughRenderId,
-        pose: state,
-      }))
-  const lastGameDraw = (trace) => gameDraws(trace).at(-1)
-  const lastReforgeDraw = (trace) => {
-    const last = trace.worldRenders.findLast(({ scene }) => scene === 's020')
-    assert(last, 'missing final Reforge palace paint')
-    return reforgeDraws(trace).find(
-      ({ renderId, throughRenderId }) =>
-        renderId <= last.renderId && last.renderId <= throughRenderId,
-    )
+function palaceWorldPaints(trace, engine, scene) {
+  const frames =
+    engine === 'game'
+      ? trace.events.filter(({ kind }) => kind === 'world-draw')
+      : trace.worldRenders
+  return frames.filter((frame) => frame.scene === scene)
+}
+
+function palacePaintedActor(trace, engine, frame, id) {
+  const pose =
+    engine === 'game'
+      ? frame.actors[id]
+      : trace.events.find(
+          (event) =>
+            event.kind === 'actor-render' &&
+            event.id === id &&
+            event.scene === frame.scene &&
+            event.sceneVisit === frame.sceneVisit &&
+            event.state.drawStatus === 'drawn' &&
+            event.renderId <= frame.renderId &&
+            frame.renderId <= (event.throughRenderId ?? event.renderId),
+        )?.state
+  assert(pose, `${engine} ${frame.scene}/${id} missing actual paint at order ${frame.order}`)
+  return normalizeDraws([pose], engine)[0]
+}
+
+function palaceTouchPaints({ trace, report }, routeId, beforeActor, afterActor) {
+  const { engine } = report
+  const actorId = touchDialogues.get(routeId)
+  const leg = report.route.legs.find(({ inputPlan }) => inputPlan.id === routeId)
+  assert(leg, `${engine} missing 010 leg ${routeId}`)
+  const commit = leg.replay.steps.at(-1)
+  const step = trace.events.find(({ order }) => order === commit.order)
+  assert(step?.kind === 'actor' && step.id === 'party' && step.source === commit.source)
+  assert.equal(step.scene, commit.scene)
+  assert.deepEqual(step.state.position, leg.inputPlan.completion.position)
+  const target = continuousGrid(step.state.position, engine)
+  const label = `${engine} ${step.scene}/${actorId}`
+  const frames = palaceWorldPaints(trace, engine, step.scene).filter(
+    ({ order, sceneVisit }) => step.order < order && sceneVisit === step.sceneVisit,
+  )
+  const paint = (frame) => ({
+    party: palacePaintedActor(trace, engine, frame, 'party'),
+    actor: palacePaintedActor(trace, engine, frame, actorId),
+    camera: frame.camera ?? frame.view?.camera,
+  })
+  const [landing, ...later] = frames
+  assert(landing, `${label} missing touch landing paint`)
+  const first = paint(landing)
+  assert.deepEqual(first.party.position, target, `${label} wrong landing footpoint`)
+  assert.deepEqual(first.actor, beforeActor, `${label} missing old pose at landing`)
+  const turned = later.find((frame) => !same(paint(frame), first))
+  assert(turned, `${label} missing following paint`)
+  const second = paint(turned)
+  assert.deepEqual(second.party.position, target, `${label} moved while turning`)
+  assert.deepEqual(second.actor, afterActor, `${label} wrong actor pose at following paint`)
+  assert.equal(turned.tick - landing.tick, 1, `${label} did not turn on the next world beat`)
+  const sample = ({ order, tick, atMs }, pose) => ({ order, tick, atMs, pose })
+  return {
+    commit: step.order,
+    landing: sample(landing, first),
+    turn: sample(turned, second),
+    durationMs: turned.atMs - landing.atMs,
   }
-  const left = gameDraws(game.trace)
-  const right = reforgeDraws(reforge.trace)
-  const before = { position: [95, 23], facing: 'up', frame: 6 }
-  const during = { position: [95, 23], facing: 'down', frame: 0 }
-  const check = (draw, engine, expected, label) => {
-    assert(draw?.pose, `${engine} missing the actual ${label} medicine draw`)
-    const [observed] = normalizeDraws([draw.pose], engine)
-    assert.deepEqual(observed, expected, `${engine} palace medicine-facing differs at ${label}`)
-    return draw.order
-  }
+}
+
+function comparePalaceTouchLanding(game, reforge, routeId, beforeActor, afterActor) {
+  const left = palaceTouchPaints(game, routeId, beforeActor, afterActor)
+  const right = palaceTouchPaints(reforge, routeId, beforeActor, afterActor)
+  const differences = ['landing', 'turn'].filter(
+    (field) => !same(left[field].pose, right[field].pose),
+  )
+  const actor = touchDialogues.get(routeId)
+  const findings = differences.map((field) => ({
+    type: 'palace-touch-paint',
+    actor,
+    field,
+    game: left[field],
+    reforge: right[field],
+  }))
+  if (Math.abs(left.durationMs - right.durationMs) > 32)
+    findings.push({
+      type: 'palace-touch-paint',
+      actor,
+      field: 'durationMs',
+      game: left.durationMs,
+      reforge: right.durationMs,
+    })
+  return { game: left, reforge: right, findings }
+}
+
+const medicineBefore = { position: [95, 23], facing: 'up', frame: 6 }
+const medicineAfter = { position: [95, 23], facing: 'down', frame: 0 }
+
+export function compareWaterMoonPalaceMedicineFacing(
+  game,
+  reforge,
+  landing = comparePalaceTouchLanding(
+    game,
+    reforge,
+    'bath-water-to-linger-medicine',
+    medicineBefore,
+    medicineAfter,
+  ),
+) {
   return Object.fromEntries(
-    [
-      ['game', game, left, game.story.pellet.start.order, lastGameDraw],
-      ['reforge', reforge, right, reforge.story.pellet.start, lastReforgeDraw],
-    ].map(([engine, recording, draws, start, lastDraw]) => {
-      const prior = draws.findLast(({ order }) => order < start)
-      const turn = draws.find(({ throughOrder }) => throughOrder >= start)
+    [game, reforge].map(({ report, trace, fresh }) => {
+      const { engine } = report
+      const check = (source, label) => {
+        const frame = palaceWorldPaints(source, engine, 's020').at(-1)
+        assert(frame, `${engine} missing ${label} palace paint`)
+        assert.deepEqual(
+          palacePaintedActor(source, engine, frame, 'e342'),
+          medicineAfter,
+          `${engine} palace medicine-facing differs at ${label}`,
+        )
+        return frame.order
+      }
       return [
         engine,
         {
-          before: check(prior, engine, before, 'before'),
-          first: check(turn, engine, during, 'first'),
-          final: check(lastDraw(recording.trace), engine, during, 'final'),
-          fresh: check(lastDraw(recording.fresh), engine, during, 'fresh'),
+          before: landing[engine].landing.order,
+          first: landing[engine].turn.order,
+          final: check(trace, 'final'),
+          ...(!['continuous', 'continuous-diagnostic'].includes(report.profile) && {
+            fresh: check(fresh, 'fresh'),
+          }),
         },
       ]
     }),
   )
+}
+
+export async function compareWaterMoonPalaceStory(
+  gameRecording,
+  reforgeRecording,
+  root = repoRoot,
+) {
+  assertWaterMoonPalaceGameTrace(gameRecording.trace, '010 story')
+  assertErrandCollector(reforgeRecording.trace, '010 story')
+  const game = { ...gameRecording, story: assertWaterMoonPalaceGameStory(gameRecording.trace) }
+  const reforge = {
+    ...reforgeRecording,
+    story: verifyWaterMoonPalaceReforgeTrace(reforgeRecording.trace),
+  }
+  const left = measureWaterMoonPalaceRoute(game)
+  const right = measureWaterMoonPalaceRoute(reforge)
+  assert.deepEqual(right, left, '010 routes differ after normalization')
+  const guide = compareWaterMoonPalaceGuide(
+    game.trace,
+    reforge.trace,
+    game.story.guide,
+    reforge.story.guide,
+  )
+  const dialogue = comparePages(game, reforge)
+  const presentation = compareStoryCutovers(game, reforge)
+  const chest = compareChest(game, reforge)
+  const guideTouch = comparePalaceTouchLanding(
+    game,
+    reforge,
+    'palace-exterior-to-linger-guide',
+    { position: [77, 23], facing: 'left', frame: 3 },
+    { position: [77, 23], facing: 'down', frame: 0 },
+  )
+  const guideInputs = [game, reforge].flatMap(({ report, trace }) => {
+    const leg = report.route.legs.find(
+      ({ inputPlan }) => inputPlan.id === 'palace-exterior-to-linger-guide',
+    )
+    const finding = standingInputFinding(leg, trace.inputs, report.checks.guideStartGait, 2)
+    return finding ? [{ engine: report.engine, ...finding }] : []
+  })
+  const medicineTouch = comparePalaceTouchLanding(
+    game,
+    reforge,
+    'bath-water-to-linger-medicine',
+    medicineBefore,
+    medicineAfter,
+  )
+  const medicineFacing = compareWaterMoonPalaceMedicineFacing(game, reforge, medicineTouch)
+  const gameWater = game.story.water.recovery
+  const reforgeWater = reforge.story.water.recovery
+  const vitals = (roles) => roles.map(({ hp, mp }) => [hp, mp])
+  assert.deepEqual(vitals(gameWater.before), vitals(reforgeWater.before))
+  assert.deepEqual(vitals(gameWater.after), vitals(reforgeWater.after))
+  const boatman = game.terminal.gs.allEventObjects.find(({ id }) => id === 201)
+  assert.equal(boatman?.triggerLabel, 'L_4267', 'Game lost the later boatman response')
+  assert.deepEqual(
+    reforge.terminal.world.script.behaviors.entities.s014?.e201?.trigger?.selection,
+    { kind: 'use', value: 'legacy-001' },
+    'Reforge lost the later boatman response',
+  )
+  const worldResources = await compareStoryWorldResources(root, [
+    { engine: 'game', trace: game.trace, packedGame: true },
+    { engine: 'reforge', trace: reforge.trace },
+  ])
+  return {
+    findings: [
+      ...guideInputs,
+      ...guideTouch.findings,
+      ...medicineTouch.findings,
+      ...worldResources.findings,
+    ],
+    worldResources: worldResources.proofs,
+    touchPaints: { guide: guideTouch, medicine: medicineTouch },
+    route: left.map(({ id, steps, completion }) => ({ id, moves: steps.length, completion })),
+    guide,
+    dialogue,
+    presentation,
+    chest,
+    recovery: {
+      game: gameWater.order,
+      reforge: reforgeWater.order,
+      before: vitals(gameWater.before),
+      after: vitals(gameWater.after),
+    },
+    medicine: {
+      game: game.story.pellet.end.order,
+      reforge: reforge.story.pellet.ready.order,
+      position: [96, 24],
+      lingerDraws: medicineFacing,
+    },
+  }
 }
 
 export async function recompareWaterMoonPalace(root, gamePath, reforgePath) {
@@ -520,57 +761,12 @@ export async function recompareWaterMoonPalace(root, gamePath, reforgePath) {
   ])
   return recompareBoundStory({
     root,
+    verifierModule: import.meta.url,
     fragment: '010',
     recordings: [game, reforge],
     semanticPaths: [],
     scope:
       '010 native route, guide drawings, dialogue, four chest searches, recovery, medicine and fresh palace restore.',
-    compare() {
-      const left = measureWaterMoonPalaceRoute(game)
-      const right = measureWaterMoonPalaceRoute(reforge)
-      assert.deepEqual(right, left, '010 routes differ after normalization')
-      const guide = compareWaterMoonPalaceGuide(
-        game.trace,
-        reforge.trace,
-        game.story.guide,
-        reforge.story.guide,
-      )
-      const dialogue = comparePages(game, reforge)
-      const presentation = compareStoryCutovers(game, reforge)
-      const chest = compareChest(game, reforge)
-      const medicineFacing = compareWaterMoonPalaceMedicineFacing(game, reforge)
-      const gameWater = game.story.water.recovery
-      const reforgeWater = reforge.story.water.recovery
-      const vitals = (roles) => roles.map(({ hp, mp }) => [hp, mp])
-      assert.deepEqual(vitals(gameWater.before), vitals(reforgeWater.before))
-      assert.deepEqual(vitals(gameWater.after), vitals(reforgeWater.after))
-      const boatman = game.terminal.gs.allEventObjects.find(({ id }) => id === 201)
-      assert.equal(boatman?.triggerLabel, 'L_4267', 'Game lost the later boatman response')
-      assert.deepEqual(
-        reforge.terminal.world.script.behaviors.entities.s014?.e201?.trigger?.selection,
-        { kind: 'use', value: 'legacy-001' },
-        'Reforge lost the later boatman response',
-      )
-      return {
-        findings: [],
-        route: left.map(({ id, steps, completion }) => ({ id, moves: steps.length, completion })),
-        guide,
-        dialogue,
-        presentation,
-        chest,
-        recovery: {
-          game: gameWater.order,
-          reforge: reforgeWater.order,
-          before: vitals(gameWater.before),
-          after: vitals(gameWater.after),
-        },
-        medicine: {
-          game: game.story.pellet.end.order,
-          reforge: reforge.story.pellet.ready.order,
-          position: [96, 24],
-          lingerDraws: medicineFacing,
-        },
-      }
-    },
+    compare: () => compareWaterMoonPalaceStory(game, reforge, root),
   })
 }

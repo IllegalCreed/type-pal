@@ -57,10 +57,12 @@ export function islandChaseAnimation(recording, original, clocks, strip) {
   const worlds = trace.worldRenders.filter((e) => e.scene === scene)
   const submissions = new Map(draws.map((e) => [e.renderId, e]))
   const identities = new Map()
+  const checkedDrawOrders = new Set()
   const issues = []
   let issueCount = 0,
     visibleFrames = 0,
     painted,
+    paintedOrder,
     actorIndex = 0,
     count = 0
   const record = (world, field, expected, actual) => {
@@ -99,7 +101,10 @@ export function islandChaseAnimation(recording, original, clocks, strip) {
   }
   for (const world of worlds) {
     const draw = submissions.get(world.renderId)
-    if (draw) painted = draw.state
+    if (draw) {
+      painted = draw.state
+      paintedOrder = draw.order
+    }
     while (actorIndex + 1 < actors.length && actors[actorIndex + 1].order <= world.order)
       actorIndex++
     const state = actors[actorIndex].state
@@ -140,8 +145,15 @@ export function islandChaseAnimation(recording, original, clocks, strip) {
       record(world, 'RLE pixels', true, same(resource?.pixels, Array.from(source.pixels)))
       record(world, 'RLE opacity', true, same(resource?.opaque, Array.from(source.opaque)))
     }
+    checkedDrawOrders.add(paintedOrder)
   }
   record(initial, 'drawn phase count', strip.length, identities.size)
   record(initial, 'distinct resource count', strip.length, new Set(identities.values()).size)
-  return { totalChaseTicks: clocks.length, visibleFrames, issueCount, issues }
+  return {
+    totalChaseTicks: clocks.length,
+    visibleFrames,
+    issueCount,
+    issues,
+    provedDrawOrders: issueCount === 0 ? [...checkedDrawOrders] : [],
+  }
 }

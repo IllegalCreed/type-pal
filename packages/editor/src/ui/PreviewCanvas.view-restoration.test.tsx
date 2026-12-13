@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import * as reforge from '@type-pal/reforge'
 import { act } from 'react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports.js'
@@ -17,6 +18,7 @@ let mounted: MountedPreviewCanvas | undefined
 afterEach(async () => {
   if (mounted) await unmountPreviewCanvas(mounted)
   mounted = undefined
+  if (vi.isFakeTimers()) vi.useRealTimers()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -55,6 +57,67 @@ test('an immediate playback completion restores the pre-play pan and zoom even w
   await pumpPreviewRaf(3)
   expect(m.host.querySelector('[aria-label="回正视图"]')?.textContent).toBe(zoom)
   expect(canvas.toDataURL()).toBe(before)
+})
+
+test('the first rendered reveal uses the game viewport at the map edge, even with a different scene entry', async () => {
+  await stubNodeTestHost()
+  installBrowserHardwarePorts()
+  installJsdomStageSemantics()
+  requireRealCanvas2d()
+  const legal = await loadLegalProject('preview-arrival-camera')
+  // Use one time origin for the renderer and rAF. Flush the play event before the first
+  // browser paint so a pending idle callback cannot run inside a batched React update.
+  vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
+  const entry = { pos: { col: 10, row: 10, height: 0 }, facing: 'right' as const }
+  mounted = await mountPreviewCanvas(legal, {
+    scene: { ...legal.state.scenes![0]!, entry, entities: [] },
+  })
+  const m = mounted
+  await pollUntil(() => !m.host.textContent?.includes('加载资产'), 'source ready')
+  const source = { id: m.scene.id, mapId: m.scene.mapId, entry, entities: [] }
+  const landing = { col: 0, row: 0, height: 0 }
+  const draw = vi.spyOn(reforge, 'renderSceneFrame')
+  await act(async () => {
+    m.sessionPlayback.playCanonical(
+      'arrival',
+      {
+        kind: 'stages',
+        initial: 'arrival',
+        stages: [
+          {
+            id: 'arrival',
+            entry: {
+              prepare: [{ kind: 'teleportParty', pos: landing }],
+              reveal: { kind: 'fade', outMs: 0, inMs: 400 },
+            },
+            body: [{ kind: 'wait', ms: 1000 }],
+          },
+        ],
+      },
+      {
+        scene: source,
+        sharedScripts: {},
+        actorsById: {},
+        allowSceneEntry: true,
+        runSceneEntry: true,
+      },
+    )
+  })
+  expect(m.sessionPlayback.presentation.view.player.pos).toEqual(landing)
+  expect(m.sessionPlayback.presentation.view.fadeBlack).toBe(1)
+  expect(draw).not.toHaveBeenCalled()
+  // At the origin the 320×200 game viewport clamps to the map bounds (-32, -40).
+  const canvas = m.canvas()
+  for (const frame of [1, 2, 3]) {
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(16)
+    })
+    expect(draw).toHaveBeenCalledTimes(frame)
+    expect(m.sessionPlayback.presentation.view.fadeBlack).toBeCloseTo(1 - (frame * 16) / 400)
+    const { camera, worldScale } = draw.mock.calls[frame - 1]![2]
+    expect(camera.x + canvas.width / worldScale / 2).toBe(128)
+    expect(camera.y + canvas.height / worldScale / 2).toBe(60)
+  }
 })
 
 test('a failed target load reports interruption beside its error and leaves the original canvas available', async () => {

@@ -185,16 +185,13 @@
                   "label": "沿短楼梯走到暗梯前",
                   "body": [
                     {
-                      "facing": "left",
-                      "kind": "setPartyFacing"
-                    },
-                    {
                       "kind": "repeat",
                       "count": 4,
                       "body": [
                         {
                           "dx": -10,
                           "dy": -10,
+                          "facing": "left",
                           "kind": "nudgeParty"
                         },
                         {
@@ -1659,7 +1656,7 @@
                       "kind": "setEntityPos",
                       "target": {
                         "scene": "s001",
-                        "entity": "e9"
+                        "entity": "e8"
                       },
                       "pos": {
                         "col": 61,
@@ -2173,6 +2170,10 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "narration"
@@ -2204,7 +2205,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "facing": "down",
@@ -2213,7 +2214,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "facing": "right",
@@ -2233,7 +2234,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "facing": "down",
@@ -2247,6 +2248,10 @@
                         "scene": "s001",
                         "entity": "e16"
                       }
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "repeat",
@@ -2298,7 +2303,11 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 400
+                      "ms": 100
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 500
                     },
                     {
                       "cue": {
@@ -2320,6 +2329,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2368,6 +2381,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -2422,13 +2439,17 @@
                       }
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "down",
                       "gesture": 14,
                       "kind": "setPartyFacing"
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "facing": "down",
@@ -2437,7 +2458,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "cue": {
@@ -3233,6 +3254,10 @@
                     },
                     {
                       "kind": "clearDialog"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "dialog",
@@ -5367,7 +5392,8 @@
             }
           }
         }
-      }
+      },
+      "label": "赵灵儿（客房熟睡）"
     },
     {
       "id": "e31",
@@ -5545,6 +5571,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "rows": [
                         {
@@ -5560,6 +5590,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -5653,6 +5687,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "actor",
@@ -5692,6 +5730,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "unbound",
@@ -5712,6 +5754,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {
@@ -5774,6 +5820,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "actor",
@@ -5826,6 +5876,10 @@
                   },
                   {
                     "kind": "clearDialog"
+                  },
+                  {
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "actor": "li-xiaoyao",
@@ -6342,6 +6396,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "cue": {
                       "identity": {
                         "kind": "actor",
@@ -6480,6 +6538,10 @@
                     "kind": "clearDialog"
                   },
                   {
+                    "kind": "wait",
+                    "ms": 100
+                  },
+                  {
                     "facing": "right",
                     "kind": "setPartyFacing"
                   },
@@ -6590,7 +6652,7 @@
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "安顿灵儿：上楼进入客房",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -6599,18 +6661,6 @@
               {
                 "id": "initial",
                 "body": [
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 43,
-                      "height": 0,
-                      "row": -2
-                    }
-                  },
-                  {
-                    "facing": "up",
-                    "kind": "setPartyFacing"
-                  },
                   {
                     "kind": "clearDialog"
                   },
@@ -6635,6 +6685,32 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "label": "黑幕内定位并亮屏，逍遥感叹灵儿困倦",
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 43,
+                        "height": 0,
+                        "row": -2
+                      }
+                    },
+                    {
+                      "facing": "up",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "playMusic",
+                      "asset": "music.pal.024"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
                 }
               }
             ]
@@ -6651,30 +6727,8 @@
                 "id": "initial",
                 "body": [
                   {
-                    "actor": "li-xiaoyao",
-                    "kind": "setActorSprite",
-                    "sprite": "sprite-193"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 57,
-                      "height": 0,
-                      "row": -26
-                    }
-                  },
-                  {
-                    "facing": "down",
-                    "gesture": 11,
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "ambience": "night",
-                    "kind": "setAmbience"
-                  },
-                  {
                     "kind": "wait",
-                    "ms": 400
+                    "ms": 1000
                   },
                   {
                     "cue": {
@@ -6685,7 +6739,8 @@
                         {
                           "text": "dlg.1037"
                         }
-                      ]
+                      ],
+                      "slot": "top"
                     },
                     "kind": "dialog"
                   },
@@ -6791,6 +6846,37 @@
                 ],
                 "next": {
                   "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "actor": "li-xiaoyao",
+                      "kind": "setActorSprite",
+                      "sprite": "sprite-193"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 57,
+                        "height": 0,
+                        "row": -26
+                      }
+                    },
+                    {
+                      "facing": "down",
+                      "gesture": 11,
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "ambience": "night",
+                      "kind": "setAmbience"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
                 }
               }
             ]
@@ -6964,6 +7050,36 @@
                 ],
                 "next": {
                   "kind": "complete"
+                }
+              }
+            ]
+          }
+        },
+        "inn-departure-morning": {
+          "label": "客栈托付：次晨音乐",
+          "order": 1001,
+          "flow": {
+            "kind": "stages",
+            "initial": "initial",
+            "stages": [
+              {
+                "id": "initial",
+                "body": [],
+                "next": {
+                  "kind": "complete"
+                },
+                "entry": {
+                  "prepare": [
+                    {
+                      "kind": "playMusic",
+                      "asset": "music.pal.008"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
                 }
               }
             ]

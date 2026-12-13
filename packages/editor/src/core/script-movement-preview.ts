@@ -115,6 +115,7 @@ export function collectScriptMovementPreview(options: {
   sharedScripts?: AuthorScriptLibrary
   self?: EntityAddress
   sceneEntry?: boolean
+  playerStart?: GridPos
 }): ScriptMovementPreview {
   const { scene, flow, cursor, self, sceneEntry } = options
   const sharedScripts = options.sharedScripts ?? {}
@@ -123,7 +124,7 @@ export function collectScriptMovementPreview(options: {
   const notes = new Set<string>()
   const state: RouteState = {
     positions: new Map([
-      [PARTY_KEY, { pos: { ...scene.entry.pos } }],
+      [PARTY_KEY, { pos: { ...(options.playerStart ?? scene.entry.pos) } }],
       ...scene.entities.map((entity): [string, Position] => [
         entityKey({ scene: scene.id, entity: entity.id }),
         { pos: { ...entity.pos } },
@@ -220,13 +221,16 @@ export function collectScriptMovementPreview(options: {
     route: RouteState,
     conditional: boolean,
   ): void => {
-    // A validated entity has only one track. Its cues already follow time order,
+    // Each validated actor, including the party, has one track in time order,
     // so independent actors do not need a shared clock to compute their static routes.
     for (const track of timeline.tracks) {
-      if (!track.target) continue
-      const target = { kind: 'entity', address: track.target } as const
+      const target = track.target
+        ? ({ kind: 'entity', address: track.target } as const)
+        : ({ kind: 'party' } as const)
       for (const cue of track.cues) {
-        const nudges = cue.body.filter((action) => action.kind === 'nudgeEntity')
+        const nudges = cue.body.filter(
+          (action) => action.kind === 'nudgeEntity' || action.kind === 'nudgeParty',
+        )
         if (nudges.length === 0) continue
         const count = cue.repeat?.count ?? 1
         for (let iteration = 0; iteration < count; iteration++) {

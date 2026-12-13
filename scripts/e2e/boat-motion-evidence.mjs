@@ -1,4 +1,24 @@
 import assert from 'node:assert/strict'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+
+export async function recordBoatPresentation(page, out) {
+  const frames = await page.evaluate(() => {
+    window.__palacePresentation.seal()
+    return JSON.stringify(window.__palacePresentation.read())
+  })
+  const recording = JSON.parse(frames)
+  const artifact = await writeEvidenceArtifact(out, '006-presentation.json', recording)
+  assert.equal(recording.overflow, false, 'boat presentation overflow')
+  assert.deepEqual(recording.errors, [], 'boat presentation errors')
+  for (const scene of ['s005', 's014'])
+    assert(
+      recording.frames.some(
+        (frame) => frame.painted && recording.worlds[frame.world]?.scene === scene,
+      ),
+      `missing submitted boat presentation in ${scene}`,
+    )
+  return artifact
+}
 
 /** Joint poses at actual completed world draws, derived only from committed actor records.
  * Intermediate nested setters are not simultaneous boat/party poses. The general NPC

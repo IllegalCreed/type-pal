@@ -110,19 +110,46 @@ export function introTrimArguments(cutSeconds) {
 }
 
 /** Detached live observation; no save-slot writes or invented checkpoint envelope. */
-export async function readCaptureWorld(page, engine) {
-  return page.evaluate(async (engine) => {
-    if (engine === 'game') {
-      const { serializeSave } = await import('/src/tools/save-io.ts')
-      return JSON.parse(serializeSave(window.__tpgs))
-    }
-    const runtime = window.__tpObserve.readRuntime()
-    if (!runtime || !window.__rfWorld) throw new Error('capture end world unavailable')
-    return structuredClone({
-      world: window.__rfWorld,
-      position: { sceneId: runtime.sceneId, ...runtime.position, facing: runtime.facing },
-    })
-  }, engine)
+export async function readCaptureWorld(
+  page,
+  engine,
+  { includeSceneRuntime = false, includeDiagnosticHandoff = false } = {},
+) {
+  return page.evaluate(
+    async ({ engine, includeSceneRuntime, includeDiagnosticHandoff }) => {
+      if (engine === 'game') {
+        const { serializeSave } = await import('/src/tools/save-io.ts')
+        return JSON.parse(serializeSave(window.__tpgs))
+      }
+      const runtime = window.__tpObserve.readRuntime()
+      if (!runtime || !window.__rfWorld) throw new Error('capture end world unavailable')
+      const handoff = includeDiagnosticHandoff
+        ? (window.__readChapterDiagnosticHandoff?.() ?? {
+            status: 'unavailable',
+            document: performance.timeOrigin,
+          })
+        : null
+      const existingSceneRuntime =
+        includeSceneRuntime &&
+        (handoff?.payload?.sceneRuntime ?? window.__readChapterSceneRuntime())
+      const observed = structuredClone({
+        world: window.__rfWorld,
+        position: { sceneId: runtime.sceneId, ...runtime.position, facing: runtime.facing },
+        ...(includeSceneRuntime && { sceneRuntime: existingSceneRuntime }),
+      })
+      if (!handoff) return observed
+      if (includeSceneRuntime && handoff.status === 'captured') {
+        // The observational and restore views share these exact captured runtime bytes.
+        const { sceneRuntime: _sceneRuntime, ...payload } = handoff.payload
+        return {
+          ...observed,
+          diagnosticHandoff: { ...handoff, payload, sceneRuntimeRef: 'world.sceneRuntime' },
+        }
+      }
+      return { ...observed, diagnosticHandoff: handoff }
+    },
+    { engine, includeSceneRuntime, includeDiagnosticHandoff },
+  )
 }
 
 export function assertCaptureMedia(info, pcm, stats) {
@@ -251,7 +278,7 @@ export function createLocalCapture({ enabled, report, out, health }) {
       } while (performance.now() < until)
       return (await readKey()) === key
     },
-    async finish(page, semantic, onStopped) {
+    async finish(page, semantic, onStopped, { fastTranscode = false } = {}) {
       if (!enabled) return
       assert.equal(page, activePage)
       const stats = await page.evaluate(() => window.__localCapture.finish())
@@ -286,6 +313,7 @@ export function createLocalCapture({ enabled, report, out, health }) {
           ...(cutSeconds === null ? [] : introTrimArguments(cutSeconds)),
           '-c:v',
           'libx264',
+          ...(fastTranscode ? ['-preset', 'veryfast'] : []),
           '-crf',
           '18',
           '-pix_fmt',

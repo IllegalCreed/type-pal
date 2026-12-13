@@ -91,6 +91,7 @@ test('actual fixed pose survives authority take and release; resetting its draw 
       sceneVisit: 1,
       order: 2,
       state: {
+        ...(id === 'e62' && { frame: 1 }),
         frameDebug: {
           override: id === 'e62' ? 1 : null,
           gait: null,
@@ -100,7 +101,31 @@ test('actual fixed pose survives authority take and release; resetting its draw 
         },
       },
     })),
-    initialCauses: [command(1, 'setEntityFrame', { frame: 1 })],
+    initialCauses: [
+      {
+        order: 0,
+        phase: 'runtime-loaded',
+        scene: 's003',
+        snapshotId: 2,
+        loadId: 1,
+        saved: { entities: { e62: { fixedFrame: 1 } } },
+      },
+      {
+        order: 1,
+        phase: 'runtime-projection-pose',
+        scene: 's003',
+        sceneVisit: 1,
+        snapshotId: 2,
+        entity: 'e62',
+        fixedFrame: 1,
+      },
+    ],
+    restoreCommits: [
+      {
+        loadId: 1,
+        inputPayload: { sceneRuntime: { s003: { entities: { e62: { fixedFrame: 1 } } } } },
+      },
+    ],
     causes: [command(15, 'takeEntity'), command(25, 'releaseEntity')],
     renderScope: { afterOrder: 0, throughOrder: 40 },
     worldRenders: [],
@@ -147,6 +172,10 @@ test('actual fixed pose survives authority take and release; resetting its draw 
       [],
     )
   assert.equal(verify().length, 3)
+  const projection = trace.initialCauses[1]
+  projection.fixedFrame = 0
+  assert.throws(verify, /projection changed saved frame/)
+  projection.fixedFrame = 1
   poses.e62[1].frame = 0
   assert.throws(verify, /unexplained actual animation frame/)
 

@@ -1,4 +1,4 @@
-import type { SceneReveal } from '@type-pal/content'
+import type { BaseSceneEntryPresentation, SceneReveal } from '@type-pal/content'
 import { scriptWorkWait } from './script-work-queue.js'
 
 export type SceneEntryPhase = 'preparing' | 'revealing'
@@ -9,6 +9,7 @@ export interface ActiveSceneEntry<T> {
   targetSceneId: string
   sourceFrame: T
   reveal: SceneReveal
+  fadeFromFirstFrame: boolean
   phase: SceneEntryPhase
 }
 
@@ -70,14 +71,24 @@ export class SceneEntrySession<T> {
     return this.#active
   }
 
-  begin(sourceSceneId: string, targetSceneId: string, sourceFrame: T, reveal: SceneReveal): number {
+  begin(
+    sourceSceneId: string,
+    targetSceneId: string,
+    sourceFrame: T,
+    { prepare, reveal }: BaseSceneEntryPresentation,
+  ): number {
     const token = this.#nextToken++
+    const lastPreparation = prepare.at(-1)
+    // A timed hold ends before the first target draw. Keep that draw at the start of the ramp.
+    const fadeFromFirstFrame =
+      reveal.kind === 'fade' && lastPreparation?.kind === 'wait' && lastPreparation.ms > 0
     this.#active = {
       token,
       sourceSceneId,
       targetSceneId,
       sourceFrame,
       reveal,
+      fadeFromFirstFrame,
       phase: 'preparing',
     }
     return token

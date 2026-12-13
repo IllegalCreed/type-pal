@@ -123,6 +123,7 @@ export function verifyAmbientActors(
   commands,
   predecessor,
   spriteProof,
+  sceneRuntime = predecessor.sceneRuntime,
 ) {
   const game = engine === 'game'
   const fromAuto = new Map(
@@ -202,7 +203,7 @@ export function verifyAmbientActors(
         activated &&
         (game
           ? predecessor.gs.allEventObjects.find((e) => e.id === 88)?.autoLabel === 'L_840'
-          : predecessor.sceneRuntime?.s004?.automatic?.e88?.cursor?.behavior === 'legacy-001')
+          : sceneRuntime?.s004?.automatic?.e88?.cursor?.behavior === 'legacy-001')
       const selection =
         activated &&
         story.causes.some((r) => {
@@ -275,9 +276,7 @@ export function verifyAmbientActors(
       : saved
         ? point(engine, [saved.col, saved.row])
         : [source.x, source.y]
-    const initialFacing = game
-      ? saved.facing
-      : predecessor.sceneRuntime?.[scene]?.entities?.[id]?.facing
+    const initialFacing = game ? saved.facing : sceneRuntime?.[scene]?.entities?.[id]?.facing
     const initial = relevant.find(
       (r) => r.state?.position?.length && equal(point(engine, r.state.position), entrance),
     )
@@ -366,6 +365,7 @@ export function verifyAmbientActors(
         predecessor,
         spriteProof.frameCounts[`sprite.pal.${String(source.spriteNum).padStart(3, '0')}`],
         playerTicks,
+        sceneRuntime,
       ),
     }
   }
@@ -373,7 +373,7 @@ export function verifyAmbientActors(
 }
 
 /** SDL 0x09 resets a local 100 ms deadline, then updates both autos and presents each resulting pair. */
-export function verifyEnvoyWaitFrames(presentation, trace, anchor, endAtMs) {
+export function verifyEnvoyWaitFrames(presentation, trace, anchor, endAtMs, movementBeats) {
   const start = [
     ['e171', 1456, 920, 'left', 3],
     ['e172', 1492, 938, 'down', 0],
@@ -412,20 +412,77 @@ export function verifyEnvoyWaitFrames(presentation, trace, anchor, endAtMs) {
       return actor ? [id, ...actor.position, actor.facing, actor.frame] : [id]
     })
     const next = possible.filter((v) => equal(pair, v[beat + 1]))
+    const motion = movementBeats?.[beat]
+    const firstDue = clock >= due - 0.25
+    const eligible = motion
+      ? native.order > motion.order && native.tick === motion.tick && (beat > 0 || firstDue)
+      : firstDue
+    const late = motion ? native.order > motion.order : clock > due + 0.25
     // Native RAF timestamps are rounded to a tenth of a millisecond. A frame on
     // that boundary may fall on either side; the next eligible presentation may not retain it.
     const evidence = { beat: beat + 1, due, clock, frame: f.id, renderedAtMs: f.atMs, pair }
-    if (next.length && clock >= due - 0.25) {
+    if (next.length && eligible) {
       draws.push(evidence)
       possible = next
       due = clock + 100
       beat++
-    } else if (!possible.some((v) => equal(pair, v[beat])) || clock > due + 0.25) {
+    } else if (!possible.some((v) => equal(pair, v[beat])) || late) {
       issue = { ...evidence, expectedNext: possible.map((v) => v[beat + 1]) }
       break
     }
   }
   return { draws, issue: issue ?? (beat < 4 ? { missingBeat: beat + 1, due } : null) }
+}
+
+/** Bind the first submitted frame after the movement, even if the frame is wrong. */
+export function verifyEnvoyExitLanding(presentation, player, hides) {
+  const { engine, frames, worlds, pixels, dialogues } = presentation
+  const frame = frames.find((row) => row.painted && row.atMs >= player.atMs)
+  const world = frame && worlds[frame.world]
+  const cast = world?.cast.map(({ id, position, facing, frame, asset }) => ({
+    id,
+    position,
+    facing,
+    frame,
+    asset: typeof asset === 'string' ? Number(asset.split('.').at(-1)) : asset,
+  }))
+  const party = cast?.find(({ id }) => id === 'party')
+  const actors = ['e171', 'e172'].map((id) => cast?.find((actor) => actor.id === id) ?? null)
+  const isBlack = (row) => Buffer.from(pixels[row.pixels], 'base64').every((value) => value === 0)
+  const blackout = frame && frames.find((row) => row.atMs >= frame.atMs && isBlack(row))
+  const landing = { frame: frame?.id, camera: world?.camera, actors, blackout: blackout?.id }
+  const findings = []
+  if (
+    world?.scene !== 's007' ||
+    !equal(world.camera, [1296, 840]) ||
+    !equal(party?.position, point(engine, player.state.position)) ||
+    party.facing !== 'right' ||
+    party.asset !== 2 ||
+    isBlack(frame) ||
+    frame.effects.held ||
+    frame.effects.blackHold ||
+    frame.effects.battle ||
+    (engine === 'game' ? frame.effects.paletteFade != null : frame.effects.paletteFade > 0) ||
+    (dialogues[frame.dialogue]?.length ?? 0) !== 0
+  )
+    findings.push({ issue: 'wrong-first-source-envoy-landing', ...landing, party })
+  for (const [index, id] of ['e171', 'e172'].entries()) {
+    const actor = actors[index]
+    if (actor?.facing !== 'right' || actor.asset !== [423, 443][index])
+      findings.push({ issue: 'envoy-missing-or-wrong-on-first-source-landing', id, actor })
+  }
+  const [firstHide, secondHide] = hides
+  if (
+    !frame ||
+    !blackout ||
+    !(
+      frame.atMs < firstHide.atMs &&
+      firstHide.order < secondHide.order &&
+      secondHide.atMs < blackout.atMs
+    )
+  )
+    findings.push({ issue: 'envoy-source-landing-hide-blackout-order', ...landing, hides })
+  return { ...landing, findings }
 }
 
 /** L_3967 keeps ticking both departing L_3969 patrols during the last four-beat foreground wait. */
@@ -475,6 +532,20 @@ export function verifyEnvoyDepartures(presentation, trace, report, exit, views) 
     ? foreground.find((c) => c.phase === 'command' && c.ip === 3968)
     : foreground.find((c) => c.phase === 'run-ended')
   assert(finished)
+  const right = trace.inputs.find(
+    (r) => r.type === 'keydown' && r.key === 'ArrowRight' && r.order > confirmed.order,
+  )
+  if (
+    !right ||
+    right.order >= finished.order ||
+    !playerSteps.every((step, index) => step.tick === finished.tick + index + 1)
+  )
+    views.findings.push({
+      issue: 'envoy-exit-input-did-not-start-on-first-free-world-beat',
+      heldFrom: right?.order,
+      handoff: { order: finished.order, tick: finished.tick },
+      playerSteps: playerSteps.map(({ order, tick }) => ({ order, tick })),
+    })
   const waits = game
     ? []
     : foreground.filter((c) => c.phase === 'command' && command(c)?.kind === 'wait')
@@ -492,7 +563,7 @@ export function verifyEnvoyDepartures(presentation, trace, report, exit, views) 
       ? !equal(anchor.command.operands, [4, 0, 0]) || finished.tick - anchor.tick !== 4
       : !equal(
           elapsedWaits.map((w) => w.requested),
-          [100, 100, 100, 100],
+          [100],
         ) || elapsedWaits.some((w) => w.elapsed === null || w.elapsed + 0.25 < w.requested)
   )
     views.findings.push({
@@ -501,6 +572,7 @@ export function verifyEnvoyDepartures(presentation, trace, report, exit, views) 
       end: finished.order,
     })
   const actors = {}
+  const hidesBeforeTransfer = []
   for (const [id, start] of [
     ['e171', [1456, 920]],
     ['e172', [1492, 938]],
@@ -515,6 +587,7 @@ export function verifyEnvoyDepartures(presentation, trace, report, exit, views) 
     )
     assert.equal(hides.length, 1)
     const hide = hides[0]
+    hidesBeforeTransfer.push({ order: hide.order, atMs: hide.atMs })
     const steps = changed
       .filter((r) => r.id === id && r.order < hide.order)
       .map((r) => ({
@@ -602,8 +675,7 @@ export function verifyEnvoyDepartures(presentation, trace, report, exit, views) 
           !equal(s.before, i ? steps[i - 1].position : start) ||
           !equal(s.position, [start[0] + (i + 1) * 4, start[1] + (i + 1) * 2]) ||
           (i &&
-            ((game && s.tick !== steps[i - 1].tick + 2) ||
-              Math.abs(s.atMs - steps[i - 1].atMs - 200) > 65)),
+            (s.tick !== steps[i - 1].tick + 2 || Math.abs(s.atMs - steps[i - 1].atMs - 200) > 65)),
       ) ||
       !equal(point(report.engine, hide.state.position), steps.at(-1)?.position) ||
       draws.length < Math.max(4, steps.length - 1) ||
@@ -653,11 +725,36 @@ export function verifyEnvoyDepartures(presentation, trace, report, exit, views) 
       end: finished.order,
     })
   const stagger = (secondStep?.atMs ?? 0) - (firstStep?.atMs ?? 0)
-  if ((game && secondStep?.tick !== firstStep?.tick + 1) || Math.abs(stagger - 100) > 55)
+  if (secondStep?.tick !== firstStep?.tick + 1 || Math.abs(stagger - 100) > 55)
     views.findings.push({ issue: 'envoys-did-not-leave-on-alternating-world-ticks', stagger })
-  const localBeats = verifyEnvoyWaitFrames(presentation, trace, anchor, exit.atMs)
+  const movementBeats = [...actors.e171.steps.slice(0, 2), ...actors.e172.steps.slice(0, 2)].sort(
+    (a, b) => a.order - b.order,
+  )
+  if (
+    !game &&
+    (movementBeats.length !== 4 ||
+      !movementBeats.every((step, index) => step.tick === finished.tick - 3 + index))
+  )
+    views.findings.push({
+      issue: 'envoy-foreground-strides-missed-world-beats',
+      movementBeats,
+      handoffTick: finished.tick,
+    })
+  const localBeats = verifyEnvoyWaitFrames(
+    presentation,
+    trace,
+    anchor,
+    exit.atMs,
+    game ? undefined : movementBeats,
+  )
   if (localBeats.issue)
     views.findings.push({ issue: 'wrong-envoy-poses-on-local-wait-deadline', ...localBeats.issue })
+  const { findings: landingFindings, ...landing } = verifyEnvoyExitLanding(
+    presentation,
+    playerSteps.at(-1),
+    hidesBeforeTransfer,
+  )
+  views.findings.push(...landingFindings)
   return {
     confirmedAtMs: confirmed.atMs,
     wait: {
@@ -671,6 +768,7 @@ export function verifyEnvoyDepartures(presentation, trace, report, exit, views) 
     firstPlayerMoveMs: firstPlayer,
     lastPlayerMoveMs: lastPlayer,
     actors,
+    landing,
     stagger,
   }
 }

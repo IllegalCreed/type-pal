@@ -53,10 +53,10 @@
     },
     {
       "path": "scripts/e2e/opening-trace.test.mjs",
-      "lines": "565-680",
+      "lines": "580-695",
       "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
       "role": "real transformed caller oracle",
-      "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
+      "sha256": "b1b9bf9b39e68cd552e6da35f289745c24b5cbf033cd518524ab24445ce7ddc7"
     }
   ],
   "publicCallers": ["pnpm e2e:001", "pnpm e2e:001:reforge", "pnpm e2e:001:both"],
@@ -85,7 +85,7 @@
         "packages/content/src/character.ts:169-171",
         "scripts/e2e/opening-matrix-observer.mjs:11-125",
         "scripts/e2e/opening-trace-plugin.mjs:164-178",
-        "scripts/e2e/opening-trace.test.mjs:565-680"
+        "scripts/e2e/opening-trace.test.mjs:580-695"
       ]
     }
   ],
@@ -304,6 +304,22 @@
         }
       ],
       "scope": "重绑当前入口和证据工具。历史执行、验收范围、静态及运行状态按各自原回执保存。"
+    },
+    {
+      "action": "inn-departure-blackout-source-rebinding",
+      "date": "2026-12-05",
+      "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+      "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/opening-trace.test.mjs",
+          "lines": "565-680",
+          "anchor": "test('real Game world pass records every selected resource once after all entries; a later failed draw publishes nothing'",
+          "role": "real transformed caller oracle",
+          "sha256": "5bea41f45aede6aa1148ee4efdd2ce974f1e54c8a5e809e089afe9f5bc078118"
+        }
+      ],
+      "scope": "夜间入场共用实体幕布判定。实绘反控执行同一生产辅助函数，Game 原执行片段逐字节沿用。"
     }
   ],
   "_governance": {

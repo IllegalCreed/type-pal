@@ -97,7 +97,7 @@ test.each([
     dismountParty: cleanup,
     releaseAllAuthority: cleanup,
     drainPendingTouchTrigger: cleanup,
-    touchLandingNeedsPaint: true,
+    touchLandingSceneSession: 'landing',
     frames: { waitForWorldPaint },
     sceneChangedByScript: false,
     result: 'victory',

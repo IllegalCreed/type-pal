@@ -1,23 +1,21 @@
 import {
   type ActorDef,
   type AssetId,
+  type BaseSceneEntryPresentation,
   collectCommandSpriteTaggedReferences,
   emptyWorldScriptState,
-  type ProjectedWorldScriptState,
   type RuntimeSceneDef,
   type RuntimeScriptBinding,
   resolveEntitySpriteId,
   type SceneDef,
-  type SceneEntryPresentation,
   type SpriteDef,
-  stageIndexFor,
   type WorldScriptState,
   type WorldState,
 } from '@type-pal/content'
 import type { Palette } from '@type-pal/shared'
 import type { LoadedSprite } from './assets.js'
 import { type EntityActionSeed, resolveSpriteActionBinding } from './entity-action-player.js'
-import { projectedWorldScriptScratch, runtimeSceneView } from './runtime-project-view.js'
+import { runtimeSceneEntry, runtimeSceneView } from './runtime-project-view.js'
 import type { SceneMapAssets } from './scene-map.js'
 import {
   assertSceneSwitchDependenciesCurrent,
@@ -40,7 +38,7 @@ export interface PreparedScene<TRenderer> {
   dependencies: SceneSwitchDependencies
   useActorOverrides: boolean
   onEnterBinding: RuntimeScriptBinding | undefined
-  onEnterEntry: SceneEntryPresentation | undefined
+  onEnterEntry: BaseSceneEntryPresentation | undefined
 }
 export interface SceneSpriteOverride {
   def: SpriteDef
@@ -55,16 +53,6 @@ export interface ScenePreparationPorts<TRenderer> {
   loadSprite(asset: AssetId): Promise<LoadedSprite>
   prepareSounds(scene: SceneDef, world: WorldState): Promise<void>
   createRenderer(palette: Palette, assets: SceneMapAssets): TRenderer
-}
-
-function bindingSceneEntry(
-  key: string,
-  binding: RuntimeScriptBinding | undefined,
-  scriptView: ProjectedWorldScriptState,
-): SceneEntryPresentation | undefined {
-  // A direct script reference has no scene-entry presentation of its own.
-  if (!Array.isArray(binding)) return undefined
-  return binding[stageIndexFor(scriptView, key, binding)]?.entry
 }
 
 /** Owns a snapshot of world, script, and override definitions; the host checks it before commit. */
@@ -87,7 +75,6 @@ export class ScenePreparer<TRenderer> {
         ? (preparedWorld.script ?? emptyWorldScriptState())
         : structuredClone(scriptState)
     preparedWorld.script = currentScript
-    const preparedRuntimeScript = projectedWorldScriptScratch(currentScript, sceneId)
     const preparedActorOverrides = useActorOverrides
       ? new Map(
           [...this.ports.actorOverrides()].map(([id, { def }]) => [
@@ -141,7 +128,7 @@ export class ScenePreparer<TRenderer> {
       dependencies,
       useActorOverrides,
       onEnterBinding,
-      onEnterEntry: bindingSceneEntry(`s:${sceneId}`, onEnterBinding, preparedRuntimeScript),
+      onEnterEntry: runtimeSceneEntry(canonicalDef, currentScript),
     }
   }
 

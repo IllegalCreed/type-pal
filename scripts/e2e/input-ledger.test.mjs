@@ -1,15 +1,74 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import vm from 'node:vm'
 import { installCommittedRoutePlayback, replayCommittedRoute } from './committed-route.mjs'
 import { continuousStoryActions } from './continuous-story.mjs'
+import { errandCausalObserverScript } from './errand-observer.mjs'
 import { innInputPlan } from './inn-input-plan.mjs'
 import {
   assertInputLedger,
+  bindStoryPresses,
   createRecordedHold,
   pressRecordedKey,
   withRecordedInputSession,
   withRecordedKey,
 } from './input-ledger.mjs'
+
+test('native press receipts stay one-to-one after the page clock drifts from wall time', async () => {
+  const listeners = {}
+  const elapsed = 1_558_135
+  const host = vm.createContext({
+    structuredClone,
+    TextEncoder,
+    performance: { timeOrigin: Date.now() - elapsed - 113, now: () => elapsed },
+    addEventListener(type, fn) {
+      listeners[type] = fn
+    },
+  })
+  vm.runInContext(
+    errandCausalObserverScript({ recordSpace: true, recordDispatchClock: true }),
+    host,
+  )
+  const dispatch = (type) => (code) =>
+    listeners[type]({
+      code,
+      key: { Space: ' ', KeyW: 'w' }[code] ?? code,
+      isTrusted: true,
+      repeat: false,
+    })
+  const keyboard = { down: dispatch('keydown'), up: dispatch('keyup') }
+  const actions = []
+  for (const key of ['Space', 'KeyW', 'ArrowRight', 'Space']) {
+    await pressRecordedKey({
+      keyboard,
+      action: { key, phase: 'story-battle' },
+      record: (a) => actions.push(a),
+    })
+  }
+  const { inputs } = host.__readErrandEvidence()
+  const received = bindStoryPresses(actions, inputs)
+  assert.deepEqual(
+    actions.map((action) => received.get(action)),
+    inputs.filter((e) => e.type === 'keydown'),
+  )
+  assert.equal(received.get(actions[3]).atMs, elapsed)
+  const late = actions[1].execution.dispatches[1].execution.completedAtMs + 2
+  for (const change of [
+    { wallAtMs: late },
+    { trusted: false },
+    { repeat: true },
+    { key: 'Space' },
+    { type: 'keydown' },
+    { order: inputs[2].order },
+  ]) {
+    assert.throws(
+      () => bindStoryPresses(actions, inputs.with(3, { ...inputs[3], ...change })),
+      /native/,
+    )
+  }
+  assert.throws(() => bindStoryPresses(actions, inputs.slice(1)), /missing or extra/)
+  assert.throws(() => bindStoryPresses(actions, inputs.concat(inputs[0])), /missing or extra/)
+})
 
 test('real key executor retains down/up outcomes and releases partial down/up failures without admitting success', async () => {
   for (const fault of [null, 'down', 'up', 'record-up']) {

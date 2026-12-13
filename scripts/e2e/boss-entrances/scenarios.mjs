@@ -1282,7 +1282,7 @@ export async function readSources(spec) {
           : []),
       ]),
     ),
-    ...(spec.sceneRoute?.visits.some(({ arrivalHook }) => arrivalHook)
+    ...(spec.entrance || spec.sceneRoute?.visits.some(({ arrivalHook }) => arrivalHook)
       ? { sharedScripts: 'projects/pal/content/shared-scripts.json' }
       : {}),
     ...(spec.disk.termination !== undefined || spec.sceneRoute
@@ -1459,7 +1459,11 @@ export async function readSources(spec) {
     : boss.behaviors.trigger[toad?.behavior ?? setup?.[spec.owner].triggerVariant ?? 'default'].flow
         .stages[0].body
   const route = spec.sceneRoute && readSceneRoute(data, commands, spec, trigger)
-  const native = route?.battleBody ?? trigger
+  const native = (route?.battleBody ?? trigger).flatMap((command) =>
+    command.kind === 'callScript' && data.sharedScripts?.[command.script]
+      ? data.sharedScripts[command.script].body
+      : [command],
+  )
   let finaleSource
   if (finale) {
     const activate = commands[finale.activateIp]

@@ -21,7 +21,7 @@ function flow(sceneId: string, id: string, channel: 'trigger' | 'auto', behavior
   if (!found) throw new Error(`missing canonical ${sceneId}/${id}/${channel}/${behavior}`)
   return resolveAuthorDialogueTree(found, actors)
 }
-async function run(source: RuntimeScriptFlow, stage?: string, stairLanding?: 0 | 1) {
+async function run(source: RuntimeScriptFlow, stage?: string) {
   const commands: RuntimeCommand[] = []
   const cursors: unknown[] = []
   const unexpected = (): never => {
@@ -36,15 +36,7 @@ async function run(source: RuntimeScriptFlow, stage?: string, stairLanding?: 0 |
     },
     waitWorldTick: async () => unexpected(),
     yieldMacroTask: async () => unexpected(),
-    evalCondition: (condition) => {
-      if (stairLanding === undefined) return unexpected()
-      expect(condition).toEqual({
-        kind: 'entityState',
-        target: { scene: 's003', entity: 'e48' },
-        is: 1,
-      })
-      return stairLanding === 1
-    },
+    evalCondition: unexpected,
     confirm: async () => unexpected(),
     startBattle: async () => unexpected(),
     teleportOut: async () => unexpected(),
@@ -133,33 +125,46 @@ test('first-day greeting dispatches independent kitchen movement and first begga
 })
 
 test.each([
-  { id: 'e46', sign: -1, facing: 'left', landing: undefined },
-  { id: 'e47', sign: 1, facing: 'right', landing: 0 as const },
-  { id: 'e47', sign: 1, facing: 'right', landing: 1 as const },
-])('inn stair $id with landing $landing preserves twelve fragments at the actual first-phase 100ms world cadence', async ({
+  { id: 'e46', sign: -1, facing: 'left' },
+  { id: 'e47', sign: 1, facing: 'right' },
+])('inn stair $id completes twelve native steps before returning control', async ({
   id,
   sign,
   facing,
-  landing,
 }) => {
-  const result = await run(flow('s003', id, 'trigger', 'default'), undefined, landing)
-  expect(result.commands.filter((c) => c.kind === 'runEntityTrigger')).toEqual(
-    landing === 1 ? [{ kind: 'runEntityTrigger', target: { scene: 's003', entity: 'e48' } }] : [],
-  )
-  expect(result.commands.filter((c) => c.kind === 'nudgeParty')).toEqual(
-    Array.from({ length: 12 }, (_, i) => ({
-      kind: 'nudgeParty',
-      dx: sign * (i % 2 ? 6 : 10),
-      dy: sign * (i % 2 ? 6 : 10),
-    })),
-  )
-  expect(result.commands.filter((c) => c.kind === 'wait')).toEqual(
-    Array.from({ length: 12 }, () => ({ kind: 'wait', ms: 100 })),
-  )
-  expect(result.commands.filter((c) => c.kind === 'setPartyFacing')).toEqual([
-    { kind: 'setPartyFacing', facing },
-    { kind: 'setPartyFacing', facing },
-  ])
+  const result = await run(flow('s003', id, 'trigger', 'default'))
+  // A rightward run carries its facing on the first nudge of the two opening four-step groups.
+  // A separate setPartyFacing would settle the walking phase before those nudges.
+  const moves = Array.from({ length: 12 }, (_, index) => {
+    const delta = sign * (index % 2 ? 6 : 10)
+    const nudge = { kind: 'nudgeParty', dx: delta, dy: delta }
+    const wait = { kind: 'wait', ms: 100 }
+    if (index !== 0 && index !== 4) return [nudge, wait]
+    return facing === 'right'
+      ? [{ ...nudge, facing }, wait]
+      : [{ kind: 'setPartyFacing', facing }, nudge, wait]
+  }).flat()
+  expect(result.commands).toEqual(moves)
+})
+
+test('the downstairs landing and the return stairs each have a reachable field trigger', async () => {
+  for (const [id, range] of [
+    ['e48', 1],
+    ['e46', 0],
+  ] as const) {
+    const landing = entity('s003', id)
+    expect(landing.pages?.find((p) => p.id === landing.initialPage)).toMatchObject({
+      trigger: 'default',
+      triggerActivation: { on: 'touch', range },
+    })
+  }
+  expect(entity('s003', 'e48').hidden).toBe(true)
+  const rebound = await run(flow('s003', 'e48', 'trigger', 'default'))
+  expect(rebound.commands.at(-1)).toEqual({
+    kind: 'moveParty',
+    speed: 'slow',
+    to: entity('s003', 'e46').pos,
+  })
 })
 
 test('kitchen command sequence moves the hallway mother three times before showing its replacement and hiding the source', async () => {

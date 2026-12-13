@@ -17,7 +17,7 @@ import { RuntimeScriptRunner } from '../../runtime-script-runner.js'
 import { FlowRuntimeCoordinator } from '../../script-world.js'
 
 export function wave2ProjectHarness(
-  args: { executeEffect?: ProjectScriptHostOptions['executeEffect'] } = {},
+  args: Partial<Pick<ProjectScriptHostOptions, 'beforeEntityStateChange' | 'executeEffect'>> = {},
 ) {
   const world = emptyWorldScriptState()
   const state: WorldState = { script: world, party: [], money: 0, inventory: [], learnedSkills: {} }
@@ -40,6 +40,9 @@ export function wave2ProjectHarness(
   const waitCalls: { ms: number; aborted: boolean }[] = []
   const options: ProjectScriptHostOptions = {
     lifecycleReferences: buildEntityLifecycleReferenceIndex([scene]),
+    ...(args.beforeEntityStateChange
+      ? { beforeEntityStateChange: args.beforeEntityStateChange }
+      : {}),
     executeEffect:
       args.executeEffect ??
       ((command) => {

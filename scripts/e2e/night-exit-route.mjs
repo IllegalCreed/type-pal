@@ -107,6 +107,7 @@ const upperFloor = { scene: 's003', position: [121, 49] }
 export const NIGHT_CASES = {
   story: {
     route: mainRoute,
+    stairApproach: 'lower-room-stair',
     end: NIGHT_END,
     fresh: hillsideFreshWalk,
     sceneVisits: NIGHT_SCENES,
@@ -114,6 +115,7 @@ export const NIGHT_CASES = {
   },
   stairs: {
     route: stairsRoute,
+    stairApproach: 'downstairs-to-aunt',
     end: upperFloor,
     fresh: leg('upper-floor-control', 's003', [121, 49], [['ArrowUp', 1]], 's003', [121, 48]),
     sceneVisits: ['s001', 's003'],

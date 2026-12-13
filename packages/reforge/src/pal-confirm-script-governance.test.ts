@@ -138,18 +138,63 @@ test.each(
     const label = approvedStageLabels[key]?.[stage.id]
     if (label !== undefined) expect(stage.label).toBe(label)
   }
-  // D01 repairs corrupt original text. Assert the precise author delta, then
-  // restore just its removed garbage row for this historical preservation oracle.
+  // Assert the E2E presentation changes before reversing them for the historical trace.
   const historicalAuthor = structuredClone(author)
   if (key === 's009/e188/default') {
-    const dialogue = historicalAuthor.stages.find((stage) => stage.id === 'legacy-003')?.body[0]
-    if (dialogue?.kind !== 'dialog') throw new Error('missing corrected farewell')
-    expect(dialogue.cue.rows.map((row) => ('text' in row ? row.text : undefined))).toEqual([
+    const [initial, reunion, farewell] = historicalAuthor.stages
+    if (!initial || !reunion || !farewell) throw new Error('missing Huangfu conversation steps')
+    const target = { scene: 's009', entity: 'e188' }
+    expect(initial.body.splice(0, 2)).toEqual([
+      { kind: 'faceEntityToParty', target },
+      { kind: 'setEntityFrame', target, frame: 0 },
+    ])
+    const firstDecision = initial.body[1]
+    const secondDecision = initial.body[4]
+    if (firstDecision?.kind !== 'confirm' || secondDecision?.kind !== 'confirm') {
+      throw new Error('missing Huangfu confirmation prompts')
+    }
+    for (const prompt of [initial.body[0], initial.body[3]]) {
+      if (prompt?.kind !== 'dialog') throw new Error('missing Huangfu question')
+      expect(prompt.cue.autoAdvance).toBe(0)
+      delete prompt.cue.autoAdvance
+    }
+    const lastSpeech = farewell.body[0]
+    const topPanel = [
+      initial.body[0],
+      firstDecision.onNo[1],
+      initial.body[3],
+      secondDecision.onNo[1],
+      initial.body[6],
+      initial.body[8],
+      initial.body[10],
+      reunion.body[0],
+      lastSpeech,
+    ]
+    for (const dialogue of topPanel) {
+      if (dialogue?.kind !== 'dialog') throw new Error('missing Huangfu top-panel dialogue')
+      expect(dialogue.cue.slot).toBe('top')
+      delete dialogue.cue.slot
+    }
+    for (const position of [14, 16, 18, 20, 22]) {
+      const dialogue = initial.body[position]
+      if (dialogue?.kind !== 'dialog') throw new Error('missing Huangfu recollection dialogue')
+      expect(dialogue.cue.portraitLayout).toBe(true)
+      expect(dialogue.cue.identity).toEqual({ kind: 'unbound', speaker: 'spk.中年人' })
+      delete dialogue.cue.portraitLayout
+      dialogue.cue.identity = {
+        kind: 'unbound',
+        speaker: 'spk.中年人',
+        portrait: { asset: 'portrait.pal.001', side: 'right' },
+      }
+    }
+    if (lastSpeech?.kind !== 'dialog') throw new Error('missing corrected farewell')
+    // D01 removed the corrupt fourth row.
+    expect(lastSpeech.cue.rows.map((row) => ('text' in row ? row.text : undefined))).toEqual([
       'dlg.1501',
       'dlg.1502',
       'dlg.1503',
     ])
-    dialogue.cue.rows.push({ text: 'dlg.1504' })
+    lastSpeech.cue.rows.push({ text: 'dlg.1504' })
   }
   if (key === 's148/e2433/default') {
     const body = historicalAuthor.stages[0]?.body

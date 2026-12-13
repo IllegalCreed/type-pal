@@ -118,19 +118,20 @@ export function checkAuthoredOwnership(trace) {
   const causes = [...(trace.initialCauses ?? []), ...(trace.causes ?? [])].sort(
     (a, b) => a.order - b.order,
   )
-  const commands = (trace.causes ?? []).filter(
-    (e) =>
-      e.phase === 'command' &&
-      e.occurrence?.timing === 'interactive' &&
-      e.occurrence.command?.kind === 'leaf',
-  )
+  const interactiveLeaf = (event) =>
+    event.phase === 'command' &&
+    event.occurrence?.timing === 'interactive' &&
+    event.occurrence.command?.kind === 'leaf'
+  const commands = (trace.causes ?? []).filter(interactiveLeaf)
+  const contenders = causes.filter(interactiveLeaf)
+  const boundaries = new Map()
+  for (const event of causes) {
+    if (!['command', 'stage-settled', 'run-ended'].includes(event.phase)) continue
+    if (!boundaries.has(event.runId)) boundaries.set(event.runId, [])
+    boundaries.get(event.runId).push(event)
+  }
   const nextBoundary = (start) =>
-    causes.find(
-      (e) =>
-        e.order > start.order &&
-        e.runId === start.runId &&
-        ['command', 'stage-settled', 'run-ended'].includes(e.phase),
-    )
+    boundaries.get(start.runId)?.find((event) => event.order > start.order)
   return checkTransitionTrace(
     {
       id: 'authored-ownership/v1',
@@ -165,15 +166,12 @@ export function checkAuthoredOwnership(trace) {
               end.lifecycle.authority,
             )
           for (const [actor, owner] of Object.entries(expected)) {
-            const competing = causes.find(
+            const competing = contenders.find(
               (e) =>
-                e.phase === 'command' &&
                 e.runId !== start.runId &&
                 e.order < end.order &&
-                (nextBoundary(e)?.order ?? Infinity) > start.order &&
                 e.sceneVisit === start.sceneVisit &&
-                e.occurrence?.timing === 'interactive' &&
-                e.occurrence.command?.kind === 'leaf' &&
+                (nextBoundary(e)?.order ?? Infinity) > start.order &&
                 Object.hasOwn(authoredOwnership(e.occurrence.command.command, e), actor),
             )
             requireTrace(
@@ -236,6 +234,9 @@ export function checkAutomaticLifecycle(trace) {
         sessionEpoch: null,
         lastActivations: [],
       },
+      // Lifecycle records can share their read-only evidence. Copy a state map
+      // only before changing it so a rejected transition still reports its pre-state.
+      copyState: (state) => ({ ...state }),
       transitions: {
         cause: (s, e) => {
           const l = e.lifecycle
@@ -303,9 +304,10 @@ export function checkAutomaticLifecycle(trace) {
               { before: s.epochs[e.actor] ?? 0, after: (s.epochs[e.actor] ?? 0) + 1 },
               { before: e.epochBefore, after: e.epochAfter },
             )
+            s.authority = { ...s.authority }
             if (e.after === null) delete s.authority[e.actor]
             else s.authority[e.actor] = e.after
-            s.epochs[e.actor] = e.epochAfter
+            s.epochs = { ...s.epochs, [e.actor]: e.epochAfter }
             s.commits++
           }
           if (
@@ -338,12 +340,15 @@ export function checkAutomaticLifecycle(trace) {
               { entity: e.entity, epoch: e.epoch, sceneSession: e.sceneSession },
               actual,
             )
-            s.activations[e.activationId] = {
-              entity: e.entity,
-              epoch: e.epoch,
-              sceneSession: e.sceneSession,
-              aborted: false,
-              ended: false,
+            s.activations = {
+              ...s.activations,
+              [e.activationId]: {
+                entity: e.entity,
+                epoch: e.epoch,
+                sceneSession: e.sceneSession,
+                aborted: false,
+                ended: false,
+              },
             }
           }
           if (['auto-aborted', 'auto-error', 'auto-ended'].includes(e.phase)) {
@@ -361,7 +366,7 @@ export function checkAutomaticLifecycle(trace) {
             )
             if (e.phase === 'auto-aborted') {
               requireTrace(!a.aborted, 'single-abort', false, a.aborted)
-              a.aborted = true
+              s.activations = { ...s.activations, [e.activationId]: { ...a, aborted: true } }
             }
             if (e.phase === 'auto-ended') {
               requireTrace(a.aborted === e.aborted, 'abort-observed', e.aborted, a.aborted)
@@ -371,7 +376,7 @@ export function checkAutomaticLifecycle(trace) {
                 null,
                 e.error,
               )
-              a.ended = true
+              s.activations = { ...s.activations, [e.activationId]: { ...a, ended: true } }
             }
           }
           if (e.phase === 'gate-wait') {
@@ -381,12 +386,15 @@ export function checkAutomaticLifecycle(trace) {
               'new waiter',
               e.gateId,
             )
-            s.gates[e.gateId] = {
-              activity: e.signalActivityId,
-              run: e.runId,
-              occurrence: e.occurrence,
-              order: e.order,
-              settled: false,
+            s.gates = {
+              ...s.gates,
+              [e.gateId]: {
+                activity: e.signalActivityId,
+                run: e.runId,
+                occurrence: e.occurrence,
+                order: e.order,
+                settled: false,
+              },
             }
           }
           if (['gate-ready', 'gate-rejected'].includes(e.phase)) {
@@ -401,7 +409,7 @@ export function checkAutomaticLifecycle(trace) {
               'same pending waiter and registered owner',
               e,
             )
-            g.settled = true
+            s.gates = { ...s.gates, [e.gateId]: { ...g, settled: true } }
           }
           if (e.phase === 'command') {
             s.commands++

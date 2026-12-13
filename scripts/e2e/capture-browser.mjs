@@ -28,14 +28,16 @@ export function installLocalCapture() {
   let warmupBlob
   let warmupResolve
   let warmupReject
+  let parked
+  const boundaryPauses = []
   const event = (kind, details = {}) => {
     if (events.length >= 2000) throw new Error('capture event budget exhausted')
     events.push({ kind, atMs: performance.now(), ...details })
   }
-  const fail = (error) => {
-    if (!failures.length) console.error('[local-capture]', String(error))
+  const fail = (error, report = true) => {
+    if (report && !failures.length) console.error('[local-capture]', String(error))
     if (failures.length < 20) failures.push(String(error))
-    if (recorder?.state === 'recording') recorder.stop()
+    if (recorder && recorder.state !== 'inactive') recorder.stop()
     phase = 'failed'
     warmupReject?.(new Error(String(error)))
   }
@@ -295,7 +297,7 @@ export function installLocalCapture() {
   }
   const paint = () => {
     try {
-      if (!specification || cleaned || phase === 'failed') return
+      if (!specification || cleaned || phase === 'failed' || phase === 'parked') return
       observeVideos()
       const canvases = document.querySelectorAll('canvas#screen')
       if (canvases.length !== 1) throw new Error('expected one canvas#screen')
@@ -391,29 +393,53 @@ export function installLocalCapture() {
     for (const track of mixed.stream.getTracks()) track.stop()
     await mixer.close()
   }
-  const state = () => ({
-    phase,
-    failures: [...failures],
-    events: [...events],
-    startedAt,
-    elapsedMs: startedAt === undefined ? 0 : performance.now() - startedAt,
-    canvasFrames,
-    videoFrames,
-    renderedFrames,
-    audioContexts: buses.size,
-    ...(intro ? { intro: structuredClone(intro) } : {}),
-    cleanup: {
-      complete: cleaned,
-      prototypesRestored:
-        AudioNode.prototype.connect === connect &&
-        AudioNode.prototype.disconnect === disconnect &&
-        BaseAudioContext.prototype.decodeAudioData === decode,
-      mixerClosed: mixer.state === 'closed',
-      tracksEnded:
-        !recordedStream ||
-        recordedStream.getTracks().every((track) => track.readyState === 'ended'),
-    },
+  const playheads = ({ runningContexts, playingMedia }) => ({
+    audioSeconds: runningContexts.map((context) => context.currentTime),
+    mediaSeconds: playingMedia.map((element) => element.currentTime),
   })
+  const activeElapsed = (at) =>
+    startedAt === undefined
+      ? 0
+      : at -
+        startedAt -
+        boundaryPauses.reduce(
+          (total, { wallFrom, wallThrough }) =>
+            total + Math.max(0, Math.min(at, wallThrough ?? at) - wallFrom),
+          0,
+        )
+  const observeRecorder = (event) =>
+    new Promise((resolve) => {
+      recorder.addEventListener(event, () => resolve(performance.now()), { once: true })
+    })
+  const state = () => {
+    const wallAt = performance.now()
+    return {
+      wallAt,
+      phase,
+      failures: [...failures],
+      events: [...events],
+      startedAt,
+      elapsedMs: startedAt === undefined ? 0 : wallAt - startedAt,
+      activeElapsedMs: activeElapsed(wallAt),
+      boundaryPauses: structuredClone(boundaryPauses),
+      canvasFrames,
+      videoFrames,
+      renderedFrames,
+      audioContexts: buses.size,
+      ...(intro ? { intro: structuredClone(intro) } : {}),
+      cleanup: {
+        complete: cleaned,
+        prototypesRestored:
+          AudioNode.prototype.connect === connect &&
+          AudioNode.prototype.disconnect === disconnect &&
+          BaseAudioContext.prototype.decodeAudioData === decode,
+        mixerClosed: mixer.state === 'closed',
+        tracksEnded:
+          !recordedStream ||
+          recordedStream.getTracks().every((track) => track.readyState === 'ended'),
+      },
+    }
+  }
   window.__localCapture = {
     arm(value) {
       if (phase !== 'idle' || failures.length) throw new Error('capture cannot be armed')
@@ -480,12 +506,78 @@ export function installLocalCapture() {
       event('encoder-ready', { ...proof })
       return state()
     },
+    async parkChapterBoundary(id) {
+      if (phase !== 'recording' || parked || !/^005\/\d+$/u.test(id))
+        throw new Error('capture requires the actual 005 parking boundary')
+      // Let the already committed world canvas enter the native capture stream.
+      const before = renderedFrames
+      await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))
+      if (renderedFrames <= before || lastVisual !== document.querySelectorAll('canvas#screen')[0])
+        throw new Error('parked world lacks its own capture draw')
+      const runningContexts = [...buses.keys(), mixer].filter(
+        (context) => context.state === 'running',
+      )
+      const playingMedia = [
+        ...new Set([...media.keys(), ...document.querySelectorAll('audio')]),
+      ].filter((element) => element.paused === false && !element.ended)
+      const paused = observeRecorder('pause')
+      const receipt = { id, wallFrom: performance.now(), frames: renderedFrames }
+      boundaryPauses.push(receipt)
+      parked = { receipt, runningContexts, playingMedia }
+      phase = 'parked'
+      cancelAnimationFrame(animation)
+      recorder.pause()
+      for (const element of playingMedia) element.pause()
+      const [confirmed] = await Promise.all([
+        paused,
+        ...runningContexts.map((context) => context.suspend()),
+      ])
+      receipt.pausedAt = confirmed
+      if (
+        recorder.state !== 'paused' ||
+        runningContexts.some((context) => context.state !== 'suspended') ||
+        playingMedia.some((element) => !element.paused)
+      )
+        throw new Error('recorder or source media failed to park')
+      receipt.playheads = playheads(parked)
+      return structuredClone(receipt)
+    },
+    async releaseChapterBoundary(id) {
+      if (
+        phase !== 'parked' ||
+        parked?.receipt.id !== id ||
+        recorder.state !== 'paused' ||
+        renderedFrames !== parked.receipt.frames ||
+        JSON.stringify(playheads(parked)) !== JSON.stringify(parked.receipt.playheads)
+      )
+        throw new Error('recorded frame or media advanced during the park')
+      const { receipt, runningContexts, playingMedia } = parked
+      const resumed = observeRecorder('resume')
+      receipt.wallThrough = performance.now()
+      recorder.resume()
+      const [confirmed] = await Promise.all([
+        resumed,
+        ...runningContexts.map((context) => context.resume()),
+        ...playingMedia.map((element) => element.play()),
+      ])
+      receipt.resumedAt = confirmed
+      if (
+        recorder.state !== 'recording' ||
+        runningContexts.some((context) => context.state !== 'running') ||
+        playingMedia.some((element) => element.paused)
+      )
+        throw new Error('recorder or source media failed to continue')
+      parked = undefined
+      phase = 'recording'
+      paint()
+      return structuredClone(receipt)
+    },
     async finish(abort = false) {
-      if (abort) fail('capture aborted')
+      if (abort) fail('capture aborted', false)
       if (!abort && [...media.values()].some(({ played, source }) => played && !source))
         fail('playing video has no captured audio track')
       if (!recorder && !abort) fail('capture never started')
-      if (recorder?.state === 'recording') recorder.stop()
+      if (recorder && recorder.state !== 'inactive') recorder.stop()
       if (stopped) {
         let timer
         try {
@@ -501,7 +593,9 @@ export function installLocalCapture() {
           clearTimeout(timer)
         }
       }
-      const durationMs = startedAt === undefined ? 0 : performance.now() - startedAt
+      const finishedAt = performance.now()
+      const durationMs = startedAt === undefined ? 0 : finishedAt - startedAt
+      const activeDurationMs = activeElapsed(finishedAt)
       if (intro && !abort) {
         try {
           drawing.getImageData(0, 0, 1, 1)
@@ -511,7 +605,7 @@ export function installLocalCapture() {
       }
       await cleanup()
       phase = failures.length ? 'failed' : 'stopped'
-      const result = { ...state(), durationMs }
+      const result = { ...state(), durationMs, activeDurationMs, finishedAt }
       if (!failures.length) {
         if (!chunks.length) throw new Error('empty MediaRecorder output')
         window.__localCaptureBlob = new Blob(chunks, { type: recorder.mimeType })

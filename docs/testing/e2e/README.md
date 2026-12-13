@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（E2E 导航维护）
-Last reviewed: 2026-11-06
+Last reviewed: 2026-12-05
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -11,7 +11,7 @@ Template: governance-index-v1 / 1.0.0
 
 ## 范围
 
-本页导航覆盖 001–010、共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
+本页导航覆盖已正式登记的 001–010 和 023，以及共用验收与编辑器预览起点、路线 proposal、横向问题和 PAL 检查点目录。阶段正文、执行工具和原始回执分别在各自入口维护。
 
 ## 当前状态
 
@@ -35,6 +35,7 @@ Template: governance-index-v1 / 1.0.0
 | e2e-008 · 仙灵岛迷宫与桃花林入口 | [阶段页](stages/008-fairy-island-maze/README.md) | [正式报告](stages/008-fairy-island-maze/report.md) |
 | e2e-009 · 桃花林采药与池塘初遇 | [阶段页](stages/009-fairy-island-pool/README.md) | [正式报告](stages/009-fairy-island-pool/report.md) |
 | e2e-010 · 水月宫取苗刀与紫金丹 | [阶段页](stages/010-water-moon-palace/README.md) | [正式报告](stages/010-water-moon-palace/report.md) |
+| e2e-023 · 客栈夜话与赴苗疆托付 | [阶段页](stages/023-inn-departure/README.md) | [正式报告](stages/023-inn-departure/report.md) |
 
 ### 共用合同与工作入口
 

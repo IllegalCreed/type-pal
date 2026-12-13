@@ -289,7 +289,10 @@ export function instrumentOpeningTrace(code, file) {
               dialogue: dialogBox.observe(),
               control: !runner && !dialogBox.active && !presentation.busy()
             });
-          } catch (error) { globalThis.__openingTraceError?.(String(error)); }
+          } catch (error) {
+            globalThis.__openingMatrixError?.(String(error));
+            globalThis.__openingTraceError?.(String(error));
+          }
         }\n`,
         )
       }
@@ -312,7 +315,7 @@ export function instrumentOpeningTrace(code, file) {
       count('beforeAutoAdvance')
       insert(
         node.getStart(ast),
-        'globalThis.__openingCauseDialogueDraw?.("reforge",this.observeSlots()); globalThis.__openingRendered?.(this.observe()); globalThis.__openingMatrixRendered?.(this.observe());\n',
+        'globalThis.__openingCauseDialogueDraw?.("reforge",this.observeSlots(),null,nowMs); globalThis.__openingRendered?.(this.observe()); globalThis.__openingMatrixRendered?.(this.observe());\n',
       )
     }
     ts.forEachChild(node, walk)

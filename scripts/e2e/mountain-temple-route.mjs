@@ -2,6 +2,8 @@ export const TEMPLE_SCENES = ['s006', 's007', 's011']
 export const TEMPLE_MAPS = [4, 5, 19]
 export const TEMPLE_START = { scene: 's006', position: [175, 63], facing: 'left' }
 export const TEMPLE_END = { scene: 's011', position: [46, 3], facing: 'up' }
+// Allow the observer and first paint to settle, then launch on the same chase beat.
+export const HILLSIDE_LEAD_BEATS = 4
 
 const keys = { L: 'ArrowLeft', U: 'ArrowUp', D: 'ArrowDown', R: 'ArrowRight' }
 
@@ -20,7 +22,7 @@ export const TEMPLE_ROUTE = [
     'hillside-to-temple-grounds',
     's006',
     TEMPLE_START.position,
-    'L39 U10 L9 U18 L38 U6 L6 U3 L2 U1 L1 U11 L20 U2 L2 U3 L4 U9 L28 D9 L3 U1 L4 U1 L2',
+    'L39 U10 L9 U18 L38 U6 L6 U3 L2 U1 L1 U11 L20 U2 L2 U3 L4 U9 L28 D9 L3 U2 L6',
     's007',
     [103, 14],
   ),

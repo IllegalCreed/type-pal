@@ -10,6 +10,7 @@ import {
 } from './long-evidence.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { createSnapshotGraph } from './snapshot-graph.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 test('real long collector preserves pre-encoding causal facts, historical snapshots, progress and draw payloads', async () => {
   const host = { addEventListener() {} },
@@ -94,7 +95,10 @@ test('real long collector preserves pre-encoding causal facts, historical snapsh
         e83: { position: actor.position, facing: 'left', frame: value, frameResourceId: resource },
       },
     }
-    host.__errandPoint('render:world', state)
+    host.__errandPoint('render:world', {
+      ...state,
+      renderEvidence: completedWorldDraw(state.renderEvidence),
+    })
   }
   host.__openingCauseEnded(runner, { aborted: false, resolved: true })
   state.scene = 's005'
@@ -129,7 +133,10 @@ test('real long collector preserves pre-encoding causal facts, historical snapsh
     decoded.causes[0].author.behavior = 'mutated'
   }, TypeError)
   const page = {
-    evaluate: (fn, name) => new Function('window', 'name', `return (${fn})(name)`)(host, name),
+    evaluateHandle(fn, name) {
+      const cut = new Function('window', 'name', `return (${fn})(name)`)(host, name)
+      return { evaluate: (read, data) => read(cut, data), dispose() {} }
+    },
   }
   assert.deepEqual(await readLongEvidenceArchive(page), logical)
   const archive = longEvidenceArtifact(decoded)

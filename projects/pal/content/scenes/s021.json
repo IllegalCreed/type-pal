@@ -3965,6 +3965,10 @@
                   "label": "自动动作编排",
                   "body": [
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
@@ -4094,6 +4098,10 @@
                   "id": "routine",
                   "label": "自动动作编排",
                   "body": [
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
                     {
                       "kind": "setEntityFacing",
                       "target": {
@@ -4286,6 +4294,116 @@
               },
               {
                 "id": "legacy-002",
+                "body": [
+                  {
+                    "asset": "music.pal.071",
+                    "kind": "playMusic"
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "from-yuhang-ferry": {
+          "label": "乘余杭渡船首次抵达苏州",
+          "order": 1,
+          "flow": {
+            "kind": "stages",
+            "initial": "initial",
+            "stages": [
+              {
+                "id": "initial",
+                "label": "亮屏后听方老板送行",
+                "entry": {
+                  "prepare": [
+                    {
+                      "asset": "music.pal.071",
+                      "kind": "playMusic"
+                    },
+                    {
+                      "actor": "li-xiaoyao",
+                      "kind": "setActorSprite",
+                      "sprite": "li-xiaoyao"
+                    },
+                    {
+                      "facing": "left",
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 121,
+                        "height": 0,
+                        "row": 52
+                      }
+                    },
+                    {
+                      "kind": "setParty",
+                      "members": [
+                        "li-xiaoyao",
+                        "zhao-linger"
+                      ]
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing",
+                      "member": 1
+                    },
+                    {
+                      "facing": "left",
+                      "kind": "setEntityFacing",
+                      "target": {
+                        "scene": "s021",
+                        "entity": "e406"
+                      }
+                    },
+                    {
+                      "frame": 0,
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s021",
+                        "entity": "e406"
+                      }
+                    },
+                    {
+                      "kind": "clearDialog"
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
+                },
+                "body": [
+                  {
+                    "cue": {
+                      "rows": [
+                        {
+                          "text": "dlg.2550"
+                        },
+                        {
+                          "text": "dlg.2551"
+                        },
+                        {
+                          "text": "dlg.2552"
+                        }
+                      ],
+                      "slot": "top",
+                      "identity": {
+                        "kind": "unbound",
+                        "speaker": "spk.方老板"
+                      }
+                    },
+                    "kind": "dialog"
+                  }
+                ],
+                "next": "legacy-002"
+              },
+              {
+                "id": "legacy-002",
+                "label": "重访码头时播放配乐",
                 "body": [
                   {
                     "asset": "music.pal.071",

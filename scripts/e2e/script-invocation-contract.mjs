@@ -21,6 +21,8 @@ export function checkScriptInvocations(trace) {
     {
       id: 'actual-script-invocations/v1',
       initial: { runs: {}, calls: {}, activities: {}, commands: 0, order: -1 },
+      // Shared run/call tables are written only after the receipt's checks succeed.
+      copyState: (state) => ({ ...state }),
       transitions: {
         receipt: (s, e) => {
           requireTrace(
@@ -53,8 +55,7 @@ export function checkScriptInvocations(trace) {
               'one live invocation per runner',
               e.runnerId,
             )
-            s.activities[e.activityId] ??= []
-            const stack = s.activities[e.activityId]
+            const stack = s.activities[e.activityId] ?? []
             if (e.parentRunId != null) {
               const parent = s.runs[e.parentRunId],
                 call = s.calls[e.callId]
@@ -81,6 +82,7 @@ export function checkScriptInvocations(trace) {
                 null,
                 identity(e),
               )
+            s.activities[e.activityId] = stack
             s.runs[e.runId] = {
               identity: identity(e),
               ended: false,
@@ -237,6 +239,8 @@ export function checkDeferredOwners(trace) {
     {
       id: 'deferred-registration-owners/v1',
       initial: { tokens: {} },
+      // Registration and completion each validate before updating the token table.
+      copyState: (state) => ({ ...state }),
       transitions: {
         receipt: (s, e) => {
           const family = e.phase.startsWith('wait-') ? 'wait' : 'io',

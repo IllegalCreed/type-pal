@@ -54,6 +54,19 @@ describe('PAL full-tree scene copy differential', () => {
       const copied = rewriteExplicitSceneReferences(scene, scene.id, copyId)
       const after = collectCommandTargetReferences(copied, `scene:${scene.id}`)
 
+      if (scene.id === 's019') {
+        // The farewell prepares both the pose and the visibility of Ling'er before the reveal.
+        const preparation =
+          'scene:s019.hooks.onEnter.variants.legacy-001.flow.stages[0].entry.prepare'
+        const targets = after.filter(({ where }) => where.startsWith(`${preparation}[`))
+        expect(
+          targets.filter(
+            ({ target }) =>
+              target.kind === 'entity' && target.sceneId === copyId && target.entityId === 'e283',
+          ),
+        ).toHaveLength(2)
+      }
+
       expect(JSON.stringify(scene), `${scene.id}: input mutated`).toBe(beforeBytes)
       expect(
         after.filter((reference) => targetSceneId(reference) === scene.id),
@@ -74,8 +87,7 @@ describe('PAL full-tree scene copy differential', () => {
     expect(withSelf).toHaveLength(245)
     expect([...selfCounts].sort((left, right) => right.count - left.count).slice(0, 5)).toEqual([
       { id: 's108', count: 3128 },
-      // The merged Fairy Island route replaces the repeated palace-side self targets.
-      { id: 's019', count: 1338 },
+      { id: 's019', count: 1339 },
       { id: 's176', count: 883 },
       { id: 's052', count: 760 },
       { id: 's168', count: 710 },

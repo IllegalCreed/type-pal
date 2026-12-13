@@ -1,4 +1,5 @@
 import { checkTerminalSubdivision } from './motion-refinement.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -60,7 +61,8 @@ export function approvedOpeningTerminalViewport(approval, game, reforge) {
               row.frame === null &&
               row.frameSource === 'none' &&
               row.drawStatus === 'not-drawn' &&
-              row.screenVisible === false)
+              row.screenVisible === false) ||
+            (engine === 'reforge' && proveReforgeEventCull(row, clocks[index], 0))
           ),
       )
     )
@@ -99,6 +101,11 @@ export function approvedOpeningTerminalViewport(approval, game, reforge) {
   return {
     gameAnchor: a.first.order,
     reforgeAnchor: b.first.order,
+    ...(b.first.viewportCull
+      ? {
+          reforgeCulledAnchor: { order: b.first.order, suspendedFrame: b.first.viewportCull.frame },
+        }
+      : {}),
     gameExit: a.exit.order,
     reforgeIntermediate: middle.order,
     hideAfterArrivalTicks: 2,

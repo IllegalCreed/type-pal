@@ -38,7 +38,7 @@ const evidence = await Promise.all([values.game, values.reforge].map(readNpcTrac
     handoffs,
     slots: verifyMotionSlotLifetimes(reforge.causes),
     motion: [],
-    waits: verifyStoryWaits(reforge, handoffs),
+    waits: verifyStoryWaits(reforge, handoffs, renderedPoseEvidence),
     gameCycles: verifyGameAutoCycles(game, [actor], verifyGameAutoBatches(game)),
     gamePresentation: verifyInnGamePresentation(
       game,
@@ -66,6 +66,8 @@ const evidence = await Promise.all([values.game, values.reforge].map(readNpcTrac
   sourceStart = game.causes.find((e) => e.phase === 'auto-before' && e.actor === 62),
   loaded = reforge.causes.find((e) => e.phase === 'runtime-loaded' && e.scene === 's003'),
   firstConsumed = reforge.causes.find((e) => e.order === baseline.restoredWait),
+  revisit = baseline.revisitReceipts[0],
+  otherFrame = (frame) => (frame === 0 ? 1 : 0),
   change = (trace, at, mutate) => {
     const value = trace.causes.find((e) => e.order === at),
       changed = structuredClone(value)
@@ -78,28 +80,29 @@ const evidence = await Promise.all([values.game, values.reforge].map(readNpcTrac
       'saved bytes/payload separation',
       (_g, _r, a) => {
         a.predecessors[0].payload = structuredClone(a.predecessors[0].payload)
-        a.predecessors[0].payload.gs.allEventObjects[62].scriptedFrame = 0
+        const actor = a.predecessors[0].payload.gs.allEventObjects[62]
+        actor.scriptedFrame = otherFrame(actor.scriptedFrame)
       },
     ],
     [
       'actual Game restored seed',
       (g) =>
         change(g, sourceStart.order, (e) => {
-          e.before.frame = 0
+          e.before.frame = otherFrame(e.before.frame)
         }),
     ],
     [
       'actual Reforge restored seed',
       (_g, r) =>
         change(r, starts[0].order, (e) => {
-          e.poses.e62.state.frameDebug.override = 1
+          e.poses.e62.state.frameDebug.override = otherFrame(e.poses.e62.state.frameDebug.override)
         }),
     ],
     [
       'loaded saved pose',
       (_g, r) =>
         change(r, loaded.order, (e) => {
-          e.saved.entities.e62.fixedFrame = 1
+          e.saved.entities.e62.fixedFrame = otherFrame(e.saved.entities.e62.fixedFrame)
         }),
     ],
     [
@@ -209,17 +212,45 @@ const evidence = await Promise.all([values.game, values.reforge].map(readNpcTrac
           e.poses.e62.state.frameDebug.override = 2
         }),
     ],
-    [
-      'wrong revisit remainder',
-      (_g, r) => {
-        const actual = r.causes.find(
-          (e) => e.phase === 'runtime-wait-consumed' && e.runId === starts[1].runId && e.origin,
-        )
-        change(r, actual.order, (e) => {
-          e.remainingMs += 100
-        })
-      },
-    ],
+    ...(revisit.restoredWait === null
+      ? [
+          [
+            'claimed saved timer at an untimed revisit',
+            (_g, r) => {
+              const fresh = r.causes.find(
+                (e) =>
+                  e.phase === 'runtime-wait-consumed' &&
+                  e.runId === starts[1].runId &&
+                  e.origin === null,
+              )
+              assert(fresh, 'untimed revisit lacks its actual next fresh wait')
+              change(r, fresh.order, (e) => {
+                e.origin = { snapshotId: loaded.snapshotId, entity: 'e62' }
+              })
+            },
+          ],
+          [
+            'missing outgoing timer settlement',
+            (_g, r) => {
+              r.causes = r.causes.filter((e) => e.order !== revisit.previousWait)
+            },
+          ],
+          [
+            'missing outgoing continuation gate',
+            (_g, r) => {
+              r.causes = r.causes.filter((e) => e.order !== revisit.gate)
+            },
+          ],
+        ]
+      : [
+          [
+            'wrong revisit remainder',
+            (_g, r) =>
+              change(r, revisit.restoredWait, (e) => {
+                e.remainingMs += 100
+              }),
+          ],
+        ]),
     [
       'source cursor identity replaced',
       (g) => {

@@ -11,6 +11,7 @@ import {
   wave2CoreCommands,
   wave2ProjectHarness,
 } from './__tests__/coverage-wave2/a-project-host.js'
+import { deferred } from './__tests__/deferred.js'
 import type { MoveEntityCommitControl } from './script-project-core.js'
 
 async function applyEach(
@@ -59,6 +60,78 @@ describe('W2-A A03 core 命令落地', () => {
     expect(h.world.entityState.s1).toEqual({ z1: 8, z2: 8 })
     expect(h.worldChangedCommands).toHaveLength(1)
     expect(h.notifications[0]!.snapshot.entityState.s1).toEqual({ z1: 8, z2: 8 })
+  })
+
+  test('waits before either canonical hide while a batch is waiting for its source paint', async () => {
+    const reached = deferred()
+    const painted = deferred()
+    const h = wave2ProjectHarness({
+      beforeEntityStateChange: (command) => {
+        expect(command.kind).toBe('setMultiEntityState')
+        reached.resolve()
+        return painted.promise
+      },
+    })
+    h.world.entityState.s1 = { a: 2, b: 2 }
+    const pending = h.run(
+      {
+        kind: 'setMultiEntityState',
+        targets: [
+          { scene: 's1', entity: 'a' },
+          { scene: 's1', entity: 'b' },
+        ],
+        state: 0,
+      },
+      new AbortController().signal,
+    )
+
+    await Promise.race([
+      reached.promise,
+      pending.then(() => {
+        throw new Error('entity state write skipped the presentation gate')
+      }),
+    ])
+    expect(h.world.entityState.s1).toEqual({ a: 2, b: 2 })
+    expect(h.worldChangedCommands).toHaveLength(0)
+    painted.resolve()
+    await pending
+    expect(h.world.entityState.s1).toEqual({ a: 0, b: 0 })
+    expect(h.worldChangedCommands).toHaveLength(1)
+  })
+
+  test.each([
+    'abort',
+    'scene-reload',
+  ] as const)('rejects a stale pending hide after %s', async (reason) => {
+    const reached = deferred()
+    const painted = deferred()
+    const h = wave2ProjectHarness({
+      beforeEntityStateChange: () => {
+        reached.resolve()
+        return painted.promise
+      },
+    })
+    const controller = new AbortController()
+    const pending = h.run(
+      {
+        kind: 'setEntityState',
+        target: { scene: 's1', entity: 'a' },
+        state: 0,
+      },
+      controller.signal,
+    )
+    await Promise.race([
+      reached.promise,
+      pending.then(() => {
+        throw new Error('entity state write skipped the presentation gate')
+      }),
+    ])
+    if (reason === 'abort') controller.abort()
+    else h.setSession('another session with the same scene id')
+    painted.resolve()
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+    expect(h.world.entityState).toEqual({})
+    expect(h.worldChangedCommands).toHaveLength(0)
   })
 
   test('addVar 在已有值上累加；setVar 覆写同变量', async () => {

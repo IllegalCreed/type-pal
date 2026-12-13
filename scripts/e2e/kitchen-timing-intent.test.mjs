@@ -2,13 +2,14 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import author from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
+import { verifyKitchenHolds } from './kitchen-presentation-intent.mjs'
 import { verifyKitchenWaitPlan } from './kitchen-timing-intent.mjs'
 
 // Actual source instructions and canonical author waits, projected to the collector's receipt domain.
 function fixture() {
   const ips = [
     35684, 35686, 35688, 35690, 35693, 35695, 35697, 35699, 35701, 35703, 35705, 35707, 356, 364,
-    366, 368,
+    366, 368, 608, 618,
   ]
   const game = ips.map((ip, order) => {
     const command = original.segments[0].commands[ip]
@@ -30,6 +31,7 @@ function fixture() {
   const reforge = [
     ['e47', 'default'],
     ['e56', 'greet-after-guests'],
+    ['e62', 'beggar-first-talk'],
   ].flatMap(([entity, behavior]) => {
     const flow = author.entities.find((actor) => actor.id === entity).behaviors.trigger[behavior]
       .flow
@@ -51,14 +53,16 @@ function fixture() {
 test('003 source one-frame zero operand and canonical greeting waits preserve their intended cadence', () => {
   const { game, reforge } = fixture()
   const receipt = verifyKitchenWaitPlan(game, reforge)
-  assert.equal(receipt.length, 16)
+  assert.equal(receipt.length, 18)
   assert.deepEqual(
-    receipt.slice(-4).map(({ ip, ms }) => [ip, ms]),
+    receipt.slice(-6).map(({ ip, ms }) => [ip, ms]),
     [
       [356, 100],
       [364, 600],
       [366, 400],
       [368, 200],
+      [608, 100],
+      [618, 100],
     ],
   )
   for (const corrupt of [
@@ -82,4 +86,79 @@ test('003 source one-frame zero operand and canonical greeting waits preserve th
     corrupt(a, b)
     assert.throws(() => verifyKitchenWaitPlan(a, b))
   }
+})
+
+test('003 attributes a source paint after timer expiry only through its verified exit gate', () => {
+  const occurrence = {
+    id: 2,
+    self: { scene: 's003', entity: 'e62' },
+    timing: 'auto',
+    command: { kind: 'leaf', command: { kind: 'wait', ms: 1300 } },
+  }
+  const cause = (order, phase, detail = {}) => ({
+    order,
+    phase,
+    sceneVisit: 1,
+    runId: 3,
+    occurrence,
+    ...detail,
+  })
+  const trace = {
+    renderScope: { afterOrder: 0, throughOrder: 8 },
+    causes: [
+      cause(1, 'command'),
+      cause(2, 'wait-start', { waitId: 4 }),
+      cause(4, 'wait-end', { waitId: 4 }),
+      cause(5, 'gate-wait', { gateId: 6 }),
+      cause(7, 'gate-rejected', { gateId: 6 }),
+    ],
+    worldRenders: [3, 6].map((order) => ({ order, scene: 's003', sceneVisit: 1 })),
+  }
+  const timing = { automaticWaits: [{ start: 2, exitGate: { order: 5, rejected: 7, draws: [6] } }] }
+  assert.deepEqual(
+    verifyKitchenHolds(trace, timing).map(({ causes }) => causes[0]),
+    [
+      { run: 3, reason: 'wait', order: 1 },
+      { run: 3, reason: 'source-exit-gate', order: 5 },
+    ],
+  )
+  assert.throws(() => verifyKitchenHolds(trace, {}), /outside real wait lifetime/u)
+  const outOfGate = structuredClone(trace)
+  outOfGate.worldRenders.push({ order: 8, scene: 's003', sceneVisit: 1 })
+  assert.throws(() => verifyKitchenHolds(outOfGate, timing), /outside real wait lifetime/u)
+})
+
+test('003 attributes post-deadline staircase paints only to the verified automatic wake', () => {
+  const occurrence = {
+    id: 2,
+    self: { scene: 's003', entity: 'e62' },
+    timing: 'auto',
+    command: { kind: 'leaf', command: { kind: 'wait', ms: 200 } },
+  }
+  const trace = {
+    renderScope: { afterOrder: 0, throughOrder: 12 },
+    causes: ['command', 'wait-start', 'wait-end', 'leaf-completed', 'gate-wait', 'gate-ready'].map(
+      (phase, i) => ({
+        phase,
+        order: [1, 2, 4, 5, 6, 10][i],
+        sceneVisit: 1,
+        runId: 3,
+        occurrence,
+        ...(phase.startsWith('wait-') ? { waitId: 4 } : {}),
+        ...(phase.startsWith('gate-') ? { gateId: 8 } : {}),
+      }),
+    ),
+    worldRenders: [3, 7, 9].map((order) => ({ order, scene: 's003', sceneVisit: 1 })),
+  }
+  const wake = { order: 6, ready: 10, draws: [7, 9] }
+  const inspect = (patch) =>
+    verifyKitchenHolds(trace, {
+      automaticWaits: [{ start: 2, end: 4, touchWake: { ...wake, ...patch } }],
+    })
+  assert.deepEqual(
+    inspect().map(({ causes }) => causes[0].reason),
+    ['wait', 'staircase-touch-gate', 'staircase-touch-gate'],
+  )
+  for (const patch of [{ draws: [7] }, { order: 7 }, { ready: 9 }])
+    assert.throws(() => inspect(patch), /outside real wait lifetime/u)
 })

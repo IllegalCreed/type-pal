@@ -1,19 +1,120 @@
 import assert from 'node:assert/strict'
 import { dirname } from 'node:path'
-import { assertBoatMotion, assertBoatReport, assertBoatStoryEnd } from './boat-contract.mjs'
+import {
+  assertBoatLeaderApproach,
+  assertBoatLeaderDeparture,
+  assertBoatMotion,
+  assertBoatReport,
+  assertBoatStoryEnd,
+} from './boat-contract.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import { summarizeBoatMotion } from './boat-observations.mjs'
 import { assertBoatRiderPose } from './boat-rider-pose.mjs'
 import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
+import { proveBoatVillageHandoff } from './boat-village-handoff.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertMealDialogue } from './meal-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 
+export function assertBoatPresentation(presentation, engine, terminal) {
+  assert.equal(presentation.engine, engine, 'boat presentation belongs to the wrong engine')
+  assert.deepEqual(presentation.errors, [], 'boat presentation recorder errors')
+  assert.equal(presentation.overflow, false, 'boat presentation recorder overflow')
+  assert.deepEqual(
+    [presentation.width, presentation.height],
+    [64, 40],
+    'boat presentation pixel shape differs',
+  )
+  const { frames, worlds, pixels } = presentation
+  assert(frames.length > 0, 'boat composite recording is empty')
+  const blackPixels = pixels.map((sample) => {
+    const luma = Buffer.from(sample, 'base64')
+    assert.equal(luma.length, 2560, 'boat composite pixel sample is incomplete')
+    return luma.every((value) => value === 0)
+  })
+  const rows = frames.map((frame, index) => {
+    assert.equal(frame.id, index, 'boat composite frame is missing or repeated')
+    assert(
+      Number.isFinite(frame.atMs) && (!index || frame.atMs > frames[index - 1].atMs),
+      'boat composite clock is not increasing',
+    )
+    const black = blackPixels[frame.pixels]
+    assert.equal(typeof black, 'boolean', 'boat composite frame lacks actual pixels')
+    return { ...frame, world: worlds[frame.world], black }
+  })
+  const { position: lastVisible, draw: lastVisibleDraw } = terminal.steps.at(-2)
+  const finalDraw = terminal.steps.at(-1).draw
+  const arrival = rows.find(
+    (row) =>
+      row.atMs >= terminal.settlementAtMs &&
+      row.world?.scene === 's014' &&
+      row.painted &&
+      !row.black,
+  )
+  assert(arrival, 'boat lacks a real first lit island composite')
+  const departure = rows.filter(
+    (row) => row.atMs >= lastVisibleDraw.atMs && row.atMs < arrival.atMs,
+  )
+  const sourceRows = departure.filter((row) => row.world?.scene === 's005' && !row.black)
+  const footprint = (row) =>
+    canonicalPosition(row.world?.cast.find((actor) => actor.id === 'e116')?.position)
+  assert(
+    sourceRows.some(
+      (row) => row.painted && JSON.stringify(footprint(row)) === JSON.stringify(lastVisible),
+    ),
+    'boat lost the primary last visible step',
+  )
+  assert(
+    !sourceRows.some((row) => JSON.stringify(footprint(row)) === JSON.stringify(terminal.position)),
+    'boat exposed its hidden terminal step in a real composite',
+  )
+  const hidden = departure.filter((row) => row.atMs >= terminal.settlementAtMs)
+  let curtain = null
+  if (engine === 'reforge') {
+    const beforeFinalCommit = departure.filter(
+      (row) => row.atMs >= terminal.fadeEnd?.atMs && row.atMs < terminal.steps.at(-1).atMs,
+    )
+    curtain = beforeFinalCommit.find(
+      (row) =>
+        row.painted &&
+        row.world?.scene === 's005' &&
+        JSON.stringify(footprint(row)) === JSON.stringify(lastVisible),
+    )
+    assert(
+      curtain && beforeFinalCommit.every((row) => row.black),
+      'boat final move lacks a real opaque composite of the outgoing scene',
+    )
+    assert(
+      hidden.length && hidden.every((row) => row.black),
+      'boat revealed old world after its final hidden step',
+    )
+    if (finalDraw) {
+      const composite = hidden.find((row) => row.atMs >= finalDraw.atMs && row.painted)
+      assert(composite?.black, 'boat final native draw lacks a black composite')
+    }
+  } else {
+    assert(
+      hidden.some((row) => row.black),
+      'boat primary handoff lacks a real blackout',
+    )
+  }
+  return {
+    lastVisible,
+    dark: hidden.filter((row) => row.black).map((row) => row.id),
+    arrival: arrival.id,
+    ...(curtain ? { curtain: curtain.id } : {}),
+  }
+}
+
 /** Recompute the specialized 006 proof from byte-bound raw; report flags are not the oracle. */
 export async function checkBoatRecording(reportPath, report, raw, contract) {
   assertBoatReport(report)
+  return checkBoatWindow(reportPath, report, raw, contract, report.endWorld)
+}
+
+export async function checkBoatWindow(reportPath, report, raw, contract, nativeEndWorld) {
   assertErrandCollector(raw, '006')
   const shown = assertMealDialogue(raw, report.engine, contract.dialogue)
   assert.deepEqual([...shown.keys()], report.core.rows)
@@ -65,16 +166,53 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
   assertBoatStoryEnd(last, report.engine)
   assert.deepEqual(last.position, raw.final.actors.party.position, 'boat final snapshots disagree')
   assert.equal(last.facing, raw.final.actors.party.facing, 'boat final facing disagrees')
-  const end = report.endWorld.position.pos
+  const end = nativeEndWorld.position.pos
   assert.deepEqual(
     last.position,
     report.engine === 'game' ? [end.x, end.y] : [end.col, end.row, end.height],
   )
-  assert.equal(report.endWorld.position.facing, last.facing)
+  assert.equal(nativeEndWorld.position.facing, last.facing)
+  const leaderApproach = assertBoatLeaderApproach(raw, report)
+  assert.deepEqual(report.leaderApproach, leaderApproach, 'boat leader approach receipt differs')
+  const leaderDeparture = assertBoatLeaderDeparture(raw, report)
+  assert.deepEqual(report.leaderDeparture, leaderDeparture, 'boat leader departure receipt differs')
   const leaderPosition = assertBoatLeaderHold(raw, report.engine)
   const terminal = assertBoatRouteTerminal(raw, report.engine, { startOrder, endOrder })
+  assert(report.presentation?.path, '006 lacks actual composite departure/arrival evidence')
+  const presentation = await readEvidenceArtifact(dirname(reportPath), report.presentation)
+  assert.equal(presentation.binding.status, 'verified', 'boat presentation lacks byte binding')
+  const composite = assertBoatPresentation(presentation.value, report.engine, terminal)
   const riderPose = assertBoatRiderPose(raw, report.engine, terminal)
   const sampledMotion = summarizeBoatMotion(actual)
+  const checkpoint =
+    report.profile === 'continuous' || report.profile === 'continuous-diagnostic'
+      ? undefined
+      : await readEvidenceArtifact(dirname(reportPath), report.checkpoint)
+  if (checkpoint)
+    assert.equal(checkpoint.binding.status, 'verified', '006 checkpoint lacks byte binding')
+  const saved = checkpoint ? checkpoint.value : report.world
+  const storedPosition = checkpoint ? saved?.position?.pos : saved?.position
+  const endpoint =
+    report.engine === 'game'
+      ? saved?.gs?.party && [
+          saved.gs.wNumScene,
+          saved.gs.party.facing,
+          saved.gs.party.x,
+          saved.gs.party.y,
+        ]
+      : storedPosition && [
+          saved.position.sceneId,
+          saved.position.facing,
+          storedPosition.col,
+          storedPosition.row,
+          storedPosition.height,
+        ]
+  assert.deepEqual(
+    endpoint,
+    [report.engine === 'game' ? 15 : 's014', last.facing, ...last.position],
+    '006 sealed world does not belong to the recorded island endpoint',
+  )
+  const villageHandoff = await proveBoatVillageHandoff(raw, report, saved, contract)
   return {
     status: 'proved',
     observations: {
@@ -88,14 +226,20 @@ export async function checkBoatRecording(reportPath, report, raw, contract) {
         sampledEnd: sampledMotion.end,
         end: terminal.position,
         terminal,
+        composite,
       },
       leaderPosition,
+      leaderApproach,
+      leaderDeparture,
+      villageHandoff,
     },
-    artifacts: [motion, states].map(({ path, sha256, byteLength }) => ({
-      path,
-      sha256,
-      byteLength,
-    })),
+    artifacts: [motion, states, presentation, ...(checkpoint ? [checkpoint] : [])].map(
+      ({ path, sha256, byteLength }) => ({
+        path,
+        sha256,
+        byteLength,
+      }),
+    ),
   }
 }
 

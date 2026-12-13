@@ -12,11 +12,11 @@ const config = withPalacePresentation(
   { auditAmbience: true },
 )
 
-config.plugins.push({
+export const teachingFilmBinding = {
   name: 'e2e-016-bind-film-to-frame',
-  enforce: 'pre',
-  apply: 'serve',
-  transform(source, id) {
+  enforce: 'pre' as const,
+  apply: 'serve' as const,
+  transform(source: string, id: string) {
     if (!id.endsWith('/packages/reforge/src/main.ts')) return
     const anchor = 'dither: ditherTransition.active?.lastStep ?? null, tint: ambienceShown,'
     assert.equal(
@@ -26,9 +26,11 @@ config.plugins.push({
     )
     return source.replace(
       anchor,
-      'dither: globalThis.__teachingFilm?.takeDither(), film: globalThis.__teachingFilm?.takeDrawn(), tint: ambienceShown,',
+      'dither: globalThis.__teachingFilm ? globalThis.__teachingFilm.takeDither() : (ditherTransition.active?.lastStep ?? null), film: globalThis.__teachingFilm?.takeDrawn(), tint: ambienceShown,',
     )
   },
-})
+}
+
+config.plugins.push(teachingFilmBinding)
 
 export default config

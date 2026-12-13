@@ -9,6 +9,7 @@ import { canonicalPosition } from './coordinate-evidence.mjs'
 import { hashRepositoryFiles } from './evidence-dependencies.mjs'
 import { originalSpriteNumber, spriteResource } from './game-pose-semantics.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { requireTrace, TraceObligation } from './trace-refinement.mjs'
 
 /** Actual draw payload against independently loaded canonical resource bytes.
@@ -18,8 +19,10 @@ import { requireTrace, TraceObligation } from './trace-refinement.mjs'
 export async function checkSpriteResources(trace, engine, root) {
   const sources = {},
     files = new Map(),
+    verifiedFrames = new Map(),
     frameCounts = {}
-  let draws = 0
+  let draws = 0,
+    culled = 0
   try {
     const primaryPath = 'reference/sdlpal/scene.c'
     Object.assign(sources, await hashRepositoryFiles(root, [primaryPath]))
@@ -96,10 +99,21 @@ export async function checkSpriteResources(trace, engine, root) {
         ...drawn,
       ].map((e) => [`${e.sceneVisit}/${e.scene}/${e.id}/${e.kind}/${e.order}`, e]),
     )
+    const clocks = new Map(trace.worldRenders?.map((clock) => [clock.renderId, clock]))
     for (const event of [...timeline.values()].sort((a, b) => a.order - b.order)) {
       const key = `${event.sceneVisit}/${event.scene}/${event.id}`
       if (event.kind === 'actor') states.set(key, event.state)
-      if (event.kind !== 'actor-render' || event.state.drawStatus !== 'drawn') continue
+      if (event.kind !== 'actor-render') continue
+      const selection = event.state.viewportCull
+      if (selection)
+        requireTrace(
+          engine === 'reforge' &&
+            proveReforgeEventCull(event.state, clocks.get(event.state.renderId)),
+          'sprite-viewport-cull',
+          'selected event sprite excluded from the same world pass',
+          event,
+        )
+      else if (event.state.drawStatus !== 'drawn') continue
       const sprite = states.get(key)?.sprite,
         number = originalSpriteNumber(sprite)
       requireTrace(
@@ -110,6 +124,13 @@ export async function checkSpriteResources(trace, engine, root) {
         'unknown',
       )
       const record = catalog?.assets[spriteResource(sprite)]
+      if (selection)
+        requireTrace(
+          selection.resourceAssetId === spriteResource(sprite),
+          'culled-sprite-resource',
+          spriteResource(sprite),
+          selection.resourceAssetId,
+        )
       requireTrace(
         engine === 'game' || record?.kind === 'sprite',
         'resource-catalog',
@@ -149,8 +170,10 @@ export async function checkSpriteResources(trace, engine, root) {
         )
         Object.assign(sources, hashes)
       }
-      const frame = files.get(path)[event.state.frame],
-        actual = resources.get(event.state.frameResourceId)
+      const frameIndex = selection?.frame ?? event.state.frame
+      const resourceId = selection?.selectedFrameResourceId ?? event.state.frameResourceId
+      const frame = files.get(path)[frameIndex],
+        actual = resources.get(resourceId)
       frameCounts[spriteResource(sprite)] = files.get(path).length
       requireTrace(
         actual && actual.order < event.order,
@@ -159,16 +182,31 @@ export async function checkSpriteResources(trace, engine, root) {
         event,
         'unknown',
       )
-      requireTrace(
-        frame &&
-          actual.width === frame.width &&
-          actual.height === frame.height &&
-          same(actual.pixels, Array.from(frame.pixels)) &&
-          same(actual.opaque, Array.from(frame.opaque)),
-        'draw-resource-pixels',
-        { path, frame: event.state.frame },
-        { order: event.order, resource: actual.order },
-      )
+      const verified = verifiedFrames.get(resourceId) ?? new Set()
+      if (!verified.has(frame)) {
+        requireTrace(
+          frame &&
+            actual.width === frame.width &&
+            actual.height === frame.height &&
+            same(actual.pixels, Array.from(frame.pixels)) &&
+            same(actual.opaque, Array.from(frame.opaque)),
+          'draw-resource-pixels',
+          { path, frame: frameIndex },
+          { order: event.order, resource: actual.order },
+        )
+        verified.add(frame)
+        verifiedFrames.set(resourceId, verified)
+      }
+      if (selection) {
+        requireTrace(
+          same(selection.geometry.worldRect.slice(2), [frame.width, frame.height]),
+          'culled-sprite-geometry',
+          [frame.width, frame.height],
+          selection.geometry.worldRect,
+        )
+        culled++
+        continue
+      }
       if (event.id === 'party') {
         const position = states.get(key)?.position
         requireTrace(
@@ -204,6 +242,7 @@ export async function checkSpriteResources(trace, engine, root) {
       status: 'proved',
       model: 'draw-resource-bytes/v1',
       draws,
+      culled,
       resources: resources.size,
       sources,
       frameCounts,

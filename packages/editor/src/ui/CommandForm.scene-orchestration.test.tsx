@@ -36,6 +36,14 @@ test('the foreground timeline exposes the camera and actor actions and preserves
         cues: [{ atMs: 0, body: [{ kind: 'fade', dir: 'in', ms: 300 }] }],
       },
       {
+        id: 'party',
+        label: '队伍',
+        cues: [
+          { atMs: 0, body: [{ kind: 'nudgeParty', dx: -8, dy: 4 }] },
+          { atMs: 100, body: [{ kind: 'setPartyFacing', facing: 'right' }] },
+        ],
+      },
+      {
         id: 'actor',
         label: '守卫',
         target: { scene: 'start', entity: 'npc' },
@@ -43,6 +51,7 @@ test('the foreground timeline exposes the camera and actor actions and preserves
           {
             atMs: 0,
             body: [
+              { kind: 'setEntityState', state: 1 },
               { kind: 'setEntityFacing', facing: 'left' },
               { kind: 'setEntityFrame', frame: 2 },
             ],
@@ -65,7 +74,9 @@ test('the foreground timeline exposes the camera and actor actions and preserves
   const text = document.querySelector('[role="dialog"]')?.textContent
   expect(text).toContain('镜头平移 4, 2，共 3 拍')
   expect(text).toContain('淡入 300 毫秒')
-  expect(text).toContain('转向 left、定姿 2')
+  expect(text).toContain('队伍移动 -8, 4')
+  expect(text).toContain('队长转向 right')
+  expect(text).toContain('实体状态 1、转向 left、定姿 2')
   expect(text).toContain('移动 -4, 2、推进步态')
   expect(text).toContain('每 100 毫秒一次，共 2 次')
   expect(text).toContain('归还实体控制')

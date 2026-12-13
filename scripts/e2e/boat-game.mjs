@@ -2,18 +2,29 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import {
+  assertBoatLeaderApproach,
+  assertBoatLeaderDeparture,
   assertBoatMotion,
   assertBoatReport,
   assertBoatStoryEnd,
+  assertBoatVillageDeparture,
   boatArguments,
+  boatLeaderAtPatrolRow,
+  boatPatrolStart,
   ISLAND_ARRIVAL_ROWS,
   readBoatContract,
 } from './boat-contract.mjs'
 import { boatMediaEnabled, deliverBoatCheckpoint } from './boat-delivery.mjs'
-import { boatMotionEvidence } from './boat-motion-evidence.mjs'
-import { runBrowserJourney, sha256 } from './browser-journey.mjs'
+import { boatMotionEvidence, recordBoatPresentation } from './boat-motion-evidence.mjs'
+import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback, recordFacingInput } from './committed-route.mjs'
-import { assertErrandCollector, readErrandContract, readErrandReceipt } from './errand-contract.mjs'
+import { readEarlyStoryHandoff, recordEarlyLiveStory } from './early-live-story.mjs'
+import {
+  assertErrandCollector,
+  assertErrandEndWorld,
+  readErrandContract,
+  readErrandReceipt,
+} from './errand-contract.mjs'
 import { errandCausalObserverScript, readBoatGame } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -22,11 +33,13 @@ import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { kitchenGrid, kitchenReady } from './kitchen-contract.mjs'
 import { encodeLongEvidence, readLongEvidenceArchive } from './long-evidence.mjs'
-import { assertMealDialogue } from './meal-contract.mjs'
+import { assertMealDialogue, mealSaveView } from './meal-contract.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
+import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
+import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
 
 const sceneNumbers = { s001: 2, s002: 3, s003: 4, s004: 5, s005: 6, s014: 15 }
 const dialogueIds = [
@@ -49,28 +62,35 @@ function assertRenderedRows(trace, dialogue, ids) {
   return assertMealDialogue(trace, 'game', { ...dialogue, rows }, true)
 }
 
-export async function runBoatGame() {
-  const options = boatArguments(process.argv.slice(2)),
+export async function runBoatGame(live) {
+  const options = live ? { headless: true } : boatArguments(process.argv.slice(2)),
     mode = options.headless ? '--headless' : '--headed'
   const visualReviewVideo = boatMediaEnabled(process.env.TYPE_PAL_BOAT_MEDIA)
-  const predecessorPath = options.from,
+  let predecessorPath, predecessor, checkpointBytes
+  if (!live) {
+    predecessorPath = options.from
     predecessor = await readErrandReceipt(predecessorPath, await readErrandContract())
-  assert.equal(predecessor.fragment, '005')
-  assert.equal(predecessor.engine, 'game')
-  assert.equal(predecessor.case, 'saves')
-  assert.equal(predecessor.status, 'passed')
-  const checkpointPath = resolve(predecessorPath, '..', predecessor.checkpoint.path),
+    assert.equal(predecessor.fragment, '005')
+    assert.equal(predecessor.engine, 'game')
+    assert.equal(predecessor.case, 'saves')
+    assert.equal(predecessor.status, 'passed')
+    const checkpointPath = resolve(predecessorPath, '..', predecessor.checkpoint.path)
     checkpointBytes = await readFile(checkpointPath)
-  assert.equal(sha256(checkpointBytes), predecessor.checkpoint.sha256)
+    assert.equal(sha256(checkpointBytes), predecessor.checkpoint.sha256)
+  }
   const contract = await readBoatContract()
 
-  await runBrowserJourney({
+  const journey = {
     name: 'game-006',
     packageName: '@type-pal/game',
-    environment: { E2E: '1' },
-    traceConfig: 'scripts/e2e/errand-game.config.mts',
+    environment: { E2E: '1', BOAT_ENGINE: 'game' },
+    traceConfig: 'scripts/e2e/boat-presentation.config.mts',
     arguments: [mode],
-    initScripts: [errandCausalObserverScript(), installCommittedRoutePlayback],
+    initScripts: [
+      errandCausalObserverScript(),
+      installCommittedRoutePlayback,
+      palacePresentationObserver('game', ['s005', 's014']),
+    ],
     sources: [
       ...producerExtraInputs('006', 'game'),
       'scripts/e2e/boat-motion-evidence.mjs',
@@ -106,12 +126,14 @@ export async function runBoatGame() {
         engine: 'game',
         case: 'story',
         kind: 'verify',
-        predecessor: { report: predecessorPath, sha256: predecessor.checkpoint.sha256 },
+        ...(!live && {
+          predecessor: { report: predecessorPath, sha256: predecessor.checkpoint.sha256 },
+        }),
         core: { status: 'running', rows: [], sourceHashes: contract.hashes },
         route: { status: 'running', inputs: [], legs: [] },
         checks: {},
       })
-      let page,
+      let page = live?.page,
         phase = 'bootstrap',
         phaseOrder = -1
       report.secondaryDiagnostics = []
@@ -149,7 +171,9 @@ export async function runBoatGame() {
         },
         begin = async (label) => {
           phase = label
-          phaseOrder = (await drive()).order
+          phaseOrder = await page.evaluate(
+            () => window.__readErrandDrive(Number.MAX_SAFE_INTEGER).order,
+          )
         }
       const bootstrap = async (
         bytes = checkpointBytes.toString('utf8'),
@@ -219,12 +243,15 @@ export async function runBoatGame() {
           page,
           engine: 'game',
           plan: storyInputPlan('006', 'game', planId),
+          beforeFirstInput: boatPatrolStart(page, 'game', planId),
+          consecutiveSteps: ['s004/e94', 's004/e95'].includes(planId),
           scene: sid,
           id: report.route.legs.length,
           phase,
           report,
           snapshot,
-          evidence: () => page.evaluate(() => window.__readErrandRouteEvidence()),
+          evidence: (order) =>
+            page.evaluate((from) => window.__readErrandRouteInterval(from), order),
           ready,
           finished,
           health,
@@ -287,11 +314,12 @@ export async function runBoatGame() {
           ) {
             const before = JSON.stringify(state.dialog)
             await press('Enter', `${label} dialogue confirmation`)
-            await until(
+            const consumed = await until(
               snapshot,
               (next) => JSON.stringify(next.dialog) !== before,
               `${label} confirmation consumed`,
             )
+            if (ready(consumed)) break
           }
           await new Promise((done) => setTimeout(done, 40))
         }
@@ -306,7 +334,10 @@ export async function runBoatGame() {
         report.checks[label] = 'passed'
       }
       try {
-        await bootstrap()
+        if (live) {
+          const payload = readEarlyStoryHandoff(live, await snapshot(), '005', 's004')
+          assertErrandEndWorld(mealSaveView(payload, 'game'), 'game')
+        } else await bootstrap()
         assert.equal((await snapshot()).scene, 5)
         report.storyScope = { start: { afterOrder: (await drive()).order } }
         await begin('return-to-inn')
@@ -329,7 +360,19 @@ export async function runBoatGame() {
         report.checks.room = 'passed'
         await begin('miao-leader')
         await touch('s002', 'e32', (state) => gameScene(state, 's003') && ready(state))
-        await touch('s003', 'e59', (state) => gameScene(state, 's003') && !!state.dialog)
+        await navigate(
+          's003',
+          'miao-leader-approach',
+          (state) => gameScene(state, 's003') && ready(state),
+        )
+        await navigate(
+          's003',
+          'miao-leader-contact',
+          (state) =>
+            gameScene(state, 's003') &&
+            Boolean(state.dialog) &&
+            boatLeaderAtPatrolRow(state, 72.25),
+        )
         await dialogue(
           'miao-leader',
           's003',
@@ -341,6 +384,7 @@ export async function runBoatGame() {
         )
         await begin('inn-exit')
         await touch('s003', 'e44', (state) => gameScene(state, 's004') && ready(state))
+        await page.evaluate(() => window.__palacePresentation.arm())
         await touch('s004', 'e95', (state) => gameScene(state, 's005') && ready(state))
         await begin('boat')
         await interact('s005', 'e123')
@@ -352,8 +396,12 @@ export async function runBoatGame() {
         await dialogue('island-arrival', 's014', ISLAND_ARRIVAL_ROWS)
         const islandState = await snapshot()
         assertBoatStoryEnd(islandState, 'game')
+        report.presentation = await recordBoatPresentation(page, out)
         const npcTrace = await evidence()
         assertErrandCollector(npcTrace, '006')
+        report.leaderApproach = assertBoatLeaderApproach(npcTrace, report)
+        report.leaderDeparture = assertBoatLeaderDeparture(npcTrace, report)
+        report.villageDeparture = assertBoatVillageDeparture(npcTrace, report)
         const boarding = report.route.legs.find((leg) => leg.phase === 'island-arrival')
         assert(boarding, '006 island-arrival route receipt missing')
         const motion = boatMotionEvidence(npcTrace, boarding.startOrder, Infinity)
@@ -415,6 +463,12 @@ export async function runBoatGame() {
         assertBoatReport(report)
         report.sourceHashesStable = true
         report.endFrame = await waitForOpeningFrame(page, until)
+        if (live) {
+          report.storyEndWorld = report.endWorld
+          delete report.endWorld
+          await recordEarlyLiveStory({ page, report, out, state: islandState, trace: npcTrace })
+          return
+        }
         const storyActions = report.actions
         report.actions = []
         try {
@@ -464,7 +518,8 @@ export async function runBoatGame() {
         report.lastPhase = phase
       }
     },
-  })
+  }
+  await runStoryJourney(journey, live)
 }
 
-await runBoatGame()
+if (directStoryCommand(import.meta.url)) await runBoatGame()

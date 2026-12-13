@@ -184,6 +184,15 @@ export function runtimeSceneView(scene: RuntimeSceneDef, world: WorldScriptState
   return baseSceneView(scene as unknown as BaseSceneDef, world)
 }
 
+/** Entry preflight reads the selected author step, including its preparation commands. */
+export function runtimeSceneEntry(
+  scene: RuntimeSceneDef,
+  world: WorldScriptState,
+): BaseSceneEntryPresentation | undefined {
+  const selected = resolveSceneHook(scene as unknown as BaseSceneDef, world, 'onEnter')
+  return selected && structuredClone(entryAtCursor(selected.hook.flow, selected.cursor))
+}
+
 /** Resolved inputs consumed by the target scene view, not the entire mutable behavior store. */
 export function captureRuntimeSceneBehaviorDependencies(
   scene: RuntimeSceneDef,

@@ -32,12 +32,17 @@ export default {
               'if (loadEventFromNpc(gs, npc)) {',
               `      globalThis.__enemyEscape?.entry(gs.wNumScene, npc.id, gs.party)`,
             )
-          case 'core/battle/battle-system.ts':
+          case 'core/battle/battle-system.ts': {
+            const defaultRng = 'const rng = createSeedableRng(input.rngSeed ?? Date.now())'
+            const seededRng =
+              'const rng = createSeedableRng(globalThis.__defeat?.seed ?? input.rngSeed ?? Date.now())'
+            const initializer = source.includes(defaultRng) ? defaultRng : seededRng
             return replaceOnce(
               source,
-              'const rng = createSeedableRng(input.rngSeed ?? Date.now())',
-              'const rng = globalThis.__enemyEscape?.rng ?? createSeedableRng(input.rngSeed ?? Date.now())',
+              initializer,
+              initializer.replace('const rng = ', 'const rng = globalThis.__enemyEscape?.rng ?? '),
             )
+          }
           case 'core/battle/battle-finalization.ts':
             return after(
               source,
@@ -56,14 +61,17 @@ export default {
             const paint =
               '      flushToCanvas(fb, canvasCtx, applyDialogIconPaletteShift(gs, gs.palette ?? palette))'
             const started = '      w.__lastBattleFieldId = battleFieldId'
+            const observed =
+              '      const renderedBattle = presentBattleFrame(fb, gs, battlePresent, battleAssets, drained, ticked)'
+            const draw = source.includes(begin)
+              ? replaceOnce(source, begin, `${observed}\n      if (!renderedBattle) {`)
+              : source
             return after(
               after(
                 replaceOnce(
-                  source,
-                  begin,
-                  `      globalThis.__enemyEscape?.beginFrame()
-      const renderedBattle = presentBattleFrame(fb, gs, battlePresent, battleAssets, drained, ticked)
-      if (!renderedBattle) {`,
+                  draw,
+                  observed,
+                  `      globalThis.__enemyEscape?.beginFrame()\n${observed}`,
                 ),
                 paint,
                 `      globalThis.__enemyEscape?.gameFrame(gs, renderedBattle)`,

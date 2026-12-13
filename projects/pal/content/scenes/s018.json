@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从迷宫返回仙灵岛入口",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,7 +54,8 @@
                         "evidenceId": "pal-load-scene-4044"
                       }
                     }
-                  ]
+                  ],
+                  "label": "经过已经打开的出口"
                 }
               ]
             }

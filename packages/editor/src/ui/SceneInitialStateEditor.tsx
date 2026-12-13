@@ -1,6 +1,11 @@
-import type { ActorDef, GridPos, Locale, SceneDef } from '@type-pal/content'
+import type { ActorDef, GridPos, Locale, SceneDef, SpriteDef } from '@type-pal/content'
+import { deriveEntityLifecycleGates } from '@type-pal/reforge/entity-lifecycle'
 import { entityDisplayName } from '../core/entity-display.js'
-import type { PreviewEntityState, ScriptPreviewState } from '../core/script-preview-library.js'
+import type {
+  PreviewEntityState,
+  PreviewPlayerStart,
+  ScriptPreviewState,
+} from '../core/script-preview-library.js'
 import {
   DsButton,
   DsDraftNumberInput,
@@ -9,6 +14,7 @@ import {
   DsPropertyRow,
   DsSelect,
 } from './design-system/index.js'
+import { ENTITY_FACING_OPTIONS } from './EntityFacingHelp.js'
 
 export function previewEntityName(
   entity: { id: string; label?: string; actor?: string; pos: GridPos },
@@ -18,6 +24,112 @@ export function previewEntityName(
   return entity.label || (entity.actor && actors[entity.actor])
     ? entityDisplayName(entity, actors, locale)
     : `未命名对象 · ${entity.id}`
+}
+
+export function PreviewPlayerStartInspector(props: {
+  player?: PreviewPlayerStart
+  sceneEntry: PreviewPlayerStart
+  sprites: readonly SpriteDef[]
+  draftKey: string
+  revision: string
+  onChange(player?: PreviewPlayerStart): void
+}) {
+  const { player, sceneEntry, sprites, draftKey, revision, onChange } = props
+  return (
+    <DsInspectorSection title="预览玩家起点" description="脚本预览从该场景起播时使用。">
+      <DsPropertyGrid>
+        <DsPropertyRow label="落点来源">
+          <DsSelect
+            aria-label="预览玩家落点来源"
+            size="compact"
+            value={player ? 'custom' : 'scene'}
+            options={[
+              { value: 'scene', label: '场景落点' },
+              { value: 'custom', label: '指定落点' },
+            ]}
+            onValueChange={(value) =>
+              onChange(
+                value === 'custom'
+                  ? { pos: { ...sceneEntry.pos }, facing: sceneEntry.facing }
+                  : undefined,
+              )
+            }
+          />
+        </DsPropertyRow>
+        {player ? (
+          <>
+            {(['col', 'row', 'height'] as const).map((axis) => {
+              const label = { col: '列坐标', row: '行坐标', height: '高度' }[axis]
+              return (
+                <DsPropertyRow key={axis} label={label}>
+                  <DsDraftNumberInput
+                    aria-label={`预览玩家${label}`}
+                    size="compact"
+                    draftKey={`${draftKey}:${axis}`}
+                    syncToken={revision}
+                    step={axis === 'height' ? 1 : 0.5}
+                    value={player.pos[axis]}
+                    onCommit={(value) => {
+                      if (value !== undefined)
+                        onChange({ ...player, pos: { ...player.pos, [axis]: value } })
+                    }}
+                  />
+                </DsPropertyRow>
+              )
+            })}
+            <DsPropertyRow label="朝向">
+              <DsSelect
+                aria-label="预览玩家朝向"
+                size="compact"
+                value={player.facing}
+                options={ENTITY_FACING_OPTIONS}
+                onValueChange={(value) => {
+                  const facing = ENTITY_FACING_OPTIONS.find(
+                    (option) => option.value === value,
+                  )?.value
+                  if (facing) onChange({ ...player, facing })
+                }}
+              />
+            </DsPropertyRow>
+            <DsPropertyRow label="造型">
+              <DsSelect
+                aria-label="预览玩家造型"
+                size="compact"
+                value={player.spriteId ?? ''}
+                options={[
+                  { value: '', label: '角色默认造型' },
+                  ...sprites.map(({ id, label }) => ({ value: id, label: `${label}（${id}）` })),
+                ]}
+                onValueChange={(spriteId) => {
+                  const { spriteId: _previous, ...start } = player
+                  onChange(spriteId ? { ...start, spriteId } : start)
+                }}
+              />
+            </DsPropertyRow>
+            <DsPropertyRow label="定帧偏移">
+              <DsDraftNumberInput
+                aria-label="预览玩家定帧偏移"
+                size="compact"
+                draftKey={`${draftKey}:frame`}
+                syncToken={revision}
+                allowEmpty
+                placeholder="默认站立帧"
+                value={player.frame}
+                min={0}
+                max={Number.MAX_SAFE_INTEGER}
+                step={1}
+                integer
+                onCommit={(frame) => {
+                  const { frame: _previous, ...start } = player
+                  onChange(frame === undefined ? start : { ...start, frame })
+                }}
+              />
+            </DsPropertyRow>
+          </>
+        ) : null}
+      </DsPropertyGrid>
+    </DsInspectorSection>
+  )
 }
 
 export function SceneInitialStateInspector(props: {
@@ -61,6 +173,12 @@ export function SceneInitialStateInspector(props: {
     props.onChange(next)
   }
   const pos = entry?.pos ?? entity.pos
+  const scriptGates =
+    entry?.entityState === undefined
+      ? undefined
+      : deriveEntityLifecycleGates({ entityState: entry.entityState })
+  const hidden = scriptGates ? !scriptGates.visible : entry?.hidden
+  const collide = scriptGates ? scriptGates.collidable : entry?.collide
   return (
     <>
       <DsInspectorSection
@@ -111,11 +229,46 @@ export function SceneInitialStateInspector(props: {
                 />
               </DsPropertyRow>
             ) : null}
+            {!('zone' in entity) ? (
+              <DsPropertyRow label="定帧偏移">
+                <DsDraftNumberInput
+                  aria-label="初始定帧偏移"
+                  size="compact"
+                  draftKey={`${prefix}:frame`}
+                  syncToken={props.revision}
+                  allowEmpty
+                  placeholder="默认站立帧"
+                  value={entry.frame}
+                  min={0}
+                  max={Number.MAX_SAFE_INTEGER}
+                  step={1}
+                  integer
+                  onCommit={(frame) => change({ frame })}
+                />
+              </DsPropertyRow>
+            ) : null}
+            <DsPropertyRow label="脚本状态值" help="供分支条件读取，并决定显隐与碰撞。">
+              <DsDraftNumberInput
+                aria-label="初始脚本状态值"
+                size="compact"
+                draftKey={`${prefix}:entity-state`}
+                syncToken={props.revision}
+                allowEmpty
+                placeholder="未设定"
+                value={entry.entityState}
+                min={Number.MIN_SAFE_INTEGER}
+                max={Number.MAX_SAFE_INTEGER}
+                step={1}
+                integer
+                onCommit={(entityState) => change({ entityState })}
+              />
+            </DsPropertyRow>
             <DsPropertyRow label="显示">
               <DsSelect
+                disabled={scriptGates !== undefined}
                 aria-label="初始显隐"
                 size="compact"
-                value={entry.hidden === undefined ? 'inherit' : entry.hidden ? 'hidden' : 'visible'}
+                value={hidden === undefined ? 'inherit' : hidden ? 'hidden' : 'visible'}
                 options={[
                   { value: 'inherit', label: `场景默认（${entity.hidden ? '隐藏' : '显示'}）` },
                   { value: 'visible', label: '显示' },
@@ -128,9 +281,10 @@ export function SceneInitialStateInspector(props: {
             </DsPropertyRow>
             <DsPropertyRow label="碰撞">
               <DsSelect
+                disabled={scriptGates !== undefined}
                 aria-label="初始碰撞"
                 size="compact"
-                value={entry.collide === undefined ? 'inherit' : String(entry.collide)}
+                value={collide === undefined ? 'inherit' : String(collide)}
                 options={[
                   { value: 'inherit', label: `场景默认（${entity.collide ? '挡路' : '不挡路'}）` },
                   { value: 'true', label: '挡路' },

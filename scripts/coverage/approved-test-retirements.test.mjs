@@ -29,8 +29,31 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
     (entry) => entry.file !== palAutoFile && entry.file !== workspaceFile,
   )
   assert.deepEqual(
+    approvedTestRetirements.filter(
+      (entry) => entry.file === 'packages/reforge/src/pal-inn-stairs-target.test.ts',
+    ),
+    [
+      {
+        file: 'packages/reforge/src/pal-inn-stairs-target.test.ts',
+        previous: 18,
+        current: 13,
+        previousIdentityDigest: '219f9c2eeabf703d418c52c2e8a92dd5287f62fc812035cbb801ce75295816e2',
+        currentIdentityDigest: '4c2a233777536ca677d4fccd12ec1aeb73cca27dc0ebe4f39c2b8bb24feeb91b',
+        fileSha256: 'f4eca614a967daebe30b21c1b4f818ef18faa11eb848dbe899f2be8e2fca5073',
+      },
+    ],
+  )
+  assert.deepEqual(
     approvedTestRetirements.filter((entry) => entry.file === palAutoFile),
     [
+      {
+        file: palAutoFile,
+        previous: 5131,
+        current: 5092,
+        previousIdentityDigest: '78035d963485aaa35acff4a793f995502db647537f4b6f3d422525c54a3c7e2c',
+        currentIdentityDigest: '31a8a85cee0c6ad5d2e7caa9a907ac23899138cb34bd73e36ba6834afac7490f',
+        fileSha256: 'cce4f6482870cea103a09044d510a37f89db77b21e0ad7a6c1bf871211454d66',
+      },
       {
         file: palAutoFile,
         previous: 5163,
@@ -151,11 +174,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // The old test-only recipe default retires after the dedicated workbench covers material eligibility.
   // Workbench case transfers and two exact surviving-file test inventories.
   // Project and script sessions add four snapshots and rebind an author-save snapshot to the current baseline.
-  assert.equal(historical.length, 168)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 168)
+  // Chapter one also retires five labels on removed inn auto behaviors.
+  assert.equal(historical.length, 169)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 169)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    853,
+    858,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {

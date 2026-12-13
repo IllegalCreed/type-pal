@@ -192,6 +192,41 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
       () => states,
     )
   assert.equal(verify(trace).actors[0].draws, 7)
+  const cullTrace = structuredClone(trace)
+  const cullPoses = structuredClone(poses)
+  const cullPose = cullPoses[0]
+  const cullWorld = cullTrace.worldRenders[0]
+  const [spriteX, spriteY] = cullPose.geometry.worldRect
+  cullWorld.atMs = cullPose.atMs = 16
+  cullWorld.view = {
+    camera: { x: spriteX, y: spriteY - 197 },
+    transform: [1, 0, 0, 1, 0, 0],
+    canvasSize: [320, 200],
+    pixelRounding: 'round-after-camera',
+  }
+  Object.assign(cullPose, {
+    frame: null,
+    frameSource: 'none',
+    drawStatus: 'not-drawn',
+    viewportCull: {
+      reason: 'event-viewport',
+      position: [...cullPose.position, 0],
+      facing: cullPose.facing,
+      frame: poses[0].frame,
+      assetId: definition.id,
+      resourceAssetId: definition.asset,
+      spriteSource: definition.id,
+      selectedFrameResourceId: 1,
+      geometry: cullPose.geometry,
+      eventViewport: [320, 200],
+    },
+  })
+  assert.equal(verify(cullTrace, cullPoses).actors[0].draws, 7)
+  cullPose.viewportCull.frame++
+  assert.throws(() => verify(cullTrace, cullPoses), /invalid event viewport rejection/u)
+  cullPose.viewportCull.frame--
+  cullWorld.view.camera.y += 8
+  assert.throws(() => verify(cullTrace, cullPoses), /invalid event viewport rejection/u)
   const badPose = structuredClone(poses)
   badPose[4].frame++
   assert.throws(() => verify(trace, badPose), /incorrect actual rendered frame/)

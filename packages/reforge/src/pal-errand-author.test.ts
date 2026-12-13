@@ -200,16 +200,18 @@ test('boarding retains the primary down pose through both ride legs; opposite au
   await expect(verify(opposite)).rejects.toThrow()
 })
 
-test('one canonical rowing cycle pairs each source nudge/animate within its single actual automatic wait', async () => {
-  const source = entity('s005', 'e117').behaviors?.auto?.['legacy-001']?.flow
+test('the rower resumes the source’s remaining strides, then repeats the full automatic rowing cycle', async () => {
+  const source = entity('s005', 'e117').behaviors?.auto?.['row-away']?.flow
   if (source?.kind !== 'stages') throw new Error('canonical rowing flow missing')
-  const loop = source.stages[0]?.body[0]
-  if (loop?.kind !== 'loop') throw new Error('canonical rowing cycle missing')
+  const [tail, loop] = source.stages[0]?.body ?? []
+  if (tail?.kind !== 'repeat' || loop?.kind !== 'loop' || loop.mode !== 'forever')
+    throw new Error('canonical rowing continuation missing')
+  expect(source.stages[0]?.body).toHaveLength(2)
   const { commands } = await activate(
     {
       kind: 'stages',
       initial: 'cycle',
-      stages: [{ id: 'cycle', body: loop.body, next: { kind: 'complete' } }],
+      stages: [{ id: 'cycle', body: [tail, ...loop.body], next: { kind: 'complete' } }],
     },
     undefined,
     'auto',
@@ -225,7 +227,9 @@ test('one canonical rowing cycle pairs each source nudge/animate within its sing
     else if (command.kind === 'animEntity') effects.push({ kind: 'animate' })
     else throw new Error('unclassified canonical rowing effect')
   }
-  const expected = primary.rowingCycle.commands.map((command) => {
+  const word = primary.rowingCycle.commands
+  const resumed = word.slice(36154 - primary.rowingCycle.from)
+  const expected = [...resumed, ...word].map((command) => {
     if (command.op !== 'raw' || !('opcode' in command) || !('operands' in command))
       throw new Error('unclassified actual primary rowing command')
     expect([0x6c, 0x7d]).toContain(command.opcode)
@@ -276,18 +280,18 @@ test('Shuisheng introduces Zhang Si once; the fish vendor never arms the village
   expect(repeat.commands.filter((command) => command.kind === 'selectEntityBehavior')).toEqual([])
   const vendor = flow('s005', 'e127', 'default')
   const noShrimp = await activate(vendor)
-  expect(noShrimp.commands[0]).toEqual({
-    kind: 'faceEntityToParty',
-    target: { scene: 's005', entity: 'e127' },
-  })
+  const target = { scene: 's005', entity: 'e127' }
+  expect(noShrimp.commands).toEqual([
+    { kind: 'takeEntity', target },
+    { kind: 'faceEntityToParty', target },
+    expect.objectContaining({ kind: 'dialog' }),
+    { kind: 'clearDialog' },
+    { kind: 'releaseEntity', target },
+  ])
   const offerFish = await activate(vendor, noShrimp.cursor)
   expect(rows(noShrimp.commands)).toEqual(['dlg.603', 'dlg.604', 'dlg.605', 'dlg.606'])
   expect(rows(offerFish.commands)).toEqual(['dlg.607', 'dlg.608'])
-  expect(
-    [...noShrimp.commands, ...offerFish.commands].every(
-      (command) => command.kind === 'dialog' || command.kind === 'faceEntityToParty',
-    ),
-  ).toBe(true)
+  expect(offerFish.commands).toEqual([expect.objectContaining({ kind: 'dialog' })])
 })
 
 test('Zhang Si advances from island response to return-to-inn reminder to a stable fishing prayer', async () => {
@@ -453,7 +457,14 @@ test('the village entry only calls Xianglan; reporting and the reminder are her 
     { kind: 'setEntityFacing', target: xianglan, facing: 'up' },
     { kind: 'setEntityFrame', target: xianglan, frame: 0 },
   ])
-  expect(first.some((command) => command.kind === 'wait')).toBe(false)
+  expect(
+    first.flatMap((command, index) =>
+      command.kind === 'wait' ? [[index, first[index - 1]?.kind, command.ms]] : [],
+    ),
+  ).toEqual([
+    [10, 'clearDialog', 100],
+    [13, 'clearDialog', 100],
+  ])
   expect(
     first.flatMap((command) =>
       command.kind === 'dialog'
@@ -686,16 +697,19 @@ test('Xianglan returns in one nonempty background step with the original route a
     { kind: 'setEntityFacing', target: xianglan, facing },
     { kind: 'setEntityFrame', target: xianglan, frame: 0 },
   ]
-  const move = (col: number, row: number, speed: 'slow' | 'normal') => ({
+  const move = (col: number, row: number, speed: 'slow' | 'normal' | 'fast') => ({
     kind: 'moveEntity',
     target: xianglan,
     to: { col, row, height: 0 },
     speed,
   })
   expect(body).toEqual([
-    { kind: 'wait', ms: 100 },
+    { kind: 'wait', ms: 200 },
     ...pose('right'),
-    move(140, 44, 'slow'),
+    { kind: 'wait', ms: 100 },
+    move(139.5, 43.5, 'slow'),
+    { kind: 'wait', ms: 100 },
+    move(140, 44, 'fast'),
     { kind: 'wait', ms: 100 },
     ...pose('right'),
     { kind: 'wait', ms: 100 },

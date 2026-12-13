@@ -3,14 +3,19 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import ts from 'typescript'
+import * as gameOpcodeIds from '../../packages/game/src/core/script-opcode-ids.ts'
 import { readOwnEntry } from '../../packages/reforge/src/scene-entity-values.ts'
 import { parseSpriteChunk } from '../../packages/shared/src/rle.ts'
 import { instrumentErrandTrace } from './errand-trace-plugin.mjs'
+import { evidenceObserverScript } from './evidence-recorder.mjs'
+import { installFairyPoolGameObserver } from './fairy-island-pool-game-observer.mjs'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { instrumentKitchenTrace } from './kitchen-trace-plugin.mjs'
 import { instrumentMealTrace } from './meal-trace-plugin.mjs'
 import { installOpeningTrace } from './opening-trace.mjs'
 import { instrumentOpeningTrace, TRACE_TARGETS } from './opening-trace-plugin.mjs'
+import { installWaterMoonPalaceGameObserver } from './water-moon-palace-game-observer.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 const source = (file) => readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
 const gameFile = TRACE_TARGETS[0]
@@ -19,6 +24,17 @@ function actualFunction(code, name) {
   const matches = []
   const visit = (node) => {
     if (ts.isFunctionDeclaration(node) && node.name?.text === name) matches.push(node)
+    if (
+      ts.isVariableStatement(node) &&
+      node.declarationList.declarations.some(
+        (declaration) =>
+          ts.isIdentifier(declaration.name) &&
+          declaration.name.text === name &&
+          declaration.initializer &&
+          ts.isArrowFunction(declaration.initializer),
+      )
+    )
+      matches.push(node)
     ts.forEachChild(node, visit)
   }
   visit(ast)
@@ -39,6 +55,88 @@ function withTrace(run) {
   new Function('globalThis', `(${installOpeningTrace.toString()})()`)(host)
   return run(host)
 }
+
+test('both island Game recorders record native costume commits before any completed draw', () => {
+  const bootstrapFile = 'packages/game/src/shell/bootstrap.ts'
+  const bootstrap = instrumentErrandTrace(source(bootstrapFile), bootstrapFile).code
+  const [installSelector] = bootstrap.match(/^globalThis\.__e2eGameLeaderSprite = .*;$/gmu)
+  const installNativeSelector = new Function(
+    'globalThis',
+    'playerRoles',
+    actualFunction(source('packages/game/src/core/game-state.ts'), 'getOverworldSpriteNum') +
+      installSelector,
+  )
+  const eventSource = source(gameFile)
+  const apply = new Function(
+    'scope',
+    `with(scope) {
+      ${actualFunction(instrumentErrandTrace(eventSource, gameFile).code, 'applyRawOpcode')};
+      return applyRawOpcode;
+    }`,
+  )
+  const playerRoles = JSON.parse(source('data/extracted/data/player-roles.json'))
+  const primary = JSON.parse(source('data/extracted/events/all.json')).segments[0].commands
+  const scope = {
+    ...gameOpcodeIds,
+    ...Object.fromEntries(
+      [...eventSource.matchAll(/export const (OP_\w+) = (0x[\da-f]+|\d+)/gu)].map((match) => [
+        match[1],
+        Number(match[2]),
+      ]),
+    ),
+    applyPlayerOpcode: () => false,
+    runPlayerPoisonEntrySync() {},
+  }
+  const appearanceCommands = [5243, 5334, 5451, 5479, 5491, 5560]
+  for (const [install, read] of [
+    [installFairyPoolGameObserver, '__fairyPoolGameArchive'],
+    [installWaterMoonPalaceGameObserver, '__waterMoonGameArchive'],
+  ]) {
+    const host = {
+      addEventListener() {},
+      __routeGameReadiness: () => ({ routeReady: false, routeDialogue: false }),
+      __routeObserve() {},
+    }
+    installNativeSelector(host, playerRoles)
+    new Function('globalThis', evidenceObserverScript(install))(host)
+    const gs = {
+      wNumScene: 17,
+      frameNum: 1,
+      npcs: [],
+      party: { x: 304, y: 824, facing: 'up' },
+      partyMembers: [0],
+      inventory: [],
+      PlayerRolesRuntime: { rgwSpriteNum: [0] },
+    }
+    host.__errandGame(gs, 'commit:scene-ready')
+    const applyRawOpcode = apply({ ...scope, globalThis: host })
+    for (const address of appearanceCommands) {
+      const { opcode, operands } = primary[address]
+      assert.equal(opcode, 0x65)
+      applyRawOpcode(gs, opcode, operands)
+    }
+    const log = host[read]()
+    assert.deepEqual(log.errors, [])
+    assert(!log.events.some(({ kind }) => kind === 'world-draw'))
+    const moves = log.events.filter(({ kind, id }) => kind === 'actor' && id === 'party')
+    assert.deepEqual(
+      moves.map(({ state }) => state.sprite),
+      [2, 361, 2, 193, 2, 193, 2],
+    )
+    for (const commit of moves.slice(1)) {
+      assert.equal(commit.source, 'commit:applyRawOpcode')
+      assert.deepEqual(commit.state.position, [304, 824])
+    }
+    const wrongDraw = completedWorldDraw({ engine: 'game', actors: { party: { assetId: 193 } } })
+    host.__errandGame(gs, 'render:world', wrongDraw)
+    assert.equal(host[read]().events.at(-1).actors.party.assetId, 193)
+    assert.equal(moves.at(-1).state.sprite, 2)
+    assert.equal(log.events.filter(({ kind }) => kind === 'actor').length, 7)
+    delete host.__e2eGameLeaderSprite
+    host.__errandGame(gs, 'render:world', wrongDraw)
+    assert.match(host[read]().errors.at(-1), /missing native Game party sprite selection/)
+  }
+})
 
 test('native boat steering leaves the primary down picture intact; real opposite frame changes drawn pixels', () => {
   const primary = JSON.parse(source('data/extracted/events/all.json')).segments[0].commands
@@ -291,6 +389,7 @@ test('real render early returns and failed draws never claim a freshly rendered 
     scriptConfirmModal: { view: null },
     gameOverPresentation: { draw: () => showingDefeat },
     screenHold: { active: null },
+    worldOutputComposed: false,
     preserveClosedDialogFrame: false,
     sceneEntrySession: { heldFrame: null },
     fadingSourceFrame: undefined,
@@ -316,6 +415,7 @@ test('real render early returns and failed draws never claim a freshly rendered 
     player: { pos: { col: 3, row: 2, height: 0 } },
     authority: new Map(),
     authoredPartyFacing: null,
+    visibleTouchTurn: undefined,
     runner: null,
     facing: 'down',
     walking: false,
@@ -349,11 +449,15 @@ test('real render early returns and failed draws never claim a freshly rendered 
   }
   const renderSource = actualFunction(code, 'render')
   const drawDialogueSource = actualFunction(code, 'drawDialogue')
+  const blackMatteSource = actualFunction(code, 'ownedBlackMatte')
   scope.drawDialogue = new Function(
     'scope',
     `with(scope) { ${drawDialogueSource}; return drawDialogue; }`,
   )(scope)
-  const render = new Function('scope', `with(scope) { ${renderSource}; return render; }`)(scope)
+  const render = new Function(
+    'scope',
+    `with(scope) { ${blackMatteSource}; ${renderSource}; return render; }`,
+  )(scope)
   scope.sceneEntrySession.heldFrame = {}
   render()
   assert.deepEqual(points, ['before:render'])

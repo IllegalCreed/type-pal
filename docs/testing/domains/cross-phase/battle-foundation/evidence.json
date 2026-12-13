@@ -294,7 +294,7 @@
       "anchor": "\"environment-sound-duet\": {",
       "role": "pal-ten-mile-world-ambience",
       "lines": "2",
-      "sha256": "472e455033ccff3566538c3c9d8fc9edb365eddc228d354246f5f532667dfa9f"
+      "sha256": "9d457e874f8d3993ffe16a05411dcd2972485da0f5ee0a98bb9b71cfbaf2130a"
     },
     {
       "path": "projects/pal/manifest.json",
@@ -363,8 +363,8 @@
       "path": "packages/reforge/src/main.ts",
       "anchor": "async function restorePayload(",
       "role": "save-restore-caller",
-      "lines": "6100",
-      "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+      "lines": "6146",
+      "sha256": "92fa6e4b594745e9aae8bf932870890d12eb78565f0282cfb5a72f1a7a21ff28"
     },
     {
       "path": "packages/reforge/src/menu/save-browser-box.ts",
@@ -14259,6 +14259,77 @@
         }
       ],
       "scope": "同场接敌复核敌方剧情退场和首帧归还。战斗宿主在同一完成边界补交当前遭遇的地图状态，其余引用片段逐字节核对。既有执行与原结论仍取历史原件。"
+    },
+    {
+      "action": "palace-farewell-touch-formation-source-rebinding",
+      "date": "2026-12-04",
+      "base": "af4b2968faacd3651717ec775fc2975adbea6d75",
+      "evidence": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "anchor": "async function restorePayload(",
+          "role": "save-restore-caller",
+          "lines": "6100",
+          "sha256": "fab6d5e146e28ff9f6b990c920ed8d846927690964bbcb51f3ef1a713075adba"
+        }
+      ],
+      "scope": "重绑触碰换队修复后的现行入口指纹。该项已引源码片段逐字节相同，原执行、判据和证据维持其原时点。"
+    },
+    {
+      "action": "inn-door-return-remote-pose-source-rebinding",
+      "date": "2026-12-04",
+      "base": "45dc7180a90809d0896616336d0245a7e397b7b3",
+      "evidence": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "anchor": "async function restorePayload(",
+          "role": "save-restore-caller",
+          "lines": "6100",
+          "sha256": "c724e3453fcb5e28a701d0cc24df2c8ff9bd697c47c54001830bc189bd3420ce"
+        }
+      ],
+      "scope": "逐字节复核引用片段，并重绑新增跨场景姿态持久化后的现行来源。历史执行与相应判断按原件保留。"
+    },
+    {
+      "action": "inn-ambush-encounter-source-rebinding",
+      "date": "2026-12-04",
+      "base": "6be0944d49dc4566c66234853c2a9992b651f655",
+      "evidence": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+      "previousSourceRefs": [
+        {
+          "path": "projects/pal/content/shared-scripts.json",
+          "anchor": "\"environment-sound-duet\": {",
+          "role": "pal-ten-mile-world-ambience",
+          "lines": "2",
+          "sha256": "472e455033ccff3566538c3c9d8fc9edb365eddc228d354246f5f532667dfa9f"
+        },
+        {
+          "path": "packages/reforge/src/main.ts",
+          "anchor": "async function restorePayload(",
+          "role": "save-restore-caller",
+          "lines": "6139",
+          "sha256": "3b203c16327274792e29075d6b7dcc37cb266fd4b5b7a7ebfe6c12d79e9b0f05"
+        }
+      ],
+      "scope": "逐字节复核场景、运行时及环境声引用片段，重绑客栈伏击的共享脚本及试打调用更新。历史执行沿用各自原件。"
+    },
+    {
+      "action": "inn-departure-blackout-source-rebinding",
+      "date": "2026-12-05",
+      "base": "4b10ce3bc4678e823606c86a10e19bcb555ac67b",
+      "evidence": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/main.ts",
+          "anchor": "async function restorePayload(",
+          "role": "save-restore-caller",
+          "lines": "6136",
+          "sha256": "ac1c1ce548b2a1121ed5a255a7252bc803ecb45f2ef79232a4ac575e85b601ca"
+        }
+      ],
+      "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
     }
   ],
   "_governance": {

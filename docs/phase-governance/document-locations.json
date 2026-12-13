@@ -50,14 +50,14 @@
       "mode": "reviewed",
       "templateId": "plan-status-v1",
       "historyOverlay": true,
-      "afterSha256": "b6095da59af52e3df8edc9615408544c57d58d536bae7391270f936f49b547b0",
+      "afterSha256": "5b1f702a9dfa7197f9af72f03128953f6dfa82014a030f5f9538d8b9f089eea1",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 592,
-        "acceptanceScope": "核十九段实际经过、原生遭遇和宫门外停止点。"
+        "reviewer": "/root/ch1_task_record_review",
+        "date": "2026-12-07",
+        "conclusion": "独立核对本批正文、对应原件与验收范围。",
+        "reviewedLines": 647,
+        "acceptanceScope": "核洪大夫离乡前诊治与痊愈复谈的实际剧情条件及双端证据。"
       }
     },
     {
@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "8a64510d466549991fe17df5eee5ff8bba428dade14fbf2dd69a0a30a8a128b3",
+      "afterSha256": "752f73d44acc2941a34078cba21ce4f0ed2cc050977a3f29996251a99e466a8a",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-04",
-        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
-        "reviewedLines": 2972,
-        "acceptanceScope": "独立按基点审核受影响表行、账实 3916/2778/2/1136、源证据/文件指纹和两个留审边界。"
+        "reviewer": "Codex 核新增路径及状态计数",
+        "date": "2026-12-13",
+        "conclusion": "按 Git 暂存清单核对第一章新增的 107 个待核路径。",
+        "reviewedLines": 2974,
+        "acceptanceScope": "核对 4023 个路径及 2778 已闭合、2 待审、1243 待核的汇总，沿用原表逐路径裁定。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "92214f540a01b11bdec51843db119afbf194efdcd4a787ed9f19f4180a38f604",
+      "afterSha256": "bfdb344b8054e077f686c1052e4fc984508914fce2c7e1108952c87c5ae5a12e",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
-        "author": "Codex",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "复核两侧变更、当前文件及独立集成原件。",
-        "reviewedLines": 193,
-        "acceptanceScope": "保留主线既有核验与 E2E 011–019 的验收和索引，复核合并后的增量。"
+        "author": "/root",
+        "reviewer": "Codex 核看板和任务卡生成投影",
+        "date": "2026-12-13",
+        "conclusion": "核第一章两张卡的退出依据及人物提取的独立范围。",
+        "reviewedLines": 200,
+        "acceptanceScope": "与卡顶状态和生成索引对账。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "c3773dc88de962c37b89a351785407bee18f5ec5182f8fc42a5407807479e6e4",
+      "afterSha256": "1d452bf1f2cee8b1ae898d7fa97e2812427629f88b34a5b3ceb38770624b0f80",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
-        "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-04",
-        "conclusion": "独立核候选正文差异、证据和适用范围后接受。",
-        "reviewedLines": 688,
-        "acceptanceScope": "核生成索引只新增两张合规卡的状态、路径和标题投影。"
+        "reviewer": "Codex 核看板和任务卡生成投影",
+        "date": "2026-12-13",
+        "conclusion": "核第一章和主线评审发布任务合并后的索引。",
+        "reviewedLines": 698,
+        "acceptanceScope": "按各卡顶部状态重新生成索引。核第一章主支线、紫金丹发布校验和治理工具复审任务的状态与链接。"
       }
     },
     {
@@ -3206,14 +3206,14 @@
     {
       "path": "docs/phase1/game-mechanics.md",
       "mode": "reviewed",
-      "afterSha256": "1ac13a3a56ad34d904cd7c5acbd9f632aad60aecd3ab4ed39c3891cb5c6ddcec",
+      "afterSha256": "10278090861ef97cc221db2f426449385f76921a13a4fc2628d9c0f59f72b906",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 2008,
-        "acceptanceScope": "核 SDL 触碰、转场早退及世界步进顺序，并比对原生 015 与 017 的实际局面。历史保全区原字节相同。"
+        "reviewer": "/root/e2e022_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 2012,
+        "acceptanceScope": "核原盘活对象和穿云掌及客房过场的实际指令。"
       }
     },
     {
@@ -3317,14 +3317,14 @@
       "path": "docs/phase2/guides/debug-tools.md",
       "mode": "reviewed",
       "templateId": "guide-runbook-v1",
-      "afterSha256": "534fb7105c5396c19d13b987a36ce4066dfa111b1d7e74c393b77d4d37357a4c",
+      "afterSha256": "54e47dbd0203c47cf892ff11442a8168f8a5ddda7017905045aa9157dd22c490",
       "review": {
         "author": "/root",
-        "reviewer": "/root/scene_window_docs_review",
-        "date": "2026-11-27",
-        "conclusion": "接收面板按钮的场景归属、刷新和原生取消说明。",
-        "reviewedLines": 177,
-        "acceptanceScope": "独立核本次正文差异、相应运行时锚点、历史正文保全、逐路径状态和原生执行回执。集中门与集成另取其实际结果。"
+        "reviewer": "/root/e2e022_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 179,
+        "acceptanceScope": "核指定客栈试打连接共享遭遇的真实参数和作用范围。"
       }
     },
     {
@@ -3392,6 +3392,21 @@
       }
     },
     {
+      "path": "docs/phase2/decisions.md",
+      "mode": "reviewed",
+      "templateId": "governance-index-v1",
+      "historyOverlay": true,
+      "afterSha256": "57c43540e1622da50d10381f530e643c22fbe5f3afb54e16bfbaf00328d6013c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch1_task_record_review",
+        "date": "2026-12-07",
+        "conclusion": "定向独立核对当前正文、来源和历史保全。",
+        "reviewedLines": 600,
+        "acceptanceScope": "核 D27 继任裁定、正式队员局部透视及固定历史引文。"
+      }
+    },
+    {
       "path": "docs/phase2/roadmap.md",
       "mode": "reviewed",
       "afterSha256": "5406ba1761fe84467680682a12e4d4a621c2e0a67198fc71dbdaa5dab879ef89",
@@ -3424,14 +3439,14 @@
     {
       "path": "docs/phase2/specs/script-system.md",
       "mode": "reviewed",
-      "afterSha256": "eaf996dd60e1b5e729ce493606f9999a1221b35b05025273417aade8abc8231f",
+      "afterSha256": "ab6c7ce890bf30c570cdb8af955286354a016dde422ffb92d97616befc08716b",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 409,
-        "acceptanceScope": "核敌方退场时的地图状态提交与挂载保留队形。"
+        "reviewer": "Codex 核源代码、运行时回归与双端原件",
+        "date": "2026-12-13",
+        "conclusion": "核触碰后的转身、自动移步等待及前景姿势的计时。",
+        "reviewedLines": 430,
+        "acceptanceScope": "核同帧提交、等待余量、受阻与普通计时边界，读档优先恢复原余量。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4016,28 +4031,28 @@
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
-      "afterSha256": "6280309b5783108a72a27bac79b263f11d0aea7a5855ec31970e51b7645447f0",
+      "afterSha256": "1a987e2ebe2e20dc7889373c52196ac9a1efb8a7510bcc3cd05479e582890ec0",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 687,
-        "acceptanceScope": "核十九段的验证入口、双端录像及实际场景边界。"
+        "reviewer": "Codex 核源代码、运行时回归与双端原件",
+        "date": "2026-12-13",
+        "conclusion": "核连续录制跨段取样、同拍等待及原始画面对照。",
+        "reviewedLines": 781,
+        "acceptanceScope": "以 004、006、012、014、015、017、018、021、022、024 实录和缺少时钟、动作、实绘的反例核判定边界。"
       },
       "templateId": "test-contract-v1"
     },
     {
       "path": "docs/testing/e2e/cross-stage/common-issues.md",
       "mode": "reviewed",
-      "afterSha256": "a61bf291d23be8243410018ab1d68dd589350f622c5087357c98e255dad85190",
+      "afterSha256": "709f7bab34e20ce18e4a798cb52b8cd6c525d7998fa3e769fdcf66d7fbfbd7e1",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
-        "date": "2026-12-02",
-        "conclusion": "独立复核本次增量及其适用范围。",
-        "reviewedLines": 562,
-        "acceptanceScope": "核当前来源 SHA、锚点与区间，历史执行、断言、证据及历史前缀保留。"
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 566,
+        "acceptanceScope": "核现行原生裁剪及反控，同时保存早期执行事实、附件及判定。"
       },
       "templateId": "test-domain-report-v1"
     },
@@ -4057,14 +4072,14 @@
     {
       "path": "docs/testing/e2e/README.md",
       "mode": "reviewed",
-      "afterSha256": "7c7abf9f2f284662f3e1adb134efb235b106060121b6d0abee0bc22a55a19d39",
+      "afterSha256": "e453e51e545f3391078b5fbcaf34d2677b884a9785869d2854868ca69ac633fe",
       "review": {
-        "author": "Codex /root/close_010",
-        "reviewer": "Codex /root",
-        "date": "2026-11-07",
-        "conclusion": "复核 010 当前路由、前驱和实际读回结果，旧轮次不重审。",
-        "reviewedLines": 99,
-        "acceptanceScope": "核入口和具体差异，前批次保持原样。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 100,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
@@ -4088,14 +4103,14 @@
     {
       "path": "docs/testing/e2e/stages/001-opening/report.md",
       "mode": "reviewed",
-      "afterSha256": "a3ca15db99a2383fa19e77c71bd12d8bf54d0d1b23a6c42fb5a52ce61d3f7907",
+      "afterSha256": "ae3e159070943abe20d49d7c21ee129d2c01717f63d4df038cfdc797a4a73814",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
-        "date": "2026-12-02",
-        "conclusion": "独立复核本次增量及其适用范围。",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
         "reviewedLines": 299,
-        "acceptanceScope": "核当前来源 SHA、锚点与区间，历史执行、断言、证据及历史前缀保留。"
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       },
       "templateId": "test-run-report-v1"
     },
@@ -4344,14 +4359,14 @@
     {
       "path": "docs/phase2/specs/editor-architecture.md",
       "mode": "reviewed",
-      "afterSha256": "b3bf0044a118adca65ddd8ddece1e8d25eee42c743f821f56d231c932b8b51ec",
+      "afterSha256": "7cb34b34bf94385c56631b16ddeaf1e51f28f3ca60d4d6c2f3211aff3fa8cb71",
       "review": {
         "author": "/root",
-        "reviewer": "/root/script_sessions_doc_review",
-        "date": "2026-12-02",
-        "conclusion": "独立核当前增量及冻结候选实际依据后接受。",
-        "reviewedLines": 422,
-        "acceptanceScope": "核现行保存校验入口、实际登记与静态轨迹的文案增量。"
+        "reviewer": "/root/document_review",
+        "date": "2026-12-10",
+        "conclusion": "核原地触碰和手动交互的实际预览画帧、保存重开及重置。",
+        "reviewedLines": 436,
+        "acceptanceScope": "核 v3 可选 player.frame 在解析、初态 Inspector、实绘、重置和换场的唯一用法，含非负安全整数、按朝向站姿计算、解码越界首帧回退和换场清手势。R4 中三处 009 爬行定帧已保存重开，原画与重置像素通过；e213 后续姿势仍待核。另定向复核 018、020、022 相关入场和暗幕机位。"
       },
       "templateId": "design-spec-v1"
     },
@@ -4386,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "11f4c83f18627564ebe93359c88478ed8b6a17d334f5ffdd8389751b83532e17",
+      "afterSha256": "ec7bafa79a5dbd1a24e54b15430742d623308b91cb799a03f6d546d47774055d",
       "review": {
-        "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 12300,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 12780,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
@@ -4438,186 +4453,186 @@
     {
       "path": "docs/testing/domains/runtime/scene/active-scene/report.md",
       "mode": "reviewed",
-      "afterSha256": "f0ea39d92b40d72a458a95a23d76bb213097e9d37044e83201b437593e1d5fe7",
+      "afterSha256": "509264b2626fe8e475104bdbd361abaf30da7d5894ae14a4b847358c0dd84695",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
         "reviewedLines": 99,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       },
       "templateId": "test-domain-report-v1"
     },
     {
       "path": "docs/testing/domains/runtime/scene/active-scene/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "be57322840bf3c4ff4c9a2e3426666ae74aa8f5a0a4903471920e8dd57afa197",
+      "afterSha256": "1bdf967b8fa693104c7a0414dcd90d48c5e593f42f2095715dcbcb1e452905c3",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 1134,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 1226,
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       }
     },
     {
       "path": "docs/testing/domains/runtime/battle/battle-host/report.md",
       "mode": "reviewed",
-      "afterSha256": "a5376f8a7252e547c4a4b697ba860d065435ec848d16f242af0b14e903300928",
+      "afterSha256": "412ebbd1910fe118a3c31dcb93eec7ae039eb0dc389d9a341379ff2e53961d2a",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
         "reviewedLines": 98,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       },
       "templateId": "test-domain-report-v1"
     },
     {
       "path": "docs/testing/domains/runtime/battle/battle-host/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "724870f70032f56b4bbc4b40b0ef76dde4960c22f889e007e9b267c479c5ff37",
+      "afterSha256": "44e7f5610c22b3bb3539c4af582b173df1b87454203a8151e32f94620fe4b51a",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 975,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 1039,
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       }
     },
     {
       "path": "docs/testing/domains/runtime/world/world-runtime/report.md",
       "mode": "reviewed",
-      "afterSha256": "99e8901e446ecf39d83223545829aced1ce2b7b1fa19dc2bfbe3f798b5779b45",
+      "afterSha256": "d8f0f299832b3a1a49e2fdef510ecf93275831ab7debb25515b9f7ea675857a1",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
         "reviewedLines": 99,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       },
       "templateId": "test-domain-report-v1"
     },
     {
       "path": "docs/testing/domains/runtime/world/world-runtime/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "64cf8c62c11f3e39286f78649944a859fd3348fe93f880d895eefc0ac7e15d42",
+      "afterSha256": "07a37da9c3eb192039ae2b320c74402a05130a0cae03f4350fa90f95def7f0a2",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 936,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 1000,
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       }
     },
     {
       "path": "docs/testing/indexes/by-domain.md",
       "mode": "reviewed",
-      "afterSha256": "b1abce71435a826f602bee2519243650434ad064de82b302a82798be69b1a393",
+      "afterSha256": "dd68b5b875d3bf46058ca4a8014529f07ed6a23c90f6070b2c831c699fc3938e",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root/q2_catalog_audit",
-        "date": "2026-11-07",
-        "conclusion": "核首批实际增量、配对metadata、原件指纹、导航及已测/未测边界；原历史和用户视觉pending保留。",
-        "reviewedLines": 93,
-        "acceptanceScope": "实读本次现行增量及生成投影/固定旧对象；未变正文和历史不重签。行数仅为当前载体边界，独立读域取本卡与审查回执。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 94,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
       "path": "docs/testing/indexes/by-engine.md",
       "mode": "reviewed",
-      "afterSha256": "a49c6663229267ce1a08814b0ff03370b7a8ad53a1c23705869edf0ed6fc2732",
+      "afterSha256": "29e1cf3cec00ad94e0b5c3511a16d92671a796102be0690b57cf3fc8333f34e6",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root/q2_catalog_audit",
-        "date": "2026-11-07",
-        "conclusion": "核首批实际增量、配对metadata、原件指纹、导航及已测/未测边界；原历史和用户视觉pending保留。",
-        "reviewedLines": 107,
-        "acceptanceScope": "实读本次现行增量及生成投影/固定旧对象；未变正文和历史不重签。行数仅为当前载体边界，独立读域取本卡与审查回执。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 109,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
       "path": "docs/testing/indexes/by-module.md",
       "mode": "reviewed",
-      "afterSha256": "371cdc83c0b9c9cec8923f583b3795bf3a10bf21fe2b430da25b9cea471b7f36",
+      "afterSha256": "76626871176926332e8f5a4a5afbf60a0ddeb2012bace7d23a8d38b06c093f07",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root/q2_catalog_audit",
-        "date": "2026-11-07",
-        "conclusion": "核首批实际增量、配对metadata、原件指纹、导航及已测/未测边界；原历史和用户视觉pending保留。",
-        "reviewedLines": 201,
-        "acceptanceScope": "实读本次现行增量及生成投影/固定旧对象；未变正文和历史不重签。行数仅为当前载体边界，独立读域取本卡与审查回执。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 208,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
       "path": "docs/testing/indexes/by-owner.md",
       "mode": "reviewed",
-      "afterSha256": "5a6e4173a2085274703ff5a51fee45a437d9edb7ba22df53eeef2992a90a94de",
+      "afterSha256": "d02a0184d9196adccb43e4470907dd04d024f1297348c345878f055275ba7231",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root/q2_catalog_audit",
-        "date": "2026-11-07",
-        "conclusion": "核首批实际增量、配对metadata、原件指纹、导航及已测/未测边界；原历史和用户视觉pending保留。",
-        "reviewedLines": 61,
-        "acceptanceScope": "实读本次现行增量及生成投影/固定旧对象；未变正文和历史不重签。行数仅为当前载体边界，独立读域取本卡与审查回执。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 62,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
       "path": "docs/testing/indexes/by-phase.md",
       "mode": "reviewed",
-      "afterSha256": "dfa817cd0d6a58deac8bd6fa506acf115488343e60514b572027410e010fa5e8",
+      "afterSha256": "6f3f504b8a9e6b26579337ff0a35e67e00330076d1466c613b26cce11097bb5e",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root/q2_catalog_audit",
-        "date": "2026-11-07",
-        "conclusion": "核首批实际增量、配对metadata、原件指纹、导航及已测/未测边界；原历史和用户视觉pending保留。",
-        "reviewedLines": 92,
-        "acceptanceScope": "实读本次现行增量及生成投影/固定旧对象；未变正文和历史不重签。行数仅为当前载体边界，独立读域取本卡与审查回执。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 94,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
       "path": "docs/testing/indexes/by-stage.md",
       "mode": "reviewed",
-      "afterSha256": "fb59886678a064e35f23bfb0c2fa152ea23702e5f3ebea8e4c9df83f3dea8a07",
+      "afterSha256": "26d6a9ddc63d5e916b5fcda4c505544ad2522de42ae7d381b7d5662720fcc3ad",
       "review": {
-        "author": "Codex /root/close_010",
-        "reviewer": "Codex /root",
-        "date": "2026-11-07",
-        "conclusion": "010 现行目录变更由原生成器逐字复现，前序来源未改。",
-        "reviewedLines": 65,
-        "acceptanceScope": "只核既有索引投影、010 归类和导航；不另授测试或运行信用。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 67,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
       "path": "docs/testing/indexes/by-status.md",
       "mode": "reviewed",
-      "afterSha256": "87e170614fb4619e6be124aedcfc11bb557c0eab01748357dc40d0ad4765c4a0",
+      "afterSha256": "46cd517eedcbdbcfa1a0e2af5b21b72d256b3b3bbb459ea8191d83f5ac1de3f8",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root/q2_catalog_audit",
-        "date": "2026-11-07",
-        "conclusion": "核首批实际增量、配对metadata、原件指纹、导航及已测/未测边界；原历史和用户视觉pending保留。",
-        "reviewedLines": 89,
-        "acceptanceScope": "实读本次现行增量及生成投影/固定旧对象；未变正文和历史不重签。行数仅为当前载体边界，独立读域取本卡与审查回执。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 90,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
       "path": "docs/testing/indexes/by-tag.md",
       "mode": "reviewed",
-      "afterSha256": "394573aeafe808b5442984113b2fe034d0eaf5952fc6285ad167b37800645ccc",
+      "afterSha256": "97b611fa7815fa2b4b13cda75b6e5d6c69faaa10b8563638b3ddef9b83a897a3",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex /root/q2_catalog_audit",
-        "date": "2026-11-07",
-        "conclusion": "核首批实际增量、配对metadata、原件指纹、导航及已测/未测边界；原历史和用户视觉pending保留。",
-        "reviewedLines": 264,
-        "acceptanceScope": "实读本次现行增量及生成投影/固定旧对象；未变正文和历史不重签。行数仅为当前载体边界，独立读域取本卡与审查回执。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 269,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
@@ -4761,28 +4776,28 @@
     {
       "path": "docs/testing/domains/runtime/battle/battle-session-owners/evidence.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "788bcba3dcea837069507c60e1b3ab54f7c4f8efcbebad8a64fa3ecfa67ab38d",
+      "afterSha256": "cbc2c24fe1eb8e82fe78f99a63e79ae4d7d444a81e58b24720d4134df5fe4811",
       "review": {
         "author": "/root",
-        "reviewer": "/root/world_docs_review",
-        "date": "2026-11-26",
-        "conclusion": "接收六条记录的现行源区间和配对历史维护。",
-        "reviewedLines": 1459,
-        "acceptanceScope": "基点与冻结产品逐字节核每段来源，报告业务正文、原执行与候选、原有主张和附件保留。此条仅接受来源适用性。"
+        "reviewer": "/root/e2e022_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 1489,
+        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
     {
       "path": "docs/testing/domains/runtime/battle/battle-session-owners/report.md",
       "mode": "reviewed",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "0661dae679058afa1019e7517e46832e2044f4e10b2231da6bd7cd757fc592de",
+      "afterSha256": "ee7ec7f7a625895dfaeaa96f99340cc60cb8d6c8c679cbceb245cf744e423dcc",
       "review": {
         "author": "/root",
-        "reviewer": "/root/world_docs_review",
-        "date": "2026-11-26",
-        "conclusion": "接收六条记录的现行源区间和配对历史维护。",
+        "reviewer": "/root/e2e022_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 101,
-        "acceptanceScope": "基点与冻结产品逐字节核每段来源，报告业务正文、原执行与候选、原有主张和附件保留。此条仅接受来源适用性。"
+        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
       }
     },
     {
@@ -4815,14 +4830,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-001.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "90cf6369daebdd36b9f78582b3b1d08c8637e51fab3a92668917ba862fa18490",
+      "afterSha256": "c5368d1ec11bc6ccf132da9160b97f05dc089fce47abb7ea1780b284f21e3830",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
-        "date": "2026-12-02",
-        "conclusion": "独立复核本次增量及其适用范围。",
-        "reviewedLines": 333,
-        "acceptanceScope": "核当前来源 SHA、锚点与区间，历史执行、断言、证据及历史前缀保留。"
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 349,
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       }
     },
     {
@@ -4893,14 +4908,14 @@
     {
       "path": "docs/testing/e2e/evidence/e2e-common-issues.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "71bd6fc05bb6b49742bdc328179cc75f7f35efd67a95c9808f6ee10b196d2ed8",
+      "afterSha256": "0eea335b599129dba40de7eba829b90022440bb665f5770675fb6f255b925d8d",
       "review": {
         "author": "/root",
         "reviewer": "/root/document_review",
-        "date": "2026-12-02",
-        "conclusion": "独立复核本次增量及其适用范围。",
-        "reviewedLines": 318,
-        "acceptanceScope": "核当前来源 SHA、锚点与区间，历史执行、断言、证据及历史前缀保留。"
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 334,
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       }
     },
     {
@@ -4973,18 +4988,31 @@
       "mode": "reviewed",
       "templateId": "guide-runbook-v1",
       "historyOverlay": false,
-      "afterSha256": "ea8033334b27c774488337b7803df283bfebcd5f7bc5e342737676b385c59a49",
+      "afterSha256": "576c1b03ed874887f198f0465af8c6dcbaadc6d847f64f184103a8d3f09575ba",
       "review": {
-        "author": "Codex /root",
-        "reviewer": "Codex 据原件复核",
-        "date": "2026-11-20",
-        "conclusion": "核对回访步骤的入场准备、可编辑边界与精灵资源就绪。",
+        "author": "/root",
+        "reviewer": "Codex 据双端原件与运行时复核",
+        "date": "2026-12-05",
+        "conclusion": "定向核对变更、现行说明及复验边界。",
         "reviewedLines": 94,
-        "acceptanceScope": "镇狱明王入口本次增量。源片段与历史执行按既有固定来源复算。"
+        "acceptanceScope": "核编辑器初态与运行时首亮、满亮及原相位恢复的验收说明。"
       }
     }
   ],
   "additions": [
+    {
+      "path": "docs/tasks/cards/E2E-INFRA-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "ef35bfd2d483e3b18152b2375e01c82a4cf0fc4bb2364f52680d7e2a166607bf",
+      "review": {
+        "author": "/root",
+        "reviewer": "Codex 核当前任务和测试入口",
+        "date": "2026-12-09",
+        "conclusion": "核对基建任务的范围、双端原件、反控和分派。",
+        "reviewedLines": 88,
+        "acceptanceScope": "记录实际任务路由和工程验收范围。"
+      }
+    },
     {
       "path": "docs/engineering/guides/README.md",
       "templateId": "governance-index-v1",
@@ -5053,14 +5081,14 @@
     {
       "path": "docs/testing/e2e/cross-stage/script-progress.md",
       "templateId": "plan-status-v1",
-      "afterSha256": "feff2c92f4b62873855dd69e77f0603f38b34a8b8f9c150286ea5dad12f1817b",
+      "afterSha256": "1f4bf2a908e2cf99a783b3b3be718aa06b3ec063d83afb553109ac8f0b98a95a",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 230058,
-        "acceptanceScope": "追加十九段实跑入口和编辑器复核，保留历史证据状态。"
+        "reviewer": "/root/document_review",
+        "date": "2026-12-11",
+        "conclusion": "追加 023 夜醒卧房和走廊的实页保存、重开、首步、重置与源码凭证。历史事件沿用原字节。",
+        "reviewedLines": 274347,
+        "acceptanceScope": "逐条独立核 106 个初态适用性追加、旧最新事件与证据选择器、现行来源及预设、52 份已钉原件。逆还原编辑器五份旧源码，核全部重绑预设均未配置玩家定帧。五条 s005 原范围未触达唯一新增的方老板等待，其中 019 手选登船保留实际已验的右向第 11 帧和当前编辑器。4220 条旧事件逐字节保留。024 s002/e37 无新增当前适用性。"
       }
     },
     {
@@ -5313,27 +5341,27 @@
     {
       "path": "docs/testing/e2e/stages/009-fairy-island-pool/report.md",
       "templateId": "test-run-report-v1",
-      "afterSha256": "b862582033c741cdf07f9aa575df35fc3492bf8976795a1fe3aa558724982f98",
+      "afterSha256": "3e5d21dbed2263c897162cb38bec2e16d1ddc3dde948bc5cdf7a1023d1935071",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 73,
-        "acceptanceScope": "核原执行与报告正文逐字节保全、当前引文和配对历史证据的来源指纹。"
+        "acceptanceScope": "重绑三个未改动的实体引用并逐字核报告正文。"
       }
     },
     {
       "path": "docs/testing/e2e/evidence/e2e-009.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "8769538528e219c93c7ff9973bd760a1da8663f7d178683d7c4e81a6d17eecee",
+      "afterSha256": "676a2e108692f9a5df01b47d07cc7cd40a903018ccd595565ad000934971c4d8",
       "review": {
         "author": "/root",
-        "reviewer": "/root/temple_return_source",
-        "date": "2026-12-02",
-        "conclusion": "复核本次实际增量及所引原件。",
-        "reviewedLines": 793,
-        "acceptanceScope": "核原执行与报告正文逐字节保全、当前引文和配对历史证据的来源指纹。"
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 823,
+        "acceptanceScope": "核桃花林出口标签对原已验三处来源引用的适用性。"
       }
     },
     {
@@ -5363,6 +5391,19 @@
       }
     },
     {
+      "path": "docs/testing/e2e/stages/023-inn-departure/README.md",
+      "templateId": "test-e2e-stage-v1",
+      "afterSha256": "13e57cefdb45d142dc3955196abbfc399590ce1513709af4d19a5245140fbdce",
+      "review": {
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 36,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
+      }
+    },
+    {
       "path": "docs/testing/e2e/stages/010-water-moon-palace/report.md",
       "templateId": "test-run-report-v1",
       "afterSha256": "c9fb358309d403430bd709210fdbf08335b7f7eeba700b8f6993ba1fecb56868",
@@ -5376,6 +5417,19 @@
       }
     },
     {
+      "path": "docs/testing/e2e/stages/023-inn-departure/report.md",
+      "templateId": "test-run-report-v1",
+      "afterSha256": "1ffa8b35173c2c0edee060f6331769694f0b372acfca879906fe82f198eeb977",
+      "review": {
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 61,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
+      }
+    },
+    {
       "path": "docs/testing/e2e/evidence/e2e-010.json",
       "templateId": "test-machine-evidence-v1",
       "afterSha256": "4bbe0e8717a311f924f4638810b055085224bfa540e4ec27c1840cf246babcad",
@@ -5386,6 +5440,19 @@
         "conclusion": "复核本次实际增量及所引原件。",
         "reviewedLines": 597,
         "acceptanceScope": "核原执行与报告正文逐字节保全、当前引文和配对历史证据的来源指纹。"
+      }
+    },
+    {
+      "path": "docs/testing/e2e/evidence/e2e-023.json",
+      "templateId": "test-machine-evidence-v1",
+      "afterSha256": "3e75c7946f51a2418e9bc4be9c9b43cbd5f05b50a97b33db3aaf6731fd9ce831",
+      "review": {
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 382,
+        "acceptanceScope": "复核 023 正式测试登记、原生回执和索引引用。"
       }
     },
     {
@@ -5469,27 +5536,27 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/evidence.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "8176604a7f7599721ddf59735194578934367b907b976b7b0effcc9c4ff86c6b",
+      "afterSha256": "fa3f0093e26e4ff4d3f14891605b5f7242acb6d6728d945c39a3fd5bd3fb431f",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
-        "reviewedLines": 15531,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 15602,
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       }
     },
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/report.md",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "c42c4a54ee759109d6749f7eeb5fe7bcf799e1e7c0a0cd6d70ab15cb75525693",
+      "afterSha256": "2e262ae6dd6b664aadf1cafef3fe10827450f9b927a21a70b6755b3ffba1dffa",
       "review": {
         "author": "/root",
-        "reviewer": "/root/e2e018_source",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
         "reviewedLines": 1955,
-        "acceptanceScope": "重绑现行战斗宿主与场景调用代码，并核原有历史事实及回执保留。"
+        "acceptanceScope": "逐字核现行代码片段与引用位置，保全原执行事实、附件及判定。"
       }
     },
     {
@@ -6743,25 +6810,25 @@
     {
       "path": "docs/tasks/cards/E2E-011-1-palace-overnight.md",
       "templateId": "task-card-v1",
-      "afterSha256": "c597f19e3f0d57b6860eca856616c66f65ed5a26ae3380ff5bc1e24dee207ab7",
+      "afterSha256": "8abd56ab8d421faba1af825c2952c61f215fcd6699722c4f22c0b9e516fd8a91",
       "review": {
-        "author": "/root",
-        "reviewer": "/root/document_review",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本次增量及其适用范围。",
-        "reviewedLines": 92,
-        "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-10",
+        "conclusion": "核标准离线入口可从婚房的现有双方原件出具比较回执。",
+        "reviewedLines": 100,
+        "acceptanceScope": "核 011 前景接管、当前预览入口与旧婚房手选状态，保留原执行、验收与预览原件。"
       }
     },
     {
       "path": "docs/tasks/cards/E2E-012-1-return-to-inn.md",
       "templateId": "task-card-v1",
-      "afterSha256": "821723daa3dd16290129a17788249730798af60bc9e30b305609989ef2409429",
+      "afterSha256": "144a57cbaff75addb12d967c390d44f3cee550af409aa3e4a9c714cc35f034e0",
       "review": {
         "author": "/root/document_review",
         "reviewer": "/root",
-        "date": "2026-12-04",
-        "conclusion": "独立复核本次增量及其适用范围。",
+        "date": "2026-12-10",
+        "conclusion": "核返村离线入口绑定原件及两端正式前驱。",
         "reviewedLines": 76,
         "acceptanceScope": "核用户定义的分片边界、真实同引擎续档、验收证据与交接状态。"
       }
@@ -6855,6 +6922,84 @@
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 75,
         "acceptanceScope": "复核十九段同局原件、改动归因、当前复验及验收边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-020-1-palace-farewell.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6361ae7bf87c759ee9a6baffa407ec30334f51e3edfee903fc47a6502bc939f5",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 64,
+        "acceptanceScope": "复核二十段同局原件、改动归因、当前复验及验收边界。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-021-1-inn-door-return.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "7f81465a88e7db4023578da09b275313000b58c19d60d66fb2a4c93cb74887bd",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 62,
+        "acceptanceScope": "复核二十一段原始双端、实际姿势与配乐差异及复验结论。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-022-1-inn-ambush.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "2e0bd96f037e6d5434c305328f082b4fa296eefcc3e0d65ba74a456cb9085f5c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 69,
+        "acceptanceScope": "核 022 回执格式整理后的原字节恢复入口和作者验收保全。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-023-1-inn-departure.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "260a97bff7abb3cf647df9e2ab632a9c898ccb5d92d90f9c7367f8589b5808b2",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e022_review",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 66,
+        "acceptanceScope": "核 023 作者确认、正式报告链接和 024 开工范围。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-024-1-suzhou-arrival.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "85cc23aed006c1cbccf968f9c8a4eba47adb31f62a642ff5018971a9818af018",
+      "review": {
+        "author": "/root/document_review",
+        "reviewer": "/root",
+        "date": "2026-12-05",
+        "conclusion": "独立回读作者验收、已收取的成片、原生回执与第一章终点。",
+        "reviewedLines": 72,
+        "acceptanceScope": "024 作者观感验收、第一章范围与逐段整链回执入口。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "6a6dcabcbb5932958c2e891ed5dc44635df5a9998bb4e8ae3f1ebac569f6f4a0",
+      "review": {
+        "author": "/root",
+        "reviewer": "Codex 核源代码、运行时回归与双端原件",
+        "date": "2026-12-13",
+        "conclusion": "核双端接续、读回、分屏、清理和合并后的编辑器引用。",
+        "reviewedLines": 163,
+        "acceptanceScope": "按双端原始输入和原生交接核实，保留录制失败记录与首轮 Git 恢复入口。"
       }
     },
     {
@@ -7037,6 +7182,115 @@
         "conclusion": "独立复核本轮变更及关联执行原件。",
         "reviewedLines": 400,
         "acceptanceScope": "复核双端实走、对照、返场、预览及分屏原件与摘要。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-020-1-palace-farewell-20261204.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "e7deb9ecfd16b4ce2782cf1266c38f17ef475ea25880fbd8dc5119787cb7c818",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 352,
+        "acceptanceScope": "复核双端实走、对照、返场、预览及分屏原件与摘要。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-021-1-inn-door-return-20261204.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "7f8e3247357303fdbba68140cbebaca6031822a1b8b2a571c0a0f38f837d2f0c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/e2e018_comparison",
+        "date": "2026-12-04",
+        "conclusion": "独立复核本轮变更及关联执行原件。",
+        "reviewedLines": 843,
+        "acceptanceScope": "复核原生旅程、联机预览、存读与分屏的独立证据。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-022-1-inn-ambush-20261204.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "8d048ba60fd41608bfe34b7b294ac7b15d47d4647bf9c3ea73ec02b9a922816c",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 781,
+        "acceptanceScope": "复核纯格式调整前后 JSON 字段相等及已刊原件可恢复。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-023-1-inn-departure-20261205.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "8120dd8641fed2e89c2d0c87a08e6be8d716ba1ad7f910f64f0e0ed88b2a2e6b",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立复核本轮变更及关联取证范围。",
+        "reviewedLines": 436,
+        "acceptanceScope": "复核双端原生执行、分屏、脚本与编辑器初态原件。"
+      }
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-024-1-suzhou-arrival-20261205.json",
+      "templateId": "evidence-receipt-v1",
+      "variant": "historical-evidence-receipt-artifact-native-v1",
+      "afterSha256": "e1c242ad4fffb30093cb491ad1d78eb69eeaf45da188f5ab98520982091899dd",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/document_review",
+        "date": "2026-12-05",
+        "conclusion": "独立核对本轮正文及实际来源。",
+        "reviewedLines": 5209,
+        "acceptanceScope": "核 024 实测状态、录制、连续终档和作者预览证据。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-005-SHOES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "78a9d487d0b65838d9caadc0d3d5590b653b0fadd185d9b86442c34e0f24c4f9",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/side_farewell_routes",
+        "date": "2026-12-07",
+        "conclusion": "独立核对本批正文、对应原件与验收范围。",
+        "reviewedLines": 51,
+        "acceptanceScope": "核回访的三个实际对话、比较反例、双端原件和原速左右声道分屏。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/PAL-CH1-ACTOR-CURATION-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "74129621c05d8c9cd619600c36509332584504a536380fb6be63cd7a57751023",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/ch1_task_record_review",
+        "date": "2026-12-06",
+        "conclusion": "独立核阅任务卡全文及一手来源。",
+        "reviewedLines": 31,
+        "acceptanceScope": "全文核任务范围、当前李大娘三处实例、候选实体与共用人物约定，不授产品迁移验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-CH1-SIDE-STORIES-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "835be0827320d72870b56614f81a4d4f3f246a9bb6d1fa88ab76f82137d293d4",
+      "review": {
+        "author": "/root",
+        "reviewer": "Codex 核对候选、原生回执与反控",
+        "date": "2026-12-13",
+        "conclusion": "核第一章支线、商铺、初态与主线证据的不同适用范围。",
+        "reviewedLines": 219,
+        "acceptanceScope": "核 13 案原件和实际预览入口。纯传送沿用正式转场，独立支线沿用各自业务证据。"
       }
     },
     {
@@ -8918,6 +9172,192 @@
       "sha256": "f5d8af856c43b3264ed9c756d723c6af13c10fd45a69e6efdf37ccfcc5f8f70f",
       "bytes": 252158,
       "purpose": "文档滚动发布的逐文件审查、固定历史输入演练、失败与恢复和集中质量门。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-SIDE-STORIES-SAILOR-HUANGFU-20261206.json.gz",
+      "sha256": "335843e6d8dd4c59dc0e12a9e795af5e46ee8612caf445978638e276ef25209e",
+      "bytes": 5293,
+      "purpose": "张四与皇甫英的双端 verify、原速带声成片和六步编辑器保存重开原件索引。独立复核各原件 SHA、真实 UTF-8 字节数、预设默认与台账有效性。 无损解码 SHA-256 为 8491611ffb3514a9cfa387750b716ff8ac1143e6f293f32436da8907a5f33cb3。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-SIDE-STORIES-FOLLOWUP-20261206.json.gz",
+      "sha256": "a6f7a19722618e84511fc4b01541a92be59b9128b7fa2ca22e344c127e7487ce",
+      "bytes": 15983,
+      "purpose": "赠靴和两条医药支线的双端原件索引及编辑器续验，保留 014 预览限制与 024 失败证据。无损解码 SHA-256 为 ccb759fad2afdfaeab6c32dc3c86dd1495f298da37cd4326c261147e1afa4f7d。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-SIDE-STORIES-REWORK-20261207.json.gz",
+      "sha256": "0419c1caa1769f654f1953e8388377ebc56b906d2f0fe404df27d665ed80c4c1",
+      "bytes": 22541,
+      "purpose": "第一章支线返工、木匠营业、原速带声录像、编辑器保存重开及同期 024 主线的证据索引。无损解码 SHA-256 为 a51c309a16b6df1d1fa157def6e80615b35e18fcde7e671bd9426912b8cc59a2。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-SIDE-STORIES-PATROL-20261207.json.gz",
+      "sha256": "4977456545ef0feca80159b3f2988aa5a7d589ef46515f7ad690a9d527e9f8fa",
+      "bytes": 10030,
+      "purpose": "第一章夜诊巡行、录制尾帧反例、编辑器首亮及赠靴后续三次实际调用的补验索引。无损解码 SHA-256 为 1d07f7377f3be65a9725a541015b9e8c20d14c744a23f28347826e63682076aa。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-INITIAL-STATES-20261207.json.gz",
+      "sha256": "fb8d2e858d93a5758e109853535c8972fda68b9904e780347ddf1747b843a477",
+      "bytes": 185614,
+      "purpose": "第一章 35 条实跑路线的预览盘点、双端原件索引、编辑器保存重开及复验、定帧与镜头反控、暂未验收范围。无损解码 SHA-256 为 04523a07f38a262636fee713f17e019b8f1bc7172738f8912737ab82d6642f2e。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-OPENING-20261207.json.gz",
+      "sha256": "e0a4de96ce01b774977d28d572b7345d47e893d6f50d5fc689940c9b49e04ebb",
+      "bytes": 16811,
+      "purpose": "五个开场调用的实际保存重开、像素及原始入口索引。无损解码 SHA-256 为 f63a39faeb6359915cf3a87a5a0e65fe8c11ce19a67001b9ec94eaad5bae7497。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-OPENING-CONTINUED-20261207.json.gz",
+      "sha256": "c53e1774e882b4dc76a03e826b28ffb1884b7553831dacb01323b15ae7eb2128",
+      "bytes": 9843,
+      "purpose": "001、002 与 004 的 11 个实页调用、原生入口、造型及门帧反控索引。无损解码 SHA-256 为 26ecf03b6700ea9a104499c7f8c5923e676729d9fd3dc4e12104f88a1773950f。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-VILLAGE-PREVIEW-20261207.json.gz",
+      "sha256": "a35d1312ab6f96518efe3d4ea1448efe52c6ca36fb36144e91804fd21a9074f3",
+      "bytes": 3527,
+      "purpose": "围篱与铁匠的两个隔离编辑器保存重开、实际画布首句与重置回执。无损解码 SHA-256 为 ba6f0a9bdf13c9e9196ef634435a072d4fb319179401d2b06b4fe9ec8a7b4fc9。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-WORLD-CHECKS-20261207.json.gz",
+      "sha256": "ec9f1df808f796a13d2e71f47cee3f02120332e8abec9014e75fed6e4a8f538f",
+      "bytes": 13205,
+      "purpose": "赠靴回访、围篱和铁匠的正式、带声录像、失败原件及 29 个初态回执的作用范围索引。无损解码 SHA-256 为 3d217ceb91166c596c4cdde93ce21ecec55eab45c8124f7a5f49750736561882。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-PHARMACY-20261207.json.gz",
+      "sha256": "ecab9e906323d9027ac1aec7c7b3bf3cfa83536c6ad8d0b9908447890cfa6bdf",
+      "bytes": 4880,
+      "purpose": "离乡前药铺正式实跑、原速带声分屏、原始失败、终档及编辑器保存重开索引。无损解码 SHA-256 为 1a5701f59509393382806b13795be58a3d7b85ab5926d27dd0621587728f5615。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-SUPPLEMENT-20261207.json.gz",
+      "sha256": "60d18c55bfe8b073508f2f6a9ce4d6c4a1ae7a1925912f96f01e187f0d52514f",
+      "bytes": 8487,
+      "purpose": "第一章实际演出初态续验、历史证据适用与纯转场门触发索引。无损解码 SHA-256 为 9d437ec0e6ff96cb190edddef5c4da421768181d2e0e2db48607dcc9803e7aa8。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-SCENE-ARRIVALS-20261207.json.gz",
+      "sha256": "e9756c242fc8438e8ac29708e04f5632c8ca7f08b49052f4d32fcafcbc3c79c4",
+      "bytes": 4520,
+      "purpose": "第一章夜醒、伏击入场与李大娘次晨托付的双端及编辑器实页原件索引。无损解码 SHA-256 为 5003c99abde6262010e56ef287274e51a440d871efbdd996475c61e047d0c106。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-SCRIPT-STARTS-20261207.json.gz",
+      "sha256": "a9e10bf00df2ea8d892e6f8b6339a981fd99b60b291d77ee580ff1b640b90ac0",
+      "bytes": 6072,
+      "purpose": "第一章王小虎三次交谈、夜间密道盖板三个真实调用及出海登船的编辑器实页与双端原件索引。无损解码 SHA-256 为 76af89ece82b84167764363c295b53030b8fa36b7c8ea39462f397f199f64dc5。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-ISLAND-MAZE-20261207.json.gz",
+      "sha256": "de47e8fc049d15e7ef07b0904881af1e1867fad66cb86d0371059b4df7fb6a71",
+      "bytes": 34579,
+      "purpose": "第一章仙灵岛迷宫 008 四十三个真实前景初态和五次批量实页的双端原件索引。无损解码 SHA-256 为 37fe9f3f61d32b8144d961863fcce427eb1c4b1e06fb74b5f5dc685648cdc2da。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-FADING-ENTRIES-20261207.json.gz",
+      "sha256": "4b793493adf93dc0e429fe1b9d9fa78cba538d9705d52350d762f0d6f5bad4ea",
+      "bytes": 18990,
+      "purpose": "第一章淡入首亮实测、两项新预设及在源码范围内重新绑定的四十七次实际预览的索引。无损解码 SHA-256 为 9f3f75cfddb5954d3c2a40774ee6ba10e26caaaac11736e43f6b48591081f310。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-RENDER-APPLICABILITY-20261207.json.gz",
+      "sha256": "c9f1013ad2eea51b36f90181764f6cd54f09dbba4aeceede3537a2b2df9b6864",
+      "bytes": 5321,
+      "purpose": "46 项实页的等价视口剔除源码范围、边界反控和原回执索引。无损解码 SHA-256 为 02b77093600fea7c36c6ab40e671635f5babaf6e44945548a697bf5ad638694c。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-NIGHT-DESCENT-20261208.json.gz",
+      "sha256": "b07f4b6b1119a23d00daf3007641e4c6aaeba2c4a48013bb6ea8b4c0e26f0ea0",
+      "bytes": 2123,
+      "purpose": "014 密道下爬三路实际调用、编辑器保存重开、全黑、首个爬姿与重置原件索引。无损解码 SHA-256 为 661d24087488dc7b217d65b6ec2c8cb630050563abe53ca467592852427b6fbb。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-TEMPLE-RETURN-20261208.json.gz",
+      "sha256": "e61161e3e3139628eb4e4cae570bb1b04678882e9b5d957f853c9996d6b232b8",
+      "bytes": 12448,
+      "purpose": "017 四个当前编辑器入口、双端离庙末步与首亮及五个反控。收录问路 GUI 暂停末步的准确像素匹配与另行取证的原生交还，另索引 88 条限定适用的实页和九条待核漂移。无损解码 SHA-256 为 5be3be25166c8ea1a40b23859653662f5cf55dd6f33a53bf998f060843a28d2f。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-AUNT-ROOM-20261208.json.gz",
+      "sha256": "0ab059ebd7aead8770bf090bd3297994424cd26c0c2b1a7ccadbd82c5439a089",
+      "bytes": 23785,
+      "purpose": "023 四份实际编辑器初态、操作、已观察画帧、重置及七条旧预览适用性的索引。运行时跨场淡入、整章复验和待核的托付首句另据其实际回执。无损解码 SHA-256 为 8c4fda93b90c11a540da4a90582fd298854b19a70008ba1bc28d55175ad9220a。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-ERRAND-DOCK-20261208.json.gz",
+      "sha256": "834b6a0fa8c2dea6ddc0c091e7f65b3b04683d90d85c6cc05a45ee405a47a9ac",
+      "bytes": 4147,
+      "purpose": "005–006 四次现行编辑器独立预览的实际保存重开、首句或首动作、重置世界层与合成原件；绑定各自早期双端调用与旧描边假报项的诊断。无损解码 SHA-256 为 18eaed4d6a05fcb68c6ee4128aff43a1ae1760fe1bc00c6fabbf9957b0beec07。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-STAIRS-AND-PALACE-20261208.json.gz",
+      "sha256": "cbb2397a4582f5911fb8c6fd0ee13a3a4f0527469ccae1bbec7f124a8c0f2d11",
+      "bytes": 33334,
+      "purpose": "018 主路与楼梯分支、020 水月宫及墓前、022 伏击后客房八处实际编辑器初态的保存、重开、画布和重置索引。分别绑定九次双端原生调用。无损解码 SHA-256 为 4736df9dd45e5094d4e48f73f777bf7ba19dc46be86f43d4b377e354ea89976d。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-ISLAND-AND-DOCK-20261208.json.gz",
+      "sha256": "b6011de61c952b1fce2bffe53f6920412810ccc3ad27e57a9f39929ab28a0a6a",
+      "bytes": 29828,
+      "purpose": "019、021 及 024 八处真实编辑器初态的保存、重开、头拍画布和重置，与双端对应原生调用及原场景字节绑定。019 船务两处对应插入 024 方老板等待之前的 s005 固定快照。无损解码 SHA-256 为 721cafa5a142e0e3be82b8e17dba7005e58c893cc1d8652b0f357cf3c947a184。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-SOURCE-SCOPE-20261208.json.gz",
+      "sha256": "e6e9d940ea4b360fead0af5d1dfae353a89ee3ab45c3565daa4fabdd466b7024",
+      "bytes": 29718,
+      "purpose": "106 条实页初态适用性记录。编辑器依赖重绑逐项还原直接前驱。五条码头记录核对应双端的真实首命令与既有实页。保留 024 开头灵儿入队的一项待复验。无损解码 SHA-256 为 bb569dde5cd256839e8084957252afc32c15328c916b18937a80292ca8289058。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-012-024-FOLLOWUP-20261210.json.gz",
+      "sha256": "6ec4230a8e8c481ca04b645b67214a564951a50afaa82f7e942649ef890700ee",
+      "bytes": 46504,
+      "purpose": "第一章后段十二处实页初态的保存、重开、画布和重置，与实际原生调用和反控绑定。保留一个山神庙次晨待补项。无损解码 SHA-256 为 bd735c6ef2b927de01f7e743705823bfcc63d228ba752b447ce2deda6b4a45e0。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-017-DAWN.json.gz",
+      "sha256": "d60f43857ce722c1be87bee3fb3c001b436221fae5d9b5e3a5f933093bcf0716",
+      "bytes": 2121,
+      "purpose": "017 山神庙次晨正式工程重开、默认预设首句及画布重置原件。覆盖编辑器初态窗口。无损解码 SHA-256 为 4946f73288d012dcd73adfe46c40948d1c149f81e4d251bffe8bae573566d8fe。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-022-CONTACT.json.gz",
+      "sha256": "616746ccd1a840fc7713a686aa537d222de99754763323bc50c453fb83690448",
+      "bytes": 5599,
+      "purpose": "022 客栈伏击的编辑器默认预设保存重开、起战请求及重置，与 Game 和 Reforge 的接敌原件绑定。无损解码原实页报告 SHA-256 为 3ae0334a0a7c460ded791725789d7eae1e2d27aa936200436b1a4aef039d425c。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-020-GRAVE-WINDOW.json.gz",
+      "sha256": "ac491bf3a70986c62f6c66c65a4924cbb4b1ad6dd19710dc0699553927a521fa",
+      "bytes": 4359,
+      "purpose": "020 墓前预设重开、首亮及重置。与双端转左无字及后继对白的原始画帧绑定。无损解码 SHA-256 为 ac54800002ddc5481de366b7424b20230f038ec2b8783e405aee225be30ea99d。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-024-DOCK-DEALER-WINDOW.json.gz",
+      "sha256": "27ed0de3a9a71df890e809a87bc6e45a443abe3f88aee2d3023afbe2bc125e4c",
+      "bytes": 4108,
+      "purpose": "024 方老板预设重开、转身、说话及重置。与双端码头起播原始画帧绑定。无损解码 SHA-256 为 7fb96279a9fae3ab28a90a7826d09bccc2ba82a224973be902b38338ed8b5a27。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-023-NIGHT-BEDROOM.json.gz",
+      "sha256": "8bdafcf427a5ddc5c13f0e1aa110880c9051a2ad772edcd906083d5826490191",
+      "bytes": 24461,
+      "purpose": "023 夜醒卧房的初态、首亮、两种宽度的黄色对白、保存重开与重置。无损解码 SHA-256 为 bd134bb0ed80d7b56ff82209fc0fc8f207573e9fbf039841b8a5fc2c2dcaf1c5。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-EDITOR-023-NIGHT-HALL.json.gz",
+      "sha256": "bb51a43f165a3d7ee85b966665a0b6bb4f6b546f354a23c888f741e0c30a4116",
+      "bytes": 133353,
+      "purpose": "023 夜间走廊的初态、赵灵儿转向首画、首句对白、保存重开与重置。无损解码 SHA-256 为 1b2f911de61d5d0f725622490c0f2176dff2c80799d9710c5404b74bdeccfe89。"
+    },
+    {
+      "path": "docs/tasks/evidence/E2E-CH1-CONTINUOUS-20261212.json.gz",
+      "sha256": "d7d4dbf86ee23aa3fbda4ce91a73b63ef757de776f282ba54d9d79fb799e85e7",
+      "bytes": 36994,
+      "purpose": "第一章同页验收前次记录、25 次中止的原始裁定索引和复验。无损解码 SHA-256 为 ad99a06ba5575fe8af35990820a753ac4eda6456db24a81c3696c3511ef54a55。"
     },
     {
       "path": "docs/tasks/evidence/QUALITY-REVIEW-PUBLICATION-1.tar.gz",

@@ -183,16 +183,19 @@ type ReplacedAuthorCommandKind =
   | 'takeEntity'
   | 'teleportOut'
   | 'vanishEntity'
+  | 'wait'
 
 type AuthorLeafCommand = Exclude<RuntimeCommandBase, { kind: ReplacedAuthorCommandKind }>
 
 export type SceneTimelineAction =
-  | Extract<RuntimeCommandBase, { kind: 'fade' | 'cameraPan' }>
+  | Extract<RuntimeCommandBase, { kind: 'fade' | 'cameraPan' | 'nudgeParty' }>
   | { kind: 'nudgeEntity'; dx: number; dy: number }
   | { kind: 'animEntity' }
   | { kind: 'releaseEntity' }
   | { kind: 'setEntityFacing'; facing: Facing }
   | { kind: 'setEntityFrame'; frame: number }
+  | { kind: 'setEntityState'; state: number }
+  | { kind: 'setPartyFacing'; facing: Facing; gesture?: number }
 
 export interface SceneTimelineTrack {
   id: string
@@ -207,6 +210,7 @@ export interface SceneTimelineTrack {
 
 export type BaseAuthorCommand =
   | AuthorLeafCommand
+  | { kind: 'wait'; ms: number; alignWorldCadence?: true }
   | { kind: 'vanishEntity'; target?: EntityAddress; seconds?: number }
   | { kind: 'setEntityState'; target: EntityAddress; state: number }
   | { kind: 'setMultiEntityState'; targets: EntityAddress[]; state: number }
@@ -681,6 +685,7 @@ function checkSceneTimeline(
   const targets = new Set<string>()
   const fadeWindows: Array<{ start: number; end: number }> = []
   let hasCameraPan = false
+  let partyTrack: string | undefined
   let totalDispatches = 0
   for (const [trackIndex, rawTrack] of command.tracks.entries()) {
     const at = `${path}.tracks[${trackIndex}]`
@@ -765,13 +770,34 @@ function checkSceneTimeline(
           totalDispatches += Number(action.frames) - 1
           if (totalDispatches > 4096) throw new Error(`${path}: 演出动作超过 4096 条`)
           hasCameraPan = true
+        } else if (action.kind === 'setPartyFacing' || action.kind === 'nudgeParty') {
+          if (target !== undefined || (partyTrack !== undefined && partyTrack !== id))
+            throw new Error(`${actionPath}: 队伍动作须由一条无实体目标的轨道编排`)
+          partyTrack = id
+          if (action.kind === 'nudgeParty') {
+            exactKeys(action, ['kind', 'dx', 'dy', 'layer', 'facing'], actionPath)
+            if (!Number.isFinite(action.dx) || !Number.isFinite(action.dy))
+              throw new Error(`${actionPath}: 位移须为有限像素值`)
+            if (action.layer !== undefined && !Number.isSafeInteger(action.layer))
+              throw new Error(`${actionPath}.layer: 期望安全整数`)
+            if (action.facing !== undefined) checkFacing(action.facing, `${actionPath}.facing`)
+          } else {
+            exactKeys(action, ['kind', 'facing', 'gesture'], actionPath)
+            checkFacing(action.facing, `${actionPath}.facing`)
+            if (
+              action.gesture !== undefined &&
+              (!Number.isSafeInteger(action.gesture) || Number(action.gesture) < 0)
+            )
+              throw new Error(`${actionPath}.gesture: 期望非负安全整数`)
+          }
         } else {
           if (
             action.kind !== 'nudgeEntity' &&
             action.kind !== 'animEntity' &&
             action.kind !== 'releaseEntity' &&
             action.kind !== 'setEntityFacing' &&
-            action.kind !== 'setEntityFrame'
+            action.kind !== 'setEntityFrame' &&
+            action.kind !== 'setEntityState'
           )
             throw new Error(`${actionPath}: 只允许瞬时走位、动作帧和转向`)
           if (!target) throw new Error(`${at}: 实体动作轨道须指定唯一目标`)
@@ -793,6 +819,11 @@ function checkSceneTimeline(
               exactKeys(action, ['kind', 'frame'], actionPath)
               if (!Number.isSafeInteger(action.frame) || Number(action.frame) < 0)
                 throw new Error(`${actionPath}.frame: 期望非负安全整数`)
+              break
+            case 'setEntityState':
+              exactKeys(action, ['kind', 'state'], actionPath)
+              if (!Number.isSafeInteger(action.state))
+                throw new Error(`${actionPath}.state: 期望安全整数`)
               break
           }
         }
@@ -846,6 +877,17 @@ export function checkBaseAuthorCommands(
       checkActorConditionCommandShape(command, commandPath)
     if (kind === 'loadScene' && options.forbidLoadScene)
       throw new Error(`${commandPath}: auto 行为禁止 loadScene`)
+    if (kind === 'wait' && command.alignWorldCadence !== undefined) {
+      if (
+        command.alignWorldCadence !== true ||
+        typeof command.ms !== 'number' ||
+        !Number.isFinite(command.ms) ||
+        command.ms <= 0 ||
+        options.rootScope !== 'flow' ||
+        options.flowOwner === 'auto'
+      )
+        throw new Error(`${commandPath}: 仅前景正时长等待可对齐世界拍`)
+    }
     if (kind === 'sceneTimeline') checkSceneTimeline(command, commandPath, options)
     if (kind === 'cameraPan') checkCameraPanStart(command, commandPath)
     if (kind === 'nudgeParty' && command.facing !== undefined)

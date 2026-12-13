@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { assertActorRecording } from './actor-recording-contract.mjs'
-import { repoRoot as root, runBrowserJourney, sha256 } from './browser-journey.mjs'
+import { repoRoot as root, sha256 } from './browser-journey.mjs'
+import { readCaptureWorld } from './capture-local.mjs'
+import { assertContinuousWorldCheckpoint } from './continuous-checkpoint.mjs'
+import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { readGame, readWorld } from './game-observer.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
@@ -20,6 +23,7 @@ import {
 import { openingTiming } from './opening-timing.mjs'
 import { installOpeningTrace } from './opening-trace.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
+import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
 
 const openingContract = await readOpeningContract(root)
 const worldSummary = (world) => ({
@@ -34,7 +38,7 @@ const worldSummary = (world) => ({
   persistentActors: world.actors.length,
 })
 
-await runBrowserJourney({
+const opening = {
   name: 'game-001',
   packageName: '@type-pal/game',
   environment: { E2E: '1' },
@@ -75,15 +79,17 @@ await runBrowserJourney({
     'data/extracted/videos/3.mp4',
   ],
   initScripts: [installOpeningTrace, openingCausalObserverScript()],
-  journey: async ({ newPage, baseURL, out, report, until, health: checkHealth, capture }) => {
-    let page
+  journey: async ({ newPage, baseURL, out, report, until, health: checkHealth, capture }, live) => {
+    let page = live?.page
     Object.assign(report, {
       fragment: '001',
-      engine: 'phase1-game',
+      engine: live ? 'game' : 'phase1-game',
       assets: {},
-      scope: capture.enabled
-        ? '001 local capture: natural story video, readable rendered dialogue and real control return; no save/restore'
-        : '001 verify: rendered dialogue, participating actors, real input and genuine checkpoint restore',
+      scope: live
+        ? '001 continuous story on the current chapter document'
+        : capture.enabled
+          ? '001 local capture: natural story video, readable rendered dialogue and real control return; no save/restore'
+          : '001 verify: rendered dialogue, participating actors, real input and genuine checkpoint restore',
       pending: ['002 and subsequent fragments', 'capture-ready video/audio verification'],
     })
     for (const name of [
@@ -162,7 +168,8 @@ await runBrowserJourney({
       report.contexts.at(-1).initialSlots = count
     }
 
-    await newContext('new-story')
+    if (!live) await newContext('new-story')
+    assert.equal((await snapshot()).menu?.kind, 'opening')
     assert.equal((await snapshot()).menu.cursor, 0, 'new story must be selected')
     if (capture.enabled)
       await capture.arm(
@@ -240,18 +247,39 @@ await runBrowserJourney({
     assertOpeningEvidence({ videos: videoEvidence.events, lines, final })
     assert.equal(Object.keys(report.milestones).length, 3, 'missing visual milestone')
     report.npcTrace = await page.evaluate(() => window.__readOpeningTrace())
-    report.matrix = await page.evaluate(() => window.__readOpeningMatrix())
-    report.actorRecording = assertActorRecording(report.matrix, 'game')
-    report.storyScope.end = npcStoryBoundary(report.matrix)
-    await writeFile(resolve(out, 'matrix.json'), JSON.stringify(report.matrix, null, 2))
+    const matrix = await page.evaluate(() => window.__readOpeningMatrix())
+    report.actorRecording = assertActorRecording(matrix, 'game')
+    report.storyScope.end = npcStoryBoundary(matrix)
+    if (!live) {
+      report.matrix = matrix
+      await writeFile(resolve(out, 'matrix.json'), JSON.stringify(matrix, null, 2))
+    }
     assert.deepEqual(
       (await readOpeningContract(root)).hashes,
       openingContract.hashes,
       'content changed during 001',
     )
-    report.matrixVerdict = assertOpeningMatrix(report.matrix, 'game', openingContract)
+    report.matrixVerdict = assertOpeningMatrix(matrix, 'game', openingContract)
     await writeFile(resolve(out, 'npc-trace.json'), `${JSON.stringify(report.npcTrace, null, 2)}\n`)
     report.timing = openingTiming(report.npcTrace, 'game')
+    if (live) {
+      assert.equal(report.timing.status, 'passed', '001 semantic timing failed')
+      assertContinuousWorldCheckpoint({
+        fragment: '001',
+        engine: report.engine,
+        payload: await readCaptureWorld(page, report.engine),
+      })
+      report.endFrame = await waitForOpeningFrame(page, until)
+      report.route = { status: 'running', strategy: 'new-story-and-native-dialogue-pages' }
+      await recordEarlyLiveStory({
+        page,
+        out,
+        report,
+        trace: matrix,
+        point: { scene: 's001', position: final.position, facing: final.facing },
+      })
+      return
+    }
     if (capture.enabled) {
       assert.equal(report.timing.status, 'passed', '001 semantic timing failed')
       report.endWorld = worldSummary(await page.evaluate(readWorld))
@@ -336,4 +364,17 @@ await runBrowserJourney({
       '001 dialogue/movement ordering differs; inspect npc-trace.json',
     )
   },
-})
+}
+
+export function runGameOpening(live) {
+  return runStoryJourney(
+    {
+      ...opening,
+      startsAtTitle: true,
+      journey: (context) => opening.journey(context, live),
+    },
+    live,
+  )
+}
+
+if (directStoryCommand(import.meta.url)) await runGameOpening()

@@ -13,41 +13,6 @@ import {
 } from './automatic-language-contract.mjs'
 
 const commands = original.segments[0].commands
-test('mounted rower source nudge/animation atom and sixteen tick word match current author', async () => {
-  const self = { scene: 's005', entity: 'e117' }
-  const scene = JSON.parse(
-    await readFile(new URL('../../projects/pal/content/scenes/s005.json', import.meta.url), 'utf8'),
-  )
-  const flow = scene.entities.find((entity) => entity.id === self.entity).behaviors.auto[
-    'legacy-001'
-  ].flow
-  const body = flow.stages.find((stage) => stage.id === flow.initial).body
-  const primary = sourceAutomaticLanguage(commands, 36147, { self: 118 })
-  const prove = (value) =>
-    compareAutomaticLanguages(primary, authoredAutomaticLanguage(value, self))
-  assert.equal(prove(body).status, 'proved-nominal-language')
-  const effects = primary.nodes.filter((node) => node.kind === 'effect').map((node) => node.value)
-  assert.equal(effects.filter((effect) => effect.kind === 'nudge').length, 16)
-  assert.equal(effects.filter((effect) => effect.kind === 'animate').length, 2)
-  for (const change of [
-    (stroke) => {
-      stroke[0].dy = 2
-    },
-    (stroke) => {
-      stroke.splice(1, 0, { kind: 'wait', ms: 100 })
-    },
-    (stroke) => {
-      stroke.splice(1, 1)
-    },
-    (stroke) => {
-      stroke.at(-1).ms = 200
-    },
-  ]) {
-    const candidate = structuredClone(body)
-    change(candidate[0].body[0].body)
-    assert.throws(() => prove(candidate), /automatic language mismatch/)
-  }
-})
 const cases = [
   ['s004', 'e85', 36675],
   ['s004', 'e86', 36675],

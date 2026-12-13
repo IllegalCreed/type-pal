@@ -33,7 +33,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "从水月宫外返回桃花林",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -54,7 +54,8 @@
                         "evidenceId": "pal-load-scene-5198"
                       }
                     }
-                  ]
+                  ],
+                  "label": "沿宫外出口回桃花林"
                 }
               ]
             }
@@ -1444,7 +1445,8 @@
         "height": 0
       },
       "sprite": "sprite-222",
-      "hidden": true
+      "hidden": true,
+      "label": "墓前拜别·跪姿灵儿"
     },
     {
       "id": "e284",
@@ -17236,7 +17238,7 @@
           }
         },
         "legacy-001": {
-          "label": "进场行为 1",
+          "label": "安葬姥姥后，墓前拜别",
           "order": 1,
           "flow": {
             "kind": "stages",
@@ -17244,149 +17246,167 @@
             "stages": [
               {
                 "id": "initial",
-                "body": [
-                  {
-                    "asset": "music.pal.076",
-                    "kind": "playMusic"
-                  },
-                  {
-                    "kind": "teleportParty",
-                    "pos": {
-                      "col": 66,
-                      "height": 0,
-                      "row": -22
-                    }
-                  },
-                  {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
-                  },
-                  {
-                    "kind": "setEntityState",
-                    "state": 1,
-                    "target": {
-                      "scene": "s019",
-                      "entity": "e283"
-                    }
-                  },
-                  {
-                    "kind": "setMultiEntityState",
-                    "targets": [
-                      {
-                        "scene": "s019",
-                        "entity": "e284"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e285"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e286"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e287"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e288"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e289"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e290"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e291"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e292"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e293"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e294"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e295"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e296"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e297"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e298"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e299"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e300"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e301"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e302"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e303"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e304"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e305"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e306"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e307"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e308"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e309"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e310"
-                      },
-                      {
-                        "scene": "s019",
-                        "entity": "e311"
+                "label": "灵儿拜别姥姥，归队后商量去处",
+                "entry": {
+                  "prepare": [
+                    {
+                      "asset": "music.pal.076",
+                      "kind": "playMusic"
+                    },
+                    {
+                      "kind": "teleportParty",
+                      "pos": {
+                        "col": 66,
+                        "height": 0,
+                        "row": -22
                       }
-                    ],
-                    "state": 2
-                  },
+                    },
+                    {
+                      "facing": "right",
+                      "kind": "setPartyFacing"
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s019",
+                        "entity": "e283"
+                      },
+                      "frame": 2
+                    },
+                    {
+                      "kind": "setEntityState",
+                      "state": 1,
+                      "target": {
+                        "scene": "s019",
+                        "entity": "e283"
+                      }
+                    },
+                    {
+                      "kind": "setMultiEntityState",
+                      "targets": [
+                        {
+                          "scene": "s019",
+                          "entity": "e284"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e285"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e286"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e287"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e288"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e289"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e290"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e291"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e292"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e293"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e294"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e295"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e296"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e297"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e298"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e299"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e300"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e301"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e302"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e303"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e304"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e305"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e306"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e307"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e308"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e309"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e310"
+                        },
+                        {
+                          "scene": "s019",
+                          "entity": "e311"
+                        }
+                      ],
+                      "state": 2
+                    }
+                  ],
+                  "reveal": {
+                    "kind": "fade",
+                    "outMs": 0,
+                    "inMs": 600
+                  }
+                },
+                "body": [
                   {
                     "kind": "clearDialog"
                   },
@@ -17517,11 +17537,15 @@
                     "kind": "dialog"
                   },
                   {
+                    "kind": "clearDialog"
+                  },
+                  {
                     "facing": "left",
                     "kind": "setPartyFacing"
                   },
                   {
-                    "kind": "clearDialog"
+                    "kind": "wait",
+                    "ms": 100
                   },
                   {
                     "cue": {

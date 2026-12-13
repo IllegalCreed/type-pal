@@ -22,7 +22,7 @@ export interface RuntimeFramePorts {
   /** Queries the current battle after world advancement. True consumes the frame. */
   presentBattle(dt: number, pressed: ReadonlySet<string>, now: number): boolean
   routeInput(pressed: ReadonlySet<string>, realNow: number): void
-  presentWorld(realNow: number): void
+  presentWorld(realNow: number, reportVisibleWorldPaint?: () => void): void
 }
 
 interface FrameWait {
@@ -45,7 +45,7 @@ export class RuntimeFrameSession {
   #stepActive = false
   #stepRequested = false
   #waits: FrameWait[] = []
-  #worldPaintWaits = new Set<() => void>()
+  #worldPaintWaits = new Set<(visibleWorld: boolean) => void>()
 
   constructor(private readonly stepMs: number) {}
 
@@ -72,13 +72,14 @@ export class RuntimeFrameSession {
     return this.scheduleWait(ms, signal).done
   }
 
-  waitForWorldPaint(signal: AbortSignal): Promise<void> {
+  waitForWorldPaint(signal: AbortSignal, requireVisibleWorld = false): Promise<void> {
     return scriptWorkWait<void>(signal, (resolve, reject) => {
       const finish = (): void => {
         this.#worldPaintWaits.delete(painted)
         signal.removeEventListener('abort', abort)
       }
-      const painted = (): void => {
+      const painted = (visibleWorld: boolean): void => {
+        if (requireVisibleWorld && !visibleWorld) return
         finish()
         resolve()
       }
@@ -192,8 +193,11 @@ export class RuntimeFrameSession {
     if (battlePresented) return
     const present = () => {
       if (ports.afterScriptWork && ports.presentBattle(0, new Set(), this.now)) return
-      ports.presentWorld(realNow)
-      for (const painted of this.#worldPaintWaits) painted()
+      let visibleWorld = false
+      ports.presentWorld(realNow, () => {
+        visibleWorld = true
+      })
+      for (const painted of this.#worldPaintWaits) painted(visibleWorld)
     }
     if (ports.afterScriptWork) await ports.afterScriptWork(present)
     else present()

@@ -56,12 +56,16 @@ export async function checkBlackoutNarrationColor(
   video,
   window,
   expected,
-  { trim = 0, panel } = {},
+  { trim = 0, panel, minimumInk = [8, 8, 8, 8] } = {},
 ) {
   const { x, y, start, end } = window
   assert(start - trim >= 0 && end - start > 0.05, 'missing complete blackout narration hold')
   assert(
     expected.length === 3 && expected.every((ch) => Number.isInteger(ch) && ch >= 0 && ch <= 255),
+  )
+  assert(
+    minimumInk.length === glyphCount &&
+      minimumInk.every((count) => Number.isInteger(count) && count > 0),
   )
   const viewport = panel === undefined ? '' : `crop=640:400:${640 * panel}:0,`
   const sampler = `${viewport}scale=320:200:flags=neighbor,crop=${width}:${glyphSize}:${x}:${y}`
@@ -103,7 +107,7 @@ export async function checkBlackoutNarrationColor(
     )
     firstFrame ??= glyphs
     // Tolerate H.264 chroma edges. The old green tint shifts every glyph by over 50 RGB levels.
-    if (glyphs.some(({ ink, error }) => ink < 8 || error > 26)) {
+    if (glyphs.some(({ ink, error }, index) => ink < minimumInk[index] || error > 26)) {
       firstWrong = { frame, glyphs }
       break
     }

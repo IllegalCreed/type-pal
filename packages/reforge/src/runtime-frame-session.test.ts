@@ -66,6 +66,27 @@ test('a world paint waiter survives a battle frame and resumes after the actual 
   expect(detach).toHaveBeenCalledTimes(1)
 })
 
+test('a visible-world waiter survives held output while ordinary paint waiters keep their contract', async () => {
+  const f = frameFixture()
+  let exposesWorld = false
+  f.ports.presentWorld = (_now, reportVisibleWorldPaint) => {
+    if (exposesWorld) reportVisibleWorldPaint?.()
+  }
+  const controller = new AbortController()
+  const seen = vi.fn()
+  const visible = f.session.waitForWorldPaint(controller.signal, true).then(seen)
+  const ordinary = f.session.waitForWorldPaint(controller.signal)
+
+  await f.tick(100)
+  await ordinary
+  expect(seen).not.toHaveBeenCalled()
+
+  exposesWorld = true
+  await f.tick(116)
+  await visible
+  expect(seen).toHaveBeenCalledOnce()
+})
+
 test('cancels a pending world paint waiter when its script is aborted', async () => {
   const f = frameFixture()
   const controller = new AbortController()

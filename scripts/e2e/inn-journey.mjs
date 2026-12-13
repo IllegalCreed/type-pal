@@ -2,13 +2,15 @@ import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { assertActorRecording } from './actor-recording-contract.mjs'
-import { runBrowserJourney, sha256 } from './browser-journey.mjs'
+import { sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
 import {
   committedRouteReceipt,
   installCommittedRoutePlayback,
   replayCommittedRoute,
 } from './committed-route.mjs'
+import { assertContinuousCheckpoint } from './continuous-story.mjs'
+import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
 import { readWorld } from './game-observer.mjs'
@@ -33,6 +35,7 @@ import { waitForOpeningFrame } from './opening-frame.mjs'
 import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
+import { runStoryJourney } from './story-journey.mjs'
 
 const ready = (s, engine) =>
   engine === 'game'
@@ -52,11 +55,12 @@ const grid = (s, engine) =>
 const room = (s, engine) => s.scene === (engine === 'game' ? 2 : 's001')
 const hall = (s, engine) => s.scene === (engine === 'game' ? 4 : 's003')
 
-export async function runInnJourney(engine) {
-  const options = innArguments(process.argv.slice(2)),
-    predecessor = await readPredecessor(options['--from'], engine),
+export async function runInnJourney(engine, live) {
+  const options = live ? {} : innArguments(process.argv.slice(2)),
+    predecessor = live ? null : await readPredecessor(options['--from'], engine),
     contract = await readInnContract()
-  await runBrowserJourney({
+  if (live) assert.equal(live.previous?.fragment, '001')
+  const journey = {
     name: `${engine}-002`,
     packageName: `@type-pal/${engine}`,
     environment: engine === 'game' ? { E2E: '1' } : { VITE_PROJECT_ID: 'pal' },
@@ -102,14 +106,16 @@ export async function runInnJourney(engine) {
     journey: async ({ newPage, baseURL, out, report, until, health, capture }) => {
       report.fragment = '002'
       report.engine = engine
-      report.predecessor = {
-        report: predecessor.path,
-        revision: predecessor.revision,
-        sha256: predecessor.sha256,
-        source: predecessor.source,
-      }
+      if (predecessor)
+        report.predecessor = {
+          report: predecessor.path,
+          revision: predecessor.revision,
+          sha256: predecessor.sha256,
+          source: predecessor.source,
+        }
       report.pending = ['capture video/audio', '003 and subsequent fragments']
-      let page, lastKey
+      let page = live?.page,
+        lastKey
       const read = engine === 'game' ? readInnGame : readInnReforge
       const snapshot = async () => {
         const s = await page.evaluate(read)
@@ -214,9 +220,10 @@ export async function runInnJourney(engine) {
           await until(snapshot, (s) => ready(s, engine), 'formal game checkpoint restore', 60000)
         }
       }
-      await bootstrap('001-real-predecessor', predecessor.bytes)
+      if (predecessor) await bootstrap('001-real-predecessor', predecessor.bytes)
       let s = await snapshot()
       assert(room(s, engine))
+      if (live) assert(ready(s, engine), '002 needs actual bedroom control from 001')
       assert.deepEqual(grid(s, engine), [60, -24])
       assert.equal(s.cash, 0)
       if (capture.enabled) {
@@ -226,8 +233,10 @@ export async function runInnJourney(engine) {
       report.storyScope = {
         start: npcStoryBoundary(await readEvidenceArchive(page, '__readInnEvidence')),
       }
-      const evidenceOrder = async () =>
-        (await readEvidenceArchive(page, '__readInnEvidence')).events.at(-1)?.order ?? -1
+      const evidenceOrder = live
+        ? () => page.evaluate(() => window.__readInnProgress().order)
+        : async () =>
+            (await readEvidenceArchive(page, '__readInnEvidence')).events.at(-1)?.order ?? -1
       report.route = {
         status: 'running',
         steps: [],
@@ -412,13 +421,30 @@ export async function runInnJourney(engine) {
         innEndPresented,
         'actual final render control and all three participants hidden',
       )
+      if (live) {
+        s = await until(
+          snapshot,
+          (state) => {
+            if (!ready(state, engine) || !hall(state, engine)) return false
+            try {
+              assertContinuousCheckpoint('002', engine, state)
+              return true
+            } catch {
+              // The independent 002 story predicate can become true one draw earlier.
+              return false
+            }
+          },
+          '002 actual recurring handoff pose and completed aunt auto',
+        )
+        report.endFrame = await waitForOpeningFrame(page, until)
+      }
       const trace = await readEvidenceArchive(page, '__readInnEvidence')
       assert(
         innEndPresented(trace),
         'exported final presentation differs from the progress boundary',
       )
       report.storyScope.end = npcStoryBoundary(trace)
-      report.contextTraces = [await writeEvidenceArtifact(out, 'inn-trace.json', trace)]
+      if (!live) report.contextTraces = [await writeEvidenceArtifact(out, 'inn-trace.json', trace)]
       report.actorRecording = assertActorRecording(trace, engine)
       assert.deepEqual(
         (await readInnContract()).hashes,
@@ -456,6 +482,23 @@ export async function runInnJourney(engine) {
         page: p.page,
       }))
       assertInputLedger(report.actions, { requireReceipts: true })
+      if (live) {
+        assert.equal(report.choreography.status, 'passed', report.choreography.failure)
+        const payload = await readCaptureWorld(page, engine)
+        report.handoff = { live: assertInnStoryHandoff(payload, engine) }
+        await recordEarlyLiveStory({
+          page,
+          out,
+          report,
+          trace,
+          point: {
+            scene: 's003',
+            position: s.position,
+            facing: engine === 'game' ? s.facing : s.runtime.facing,
+          },
+        })
+        return
+      }
       if (capture.enabled) {
         assert.equal(report.choreography.status, 'passed', report.choreography.failure)
         report.captureEndWorld = await readCaptureWorld(page, engine)
@@ -596,5 +639,6 @@ export async function runInnJourney(engine) {
       if (options.holdLeader)
         report.dialogueHoldVerdict = assertInnDialogueHolds(trace, report.dialogueHolds, engine)
     },
-  })
+  }
+  await runStoryJourney(journey, live)
 }

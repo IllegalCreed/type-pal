@@ -225,7 +225,7 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
     return validateScriptContinuation(executable, cursor, resume, this.resolver, this.signal, self)
   }
 
-  private checkpoint(ready: boolean): boolean {
+  private checkpoint(ready: boolean, completedBody?: AutoCommandFrame): boolean {
     if (!this.checkpointController || !this.checkpointCursor) return true
     if (this.frames.length === 0) {
       const decision = this.checkpointController.setCheckpointReady?.(ready)
@@ -238,7 +238,11 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
         digest: this.runningDigest,
         // During restore the child address stack is consumed one frame at a time. A host
         // gate may pause before the next child is entered; snapshots must keep that tail.
-        frames: structuredClone([...this.frames, ...this.resumeFrames]),
+        frames: structuredClone([
+          ...this.frames,
+          ...(completedBody ? [completedBody] : []),
+          ...this.resumeFrames,
+        ]),
       },
       ready,
     )
@@ -251,12 +255,12 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
     throwIfAborted(this.signal)
   }
 
-  private async beginCheckpointMutation(): Promise<void> {
+  private async beginCheckpointMutation(completedBody?: AutoCommandFrame): Promise<void> {
     // The async gate can open before this continuation runs. Acquire readiness atomically
     // against a newly requested snapshot rather than beginning an effect inside its window.
     do {
       await this.checkpointGate()
-    } while (!this.checkpoint(false))
+    } while (!this.checkpoint(false, completedBody))
   }
 
   private async consumeWork(): Promise<void> {
@@ -693,6 +697,9 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           if (!(error instanceof LoopContinued) || (error.loop && error.loop !== command.id))
             throw error
         }
+        // A save can run while the completed body is waiting for the loop to settle.
+        // Keep its end cursor so restoring settles the iteration before entering another body.
+        const completedBody = { index: command.body.length }
         const completed = await atScriptExecutionGate(
           this.host,
           this.signal,
@@ -708,9 +715,9 @@ export class ScriptRunnerCore<RuntimeLeafCommand = BaseRuntimeLeafCommand> {
           },
           {
             ready: () => {
-              this.checkpoint(true)
+              this.checkpoint(true, completedBody)
             },
-            beginMutation: () => this.beginCheckpointMutation(),
+            beginMutation: () => this.beginCheckpointMutation(completedBody),
           },
         )
         if (completed) return

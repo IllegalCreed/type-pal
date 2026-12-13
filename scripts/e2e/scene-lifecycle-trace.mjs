@@ -67,6 +67,24 @@ export function instrumentSceneLifecycle(code, file) {
       count('sceneMaterialized')
       insert(node.end, ';\n__openingPoint("commit:scene-materialized");\n')
     }
+    if (game && ts.isFunctionDeclaration(node) && node.name?.text === 'bootstrap') {
+      const roleAssets = node.body.statements.filter(
+        (statement) =>
+          ts.isVariableStatement(statement) &&
+          statement.declarationList.declarations.some(
+            ({ name, initializer }) =>
+              initializer?.getText(ast) === 'assets' &&
+              ts.isObjectBindingPattern(name) &&
+              name.elements.some((element) => element.name.getText(ast) === 'playerRoles'),
+          ),
+      )
+      assert.equal(roleAssets.length, 1, 'Game leader sprite selection lost its loaded roles')
+      count('leaderSpriteSelector')
+      insert(
+        roleAssets[0].end,
+        ';\nglobalThis.__e2eGameLeaderSprite = (state) => getOverworldSpriteNum(state, state.partyMembers[0] ?? 0, playerRoles);\n',
+      )
+    }
     if (game && ts.isFunctionDeclaration(node) && node.name?.text === 'loadSceneCommon') {
       count('loadSceneCommon')
       const statements = node.body.statements
@@ -94,7 +112,9 @@ export function instrumentSceneLifecycle(code, file) {
   visit(ast)
   assert.deepEqual(
     anchors,
-    game ? { loadSceneCommon: 1 } : { sceneMaterialized: 1, worldProjection: 1 },
+    game
+      ? { leaderSpriteSelector: 1, loadSceneCommon: 1 }
+      : { sceneMaterialized: 1, worldProjection: 1 },
     `scene lifecycle anchor census changed: ${file}`,
   )
   for (const edit of edits.sort((a, b) => b.at - a.at))

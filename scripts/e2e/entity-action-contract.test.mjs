@@ -94,12 +94,16 @@ test('real page action player proves every installed frame, canonical binding, p
     source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
   const code = instrumentRuntimeHandoff(instrumentEntityActions(source, file).code, file).code,
     ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
-  let callback, battleOwnership, prepare, load
+  let callback, prepare, load
+  const battleOwnership = []
   const find = (node) => {
     if (ts.isPropertyAssignment(node) && node.name.getText(ast) === 'advanceEntityActions')
       callback = node.initializer.getText(ast)
-    if (ts.isFunctionDeclaration(node) && node.name?.text === 'battleOwnsScene')
-      battleOwnership = node.getText(ast)
+    if (
+      ts.isFunctionDeclaration(node) &&
+      ['battleOwnsScene', 'battlePresentationOwnsScene'].includes(node.name?.text)
+    )
+      battleOwnership.push(node.getText(ast))
     if (ts.isFunctionDeclaration(node) && node.name?.text === 'prepareSceneActions')
       prepare = node.getText(ast)
     if (
@@ -116,13 +120,18 @@ test('real page action player proves every installed frame, canonical binding, p
     ts.forEachChild(node, find)
   }
   find(ast)
-  assert(callback && battleOwnership)
+  assert(callback && battleOwnership.length === 2)
+  const sceneEntrySession = { active: null }
+  const sourceExit = { owner: undefined }
   const deps = {
     entityActions: player,
     battleHost: { active: null },
     hostileBusy: false,
     worldBattleEntry: undefined,
     activeScene: { scene: { id: 's009', entities: [entity] } },
+    sceneEntrySession,
+    sourceExit,
+    autoRunnersPendingForEntry: true,
     entityLifecycleGates: (e) => ({ visible: !e.hidden }),
     worldPresentation: { hasEntityFrame: (id) => fixed.has(id) },
     motion: { hasGait: () => false, hasExplicitAnimation: () => false },
@@ -135,7 +144,9 @@ test('real page action player proves every installed frame, canonical binding, p
   const advance = new Function(
     'deps',
     ts.transpile(
-      `const {${Object.keys(deps).join(',')}}=deps; ${battleOwnership}; return ${callback}`,
+      `const {${Object.keys(deps).join(',')}}=deps; ${battleOwnership.join('\n')}; let sourceExitFadeOwner;
+       const advance=${callback};
+       return (dt)=>{sourceExitFadeOwner=sourceExit.owner; return advance(dt)}`,
       {
         target: ts.ScriptTarget.ES2022,
       },
@@ -170,6 +181,42 @@ test('real page action player proves every installed frame, canonical binding, p
   await frames.tick(1000, ports)
   await frames.tick(1060, ports)
   assert.equal(player.frame('e203'), 0)
+  const runner = {},
+    signal = new AbortController().signal,
+    effect = {},
+    self = { scene: 's009', entity: 'e203' }
+  globalThis.__openingCauseRun(runner, signal, { self, timing: 'interactive', stage: 'initial' })
+  globalThis.__openingCauseStep(runner, {
+    self,
+    timing: 'interactive',
+    path: ['initial', 0],
+    command: {
+      kind: 'leaf',
+      command: {
+        kind: 'loadScene',
+        scene: 's010',
+        transition: { kind: 'source', outMs: 20, inMs: 100, color: 'black' },
+      },
+    },
+  })
+  sourceExit.owner = effect
+  globalThis.__openingCausePresentationStart({}, effect, signal, {
+    kind: 'fade',
+    from: 0,
+    to: 1,
+    start: frames.now,
+    ms: 20,
+  })
+  await frames.tick(1080, ports)
+  assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
+  globalThis.__openingCausePresentationEnd(effect, { value: 1, error: null })
+  sourceExit.owner = undefined
+  globalThis.__openingCauseLeafCompleted(runner)
+  globalThis.__openingCauseEnded(runner, { aborted: false })
+  sceneEntrySession.active = { targetSceneId: 's009' }
+  await frames.tick(1100, ports)
+  assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
+  sceneEntrySession.active = null
   fixed.add('e203')
   await frames.tick(1140, ports)
   assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
@@ -233,6 +280,47 @@ test('real page action player proves every installed frame, canonical binding, p
   }
   const proof = verifyEntityActionTimelines(trace, definitions, scenes)
   assert.equal(proof.tracks.size, 3)
+  const cut = causes.findIndex((row) => row.phase === 'clock' && row.clock.frameId === 2)
+  assert(cut > 0)
+  const history = causes.slice(0, cut).map((row, index) => ({
+    ...row,
+    order: index - cut,
+    sceneVisit: 9,
+  }))
+  const firstEnd = causes.slice(cut).find((row) => row.phase === 'action-frame-end')
+  const firstDraw = { scene: 's009', sceneVisit: 1, order: firstEnd.order + 0.5 }
+  const continuous = {
+    ...trace,
+    runtimeHistory: history,
+    causes: causes.slice(cut),
+    worldRenders: [firstDraw, ...trace.worldRenders],
+  }
+  const inherited = verifyEntityActionTimelines(continuous, definitions, scenes)
+  assert.equal(inherited.frames[0].frames.e203, 0)
+  assert(inherited.outputs.every((row) => row.order >= causes[cut].order))
+  assert.throws(
+    () =>
+      verifyEntityActionTimelines(
+        { ...continuous, runtimeHistory: history.filter((row) => row.phase !== 'action-track') },
+        definitions,
+        scenes,
+      ),
+    /installed base lacks actual creation/,
+  )
+  assert.throws(
+    () =>
+      verifyEntityActionTimelines(
+        { ...continuous, worldRenders: [{ ...firstDraw, sceneVisit: 9 }] },
+        definitions,
+        scenes,
+      ),
+    /rendered scene missing page-action installation evidence/,
+  )
+  const withoutSourceFade = causes.filter((event) => event.phase !== 'presentation-start')
+  assert.throws(
+    () => verifyEntityActionTimelines({ ...trace, causes: withoutSourceFade }, definitions, scenes),
+    /page action pause has no same-visit native source fade/,
+  )
   const fractionalStart = causes.length,
     fractionalFrames = new RuntimeFrameSession(100)
   player.replaceScene([{ entity: 'e203', binding, action }])
@@ -270,7 +358,10 @@ test('real page action player proves every installed frame, canonical binding, p
       events.find((e) => e.phase === 'action-advance-end').state.elapsedInStepMs++
     },
     (events) => {
-      events.find((e) => e.phase === 'action-gate' && e.paused).paused = false
+      events.find((e) => e.phase === 'action-gate' && e.inputs.fixed).paused = false
+    },
+    (events) => {
+      delete events.find((e) => e.phase === 'action-gate' && e.inputs.entryHeld).inputs.entryHeld
     },
     (events) => {
       const at = events.findIndex((e) => e.phase === 'action-advance-end')

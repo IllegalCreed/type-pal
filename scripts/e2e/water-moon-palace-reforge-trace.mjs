@@ -27,7 +27,6 @@ function replaceAnchor(source, before, after, count = 1) {
 }
 
 function installPalaceCausal(createCausal, options, observedActors) {
-  const ambientRuns = new Set()
   return createCausal({
     ...options,
     append(list, event, limit) {
@@ -44,17 +43,8 @@ function installPalaceCausal(createCausal, options, observedActors) {
         !observedActors.includes(event.entity)
       )
         return
-      if (
-        event.phase === 'run-started' &&
-        event.author?.channel === 'auto' &&
-        !observedActors.includes(event.author.entity)
-      ) {
-        ambientRuns.add(event.runId)
-      }
-      if (ambientRuns.has(event.runId)) {
-        if (event.phase === 'run-ended') ambientRuns.delete(event.runId)
-        return
-      }
+      // A scripted actor list scopes individual animation tracks, never
+      // native movement owners. Their position writes require the full run.
       if (!['clock', 'cadence'].includes(event.phase)) return options.append(list, event, limit)
     },
   })
@@ -98,7 +88,7 @@ export function waterMoonPalaceObserverScript() {
 
 // The story starts with full pools. Observe the actual production host call so
 // a completed dialogue and unchanged maxima cannot stand in for restoration.
-function observeRecoveryHost(source, file) {
+export function observeRecoveryHost(source, file) {
   const ast = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true)
   const handlers = []
   const visit = (node) => {
@@ -143,13 +133,6 @@ export function waterMoonPalaceTracePlugin() {
           code,
           "['s001','s002','s003','s004','s005','s014']",
           JSON.stringify(scenes),
-        )
-        code = replaceAnchor(
-          code,
-          'for(const e of activeScene.scene.entities) {\n          actors[e.id]=',
-          'for(const e of activeScene.scene.entities) {\n          if(!' +
-            JSON.stringify(actors) +
-            '.includes(e.id)) continue;\n          actors[e.id]=',
         )
         code = observeRecoveryHost(code, file)
       }

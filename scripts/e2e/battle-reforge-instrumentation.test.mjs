@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import vm from 'node:vm'
+import { tsImport } from 'tsx/esm/api'
 import ts from 'typescript'
 import { instrumentBattleRandomDraws } from './battle-random-instrumentation.mjs'
 import {
@@ -9,6 +10,38 @@ import {
   REFORGE_BATTLE_TARGETS,
 } from './battle-reforge-instrumentation.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
+
+test('chapter battle probes both observe the accepted native trigger owner', async () => {
+  const engine = process.env.Q2_DEFEAT_ENGINE
+  process.env.Q2_DEFEAT_ENGINE = 'reforge'
+  try {
+    const file = '/packages/reforge/src/main.ts'
+    const source = await readFile(new URL(`../..${file}`, import.meta.url), 'utf8')
+    const defeat = await tsImport('./battle-scripted-defeat.config.mts', import.meta.url)
+    const escapeConfig = await tsImport('./battle-enemy-escape-reforge.config.mts', import.meta.url)
+    const contact = defeat.default.plugins.find(
+      (plugin) => plugin.name === 'scripted-defeat-observation',
+    )
+    const flee = escapeConfig.default.plugins.find(
+      (plugin) => plugin.name === 'reforge-native-enemy-escape',
+    )
+    const observed = flee.transform(contact.transform(source, file).code, file)
+    const start = observed.indexOf('function startScript(')
+    const end = observed.indexOf('if (walking) deriveFollowers()', start)
+    const entry = observed.slice(start, end)
+    const owner = entry.indexOf('const triggerOwnerId =')
+    const guard = entry.indexOf('if (runner) return')
+    assert(start >= 0 && end > start && guard >= 0 && guard < owner)
+    for (const tap of ['__defeat?.reforgeContact', '__enemyEscape?.entry']) {
+      const call = `${tap}(activeScene.scene.id, triggerOwnerId, player.pos)`
+      assert(entry.indexOf(call) > owner)
+      assert.equal(observed.split(call).length, 2)
+    }
+  } finally {
+    if (engine === undefined) delete process.env.Q2_DEFEAT_ENGINE
+    else process.env.Q2_DEFEAT_ENGINE = engine
+  }
+})
 
 test('current real battle producers instrument once; drift fails closed and normal source is preserved', async () => {
   for (const file of REFORGE_BATTLE_TARGETS) {

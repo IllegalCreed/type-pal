@@ -7,7 +7,7 @@ Coding Owner: Codex
 Reviewer: Codex
 Visual Verification Owner: Codex（双端复核）/ User（产品取舍）
 Visual Verification Timing: mixed
-Last reviewed: 2026-11-28
+Last reviewed: 2026-12-05
 Template: task-card-v1 / 1.0.0
 
 ## 目标
@@ -63,6 +63,8 @@ Reforge 归档 001–010 的自动续跑摘要均与当前正常保存不同。�
 
 ## 编辑器与复现入口
 
+以下预览入口与复验属于 2026-11-28 原件。当前候选承接见[婚房前景演出与预览承接](#2026-12-05-婚房前景演出与预览承接)。
+
 实际宫门触碰前的 `s020/e348/trigger/default/initial` 使用方案默认「水月宫 · 宫门演出前」。婚房变亮和逍遥起步前的 `s020/e344/auto/default/initial` 使用方案默认「水月宫 · 婚房逍遥起步前」。两个现场分别绑定实体位置、朝向、显隐和碰撞。原版调度依赖、预览方案和实际运行证据在同一进度事件中可追溯。 [逐步骤台账](../../testing/e2e/cross-stage/script-progress.md)
 
 两份方案均经原生浏览器目录实际保存。关闭并重开各自项目后，选回步骤可读到原方案默认，单步和重置均成功。宫门详情另在 1600 与 1100 像素宽度下复验。
@@ -72,7 +74,7 @@ Reforge 归档 001–010 的自动续跑摘要均与当前正常保存不同。�
 ```bash
 node scripts/e2e/palace-overnight.mjs --engine game --from GAME_010_REPORT
 node scripts/e2e/palace-overnight.mjs --engine reforge --from REFORGE_010_REPORT
-node scripts/e2e/palace-overnight-compare.mjs GAME_011_REPORT REFORGE_011_REPORT PROOF_JSON
+node scripts/e2e/recompare-recording.mjs 011 GAME_011_REPORT REFORGE_011_REPORT PROOF_JSON
 node scripts/e2e/palace-overnight-split.mjs GAME_011_CAPTURE_REPORT REFORGE_011_CAPTURE_REPORT VIDEO_MP4 MEDIA_PROOF_JSON
 ```
 
@@ -89,3 +91,9 @@ node scripts/e2e/palace-overnight-split.mjs GAME_011_CAPTURE_REPORT REFORGE_011_
 ## 2026-11-28 作者验收与接续
 
 作者确认「那011就收口吧，继续012」。水月宫次晨还权和修正字色后的带声分屏已完成作者验收，两端各自的 011 正式终档成为 [012](E2E-012-1-return-to-inn.md) 的输入。所验分屏 SHA-256 为 `abfe22fd4c75c5484ecc4c9e6678adf33957cfdd26ee524e7fbd451b6f3059f3`。双端发布回执重新核得零项差异。
+
+## 2026-12-05 婚房前景演出与预览承接
+
+第一章收口候选由 `s020/e348/trigger/default/initial` 的「婚房揭幕时逍遥踱步」前景时间轴调度婚房揭幕与逍遥 `e344` 的走位和转身。旧 `s020/e344/auto/default/initial` 入口及其方案默认引用已从当前工程退出。
+
+宫门步骤仍使用 `e2e011-s020-e348-palace-door` 作默认起点。已保存的「水月宫 · 婚房逍遥起步前」状态 `e2e011-s020-e344-wedding-entry` 仍可手选查看现场。旧自动入口的执行和保存重开证据继续按原现场追溯。当前前景的双端时序与预览复验归[第一章收口](E2E-CH1-1-chapter-one-closeout.md)。 [逐步骤台账](../../testing/e2e/cross-stage/script-progress.md)

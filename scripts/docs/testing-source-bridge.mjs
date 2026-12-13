@@ -73,9 +73,13 @@ const stagePublications = [
   stagePublication('009', 'fairy-island-pool'),
 ]
 const palaceStagePublication = stagePublication('010', 'water-moon-palace')
+const innDepartureStagePublication = stagePublication('023', 'inn-departure')
 const publishedStages = [...stagePublications, palaceStagePublication]
 const stageEvidenceIds = new Map(
-  publishedStages.map(({ evidence, id }) => [`docs/testing/${evidence}`, id]),
+  [...publishedStages, innDepartureStagePublication].map(({ evidence, id }) => [
+    `docs/testing/${evidence}`,
+    id,
+  ]),
 )
 export const isTestingStageEvidencePath = (path) => stageEvidenceIds.has(path)
 const publishedStagePaths = new Set(
@@ -84,6 +88,12 @@ const publishedStagePaths = new Set(
   ),
 )
 export const isPublishedTestingStagePath = (path) => publishedStagePaths.has(path)
+const innDepartureStagePaths = new Set([
+  `docs/testing/${innDepartureStagePublication.canonical}`,
+  `docs/testing/${innDepartureStagePublication.index}`,
+  `docs/testing/${innDepartureStagePublication.evidence}`,
+])
+export const isTestingInnDepartureStagePath = (path) => innDepartureStagePaths.has(path)
 
 /** A publication is a separate layer over the already verified source bridge. */
 export function assertTestingStagePublication(previousBytes, currentBytes, additions) {
@@ -103,6 +113,16 @@ export function assertTestingPalaceStagePublication(previousBytes, currentBytes,
     additions,
     [palaceStagePublication],
     'only the admitted 010 stage entry may be appended',
+  )
+}
+
+export function assertTestingInnDepartureStagePublication(previousBytes, currentBytes, additions) {
+  assertStageAppend(
+    previousBytes,
+    currentBytes,
+    additions,
+    [innDepartureStagePublication],
+    'only the admitted 023 stage entry may be appended',
   )
 }
 
@@ -177,6 +197,13 @@ export function assertTestingStageEvidence(path, bytes) {
       evidence.claims.some((claim) => claim?.result === 'runtime-backed'),
     'testing stage evidence must declare its actual native execution',
   )
+}
+
+/** A historical reader belongs only to the exact published document. */
+export function fixedTestingDocumentSourceReader(path, current, readFixed, readCurrent, encode) {
+  const fixed = readFixed?.(path)
+  if (fixed?.equals(current) || (fixed && encode?.(fixed).equals(current))) return readFixed
+  return readCurrent
 }
 
 export function testingBridgeSources(readSource) {

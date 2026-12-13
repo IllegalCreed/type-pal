@@ -110,10 +110,42 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
       }),
     )
   }
-  const expandProgress = (events) => {
+  // A live tail may begin between commits, so resolve against the full source
+  // list before slicing away a predecessor. Old, self-contained rows stay valid.
+  const expandActor = (event, events) => {
+    if (!Object.hasOwn(event, 'beforeSeq')) return event
+    const { beforeSeq, ...row } = event
+    const prior = events[beforeSeq]
+    if (
+      row.kind !== 'actor' ||
+      row.id === 'party' ||
+      Object.hasOwn(row, 'before') ||
+      !Number.isSafeInteger(beforeSeq) ||
+      beforeSeq < 0 ||
+      beforeSeq >= row.seq ||
+      prior?.seq !== beforeSeq ||
+      prior.kind !== 'actor' ||
+      prior.id !== row.id ||
+      prior.scene !== row.scene ||
+      prior.sceneVisit !== row.sceneVisit ||
+      !prior.state
+    )
+      throw new Error('invalid actor predecessor')
+    return { ...row, before: prior.state }
+  }
+  const expandEvents = (events) => {
     let previous = null
+    const actors = new Map()
     return Object.freeze(
-      events.map((event) => {
+      events.map((event, index) => {
+        if (event.kind === 'actor' || Object.hasOwn(event, 'beforeSeq')) {
+          const row = expandActor(event, events)
+          const key = `${row.sceneVisit}/${row.scene}/${row.id}`
+          if (row !== event && (row.seq !== index || actors.get(key) !== event.beforeSeq))
+            throw new Error('nonconsecutive actor predecessor')
+          actors.set(key, index)
+          return Object.freeze(row)
+        }
         if (event.kind !== 'progress') return Object.freeze(event)
         const { delta, ...base } = event,
           next = { ...(previous ?? {}) }
@@ -177,7 +209,8 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
   return {
     pack,
     unpack,
-    expandProgress,
+    expandActor,
+    expandEvents,
     compactProgress,
     nodes,
     stats: () => ({ bytes, nodes: nodes.length, maxBytes, maxNodes }),

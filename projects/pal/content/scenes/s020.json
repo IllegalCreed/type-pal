@@ -618,7 +618,7 @@
         },
         "auto": {
           "legacy-001": {
-            "label": "自动行为 1",
+            "label": "离队后持续跑向姥姥",
             "order": 1,
             "flow": {
               "kind": "stages",
@@ -626,12 +626,16 @@
               "stages": [
                 {
                   "id": "initial",
-                  "label": "持续自动动作",
+                  "label": "沿右上方向逐拍迈步",
                   "body": [
                     {
                       "kind": "loop",
                       "mode": "forever",
                       "body": [
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
                         {
                           "dx": 12,
                           "dy": -6,
@@ -642,19 +646,11 @@
                           }
                         },
                         {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
                           "kind": "animEntity",
                           "target": {
                             "scene": "s020",
                             "entity": "e342"
                           }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -690,188 +686,10 @@
       "pages": [
         {
           "id": "default",
-          "label": "默认模式",
-          "auto": "default"
+          "label": "默认模式"
         }
       ],
-      "initialPage": "default",
-      "behaviors": {
-        "auto": {
-          "default": {
-            "label": "默认自动行为",
-            "order": 0,
-            "flow": {
-              "kind": "stages",
-              "initial": "initial",
-              "stages": [
-                {
-                  "id": "initial",
-                  "label": "婚房淡入期间的来回走动",
-                  "body": [
-                    {
-                      "kind": "wait",
-                      "ms": 160
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 111,
-                        "height": 0,
-                        "row": 35
-                      },
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 320
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 360
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 111,
-                        "height": 0,
-                        "row": 37
-                      },
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "facing": "right",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setEntityFacing",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 100
-                    },
-                    {
-                      "frame": 0,
-                      "kind": "setEntityFrame",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 360
-                    },
-                    {
-                      "kind": "moveEntity",
-                      "speed": "slow",
-                      "to": {
-                        "col": 111,
-                        "height": 0,
-                        "row": 36
-                      },
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      }
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 140
-                    },
-                    {
-                      "kind": "loop",
-                      "mode": "forever",
-                      "body": [
-                        {
-                          "facing": "right",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s020",
-                            "entity": "e344"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s020",
-                            "entity": "e344"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
-                        }
-                      ]
-                    }
-                  ]
-                }
-              ]
-            }
-          }
-        }
-      }
+      "initialPage": "default"
     },
     {
       "id": "e345",
@@ -1020,11 +838,6 @@
                       "kind": "nudgeParty"
                     },
                     {
-                      "kind": "setPartyFacing",
-                      "facing": "down",
-                      "gesture": 1
-                    },
-                    {
                       "kind": "wait",
                       "ms": 100
                     },
@@ -1032,11 +845,6 @@
                       "dx": 16,
                       "dy": -8,
                       "kind": "nudgeParty"
-                    },
-                    {
-                      "kind": "setPartyFacing",
-                      "facing": "down",
-                      "gesture": 0
                     },
                     {
                       "kind": "wait",
@@ -1451,22 +1259,28 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
-                        {
-                          "kind": "clearDialog"
-                        },
-                        {
-                          "dx": 8,
-                          "dy": -4,
-                          "kind": "nudgeParty"
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": 8,
+                      "dy": -4,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": 8,
+                      "dy": -4,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "wait",
@@ -2141,22 +1955,28 @@
                       "kind": "dialog"
                     },
                     {
-                      "kind": "repeat",
-                      "count": 2,
-                      "body": [
-                        {
-                          "kind": "clearDialog"
-                        },
-                        {
-                          "dx": -16,
-                          "dy": 8,
-                          "kind": "nudgeParty"
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        }
-                      ]
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": -16,
+                      "dy": 8,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
+                      "kind": "clearDialog"
+                    },
+                    {
+                      "dx": -16,
+                      "dy": 8,
+                      "kind": "nudgeParty"
+                    },
+                    {
+                      "kind": "wait",
+                      "ms": 100
                     },
                     {
                       "kind": "clearDialog"
@@ -2302,9 +2122,173 @@
                       }
                     },
                     {
-                      "dir": "in",
-                      "kind": "fade",
-                      "ms": 6400
+                      "kind": "sceneTimeline",
+                      "label": "婚房揭幕时逍遥踱步",
+                      "tracks": [
+                        {
+                          "id": "xiaoyao",
+                          "label": "李逍遥",
+                          "target": {
+                            "scene": "s020",
+                            "entity": "e344"
+                          },
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 300,
+                              "repeat": {
+                                "count": 7,
+                                "intervalMs": 200
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 1900,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "down"
+                                },
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 2700,
+                              "repeat": {
+                                "count": 7,
+                                "intervalMs": 200
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": -4,
+                                  "dy": 2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4000,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4200,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "up"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 4700,
+                              "repeat": {
+                                "count": 4,
+                                "intervalMs": 200
+                              },
+                              "body": [
+                                {
+                                  "kind": "nudgeEntity",
+                                  "dx": 4,
+                                  "dy": -2
+                                },
+                                {
+                                  "kind": "animEntity"
+                                }
+                              ]
+                            },
+                            {
+                              "atMs": 5500,
+                              "body": [
+                                {
+                                  "kind": "setEntityFacing",
+                                  "facing": "right"
+                                },
+                                {
+                                  "kind": "setEntityFrame",
+                                  "frame": 0
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "id": "reveal",
+                          "label": "婚房淡入",
+                          "cues": [
+                            {
+                              "atMs": 100,
+                              "body": [
+                                {
+                                  "kind": "fade",
+                                  "dir": "in",
+                                  "ms": 6300
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
                     },
                     {
                       "cue": {
@@ -2566,17 +2550,6 @@
                     },
                     {
                       "kind": "clearDialog"
-                    },
-                    {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "disabled"
-                      }
                     },
                     {
                       "facing": "up",
@@ -2945,17 +2918,6 @@
                         }
                       },
                       "kind": "dialog"
-                    },
-                    {
-                      "kind": "selectEntityBehavior",
-                      "target": {
-                        "scene": "s020",
-                        "entity": "e344"
-                      },
-                      "channel": "auto",
-                      "selection": {
-                        "kind": "disabled"
-                      }
                     },
                     {
                       "kind": "clearDialog"
@@ -3700,7 +3662,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "听取姥姥的临终托付",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -3755,8 +3717,11 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 800
                     },
                     {
                       "cue": {
@@ -3836,8 +3801,11 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 320
+                      "ms": 800
                     },
                     {
                       "cue": {
@@ -4000,12 +3968,7 @@
                     {
                       "cue": {
                         "identity": {
-                          "kind": "unbound",
-                          "portrait": {
-                            "asset": "portrait.pal.010",
-                            "side": "right"
-                          },
-                          "speaker": "spk.李逍遥"
+                          "kind": "narration"
                         },
                         "rows": [
                           {
@@ -4014,7 +3977,9 @@
                           {
                             "text": "dlg.1811"
                           }
-                        ]
+                        ],
+                        "slot": "bottom",
+                        "portraitLayout": true
                       },
                       "kind": "dialog"
                     },
@@ -4141,8 +4106,11 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "facing": "down",
@@ -4198,8 +4166,11 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
                       "facing": "right",
@@ -4207,7 +4178,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 240
+                      "ms": 600
                     },
                     {
                       "facing": "down",
@@ -4215,7 +4186,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
                       "facing": "right",
@@ -4225,12 +4196,16 @@
                       "kind": "clearDialog"
                     },
                     {
+                      "kind": "wait",
+                      "ms": 100
+                    },
+                    {
                       "facing": "up",
                       "kind": "setPartyFacing"
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "cue": {
@@ -4663,13 +4638,15 @@
                       "kind": "loadScene",
                       "scene": "s019"
                     }
-                  ]
+                  ],
+                  "label": "姥姥交代身世与心愿，灵儿答应"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "水月宫·重伤的姥姥"
     },
     {
       "id": "e350",
@@ -4679,7 +4656,8 @@
         "height": 0
       },
       "sprite": "sprite-222",
-      "hidden": true
+      "hidden": true,
+      "label": "水月宫·跪在姥姥身旁的灵儿"
     },
     {
       "id": "e351",
@@ -4715,7 +4693,7 @@
       "behaviors": {
         "trigger": {
           "default": {
-            "label": "默认触发行为",
+            "label": "入内发现惨况，灵儿跑向姥姥",
             "order": 0,
             "flow": {
               "kind": "stages",
@@ -4735,6 +4713,14 @@
                     {
                       "asset": "music.pal.033",
                       "kind": "playMusic"
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s020",
+                        "entity": "e350"
+                      },
+                      "frame": 1
                     },
                     {
                       "kind": "setEntityState",
@@ -4785,6 +4771,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "repeat",
                       "count": 3,
                       "body": [
@@ -4795,7 +4784,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -4806,7 +4795,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 80
+                      "ms": 200
                     },
                     {
                       "facing": "right",
@@ -4814,7 +4803,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 200
+                      "ms": 500
                     },
                     {
                       "facing": "up",
@@ -4822,7 +4811,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "facing": "left",
@@ -4830,7 +4819,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 160
+                      "ms": 400
                     },
                     {
                       "kind": "repeat",
@@ -4843,7 +4832,7 @@
                         },
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         }
                       ]
                     },
@@ -4858,7 +4847,7 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 40
+                      "ms": 100
                     },
                     {
                       "cue": {
@@ -4906,6 +4895,9 @@
                       "kind": "dialog"
                     },
                     {
+                      "kind": "clearDialog"
+                    },
+                    {
                       "kind": "setParty",
                       "members": [
                         "li-xiaoyao"
@@ -4938,10 +4930,47 @@
                     {
                       "kind": "setEntityPos",
                       "pos": {
-                        "col": 111,
+                        "col": 110.8125,
                         "height": 0,
-                        "row": 58
+                        "row": 58.1875
                       },
+                      "target": {
+                        "scene": "s020",
+                        "entity": "e342"
+                      }
+                    },
+                    {
+                      "kind": "repeat",
+                      "count": 8,
+                      "body": [
+                        {
+                          "kind": "wait",
+                          "ms": 100
+                        },
+                        {
+                          "kind": "nudgeEntity",
+                          "target": {
+                            "scene": "s020",
+                            "entity": "e342"
+                          },
+                          "dx": 12,
+                          "dy": -6
+                        },
+                        {
+                          "kind": "animEntity",
+                          "target": {
+                            "scene": "s020",
+                            "entity": "e342"
+                          }
+                        }
+                      ]
+                    },
+                    {
+                      "kind": "setPartyFacing",
+                      "facing": "up"
+                    },
+                    {
+                      "kind": "releaseEntity",
                       "target": {
                         "scene": "s020",
                         "entity": "e342"
@@ -4961,23 +4990,17 @@
                     },
                     {
                       "kind": "wait",
-                      "ms": 320
-                    },
-                    {
-                      "facing": "up",
-                      "kind": "setPartyFacing"
-                    },
-                    {
-                      "kind": "wait",
-                      "ms": 480
+                      "ms": 1200
                     }
-                  ]
+                  ],
+                  "label": "两人查看宫内，灵儿离队跑向姥姥"
                 }
               ]
             }
           }
         }
-      }
+      },
+      "label": "水月宫·发现遇袭现场"
     },
     {
       "id": "e353",

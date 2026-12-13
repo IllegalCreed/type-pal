@@ -97,6 +97,13 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s012",
+                        "entity": "e197"
+                      }
+                    },
+                    {
                       "facing": "down",
                       "kind": "setEntityFacing",
                       "target": {
@@ -122,7 +129,8 @@
                         "identity": {
                           "kind": "unbound",
                           "speaker": "spk.曾伯"
-                        }
+                        },
+                        "slot": "top"
                       },
                       "kind": "dialog"
                     },
@@ -133,6 +141,13 @@
                       "kind": "openShop",
                       "mode": "buy",
                       "shop": 2
+                    },
+                    {
+                      "kind": "releaseEntity",
+                      "target": {
+                        "scene": "s012",
+                        "entity": "e197"
+                      }
                     }
                   ]
                 }

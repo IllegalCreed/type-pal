@@ -2,38 +2,15 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as same } from 'node:util'
 import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import {
-  authoredAutomaticLanguage,
-  compareAutomaticLanguages,
-  sourceAutomaticLanguage,
-} from './automatic-language-contract.mjs'
-import { verifyAutomaticBindings } from './automatic-language-receipts.mjs'
-import { assertBoatRouteTerminal } from './boat-terminal-contract.mjs'
-import { canonicalScenes } from './entity-action-contract.mjs'
+  assertBoatRouteTerminal,
+  sourceBoatFrames,
+  sourceRowerWord,
+} from './boat-terminal-contract.mjs'
 
-const binding = { scene: 's005', entity: 'e117', channel: 'auto', behavior: 'legacy-001' }
+const rower = { scene: 's005', entity: 'e117' }
 const leaf = (event) => event.occurrence?.command?.command
 
-export function mountedRowerGraphs() {
-  const commands = source.segments[0].commands
-  assert.deepEqual(commands[1515], { op: 'raw', opcode: 0x24, operands: [118, 36147, 0] })
-  const flow = canonicalScenes.s005.entities.find((entity) => entity.id === 'e117').behaviors.auto[
-    'legacy-001'
-  ].flow
-  const stage = flow.stages.find((value) => value.id === flow.initial)
-  const primary = sourceAutomaticLanguage(commands, 36147, { self: 118 })
-  const authored = authoredAutomaticLanguage(stage.body, { scene: 's005', entity: 'e117' })
-  return {
-    source: primary,
-    authored,
-    label: 'L_36147',
-    stage: stage.id,
-    proof: compareAutomaticLanguages(primary, authored),
-  }
-}
-
-/** Check each actual display index against its own most recent observation. A
- * resource-legal frame substitution is still false evidence. This check grants no
- * cross-engine equality and is also used by the actual-draw counter. */
+/** A resource-legal frame substitution still fails against the actual pose writer. */
 export function verifyMountedRowerDraws(reforge, renders) {
   const draws = renders(reforge, 'e117', 's005')
   const actors = reforge.events.filter((event) => event.kind === 'actor' && event.id === 'e117')
@@ -50,11 +27,87 @@ export function verifyMountedRowerDraws(reforge, renders) {
   return draws.length
 }
 
-/** The native rower advances once per source update; the authored rower runs the
- * same finite effect word with actual 100ms deadlines. Carrier movement uses its
- * own world cadence. Only the animation progress at matching carrier positions
- * may differ; the caller retains all position/facing/state/visibility obligations.
- */
+function verifySourceStrokes(game, receipt, selection, proof) {
+  const word = sourceRowerWord()
+  const calls = proof.gameCycles.filter(
+    (call) =>
+      call.actor === 'e117' &&
+      call.sceneVisit === selection.sceneVisit &&
+      call.from > selection.order,
+  )
+  assert.equal(calls.length, receipt.steps.length - 1, 'mounted rower lost a primary stroke')
+  for (const [index, call] of calls.entries()) {
+    const sourceIndex = index % word.length
+    const ip = 36147 + sourceIndex
+    const commands = index && sourceIndex === 0 ? [36163, ip] : [ip]
+    assert.deepEqual(
+      call.commands,
+      commands,
+      'mounted rower primary stroke was changed or reordered',
+    )
+    assert(
+      game.causes.some(
+        (event) =>
+          event.order === call.from &&
+          event.phase === 'auto-before' &&
+          event.actor === 117 &&
+          event.sceneVisit === selection.sceneVisit,
+      ),
+      'mounted rower stroke lacks an actual primary invocation',
+    )
+    const expect = receipt.steps[index + 1]
+    assert(
+      call.from > receipt.steps[index].draw.order && call.to < expect.order,
+      'mounted rower stroke missed its paired carrier update',
+    )
+  }
+}
+
+function verifyRowerBeats(trace, terminal, renders) {
+  const poses = renders(trace, 'e117', 's005').filter(
+    (draw) => draw.sceneVisit === terminal.sceneVisit,
+  )
+  const frames = sourceBoatFrames()
+  const byRender = new Map(poses.map((pose) => [pose.renderId, pose]))
+  const beats = []
+  for (const [index, step] of terminal.steps.slice(0, -1).entries()) {
+    const through = terminal.steps[index + 1].order
+    const paints = trace.worldRenders.filter(
+      (draw) =>
+        draw.scene === 's005' &&
+        draw.sceneVisit === terminal.sceneVisit &&
+        draw.order >= step.draw.order &&
+        draw.order < through,
+    )
+    assert(paints.length, 'mounted rower missed the carrier step draw')
+    for (const draw of paints) {
+      const pose = byRender.get(draw.renderId)
+      assert(
+        pose?.visible && pose.drawStatus === 'drawn',
+        'mounted rower sprite was absent from its carrier step',
+      )
+      assert(
+        Number.isSafeInteger(pose.frameResourceId),
+        'mounted rower sprite lacks drawn frame resource',
+      )
+      assert.deepEqual(
+        pose.position,
+        [step.position[0] - 2, step.position[1] + 2.25],
+        'mounted rower left its actual carrier offset',
+      )
+      assert.equal(pose.facing, 'down', 'mounted rower turned during the voyage')
+      assert.equal(pose.frame, frames[index], 'mounted rower painted the wrong primary stroke')
+    }
+    beats.push({
+      carrier: step.order,
+      firstDraw: paints[0].order,
+      lastDraw: paints.at(-1).order,
+      frame: frames[index],
+    })
+  }
+  return beats
+}
+
 export function verifyMountedRower(game, reforge, receipts, { renders, moves }) {
   const installed = game.causes.filter(
     (event) =>
@@ -64,7 +117,7 @@ export function verifyMountedRower(game, reforge, receipts, { renders, moves }) 
   )
   if (!installed.length) return null
   assert.equal(installed.length, 1, 'mounted rower mixes source installations')
-  const selection = installed[0]
+  const [selection] = installed
   const primarySetter = game.causes.find(
     (event) =>
       event.phase === 'command' &&
@@ -80,66 +133,84 @@ export function verifyMountedRower(game, reforge, receipts, { renders, moves }) 
       same(selection.cursor, { ip: 36147 }),
     'mounted rower lost actual primary selector/cursor',
   )
-  const selected = reforge.causes.filter(
+  const gameBoat = assertBoatRouteTerminal(game, 'game', {
+    startOrder: primarySetter.order,
+    endOrder: game.renderScope.throughOrder,
+  })
+  const boarding = reforge.causes.filter(
     (event) =>
-      event.phase === 'command' &&
-      leaf(event)?.kind === 'selectEntityBehavior' &&
-      same(leaf(event).target, { scene: 's005', entity: 'e117' }) &&
-      leaf(event).channel === 'auto' &&
-      same(leaf(event).selection, { kind: 'use', value: 'legacy-001' }),
+      event.phase === 'run-started' &&
+      event.author?.scene === 's005' &&
+      event.author.entity === 'e116' &&
+      event.author.behavior === 'legacy-001' &&
+      event.author.channel === 'trigger',
   )
-  assert.equal(selected.length, 1, 'mounted rower lacks its actual authored selector')
-  const authoredSetter = selected[0]
-  const drawCount = verifyMountedRowerDraws(reforge, renders)
-  const language = verifyAutomaticBindings(
-    game,
-    reforge,
-    [binding],
-    {
-      ...receipts,
-      gameCycles: receipts.gameCycles.filter(
-        (call) =>
-          call.actor === 'e117' &&
-          call.sceneVisit === selection.sceneVisit &&
-          call.from > selection.order,
-      ),
-    },
-    mountedRowerGraphs,
-  )
-  assert.equal(language.bindings.length, 1, 'mounted rower has no actual language execution')
-  const bound = language.bindings[0]
-  assert.equal(bound.runs.length, 1, 'mounted rower mixes authored runs')
-  const run = bound.runs[0]
-  const start = reforge.causes.find(
-    (event) => event.phase === 'run-started' && event.runId === run.runId,
-  )
-  assert(
-    start.order > authoredSetter.order && start.sceneVisit === authoredSetter.sceneVisit,
-    'mounted rower run predates selection',
-  )
-  const nudges = reforge.causes.filter(
-    (event) =>
-      event.runId === run.runId && event.phase === 'command' && leaf(event)?.kind === 'nudgeEntity',
-  )
-  assert(nudges.length, 'mounted rower has no executed stroke')
-  for (const event of nudges)
-    assert.deepEqual(
-      event.lifecycle?.authority?.e117,
-      { kind: 'mount', parent: 'e116', dx: -2, dy: 2.25 },
-      'rower stroke lacks actual carrier authority',
-    )
+  assert.equal(boarding.length, 1, 'mounted rower lacks its actual authored boarding invocation')
   const terminal = assertBoatRouteTerminal(reforge, 'reforge', {
-    startOrder: authoredSetter.order,
+    startOrder: boarding[0].order,
     endOrder: reforge.renderScope.throughOrder,
   })
   assert.equal(
     terminal.sceneVisit,
-    start.sceneVisit,
+    boarding[0].sceneVisit,
     'mounted rower borrowed another terminal visit',
   )
+  const ownRide = reforge.causes.filter(
+    (event) =>
+      event.runId === terminal.runId &&
+      event.sceneVisit === terminal.sceneVisit &&
+      event.scene === 's005',
+  )
+  const mounts = ownRide.filter(
+    (event) =>
+      event.phase === 'command' &&
+      leaf(event)?.kind === 'mountParty' &&
+      leaf(event).riders?.some((rider) => same(rider.target, rower)),
+  )
+  assert.equal(mounts.length, 1, 'mounted rower lacks unique actual attachment')
+  const [mount] = mounts
+  const setters = ownRide.filter(
+    (event) =>
+      event.phase === 'command' &&
+      leaf(event)?.kind === 'setEntityFrame' &&
+      same(leaf(event).target, rower) &&
+      event.order > mount.order,
+  )
+  const frames = sourceBoatFrames()
+  const changes = terminal.steps
+    .slice(1, -1)
+    .filter((_, index) => frames[index + 1] !== frames[index])
+  assert.equal(setters.length, changes.length, 'mounted rower lost or added a primary stroke write')
+  for (const [index, setter] of setters.entries()) {
+    const step = changes[index]
+    assert(
+      step.order < setter.order && setter.order < step.draw.order,
+      'mounted rower stroke missed its first actual draw',
+    )
+    const completions = ownRide.filter(
+      (event) => event.phase === 'leaf-completed' && event.occurrence?.id === setter.occurrence.id,
+    )
+    assert.equal(completions.length, 1, 'mounted rower stroke lacks its actual completion')
+    assert(
+      setter.order < completions[0].order && completions[0].order < step.draw.order,
+      'mounted rower frame write was late',
+    )
+    assert.deepEqual(
+      completions[0].lifecycle?.authority?.e117,
+      { kind: 'mount', parent: 'e116', dx: -2, dy: 2.25 },
+      'mounted rower frame write lacks actual carrier authority',
+    )
+  }
+  verifySourceStrokes(game, gameBoat, selection, receipts)
+  const gameBeats = verifyRowerBeats(game, gameBoat, renders)
+  const reforgeBeats = verifyRowerBeats(reforge, terminal, renders)
   const movementOrders = (trace, selector, visit) => {
     const movements = moves(trace, 'e117', 's005')
-    assert(movements.length, 'mounted rower lacks actual carrier movement')
+    assert.equal(
+      movements.length,
+      terminal.steps.length - 1,
+      'mounted rower lost or added actual carrier movement',
+    )
     for (const movement of movements)
       assert(
         movement.order > selector &&
@@ -156,14 +227,14 @@ export function verifyMountedRower(game, reforge, receipts, { renders, moves }) 
     entity: 'e117',
     scene: 's005',
     primarySetter: primarySetter.order,
-    authoredSetter: authoredSetter.order,
-    language: bound,
+    authoredSetter: mount.order,
     terminal,
+    beats: { game: gameBeats, reforge: reforgeBeats },
     movements: {
       game: movementOrders(game, selection.order, selection.sceneVisit),
-      reforge: movementOrders(reforge, authoredSetter.order, start.sceneVisit),
+      reforge: movementOrders(reforge, mount.order, terminal.sceneVisit),
     },
     gameDraws: renders(game, 'e117', 's005').length,
-    reforgeDraws: drawCount,
+    reforgeDraws: verifyMountedRowerDraws(reforge, renders),
   }
 }

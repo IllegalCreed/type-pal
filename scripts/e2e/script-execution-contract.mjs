@@ -147,8 +147,140 @@ function expectedSequence(body, prefix, branches) {
   })
 }
 
+/** An interactive runner can register a background behavior in the source scene
+ * after its own load commits. Only a spec requiring that final continuation may
+ * cross visits. The load and the off-scene write both need native receipts. */
+function verifySceneContinuation(events, sceneEvents, run, expected, destination) {
+  const load = run.at(-2),
+    select = run.at(-1)
+  const triggers = expected.filter((step) => step.command.command?.kind === 'loadScene')
+  const choice = expected.at(-1)?.command.command
+  assert(
+    triggers.length === 1 &&
+      triggers[0] === expected.at(-2) &&
+      triggers[0].command.command.scene === destination &&
+      choice?.kind === 'selectEntityBehavior' &&
+      choice.channel === 'auto' &&
+      choice.target.scene === run[0].scene &&
+      choice.selection.kind === 'use',
+    'execution-arrival-author: expected a final source-scene automatic selector after the load',
+  )
+  assert(load && select, 'execution-arrival-continuation: missing last commands')
+  const starts = events.filter((e) => e.runId === load.runId && e.phase === 'run-started')
+  const [start] = starts
+  const inheritsRunner = (e) =>
+    e.engine === 'reforge' &&
+    e.runId === start.runId &&
+    e.activityId === start.activityId &&
+    e.runnerId === start.runnerId
+  assert(
+    starts.length === 1 &&
+      start.author?.kind === 'entity-behavior' &&
+      start.author.channel === 'trigger' &&
+      start.scene === load.scene &&
+      start.sceneVisit === load.sceneVisit &&
+      start.order < run[0].order &&
+      Number.isSafeInteger(start.activityId) &&
+      Number.isSafeInteger(start.runnerId) &&
+      run.every(inheritsRunner),
+    'execution-arrival-runner: load and selector need the same started runner',
+  )
+  const loads = events.filter(
+    (e) =>
+      e.phase === 'command' &&
+      e.runId !== load.runId &&
+      e.order < select.order &&
+      e.occurrence?.command?.command?.kind === 'loadScene',
+  )
+  assert(
+    loads.every((e) =>
+      events.some(
+        (end) =>
+          end.phase === 'run-ended' &&
+          end.runId === e.runId &&
+          end.order > e.order &&
+          end.order < load.order,
+      ),
+    ),
+    'execution-arrival-owner: another runner can own the scene switch',
+  )
+  const boundaries = sceneEvents.filter(
+    (e) =>
+      e.kind === 'scene-lifecycle' &&
+      ['materialized', 'ready'].includes(e.phase) &&
+      load.order < e.order &&
+      e.order < select.order,
+  )
+  const [materialized, ready] = boundaries
+  assert(
+    boundaries.length === 2 &&
+      materialized.phase === 'materialized' &&
+      materialized.source === 'commit:scene-materialized' &&
+      ready.phase === 'ready' &&
+      ready.source === 'commit:scene-ready' &&
+      materialized.scene === destination &&
+      ready.scene === destination &&
+      Number.isSafeInteger(ready.sceneVisit) &&
+      ready.sceneVisit > load.sceneVisit &&
+      materialized.sceneVisit === ready.sceneVisit &&
+      materialized.order < ready.order,
+    'execution-arrival-lifecycle: missing owned materialized and ready receipts',
+  )
+  const [loadEnd, selectEnd] = [load, select].map((command) => {
+    const ends = events.filter(
+      (e) =>
+        e.runId === command.runId &&
+        e.phase === 'leaf-completed' &&
+        e.occurrence?.id === command.occurrence?.id,
+    )
+    const [end] = ends
+    assert(
+      ends.length === 1 &&
+        inheritsRunner(end) &&
+        end.scene === ready.scene &&
+        end.sceneVisit === ready.sceneVisit &&
+        end.source === 'script-runner-core' &&
+        isDeepStrictEqual(end.occurrence, command.occurrence),
+      'execution-arrival-completion: missing the original leaf settlement in the destination',
+    )
+    return end
+  })
+  assert(
+    ready.order < loadEnd.order && loadEnd.order < select.order && select.order < selectEnd.order,
+    'execution-arrival-order: selector must run after the actual load completion',
+  )
+  assert(
+    !events.some(
+      (e) =>
+        e.phase === 'command' &&
+        start.order < e.order &&
+        e.order < select.order &&
+        isDeepStrictEqual(e.occurrence?.command?.command, choice),
+    ),
+    'execution-arrival-selection: source auto behavior was already registered during the voyage',
+  )
+  const selection = (e) =>
+    e.world?.script?.behaviors?.entities?.[choice.target.scene]?.[choice.target.entity]?.auto
+      ?.selection
+  assert(
+    selection(select)?.kind === 'disabled' &&
+      isDeepStrictEqual(selection(selectEnd), choice.selection),
+    'execution-arrival-selection: off-scene automatic selection must commit here',
+  )
+  return {
+    scene: ready.scene,
+    sceneVisit: ready.sceneVisit,
+    load: load.order,
+    materialized: materialized.order,
+    ready: ready.order,
+    loaded: loadEnd.order,
+    command: select.order,
+    completed: selectEnd.order,
+  }
+}
+
 /** Every specification is required exactly once, even if its whole run is absent from the trace. */
-export function verifyFiniteScriptRuns(events, specifications) {
+export function verifyFiniteScriptRuns(events, specifications, sceneEvents = []) {
   const commands = events.filter((e) => e.phase === 'command')
   const claimed = new Set()
   return specifications.map(
@@ -162,6 +294,7 @@ export function verifyFiniteScriptRuns(events, specifications) {
       scope = 'flow',
       sceneVisit,
       author,
+      continuationScene,
       branches = {},
     }) => {
       const stage = flow.stages.find((s) => s.id === stageId)
@@ -193,6 +326,9 @@ export function verifyFiniteScriptRuns(events, specifications) {
       // Read ALL commands with this runId, so a changed owner cannot hide an interior command.
       const run = commands.filter((e) => e.runId === runId)
       const expected = expectedScriptCommands({ flow, stage: stageId, branches, name })
+      const continuation = continuationScene
+        ? verifySceneContinuation(events, sceneEvents, run, expected, continuationScene)
+        : null
       const proof = checkTransitionTrace(
         {
           id: 'finite-author-execution/v1',
@@ -208,10 +344,11 @@ export function verifyFiniteScriptRuns(events, specifications) {
                 timing: o.timing,
                 scope: o.scope,
               }
+              const arrival = s.pc === expected.length - 1 ? continuation : null
               const expectedContext = {
                 engine: 'reforge',
-                scene,
-                visit: run[0].sceneVisit,
+                scene: arrival?.scene ?? scene,
+                visit: arrival?.sceneVisit ?? run[0].sceneVisit,
                 self,
                 timing,
                 scope,
@@ -261,6 +398,7 @@ export function verifyFiniteScriptRuns(events, specifications) {
         commands: run.length,
         stage,
         occurrences: run,
+        ...(continuation ? { continuation } : {}),
         command: run.at(-1),
         proof: { model: proof.model, checked: proof.checked },
       }

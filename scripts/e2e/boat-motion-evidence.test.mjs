@@ -5,6 +5,7 @@ import { assertBoatMotion } from './boat-contract.mjs'
 import { boatMotionEvidence } from './boat-motion-evidence.mjs'
 import { summarizeBoatMotion } from './boat-observations.mjs'
 import { errandCausalObserverScript } from './errand-observer.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 test('boat proof consumes completed draws, retains real drift and never borrows a prior scene visit', () => {
   const host = vm.createContext({
@@ -27,7 +28,10 @@ test('boat proof consumes completed draws, retains real drift and never borrows 
       e117: { position: [0, 10.25, 0], facing: 'up', visible: true },
     },
   }
-  const point = (source) => host.__errandPoint(source, state)
+  const point = (source) => {
+    if (source === 'render:world') state.renderEvidence = completedWorldDraw()
+    host.__errandPoint(source, state)
+  }
   point('commit:scene-materialized')
   point('render:world')
   for (let n = 1; n <= 4; n++) {

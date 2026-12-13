@@ -25,6 +25,7 @@ import { mealGameServingEntry, mealGameServingStarted } from './meal-journey.mjs
 import { installMealObserver } from './meal-observer.mjs'
 import { instrumentMealTrace, MEAL_TRACE_TARGETS } from './meal-trace-plugin.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 const donor = () => {
   const payload = {
@@ -233,7 +234,7 @@ test('004 observer copies observations and rejects unobserved moves, overflow an
       control: true,
     },
     original = structuredClone(state)
-  host.__mealPoint('render:world', state)
+  host.__mealPoint('render:world', { ...state, renderEvidence: completedWorldDraw({ atMs: ++ms }) })
   host.__mealMenu('reforge', { active: true, levels: [{ ids: ['item'], cursor: 0 }] })
   host.__mealDispatch('reforge', { itemId: '272' })
   assert.deepEqual(state, original)
@@ -245,6 +246,7 @@ test('004 observer copies observations and rejects unobserved moves, overflow an
   assert.equal(host.__readMealEvidence().final.money, 500)
   host.__mealPoint('render:world', {
     ...state,
+    renderEvidence: completedWorldDraw({ atMs: ++ms }),
     actors: { party: { position: [1, 0], visible: true } },
   })
   assert.throws(() => assertMealCollector(host.__readMealEvidence()), /observer error/)
@@ -309,6 +311,7 @@ test('004 global party continuity survives a real pre-switch placement and still
   const point = (source, scene, position) =>
     host.__mealPoint(source, {
       scene,
+      renderEvidence: source === 'render:world' ? completedWorldDraw({ atMs: ++clock }) : null,
       actors: { party: { position, visible: true } },
       persistent: {},
       money: 500,
@@ -787,7 +790,10 @@ test('004 natural game serving startup requires this-leg hide commit, actual ser
     persistent: {},
     money: 500,
   }
-  observer.__mealPoint('render:world', initial)
+  observer.__mealPoint('render:world', {
+    ...initial,
+    renderEvidence: completedWorldDraw({ engine: 'game', atMs: ++ms }),
+  })
   const startOrder = observer.__readMealEvidence().events.at(-1).order
   // Native command envelopes are recorded by the real collector. World deltas are separate
   // adapter inputs, so their sampling hook must not stand in for the invocation identity.
@@ -910,7 +916,10 @@ test('004 game serving reads cursor and active footprint atomically without a tr
     persistent: {},
     money: 500,
   }
-  host.__mealPoint('render:world', noProof)
+  host.__mealPoint('render:world', {
+    ...noProof,
+    renderEvidence: completedWorldDraw({ engine: 'game' }),
+  })
   await assert.rejects(
     mealGameServingEntry(
       async () => structuredClone(live),

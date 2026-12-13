@@ -41,12 +41,45 @@ const timeline = (tracks: readonly unknown[]) => [{ kind: 'sceneTimeline', label
 const checkForeground = (value: unknown) =>
   checkAuthorCommands(value, 'commands', { rootScope: 'flow', flowOwner: 'hook' })
 
+test('world-aligned waits require a positive foreground step and leave plain waits valid', () => {
+  const command = { kind: 'wait', ms: 100, alignWorldCadence: true }
+  const checkAuto = (value: unknown) =>
+    checkAuthorCommands(value, 'commands', { rootScope: 'flow', flowOwner: 'auto' })
+  const message = 'commands[0]: 仅前景正时长等待可对齐世界拍'
+  expectAcceptsUnchanged(checkForeground, [command])
+  for (const ms of [0, -1, Number.POSITIVE_INFINITY])
+    expectRejectUnchanged(checkForeground, [{ ...command, ms }], message)
+  expectRejectUnchanged(checkAuto, [command], message)
+  expectRejectUnchanged((value) => checkAuthorCommands(value, 'commands'), [command], message)
+  for (const check of [checkForeground, checkAuto])
+    expectAcceptsUnchanged(check, [{ kind: 'wait', ms: 0 }])
+})
+
 describe('foreground scene timelines', () => {
   test('admits overlapping actor and camera cues during a single fade without changing author data', () => {
     expectAcceptsUnchanged(checkForeground, timeline([curtain(0), pan(), actorTrack()]))
     expectAcceptsUnchanged(
       checkForeground,
       timeline([curtain(0, 'out'), { ...curtain(400), id: 'reveal' }]),
+    )
+  })
+
+  test('binds party motion, actor visibility and fade to the same foreground clock', () => {
+    const leader = {
+      id: 'leader',
+      label: '队长',
+      cues: [
+        { atMs: 0, body: [{ kind: 'nudgeParty', dx: -8, dy: 4, facing: 'down' }] },
+        { atMs: 100, body: [{ kind: 'setPartyFacing', facing: 'left', gesture: 3 }] },
+      ],
+    }
+    const guard = actorTrack()
+    guard.cues.push({ atMs: 500, body: [{ kind: 'setEntityState', state: 0 }] })
+    expectAcceptsUnchanged(checkForeground, timeline([leader, guard, curtain(200)]))
+    expectRejectUnchanged(
+      checkForeground,
+      timeline([leader, { ...leader, id: 'other' }]),
+      'commands[0].tracks[1].cues[0].body[0]: 队伍动作须由一条无实体目标的轨道编排',
     )
   })
 
@@ -179,6 +212,34 @@ describe('foreground scene timelines', () => {
       sample: 'negative pose frame',
       action: { kind: 'setEntityFrame', frame: -1 },
       diagnostic: '.frame: 期望非负安全整数',
+    },
+    {
+      sample: 'fractional actor state',
+      action: { kind: 'setEntityState', state: 0.5 },
+      diagnostic: '.state: 期望安全整数',
+    },
+    {
+      sample: 'a party turn on an actor track',
+      action: { kind: 'setPartyFacing', facing: 'right' },
+      diagnostic: ': 队伍动作须由一条无实体目标的轨道编排',
+    },
+    {
+      sample: 'nonfinite party movement',
+      action: { kind: 'nudgeParty', dx: -8, dy: Infinity },
+      noTarget: true,
+      diagnostic: ': 位移须为有限像素值',
+    },
+    {
+      sample: 'fractional party layer',
+      action: { kind: 'nudgeParty', dx: -8, dy: 4, layer: 1.5 },
+      noTarget: true,
+      diagnostic: '.layer: 期望安全整数',
+    },
+    {
+      sample: 'negative party gesture',
+      action: { kind: 'setPartyFacing', facing: 'left', gesture: -1 },
+      noTarget: true,
+      diagnostic: '.gesture: 期望非负安全整数',
     },
     {
       sample: 'a fade owned by an actor',

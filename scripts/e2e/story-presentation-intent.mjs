@@ -3,15 +3,18 @@ import {
   automaticLanguageGraphs,
   verifyAutomaticLanguageReceipts,
 } from './automatic-language-receipts.mjs'
+import { verifySourceExitStepTimers } from './automatic-step-continuation.mjs'
 import { verifyCapturedAmbientCycle } from './captured-ambient-cycle.mjs'
 import { closedAutomaticCertificates } from './closed-automatic-cycle.mjs'
 import { canonicalScenes, verifyEntityActionTimelines } from './entity-action-contract.mjs'
 import { verifyGameAutoBatches, verifyGameAutoCycles } from './game-auto-contract.mjs'
 import { verifyInnGamePresentation } from './inn-presentation-intent.mjs'
 import { verifyInterruptedMiaoRoute } from './interrupted-route-contract.mjs'
+import { verifyLandingNudgePaints, verifyTouchLandingPaint } from './landing-nudge-paint.mjs'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
 import { verifyMountedRower } from './mounted-rower-contract.mjs'
 import {
+  indexWaitReceipts,
   verifyOpeningDialogue,
   verifyOpeningDrawClocks,
   verifyOpeningWaitReceipt,
@@ -21,9 +24,11 @@ import { verifyReportingRoute } from './reporting-route-contract.mjs'
 import { verifyRestoredAutomaticActivations } from './restored-automatic-cycle.mjs'
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { authoredTerminalCursor } from './script-terminal-intent.mjs'
+import { verifyStaticSourceExitTouch } from './source-exit-wait.mjs'
 import { stationaryAutomaticCertificates } from './stationary-automatic-cycle.mjs'
 import { verifyStoryMotion, verifyStoryPartyMotion } from './story-motion-contract.mjs'
 import { verifyStoryPoses } from './story-pose-contract.mjs'
+import { verifyTouchTurnWait } from './visible-touch-turn.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const within = (trace, event) =>
@@ -121,18 +126,24 @@ export function isRestoredAutomaticCandidate(binding) {
   })
 }
 
-export function verifyStoryWaits(trace, handoffs) {
+export function verifyStoryWaits(trace, handoffs, renders, slots, frameCounts) {
   const events = trace.causes,
-    results = []
+    results = [],
+    stepTimers = [],
+    sourceExits = new Map()
+  let waitIndex
   for (const start of events.filter((event) => event.phase === 'wait-start')) {
-    const end = events.find((event) => event.phase === 'wait-end' && event.waitId === start.waitId)
     const command = start.occurrence?.command?.command
     // The fade owns its declared duration. A second gameplay wait is an un-authored pause.
     assert.notEqual(command?.kind, 'loadScene', 'un-authored scene-load gameplay wait')
+    waitIndex ??= indexWaitReceipts(events, trace.worldRenders)
+    if (start.engine === 'reforge' && command?.kind === 'stepEntity') {
+      stepTimers.push(start)
+      continue
+    }
+    const end = waitIndex.endings.get(start.waitId)?.[0]
     if (end?.reason === 'deadline') {
-      const run = events.find(
-        (event) => event.phase === 'run-started' && event.runId === start.runId,
-      )
+      const run = waitIndex.starts.get(start.runId)
       const author = run?.author,
         scene = canonicalScenes[author?.scene]
       const flow =
@@ -144,14 +155,43 @@ export function verifyStoryWaits(trace, handoffs) {
             ? scene?.hooks?.[author.slot]?.variants?.[author.hook]?.flow
             : undefined
       const stage = flow?.stages.find((stage) => stage.id === start.occurrence.path[0])
-      const receipt = verifyOpeningWaitReceipt(
-        start,
-        events,
-        trace.worldRenders,
-        stage ? authoredTerminalCursor(stage) : undefined,
-        handoffs,
-        { requirePresented: false },
-      )
+      const terminalCursor = stage ? authoredTerminalCursor(stage) : undefined
+      let receipt, touchLandingPaint
+      if (
+        start.engine === 'reforge' &&
+        ['faceEntityToParty', 'setEntityFacing'].includes(command?.kind)
+      ) {
+        const owner = (event) =>
+          event.runId === start.runId && event.occurrence?.id === start.occurrence.id
+        const commands = events.filter((event) => event.phase === 'command' && owner(event))
+        const timers = events.filter((event) => event.phase === 'wait-start' && owner(event))
+        assert.equal(commands.length, 1, 'interaction timer lacks a unique dispatch')
+        assert.equal(timers.length, 1, 'interaction held without its unique native timer')
+        const proof = verifyTouchTurnWait(trace, commands[0], start, renders, {
+          terminalCursor,
+          handoffs,
+          waitIndex,
+        })
+        receipt = proof.receipt
+        touchLandingPaint = proof.paintOrders[0]
+      } else
+        receipt = verifyOpeningWaitReceipt(
+          start,
+          events,
+          trace.worldRenders,
+          terminalCursor,
+          handoffs,
+          {
+            requirePresented: false,
+            allowFadePaintGate: true,
+            actorEvents: trace.events,
+            waitIndex,
+          },
+        )
+      const source = receipt.sourceExit
+      const sourceTouch = source?.preparation.touch
+      const newTouch = sourceTouch && !sourceExits.has(source.preparation.io.order)
+      if (newTouch) sourceExits.set(source.preparation.io.order, source)
       results.push({
         start: start.order,
         end: end.order,
@@ -161,6 +201,9 @@ export function verifyStoryWaits(trace, handoffs) {
         ms: start.ms,
         next: receipt.resumed.order,
         reason: 'deadline',
+        ...(newTouch ? { sourceTouch } : {}),
+        ...(receipt.fadePaint ? { fadePaint: receipt.fadePaint } : {}),
+        ...(touchLandingPaint === undefined ? {} : { touchLandingPaint }),
       })
       continue
     }
@@ -185,9 +228,7 @@ export function verifyStoryWaits(trace, handoffs) {
     }
     let deadline = start.deadline,
       paused = false
-    for (const event of events.filter(
-      (e) => e.order > start.order && e.order < (end?.order ?? Infinity),
-    )) {
+    for (const event of waitIndex.through(start.order, end ? end.order - 1 : Infinity)) {
       if (event.waitId === start.waitId && event.phase === 'wait-pause') paused = true
       if (event.waitId === start.waitId && event.phase === 'wait-resume') {
         paused = false
@@ -206,12 +247,29 @@ export function verifyStoryWaits(trace, handoffs) {
       reason: end ? 'cancelled' : 'recording-prefix',
     })
   }
-  return results
+  if (stepTimers.length)
+    results.push(
+      ...verifySourceExitStepTimers(
+        trace,
+        stepTimers,
+        waitIndex,
+        slots ?? verifyMotionSlotLifetimes(events),
+        sourceExits,
+        renders,
+        frameCounts,
+      ),
+    )
+  return results.sort((a, b) => a.start - b.start)
 }
 
 /** Every live writer must be doing real asynchronous work at every draw. A completed
  * leaf cannot silently buy another standing frame. Gates include cross-NPC writers. */
-export function verifyStoryHolds(trace, participants, { waits, dialogues, motion, partyMotion }) {
+export function verifyStoryHolds(
+  trace,
+  participants,
+  { waits, dialogues, motion, partyMotion },
+  frameCounts,
+) {
   const events = trace.causes,
     results = []
   const writes = events.filter(
@@ -228,13 +286,31 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
             actor.scene === leaf(event).target.scene,
         )),
   )
-  // Index without filtering/reordering evidence. Each original runId predicate
-  // below is unchanged; cross-run settlement searches still use the whole trace.
-  const byRun = new Map()
+  // Use the full trace because another run can settle work this run began.
+  const settlementKeys = new Map([
+    ['gate-ready', 'gateId'],
+    ['gate-rejected', 'gateId'],
+    ['io-end', 'ioId'],
+    ['presentation-end', 'effectId'],
+    ['work-io-end', 'workId'],
+    ['call-ended', 'bridgeId'],
+  ])
+  const byRun = new Map(),
+    settlements = new Map()
   for (const event of events) {
     if (!byRun.has(event.runId)) byRun.set(event.runId, [])
     byRun.get(event.runId).push(event)
+    const field = settlementKeys.get(event.phase)
+    if (!field) continue
+    if (!settlements.has(field)) settlements.set(field, new Map())
+    const orders = settlements.get(field),
+      id = event[field]
+    if (event.order < (orders.get(id) ?? Infinity)) orders.set(id, event.order)
   }
+  const closedBefore = (field, event, order) =>
+    (settlements.get(field)?.get(event[field]) ?? Infinity) < order
+  const landingPaints = new Map(),
+    routes = [...motion, ...partyMotion]
   const runs = [...new Set(writes.map((event) => event.runId))]
   for (let index = 0; index < runs.length; index++)
     for (const child of events.filter(
@@ -259,12 +335,7 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           event.phase === 'gate-wait' &&
           event.runId === runId &&
           event.order < draw.order &&
-          !events.some(
-            (e) =>
-              ['gate-ready', 'gate-rejected'].includes(e.phase) &&
-              e.gateId === event.gateId &&
-              e.order < draw.order,
-          ),
+          !closedBefore('gateId', event, draw.order),
       )
       if (gate) {
         reasons.push({ runId, kind: 'gate', order: gate.order })
@@ -276,8 +347,8 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
         (wait) =>
           wait.runId === runId &&
           wait.occurrence === current.occurrence.id &&
-          wait.start < draw.order &&
-          draw.order < wait.end,
+          (wait.touchLandingPaint === draw.order ||
+            (wait.start < draw.order && draw.order < wait.end)),
       )
       const dialog = dialogues.find(
         (dialog) =>
@@ -285,7 +356,7 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           (dialog.opened < draw.order || dialog.preparation.draws.includes(draw.order)) &&
           draw.order < dialog.closed,
       )
-      const moving = [...motion, ...partyMotion].find(
+      const moving = routes.find(
         (route) =>
           route.registration.runId === runId &&
           route.registration.occurrence.id === current.occurrence.id &&
@@ -299,9 +370,7 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           event.runId === runId &&
           event.occurrence?.id === current.occurrence.id &&
           event.order < draw.order &&
-          !events.some(
-            (e) => e.phase === 'io-end' && e.ioId === event.ioId && e.order < draw.order,
-          ),
+          !closedBefore('ioId', event, draw.order),
       )
       const effect = runEvents.find(
         (event) =>
@@ -309,12 +378,7 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           event.runId === runId &&
           event.occurrence?.id === current.occurrence.id &&
           event.order < draw.order &&
-          !events.some(
-            (e) =>
-              e.phase === 'presentation-end' &&
-              e.effectId === event.effectId &&
-              e.order < draw.order,
-          ),
+          !closedBefore('effectId', event, draw.order),
       )
       const resource = runEvents.find(
         (event) =>
@@ -322,9 +386,7 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           event.runId === runId &&
           event.occurrence?.id === current.occurrence.id &&
           event.order < draw.order &&
-          !events.some(
-            (e) => e.phase === 'work-io-end' && e.workId === event.workId && e.order < draw.order,
-          ),
+          !closedBefore('workId', event, draw.order),
       )
       const call = runEvents.find(
         (event) =>
@@ -332,10 +394,7 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           event.runId === runId &&
           event.occurrence?.id === current.occurrence.id &&
           event.order < draw.order &&
-          !events.some(
-            (e) =>
-              e.phase === 'call-ended' && e.bridgeId === event.bridgeId && e.order < draw.order,
-          ),
+          !closedBefore('bridgeId', event, draw.order),
       )
       const child =
         call &&
@@ -357,14 +416,30 @@ export function verifyStoryHolds(trace, participants, { waits, dialogues, motion
           event.order < draw.order,
       )
       assert(!completed, `run ${runId}: completed ${kind} missed its ready continuation`)
+      const activeWork = waiting || dialog || moving || io || effect || resource || child
+      if (!activeWork && (kind === 'loadScene' || kind === 'setPartyFacing')) {
+        verifyTouchLandingPaint(trace, current, draw, frameCounts)
+        reasons.push({ runId, kind: 'landing-paint', order: current.order })
+        continue
+      }
+      if (!activeWork && kind === 'nudgeParty') {
+        if (!landingPaints.has(current.order))
+          landingPaints.set(current.order, verifyLandingNudgePaints(trace, events, current))
+        if (landingPaints.get(current.order).includes(draw.order)) {
+          reasons.push({ runId, kind: 'landing-paint', order: current.order })
+          continue
+        }
+      }
       assert(
-        waiting || dialog || moving || io || effect || resource || child,
+        activeWork,
         `run ${runId}: unexplained draw after ${kind ?? current.occurrence.command.kind}`,
       )
       reasons.push({
         runId,
         kind: waiting
-          ? 'wait'
+          ? waiting.touchLandingPaint === draw.order
+            ? 'landing-paint'
+            : 'wait'
           : dialog
             ? 'dialog'
             : moving
@@ -392,10 +467,26 @@ export function compareStoryPresentationIntent(
   game,
   reforge,
   participants,
-  { renders, moves, states, position, frameCounts, terminalSpecifications, capturedAncestors },
+  {
+    renders,
+    moves,
+    states,
+    position,
+    frameCounts,
+    terminalSpecifications,
+    capturedAncestors,
+    staticSourceExits = [],
+  },
 ) {
   const result = { status: 'needs-review', errors: [] }
-  const check = (name, fn) => {
+  const history = reforge.precedingRuntime?.causes
+  const runtime = history ? { ...reforge, causes: [...history, ...reforge.causes] } : reforge
+  const check = (name, fn, requires = []) => {
+    const missing = requires.filter((field) => !Object.hasOwn(result, field))
+    if (missing.length) {
+      result.errors.push(`${name}: blocked by ${missing.join(', ')}`)
+      return
+    }
     try {
       result[name] = fn()
     } catch (error) {
@@ -410,32 +501,47 @@ export function compareStoryPresentationIntent(
       )
     return true
   })
-  check('handoffs', () => verifyRuntimeHandoffs(reforge))
+  check('handoffs', () => verifyRuntimeHandoffs(runtime))
   check('actions', () =>
     verifyEntityActionTimelines({
       ...reforge,
+      runtimeHistory: history,
       worldRenders: reforge.worldRenders.filter(
         (event) => event.order <= reforge.renderScope.throughOrder,
       ),
     }),
   )
-  check('slots', () => verifyMotionSlotLifetimes(reforge.causes))
-  check('motion', () =>
-    verifyStoryMotion(reforge, result.slots, participants, moves, result.handoffs),
-  )
+  check('slots', () => verifyMotionSlotLifetimes(reforge.causes, history))
   check('partyMotion', () => verifyStoryPartyMotion(reforge))
   check('workIO', () => verifyStoryWorkIO(reforge))
-  check('waits', () => verifyStoryWaits(reforge, result.handoffs))
+  check('waits', () =>
+    verifyStoryWaits(reforge, result.handoffs, renders, result.slots, frameCounts),
+  )
+  check('sourceTouches', () =>
+    staticSourceExits.map((touch) => verifyStaticSourceExitTouch(reforge, touch)),
+  )
+  check(
+    'motion',
+    () =>
+      verifyStoryMotion(reforge, result.slots, participants, moves, result.handoffs, history, [
+        ...(result.waits?.flatMap(({ sourceTouch }) => sourceTouch?.worldBeats ?? []) ?? []),
+        ...result.sourceTouches.flatMap(({ hold }) => hold.map(({ order }) => order)),
+      ]),
+    ['slots', 'handoffs', 'sourceTouches'],
+  )
   check('dialogues', () =>
     verifyOpeningDialogue(
       reforge.causes,
       reforge.worldRenders,
       reforge.pages.filter((event) => event.page),
       terminalSpecifications,
+      reforge.events,
     ),
   )
   check('gameBatches', () => verifyGameAutoBatches(game))
-  check('gameCycles', () => verifyGameAutoCycles(game, participants, result.gameBatches))
+  check('gameCycles', () => verifyGameAutoCycles(game, participants, result.gameBatches), [
+    'gameBatches',
+  ])
   check('gamePresentation', () =>
     [...new Set(participants.map((actor) => actor.scene))].flatMap((scene) =>
       verifyInnGamePresentation(game, renders, states, position, {
@@ -444,25 +550,36 @@ export function compareStoryPresentationIntent(
       }),
     ),
   )
-  check('presentation', () =>
-    verifyStoryPoses(
-      reforge,
-      participants,
-      result.motion,
-      result.handoffs,
-      result.actions,
-      frameCounts,
-      renders,
-      states,
-    ),
+  check(
+    'presentation',
+    () =>
+      verifyStoryPoses(
+        reforge,
+        participants,
+        result.motion,
+        result.handoffs,
+        result.actions,
+        frameCounts,
+        renders,
+        states,
+        reforge.precedingRuntime,
+      ),
+    ['motion', 'handoffs', 'actions'],
   )
   check('holdSchedule', () => {
     if (!result.waits || !result.dialogues || !result.motion || !result.partyMotion)
       return { status: 'deferred', reason: 'story hold prerequisites are unresolved' }
-    return verifyStoryHolds(reforge, participants, result)
+    return verifyStoryHolds(reforge, participants, result, frameCounts)
   })
-  check('automaticLanguages', () =>
-    verifyAutomaticLanguageReceipts(game, reforge, participants, result),
+  check(
+    'pageCycles',
+    () => pageCycleProgressCertificates(game, reforge, participants, result, { renders, states }),
+    ['gameCycles', 'motion', 'gamePresentation', 'presentation', 'actions'],
+  )
+  check(
+    'automaticLanguages',
+    () => verifyAutomaticLanguageReceipts(game, reforge, participants, result),
+    ['waits', 'slots', 'handoffs', 'pageCycles'],
   )
   if (!result.errors.length)
     check('stationaryCycles', () =>
@@ -508,10 +625,6 @@ export function compareStoryPresentationIntent(
     check('mountedRower', () => verifyMountedRower(game, reforge, result, { renders, moves }))
   if (!result.errors.length)
     check('reportingRoute', () => verifyReportingRoute(game, reforge, result, { renders, moves }))
-  if (!result.errors.length)
-    check('pageCycles', () =>
-      pageCycleProgressCertificates(game, reforge, participants, result, { renders, states }),
-    )
   result.status = result.errors.length ? 'needs-review' : 'passed'
   const count = (value) => value?.length ?? null
   return {

@@ -347,6 +347,11 @@ export class FlowRuntimeCoordinator {
     return this.pending !== undefined
   }
 
+  /** A synchronous snapshot can be read now without starting or waiting for a save barrier. */
+  canReadSnapshot(): boolean {
+    return !this.gateClosed() && this.allSaveLeasesReady()
+  }
+
   /** Membership, not epoch: a superseded invocation still runs to its safe point. */
   hasActiveLease(lease: FlowLease): boolean {
     const key = this.leaseKeys.get(lease)
@@ -394,10 +399,14 @@ export class FlowRuntimeCoordinator {
   }
 
   private resolveBarrierIfReady(): void {
-    if (!this.pending || this.pending.ready) return
-    for (const lease of this.active.values()) if (!this.snapshotReady.has(lease)) return
+    if (!this.pending || this.pending.ready || !this.allSaveLeasesReady()) return
     this.pending.ready = true
     this.pending.resolve()
+  }
+
+  private allSaveLeasesReady(): boolean {
+    for (const lease of this.active.values()) if (!this.snapshotReady.has(lease)) return false
+    return true
   }
 }
 

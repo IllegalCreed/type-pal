@@ -39,17 +39,36 @@ export function authoredMotionStep(from, command) {
  * These authored commands bypass collision; a blocked/detoured path is not an excuse.
  * Prefixes ending at a real cancellation or the recording boundary remain prefixes.
  */
-export function verifyStoryMotion(trace, slotProof, actors, movementTransitions, handoffs) {
+export function verifyStoryMotion(
+  trace,
+  slotProof,
+  actors,
+  movementTransitions,
+  handoffs,
+  history,
+  sourceTouchCadenceOrders = [],
+) {
   const events = trace.causes,
     result = [],
     used = new Set(),
     resumedCommands = []
+  // A proved static touch reserves source world beats before its load command.
+  // The native clock still advances, while the motion planner has not run.
+  const reservedBeats = new Set(sourceTouchCadenceOrders)
   const until = trace.renderScope?.throughOrder ?? Infinity
   const cadences = events.filter((event) => event.phase === 'cadence')
   const clocks = events.filter((event) => event.phase === 'clock')
+  const precedingClock = history?.findLast((event) => event.phase === 'clock')
+  const precedingCadence = history?.findLast((event) => event.phase === 'cadence')
+  if (history)
+    assert.equal(
+      clocks[0]?.clock.frameId,
+      precedingClock?.clock.frameId + 1,
+      'motion clock is missing at the live boundary',
+    )
   for (const [index, cadence] of cadences.entries()) {
     const clockIndex = clocks.findIndex((event) => event.clock.frameId === cadence.clock?.frameId)
-    const previous = clocks[clockIndex - 1]?.clock
+    const previous = (clocks[clockIndex - 1] ?? precedingClock)?.clock
     assert(clockIndex >= 0 && !cadence.clock.stepping, 'motion lacks normal frame clock')
     assert.equal(
       cadence.dt,
@@ -58,8 +77,15 @@ export function verifyStoryMotion(trace, slotProof, actors, movementTransitions,
     )
     if (previous)
       assert.equal(cadence.clock.now, previous.now + cadence.dt, 'motion gameplay time differs')
-    if (index && cadence.sceneVisit === cadences[index - 1].sceneVisit)
-      assert.deepEqual(cadence.before, cadences[index - 1].after, 'motion cadence continuity lost')
+    const preceding = cadences[index - 1]
+    if (preceding && cadence.sceneVisit === preceding.sceneVisit)
+      assert.deepEqual(cadence.before, preceding.after, 'motion cadence continuity lost')
+    if (!index && precedingCadence?.scene === cadence.scene)
+      assert.deepEqual(
+        cadence.before,
+        precedingCadence.after,
+        'motion cadence lost at live boundary',
+      )
     const total = cadence.before.accumulator + cadence.dt
     const step = !cadence.frozen && total >= cadence.stepMs
     assert.equal(cadence.stepMs, 100, 'world motion interval changed')
@@ -169,6 +195,7 @@ export function verifyStoryMotion(trace, slotProof, actors, movementTransitions,
       if (
         cadence.sceneVisit !== registration.sceneVisit ||
         cadence.after.tick === cadence.before.tick ||
+        reservedBeats.has(cadence.order) ||
         finished
       )
         continue
@@ -279,6 +306,21 @@ export function verifyStoryMotion(trace, slotProof, actors, movementTransitions,
   return result
 }
 
+export function cursorPath(stage, frames) {
+  const path = [stage]
+  for (const [index, frame] of frames.entries()) {
+    path.push(frame.index)
+    if (index < frames.length - 1) {
+      assert(
+        ['loop', 'repeat', 'if'].includes(frame.control?.kind),
+        'unsupported continuation address',
+      )
+      path.push(frame.control.kind === 'if' ? frame.control.arm : 'body')
+    }
+  }
+  return path
+}
+
 /** A committed relative step resumes its gate, not its displacement. This consumes a
  * verified capture/project chain and the original independently proved actual stride. */
 function proveResumedOneShot(trace, command, slots, routes, handoffs, moves, used) {
@@ -302,17 +344,7 @@ function proveResumedOneShot(trace, command, slots, routes, handoffs, moves, use
       control.phase === 'continuation',
     'relative step lacks installed committed continuation',
   )
-  const path = [start.stage]
-  for (const [index, frame] of frames.entries()) {
-    path.push(frame.index)
-    if (index < frames.length - 1) {
-      assert(
-        ['loop', 'repeat', 'if'].includes(frame.control?.kind),
-        'unsupported continuation address',
-      )
-      path.push(frame.control.kind === 'if' ? frame.control.arm : 'body')
-    }
-  }
+  const path = cursorPath(start.stage, frames)
   assert.deepEqual(
     command.occurrence.path,
     path,

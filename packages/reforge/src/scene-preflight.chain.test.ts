@@ -1,4 +1,4 @@
-import * as content from '@type-pal/content'
+import type * as content from '@type-pal/content'
 import { describe, expect, test, vi } from 'vitest'
 import { deferred } from './__tests__/deferred.js'
 import { instantiateMainBindings } from './__tests__/main-binding-fixture.js'
@@ -10,18 +10,14 @@ import {
   sceneFixture,
   worldFixture,
 } from './__tests__/script-world-fixture.js'
-import { AsyncIntentController, asyncIntentAbortError } from './async-intent.js'
 import { expectDefined } from './defined.js'
-import { Canvas2DRenderer } from './render.js'
-import * as views from './runtime-project-view.js'
 import { ScriptProjectRuntime } from './runtime-script-project.js'
-import { ScenePreparer } from './scene-preparer.js'
-import * as deps from './scene-switch-transaction.js'
-import { resolveSceneSpawn } from './scene-transition.js'
+import { ScenePreparer, type SceneSpriteOverride } from './scene-preparer.js'
+import type { SceneSwitchDependencies } from './scene-switch-transaction.js'
 
 type Plan = {
   def: content.SceneDef
-  dependencies: deps.SceneSwitchDependencies
+  dependencies: SceneSwitchDependencies
   onEnterEntry?: content.SceneEntryPresentation
 }
 interface Api {
@@ -44,47 +40,40 @@ function harness() {
     sceneReady = deferred<void>()
   let pauseScene = false
   const reads: string[] = []
-  const env = {
-    ...content,
-    ...views,
-    ...deps,
-    AsyncIntentController,
-    asyncIntentAbortError,
-    Canvas2DRenderer,
-    ScenePreparer,
-    resolveSceneSpawn,
-    expectDefined,
-    world,
-    canonicalScript: world.script,
-    ctx: {},
-    project: { actorsById: { hero } },
-    actorSpriteOverrides: new Map<string, { def: { id: string; asset: string } }>(),
-    getCanonicalScene: async () => {
-      sceneEntered.resolve()
-      if (pauseScene) await sceneReady.promise
-      return definition
+  const actorSpriteOverrides = new Map<string, SceneSpriteOverride>()
+  const loadSprite = vi.fn(async (_asset: string) => ({ frames: [], anchorX: 0, anchorY: 0 }))
+  const scenePreparation = new ScenePreparer(
+    { hero },
+    {
+      actorOverrides: () => actorSpriteOverrides,
+      canonicalScene: async () => {
+        sceneEntered.resolve()
+        if (pauseScene) await sceneReady.promise
+        return definition
+      },
+      requireSprite: (id, where) => {
+        if (!id) throw new Error(`${where}: missing test sprite`)
+        return { id, label: id, asset: `${id}.asset`, layout: { kind: 'static' } }
+      },
+      map: async (id) => {
+        reads.push(id)
+        entered.resolve()
+        await assets.promise
+        return {
+          map: { version: 4, width: 2, height: 2, layers: [], collision: [], tilesetRefs: [] },
+          tilesets: new Map(),
+        }
+      },
+      palette: async () => ({ colors: [], cycles: [] }),
+      loadSprite,
+      prepareSounds: async () => {},
+      createRenderer: () => undefined,
     },
-    requireSpriteDef: (id: string) => ({ id, asset: `${id}.asset` }),
-    getMapAssets: async (id: string) => {
-      reads.push(id)
-      entered.resolve()
-      await assets.promise
-      return { map: { width: 2, height: 2 }, tilesets: new Map() }
-    },
-    getStandardPalette: async () => ({ colors: [] }),
-    spriteCache: { load: vi.fn(async (_resolver: unknown, _asset: string) => ({ frames: [] })) },
-    prepareSceneSounds: vi.fn(async () => {}),
-  }
+  )
   const api = instantiateMainBindings<Api>(
-    [
-      'getSceneDef',
-      'sceneScriptBinding',
-      'scenePreparation',
-      'prepareSceneSwitch',
-      'assertSceneSwitchPlanCurrent',
-    ],
+    ['prepareSceneSwitch', 'assertSceneSwitchPlanCurrent'],
     [],
-    env,
+    { scenePreparation },
   )
   const runtime = new ScriptProjectRuntime(
     { sharedScripts: {} },
@@ -93,7 +82,8 @@ function harness() {
     hostOptions(definition),
   )
   return {
-    env,
+    actorSpriteOverrides,
+    loadSprite,
     api,
     world,
     definition,
@@ -307,9 +297,17 @@ describe('scene preparation uses the source captured before resource reads', () 
   })
 
   test('actor override definitions are frozen before the first scene await', async () => {
-    const h = harness(),
-      override = { def: { id: 'sprite.old', asset: 'asset.old' } }
-    h.env.actorSpriteOverrides.set('hero', override)
+    const h = harness()
+    const override: SceneSpriteOverride = {
+      def: {
+        id: 'sprite.old',
+        label: 'Old sprite',
+        asset: 'asset.old',
+        layout: { kind: 'static' },
+      },
+      frames: { frames: [], anchorX: 0, anchorY: 0 },
+    }
+    h.actorSpriteOverrides.set('hero', override)
     h.pauseScene()
     const preparing = h.api.prepareSceneSwitch('target', h.world)
     await h.sceneEntered.promise
@@ -317,7 +315,7 @@ describe('scene preparation uses the source captured before resource reads', () 
     h.sceneReady.resolve()
     h.assets.resolve()
     const plan = await preparing
-    expect(h.env.spriteCache.load.mock.calls.map((x) => x[1])).toEqual(['asset.old'])
+    expect(h.loadSprite.mock.calls.map(([asset]) => asset)).toEqual(['asset.old'])
     expect(() => h.api.assertSceneSwitchPlanCurrent(plan, h.world)).toThrow(/预检依赖已变化/)
   })
 

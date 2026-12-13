@@ -66,6 +66,29 @@ describe('timeline movement in the static script route', () => {
     ])
   })
 
+  test('projects party nudges from a targetless track as party movement', () => {
+    const flow = flowOf([
+      {
+        kind: 'sceneTimeline',
+        label: '队长走位',
+        tracks: [
+          {
+            id: 'leader',
+            label: '队长',
+            cues: [
+              { atMs: 0, body: [{ kind: 'nudgeParty', dx: 16, dy: 8 }] },
+              { atMs: 100, body: [{ kind: 'setPartyFacing', facing: 'right' }] },
+            ],
+          },
+        ],
+      },
+    ])
+    checkAuthorScriptFlow(flow, 'scene.timeline')
+    const route = preview([], { flow })
+    expect(route.tracks.map((track) => track.target)).toEqual([{ kind: 'party' }])
+    expect(cols(route)).toEqual([[0, 1, false]])
+  })
+
   test('shares the route budget with repeated timelines and stops before a following move', () => {
     const flow = flowOf([
       {

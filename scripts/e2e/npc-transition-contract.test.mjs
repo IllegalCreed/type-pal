@@ -3,6 +3,7 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
+import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import {
   canonicalPosition,
   compareNpcStateTraces,
@@ -33,57 +34,172 @@ test('canonical positions compare pixel and tile coordinates in one space', () =
   assert.deepEqual(canonicalPosition([1264, 1096]), canonicalPosition([108, 29, 0]))
 })
 
-test('invisible initial facing certificate requires a complete offscreen prefix and common pose', () => {
-  const state = (facing) => ({
-    position: [20, 30, 0],
-    facing,
-    visible: true,
-    state: 2,
-    frame: 0,
-    sprite: 127,
+test('initial facing requires its native writer, continuous clipping and matching first paint', () => {
+  const scene = 's005'
+  const geometry = { worldRect: [740, 1408, 25, 47] }
+  const pixel = [752, 1448]
+  const position = [114, 67]
+  const asset = 'sprite.pal.051'
+  const spriteSource = 'sprite-51'
+  const seed = (sceneVisit, facing, feet) => ({
+    order: 1,
+    tick: 1,
+    scene,
+    sceneVisit,
+    source: 'commit:scene-ready',
+    before: null,
+    state: {
+      position: feet,
+      frame: 0,
+      facing,
+      visible: true,
+      state: 2,
+      sprite: 51,
+      auto: 'L_35636',
+    },
   })
-  const gameTransitions = [
-    { order: 1, source: 'commit:scene-materialized', state: state('down') },
-    { order: 5, source: 'commit:applyRawOpcode', state: state('right') },
+  const ready = seed(1, 'down', pixel)
+  const settled = {
+    ...ready,
+    order: 5,
+    tick: 4,
+    source: 'commit:applyRawOpcode',
+    state: { ...ready.state, facing: 'left' },
+  }
+  const automatic = { scene, sceneVisit: 1, actor: 127, tick: 4, runId: 9, autoCallId: 2 }
+  const world = (sceneVisit, scale) =>
+    [
+      [3, 1, 2, [96, 1536]],
+      [7, 2, 5, [432, 1368]],
+    ].map(([order, renderId, tick, camera]) => ({
+      order,
+      renderId,
+      tick,
+      atMs: 100 * tick,
+      scene,
+      sceneVisit,
+      view: {
+        camera,
+        canvasSize: [320 * scale, 200 * scale],
+        transform: [scale, 0, 0, scale, 0, 0],
+        pixelRounding: scale === 1 ? 'unrounded' : 'round-after-camera',
+      },
+    }))
+  const draw = (worldRenders, clipped) => [
+    {
+      ...worldRenders[0],
+      ...clipped,
+      position,
+      geometry,
+      visible: true,
+      screenVisible: false,
+      frame: null,
+      frameSource: 'none',
+      drawStatus: 'not-drawn',
+    },
+    {
+      ...worldRenders[1],
+      position,
+      geometry,
+      visible: true,
+      facing: 'left',
+      screenVisible: true,
+      frame: 1,
+      frameSource: 'drawn',
+      drawStatus: 'drawn',
+      frameResourceId: 2,
+      resourceAssetId: asset,
+    },
   ]
-  const reforgeTransitions = [{ order: 2, source: 'observe:causal', state: state('right') }]
-  const offscreen = (facing, order) => ({
-    facing,
-    order,
-    screenVisible: false,
-    drawStatus: 'not-drawn',
+  const frame = {
+    kind: 'sprite-frame',
+    order: 2,
+    width: 25,
+    height: 47,
+    pixels: Array(25 * 47).fill(43),
+    opaque: Array(25 * 47).fill(1),
+  }
+  const game = {
+    worldRenders: world(1, 1),
+    resources: [frame],
+    causes: [
+      {
+        ...automatic,
+        order: 4,
+        phase: 'command',
+        channel: 'auto',
+        ip: 35636,
+        command: original.segments[0].commands[35636],
+      },
+      {
+        ...automatic,
+        order: 6,
+        phase: 'auto-step',
+        before: ready.state,
+        after: settled.state,
+      },
+    ],
+  }
+  const reforge = { worldRenders: world(2, 4), resources: [frame] }
+  const sources = {
+    id: 'e127',
+    game,
+    reforge,
+    gameTransitions: [ready, settled],
+    reforgeTransitions: [seed(2, 'left', [...position, 0])],
+    gameRenders: draw(game.worldRenders, { facing: 'down' }),
+    reforgeRenders: draw(reforge.worldRenders, {
+      facing: 'left',
+      viewportCull: {
+        reason: 'event-viewport',
+        position: [...position, 0],
+        facing: 'left',
+        frame: 1,
+        geometry,
+        assetId: spriteSource,
+        spriteSource,
+        resourceAssetId: asset,
+        eventViewport: [320, 200],
+        selectedFrameResourceId: 2,
+      },
+    }),
+  }
+  const proof = invisibleInitialFacingProjection(sources)
+  assert.deepEqual(proof?.firstVisible, {
+    game: 2,
+    reforge: 2,
+    camera: [432, 1368],
+    frame: 1,
+    asset,
   })
-  const proof = invisibleInitialFacingProjection({
-    id: 'e128',
-    gameTransitions,
-    reforgeTransitions,
-    gameRenders: [offscreen('down', 3), offscreen('down', 4)],
-    reforgeRenders: [offscreen('right', 6)],
-  })
-  assert.equal(proof.type, 'invisible-initial-facing-projection')
-  for (const mutate of [
-    (value) => {
-      value.gameRenders[0].screenVisible = true
+  for (const [boundary, mutate] of Object.entries({
+    'native writer': (value) => value.game.causes.shift(),
+    'continuous prefix': (value) => value.reforgeRenders.shift(),
+    'world-space geometry': (value) => {
+      delete value.gameRenders[0].geometry
     },
-    (value) => {
-      value.gameTransitions.pop()
+    'real viewport': (value) => {
+      value.reforgeRenders[0].viewportCull.eventViewport = [1, 1]
     },
-    (value) => {
-      value.reforgeTransitions[0].state.position = [21, 30, 0]
+    'unchanged suffix': (value) => {
+      value.reforgeTransitions[0].state.facing = 'right'
     },
-    (value) => {
-      value.reforgeRenders[0].screenVisible = true
+    'really rendered pose': (value) => {
+      value.reforgeRenders[1].facing = 'down'
     },
-  ]) {
-    const candidate = {
-      id: 'e128',
-      gameTransitions: structuredClone(gameTransitions),
-      reforgeTransitions: structuredClone(reforgeTransitions),
-      gameRenders: [offscreen('down', 3), offscreen('down', 4)],
-      reforgeRenders: [offscreen('right', 6)],
-    }
+    'first visible asset': (value) => {
+      value.reforgeRenders[1].resourceAssetId = 'sprite.pal.127'
+    },
+    'first visible camera': (value) => {
+      value.reforge.worldRenders[1].view.camera = [431, 1368]
+    },
+    'actual decoded pixels': (value) => {
+      value.reforge.resources = [{ ...frame, pixels: [] }]
+    },
+  })) {
+    const candidate = structuredClone(sources)
     mutate(candidate)
-    assert.equal(invisibleInitialFacingProjection(candidate), null)
+    assert.equal(invisibleInitialFacingProjection(candidate), null, boundary)
   }
 })
 
@@ -275,6 +391,66 @@ function openingViewportFixture(split) {
   }
   return trace
 }
+
+test('opening terminal retains a culled endpoint only from its own selected frame and world pass', () => {
+  const game = openingViewportFixture(false),
+    reforge = openingViewportFixture(true)
+  for (const clock of reforge.worldRenders) clock.view.pixelRounding = 'round-after-camera'
+  const endpoints = reforge.events.filter(
+    (event) => event.kind === 'actor-render' && event.tick >= 3 && event.state.visible,
+  )
+  assert(endpoints.length > 0)
+  for (const { state } of endpoints) {
+    state.viewportCull = {
+      reason: 'event-viewport',
+      position: [...state.position],
+      facing: state.facing,
+      frame: 0,
+      assetId: 'sprite-021',
+      resourceAssetId: 'sprite.pal.021',
+      spriteSource: 'sprite-021',
+      geometry: state.geometry,
+      eventViewport: [320, 200],
+      selectedFrameResourceId: 1,
+    }
+    state.frame = null
+    state.frameSource = 'none'
+    state.drawStatus = 'not-drawn'
+  }
+  const compare = (trace) => compareNpcStateTraces(game, trace, '001')
+  const ownCase = (trace) =>
+    compare(trace).findings.filter(
+      ({ id, field }) =>
+        id === 'e10' &&
+        [
+          'movement-leg-alignment',
+          'movement-frame',
+          'rendered-pose',
+          'render-evidence-source',
+        ].includes(field),
+    )
+  assert.deepEqual(ownCase(reforge), [])
+  for (const breakEvidence of [
+    (render) => {
+      delete render.state.viewportCull
+    },
+    (render) => {
+      render.state.viewportCull.frame = 1
+    },
+    (render) => {
+      render.state.viewportCull.eventViewport = [321, 200]
+    },
+  ]) {
+    const bad = structuredClone(reforge)
+    breakEvidence(bad.events.find((event) => event.order === endpoints[0].order))
+    assert(ownCase(bad).some(({ field }) => field === 'movement-leg-alignment'))
+  }
+  const broughtIntoView = structuredClone(reforge)
+  broughtIntoView.worldRenders.find(
+    (clock) => clock.renderId === endpoints[0].renderId,
+  ).view.camera.x -= 15
+  assert(ownCase(broughtIntoView).some(({ field }) => field === 'movement-leg-alignment'))
+})
 
 test('approved extra terminal tick explains clipping only with matching geometry and an intact stable tail', () => {
   const game = openingViewportFixture(false),

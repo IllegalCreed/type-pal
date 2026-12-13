@@ -156,7 +156,7 @@ ${move}
       )
       const trigger = after(
         input,
-        "    if (runner) return\n    const triggerOwnerId =\n      key.startsWith('s:') || key.startsWith('hostile:') ? null : (selfId ?? key)",
+        "    const triggerOwnerId =\n      key.startsWith('s:') || key.startsWith('hostile:') ? null : (selfId ?? key)",
         '    globalThis.__defeat?.reforgeContact(activeScene.scene.id, triggerOwnerId, player.pos)',
       )
       const world = replaceOnce(

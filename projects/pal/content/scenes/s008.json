@@ -172,6 +172,28 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "takeEntity",
+                      "target": {
+                        "scene": "s008",
+                        "entity": "e177"
+                      }
+                    },
+                    {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s008",
+                        "entity": "e176"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s008",
+                        "entity": "e176"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -385,6 +407,21 @@
                   "id": "initial",
                   "body": [
                     {
+                      "kind": "faceEntityToParty",
+                      "target": {
+                        "scene": "s008",
+                        "entity": "e176"
+                      }
+                    },
+                    {
+                      "kind": "setEntityFrame",
+                      "target": {
+                        "scene": "s008",
+                        "entity": "e176"
+                      },
+                      "frame": 0
+                    },
+                    {
                       "cue": {
                         "identity": {
                           "kind": "unbound",
@@ -417,8 +454,7 @@
                       "kind": "dialog",
                       "cue": {
                         "identity": {
-                          "kind": "unbound",
-                          "speaker": "spk.香兰"
+                          "kind": "narration"
                         },
                         "slot": "top",
                         "rows": [
@@ -764,27 +800,62 @@
                       "body": [
                         {
                           "kind": "wait",
-                          "ms": 40
+                          "ms": 100
                         },
                         {
                           "kind": "branch",
                           "cond": {
                             "kind": "chance",
-                            "percent": 91
+                            "percent": 9
                           },
-                          "then": []
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 3,
-                          "body": [
+                          "then": [
                             {
-                              "dir": "down",
-                              "kind": "stepEntity",
+                              "kind": "repeat",
+                              "count": 4,
+                              "body": [
+                                {
+                                  "dir": "down",
+                                  "kind": "stepEntity",
+                                  "target": {
+                                    "scene": "s008",
+                                    "entity": "e177"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 400
+                            },
+                            {
+                              "kind": "repeat",
+                              "count": 4,
+                              "body": [
+                                {
+                                  "dir": "up",
+                                  "kind": "stepEntity",
+                                  "target": {
+                                    "scene": "s008",
+                                    "entity": "e177"
+                                  }
+                                }
+                              ]
+                            },
+                            {
+                              "kind": "wait",
+                              "ms": 400
+                            },
+                            {
+                              "facing": "right",
+                              "kind": "setEntityFacing",
+                              "target": {
+                                "scene": "s008",
+                                "entity": "e177"
+                              }
+                            },
+                            {
+                              "frame": 0,
+                              "kind": "setEntityFrame",
                               "target": {
                                 "scene": "s008",
                                 "entity": "e177"
@@ -792,75 +863,9 @@
                             },
                             {
                               "kind": "wait",
-                              "ms": 100
+                              "ms": 200
                             }
                           ]
-                        },
-                        {
-                          "dir": "down",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s008",
-                            "entity": "e177"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 360
-                        },
-                        {
-                          "kind": "repeat",
-                          "count": 3,
-                          "body": [
-                            {
-                              "dir": "up",
-                              "kind": "stepEntity",
-                              "target": {
-                                "scene": "s008",
-                                "entity": "e177"
-                              }
-                            },
-                            {
-                              "kind": "wait",
-                              "ms": 100
-                            }
-                          ]
-                        },
-                        {
-                          "dir": "up",
-                          "kind": "stepEntity",
-                          "target": {
-                            "scene": "s008",
-                            "entity": "e177"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 320
-                        },
-                        {
-                          "facing": "right",
-                          "kind": "setEntityFacing",
-                          "target": {
-                            "scene": "s008",
-                            "entity": "e177"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 100
-                        },
-                        {
-                          "frame": 0,
-                          "kind": "setEntityFrame",
-                          "target": {
-                            "scene": "s008",
-                            "entity": "e177"
-                          }
-                        },
-                        {
-                          "kind": "wait",
-                          "ms": 140
                         }
                       ]
                     }
@@ -1568,11 +1573,11 @@
                     "kind": "dialog"
                   },
                   {
-                    "facing": "right",
-                    "kind": "setPartyFacing"
+                    "kind": "clearDialog"
                   },
                   {
-                    "kind": "clearDialog"
+                    "facing": "right",
+                    "kind": "setPartyFacing"
                   },
                   {
                     "cue": {
@@ -1622,7 +1627,8 @@
                 ],
                 "next": {
                   "kind": "complete"
-                }
+                },
+                "label": "洪大夫诊病与丁香兰致谢"
               }
             ]
           }

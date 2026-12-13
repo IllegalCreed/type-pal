@@ -62,18 +62,13 @@ test('OP_WAIT_FRAMES accounts for all 389 source sites and explicitly reauthored
   expect(receipt.counts).toMatchObject({ appliedSites: 389, appliedStages: 81, appliedScenes: 66 })
   const sites = new Set<string>()
   const authored = new Map(receipt.q2.stages.map((stage) => [stage.originalFirstPath, stage]))
-  // L3946/L3948 belong to the earlier two-actor timeline. L3967 starts a new 100 ms
-  // deadline after each actual update. Each due beat moves one of the two actors.
+  // L3946/L3948 belong to the earlier timeline. L3967 covers four beats:
+  // an initial ten-Hz pause after clearing the line, then movement on each real world beat.
   authored.set(envoyFirstWait, {
     originalFirstPath: envoyFirstWait,
     stagePath: envoyStage,
-    afterBodyHash: '9ff59bada1d3281319ee6438b66703305351b4dd63c3ffc34753c8158082112f',
-    waits: [
-      [19, 100],
-      [23, 100],
-      [27, 100],
-      [31, 100],
-    ],
+    afterBodyHash: '2931e4a247ee6a7a222fe7c98b81ff92707de59de5547229db3e3eba80cc0043',
+    waits: [[19, 100]],
   })
   for (const stage of receipt.stages) {
     const first = stage.paths[0]
@@ -104,17 +99,33 @@ test('OP_WAIT_FRAMES accounts for all 389 source sites and explicitly reauthored
             channel: 'auto',
             selection: { kind: 'use', value: 'after-inn-question' },
           })
-        const updates = ['e172', 'e171', 'e172', 'e171'].flatMap((entity, i) => {
-          const target = { scene: 's007', entity }
-          return [
-            { kind: 'wait', ms: 100 },
-            ...(i < 2 ? [{ kind: 'setEntityFacing', target, facing: 'right' }] : []),
-            { kind: 'nudgeEntity', target, dx: 4, dy: 2 },
-            { kind: 'animEntity', target },
-            ...(i >= 2 ? [{ kind: 'releaseEntity', target }] : []),
-          ]
-        })
-        expect(current.body.slice(19)).toEqual(updates)
+        expect(current.body.slice(19)).toEqual([
+          { kind: 'wait', ms: 100, alignWorldCadence: true },
+          { kind: 'setEntityFacing', target: { scene: 's007', entity: 'e172' }, facing: 'right' },
+          { kind: 'nudgeEntity', target: { scene: 's007', entity: 'e172' }, dx: 4, dy: 2 },
+          { kind: 'animEntity', target: { scene: 's007', entity: 'e172' } },
+          {
+            kind: 'moveEntity',
+            target: { scene: 's007', entity: 'e171' },
+            to: { col: 103.25, row: 12, height: 0 },
+            speed: 'slow',
+          },
+          { kind: 'animEntity', target: { scene: 's007', entity: 'e171' } },
+          {
+            kind: 'moveEntity',
+            target: { scene: 's007', entity: 'e172' },
+            to: { col: 105.75, row: 12, height: 0 },
+            speed: 'slow',
+          },
+          { kind: 'releaseEntity', target: { scene: 's007', entity: 'e172' } },
+          {
+            kind: 'moveEntity',
+            target: { scene: 's007', entity: 'e171' },
+            to: { col: 103.5, row: 12, height: 0 },
+            speed: 'slow',
+          },
+          { kind: 'releaseEntity', target: { scene: 's007', entity: 'e171' } },
+        ])
       }
       const waits = current.body.flatMap((command, index) => {
         if (command && typeof command === 'object' && 'kind' in command && command.kind === 'wait')

@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { assertActorRecording } from './actor-recording-contract.mjs'
-import { repoRoot, runBrowserJourney, sha256 } from './browser-journey.mjs'
+import { repoRoot, sha256 } from './browser-journey.mjs'
+import { readCaptureWorld } from './capture-local.mjs'
+import { assertContinuousWorldCheckpoint } from './continuous-checkpoint.mjs'
+import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { assertInputLedger, pressRecordedKey } from './input-ledger.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
@@ -20,6 +23,7 @@ import {
   reforgeStateKey,
   reforgeStoryAction,
 } from './reforge-opening-policy.mjs'
+import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
 
 const manifest = JSON.parse(await readFile(resolve(repoRoot, 'projects/pal/manifest.json'), 'utf8'))
 const openingContract = await readOpeningContract(repoRoot)
@@ -34,7 +38,7 @@ const preludes = ['video.startupTrademark', 'video.startupSplash'].map((role) =>
   videoPath(manifest.assets.roles[role]),
 )
 
-await runBrowserJourney({
+const opening = {
   name: 'reforge-001',
   packageName: '@type-pal/reforge',
   environment: { VITE_PROJECT_ID: 'pal' },
@@ -81,11 +85,11 @@ await runBrowserJourney({
     'scripts/e2e/opening-handoff.mjs',
     'scripts/e2e/reforge-trace.config.mts',
   ],
-  journey: async ({ newPage, baseURL, out, report, until, health, capture }) => {
+  journey: async ({ newPage, baseURL, out, report, until, health, capture }, live) => {
     report.fragment = '001'
     report.engine = 'reforge'
     report.pending = ['002 and subsequent fragments', 'capture-ready video/audio verification']
-    let page = await newPage('new-story')
+    let page = live?.page ?? (await newPage('new-story'))
     const snapshot = async () => {
       const state = await page.evaluate(() => {
         const v = document.querySelector('video')
@@ -112,23 +116,25 @@ await runBrowserJourney({
       const overlay = page.getByText('点击屏幕开始 / Click to start', { exact: true })
       if (await overlay.isVisible()) await overlay.click()
     }
-    await page.goto(`${baseURL}/?menu`)
-    await until(
-      async () => {
-        await autoplay()
-        const s = await snapshot()
-        if (s.video) {
-          assert(preludes.includes(s.video), `unexpected prelude ${s.video}`)
-          await press('Enter', `skip title prelude outside 001: ${s.video}`, 'boundary')
-          await until(snapshot, (next) => next.video !== s.video, 'prelude closes')
-          return null
-        }
-        return s.boot?.opening ?? null
-      },
-      Boolean,
-      'normal title menu ready',
-      60_000,
-    )
+    if (!live) {
+      await page.goto(`${baseURL}/?menu`)
+      await until(
+        async () => {
+          await autoplay()
+          const s = await snapshot()
+          if (s.video) {
+            assert(preludes.includes(s.video), `unexpected prelude ${s.video}`)
+            await press('Enter', `skip title prelude outside 001: ${s.video}`, 'boundary')
+            await until(snapshot, (next) => next.video !== s.video, 'prelude closes')
+            return null
+          }
+          return s.boot?.opening ?? null
+        },
+        Boolean,
+        'normal title menu ready',
+        60_000,
+      )
+    }
     assert.deepEqual((await snapshot()).boot.opening, {
       phase: 'menu',
       cursor: 0,
@@ -216,18 +222,41 @@ await runBrowserJourney({
       5000,
     )
     await writeFile(resolve(out, 'npc-trace.json'), `${JSON.stringify(report.npcTrace, null, 2)}\n`)
-    report.matrix = await page.evaluate(() => window.__readOpeningMatrix())
-    report.actorRecording = assertActorRecording(report.matrix, 'reforge')
-    report.storyScope.end = npcStoryBoundary(report.matrix)
-    await writeFile(resolve(out, 'matrix.json'), JSON.stringify(report.matrix, null, 2))
+    const matrix = await page.evaluate(() => window.__readOpeningMatrix())
+    report.actorRecording = assertActorRecording(matrix, 'reforge')
+    report.storyScope.end = npcStoryBoundary(matrix)
+    if (!live) {
+      report.matrix = matrix
+      await writeFile(resolve(out, 'matrix.json'), JSON.stringify(matrix, null, 2))
+    }
     assert.deepEqual(
       (await readOpeningContract(repoRoot)).hashes,
       openingContract.hashes,
       'content changed during 001',
     )
-    report.matrixVerdict = assertOpeningMatrix(report.matrix, 'reforge', openingContract)
+    report.matrixVerdict = assertOpeningMatrix(matrix, 'reforge', openingContract)
     report.timing = openingTiming(report.npcTrace, 'reforge')
     assertInputLedger(report.actions, { requireReceipts: true })
+    if (live) {
+      assert.equal(report.timing.status, 'passed', '001 semantic timing failed')
+      const { runtime } = await snapshot()
+      assert(reforgeRoomReady(runtime), '001 did not return bedroom control')
+      assertContinuousWorldCheckpoint({
+        fragment: '001',
+        engine: report.engine,
+        payload: await readCaptureWorld(page, report.engine),
+      })
+      report.endFrame = await waitForOpeningFrame(page, until)
+      report.route = { status: 'running', strategy: 'new-story-and-native-dialogue-pages' }
+      await recordEarlyLiveStory({
+        page,
+        out,
+        report,
+        trace: matrix,
+        point: { scene: runtime.sceneId, position: runtime.position, facing: runtime.facing },
+      })
+      return
+    }
     if (capture.enabled) {
       assert.equal(report.timing.status, 'passed', '001 semantic timing failed')
       report.endFrame = await waitForOpeningFrame(page, until)
@@ -287,4 +316,17 @@ await runBrowserJourney({
       throw new Error('001 dialogue/movement ordering differs; inspect npc-trace.json')
     assertInputLedger(report.actions, { requireReceipts: true })
   },
-})
+}
+
+export function runReforgeOpening(live) {
+  return runStoryJourney(
+    {
+      ...opening,
+      startsAtTitle: true,
+      journey: (context) => opening.journey(context, live),
+    },
+    live,
+  )
+}
+
+if (directStoryCommand(import.meta.url)) await runReforgeOpening()

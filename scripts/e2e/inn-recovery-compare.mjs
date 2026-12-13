@@ -91,7 +91,8 @@ function saveProof(prior, terminal, engine) {
   } else {
     const { position: saved, world } = terminal
     assert.equal(saved.sceneId, scene)
-    assert.deepEqual(saved.pos, { col: position[0], row: position[1], height: 0 })
+    const { col, row, height } = saved.pos ?? saved
+    assert.deepEqual({ col, row, height }, { col: position[0], row: position[1], height: 0 })
     assert.equal(saved.facing, 'down')
     assert.equal(world.audio.currentMusic, 'music.pal.036')
     assert.equal(world.ambience, 'night')
@@ -204,27 +205,6 @@ async function readRecovery(path, engine, commands, groups, locale) {
   assert.equal(report.checks.terminalSave, 'passed')
   assert.equal(report.checks.terminalRestore, 'passed')
   assert.deepEqual(report.errors, [])
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assert.deepEqual(
-    report.actions.filter(({ phase }) => phase === 'use-pill').map(({ key }) => key),
-    ['Enter'],
-  )
-  assert.equal(report.item.selected.items[report.item.selected.cursor], PURPLE_PILL)
-  assert.equal(report.item.countBefore, 1)
-  assert.equal(report.item.countAfter, 0)
-  assert.equal(report.item.facing, 'right')
-  assert.deepEqual(report.item.position, RECOVERY_WALK.completion.position)
-  assert.equal(report.pages.length, groups.length)
-  assert.deepEqual(
-    report.pages.map(({ scene, text }) => [scene, text.replace(/\s/gu, '')]),
-    groups.map(({ scene, rows }) => [
-      scene,
-      rows
-        .map(({ text }) => text)
-        .join('')
-        .replace(/\s/gu, ''),
-    ]),
-  )
 
   const definition = report.dependencies.definition
   assert.equal(definition.entry, 'scripts/e2e/inn-recovery.mjs')
@@ -273,14 +253,64 @@ async function readRecovery(path, engine, commands, groups, locale) {
     assert(saved.order < ack.order)
     assertBoatGameSaveCapture(terminal.value, saved.payload)
   }
-  assert.equal(report.route.legs.length, 2)
-  const moves = [
-    routeProof(report.route.legs[0], RECOVERY_WALK, story.value, engine),
-    routeProof(report.route.legs[1], RECOVERY_FRESH_WALK, fresh.value, engine),
-  ]
-  const checkpoint = saveProof(prior.payload, terminal.value, engine)
-  const item = itemProof(story.value, report, commands)
-  const inspection = inspectRecoveryPresentation(presented.value, groups, locale, {
+  return inspectRecoveryJourney({
+    report,
+    engine,
+    commands,
+    groups,
+    locale,
+    story: story.value,
+    fresh: fresh.value,
+    prior: prior.payload,
+    terminal: terminal.value,
+    presentation: presented.value,
+    originals: [raw, ...prior.artifacts, ...originals],
+    sourceChanges,
+  })
+}
+
+function inspectRecoveryJourney({
+  report,
+  engine,
+  commands,
+  groups,
+  locale,
+  story,
+  fresh,
+  prior,
+  terminal,
+  presentation,
+  originals,
+  sourceChanges,
+}) {
+  assertInputLedger(report.actions, { requireReceipts: true })
+  assert.deepEqual(
+    report.actions.filter(({ phase }) => phase === 'use-pill').map(({ key }) => key),
+    ['Enter'],
+  )
+  assert.equal(report.item.selected.items[report.item.selected.cursor], PURPLE_PILL)
+  assert.equal(report.item.countBefore, 1)
+  assert.equal(report.item.countAfter, 0)
+  assert.equal(report.item.facing, 'right')
+  assert.deepEqual(report.item.position, RECOVERY_WALK.completion.position)
+  assert.equal(report.pages.length, groups.length)
+  assert.deepEqual(
+    report.pages.map(({ scene, text }) => [scene, text.replace(/\s/gu, '')]),
+    groups.map(({ scene, rows }) => [
+      scene,
+      rows
+        .map(({ text }) => text)
+        .join('')
+        .replace(/\s/gu, ''),
+    ]),
+  )
+
+  assert.equal(report.route.legs.length, fresh ? 2 : 1)
+  const moves = [routeProof(report.route.legs[0], RECOVERY_WALK, story, engine)]
+  if (fresh) moves.push(routeProof(report.route.legs[1], RECOVERY_FRESH_WALK, fresh, engine))
+  const checkpoint = saveProof(prior, terminal, engine)
+  const item = itemProof(story, report, commands)
+  const inspection = inspectRecoveryPresentation(presentation, groups, locale, {
     dispatchAtMs: report.item.dispatchedAtMs,
   })
   return {
@@ -288,7 +318,7 @@ async function readRecovery(path, engine, commands, groups, locale) {
     profile: report.profile,
     engine,
     sourceChanges,
-    originals: [raw, ...prior.artifacts, ...originals].map(({ path, sha256, byteLength }) => ({
+    originals: originals.map(({ path, sha256, byteLength }) => ({
       path,
       sha256,
       byteLength,
@@ -300,24 +330,84 @@ async function readRecovery(path, engine, commands, groups, locale) {
   }
 }
 
-export async function compareInnRecovery(gamePath, reforgePath) {
+async function readRecoverySources() {
   const read = async (name) => JSON.parse(await readFile(resolve(repoRoot, name), 'utf8'))
   const [source, locale] = await Promise.all([
     read('data/extracted/events/all.json'),
     read('projects/pal/content/locale.json'),
   ])
   const { commands } = source.segments.find(({ name }) => name === 'all')
-  const groups = recoveryDialogueGroups(commands)
+  return { commands, groups: recoveryDialogueGroups(commands), locale }
+}
+
+export async function compareInnRecovery(gamePath, reforgePath) {
+  const { commands, groups, locale } = await readRecoverySources()
   const recordings = []
   for (const [engine, path] of [
     ['game', gamePath],
     ['reforge', reforgePath],
   ])
     recordings.push(await readRecovery(resolve(path), engine, commands, groups, locale))
+  return compareRecoveryJourneys(recordings)
+}
+
+function observedRecoverySide(
+  { report, presentation, trace, predecessor, terminal, files },
+  sources,
+  profile,
+) {
+  assert.deepEqual(
+    [report.fragment, report.profile, report.case, report.status, report.route.status],
+    ['013', profile, 'story', 'passed', 'passed'],
+  )
+  assert.equal(report.endWorld.controlReturned, true)
+  assert.equal(presentation.engine, report.engine)
+  assertErrandCollector(trace, '013 live story')
+  return inspectRecoveryJourney({
+    report,
+    engine: report.engine,
+    ...sources,
+    story: trace,
+    prior: predecessor,
+    terminal,
+    presentation,
+    originals: files,
+    sourceChanges: [],
+  })
+}
+
+export async function compareContinuousInnRecovery(sides) {
+  const sources = await readRecoverySources()
+  return compareRecoveryJourneys(
+    sides.map((side) => observedRecoverySide(side, sources, 'continuous')),
+  )
+}
+
+export async function compareDiagnosticInnRecovery(gamePath, side) {
+  const sources = await readRecoverySources()
+  const game = await readRecovery(
+    resolve(gamePath),
+    'game',
+    sources.commands,
+    sources.groups,
+    sources.locale,
+  )
+  const reforge = observedRecoverySide(side, sources, 'continuous-diagnostic')
+  assert.deepEqual(
+    [game.profile, reforge.engine, game.moves.length, reforge.moves.length],
+    ['verify', 'reforge', 2, 1],
+  )
+  return compareRecoveryJourneys([game, reforge], { storyMoves: true })
+}
+
+function compareRecoveryJourneys(recordings, { storyMoves = false } = {}) {
   const [game, reforge] = recordings
   assert.equal(game.revision, reforge.revision)
-  assert.equal(game.profile, reforge.profile)
-  assert.deepEqual(game.moves, reforge.moves)
+  if (storyMoves) assert.deepEqual(game.moves[0], reforge.moves[0])
+  else {
+    assert.equal(game.profile, reforge.profile)
+    assert.deepEqual(game.moves, reforge.moves)
+  }
   assert.deepEqual(game.checkpoint, reforge.checkpoint)
   const findings = recordings.flatMap(({ engine, findings }) =>
     findings.map((finding) => ({

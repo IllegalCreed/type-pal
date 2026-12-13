@@ -3,24 +3,24 @@ import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { compareBoatObservations } from './boat-observations.mjs'
+import { compareBoatStory } from './boat-observations.mjs'
 import { readCapturedAmbientAncestors } from './captured-ambient-cycle.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import {
-  assertDependencyClosure,
   dependencyImpact,
   hashRepositoryFiles,
   localDependencyGraph,
   recordingDependencies,
 } from './evidence-dependencies.mjs'
 import { compareNpcStateTraces, readNpcTrace } from './npc-transition-contract.mjs'
-import { inspectTraceCapabilities } from './obligation-registry.mjs'
+import { auditStoryCapabilities } from './obligation-registry.mjs'
 import { assertDeclaredInputs } from './producer-inputs.mjs'
 import {
   checkRecordedStory,
   readStoryContract,
   STORY_PRODUCERS,
 } from './recorded-story-contract.mjs'
+import { assessRecordingApplicability, requirePeerStoryInputs } from './recording-applicability.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -79,6 +79,7 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
   const loaded = await Promise.all([gamePath, reforgePath].map(readNpcTrace))
   const recordings = [],
     provenanceFindings = [],
+    applicability = [],
     storyProofs = []
   for (const [index, { report, tracePath, reportSha256, traceSha256 }] of loaded.entries()) {
     const engine = ['game', 'reforge'][index]
@@ -107,21 +108,22 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
       }
     assert(Object.keys(sources).length, 'recording lacks source provenance')
     const reportPath = resolve([gamePath, reforgePath][index])
-    let dependencies = null
-    if (!report.dependencies)
+    if (!report.dependencies) {
       provenanceFindings.push({
         type: 'evidence-gap',
         engine,
         field: 'producer-dependency-manifest',
       })
-    else {
+      applicability.push({ engine, status: 'missing-dependency-manifest' })
+    } else {
       const definition = {
         ...STORY_PRODUCERS[fragment](engine),
         packageName: engine,
         declared: report.dependencies.definition.declared,
       }
-      dependencies = await recordingDependencies(root, definition)
-      assertDependencyClosure(report.dependencies, dependencies)
+      const current = await recordingDependencies(root, definition)
+      const { status } = assessRecordingApplicability({ recorded: report.dependencies, current })
+      applicability.push({ engine, status })
       assertDeclaredInputs(report.dependencies, Object.keys(contract.hashes), fragment, engine)
       assert.deepEqual(
         report.hashes,
@@ -147,10 +149,11 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
       dependencies: report.dependencies ?? null,
     })
   }
-  assert.deepEqual(
-    (loaded[0].report.matrixVerdict ?? loaded[0].report.core).sourceHashes,
-    (loaded[1].report.matrixVerdict ?? loaded[1].report.core).sourceHashes,
-    'the two recordings used different story contracts',
+  const peerRecordingSources = requirePeerStoryInputs(
+    loaded.map(({ report }) => ({
+      hashes: (report.matrixVerdict ?? report.core).sourceHashes,
+      dependencies: report.dependencies,
+    })),
   )
   const resourceProofs = await Promise.all(
     loaded.map(async ({ trace }, index) => ({
@@ -228,6 +231,14 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
         proof,
       })
   }
+  if (peerRecordingSources.length)
+    provenanceFindings.push({
+      type: 'source-applicability',
+      field: 'shared-recording-source-impact',
+      status: 'requires-impact-review',
+      peerRecordingSources,
+      recordedSources: sourceChanges.filter(({ impact }) => impact !== 'declared-oracle'),
+    })
   comparison.findings.push(...provenanceFindings)
   for (const proof of storyProofs)
     if (proof.status !== 'proved')
@@ -238,25 +249,13 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
         reason: proof.reason,
       })
   if (fragment === '006' && storyProofs.every((proof) => proof.status === 'proved')) {
-    const boat = compareBoatObservations(...storyProofs.map((proof) => proof.observations))
-    comparison.boat = boat
-    comparison.findings.push(...boat.findings)
-    if (
-      JSON.stringify(storyProofs[0].observations.leaderPosition) !==
-        JSON.stringify(storyProofs[1].observations.leaderPosition) &&
-      !(
-        comparison.storyTiming?.status === 'passed' &&
-        JSON.stringify(comparison.storyTiming.interruptedRoute?.gameHold) ===
-          JSON.stringify(storyProofs[0].observations.leaderPosition) &&
-        JSON.stringify(comparison.storyTiming.interruptedRoute?.reforgeHold) ===
-          JSON.stringify(storyProofs[1].observations.leaderPosition)
-      )
+    const { boat, findings } = compareBoatStory(
+      storyProofs[0].observations,
+      storyProofs[1].observations,
+      comparison.storyTiming,
     )
-      comparison.findings.push({
-        type: 'boat-leader-dialogue-position',
-        game: storyProofs[0].observations.leaderPosition,
-        reforge: storyProofs[1].observations.leaderPosition,
-      })
+    comparison.boat = boat
+    comparison.findings.push(...findings)
   }
   for (const { report, artifactBinding } of loaded)
     if (artifactBinding.status !== 'verified')
@@ -266,23 +265,8 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
         field: 'recorded-artifact-binding',
         missing: artifactBinding.missing,
       })
-  const capabilityAudit = loaded.map(({ report, trace }) => ({
-    engine: report.engine,
-    obligations: inspectTraceCapabilities(
-      fragment,
-      { ...trace, actions: report.actions },
-      report.engine === 'phase1-game' ? 'game' : report.engine,
-    ),
-  }))
-  for (const { engine, obligations } of capabilityAudit)
-    for (const obligation of obligations)
-      if (obligation.status === 'unknown')
-        comparison.findings.push({
-          type: 'evidence-gap',
-          engine,
-          field: obligation.id,
-          missing: obligation.missing,
-        })
+  const { capabilityAudit, findings: evidenceGaps } = auditStoryCapabilities(fragment, loaded)
+  comparison.findings.push(...evidenceGaps)
   // Recheck bytes before publication so a concurrently replaced input cannot acquire this verdict.
   assert.deepEqual(
     await hashRepositoryFiles(root, paths),
@@ -317,6 +301,7 @@ export async function recompareRecording(fragment, gamePath, reforgePath) {
       sha256: createHash('sha256').update(JSON.stringify(verifierSources)).digest('hex'),
     },
     sourceChanges,
+    applicability,
     capabilityAudit,
     storyProofs,
     comparison,

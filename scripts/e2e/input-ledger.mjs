@@ -235,3 +235,41 @@ export function assertInputLedger(actions, { requireReceipts = false } = {}) {
   }
   assert.equal(held.size, 0, 'unreleased keydown')
 }
+
+/** Pair physical presses in receiver order. Compare wall time with wall time only.
+ * Return the actual browser clock for comparisons with frames and native commands. */
+export function bindStoryPresses(actions, inputs) {
+  const presses = actions.filter((action) => action.kind === 'press' && action.scope === 'story')
+  assertInputLedger(presses, { requireReceipts: true })
+  const keys = new Set(presses.map(({ key }) => key))
+  const received = inputs.filter((input) => keys.has(input.key))
+  assert.equal(received.length, 2 * presses.length, 'missing or extra native press edge')
+  const delivered = new Map()
+  let index = 0
+  for (const action of presses) {
+    for (const dispatch of action.execution.dispatches) {
+      const edge = received[index]
+      const last = received[index - 1]
+      assert.deepEqual(
+        [edge.key, edge.type, edge.trusted, edge.repeat],
+        [dispatch.key, `key${dispatch.kind}`, true, false],
+        'untrusted or mismatched native press edge',
+      )
+      assert(
+        Number.isSafeInteger(edge.order) &&
+          Number.isFinite(edge.atMs) &&
+          (!last || (edge.order > last.order && edge.atMs >= last.atMs)),
+        'native press order changed',
+      )
+      assert(
+        Number.isSafeInteger(edge.wallAtMs) &&
+          dispatch.atMs - 1 <= edge.wallAtMs &&
+          edge.wallAtMs <= dispatch.execution.completedAtMs + 1,
+        `native ${edge.key} ${edge.type} at ${edge.wallAtMs} outside dispatch ${dispatch.atMs}–${dispatch.execution.completedAtMs}`,
+      )
+      if (dispatch.kind === 'down') delivered.set(action, edge)
+      index++
+    }
+  }
+  return delivered
+}

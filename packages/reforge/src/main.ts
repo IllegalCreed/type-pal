@@ -32,6 +32,7 @@ import {
   type SpriteActionBinding,
   type SpriteDef,
   sellableItems,
+  spriteScreenY,
   usableItems,
   type WalkSpeed,
   type WorldScriptState,
@@ -155,7 +156,7 @@ import {
   runOpeningMenuWithMusic,
 } from './opening-menu.js'
 import { type LoadedCurrentProject, loadAllScenes, loadScene } from './project-loader.js'
-import { Canvas2DRenderer } from './render.js'
+import { Canvas2DRenderer, eventObjectInViewport, spriteBlitRect } from './render.js'
 import {
   type RuntimeFramePorts,
   RuntimeFrameSession,
@@ -187,7 +188,7 @@ import type {
   StoredAutomaticChaseClaim,
   StoredSavePayload,
 } from './save/types.js'
-import { readOwnEntry, writeSceneEntityValue } from './scene-entity-values.js'
+import { readOwnEntry, writeOwnEntry, writeSceneEntityValue } from './scene-entity-values.js'
 import { type SceneEntryRevealHandle, SceneEntrySession } from './scene-entry-session.js'
 import type { SceneMapAssets } from './scene-map.js'
 import { loadSceneMap } from './scene-map.js'
@@ -241,6 +242,7 @@ import {
   type EntityMotionSlot,
   type EntityMoveSlot,
   type EntityMoveSource,
+  ForegroundPoseCadence,
   type MotionAuthority,
   WorldMotionRuntime,
 } from './world-motion-runtime.js'
@@ -384,9 +386,6 @@ export async function bootGame(
   function getLifecycleReferences(): Promise<EntityLifecycleReferenceIndex> {
     return sceneResources.references()
   }
-  async function getSceneDef(id: string, scriptState = canonicalScript): Promise<SceneDef> {
-    return runtimeSceneView(await getCanonicalScene(id), scriptState)
-  }
   /** RLE 索引帧组缓存；AssetId 共享解码，record 签名变化自动失效。 */
   const spriteCache = new SpriteAssetCache(96)
 
@@ -416,6 +415,7 @@ export async function bootGame(
   let facing: Facing = project.entryScene.entry.facing
   let authoredPartyFacing: { owner: ActiveScriptRunner; facing: Facing } | null = null
   let walking = false
+  let playerInputStride = false
   let stepFrame = 0 // 0..3 走帧相位(步进节拍 = advanceMoves 的全局世界拍)
   // ── E7 跟随者定位(party[1..N])──────────────────────────────────────────
   // 队员并进 E6 定位权威:follow(贪吃蛇踩队长走过的格)/ mount(骑乘=父+偏移)/ script(显式站位)。
@@ -433,6 +433,7 @@ export async function bootGame(
   const followerPos: ({ pos: GridPos; facing: Facing } | undefined)[] = [] // 派生(idx 0 空=队长)
   // 世界拍与 locomotion 注册必须早于 switchScene 首调；活动 scene/world 坐标仍由各自 owner 持有。
   const motion = new WorldMotionRuntime(STEP_MS)
+  const poseCadence = new ForegroundPoseCadence()
   const screenShake = new ScreenShakePresentation()
   const worldPresentation = new WorldScenePresentation({
     canvas,
@@ -601,6 +602,7 @@ export async function bootGame(
   const worldMutationIntent = new AsyncIntentController()
   const loadIntent = new AsyncIntentController()
   const sceneSwitchIntent = new AsyncIntentController()
+  let sourceExitFadeOwner: FadeOwner | undefined
   const scriptMutationIntent = new AsyncIntentController()
   const partyMutationIntent = new AsyncIntentController()
   const actorSpriteMutationIntents = new Map<string, AsyncIntentController>()
@@ -990,6 +992,7 @@ export async function bootGame(
     applySceneMusic = true,
     restoreActions?: () => void,
     followState?: SceneFollowState,
+    inheritedStride = 0,
   ): void {
     spriteCache.prune(plan.neededSprites)
     resetFrameAnimationPresentation()
@@ -1000,7 +1003,7 @@ export async function bootGame(
     worldPresentation.clearPartyPoses()
     delete canonicalScript.vars['sys:partyLayer']
     walking = false
-    stepFrame = 0
+    stepFrame = inheritedStride
     // 定点落位按朝向铺满新轨迹。原地切场沿用来源队形和之前的脚迹。
     trail = followState?.trail ?? seedFormationTrail(player.pos, facing)
     followerFrozen.length = 0
@@ -1028,6 +1031,7 @@ export async function bootGame(
     useActorOverrides = true,
   ): Promise<void> {
     const sceneToken = sceneSwitchIntent.begin()
+    setSourceExitFadeOwner(undefined)
     const worldToken = worldMutationIntent.capture()
     const worldView = world
     const plan = await prepareSceneSwitch(sceneId, worldView, spawn, useActorOverrides)
@@ -1130,6 +1134,10 @@ export async function bootGame(
     | undefined
   /** 0x76/ShowFBP 的黑屏保持事务；只存在呈现层，不能进入 WorldState/SAVE。 */
   const screenHold = new ScreenHoldTransaction()
+  const ownedBlackMatte = (): boolean => {
+    const hold = screenHold.active
+    return hold !== null && fadeDriver.value === 1 && fadeDriver.ownsValue(hold.owner)
+  }
   // ── W6 氛围(昼夜):全帧 multiply 滤镜(docs/phase2/archive/designs/ambience-design.md)──
   // world.ambience 是权威(随存档);此处只是显示态:当前乘色 + 300ms 切换过渡。
   // 纯视觉、无输入门、自终止 —— 不属于「需要收尾人的 time-based 状态」。
@@ -1160,8 +1168,46 @@ export async function bootGame(
   let fadingSourceFrame: ImageData | undefined
   let presentedBattleFrame = false
   let presentedWorldDialogue = false
-  let touchLandingNeedsPaint = false
+  let touchLandingSceneSession: string | undefined
+  let touchLandingStep:
+    | { pos: GridPos; facing: Facing; stepFrame: number; firstEffect: boolean }
+    | undefined
+  let visibleTouchTurn:
+    | {
+        sceneSession: string
+        signal: AbortSignal
+        step: typeof touchLandingStep
+      }
+    | undefined
+  let worldOutputComposed = false
   let scriptedPartyLandingNeedsPaint = false
+  // A foreground walk can finish inside another touch zone. Give control back for
+  // one field step, then resolve the live trigger again from the actual position.
+  let lastScriptedFoot: { signal: AbortSignal; pos: GridPos } | undefined
+  let releasedTouch: { target: EntityDef; hadInputStep: boolean } | undefined
+  let nativeTouchLaunch:
+    | {
+        tick: number
+        position: GridPos
+        facing: Facing
+        stepFrame: number
+        walking: boolean
+        needsVisiblePaint: boolean
+        presented: boolean
+        resume(): void
+      }
+    | undefined
+  let nativeTouchBody:
+    | {
+        signal: AbortSignal
+        tick: number
+        sceneSession: string
+        step: typeof touchLandingStep
+        presented: boolean
+      }
+    | undefined
+  const touchOwnsAutoSafePoint = (): boolean =>
+    nativeTouchLaunch !== undefined || pendingTouchTrigger.blocksAutoSafePoint
   // ── 商店/当铺(openShop 阻塞脚本至关店;UI 态 + 关店 resolve)──
   let shop: { ui: ShopUiState; resolve: () => void } | null = null
   // ── R13-4 脚本二选一：独立于系统菜单业务的中央 FIFO + dedicated held-frame。──
@@ -1177,8 +1223,11 @@ export async function bootGame(
     controller: AbortController
     epoch: number
     sceneSessionId: string
+    firstWorldTick: number
+    stepBeat?: { now: number; elapsedMs: number }
   }
   const autoWakeGate = new ScriptWakeGate()
+  const touchBeatGate = new ScriptWakeGate()
   const autoActivations = new Map<string, AutoActivation>()
   // A background action can outlive its owner's command stream. Its cancellation lifetime
   // still ends when that selected behavior is replaced, hidden, removed or leaves the scene.
@@ -1228,7 +1277,8 @@ export async function bootGame(
     const ownerId = activation.entityId
     if (autoActivations.get(ownerId) !== activation)
       throw asyncIntentAbortError(`auto 实体 ${ownerId} activation 已被替换`)
-    if (battleOwnsScene()) return false
+    if (motion.worldTick < activation.firstWorldTick) return false
+    if (sourceExitFadeOwner !== undefined || battleOwnsScene()) return false
     const entity = activeScene.scene.entities.find((candidate) => candidate.id === ownerId)
     if (!entity) throw asyncIntentAbortError(`auto 实体 ${ownerId} 已离场`)
     return (
@@ -1236,7 +1286,7 @@ export async function bootGame(
       (boundary?.kind === 'settlement' ||
         autoActivationSafePointOpen(
           entityLifecycleGates(entity, { hasAuto: true }).autoAllowed,
-          pendingTouchTrigger.blocksAutoSafePoint,
+          touchOwnsAutoSafePoint(),
         ))
     )
   }
@@ -1330,12 +1380,12 @@ export async function bootGame(
             : undefined)
         if (!entry) return undefined
         worldBattleEntry = entry
-        syncBattleAutomaticWaits()
+        syncAutomaticWaits()
         const clearEntry = () => {
           signal.removeEventListener('abort', clearEntry)
           if (worldBattleEntry === entry) {
             worldBattleEntry = undefined
-            if (!battleHost.active) syncBattleAutomaticWaits()
+            if (!battleHost.active) syncAutomaticWaits()
           }
         }
         signal.addEventListener('abort', clearEntry, { once: true })
@@ -1406,7 +1456,7 @@ export async function bootGame(
       recoverVictory: () => recoverBattleParty(world.party),
       restoreSceneSounds: () => prepareSceneSounds(activeScene.scene, world),
       publishDebug: (session) => {
-        syncBattleAutomaticWaits()
+        syncAutomaticWaits()
         if (import.meta.env.DEV) (window as { __rfBattle?: unknown }).__rfBattle = session
       },
       reportReadiness: (team, stage, error, fatal) =>
@@ -1734,9 +1784,14 @@ export async function bootGame(
           )
           break
         case 'fade':
-          // fade-out 已在切换逻辑世界前完成；这里先露出黑幕后的 target，再 fade-in。
-          sceneEntrySession.complete(entry.token)
-          await hostFade('in', reveal.inMs, 'black', signal)
+          fadeCurtain = 'black'
+          fadeDirection = 'in'
+          await fadeDriver.begin(
+            0,
+            entry.fadeFromFirstFrame ? undefined : frames.now,
+            reveal.inMs,
+            signal,
+          )
           break
         case 'cut':
           sceneEntrySession.complete(entry.token)
@@ -1789,14 +1844,22 @@ export async function bootGame(
     autoWakeGate.notify()
   }
   const takeByScript = (id: string): void => {
-    if (id === 'party' && authority.get('party')?.kind === 'mount') dismountParty()
+    if (id === 'party') {
+      playerInputStride = false
+      if (authority.get('party')?.kind === 'mount') dismountParty()
+    }
     setAuthority(id, { kind: 'script' })
   }
+  function battlePresentationOwnsScene(): boolean {
+    return worldBattleEntry !== undefined || battleHost.active !== null
+  }
   function battleOwnsScene(): boolean {
-    return hostileBusy || worldBattleEntry !== undefined || battleHost.active !== null
+    return hostileBusy || battlePresentationOwnsScene()
   }
   function automaticWaitPaused(id: string): boolean {
-    return battleOwnsScene() || authority.get(id)?.kind === 'script'
+    return (
+      sourceExitFadeOwner !== undefined || battleOwnsScene() || authority.get(id)?.kind === 'script'
+    )
   }
   function syncAutomaticWait(id: string): void {
     const activation = autoActivations.get(id)
@@ -2220,6 +2283,7 @@ export async function bootGame(
     ms: number,
     kind: AutomaticWaitKind,
     signal: AbortSignal,
+    stepElapsedMs = 0,
   ): Promise<void> {
     const activation = autoActivationBySignal.get(signal)
     if (!activation) throw asyncIntentAbortError('automatic wait has no live activation')
@@ -2227,7 +2291,7 @@ export async function bootGame(
     if (resumed && (resumed.kind !== kind || resumed.durationMs !== ms))
       throw new Error('automatic wait does not match restored continuation')
     restoredWaits.delete(activation.entityId)
-    const remainingMs = resumed?.remainingMs ?? ms
+    const remainingMs = resumed?.remainingMs ?? ms - stepElapsedMs
     const timer: RuntimeWait =
       remainingMs === 0
         ? { done: Promise.resolve(), remainingMs: 0, setPaused: () => {} }
@@ -2265,7 +2329,7 @@ export async function bootGame(
           authorityHeld:
             authority.has(entityId) ||
             (!!activation && authority.get(activation.entityId)?.kind === 'script'),
-          deferredTouchBarrier: pendingTouchTrigger.blocksAutoSafePoint,
+          deferredTouchBarrier: touchOwnsAutoSafePoint(),
         }
       },
       wait: () => presentation.waitPassive(120, signal),
@@ -2531,7 +2595,19 @@ export async function bootGame(
     },
     // auto 实体、明雷重生等后台逻辑也复用 host.wait；它们只需要 gameplay-clock 计时和
     // AbortSignal，不得占用全局呈现锁。交互脚本仍由 presentation.busy() 的 runner 分量锁住。
-    wait: (ms, signal) => presentation.waitPassive(ms, signal ?? new AbortController().signal),
+    wait: async (ms, signal) => {
+      if (
+        ms > 0 &&
+        signal &&
+        signal === scriptAbort?.signal &&
+        presentedBattleFrame &&
+        canPaintUncoveredWorld()
+      ) {
+        // The first placement after a battle deserves the full authored hold on screen.
+        await frames.waitForWorldPaint(signal, true)
+      }
+      await presentation.waitPassive(ms, signal ?? new AbortController().signal)
+    },
     teleportParty: (pos, fc) => {
       takeByScript('party')
       player.pos = { ...pos }
@@ -2548,10 +2624,26 @@ export async function bootGame(
     loadScene: async (sceneId, spawn, signal, transition) => {
       assertRunnerActive(signal, `脚本切场景 ${sceneId} 的 runner 已取消`)
       const sceneToken = sceneSwitchIntent.begin()
+      setSourceExitFadeOwner(undefined)
       const visualOwner = {}
       const worldToken = worldMutationIntent.capture()
       const worldView = world
       const inheritedFacing = facing
+      const nativeContact = nativeTouchBodyAtStart(signal)
+      const sourceStep =
+        nativeContact?.step ??
+        (touchLandingSceneSession === currentMotionSceneSessionId() ? touchLandingStep : undefined)
+      const sourceLanding =
+        signal &&
+        signal === scriptAbort?.signal &&
+        transition?.kind === 'source' &&
+        walking &&
+        sourceStep?.stepFrame === stepFrame &&
+        sourceStep.facing === facing &&
+        gridDist(sourceStep.pos, player.pos) === 0 &&
+        sourceStep.pos.height === player.pos.height
+          ? { signal, stride: sourceStep.stepFrame, presented: nativeContact?.presented ?? false }
+          : undefined
       const currentPosition = spawn.pos === 'current' ? { ...player.pos } : undefined
       const followState = currentPosition
         ? { trail: structuredClone(trail), frozen: structuredClone(followerFrozen) }
@@ -2563,6 +2655,10 @@ export async function bootGame(
         if (world !== worldView)
           throw asyncIntentAbortError(`脚本切场景 ${sceneId} 时活动世界已替换`)
       }
+      if (sourceLanding && !sourceLanding.presented && canPaintUncoveredWorld()) {
+        await frames.waitForWorldPaint(sourceLanding.signal, true)
+        assertRequestCurrent()
+      }
       // A confirmed script box may survive off-scene setup. Keep its actual pixels
       // on the outgoing scene until the curtain covers them, including plain transfers.
       const sourceFrame =
@@ -2571,6 +2667,9 @@ export async function bootGame(
           : undefined
       if (sourceFrame) fadingSourceFrame = sourceFrame
       const fromSceneId = activeScene.scene.id
+      // The trigger has already committed the landing. Do not tick the departing cast
+      // while destination resource IO yields to the still-visible source scene.
+      if (transition?.kind === 'source' && transition.outMs > 0) setSourceExitFadeOwner(visualOwner)
       const plan = await prepareAndCommitSceneSwitch({
         prepare: () =>
           scriptWorkIO(
@@ -2601,7 +2700,7 @@ export async function bootGame(
               fromSceneId,
               sceneId,
               sourceFrame ?? ctx.getImageData(0, 0, canvas.width, canvas.height),
-              entry.reveal,
+              entry,
             )
             if (entry.reveal.kind === 'fade') {
               markSceneLoad(fromSceneId, sceneId, 'entry-fade-out')
@@ -2622,7 +2721,14 @@ export async function bootGame(
               : savedSceneRuntime(sceneId)
           const restoreActions = prepareSceneActions(prepared.def, prepared.entityDefs, saved)
           stopAutoRunners()
-          commitSceneSwitch(prepared, worldView, true, restoreActions, followState)
+          commitSceneSwitch(
+            prepared,
+            worldView,
+            true,
+            restoreActions,
+            followState,
+            sourceLanding?.stride,
+          )
           const arrival = signal && teleportArrivals.get(signal)
           if (arrival) applyTeleportArrival(arrival)
         },
@@ -2636,6 +2742,7 @@ export async function bootGame(
           markSceneLoad(fromSceneId, sceneId, 'error')
         },
       }).finally(() => {
+        if (sourceExitFadeOwner === visualOwner) setSourceExitFadeOwner(undefined)
         if (sourceFrame && fadingSourceFrame === sourceFrame) fadingSourceFrame = undefined
       })
       const targetBinding = plan.onEnterBinding
@@ -2949,7 +3056,13 @@ export async function bootGame(
       }
       if ((world.ambience ?? 'day') === id) return
       world.ambience = id
-      ambienceFx = { from: ambienceShown, start: frames.now }
+      const entry = sceneEntrySession.active
+      if (
+        ownedBlackMatte() ||
+        (entry?.phase === 'preparing' && entry.targetSceneId === activeScene.scene.id)
+      )
+        syncAmbience()
+      else ambienceFx = { from: ambienceShown, start: frames.now }
     },
     // 0x80 昼夜切换(扬州夜转昼等):day↔night 翻转,fadeMs 渐变
     // (原版 PaletteFade 真值 3200ms;此前 setAmbience 固定 300ms 过快)
@@ -3039,6 +3152,11 @@ export async function bootGame(
     // C7 队伍变更(D22 reserve):候选世界完整解析/预载后一次提交，失败或 abort 不留半队伍。
     setParty: async (members, signal) => {
       assertRunnerActive(signal, 'setParty 的 runner 已取消')
+      const landedTouch = nativeTouchBodyAtStart(signal)
+      const retainLandingTrail =
+        signal &&
+        signal === scriptAbort?.signal &&
+        (touchLandingSceneSession !== undefined || landedTouch?.step !== undefined)
       const worldToken = worldMutationIntent.capture()
       const scriptMutationToken = scriptMutationIntent.capture()
       const partyToken = partyMutationIntent.begin()
@@ -3050,6 +3168,7 @@ export async function bootGame(
         partyMutationIntent.assertCurrent(partyToken, 'setParty 已被更新请求取代')
         if (world !== targetWorld) throw asyncIntentAbortError('setParty 的所属世界已被替换')
       }
+      if (retainLandingTrail && !landedTouch?.presented) await frames.waitForWorldPaint(signal)
       await commitLatestPreparedSnapshot({
         runAtBoundary: (action) => atScriptMutation(signal, action),
         waitForResources: (pending) => scriptWorkIO(pending, signal),
@@ -3074,7 +3193,7 @@ export async function bootGame(
           if (targetWorld.party[0]?.id !== candidate.party[0]?.id) {
             authoredPartyFacing = null
             worldPresentation.clearPartyPoses()
-            trail = seedFormationTrail(player.pos, facing)
+            if (!retainLandingTrail) trail = seedFormationTrail(player.pos, facing)
           } else {
             worldPresentation.clearFollowerPoses()
           }
@@ -3657,7 +3776,8 @@ export async function bootGame(
 
   const refreshRuntimeProjection = (
     command: RuntimeLeafCommand,
-    commit?: Readonly<{ resetFrameTarget?: { scene: string; entity: string } }>,
+    commit: Readonly<{ resetFrameTarget?: { scene: string; entity: string } }> | undefined,
+    signal: AbortSignal,
   ): void => {
     if (
       'target' in command &&
@@ -3748,10 +3868,19 @@ export async function bootGame(
     ) {
       const target = command.target
       if (target.scene === activeScene.scene.id) {
-        const entity = activeScene.scene.entities.find(
-          (candidate) => candidate.id === target.entity,
-        )
-        if (entity) restartAutoRunner(entity)
+        const entities = activeScene.scene.entities
+        const targetIndex = entities.findIndex(({ id }) => id === target.entity)
+        const entity = entities[targetIndex]
+        if (entity) {
+          const owner = autoActivationBySignal.get(signal)
+          // An automatic selector cannot give an earlier scene slot a second turn in this beat.
+          const afterEarlierSlot =
+            command.kind === 'selectEntityBehavior' &&
+            command.selection.kind === 'use' &&
+            owner !== undefined &&
+            targetIndex < entities.findIndex(({ id }) => id === owner.entityId)
+          restartAutoRunner(entity, motion.worldTick + Number(afterEarlierSlot))
+        }
       }
     }
     if (command.kind === 'setEntityState' || command.kind === 'setMultiEntityState') {
@@ -3766,27 +3895,235 @@ export async function bootGame(
       applyWorldEntityPositionToScene(command.target.entity)
   }
 
+  function canPaintUncoveredWorld(): boolean {
+    return (
+      !screenHold.active &&
+      !sceneEntrySession.heldFrame &&
+      !fadingSourceFrame &&
+      !ditherTransition.active &&
+      !(frameAnimationPresentation.visibleFrame && frameAnimationLayerCanvas) &&
+      !loadReveal &&
+      !victoryFrame &&
+      !scriptConfirmModal.active &&
+      !battlePresentationOwnsScene() &&
+      !menus.active &&
+      !shop &&
+      !fadeDriver.active &&
+      fadeDriver.value <= 0.001
+    )
+  }
+
+  function sourceEntityIsInView(entityId: string): boolean {
+    const entity = activeScene.scene.entities.find(({ id }) => id === entityId)
+    const definition = activeScene.entitySpriteDefs.get(entityId)
+    const frameIndex = worldPresentation.renderedEntityFrame(entityId)
+    if (!entity || !definition || frameIndex === undefined || !entityLifecycleGates(entity).visible)
+      return false
+    const frame = spriteCache.get(project.assetResolver, definition.asset)?.frames[frameIndex]
+    if (!frame) return false
+    const rect = spriteBlitRect({
+      worldX: gridToPixel(entity.pos).x,
+      worldY: spriteScreenY(entity.pos),
+      anchorX: Math.floor(frame.width / 2),
+      anchorY: frame.height,
+      frame,
+    })
+    return eventObjectInViewport(
+      Math.round(rect.x - camera.x),
+      Math.round(rect.y - camera.y),
+      rect.w,
+      rect.h,
+      { width: canvas.width / WORLD_SCALE, height: canvas.height / WORLD_SCALE },
+    )
+  }
+
+  function beginsWithVisibleTouchTurn(
+    command: BaseRuntimeLeafCommand,
+    context: Readonly<ScriptRuntimeContext>,
+    signal: AbortSignal,
+  ): boolean {
+    if (
+      context.timing !== 'interactive' ||
+      signal !== scriptAbort?.signal ||
+      touchLandingSceneSession !== currentMotionSceneSessionId() ||
+      (command.kind !== 'setEntityFacing' && command.kind !== 'faceEntityToParty') ||
+      !canPaintUncoveredWorld()
+    )
+      return false
+    const target = resolveEntityPoseTarget(command.target, context.self)
+    if (!target || target.scene !== activeScene.scene.id) return false
+    const entity = activeScene.scene.entities.find(({ id }) => id === target.entity)
+    if (
+      !entity ||
+      activeScene.entitySpriteDefs.get(entity.id)?.layout.kind !== 'directional' ||
+      entityActions.frame(entity.id) !== undefined ||
+      !sourceEntityIsInView(entity.id)
+    )
+      return false
+    const current = entity.facing ?? 'down'
+    if (command.kind === 'setEntityFacing') return command.facing !== current
+    return (
+      (entity.pos.col !== player.pos.col || entity.pos.row !== player.pos.row) &&
+      interactionFacingToward(entity.pos, player.pos) !== current
+    )
+  }
+
+  async function keepTouchLandingUntilTurn(signal: AbortSignal): Promise<void> {
+    const sceneSession = currentMotionSceneSessionId()
+    const step = touchLandingStep
+    const sameStep =
+      step?.facing === facing &&
+      step.pos.col === player.pos.col &&
+      step.pos.row === player.pos.row &&
+      step.pos.height === player.pos.height
+    const hold = { sceneSession, signal, step: sameStep ? step : undefined }
+    visibleTouchTurn = hold
+    try {
+      // An immediate turn with no authored lead owns a full presentation hold.
+      await frames.waitForWorldPaint(signal, true)
+      await frames.wait(STEP_MS, signal)
+      signal.throwIfAborted()
+      if (sceneSession !== currentMotionSceneSessionId() || signal !== scriptAbort?.signal)
+        throw asyncIntentAbortError('触踏转向所属场景已替换')
+    } finally {
+      if (visibleTouchTurn === hold) visibleTouchTurn = undefined
+    }
+  }
+
+  const foregroundPoseScreen = () => ({
+    battle: Boolean(presentedBattleFrame),
+    dialogVisible: dialogBox.visible,
+    heldDialog: preserveClosedDialogFrame,
+    uncovered: canPaintUncoveredWorld(),
+  })
+
   const executeProjectScriptEffect = async (
     command: BaseRuntimeLeafCommand,
     context: Readonly<ScriptRuntimeContext>,
     signal: AbortSignal,
     commitControl?: ScriptEffectCommitControl,
   ): Promise<void> => {
+    if (context.timing === 'interactive' && signal === scriptAbort?.signal) {
+      if (touchLandingStep?.firstEffect) {
+        touchLandingStep.firstEffect = false
+        // A touch actor can explicitly reserve the landing beat before its first action.
+        // It starts on the committed field step, not a new timer on the late render frame.
+        if (
+          command.kind === 'wait' &&
+          command.ms === STEP_MS &&
+          !command.alignWorldCadence &&
+          context.self?.scene === activeScene.scene.id &&
+          activeScene.entitySpriteDefs.get(context.self.entity)?.layout.kind === 'directional' &&
+          touchLandingSceneSession === currentMotionSceneSessionId() &&
+          canPaintUncoveredWorld()
+        ) {
+          const session = touchLandingSceneSession
+          await frames.waitForWorldPaint(signal, true)
+          const paintedTick = motion.worldTick
+          await touchBeatGate.wait(signal, () => motion.worldTick > paintedTick)
+          assertRunnerActive(signal, '触踏落脚等待已取消')
+          if (session !== currentMotionSceneSessionId() || signal !== scriptAbort?.signal)
+            throw asyncIntentAbortError('触踏落脚的场景或 runner 已替换')
+          return
+        }
+      }
+      const hold = poseCadence.observeForeground(
+        command,
+        frames.now,
+        activeScene.scene.id,
+        foregroundPoseScreen(),
+      )
+      if (hold) {
+        await scriptHost.wait(hold.ms, signal)
+        hold.settled(frames.now)
+        return
+      }
+    }
+    const auto = context.timing === 'auto' ? autoActivationBySignal.get(signal) : undefined
+    const stepBeat = auto?.stepBeat
+    if (stepBeat) delete auto?.stepBeat
+    if (command.kind === 'wait' && command.alignWorldCadence) {
+      assertRunnerActive(signal, '对齐世界拍所属 runner 已取消')
+      if (context.timing !== 'interactive') throw new Error('只有前景脚本可对齐世界拍')
+      // Align the scene's movement accumulator once to this authored wait. The gameplay
+      // clock and automatic wait deadlines keep their existing origins.
+      motion.resetCadence()
+    }
     if (command.kind === 'wait' && context.timing === 'auto') {
       try {
-        await waitAutomaticDelay(command.ms, 'command', signal)
+        // A single beat immediately after a step starts at the committed world
+        // tick. Scheduling another full interval from a late paint skips a tick.
+        const elapsedMs =
+          command.ms === STEP_MS && stepBeat?.now === frames.now ? stepBeat.elapsedMs : 0
+        await waitAutomaticDelay(command.ms, 'command', signal, elapsedMs)
         await context.autoCommandCheckpoint?.beginMutation()
       } finally {
         automaticWaits.delete(signal)
       }
       return
     }
-    const nudgeAfterLanding =
-      command.kind === 'nudgeParty' && (touchLandingNeedsPaint || scriptedPartyLandingNeedsPaint)
-    if (nudgeAfterLanding) {
-      // Present the completed walk before the script starts its distinct movement.
-      await frames.waitForWorldPaint(signal)
+    if (
+      context.timing !== 'auto' &&
+      (command.kind === 'setEntityFacing' || command.kind === 'setEntityFrame')
+    ) {
+      const target = resolveEntityPoseTarget(command.target, context.self)
+      if (target && target.scene !== activeScene.scene.id) {
+        signal.throwIfAborted()
+        // SceneResources.references() has cached every canonical scene before scripts can run.
+        const entity = sceneResources
+          .peek(target.scene)
+          ?.entities.find(({ id }) => id === target.entity)
+        if (!entity) throw new Error(`姿态目标不存在: ${target.scene}/${target.entity}`)
+        // A saved pose must have a position. Preserve one already authored or captured.
+        canonicalScript.entityPos ??= {}
+        const positions = canonicalScript.entityPos
+        if (!readOwnEntry(readOwnEntry(positions, target.scene), target.entity))
+          writeSceneEntityValue(positions, target, entity.pos)
+        const saved: SceneRuntimeState = savedSceneRuntime(target.scene) ?? {
+          entities: {},
+          actions: [],
+          automatic: {},
+          chaseClaims: [],
+        }
+        const pose: SceneRuntimeState['entities'][string] = readOwnEntry(
+          saved.entities,
+          target.entity,
+        ) ?? { motion: {} }
+        if (command.kind === 'setEntityFacing') {
+          pose.facing = command.facing
+        } else {
+          pose.fixedFrame = command.frame
+          pose.motion.explicitAnimation = command.frame
+          delete pose.motion.gait
+        }
+        writeOwnEntry(saved.entities, target.entity, pose)
+        writeOwnEntry(sceneRuntimeStates, target.scene, saved)
+        return
+      }
     }
+    if (beginsWithVisibleTouchTurn(command, context, signal))
+      await keepTouchLandingUntilTurn(signal)
+    if (
+      command.kind === 'setPartyFacing' &&
+      !command.member &&
+      context.timing === 'interactive' &&
+      signal === scriptAbort?.signal &&
+      touchLandingStep &&
+      touchLandingSceneSession === currentMotionSceneSessionId() &&
+      walking &&
+      canPaintUncoveredWorld()
+    ) {
+      // An explicit pose can overwrite the last field step even when the facing stays equal.
+      await frames.waitForWorldPaint(signal, true)
+    }
+    const firstNativeTouchNudge = command.kind === 'nudgeParty' && nativeTouchBodyAtStart(signal)
+    const nudgeAfterLanding =
+      command.kind === 'nudgeParty' &&
+      (touchLandingSceneSession !== undefined ||
+        scriptedPartyLandingNeedsPaint ||
+        (firstNativeTouchNudge && !firstNativeTouchNudge.presented && canPaintUncoveredWorld()))
+    // Present the completed walk before the script starts its distinct movement.
+    if (nudgeAfterLanding) await frames.waitForWorldPaint(signal)
     const automaticPoseAddress =
       context.timing === 'auto' &&
       (command.kind === 'setEntityFacing' ||
@@ -3818,7 +4155,7 @@ export async function bootGame(
           throw asyncIntentAbortError('automatic pose target or owner left scene')
         return (
           !scriptConfirmModal.active &&
-          !pendingTouchTrigger.blocksAutoSafePoint &&
+          !touchOwnsAutoSafePoint() &&
           entityLifecycleGates(target, { hasAuto: true }).autoAllowed &&
           entityLifecycleGates(owner, { hasAuto: true }).autoAllowed &&
           authority.get(activation.entityId)?.kind !== 'script' &&
@@ -3890,12 +4227,16 @@ export async function bootGame(
       // droppedByAuthority completes immediately. An attempted step first crosses the shared
       // target-scoped continuation gate, so same-tick touch/lifecycle ownership is visible before
       // the next command can run.
-      await runAutoStepThroughContinuation(
+      const step = await runAutoStepThroughContinuation(
         command.target.entity,
         command.dir,
         signal,
         context.autoMotionCheckpoint,
       )
+      if (auto && step.outcome === 'attempted' && command.target.entity === auto.entityId) {
+        const elapsedMs = motion.autoStepCarry(auto.entityId, step.commandEpoch)
+        if (elapsedMs > 0) auto.stepBeat = { now: frames.now, elapsedMs }
+      }
       return
     }
     if (
@@ -3925,6 +4266,7 @@ export async function bootGame(
       await cameraSession.pan(command.dx, command.dy, 1, signal, true)
       return
     }
+    const before = player.pos
     await executeScriptHostEffect(
       context.timing === 'auto' ? autoHost : scriptHost,
       command,
@@ -3932,8 +4274,20 @@ export async function bootGame(
       signal,
       { currentSceneId: () => activeScene.scene.id, ...(commitControl ? { commitControl } : {}) },
     )
-    if (nudgeAfterLanding && context.timing !== 'auto' && (command.dx !== 0 || command.dy !== 0)) {
-      // Start the following wait from the first visible stair pose.
+    if (
+      (command.kind === 'moveParty' || command.kind === 'nudgeParty') &&
+      context.timing === 'interactive' &&
+      signal === scriptAbort?.signal &&
+      gridDist(before, player.pos) > 0
+    )
+      lastScriptedFoot = { signal, pos: player.pos }
+    if (
+      (nudgeAfterLanding || firstNativeTouchNudge) &&
+      command.kind === 'nudgeParty' &&
+      context.timing !== 'auto' &&
+      (command.dx !== 0 || command.dy !== 0)
+    ) {
+      // The contact itself is already painted. Show the separate movement before its wait.
       await frames.waitForWorldPaint(signal)
     }
   }
@@ -3956,6 +4310,24 @@ export async function bootGame(
     )
     scriptRuntime = new ScriptProjectRuntime(canonicalProject, world, runtimeDigest, {
       lifecycleReferences,
+      beforeEntityStateChange: (command, context, signal) => {
+        if (
+          touchLandingSceneSession !== currentMotionSceneSessionId() ||
+          context.timing !== 'interactive' ||
+          signal !== scriptAbort?.signal ||
+          command.state > 0 ||
+          !canPaintUncoveredWorld()
+        )
+          return
+        const targets = command.kind === 'setEntityState' ? [command.target] : command.targets
+        if (
+          targets.some(
+            (target) =>
+              target.scene === activeScene.scene.id && sourceEntityIsInView(target.entity),
+          )
+        )
+          return frames.waitForWorldPaint(signal, true)
+      },
       executeEffect: (command, context, signal, commitControl) => {
         if (isLifecycleRuntimeCommand(command)) return
         return executeProjectScriptEffect(
@@ -3965,7 +4337,8 @@ export async function bootGame(
           commitControl,
         )
       },
-      worldChanged: (command, _context, commit) => refreshRuntimeProjection(command, commit),
+      worldChanged: (command, _context, commit, signal) =>
+        refreshRuntimeProjection(command, commit, signal),
       flowCompleted: (owner) => {
         const sceneId = owner.kind === 'entity-behavior' ? owner.target.scene : owner.scene
         if (sceneId !== activeScene.scene.id) return
@@ -4033,7 +4406,7 @@ export async function bootGame(
         // The entry captures the canvas. A closed dialogue can still be painted there.
         if (
           source === 'script' &&
-          (touchLandingNeedsPaint || (presentedWorldDialogue && !dialogBox.visible))
+          (touchLandingSceneSession !== undefined || (presentedWorldDialogue && !dialogBox.visible))
         )
           await frames.waitForWorldPaint(signal)
         return battleHost.start(
@@ -4176,6 +4549,11 @@ export async function bootGame(
 
   /** D15-1:同一 100ms snapshot 统一规划 entity / hostile / player，再原子提交。 */
   function advanceMoves(dt: number, pressed: ReadonlySet<string>): void {
+    if (sourceExitFadeOwner !== undefined) {
+      // Keep the frame's frozen cadence observable without advancing old-scene motion.
+      motion.advanceCadence(dt, true)
+      return
+    }
     cameraSession.advance(dt)
     // A passive-yield landing may have occurred while another script occupied the single runner.
     // Try delivery before accepting any new party movement; suspended targets keep the claim until
@@ -4189,7 +4567,7 @@ export async function bootGame(
       pressed.has('F9') ||
       pressed.has('[') ||
       pressed.has(']')
-    const playerInputAllowed =
+    const partyControlsOpen =
       !battleOwnsScene() &&
       !menus.active &&
       !dialogBox.active &&
@@ -4198,23 +4576,18 @@ export async function bootGame(
       !rewardGainQueue.active &&
       !scriptConfirmModal.active &&
       !presentation.busy() &&
-      !pendingTouchTrigger.pending &&
-      !playerInputBlockedByEdge
-    const inputDirection = playerInputAllowed ? heldDir() : null
-    // A near hostile takes the next world step before a held direction can turn the party.
+      !pendingTouchTrigger.pending
+    const heldDirection = partyControlsOpen ? heldDir() : null
+    const inputDirection = playerInputBlockedByEdge ? null : heldDirection
+    // Key release between world beats cannot change a committed field step. A modal or
+    // the end of a scripted move can still return the party to standing immediately.
     if (
-      inputDirection &&
-      inputDirection !== facing &&
-      (!hostileMotionGateOpen() || !hostileAtContact('pre-step'))
+      !runner &&
+      !motion.partyMove &&
+      !inputDirection &&
+      ((!playerInputStride && !releasedTouch) || !partyControlsOpen || playerInputBlockedByEdge)
     )
-      facing = inputDirection
-    // A scripted nudge owns its pose across the following wait. Exploration settling must not
-    // erase that pose every render frame; explicit setPartyFacing or script completion ends it.
-    if (!runner && !motion.partyMove && !inputDirection && walking) {
-      const settled = settleWalkAnimation({ walking, stepFrame })
-      walking = settled.walking
-      stepFrame = settled.stepFrame
-    }
+      walking = false
 
     // menu / battle freeze locomotion before cadence is accrued. Frozen wall time must not age
     // fairness rings, side-stick eligibility or slow-move parity.
@@ -4222,6 +4595,38 @@ export async function bootGame(
       menus.active || battleOwnsScene() || !!victoryFrame || scriptConfirmModal.active
     // ── 世界拍(STEP_MS=100ms):至多 1 拍/rAF,真积压丢弃(DM31 永不补帧)。──
     if (!motion.advanceCadence(dt, locomotionFrozen)) return
+    if (
+      [...autoActivations.values()].some(
+        ({ firstWorldTick }) => firstWorldTick === motion.worldTick,
+      )
+    )
+      motionContinuations.push(() => autoWakeGate.notify())
+    if (nativeTouchLaunch) {
+      const launch = nativeTouchLaunch
+      if (motion.worldTick >= launch.tick && (!launch.needsVisiblePaint || launch.presented))
+        motionContinuations.push(launch.resume)
+      // The contact scan and its first command run before the next automatic scene step.
+      return
+    }
+    if (releasedTouch && partyControlsOpen) {
+      if (releasedTouch.hadInputStep) {
+        const { target } = releasedTouch
+        releasedTouch = undefined
+        if (findTrigger('touch') === target && fireTrigger(target, 'scripted')) return
+      } else releasedTouch.hadInputStep = true
+    }
+    // A near hostile takes the next world step before a held direction can turn the party.
+    if (
+      inputDirection &&
+      inputDirection !== facing &&
+      (!hostileMotionGateOpen() || !hostileAtContact('pre-step'))
+    )
+      facing = inputDirection
+    if (partyControlsOpen && !motion.partyMove && !authority.has('party') && !heldDirection) {
+      const settled = settleWalkAnimation({ walking, stepFrame })
+      walking = settled.walking
+      stepFrame = settled.stepFrame
+    }
 
     // Dialogue deliberately does not freeze unrelated auto entities. Scripted presentation
     // continues through its own runner outside the global menu/battle gates above.
@@ -4287,6 +4692,7 @@ export async function bootGame(
       facing = result.facing
       const moved = from.col !== result.pos.col || from.row !== result.pos.row
       if (moved) {
+        stepFrame = (stepFrame + 1) % 4
         authoredPartyFacing = null
         worldPresentation.clearPartyPoses()
         pushTrail(trail, player.pos, result.facing, departingFacing)
@@ -4295,12 +4701,11 @@ export async function bootGame(
         deriveFollowers()
       }
       if (result.done) {
-        walking = false
+        const settled = settleWalkAnimation({ walking, stepFrame })
+        walking = settled.walking
+        stepFrame = settled.stepFrame
         scriptedPartyLandingNeedsPaint = moved
         motionContinuations.push(() => motion.completePartyMove(mv))
-      } else {
-        walking = true
-        stepFrame = (stepFrame + 1) % 4
       }
       updateCamera()
     }
@@ -4618,10 +5023,12 @@ export async function bootGame(
         motionActorKey({ kind: 'entity' as const, id: entity.id }),
       ),
     ])
+    // Keep the standing party fixed until the last dialogue slot has cleared.
+    const canPartyYield = canWriteParty && !dialogBox.visible
     const { plan, previousSideSticks } = motion.plan({
       actors,
       intents,
-      partyCanYield: canWriteParty && !pendingTouchTrigger.pending,
+      partyCanYield: canPartyYield && !pendingTouchTrigger.pending,
       terrainBlocked: (pos) => isBlockedAt(activeScene.map, pos),
       liveActors: liveMotionMembers,
     })
@@ -4728,7 +5135,8 @@ export async function bootGame(
             if (transporting) continue
             if (reachedEndpoint) {
               worldPresentation.clearEntityFrame(meta.entity.id)
-              motion.clearExplicitAnimation(meta.entity.id)
+              const previousStepWasSlow =
+                meta.slot?.kind === 'move' && meta.slot.slowCadence && meta.slot.speed === 'slow'
               const automatic = autoMotionSlots.get(meta.entity.id)
               const pendingActivation = autoActivations.get(meta.entity.id)
               const automaticOwner = automatic?.activationOwnerId
@@ -4754,6 +5162,9 @@ export async function bootGame(
                 // The foreground waypoint is not the retained automatic walk's destination.
                 // Count this real arrival step and return the gait to that exact paused owner.
                 // Take still presents a standing pose; release resumes the phase, not step one.
+                if (previousStepWasSlow && automatic.slowCadence && automatic.speed === 'slow')
+                  automatic.slowRestPending = true
+                else motion.clearExplicitAnimation(meta.entity.id)
                 markEntityGait(meta.entity.id, 'auto', automatic.commandEpoch)
               } else if (meta.source === 'script' && pendingActivation) {
                 motion.rememberScriptGaitHandoff(
@@ -4761,8 +5172,12 @@ export async function bootGame(
                   outcome.to,
                   currentMotionSceneSessionId(),
                   { ownerId: pendingActivation.entityId, epoch: pendingActivation.epoch },
+                  previousStepWasSlow,
                 )
-              } else clearEntityGait(meta.entity.id)
+              } else {
+                motion.clearExplicitAnimation(meta.entity.id)
+                clearEntityGait(meta.entity.id)
+              }
             } else markEntityGait(meta.entity.id, meta.source, meta.epoch)
           }
         }
@@ -4799,6 +5214,7 @@ export async function bootGame(
               }
             } else {
               walking = playerMoved
+              playerInputStride = playerMoved
               if (playerMoved) {
                 authoredPartyFacing = null
                 worldPresentation.setPartyGesture(null)
@@ -4822,7 +5238,7 @@ export async function bootGame(
         // participates in the scene. Preserve the first-stage contact response as a post-commit
         // party yield: choose the NPC-facing next direction, then the remaining cardinal slots,
         // without adding a collision check to authored movement itself.
-        if (canWriteParty && !authority.has('party') && !playerMoved) {
+        if (canPartyYield && !authority.has('party') && !playerMoved) {
           const directionOrder: Record<Facing, Facing[]> = {
             down: ['left', 'up', 'right', 'down'],
             left: ['up', 'right', 'down', 'left'],
@@ -4881,11 +5297,14 @@ export async function bootGame(
         const runnerBeforeTouch = runner
         if (playerMoved) {
           const touched = findTrigger('touch')
-          if (touched) {
+          if (touched && touched !== releasedTouch?.target) {
             if (runner) enqueuePendingTouchTrigger(touched)
             else {
-              touchLandingNeedsPaint = true
-              fireTrigger(touched)
+              touchLandingSceneSession = currentMotionSceneSessionId()
+              touchLandingStep = walking
+                ? { pos: { ...player.pos }, facing, stepFrame, firstEffect: true }
+                : undefined
+              fireTrigger(touched, 'field')
             }
             // The landing owns this world's post-contact slot even when another runner currently
             // occupies the single script driver. Delivery is deferred, never silently discarded.
@@ -4909,7 +5328,7 @@ export async function bootGame(
         // A chasePlayer leaf that just reached contact owns its terminal semantics: the next leaf
         // fires self exactly once. Engine-hostile postcontact must not steal that same-tick claim.
         const contact = hostileAtContact('post-step', chaseTerminalOwners)
-        if (contact) beginHostileEncounter(contact)
+        if (contact) beginHostileEncounter(contact, playerMoved && playerOutcome?.kind === 'moved')
       },
       queueContinuations: () => {
         // The frame drains the touch runner to its first real wait before waking these owners.
@@ -4938,7 +5357,7 @@ export async function bootGame(
   }
 
   /** M3b:单实体 auto 巡逻/环境动画循环 runner(与主脚本并行,同原版;hidden 挂起)。 */
-  function startAutoRunner(e: EntityDef): void {
+  function startAutoRunner(e: EntityDef, firstWorldTick = motion.worldTick): void {
     const auto = e.pages?.[0]?.auto
     if (!auto?.stages.length || autoActivations.has(e.id)) return
     const phase = lifecycleEntryFor(e.id)?.phase
@@ -4958,6 +5377,7 @@ export async function bootGame(
       controller,
       epoch: nextAutoActivationEpoch++,
       sceneSessionId: currentMotionSceneSessionId(),
+      firstWorldTick,
     }
     const ac = controller
     const finishWork = scriptWork.begin(ac.signal)
@@ -5078,16 +5498,22 @@ export async function bootGame(
     pendingChaseTerminal.delete(entityId)
   }
   let hostileBusy = false // 遇敌处理中(开战/演出),暂停所有 hostile 追逐
-  function syncBattleAutomaticWaits(): void {
-    // The map stays suspended while battle and its own scripts keep using gameplay time.
+  function setSourceExitFadeOwner(owner: FadeOwner | undefined): void {
+    if (sourceExitFadeOwner === owner) return
+    sourceExitFadeOwner = owner
+    syncAutomaticWaits()
+  }
+  function syncAutomaticWaits(): void {
+    // The local world can be suspended while rendering and foreground scripts keep their clock.
     for (const id of autoActivations.keys()) syncAutomaticWait(id)
     autoWakeGate.notify()
   }
   function setHostileBusy(busy: boolean): void {
     hostileBusy = busy
-    syncBattleAutomaticWaits()
+    syncAutomaticWaits()
   }
   const hostileMotionGateOpen = (): boolean =>
+    sourceExitFadeOwner === undefined &&
     !hostileBusy &&
     !pendingTouchTrigger.pending &&
     !presentation.busy() &&
@@ -5157,7 +5583,7 @@ export async function bootGame(
       // contact check runs only after a landing touch has had its chance to take control.
       return phase === 'pre-step' ? distance < 1.5 : distance <= 1
     })
-  const beginHostileEncounter = (entity: EntityDef): void => {
+  const beginHostileEncounter = (entity: EntityDef, playerLanded = false): void => {
     const hostile = entity.hostile
     if (!hostile || hostileBusy) return
     hostileReady.delete(entity.id)
@@ -5165,7 +5591,8 @@ export async function bootGame(
     pendingChaseTerminal.delete(entity.id)
     clearMotionStick({ kind: 'entity', id: entity.id })
     clearEntityGait(entity.id)
-    void runHostileEncounter(entity, hostile).catch((error: unknown) => {
+    const waitForLandingPaint = playerLanded && canPaintUncoveredWorld()
+    void runHostileEncounter(entity, hostile, waitForLandingPaint).catch((error: unknown) => {
       if (!isAbortError(error)) console.error('[battle] hostile encounter', entity.id, error)
     })
   }
@@ -5281,6 +5708,7 @@ export async function bootGame(
   async function runHostileEncounter(
     e: EntityDef,
     h: NonNullable<EntityDef['hostile']>,
+    waitForLandingPaint: boolean,
   ): Promise<void> {
     const encounterController = new AbortController()
     const encounterSignal = encounterController.signal
@@ -5315,6 +5743,9 @@ export async function bootGame(
     if (gameOverOnDefeat) ordinaryDefeatSignal = encounterSignal
     const finishWork = scriptWork.begin(encounterSignal)
     try {
+      // A post-step claim already owns input. Let this frame submit the party at the contact
+      // position before the battle captures the world canvas or turns a directional enemy.
+      if (waitForLandingPaint) await frames.waitForWorldPaint(encounterSignal, true)
       if (activeScene.entitySpriteDefs.get(e.id)?.layout.kind === 'directional') {
         e.facing = interactionFacingToward(e.pos, player.pos)
         host.setEntityFrame(e.id, 0)
@@ -5361,12 +5792,12 @@ export async function bootGame(
     }
   }
   /** 停单实体 auto(0x24 换 autoScript 用:停旧起新)。 */
-  function restartAutoRunner(e: EntityDef): void {
+  function restartAutoRunner(e: EntityDef, firstWorldTick = motion.worldTick): void {
     automaticActionOwners.get(e.id)?.abort()
     automaticActionOwners.delete(e.id)
     autoActivations.get(e.id)?.controller.abort()
     autoActivations.delete(e.id)
-    startAutoRunner(e)
+    startAutoRunner(e, firstWorldTick)
   }
   function maybeResumeLifecycleHiddenMotion(targetId: string): void {
     const target = activeScene.scene.entities.find((entity) => entity.id === targetId)
@@ -5489,55 +5920,163 @@ export async function bootGame(
     }
   }
 
+  function nativeTouchBodyAtStart(signal: AbortSignal | undefined) {
+    const touch = nativeTouchBody
+    if (
+      touch &&
+      touch.signal === signal &&
+      touch.tick === motion.worldTick &&
+      touch.sceneSession === currentMotionSceneSessionId()
+    )
+      return touch
+  }
+
+  /** A reserved trigger waits on the existing world cadence, while still owning the runner. */
+  function waitForTouchLaunch(steps: number, signal: AbortSignal): Promise<boolean> {
+    return scriptWorkWait<boolean>(signal, (resolve, reject) => {
+      const finish = () => {
+        if (nativeTouchLaunch === launch) nativeTouchLaunch = undefined
+        signal.removeEventListener('abort', abort)
+      }
+      const abort = () => {
+        finish()
+        reject(asyncIntentAbortError('触踏所属 runner 已取消'))
+      }
+      const launch = {
+        tick: motion.worldTick + steps,
+        position: player.pos,
+        facing,
+        stepFrame,
+        walking,
+        needsVisiblePaint: canPaintUncoveredWorld(),
+        presented: false,
+        resume: () => {
+          finish()
+          resolve(launch.presented)
+        },
+      }
+      nativeTouchLaunch = launch
+      signal.addEventListener('abort', abort, { once: true })
+      if (signal.aborted) abort()
+    })
+  }
+
   /** 起一段触发/进场脚本(单脚本槽;收尾后接排队的 onEnter)。 */
-  function startScript(key: string, _binding: RuntimeScriptBinding, selfId?: string): void {
+  function startScript(
+    key: string,
+    _binding: RuntimeScriptBinding,
+    selfId?: string,
+    touchLeadSteps = 0,
+  ): void {
     if (runner) return
+    releasedTouch = undefined
+    const triggerOrigin = player.pos
+    const triggerSession = currentMotionSceneSessionId()
     const triggerOwnerId =
       key.startsWith('s:') || key.startsWith('hostile:') ? null : (selfId ?? key)
     if (walking) deriveFollowers()
     const triggerEntity = activeScene.scene.entities.find(({ id }) => id === triggerOwnerId)
     const stationaryTouch =
       triggerEntity?.pages?.[0]?.trigger?.on === 'touch' &&
-      activeScene.entitySpriteDefs.get(triggerEntity.id)?.layout.kind === 'static'
-    // Original non-directional touch sprites do not reset the party's just-completed step.
-    if (!stationaryTouch) {
+      activeScene.entitySpriteDefs.get(triggerEntity.id)?.layout.kind !== 'directional'
+    // A touch without directional sprite frames keeps the contact step visible.
+    // An entry hook can run while the newly materialized party is already standing.
+    // It does not consume an additional idle stride beat in that scene.
+    if (!stationaryTouch && (walking || !key.startsWith('s:'))) {
       const settledWalk = settleWalkAnimation({ walking, stepFrame })
       walking = settledWalk.walking
       stepFrame = settledWalk.stepFrame
+    }
+    if (triggerEntity?.pages?.[0]?.trigger?.on === 'interact') {
+      const layout = activeScene.entitySpriteDefs.get(triggerEntity.id)?.layout
+      const frame = worldPresentation.renderedEntityFrame(triggerEntity.id)
+      if (
+        layout?.kind === 'directional' &&
+        frame !== undefined &&
+        frame < layout.framesPerDir * 4
+      ) {
+        // Face the manual interaction as a party. Foreground commands may override the pose.
+        for (const follower of world.party.slice(1))
+          worldPresentation.setFollowerPose(follower.id, facing, 0)
+      }
     }
     if (scriptRuntime) {
       const runtime = scriptRuntime
       const canonical = sceneResources.peek(activeScene.scene.id)
       if (!canonical) throw new Error(`script 当前场景未缓存: ${activeScene.scene.id}`)
+      poseCadence.clear()
       scriptAbort = new AbortController()
       const controller = scriptAbort
       const finishWork = scriptWork.begin(controller.signal)
       const active = { running: true }
       runner = active
       runnerTriggerOwnerId = triggerOwnerId
-      const execution = key.startsWith('s:')
-        ? runtime.runSceneHook(canonical, 'onEnter', {
-            signal: controller.signal,
-            runSceneEntry: true,
-          })
-        : key.startsWith('hostile:')
-          ? (() => {
-              const entityId = key.slice('hostile:'.length)
-              const definition = canonical.entities.find((entity) => entity.id === entityId)
-              const commands =
-                definition?.hostile?.onLose && definition.hostile.onLose !== 'gameOver'
-                  ? definition.hostile.onLose
-                  : []
-              return runtime.runCommands(commands, {
-                signal: controller.signal,
-                self: { scene: canonical.id, entity: entityId },
-              })
-            })()
-          : runtime.runEntityBehavior(canonical, selfId ?? key, 'trigger', {
+      const execute = (): Promise<unknown> =>
+        key.startsWith('s:')
+          ? runtime.runSceneHook(canonical, 'onEnter', {
               signal: controller.signal,
+              runSceneEntry: true,
+            })
+          : key.startsWith('hostile:')
+            ? (() => {
+                const entityId = key.slice('hostile:'.length)
+                const definition = canonical.entities.find((entity) => entity.id === entityId)
+                const commands =
+                  definition?.hostile?.onLose && definition.hostile.onLose !== 'gameOver'
+                    ? definition.hostile.onLose
+                    : []
+                return runtime.runCommands(commands, {
+                  signal: controller.signal,
+                  self: { scene: canonical.id, entity: entityId },
+                })
+              })()
+            : runtime.runEntityBehavior(canonical, selfId ?? key, 'trigger', {
+                signal: controller.signal,
+              })
+      const triggerRevision = entityTriggerRevision.get(key) ?? 0
+      const step = touchLandingStep
+      const execution =
+        touchLeadSteps === 0
+          ? execute()
+          : waitForTouchLaunch(touchLeadSteps, controller.signal).then((presented) => {
+              assertRunnerActive(controller.signal, '触踏所属 runner 已取消')
+              if (
+                triggerSession !== currentMotionSceneSessionId() ||
+                triggerOrigin !== player.pos ||
+                (entityTriggerRevision.get(key) ?? 0) !== triggerRevision
+              )
+                throw asyncIntentAbortError('触踏的场景、落点或触发行为已替换')
+              nativeTouchBody = {
+                signal: controller.signal,
+                tick: motion.worldTick,
+                sceneSession: triggerSession,
+                step,
+                presented,
+              }
+              return execute()
             })
       void execution
-        .then(() => paintArrivalBeforeTouch(controller.signal))
+        .then(() => {
+          if (
+            triggerOwnerId &&
+            triggerSession === currentMotionSceneSessionId() &&
+            lastScriptedFoot?.signal === controller.signal &&
+            lastScriptedFoot.pos === player.pos &&
+            triggerOrigin !== player.pos &&
+            !pendingOnEnter &&
+            !sceneChangedByScript &&
+            !pendingTouchTrigger.pending
+          ) {
+            const contact = findTrigger('touch')
+            if (
+              contact &&
+              contact.id !== triggerOwnerId &&
+              gridDist(triggerOrigin, contact.pos) > (contact.pages?.[0]?.trigger?.range ?? 0)
+            )
+              releasedTouch = { target: contact, hadInputStep: false }
+          }
+          return paintArrivalBeforeTouch(controller.signal)
+        })
         .catch((error: unknown) => {
           if (!isAbortError(error)) {
             console.error('[script]', key, error)
@@ -5546,6 +6085,7 @@ export async function bootGame(
         })
         .finally(() => {
           active.running = false
+          if (nativeTouchBody?.signal === controller.signal) nativeTouchBody = undefined
           if (runner !== active) return
           dialogBox.close()
           runner = null
@@ -5583,6 +6123,7 @@ export async function bootGame(
   /** 强停脚本(读档/dev 切场景):abort 全树 + 兑现悬挂 driver + 清演出态。 */
   function abortScript(): void {
     sceneSwitchIntent.invalidate()
+    setSourceExitFadeOwner(undefined)
     worldMutationIntent.invalidate()
     invalidatePendingScriptMutations()
     battleHost.cancel()
@@ -5613,8 +6154,12 @@ export async function bootGame(
     fadingSourceFrame = undefined
     presentedBattleFrame = false
     presentedWorldDialogue = false
-    touchLandingNeedsPaint = false
+    touchLandingSceneSession = undefined
+    touchLandingStep = undefined
+    visibleTouchTurn = undefined
     scriptedPartyLandingNeedsPaint = false
+    lastScriptedFoot = undefined
+    releasedTouch = undefined
     ditherTransition.cancel()
     sceneEntrySession.cancel()
     worldPresentation.clearEntityFrames()
@@ -5710,10 +6255,14 @@ export async function bootGame(
     )
   }
 
-  function fireTrigger(e: EntityDef): boolean {
+  function fireTrigger(e: EntityDef, from?: 'field' | 'scripted'): boolean {
     const t = e.pages?.[0]?.trigger
     if (!t || runner) return false
-    startScript(e.id, t.stages, e.id)
+    // A static zone has no actor to turn. A field step still has its next scan and dispatch
+    // beats ahead; a released scripted step already used the existing rescan sequence.
+    const touchLeadSteps =
+      'zone' in e && e.zone && t.on === 'touch' && from ? (from === 'field' ? 2 : 1) : 0
+    startScript(e.id, t.stages, e.id, touchLeadSteps)
     return runner !== null
   }
 
@@ -6292,6 +6841,7 @@ export async function bootGame(
   }
 
   function render(frameAt: number): void {
+    worldOutputComposed = false
     // The next actual paint supersedes a just-confirmed dialogue's canvas.
     preserveClosedDialogFrame = false
     const scriptConfirm = scriptConfirmModal.view
@@ -6316,8 +6866,7 @@ export async function bootGame(
       return
     }
     const showingGameOver = gameOverPresentation.draw(ctx, frames.now)
-    const hold = screenHold.active
-    const onBlackMatte = hold !== null && fadeDriver.value === 1 && fadeDriver.ownsValue(hold.owner)
+    const onBlackMatte = ownedBlackMatte()
     let cinematicLayerDrawn = false
     if (!showingGameOver) {
       // SceneEntry Prepare 从 preflight 起冻结上一张完整 presented frame。fade-out 也在这张
@@ -6349,6 +6898,14 @@ export async function bootGame(
           ? authoredPartyFacing.facing
           : facing
       const partyLayer = canonicalScript.vars['sys:partyLayer'] ?? 0
+      const touchTurn = visibleTouchTurn
+      const landedStep =
+        touchTurn &&
+        touchTurn.signal === scriptAbort?.signal &&
+        !touchTurn.signal.aborted &&
+        touchTurn.sceneSession === currentMotionSceneSessionId()
+          ? touchTurn.step
+          : undefined
       const awareness = world.hostileAwareness
       const repelWalkPhase =
         awareness?.rangeMultiplier === 0 && awareness.remainingMs > 0
@@ -6377,7 +6934,13 @@ export async function bootGame(
         entityLayer: (id) => readOwnEntry(runtimeScript.entityLayer, id),
         party: world.party,
         partyVisual,
-        player: { pos: player.pos, facing: renderedFacing, walking, stepFrame, layer: partyLayer },
+        player: {
+          pos: player.pos,
+          facing: renderedFacing,
+          walking: walking || landedStep !== undefined,
+          stepFrame: landedStep?.stepFrame ?? stepFrame,
+          layer: partyLayer,
+        },
         followers: followerPos,
         extraFollowerSpriteIds: runtimeScript.followers ?? [],
         extraFollowerPosition: (partyIndex) => {
@@ -6622,6 +7185,7 @@ export async function bootGame(
       }
     }
     syncDitherDebugDataset()
+    worldOutputComposed = true
   }
 
   /** 调试层（将来可移入编辑器）：iso 菱形网格 + 每站立点 isBlocked(绿走/红禁) + 玩家脚点。 */
@@ -6852,6 +7416,7 @@ export async function bootGame(
     afterScriptWork: (action) => scriptWork.whenIdle(action),
     settleMotionContinuations: () => {
       for (const resume of motionContinuations.splice(0)) resume()
+      if (motion.worldTicksThisFrame) touchBeatGate.notify()
     },
     activateConfirm: activateScriptConfirm,
     resumeScriptGates: resumeScriptExecutionGates,
@@ -6873,6 +7438,11 @@ export async function bootGame(
     deriveMounts,
     advanceLifecycle: advanceLifecycleWorldStepIfEligible,
     advanceEntityActions: (dt) => {
+      const sourceExitHeld = sourceExitFadeOwner !== undefined
+      // The target keeps its projected ambient phase until the entry stops owning the reveal.
+      const entryHeld =
+        autoRunnersPendingForEntry &&
+        sceneEntrySession.active?.targetSceneId === activeScene.scene.id
       entityActions.advance(dt, (id, source, owner) => {
         const entity = activeScene.scene.entities.find((candidate) => candidate.id === id)
         const slot = scriptMotionSlots.get(id)
@@ -6880,6 +7450,7 @@ export async function bootGame(
         // remains paused; ordinary script takes and automatic override owners still pause actions.
         const transporting = slot?.kind === 'move' && slot.preserveFacing
         return (
+          sourceExitHeld ||
           battleOwnsScene() ||
           !entity ||
           !entityLifecycleGates(entity).visible ||
@@ -6887,7 +7458,8 @@ export async function bootGame(
           motion.hasGait(id) ||
           motion.hasExplicitAnimation(id) ||
           (source === 'automatic' &&
-            ((authority.get(id)?.kind === 'script' && !transporting) ||
+            (entryHeld ||
+              (authority.get(id)?.kind === 'script' && !transporting) ||
               (owner !== undefined && authority.get(owner)?.kind === 'script')))
         )
       })
@@ -6910,10 +7482,23 @@ export async function bootGame(
     routeInput: (pressed, realNow) => {
       if (!loadReveal) routeRuntimeInput(pressed, realNow, inputPorts)
     },
-    presentWorld: (frameAt) => {
+    presentWorld: (frameAt, reportVisibleWorldPaint) => {
       motion.clearScriptGaitHandoffs()
+      const canExposeWorld = canPaintUncoveredWorld()
       runWithPresentationFinalizer(() => render(frameAt), abortScript)
-      touchLandingNeedsPaint = false
+      if (canExposeWorld && worldOutputComposed) {
+        const launch = nativeTouchLaunch
+        if (
+          launch?.position === player.pos &&
+          launch.facing === facing &&
+          launch.stepFrame === stepFrame &&
+          launch.walking === walking
+        )
+          launch.presented = true
+        reportVisibleWorldPaint?.()
+      }
+      touchLandingSceneSession = undefined
+      touchLandingStep = undefined
       scriptedPartyLandingNeedsPaint = false
     },
   }
@@ -7142,14 +7727,24 @@ export async function bootGame(
       import('@type-pal/content').BattleChoreography[] | undefined
     > => {
       if (!choreoScene) return undefined
-      const def = await getSceneDef(choreoScene).catch(() => undefined)
+      const def = await getCanonicalScene(choreoScene).catch(() => undefined)
       let found: import('@type-pal/content').BattleChoreography[] | undefined
+      const visitedScripts = new Set<string>()
       const walk = (o: unknown): void => {
         if (Array.isArray(o)) o.forEach(walk)
         else if (o && typeof o === 'object') {
-          const c = o as { kind?: string; enemyTeamId?: string; choreography?: unknown }
+          const c = o as {
+            kind?: string
+            enemyTeamId?: string
+            choreography?: unknown
+            script?: string
+          }
           if (c.kind === 'startBattle' && c.enemyTeamId === battleParam && c.choreography)
             found = c.choreography as import('@type-pal/content').BattleChoreography[]
+          if (c.kind === 'callScript' && c.script && !visitedScripts.has(c.script)) {
+            visitedScripts.add(c.script)
+            walk(canonicalProject.sharedScripts[c.script]?.body)
+          }
           for (const v of Object.values(o)) walk(v)
         }
       }

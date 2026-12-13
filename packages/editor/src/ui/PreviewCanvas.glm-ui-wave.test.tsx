@@ -11,7 +11,7 @@
 import { Blob as NodeBlob } from 'node:buffer'
 // @ts-expect-error Node test-host bridge only.
 import { webcrypto } from 'node:crypto'
-import type { AssetCatalogV1, MapIndexV1, SceneDef, ScriptStage } from '@type-pal/content'
+import type { AssetCatalogV1, Locale, MapIndexV1, SceneDef, ScriptStage } from '@type-pal/content'
 import { checkAuthorDialogueCue, validateAuthorScenes } from '@type-pal/content'
 import type { AssetBase, ProjectMap, TilesetDef } from '@type-pal/reforge'
 import { act } from 'react'
@@ -123,7 +123,11 @@ function playbackStub(mode: string): Playback {
 
 async function renderPreview(
   playback: Playback,
-  options: { focusEntityId?: string; startPlayback?: (paused: boolean) => void } = {},
+  options: {
+    focusEntityId?: string
+    locale?: Locale
+    startPlayback?: (paused: boolean) => void
+  } = {},
 ): Promise<void> {
   await act(async () => {
     root.render(
@@ -146,7 +150,7 @@ async function renderPreview(
         projectMaps={legalMaps}
         mapIndex={legalMapIndex}
         tilesets={legalTilesets}
-        locale={previewLocale}
+        locale={options.locale ?? previewLocale}
         playback={playback}
         startPlayback={options.startPlayback}
       />,
@@ -273,6 +277,43 @@ describe('U4b PreviewCanvas 委派与防御（回放控制器局部合同，非�
     expect(url).toContain(`scene=${scene.id}`)
     expect(url).toContain('pos=3,5')
     expect(url).toContain('facing=up')
+  })
+
+  test('预演对白绘制颜色标记，保留行分隔、字面文字和奖励行', async () => {
+    const playback = playbackStub('running')
+    playback.view.dialog = {
+      cue: {
+        rows: [
+          { text: 'preview.night' },
+          { text: 'preview.replies' },
+          { reward: { kind: 'item', itemName: 'preview.item', count: 2 } },
+        ],
+      },
+      resolve: vi.fn(),
+    }
+    await renderPreview(playback, {
+      locale: {
+        'preview.night': '<yellow>门外传来哭泣声．．</yellow>　<未识别>',
+        'preview.replies': '怎么了？<cyan>说话</cyan><red>退开</red><redAlt>快走</redAlt>',
+        'preview.item': '灵山仙芝',
+      },
+    })
+
+    const text = host.querySelector('.preview-dialog .txt')
+    expect(text?.textContent).toBe(
+      '门外传来哭泣声．．　<未识别>\n怎么了？说话退开快走\n获得灵山仙芝 × 2',
+    )
+    expect(
+      [...(text?.querySelectorAll('span') ?? [])].map((span) => [
+        span.textContent,
+        span.style.color,
+      ]),
+    ).toEqual([
+      ['门外传来哭泣声．．', 'rgb(255, 223, 134)'],
+      ['说话', 'rgb(121, 219, 186)'],
+      ['退开', 'rgb(190, 73, 60)'],
+      ['快走', 'rgb(150, 32, 24)'],
+    ])
   })
 
   test('对话行解析说话人并经继续按钮 confirmDialog', async () => {

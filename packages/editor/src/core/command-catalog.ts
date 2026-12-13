@@ -158,7 +158,7 @@ export const COMMAND_CATALOG: CatalogEntry[] = [
     group: '演出/对话',
     params: [['ms', '毫秒']],
     desc: '脚本暂停 N 毫秒。',
-    origin: '0x0A 系延时',
+    origin: '0x09 等待逻辑帧',
   },
   // 流程/存档
   {
