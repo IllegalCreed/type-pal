@@ -153,6 +153,8 @@ test('missing targets and invalid entity overrides fail instead of restoring sce
   expect(applySceneInitialState(scene, { ...state, scenes: [] })).toBe(scene)
   for (const [entities, error] of [
     [[{ entityId: 'a', hidden: 0 }], 'hidden: 需要布尔值'],
+    [[{ entityId: 'a', facing: 'north' }], 'facing: 无效朝向'],
+    [[{ entityId: 'a', entityState: 0.5 }], 'entityState: 需要安全整数'],
     [[{ entityId: 'a', pos: { col: Infinity, row: 0, height: 0 } }], 'col: 需要有限数值'],
     [[{ entityId: 'a' }, { entityId: 'a' }], 'entities: ID重复'],
     [[{ entityId: 'a', motion: {} }], '实体状态: 不支持属性 motion'],

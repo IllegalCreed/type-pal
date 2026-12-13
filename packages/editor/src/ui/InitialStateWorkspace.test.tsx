@@ -155,6 +155,28 @@ async function addScene() {
 }
 const canvas = () => probes.canvas.mock.lastCall![0] as Parameters<typeof SceneCanvas>[0]
 
+test('the preview projects the actor frame and script state and restores the manual gates on clear', async () => {
+  const rig = await workspace()
+  const field = (label: string) =>
+    inspector.querySelector<HTMLInputElement>(`input[aria-label="${label}"]`)!
+  const entry = () => rig.main.getState().scriptPreview!.states[0]!.scenes[0]!.entities[0]!
+  const initial = structuredClone(entry())
+  const actor = () => canvas().scene.entities[0]!
+  const before = structuredClone(actor())
+  await setInputValue(field('初始定帧偏移'), '2')
+  expect(canvas().entityPreviewFrames?.get('host')).toBe(2)
+  await setInputValue(field('初始脚本状态值'), '0')
+  expect(entry()).toMatchObject({ frame: 2, entityState: 0 })
+  expect(actor()).toMatchObject({ hidden: true, collide: false })
+  await setInputValue(field('初始脚本状态值'), '2')
+  expect(actor()).toMatchObject({ hidden: false, collide: true })
+  await setInputValue(field('初始脚本状态值'), '')
+  await setInputValue(field('初始定帧偏移'), '')
+  expect(entry()).toEqual(initial)
+  expect(canvas().entityPreviewFrames?.has('host')).toBe(false)
+  expect(actor()).toEqual(before)
+})
+
 test('Inspector commits sparse false/zero values, restores inherited defaults, and undo preserves the author scene', async () => {
   const rig = await workspace()
   const field = (label: string) =>

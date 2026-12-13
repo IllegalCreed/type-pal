@@ -303,14 +303,7 @@ test('script movement owns keyboard until completion and then releases the explo
   h.assertInputUnchanged()
 })
 
-test.each([
-  { row: 1, reward: 3 },
-  { row: 0, reward: 0 },
-])('scene arrival checks the prepared touch range once without another player step (row $row)', async ({
-  row,
-  reward,
-}) => {
-  host = await installShellHost()
+async function recordArrivalFrames(actor: { scene: string; entity: string }) {
   const { WorldScenePresentation } = await import('./world-scene-presentation.js')
   const drawWorld = WorldScenePresentation.prototype.renderWorld
   const poses: number[] = []
@@ -319,11 +312,48 @@ test.each([
     input,
   ) {
     const camera = drawWorld.call(this, input)
-    const frame = this.renderedEntityFrame('greeter')
-    if (frame !== undefined && state().sceneId === 'b' && poses.at(-1) !== frame) poses.push(frame)
+    const frame = this.renderedEntityFrame(actor.entity)
+    if (frame !== undefined && state().sceneId === actor.scene && poses.at(-1) !== frame)
+      poses.push(frame)
     return camera
   })
+  return poses
+}
+
+test('a pose prepared before travel is visible on the first draw of the destination actor only', async () => {
+  host = await installShellHost()
+  const actor = { scene: 'b', entity: 'npc' }
+  const poses = await recordArrivalFrames(actor)
+  const first = story([
+    { kind: 'setEntityFacing', target: actor, facing: 'left' },
+    { kind: 'setEntityFrame', target: actor, frame: 2 },
+    { kind: 'wait', ms: 300 },
+    { kind: 'loadScene', scene: 'b' },
+  ])
+  const second = sceneWithCommands('b', [{ kind: 'wait', ms: 100 }])
+  const pos = { col: 5, row: 3, height: 0 }
+  second.entities = [{ id: 'npc', sprite: 'walker', pos, facing: 'down' }]
+  const fixture = await bootScenario(host, { first, second })
+  await advance(host, () => state().world.script?.entityPos?.b?.npc !== undefined)
+  expect(state().sceneId).toBe('a')
+  expect(state().entities[0]).toMatchObject({ id: 'npc', facing: 'down', pos: initialPos })
+  expect(state().world.script?.entityPos?.b?.npc).toEqual(pos)
+  await advance(host, () => state().sceneId === 'b' && !state().script.running)
+  expect(state().entities[0]).toMatchObject({ id: 'npc', facing: 'left', pos })
+  expect(poses).toEqual([2])
+  fixture.assertInputUnchanged()
+})
+
+test.each([
+  { row: 1, reward: 3 },
+  { row: 0, reward: 0 },
+])('scene arrival checks the prepared touch range once without another player step (row $row)', async ({
+  row,
+  reward,
+}) => {
+  host = await installShellHost()
   const greeter = { scene: 'b', entity: 'greeter' }
+  const poses = await recordArrivalFrames(greeter)
   const second = sceneWithCommands('b', [
     { kind: 'wait', ms: 100 },
     { kind: 'setEntityState', target: greeter, state: 1 },

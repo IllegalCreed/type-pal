@@ -214,6 +214,34 @@ describe('foreground scene timelines', () => {
       diagnostic: '.frame: 期望非负安全整数',
     },
     {
+      sample: 'fractional actor state',
+      action: { kind: 'setEntityState', state: 0.5 },
+      diagnostic: '.state: 期望安全整数',
+    },
+    {
+      sample: 'a party turn on an actor track',
+      action: { kind: 'setPartyFacing', facing: 'right' },
+      diagnostic: ': 队伍动作须由一条无实体目标的轨道编排',
+    },
+    {
+      sample: 'nonfinite party movement',
+      action: { kind: 'nudgeParty', dx: -8, dy: Infinity },
+      noTarget: true,
+      diagnostic: ': 位移须为有限像素值',
+    },
+    {
+      sample: 'fractional party layer',
+      action: { kind: 'nudgeParty', dx: -8, dy: 4, layer: 1.5 },
+      noTarget: true,
+      diagnostic: '.layer: 期望安全整数',
+    },
+    {
+      sample: 'negative party gesture',
+      action: { kind: 'setPartyFacing', facing: 'left', gesture: -1 },
+      noTarget: true,
+      diagnostic: '.gesture: 期望非负安全整数',
+    },
+    {
       sample: 'a fade owned by an actor',
       action: { kind: 'fade', dir: 'in', ms: 400 },
       diagnostic: ': 淡变须独占动作组，且有确定的正整数延时',

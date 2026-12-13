@@ -100,6 +100,32 @@ describe('Canonical preview movement', () => {
     }
   })
 
+  test('turning in place between nudges settles the previous stride before the next step', async () => {
+    const r = preview()
+    const p = r.p
+    const wait = { kind: 'wait', ms: 100 } as const
+    await r.start(
+      flowOf([
+        { kind: 'nudgeParty', dx: 16, dy: -8 },
+        wait,
+        { kind: 'nudgeParty', dx: 0, dy: 0, facing: 'left' },
+        wait,
+        { kind: 'nudgeParty', dx: -16, dy: 8, facing: 'left' },
+        wait,
+      ]),
+    )
+    const landing = { col: 0, row: -1, height: 2 }
+    expect(p.view.player).toMatchObject({ pos: landing, facing: 'down', walkStep: 1 })
+    p.tick(100)
+    await settle()
+    expect(p.view.player).toMatchObject({ pos: landing, facing: 'left' })
+    expect(p.view.player.walkStep).toBeUndefined()
+    p.tick(100)
+    await settle()
+    expect(p.view.player).toMatchObject({ pos: r.scene.entry.pos, facing: 'left', walkStep: 3 })
+    r.unchanged()
+  })
+
   test('party nudges advance real gait through waits and leave explicit poses to the author', async () => {
     const r = preview()
     const p = r.p

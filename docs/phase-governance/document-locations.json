@@ -6992,13 +6992,13 @@
     {
       "path": "docs/tasks/cards/E2E-CH1-1-chapter-one-closeout.md",
       "templateId": "task-card-v1",
-      "afterSha256": "723642b4abf177293204cac5717ca64a2f6167ac667a90d521506e7be02bc468",
+      "afterSha256": "6a6dcabcbb5932958c2e891ed5dc44635df5a9998bb4e8ae3f1ebac569f6f4a0",
       "review": {
         "author": "/root",
         "reviewer": "Codex 核源代码、运行时回归与双端原件",
         "date": "2026-12-13",
         "conclusion": "核双端接续、读回、分屏、清理和合并后的编辑器引用。",
-        "reviewedLines": 153,
+        "reviewedLines": 163,
         "acceptanceScope": "按双端原始输入和原生交接核实，保留录制失败记录与首轮 Git 恢复入口。"
       }
     },

@@ -423,6 +423,25 @@ export const approvedTestRetirements = Object.freeze(
       currentIdentityDigest: '463a581dcc33233d9b8f0bca333dd57146ee3a332602e239b5b66fc5647c0661',
       fileSha256: 'ba1fc1bb4509f768f8a80cb227ca98ee0faf1c3a7afe058223304a3f87fea6aa',
     },
+    // E2E-CH1-1: the five legacy e56 automatic walks now belong to 022 and 023.
+    {
+      file: 'packages/reforge/src/pal-inn-stairs-target.test.ts',
+      previous: 18,
+      current: 13,
+      previousIdentityDigest: '219f9c2eeabf703d418c52c2e8a92dd5287f62fc812035cbb801ce75295816e2',
+      currentIdentityDigest: '4c2a233777536ca677d4fccd12ec1aeb73cca27dc0ebe4f39c2b8bb24feeb91b',
+      fileSha256: 'f4eca614a967daebe30b21c1b4f818ef18faa11eb848dbe899f2be8e2fca5073',
+    },
+    // E2E-CH1-1: 44 old auto traces and three completion tails transfer to foreground
+    // playback, four row-away traces and four dedicated scene contracts. See the card.
+    {
+      file: 'packages/reforge/src/pal-unified-steps-content.test.ts',
+      previous: 5131,
+      current: 5092,
+      previousIdentityDigest: '78035d963485aaa35acff4a793f995502db647537f4b6f3d422525c54a3c7e2c',
+      currentIdentityDigest: '31a8a85cee0c6ad5d2e7caa9a907ac23899138cb34bd73e36ba6834afac7490f',
+      fileSha256: 'cce4f6482870cea103a09044d510a37f89db77b21e0ad7a6c1bf871211454d66',
+    },
     // 011 and 014 replace 19 automatic cases with four foreground contracts.
     // 018 replaces 18 automatic-only cases with native s001/e27 route evidence.
     // 017 adds the paired messenger continuation case, for a net retirement of 32.
