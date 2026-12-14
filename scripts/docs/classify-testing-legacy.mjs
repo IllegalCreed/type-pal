@@ -1,22 +1,22 @@
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 export const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 export const testingRoot = resolve(repoRoot, 'docs/testing')
 export const outputPath = resolve(testingRoot, 'legacy-flat-classification.json')
-const closeoutPlanPath = resolve(testingRoot, 'archive/migrations/legacy-full-closeout-plan.json')
-const closeoutPlan = existsSync(closeoutPlanPath)
-  ? JSON.parse(readFileSync(closeoutPlanPath, 'utf8'))
-  : { entries: [] }
-const closeoutEntries = [
-  ...(closeoutPlan.entries ?? []),
-  ...(closeoutPlan.entryFiles ?? []).flatMap(
-    (path) => JSON.parse(readFileSync(resolve(testingRoot, path), 'utf8')).entries,
-  ),
-]
-const closeoutByPath = new Map(closeoutEntries.map((entry) => [entry.path, entry]))
+
+function readCloseouts(root) {
+  const planPath = resolve(root, 'archive/migrations/legacy-full-closeout-plan.json')
+  if (!existsSync(planPath)) return new Map()
+  const plan = JSON.parse(readFileSync(planPath, 'utf8'))
+  const partEntries = (plan.entryFiles ?? []).flatMap(
+    (path) => JSON.parse(readFileSync(resolve(root, path), 'utf8')).entries,
+  )
+  const entries = [...(plan.entries ?? []), ...partEntries]
+  return new Map(entries.map((entry) => [entry.path, entry]))
+}
 
 const provenancePrefixes = new Map([
   ['codex', 'Codex'],
@@ -170,6 +170,7 @@ export function classifyPath(path, kind, sourceSha, options = {}) {
 
 export function buildClassification(root = testingRoot) {
   const legacy = JSON.parse(readFileSync(resolve(root, 'legacy-flat.json'), 'utf8'))
+  const closeoutByPath = readCloseouts(root)
   const active = legacy.entries
   const retired = (legacy.retired ?? []).map((entry) => ({
     ...entry,
@@ -234,7 +235,11 @@ export function writeClassification(root = testingRoot) {
   return classification
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  existsSync(process.argv[1]) &&
+  realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))
+) {
   const classification = writeClassification()
   console.log(`legacy testing classification written: ${classification.summary.total} entries`)
 }
