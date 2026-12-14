@@ -1,4 +1,10 @@
-import type { Facing, SpriteLayout, WalkSpeed } from '@type-pal/content'
+import {
+  type Facing,
+  type SceneDef,
+  type SpriteLayout,
+  validateAuthorScenes,
+  type WalkSpeed,
+} from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { flowOf, preview, settle, target } from './__tests__/playback-canonical-fixtures.js'
 import { Playback } from './playback.js'
@@ -247,6 +253,45 @@ describe('Canonical preview movement', () => {
     ])
     expect(p.mode).toBe('done')
     r.unchanged()
+  })
+
+  test('moves an authored entity named player without moving the party leader', async () => {
+    const initial = { col: 0, row: 0, height: 0 }
+    const endpoint = { col: 2.5, row: 3, height: 4 }
+    const scene = {
+      id: 'village',
+      mapId: 'map-village',
+      entry: { pos: initial, facing: 'down' },
+      entities: [{ id: 'player', zone: true, pos: { col: 2, row: 3, height: 4 } }],
+    } satisfies SceneDef
+    const author = validateAuthorScenes([scene])[0]
+    if (!author) throw new Error('Expected a valid authored scene')
+    const p = new Playback(scene)
+    try {
+      p.playCanonical(
+        'entity-movement',
+        flowOf([
+          {
+            kind: 'moveEntity',
+            target: { scene: scene.id, entity: 'player' },
+            to: endpoint,
+            speed: 'normal',
+          },
+        ]),
+        { scene: author, sharedScripts: {}, actorsById: {} },
+      )
+      await settle()
+      p.tick(780)
+      await settle()
+
+      expect(p.mode).toBe('done')
+      expect(p.view.player.pos).toEqual({ col: 0, row: 0, height: 0 })
+      expect(p.entityPos('player')).toEqual({ col: 2.5, row: 3, height: 4 })
+      expect(author.entities[0]?.pos).toEqual({ col: 2, row: 3, height: 4 })
+    } finally {
+      p.stop()
+      await settle()
+    }
   })
 
   test('global speed scales movement and a subsequent timer, not authored coordinates', async () => {

@@ -103,8 +103,7 @@ interface MoveJob {
   stepMs: number
   acc: number
   resolve: () => void
-  /** 'player' 或实体 id。 */
-  who: string
+  target: { kind: 'party' } | { kind: 'entity'; id: string }
 }
 
 /** 每步半格 + 像素轴朝向(与引擎同语义)。返回是否到达。 */
@@ -481,7 +480,10 @@ export class Playback {
       const definition = resolveScene(sceneId)
       const source = sceneDefinitions.get(sceneId)!
       const target = runtimeSceneView(definition, scratch.script!)
-      target.mapId = scratch.script?.mapOverride?.[sceneId] ?? target.mapId
+      const mapOverrides = scratch.script?.mapOverride
+      if (mapOverrides && Object.hasOwn(mapOverrides, sceneId)) {
+        target.mapId = mapOverrides[sceneId] ?? target.mapId
+      }
       const landing = resolveSceneSpawn(sceneId, target, {
         ...spawn,
         inheritFacing: this.view.player.facing,
@@ -925,7 +927,7 @@ export class Playback {
       mv.acc += d
       while (mv.acc >= mv.stepMs) {
         mv.acc -= mv.stepMs
-        if (mv.who === 'player') {
+        if (mv.target.kind === 'party') {
           const player = this.view.player
           const from = player.pos
           const r = stepToward(from, mv.to)
@@ -940,8 +942,9 @@ export class Playback {
           }
           if (from.col !== r.pos.col || from.row !== r.pos.row) this.advancePartyGait()
         } else {
-          const o = this.ov(mv.who)
-          const base = this.entityPos(mv.who)
+          const id = mv.target.id
+          const o = this.ov(id)
+          const base = this.entityPos(id)
           if (!base) {
             this.moves.splice(this.moves.indexOf(mv), 1)
             mv.resolve()
@@ -1169,7 +1172,13 @@ export class Playback {
     releaseEntity: (id) => this.log(`🔓 归还 ${id ?? '(全部)'}`),
     moveEntity: (id, to, speed) =>
       new Promise<void>((resolve) => {
-        this.moves.push({ who: id, to, stepMs: SPEED_MS[speed] ?? 130, acc: 0, resolve })
+        this.moves.push({
+          target: { kind: 'entity', id },
+          to,
+          stepMs: SPEED_MS[speed] ?? 130,
+          acc: 0,
+          resolve,
+        })
       }),
     stepEntity: (id, dir) => {
       const o = this.ov(id)
@@ -1203,7 +1212,13 @@ export class Playback {
     },
     moveParty: (to, speed) =>
       new Promise<void>((resolve) => {
-        this.moves.push({ who: 'player', to, stepMs: SPEED_MS[speed] ?? 130, acc: 0, resolve })
+        this.moves.push({
+          target: { kind: 'party' },
+          to,
+          stepMs: SPEED_MS[speed] ?? 130,
+          acc: 0,
+          resolve,
+        })
       }),
     nudgeParty: (dx, dy, _layer, facing) => {
       const p = this.view.player

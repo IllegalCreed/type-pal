@@ -52,6 +52,7 @@ function scene(): AuthorSceneDef {
   }
 }
 function playback(author: AuthorSceneDef, text: Locale = {}) {
+  validateAuthorScenes([author])
   const p = new Playback(
     runtimeSceneView(resolveAuthorDialogueTree(author, {}, 'test.scene'), emptyWorldScriptState()),
     undefined,
@@ -152,17 +153,28 @@ test.each([
 ])('cross-scene binding uses supplied definitions, missing definitions fail loudly: %s', async (provided) => {
   const author = scene(),
     other = { ...scene(), id: 'other' },
-    before = structuredClone([author, other]),
     p = playback(author)
+  const behaviors = other.entities.find(({ id }) => id === 'b')?.behaviors?.trigger
+  if (!behaviors) throw new Error('Expected the other scene to have a trigger')
+  behaviors.changed = {
+    label: 'Changed',
+    order: 1,
+    flow: flowOf([{ kind: 'giveMoney', delta: 3 }]),
+  }
+  validateAuthorScenes([author, other])
+  const before = structuredClone([author, other])
+  const otherTarget = { scene: other.id, entity: 'b' }
   p.playCanonical(
     'binding',
     flowOf([
       {
         kind: 'selectEntityBehavior',
-        target: { scene: 'other', entity: 'b' },
+        target: otherTarget,
         channel: 'trigger',
-        selection: { kind: 'use', value: 'talk' },
+        selection: { kind: 'use', value: 'changed' },
       },
+      { kind: 'loadScene', scene: other.id },
+      { kind: 'runEntityTrigger', target: otherTarget },
       { kind: 'giveMoney', delta: 7 },
     ]),
     {
@@ -173,9 +185,17 @@ test.each([
     },
   )
   await settle()
+  if (provided) {
+    for (let frame = 0; frame < 4 && p.mode !== 'done'; frame++) {
+      p.tick(300)
+      await settle()
+    }
+  }
   expect(p.mode).toBe('done')
   expect(p.view.logs).toEqual(
-    provided ? ['💰 +7 钱'] : [expect.stringContaining('预览没有作者场景定义 other')],
+    provided
+      ? ['切场景 other', '💰 +3 钱', '💰 +7 钱']
+      : [expect.stringContaining('预览没有作者场景定义 other')],
   )
   expect([author, other]).toEqual(before)
 })
@@ -191,7 +211,6 @@ test.each([
   const gift = author.entities.find((entity) => entity.id === 'e62')!.behaviors!.trigger![
     'c8-321c0a7d7de1'
   ]!.flow
-  const before = structuredClone({ scenes, actors, gift })
   const p = new Playback(
     runtimeSceneView(
       resolveAuthorDialogueTree(author, actors, 'pal.preview', { items }),
@@ -216,6 +235,7 @@ test.each([
           },
           { kind: 'runEntityTrigger', target },
         ])
+  const before = structuredClone({ scenes, actors, flow, items })
   p.playCanonical('gift', flow, {
     scene: author,
     scenes,
@@ -236,5 +256,5 @@ test.each([
   expect(rows.slice(-2)).toEqual(['dlg.207', 'dlg.209'])
   expect(p.view.logs.some((line) => line.startsWith('⚠'))).toBe(false)
   expect(p.view.logs).toContain('📤 失 桂花酒（272） ×1')
-  expect({ scenes, actors, gift }).toEqual(before)
+  expect({ scenes, actors, flow, items }).toEqual(before)
 })

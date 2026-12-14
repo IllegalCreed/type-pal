@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import {
   dialogue,
   flowOf,
@@ -33,6 +33,49 @@ describe('Canonical preview controls', () => {
     r.unchanged()
   })
 
+  test.each([
+    { accepted: false, facing: 'left' },
+    { accepted: true, facing: 'right' },
+  ])('the explicit $accepted answer changes the leader pose', async ({ accepted, facing }) => {
+    const { p, start, unchanged } = preview()
+    await start(
+      flowOf([
+        {
+          kind: 'confirm',
+          onYes: [{ kind: 'setPartyFacing', facing: 'right' }],
+          onNo: [{ kind: 'setPartyFacing', facing: 'left' }],
+        },
+      ]),
+    )
+    expect(p.view.confirm?.selectedYes).toBe(false)
+    p.answerConfirm(accepted)
+    await settle()
+    expect(p.mode).toBe('done')
+    expect(p.view.player.facing).toBe(facing)
+    unchanged()
+  })
+
+  test('stopping an open prompt does not choose either arm', async () => {
+    const { p, start, unchanged } = preview()
+    await start(
+      flowOf([
+        {
+          kind: 'confirm',
+          onYes: [{ kind: 'giveMoney', delta: 1 }],
+          onNo: [{ kind: 'giveMoney', delta: -1 }],
+        },
+      ]),
+    )
+    expect(p.view.confirm?.selectedYes).toBe(false)
+    p.stop()
+    p.answerConfirm(true)
+    await settle()
+    expect(p.mode).toBe('idle')
+    expect(p.view.confirm).toBeNull()
+    expect(p.view.logs).toEqual([])
+    unchanged()
+  })
+
   test('starts at the selected stage without executing the configured initial stage', async () => {
     const r = preview()
     await r.start(
@@ -51,7 +94,7 @@ describe('Canonical preview controls', () => {
     r.unchanged()
   })
 
-  test('starts at the selected repeat step and preserves the one-command gate', async () => {
+  test('a paused start admits one command from the selected stage', async () => {
     const r = preview()
     await r.start(
       {
@@ -59,20 +102,31 @@ describe('Canonical preview controls', () => {
         initial: 'first',
         stages: [
           { id: 'first', body: [{ kind: 'giveMoney', delta: 101 }] },
-          { id: 'repeat', body: [{ kind: 'giveMoney', delta: 7 }] },
+          {
+            id: 'selected',
+            body: [
+              { kind: 'giveMoney', delta: 7 },
+              { kind: 'setPartyFacing', facing: 'up' },
+            ],
+          },
         ],
       },
-      { cursor: { kind: 'stage', stage: 'repeat' }, paused: true },
+      { cursor: { kind: 'stage', stage: 'selected' }, paused: true },
     )
     expect(r.p.stepNumber).toBe(0)
     r.p.step()
     await settle()
-    expect(r.p.view.logs).toContain('💰 +7 钱')
-    expect(r.p.view.logs.join('\n')).not.toContain('101')
+    expect(r.p.view.logs).toEqual(['💰 +7 钱'])
+    expect(r.p.view.player.facing).toBe('down')
+    expect(r.p.activePath).toBe('selected/0')
+    r.p.step()
+    await settle()
+    expect(r.p.view.player.facing).toBe('up')
+    expect(r.p.mode).toBe('done')
     r.unchanged()
   })
 
-  test('idle controls are harmless; a paused command gate releases exactly one command per step', async () => {
+  test('idle controls leave the preview unchanged', () => {
     const r = preview(),
       p = r.p
     const fresh = structuredClone(p.view)
@@ -85,6 +139,11 @@ describe('Canonical preview controls', () => {
     expect(p.view).toEqual(fresh)
     expect(p.mode).toBe('idle')
     expect(p.tick(1000)).toBe(false)
+  })
+
+  test('a paused command gate releases precisely one command after a wait', async () => {
+    const r = preview(),
+      p = r.p
     await r.start(
       flowOf([
         { kind: 'wait', ms: 10 },
@@ -167,7 +226,7 @@ describe('Canonical preview controls', () => {
     r.unchanged()
   })
 
-  test('submitConfirm uses the default no and clearDialog discards the held question', async () => {
+  test('submitConfirm uses the default no', async () => {
     const r = preview(),
       p = r.p
     await r.start(
@@ -181,13 +240,31 @@ describe('Canonical preview controls', () => {
     p.submitConfirm()
     await settle()
     expect(p.view.logs).toEqual(['💰 -1 钱'])
+    expect(p.mode).toBe('done')
+    r.unchanged()
+  })
+
+  test('clearDialog discards the held question while the preview is in progress', async () => {
+    const r = preview(),
+      p = r.p
     await r.start(
       flowOf([dialogue('next'), { kind: 'clearDialog' }, { kind: 'giveMoney', delta: 2 }]),
+      { paused: true },
     )
+    p.step()
+    await settle()
     p.confirmDialog()
     await settle()
+    expect(p.view.heldDialog?.rows).toEqual([{ text: 'next' }])
+    p.step()
+    await settle()
+    expect(p.mode).toBe('paused')
+    expect(p.activePath).toBe('main/1')
     expect(p.view.heldDialog).toBeUndefined()
     expect(p.view.dialog).toBeNull()
+    expect(p.view.logs).toEqual([])
+    p.resume()
+    await settle()
     expect(p.view.logs).toEqual(['💰 +2 钱'])
     r.unchanged()
   })
@@ -219,8 +296,10 @@ describe('Canonical preview controls', () => {
       p = r.p
     await r.start(flowOf([{ kind: 'giveMoney', delta: 11 }]), { paused: true, ownerId: 'npc' })
     expect(p.poi).toEqual({ kind: 'entity', id: 'npc' })
-    const notify = vi.fn()
-    p.onUi = notify
+    const reportedModes: string[] = []
+    p.onUi = () => {
+      reportedModes.push(p.mode)
+    }
     p.stop()
     p.step()
     p.resume()
@@ -229,7 +308,7 @@ describe('Canonical preview controls', () => {
     expect(p.view.logs).toEqual([])
     expect(p.activePath).toBeNull()
     expect(p.poi).toBeNull()
-    expect(notify).toHaveBeenCalled()
+    expect(reportedModes.at(-1)).toBe('idle')
     r.unchanged()
   })
 
