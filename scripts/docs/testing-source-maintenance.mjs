@@ -117,7 +117,7 @@ function assertCatalog(before, after, readBuffer) {
   demand(
     before.schemaVersion === 2 &&
       before._governance?.runtimeExecutionPerformed === false &&
-      after._governance?.runtimeExecutionPerformed === false &&
+      after?._governance?.runtimeExecutionPerformed === false &&
       Array.isArray(before.entries) &&
       Array.isArray(after.entries) &&
       after.entries.length === before.entries.length &&
@@ -134,7 +134,7 @@ function assertCatalog(before, after, readBuffer) {
     reviewed += 1
     demand(
       typeof prior.reviewScope === 'string' &&
-        typeof entry.reviewScope === 'string' &&
+        typeof entry?.reviewScope === 'string' &&
         entry.reviewScope.length > prior.reviewScope.length &&
         entry.reviewScope.startsWith(prior.reviewScope),
       'original reviewScope must remain an exact prefix',

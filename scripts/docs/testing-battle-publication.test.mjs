@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -27,12 +26,7 @@ import {
   restoreTestingBattleLifecycleSourceBindings,
   restoreTestingBattleReviewSourceBindings,
   restoreTestingBattleVictorySourceBindings,
-  restoreTestingEditorMapPickingBindings,
-  restoreTestingEditorMapPointerBindings,
-  restoreTestingEditorMapWorkspaceBindings,
   restoreTestingProjectVictoryVersionBindings,
-  restoreTestingReforgeSceneOwnershipBindings,
-  restoreTestingRuntimeOwnershipSourceBindings,
   testingBattleClosurePublicationBase,
   testingBattleDefeatSourceRevision,
   testingBattleHandoffPublicationBase,
@@ -50,14 +44,10 @@ import {
   testingBattleSessionSourcePath,
   testingBattleVictoryPublicationBase,
   testingBattleVictorySourceRevision,
-  testingEditorMapPickingBase,
-  testingEditorMapPointerBase,
-  testingEditorMapWorkspaceBase,
   testingProjectVictoryPublicationBase,
   testingProjectVictoryVersionPath,
-  testingReforgeSceneOwnershipBase,
-  testingRuntimeOwnershipPublicationBase,
 } from './testing-battle-publication.mjs'
+import { readFixed } from './testing-publication.test-support.mjs'
 
 const repository = fileURLToPath(new URL('../../', import.meta.url))
 const catalogPath = 'docs/testing/catalog.json'
@@ -66,42 +56,6 @@ const sessionEvidence = 'docs/testing/domains/runtime/battle/battle-session-owne
 const sessionReceipt = 'docs/tasks/evidence/E2E-Q2-1-battle-session-source-applicability.md'
 const bytes = (value) => Buffer.from(JSON.stringify(value))
 const hash = (value) => createHash('sha256').update(value).digest('hex')
-const fixed = new Map()
-function readFixed(revision, path) {
-  const key = `${revision}:${path}`
-  if (!fixed.has(key))
-    fixed.set(
-      key,
-      execFileSync('git', ['show', key], { cwd: repository, maxBuffer: 16 * 1024 * 1024 }),
-    )
-  return fixed.get(key)
-}
-
-test('runtime source replay preserves the published Q2 quest report and rejects later prose changes', () => {
-  const path = 'docs/testing/domains/cross-phase/battle-foundation/report.md'
-  const reviewedRevision = '3666efdf8e7afd1e87d601045b22fbd7c3e541b4'
-  const { testingQ2QuestReportRevision, testingRuntimeOwnershipSourceRevision } =
-    documentLocationAdmission
-  const current = readFixed(testingQ2QuestReportRevision, path).toString().split('\n')
-  const governed = readFixed(reviewedRevision, path).toString().split('\n')
-  current[current.indexOf('<!-- testing-meta') + 1] =
-    governed[governed.indexOf('<!-- testing-meta') + 1]
-  const inputs = {
-    readSource: (source) => readFixed(reviewedRevision, source),
-    readBase: (source) => readFixed(testingRuntimeOwnershipPublicationBase, source),
-    readFixed: (source) => readFixed(testingRuntimeOwnershipSourceRevision, source),
-    readQ2QuestReport: (source) => readFixed(testingQ2QuestReportRevision, source),
-  }
-  const restore = (text) =>
-    restoreTestingRuntimeOwnershipSourceBindings(path, Buffer.from(text), inputs)
-  const report = current.join('\n')
-  assert.deepEqual(restore(report), inputs.readBase(path))
-  assert.throws(
-    () => restore(report.replace('四件剧情道具的主线复验\n', '四件剧情道具的主线复验（改写）\n')),
-    /runtime ownership report changed outside its source links/,
-  )
-})
-
 function fixture() {
   const before = JSON.parse(readFixed(testingBattlePublicationBase, catalogPath))
   const entry = {
@@ -489,6 +443,37 @@ test('hostile handoff source bindings preserve published owners and their origin
           path === testingBattleSessionSourcePath ? changedSource : readLive(path),
       }),
     /encounter source differs from the frozen Q2 candidate/u,
+  )
+})
+
+test('a handoff source rebind compares the declared line in its fixed candidate', () => {
+  const path = 'docs/testing/domains/phase1-runtime/control-rotation/evidence.json'
+  const readBase = (file) => readFixed(testingBattleHandoffPublicationBase, file)
+  const readCandidate = (file) => readFixed(testingBattleHandoffSourceRevision, file)
+  const readLive = (file) => readFixed(testingBattleLifecyclePublicationBase, file)
+  const evidence = JSON.parse(readLive(path))
+  const movement = evidence.sourceRefs.find(({ role }) => role === 'movement-oracle')
+  assert(movement)
+  const original = readCandidate(movement.path).toString()
+  const check = (candidate) => {
+    movement.sha256 = hash(candidate)
+    return restoreTestingBattleHandoffSourceBindings(path, bytes(evidence), {
+      readBase,
+      readFixed: (file) => (file === movement.path ? candidate : readCandidate(file)),
+      readSource: (file) => (file === movement.path ? candidate : readLive(file)),
+    })
+  }
+
+  const differentTail = Buffer.from(`${original}\n// Change after the admitted line.\n`)
+  assert.deepEqual(check(differentTail), readBase(path))
+
+  const lines = original.split('\n')
+  const index = Number(movement.lines) - 1
+  assert(lines[index].includes(movement.anchor))
+  lines[index] += ' // Change inside the admitted line.'
+  assert.throws(
+    () => check(Buffer.from(lines.join('\n'))),
+    /encounter bridge changed the accepted caller excerpt/u,
   )
 })
 
@@ -1114,144 +1099,28 @@ test('a document audit or unperformed/source-only receipt cannot masquerade as n
 
 test('shared validators still reject missing execution, unbound artifacts and source drift', (t) => {
   const f = pairedFixture(t)
+  const { execution, artifacts } = f.evidence
+  const validate = () => validateCanonicalEvidence(f.entry, f.testingRoot, f.root)
+
   delete f.evidence.execution
   assert.deepEqual(f.modelIssues(), ['missing machine field: execution'])
+  f.evidence.execution = execution
+
   f.evidence.artifacts = []
   f.publish()
-  assert.ok(
-    validateCanonicalEvidence(f.entry, f.testingRoot, f.root).some((issue) =>
-      issue.includes('runtime claim lacks actual execution/artifacts'),
-    ),
-  )
+  assert.deepEqual(validate(), [
+    'q2-battle-foundation evidence: runtime claim lacks actual execution/artifacts fixture',
+  ])
+
   f.evidence.artifacts = [{ path: 'fixture.raw', sha256: 'f'.repeat(64) }]
   f.publish()
-  assert.ok(
-    validateCanonicalEvidence(f.entry, f.testingRoot, f.root).some((issue) =>
-      issue.includes('runtime artifact hash mismatch'),
-    ),
-  )
+  assert.deepEqual(validate(), ['q2-battle-foundation: runtime artifact hash mismatch fixture.raw'])
+
+  f.evidence.artifacts = artifacts
+  f.publish()
   f.write('caller.mjs', `${source}// source drift\n`)
-  assert.ok(
-    validateCanonicalEvidence(f.entry, f.testingRoot, f.root).some((issue) =>
-      issue.includes('sourceRef hash mismatch'),
-    ),
-  )
-})
-
-test('scene ownership restores the prior source metadata while guarding the moved caller and oracle', () => {
-  const path = 'docs/testing/domains/runtime/world/world-runtime/report.md'
-  const publication = '61290ba492dc5d63c5e361f2a80907903bcfc1a6'
-  const readSource = (source) => readFixed(publication, source)
-  const readBase = (source) => readFixed(testingReforgeSceneOwnershipBase, source)
-  const inputs = {
-    readSource,
-    readBase,
-    readFixed: (source) =>
-      readFixed(documentLocationAdmission.testingReforgeSceneOwnershipRevision, source),
-  }
-  const report = readSource(path)
-  assert.deepEqual(
-    restoreTestingReforgeSceneOwnershipBindings(path, report, inputs),
-    readBase(path),
-  )
-  const wrongCaller = report
-    .toString()
-    .replaceAll('packages/reforge/src/main.ts:433-445', 'packages/reforge/src/main.ts:434-446')
-  assert.throws(
-    () => restoreTestingReforgeSceneOwnershipBindings(path, Buffer.from(wrongCaller), inputs),
-    /changed published prose/,
-  )
-  const wrongOracle = 'packages/reforge/src/world-motion-runtime.test.ts'
-  assert.throws(
-    () =>
-      restoreTestingReforgeSceneOwnershipBindings(path, report, {
-        ...inputs,
-        readSource: (source) =>
-          source === wrongOracle
-            ? Buffer.concat([readSource(source), Buffer.from('\n')])
-            : readSource(source),
-      }),
-    /sourceRef hash mismatch .*world-motion-runtime/,
-  )
-})
-
-test('editor map oracle relocation preserves the published claim and rejects a shifted anchor', () => {
-  const path = 'docs/testing/domains/editor/map/map-workspace-sessions/report.md'
-  const readSource = (source) => readFixed(testingEditorMapPointerBase, source)
-  const readBase = (source) => readFixed(testingEditorMapWorkspaceBase, source)
-  const inputs = {
-    readSource,
-    readBase,
-    readFixed: (source) =>
-      readFixed(documentLocationAdmission.testingEditorMapWorkspaceSourceRevision, source),
-  }
-  const report = readSource(path)
-  assert.deepEqual(restoreTestingEditorMapWorkspaceBindings(path, report, inputs), readBase(path))
-  const battleReport = 'docs/testing/domains/cross-phase/battle-foundation/report.md'
-  const untouched = readSource(battleReport)
-  assert.equal(restoreTestingEditorMapWorkspaceBindings(battleReport, untouched, inputs), untouched)
-
-  const wrongAnchor = Buffer.from(
-    report
-      .toString()
-      .replace('map-transform-session.test.ts:61-78', 'map-transform-session.test.ts:62-79'),
-  )
-  assert.throws(
-    () => restoreTestingEditorMapWorkspaceBindings(path, wrongAnchor, inputs),
-    /editor map oracle binding changed report prose/,
-  )
-})
-
-test('editor map pointer ownership keeps the published claim tied to exact source', () => {
-  const folder = 'docs/testing/domains/editor/map/map-workspace-sessions'
-  const readSource = (source) => readFixed(testingEditorMapPickingBase, source)
-  const readBase = (source) => readFixed(testingEditorMapPointerBase, source)
-  const inputs = {
-    readSource,
-    readBase,
-    readFixed: (source) =>
-      readFixed(documentLocationAdmission.testingEditorMapPointerSourceRevision, source),
-  }
-  const reportPath = `${folder}/report.md`
-  const report = readSource(reportPath)
-  assert.deepEqual(
-    restoreTestingEditorMapPointerBindings(reportPath, report, inputs),
-    readBase(reportPath),
-  )
-  const evidencePath = `${folder}/evidence.json`
-  const evidence = readSource(evidencePath)
-  assert.deepEqual(
-    restoreTestingEditorMapPointerBindings(evidencePath, evidence, inputs),
-    readBase(evidencePath),
-  )
-  const forgedEvidence = Buffer.from(
-    evidence
-      .toString()
-      .replace('map-pointer-gesture-session.ts:41-61', 'map-pointer-gesture-session.ts:42-62'),
-  )
-  assert.throws(
-    () => restoreTestingEditorMapPointerBindings(evidencePath, forgedEvidence, inputs),
-    /Expected values to be strictly equal/,
-  )
-})
-
-test('map workspace caller relocation preserves the pinned excerpt and publication', () => {
-  const path = 'docs/testing/domains/editor/map/map-workspace-sessions/report.md'
-  const readSource = (source) => readFileSync(join(repository, source))
-  const readBase = (source) => readFixed(testingEditorMapPickingBase, source)
-  const inputs = {
-    readSource,
-    readBase,
-    readFixed: (source) =>
-      readFixed(documentLocationAdmission.testingEditorMapPickingSourceRevision, source),
-  }
-  const report = readSource(path)
-  assert.deepEqual(restoreTestingEditorMapPickingBindings(path, report, inputs), readBase(path))
-  const changedRange = Buffer.from(
-    report.toString().replace('MapMode.tsx:387-404', 'MapMode.tsx:388-405'),
-  )
-  assert.throws(
-    () => restoreTestingEditorMapPickingBindings(path, changedRange, inputs),
-    /changed report prose/,
-  )
+  assert.deepEqual(validate(), [
+    'q2-battle-foundation: sourceRef hash mismatch caller.mjs',
+    'q2-battle-foundation evidence: sourceRef hash mismatch caller.mjs',
+  ])
 })

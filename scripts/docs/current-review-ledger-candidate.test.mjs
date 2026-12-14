@@ -19,7 +19,7 @@ import { loadReviewRecordFromGit } from './review-record-storage.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url)),
   cache = new Map(),
-  record = (logicalPath) => {
+  snapshot = (logicalPath) => {
     if (!cache.has(logicalPath))
       cache.set(
         logicalPath,
@@ -27,16 +27,17 @@ const root = fileURLToPath(new URL('../../', import.meta.url)),
           root,
           logicalPath,
           revision: currentReviewLedgerBaseline,
-        }).record,
+        }),
       )
     return cache.get(logicalPath)
-  }
+  },
+  record = (logicalPath) => snapshot(logicalPath).record
 
 test('111 exact ledger bindings preserve the accepted three and resolve original logical identities', () => {
   assert.equal(currentReviewLedgerAdmissions.length, 111)
   assert.equal(new Set(currentReviewLedgerAdmissions.map((b) => b.path)).size, 111)
   for (const b of currentReviewLedgerAdmissions) {
-    const native = record(b.path)
+    const { record: native, storage } = snapshot(b.path)
     assert.deepEqual(
       ledgerIdentity(native),
       {
@@ -45,6 +46,8 @@ test('111 exact ledger bindings preserve the accepted three and resolve original
       },
       b.path,
     )
+    assert.equal(native.id ?? null, b.id, b.path)
+    assert.equal(storage ? 'manifest' : 'flat', b.initialStorage, b.path)
     assert.equal(native.entries.length, b.entryCount)
     assert.equal((native.currentRecordTransfers ?? []).length, b.transfers)
     assert.equal(record(b.reviewRecord).entries[b.index].path, b.path)
@@ -120,23 +123,30 @@ test('author metadata can change with a prior locator while credit, source and c
 })
 
 test('candidate plans reject stale before rows, borrowed positions, duplicates and missing prior locators', () => {
-  for (const mutate of [
-    (f) => {
-      f.change.beforeEntrySha256 = '0'.repeat(64)
-    },
-    (f) => {
-      f.change.index++
-    },
-    (f) => {
-      f.change.path = 'docs/phase-governance/routing.json'
-    },
-    (f) => {
-      f.change.after.history.pop()
-    },
+  for (const [mutate, reason] of [
+    [
+      (change) => {
+        change.beforeEntrySha256 = '0'.repeat(64)
+      },
+      /before row changed/u,
+    ],
+    [
+      (change) => {
+        change.index++
+      },
+      /unadmitted path or position/u,
+    ],
+    [
+      (change) => {
+        change.path = 'docs/phase-governance/routing.json'
+      },
+      /unadmitted path or position/u,
+    ],
+    [(change) => change.after.history.pop(), /explicit prior row locator required/u],
   ]) {
     const f = fixture()
-    mutate(f)
-    assert.throws(() => validateCurrentLedgerChanges([f.change], f.records))
+    mutate(f.change)
+    assert.throws(() => validateCurrentLedgerChanges([f.change], f.records), reason)
   }
   const f = fixture()
   assert.throws(() => validateCurrentLedgerChanges([f.change, f.change], f.records), /duplicate/u)

@@ -24,11 +24,9 @@ const sourceRevision = 'ca16167540d1f0f2030ebaf126d7533037f8d0b7'
 const priorRevision = '43403a826edcaf40509f55b51e6f6214723252ed'
 const plugin = 'scripts/e2e/opening-trace-plugin.mjs'
 const renderFixture = 'scripts/e2e/opening-trace.test.mjs'
-const renderFixtureRevision = 'dee5b622f4e354fd1467d89e947c8300b2e6ba9a'
-const finding =
-  '2026-11-04 source applicability: ca16167540d1f0f2030ebaf126d7533037f8d0b7 only adds s001/e25 to RF001 actor snapshots and updates the existing real projection test fixture/assertion. Older RF001 recordings retain their missing-e25 limitation; do not infer that pose from script bodies or another visit. The Game branch and prior render contract source remain unchanged, so their evidence retains its original bounded applicability. Only the changed plugin file pin is updated; historical candidate/versions, execution numbers, raw artifacts and runtimeExecution=false stay intact. No new RF001 execution is accepted by this document update.'
-const catalogNote =
-  ' 2026-11-04 source applicability at ca16167540d1f0f2030ebaf126d7533037f8d0b7: RF001 s001 actor snapshots now include e25; older RF001 data cannot prove its first-command pose. The Game observation branch and existing render contracts remain unchanged. This source-pin update accepts no new RF001 runtime, preview or checkpoint result.'
+const initialAuditRevision = 'c01daf49034c4a066f199cb675cc1a0f3ac935d1'
+const admittedAuditRevision = '406ccd8c7118103ad2e7117f855c188e99689847'
+const admittedCatalogRevision = '98628aa7593a2d0867cb85b1d08f2be694e047d3'
 const cases = [
   ['e2e-001', '264934dae710e736bfc01bd8a58c6cde2c4eb32392c2eb80f5a8bd17ca5efb0b'],
   ['e2e-common-issues', 'a958da3c07141ba0cd2f6fda9de19d6d12c211cbe945f181c398ee9e2c0d7c04'],
@@ -42,12 +40,8 @@ function pinned(path, revision = sourceRevision) {
       key,
       execFileSync('git', ['show', key], { cwd: root, maxBuffer: 32 * 1024 * 1024 }),
     )
-  return gitCache.get(key)
+  return Buffer.from(gitCache.get(key))
 }
-const maintainedSource = (path) =>
-  pinned(path, path === renderFixture ? renderFixtureRevision : sourceRevision)
-const refreshRenderFixture = (text) =>
-  text.replaceAll(hash(pinned(renderFixture)), hash(maintainedSource(renderFixture)))
 const registry = JSON.parse(
   readFileSync(resolve(root, 'docs/phase-governance/templates/registry.json')),
 )
@@ -61,77 +55,44 @@ const locations = {
   changes: new Map(locationManifest.documents.map((row) => [row.path, row])),
 }
 
-function fixture([id, earlierSha256] = cases[0]) {
-  const path = `docs/testing/e2e/evidence/${id}.json`
-  const before = pinned(path, priorRevision)
-  const prior = JSON.parse(before)
-  const priorPluginSha = prior.sourceRefs.find((ref) => ref.path === plugin).sha256
-  const earlier = Buffer.from(
-    before
-      .toString('utf8')
-      .replace(priorPluginSha, hash(pinned(plugin)))
-      .replace('"findings": [\n', `"findings": [\n    ${JSON.stringify(finding)},\n`),
-  )
-  assert.equal(hash(earlier), earlierSha256, 'original maintenance bytes remain reproducible')
-  const bytes = Buffer.from(refreshRenderFixture(earlier.toString('utf8')))
-  const admission = testingSourceMaintenanceAdmissions.find((entry) => entry.path === path)
-  assert.equal(
-    hash(bytes),
-    admission.afterSha256,
-    'fixture must reproduce the current admitted bytes',
-  )
-  const sources = new Map(prior.sourceRefs.map((ref) => [ref.path, maintainedSource(ref.path)]))
-  const doc = {
-    path,
-    templateId: 'test-machine-evidence-v1',
-    variant: 'document-audit-v2',
-    historyOverlay: false,
-  }
-  return { path, before, bytes, sources, doc }
-}
-function catalogFixture() {
-  const admission = testingSourceMaintenanceAdmissions.find(
-    (entry) => entry.kind === 'testing-catalog',
-  )
+function maintainedFixture(admission, revision) {
   const { path, source, afterSha256 } = admission
   const before = pinned(path, source.revision)
-  const prior = JSON.parse(before)
-  const entries = prior.entries.filter((entry) => cases.some(([id]) => id === entry.id))
-  let text = before.toString('utf8')
-  for (const entry of entries) {
-    const sha = entry.sourceRefs.find((ref) => ref.path === plugin).sha256
-    const start = text.indexOf(`"id": ${JSON.stringify(entry.id)}`)
-    assert(start >= 0)
-    text =
-      text.slice(0, start) +
-      text
-        .slice(start)
-        .replace(sha, hash(pinned(plugin)))
-        .replace(
-          JSON.stringify(entry.reviewScope),
-          JSON.stringify(
-            entry.reviewScope + (entry.reviewScope.endsWith('.') ? '' : '.') + catalogNote,
-          ),
-        )
-  }
-  const bytes = Buffer.from(refreshRenderFixture(text))
-  assert.equal(hash(bytes), afterSha256, 'catalog fixture must reproduce the admitted bytes')
+  const bytes = pinned(path, revision)
+  assert.equal(hash(bytes), afterSha256, 'accepted carrier must match its admission')
+  const candidate = JSON.parse(bytes)
+  const audit = admission.kind === 'document-audit'
+  const refs = audit
+    ? candidate.sourceRefs
+    : candidate.entries
+        .filter(({ id }) => cases.some(([caseId]) => caseId === id))
+        .flatMap(({ sourceRefs }) => sourceRefs)
   return {
     path,
     before,
     bytes,
-    sources: new Map(
-      entries.flatMap((entry) =>
-        entry.sourceRefs.map((ref) => [ref.path, maintainedSource(ref.path)]),
-      ),
-    ),
+    sources: new Map(refs.map((ref) => [ref.path, pinned(ref.path, revision)])),
     doc: {
       path,
-      templateId: 'governance-index-v1',
-      variant: 'current-governance-control-native-v1',
+      templateId: audit ? 'test-machine-evidence-v1' : 'governance-index-v1',
+      variant: audit ? 'document-audit-v2' : 'current-governance-control-native-v1',
       historyOverlay: false,
     },
   }
+}
+
+function fixture([id, earlierSha256] = cases[0]) {
+  const path = `docs/testing/e2e/evidence/${id}.json`
+  const admission = testingSourceMaintenanceAdmissions.find((entry) => entry.path === path)
+  assert.equal(hash(pinned(path, initialAuditRevision)), earlierSha256, 'initial carrier identity')
+  return maintainedFixture(admission, admittedAuditRevision)
+}
+
+function catalogFixture() {
+  const admission = testingSourceMaintenanceAdmissions.find(
+    (entry) => entry.kind === 'testing-catalog',
+  )
+  return maintainedFixture(admission, admittedCatalogRevision)
 }
 function consume(f, overrides = new Map(), doc = f.doc) {
   const readBuffer = (path) =>
@@ -291,7 +252,7 @@ test('an otherwise allowed new prefix is not a new independently admitted candid
   )
 })
 
-test('actual source bytes are required by both document consumers, independent of declared pins', () => {
+test('the document model checks actual source bytes for audit and catalog templates', () => {
   for (const f of [fixture(), catalogFixture()]) {
     for (const [path, bytes] of [
       [plugin, pinned(plugin, priorRevision)],
@@ -313,29 +274,41 @@ test('owner, position, source and variant cannot borrow the exact path admission
     index: a.index,
     template: registry.types.find((entry) => entry.templateId === f.doc.templateId),
   }
-  for (const edit of [
-    (v) => {
-      v.owner = 'another-owner'
-    },
-    (v) => {
-      v.index += 1
-    },
-    (v) => {
-      v.row.primarySource[0].revision = sourceRevision
-    },
-    (v) => {
-      v.doc.variant = 'execution-v1'
-    },
-    (v) => {
-      v.doc.path = 'docs/testing/e2e/evidence/another.json'
-    },
+  for (const [edit, error] of [
+    [
+      (v) => {
+        v.owner = 'another-owner'
+      },
+      /original owner, position or source differs/u,
+    ],
+    [
+      (v) => {
+        v.index += 1
+      },
+      /original owner, position or source differs/u,
+    ],
+    [
+      (v) => {
+        v.row.primarySource[0].revision = sourceRevision
+      },
+      /original audit source pin differs/u,
+    ],
+    [
+      (v) => {
+        v.doc.variant = 'execution-v1'
+      },
+      /original template\/variant contract differs/u,
+    ],
+    [
+      (v) => {
+        v.doc.path = 'docs/testing/e2e/evidence/another.json'
+      },
+      /path is not admitted/u,
+    ],
   ]) {
     const candidate = structuredClone(original)
     edit(candidate)
-    assert.throws(
-      () => assertTestingSourceMaintenanceOwner(candidate),
-      /testing source maintenance/u,
-    )
+    assert.throws(() => assertTestingSourceMaintenanceOwner(candidate), error)
   }
   assert.match(
     consume(f, new Map(), { ...f.doc, variant: 'execution-v1' }).join('\n'),
@@ -378,5 +351,29 @@ test('location admission cannot cover other carriers or unaccepted candidate byt
   assert.throws(
     () => f.locations.assertCurrent(candidate.path),
     /candidate bytes are not independently admitted/u,
+  )
+})
+
+test('the location consumer reports malformed catalog bodies before admission', (t) => {
+  const f = locationFixture(t)
+  const catalog = catalogFixture()
+  f.write(catalog.path, Buffer.from('null\n'))
+  assert.throws(
+    () => f.locations.assertCurrent(catalog.path),
+    /testing source maintenance: catalog governance, shape or execution changed/u,
+  )
+})
+
+test('the location consumer reports a missing review entry in an otherwise shaped catalog', (t) => {
+  const f = locationFixture(t)
+  const catalog = catalogFixture()
+  const candidate = JSON.parse(catalog.bytes)
+  const entry = candidate.entries.findIndex(({ id }) => id === 'e2e-001')
+  assert.notEqual(entry, -1)
+  candidate.entries[entry] = null
+  f.write(catalog.path, Buffer.from(JSON.stringify(candidate)))
+  assert.throws(
+    () => f.locations.assertCurrent(catalog.path),
+    /testing source maintenance: original reviewScope must remain an exact prefix/u,
   )
 })
