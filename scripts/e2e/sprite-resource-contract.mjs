@@ -183,6 +183,12 @@ export async function checkSpriteResources(trace, engine, root) {
         files.set(path, await readFrames(root, path, record, engine, sources))
       }
       const frameIndex = selection?.frame ?? event.state.frame
+      requireTrace(
+        Number.isSafeInteger(frameIndex) && frameIndex >= 0 && frameIndex < files.get(path).length,
+        'draw-frame-index',
+        { path, frameCount: files.get(path).length },
+        frameIndex,
+      )
       const resourceId = selection?.selectedFrameResourceId ?? event.state.frameResourceId
       const frame = files.get(path)[frameIndex],
         actual = resources.get(resourceId)

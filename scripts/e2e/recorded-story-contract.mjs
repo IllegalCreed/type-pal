@@ -59,16 +59,16 @@ export const STORY_PRODUCERS = Object.freeze({
 })
 
 export async function readStoryContract(fragment, root) {
-  const read = {
+  const readers = {
     '001': readOpeningContract,
     '002': readInnContract,
     '003': readKitchenContract,
     '004': readMealContract,
     '005': readErrandContract,
     '006': readBoatContract,
-  }[fragment]
-  assert(read, `unsupported story fragment ${fragment}`)
-  return read(root)
+  }
+  assert(Object.hasOwn(readers, fragment), `unsupported story fragment ${fragment}`)
+  return readers[fragment](root)
 }
 
 /** The independent story is one context. Persistence/guard/item suites keep their

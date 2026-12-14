@@ -10,6 +10,7 @@ const SPECIAL = {
   '006': 'assertBoatStoryEnd/compareBoatObservations',
 }
 const requiredProofs = {
+  '007': ['route', 'encounters', 'chase'],
   '008': ['route', 'actions', 'riderFacing', 'gate', 'statuePresentation'],
   '009': ['route', 'camera', 'dialogue', 'foregroundPaint'],
 }
@@ -173,9 +174,8 @@ export function storyComparisonFindings(proof, fragment) {
         ...(proof.sourceChanges?.length && { sourceChanges: proof.sourceChanges }),
       },
     ]
-  const missing = (requiredProofs[fragment] ?? []).filter(
-    (field) => body[field]?.status !== 'proved',
-  )
+  const required = Object.hasOwn(requiredProofs, fragment) ? requiredProofs[fragment] : []
+  const missing = required.filter((field) => body[field]?.status !== 'proved')
   if (worldResourceFragments.has(fragment)) {
     const resources = body.worldResources
     if (
@@ -183,7 +183,11 @@ export function storyComparisonFindings(proof, fragment) {
       resources.length !== 2 ||
       !['game', 'reforge'].every((engine) =>
         resources.some(
-          (result) => result.engine === engine && result.status === 'proved' && result.draws > 0,
+          (result) =>
+            result?.engine === engine &&
+            result.status === 'proved' &&
+            Number.isSafeInteger(result.draws) &&
+            result.draws > 0,
         ),
       )
     )

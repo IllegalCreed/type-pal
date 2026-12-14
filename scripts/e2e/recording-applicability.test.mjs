@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assessRecordingApplicability, requirePeerStoryInputs, reviewStoryContractSources } from './recording-applicability.mjs'
+import {
+  assessRecordingApplicability,
+  requirePeerStoryInputs,
+  reviewStoryContractSources,
+} from './recording-applicability.mjs'
 
 test('only sources outside both producer closures can be reviewed as verifier changes', () => {
   const before = 'a'.repeat(64)
@@ -112,8 +116,28 @@ test('a verifier hash change alone does not invalidate the producer, but a share
   current.hashes['scene.json'] = next
   assert.deepEqual(assessRecordingApplicability({ recorded, current }), {
     status: 'requires-impact-review',
-    sourceChanges: [oracle, { path: 'scene.json', recorded: prior, current: next, impact: 'producer' }],
+    sourceChanges: [
+      oracle,
+      { path: 'scene.json', recorded: prior, current: next, impact: 'producer' },
+    ],
   })
   current.groups.inputs = []
-  assert.throws(() => assessRecordingApplicability({ recorded, current }), /dependency graph changed/)
+  assert.throws(
+    () => assessRecordingApplicability({ recorded, current }),
+    /dependency graph changed/,
+  )
+})
+
+test('added and removed source names survive JSON publication even for prototype keys', () => {
+  const oldHash = 'a'.repeat(64)
+  const newHash = 'b'.repeat(64)
+  const changes = reviewStoryContractSources(
+    { constructor: oldHash },
+    { ['__proto__']: newHash },
+    { producerManifests: [], verifierFiles: [] },
+  )
+  assert.deepEqual(JSON.parse(JSON.stringify(changes)), [
+    { path: '__proto__', recorded: null, current: newHash, impact: 'requires-impact-review' },
+    { path: 'constructor', recorded: oldHash, current: null, impact: 'requires-impact-review' },
+  ])
 })

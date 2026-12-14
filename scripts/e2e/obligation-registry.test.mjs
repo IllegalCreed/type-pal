@@ -91,3 +91,34 @@ test('a comparison cannot omit a registered camera or resource verdict', () => {
     [{ type: 'evidence-gap', field: 'worldResources' }],
   )
 })
+
+test('a resource receipt needs an actual draw count for each engine', () => {
+  const game = { engine: 'game', status: 'proved', draws: 1 }
+  const reforge = { engine: 'reforge', status: 'proved', draws: 2 }
+  const proved = { status: 'proved' }
+  const proof = { findings: [], route: proved, encounters: proved, chase: proved }
+  const compare = (peer) =>
+    storyComparisonFindings({ ...proof, worldResources: [game, peer] }, '007')
+  assert.deepEqual(compare(reforge), [])
+  for (const draws of [0, 0.5, '1', true]) {
+    assert.deepEqual(compare({ ...reforge, draws }), [
+      { type: 'evidence-gap', field: 'worldResources' },
+    ])
+  }
+})
+
+test('island entrance requires all three verdicts even if the findings list is empty', () => {
+  const proved = { status: 'proved' }
+  const result = {
+    findings: [],
+    route: proved,
+    encounters: proved,
+    chase: proved,
+    worldResources: ['game', 'reforge'].map((engine) => ({ engine, status: 'proved', draws: 1 })),
+  }
+  for (const field of ['route', 'encounters', 'chase']) {
+    assert.deepEqual(storyComparisonFindings({ ...result, [field]: undefined }, '007'), [
+      { type: 'evidence-gap', field },
+    ])
+  }
+})

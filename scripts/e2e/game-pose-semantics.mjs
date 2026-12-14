@@ -86,7 +86,8 @@ export function gameNpcDrawEligible(position, geometry, view) {
   )
   const camera = Array.isArray(view.camera) ? view.camera : [view.camera?.x, view.camera?.y]
   requireTrace(
-    camera.every(Number.isFinite) &&
+    camera.length === 2 &&
+      camera.every(Number.isFinite) &&
       view.canvasSize?.length === 2 &&
       view.canvasSize.every((n) => Number.isFinite(n) && n > 0),
     'game-viewport',

@@ -127,3 +127,11 @@ test('the recorder deduplicates equal pixels but cannot reuse stale bytes after 
     'draw-resource-pixels',
   )
 })
+
+test('a string indexing the right frame is not a recorded numeric frame number', async (t) => {
+  const { trace } = await capture(t)
+  trace.events[1].state.frame = '0'
+  const result = await checkSpriteResources(trace, 'game', root)
+  assert.equal(result.status, 'rejected')
+  assert.equal(result.witness.rule, 'draw-frame-index')
+})

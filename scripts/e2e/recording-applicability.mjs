@@ -32,7 +32,9 @@ export function reviewStoryContractSources(
   const verifier = new Set(verifierFiles)
   const paths = [...new Set([...Object.keys(recorded), ...Object.keys(current)])].sort()
   return paths.flatMap((path) => {
-    if (recorded[path] === current[path]) return []
+    const oldHash = Object.hasOwn(recorded, path) ? recorded[path] : null
+    const newHash = Object.hasOwn(current, path) ? current[path] : null
+    if (oldHash === newHash) return []
     const verifierOnly =
       verifier.has(path) &&
       producerManifests.every(
@@ -43,8 +45,8 @@ export function reviewStoryContractSources(
     return [
       {
         path,
-        recorded: recorded[path] ?? null,
-        current: current[path] ?? null,
+        recorded: oldHash,
+        current: newHash,
         impact: verifierOnly ? 'verifier' : 'requires-impact-review',
       },
     ]
