@@ -65,7 +65,7 @@ export function instrumentReforgeRenderEvidence(code, file) {
         count('npcDrawPass')
         insert(
           node.body.getStart(ast) + 1,
-          '\nconst __npcDraws = {}, __npcViewportCulls = {}; let __npcDrawOrder = 0; globalThis.__e2eNpcDrawPasses ??= new WeakMap(); globalThis.__e2eNpcViewportCulls ??= new WeakMap(); globalThis.__e2eNpcViewportCulls.delete(globalThis.__e2eNpcDrawPasses.get(sprites)); globalThis.__e2eNpcDrawPasses.delete(sprites); globalThis.__e2eNpcDrawViews ??= new WeakMap(); globalThis.__e2eNpcDrawViews.delete(sprites);\n',
+          '\nconst __npcDraws = new Map(), __npcViewportCulls = new Map(); let __npcDrawOrder = 0; globalThis.__e2eNpcDrawPasses ??= new WeakMap(); globalThis.__e2eNpcViewportCulls ??= new WeakMap(); globalThis.__e2eNpcViewportCulls.delete(globalThis.__e2eNpcDrawPasses.get(sprites)); globalThis.__e2eNpcDrawPasses.delete(sprites); globalThis.__e2eNpcDrawViews ??= new WeakMap(); globalThis.__e2eNpcDrawViews.delete(sprites);\n',
         )
       }
       if (
@@ -91,12 +91,12 @@ export function instrumentReforgeRenderEvidence(code, file) {
           `{
             if (__source) {
               const { id, ...pose } = __source
-              __npcViewportCulls[id] = {
+              __npcViewportCulls.set(id, {
                 ...pose,
                 reason: "event-viewport",
                 eventViewport: [viewport.width, viewport.height],
                 decodedFrame: sprite.frame,
-              }
+              })
             }
           `,
         )
@@ -119,16 +119,17 @@ export function instrumentReforgeRenderEvidence(code, file) {
             const resource = wantsPixels
               ? globalThis.__e2eRecordSpriteFrame?.(globalThis.__e2eBakedSpriteFrames?.get(entry.image))
               : null
-            __npcDraws[id] = {
+            __npcDraws.set(id, {
               ...pose, frameResourceId: resource ?? null,
               frameSource: "drawn", drawStatus: "drawn", drawOrder: __npcDrawOrder,
-            }
+            })
           }
           __npcDrawOrder++
         }
         const __viewTransform = this.ctx.getTransform()
-        globalThis.__e2eNpcViewportCulls.set(__npcDraws, __npcViewportCulls)
-        globalThis.__e2eNpcDrawPasses.set(sprites, __npcDraws)
+        const __completedDraws = Object.fromEntries(__npcDraws)
+        globalThis.__e2eNpcViewportCulls.set(__completedDraws, Object.fromEntries(__npcViewportCulls))
+        globalThis.__e2eNpcDrawPasses.set(sprites, __completedDraws)
         globalThis.__e2eNpcDrawViews.set(sprites, {
           camera: { ...camera }, canvasSize: [this.ctx.canvas.width, this.ctx.canvas.height],
           transform: [__viewTransform.a, __viewTransform.b, __viewTransform.c, __viewTransform.d, __viewTransform.e, __viewTransform.f],

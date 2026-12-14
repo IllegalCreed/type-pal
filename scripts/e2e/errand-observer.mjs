@@ -113,7 +113,7 @@ export function installErrandObserver(
       // The recorder already detached each committed actor. Compare the entire
       // current projection to those exact bytes, including nested script cursors.
       // Keep the latest pose even for actors with a sparse commit policy.
-      const actors = {}
+      const actors = Object.create(null)
       for (const [id, actor] of Object.entries(state.actors)) {
         const key = id === 'party' ? 'party' : `${draws.sceneVisit}/${state.scene}/${id}`,
           previous = prior.get(key),
@@ -597,7 +597,10 @@ export function readErrandReforge() {
           facing: e.facing ?? 'down',
           visible: !e.hidden,
           sprite: e.sprite ?? e.actor ?? null,
-          frame: window.__tpEntityFrames?.[e.id] ?? null,
+          frame:
+            window.__tpEntityFrames && Object.hasOwn(window.__tpEntityFrames, e.id)
+              ? (window.__tpEntityFrames[e.id] ?? null)
+              : null,
           // __rfScene is the live projection: this single page already resolves canonical
           // behavior/page/activation overrides in refreshSceneViewBindings.
           activation: e.pages?.[0]?.trigger

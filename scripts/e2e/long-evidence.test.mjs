@@ -172,3 +172,59 @@ test('long collector keeps state commits beyond the shared short-list ceiling', 
 test('long recordings require a recognized format before expansion', () => {
   assert.throws(() => decodeLongEvidence({ evidenceFormat: 'unknown' }), /current snapshot format/)
 })
+
+test('collector preserves added and removed hook keys through a physical export', () => {
+  const host = installCollector()
+  const point = (hooks) =>
+    host.__errandPoint('commit:scene-ready', {
+      scene: 's004',
+      actors: {},
+      control: true,
+      persistent: {},
+      hooks,
+      money: 0,
+    })
+  point({})
+  point({ ['__proto__']: {}, constructor: 0 })
+  point({ constructor: 1 })
+  const read = decodeLongEvidence(JSON.parse(JSON.stringify(host.__readErrandArchive())))
+  assert.deepEqual(read.errors, [])
+  const steps = read.events.filter((event) => event.kind === 'progress')
+  assert.deepEqual(
+    steps.map((step) => step.state.hooks),
+    [{}, { ['__proto__']: {}, constructor: 0 }, { constructor: 1 }],
+  )
+  assert.deepEqual(steps[2].before.hooks, { ['__proto__']: {}, constructor: 0 })
+})
+
+test('an observed entity without a matching draw or cull is not painted', () => {
+  const host = installCollector()
+  const actor = { position: [1, 2, 0], facing: 'up', visible: true }
+  const pass = completedWorldDraw({ atMs: 8 })
+  host.__e2eNpcViewportCulls = new WeakMap([[pass.actors, {}]])
+  host.__errandPoint('render:world', {
+    scene: 's004',
+    control: false,
+    actors: { constructor: actor },
+    renderEvidence: pass,
+  })
+  const raw = host.__readErrandEvidence()
+  assert.deepEqual(raw.errors, [])
+  const row = raw.events.find(
+    (event) => event.id === 'constructor' && event.kind === 'actor-render',
+  )
+  assert.equal(row.state.drawStatus, 'not-drawn')
+  assert.equal(row.state.viewportCull, undefined)
+  assert.deepEqual(raw.resources, [])
+})
+
+test('final actor projection retains an entity named __proto__', () => {
+  const host = installCollector()
+  const actor = { position: [1, 2, 0], facing: 'up', visible: true }
+  host.__errandPoint('commit:scene-ready', {
+    scene: 's004',
+    control: true,
+    actors: { ['__proto__']: actor },
+  })
+  assert.deepEqual(host.__readErrandStatus().final.actors, { ['__proto__']: actor })
+})

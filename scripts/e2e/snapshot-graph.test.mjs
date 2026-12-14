@@ -64,3 +64,27 @@ test('writer and reader both enforce snapshot byte and node limits', () => {
       /capacity/,
     )
 })
+
+test('an own empty object in progress is an addition even if its name is inherited', () => {
+  const graph = createSnapshotGraph()
+  const changes = graph.compactProgress([
+    { kind: 'progress', before: null, state: { hooks: { ['__proto__']: {}, constructor: 0 } } },
+  ])
+  assert.deepEqual(changes[0].delta.hooks, {
+    set: { ['__proto__']: {}, constructor: 0 },
+    removed: [],
+  })
+})
+
+for (const [problem, delta] of [
+  ['array delta', []],
+  ['null patch', { hooks: null }],
+  ['setting and deleting the same key', { persistent: { set: { e83: 1 }, removed: ['e83'] } }],
+]) {
+  test(`progress decoding rejects ${problem}`, () => {
+    assert.throws(
+      () => createSnapshotGraph().expandEvents([{ kind: 'progress', delta }]),
+      /invalid (compact progress|progress patch)/,
+    )
+  })
+}
