@@ -8,7 +8,6 @@ import {
   checkAuthorScriptLibrary,
   type Locale,
   validateAuthorScenes,
-  validateScenes,
 } from '@type-pal/content'
 import { afterEach, expect } from 'vitest'
 import { Playback } from '../playback.js'
@@ -32,7 +31,7 @@ export function dialogue(text = 'preview.question'): AuthorCommand {
 }
 
 export function preview(locale: Locale = {}) {
-  // Same minimal current scene shape consumed by SceneScriptWorkspace; no old stages/pages.
+  // The author scene and the display scene have independent ownership.
   const scene = {
     id: 'preview-room',
     mapId: 'map.preview',
@@ -44,7 +43,6 @@ export function preview(locale: Locale = {}) {
   }
   const authorScene: AuthorSceneDef = structuredClone(scene)
   validateAuthorScenes([authorScene])
-  validateScenes([scene])
   const p = new Playback(scene, undefined, new Map([['potion', '药草']]), locale)
   live.push(p)
   const originals: Array<() => void> = []
@@ -68,7 +66,7 @@ export function preview(locale: Locale = {}) {
       expect(flow).toEqual(flowBefore)
       expect(shared).toEqual(sharedBefore)
     })
-    p.playCanonical('canonical:coverage', flow, {
+    p.playCanonical('canonical:preview', flow, {
       scene: authorScene,
       sharedScripts: shared,
       actorsById: {},

@@ -1,5 +1,5 @@
 import type { MapIndexV1, StampTemplate } from '@type-pal/content'
-import { formatProjectMap, validateScenes } from '@type-pal/content'
+import { formatProjectMap, validateAuthorScenes } from '@type-pal/content'
 import {
   buildBlankProjectMap,
   buildProjectMapLayer,
@@ -67,7 +67,7 @@ export async function loadWorkspaceProject(
   options: { referenced?: boolean; secondMap?: ProjectMap } = {},
 ) {
   const files = await buildBlankProject('map-workspace')
-  const [initialScene] = validateScenes([files['content/scenes/start.json']])
+  const [initialScene] = validateAuthorScenes([files['content/scenes/start.json']])
   if (!initialScene) throw new Error('Fixture has no start scene')
   const index: MapIndexV1 = {
     version: 1,

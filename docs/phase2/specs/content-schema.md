@@ -40,6 +40,8 @@ Template: design-spec-v1 / 1.0.0
 
 ActorDef.battler拥有初始等级、HP/MP基线、属性、装备与技能；实例经验从0开始。StartWorld持队伍顺序、金钱、库存和世界资源，seedStats只稀疏覆盖当前hp/mp，seedConditions只用于该入口开局队员。buildWorld只在新建时消费；读档不重播种，learnedSkills键已存在（包括空数组）不得恢复出厂技能。
 
+可选的角色成长表 `leveling.expTable` 以当前等级为下标，条目为有限数字，读取保留原始零值和短表。场景的默认落点、命名落点和实体位置都使用 `GridPos`，列、行、高度各为有限数字。 [角色与场景校验](../../../packages/content/src/validate.ts)
+
 临时condition的运行时owner是CharacterInstance的poisons/extraStatuses/extraPoisonRes，不把它复制到入口或setParty。大世界不自行衰减；入战复制、战后清定时状态/临时毒抗并解到severe，incurable保留；恢复存档则清party和reserve全部condition。剧情施加/清除走稳定ActorId显式命令；规则细节回[脚本合同](script-system.md)。
 
 SAVE12必需sceneRuntime，记录NPC朝向、姿态、运动/自动续跑现场；位置仍唯一在world.script.entityPos并同步捕获。它不进入作者场景/共享脚本、不新增作者状态方案，也不抬contentVersion。[存档合同](save-system.md)负责离场暂停、正常返回仍跑onEnter、读档不重跑的边界。
@@ -59,6 +61,10 @@ SAVE12必需sceneRuntime，记录NPC朝向、姿态、运动/自动续跑现场�
 角色 `battler.casualty` 的有序台词行支持显式 `portrait`、`sameCue` 和毫秒 `autoAdvance`。首行可指向肖像，紧随的 `sameCue: true` 把台词接入同一段，实际仍按长度分页。`autoAdvance` 是文字全显后的停留毫秒，PAL 发布器由旧台词末尾的 `~数字` 生成该值。伤亡分支的回满或临时属性效果在对应对白关闭后消费。 [角色字段](../../../packages/content/src/actor.ts#L36) · [PAL 发布器](../../../packages/migrate/src/pal-casualty-scripts.ts)
 
 工程资源 `assets.roles['audio.defeatMusic']` 是可选音乐角色，编辑器将它显示在「战斗音乐」。配置时必须解析为存在的 music 资源。PAL 正式工程绑定 `music.pal.001`，普通全灭渐红开始时播放一次。 [资产角色校验](../../../packages/content/src/asset.ts) · [全灭复验](../../testing/domains/cross-phase/battle-foundation/report.md)
+
+### 敌人定义数值
+
+敌人 `stats` 中的战斗数值和五行抗性须为有限数字，双动字段须为布尔值。武术、防御和身法等已支持有符号数值。填写偷取或普攻附加物品时，相应数量和概率也须是有限数字，物品引用再由引用校验处理。项目加载与编辑器保存共用这一形状边界。 [敌人定义](../../../packages/content/src/enemy.ts) · [校验](../../../packages/content/src/battle-definition-validation.ts)
 
 ### 敌人召唤音效
 

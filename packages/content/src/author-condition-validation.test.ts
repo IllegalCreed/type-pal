@@ -26,6 +26,13 @@ const pairs: {
     error: '.op: 期望 ==|!=|>=|<=|>|<',
   },
   {
+    label: 'array in place of a comparison operator',
+    good: { kind: 'var', var: 'v', op: '!=', value: 0 },
+    field: 'op',
+    bad: ['!='],
+    error: '.op: 期望 ==|!=|>=|<=|>|<',
+  },
+  {
     label: 'var finite',
     good: { kind: 'var', var: 'v', op: '<=', value: 0 },
     field: 'value',

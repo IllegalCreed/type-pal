@@ -28,3 +28,13 @@ test('rejects a non-text string table entry even when soft wraps are allowed', (
     new Error('locale: 键 "caption" 的值非string'),
   )
 })
+
+test('keeps existing loader soft wraps only when explicitly enabled', () => {
+  const locale = { caption: '第一行\n第二行' }
+  expect(() => validateLocale(locale)).toThrow(
+    new Error('locale: 键 "caption" 含换行；请拆成 DialogueCue.rows'),
+  )
+  expect(validateLocale(locale, { allowSoftWrap: true })).toEqual({
+    caption: '第一行\n第二行',
+  })
+})

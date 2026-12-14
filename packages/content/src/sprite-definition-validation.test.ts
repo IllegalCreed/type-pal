@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest'
 import { audioProjectAssetFixture, spriteAssetRecord } from './__tests__/asset-catalog-fixtures.js'
-import { expectRejectUnchanged } from './__tests__/validation-assertions.js'
+import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
 import { validateAssetCatalog } from './asset.js'
 import type { SpriteDef } from './sprite.js'
 import { validateSprites } from './validate.js'
@@ -22,6 +22,8 @@ function sprite(): SpriteDef {
 function action() {
   return {
     label: '招手',
+    order: 0,
+    loopFrom: 0,
     steps: [{ frame: 0, durationMs: 100, cues: [{ kind: 'sound' as const, asset: soundId }] }],
   }
 }
@@ -38,6 +40,8 @@ test('retains a directional definition and its authored sound cue with valid cat
 test.each([
   [{ kind: 'directional' }, 'directional 缺 framesPerDir(number)'],
   [{ kind: 'directional', framesPerDir: 0 }, 'directional framesPerDir 期望正整数'],
+  [{ kind: 'directional', framesPerDir: -1 }, 'directional framesPerDir 期望正整数'],
+  [{ kind: 'directional', framesPerDir: 1.5 }, 'directional framesPerDir 期望正整数'],
   [{ kind: 'loop' }, 'kind 非法("loop")'],
 ])('rejects invalid persisted sprite layout %j', (layout, reason) => {
   expectRejectUnchanged(validateSprites, [{ ...sprite(), layout }], `sprites[0].layout: ${reason}`)
@@ -59,6 +63,46 @@ test('requires the definition asset to be a registered sprite', () => {
   )
 })
 
+test.each([
+  {
+    name: 'sprite asset',
+    input: { ...sprite(), asset: 'constructor' },
+    declared: () => spriteAssetRecord('constructor'),
+    path: 'sprites[0].asset',
+  },
+  {
+    name: 'action cue',
+    input: {
+      ...sprite(),
+      poses: {
+        wave: {
+          ...action(),
+          steps: [{ frame: 0, durationMs: 100, cues: [{ kind: 'sound', asset: 'constructor' }] }],
+        },
+      },
+    },
+    declared: () => audioProjectAssetFixture().catalog.assets[soundId],
+    path: 'sprites[0].poses["wave"].steps[0].cues[0].asset',
+  },
+])('$name distinguishes a missing key from a declared asset of the same name', ({
+  input,
+  declared,
+  path,
+}) => {
+  const base = catalogInput()
+  const missing = validateAssetCatalog(base)
+  const catalog = validateAssetCatalog({
+    ...base,
+    assets: { ...base.assets, constructor: declared() },
+  })
+  expectAcceptsUnchanged((value) => validateSprites(value, catalog), [input])
+  expectRejectUnchanged(
+    (value) => validateSprites(value, missing),
+    [input],
+    `${path}: AssetId "constructor" 不在 catalog`,
+  )
+})
+
 test('rejects a numeric sprite address in a valid current definition', () => {
   expectRejectUnchanged(
     validateSprites,
@@ -67,10 +111,43 @@ test('rejects a numeric sprite address in a valid current definition', () => {
   )
 })
 
+test('rejects a non-array sprite registry', () => {
+  expectRejectUnchanged(validateSprites, {}, 'sprites: 期望数组')
+})
+
+test.each(['asset', 'layout'] as const)('requires the sprite %s field', (key) => {
+  const { [key]: _missing, ...input } = sprite()
+  expectRejectUnchanged(validateSprites, [input], `sprites[0]: 缺键 "${key}"`)
+})
+
+test('rejects repeated sprite identities', () => {
+  const first = sprite()
+  expectRejectUnchanged(
+    validateSprites,
+    [first, { ...sprite(), label: '分身' }],
+    'sprites[1]: 重复 id "guide"',
+  )
+})
+
+test('rejects a retired physical path and an empty asset identity', () => {
+  expectRejectUnchanged(
+    validateSprites,
+    [{ ...sprite(), path: 'assets/sprites/guide.rle' }],
+    'sprites[0].path: 已退役；物理路径只能来自 assets/index.json',
+  )
+  expectRejectUnchanged(
+    validateSprites,
+    [{ ...sprite(), asset: '' }],
+    'sprites[0].asset: 期望非空 AssetId',
+  )
+})
+
 test.each([
   [{ steps: [] }, '.steps: 期望非空数组'],
   [{ loopFrom: 1 }, '.loopFrom: 期望小于 steps.length 的非负整数'],
   [{ label: ' ' }, '.label: 期望非空 string'],
+  [{ mode: 'loop' }, '.mode: 未知字段'],
+  [{ steps: [{ frame: 0, durationMs: 0 }] }, '.steps[0].durationMs: 期望正整数'],
 ])('rejects an invalid action field %j', (patch, reason) => {
   expectRejectUnchanged(
     validateSprites,

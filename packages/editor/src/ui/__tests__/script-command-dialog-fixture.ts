@@ -8,7 +8,6 @@ import {
   validateActors,
   validateAuthorScenes,
   validateItems,
-  validateScenes,
   validateShops,
   validateSprites,
   validateWorldVariableRegistryV1,
@@ -136,7 +135,6 @@ export async function commandForm(
     entry: { pos: { col: 9, row: 6, height: 0 }, facing: 'right' },
     entities: [],
   }
-  validateScenes([scene, other])
   validateAuthorScenes([authorScene, other])
   const originalSprite = Object.values(project.spritesById)[0]
   if (!originalSprite) throw new Error('fixture requires actual starter sprite')

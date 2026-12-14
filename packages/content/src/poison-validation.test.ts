@@ -46,6 +46,11 @@ describe('poison record field validation', () => {
       [{ ...minimalPoison(), curability: 'rare' }],
       'poisons[0].curability: 期望 common|severe|incurable',
     ],
+    [
+      'curability 非字符串',
+      [{ ...minimalPoison(), curability: ['common'] }],
+      'poisons[0].curability: 期望 common|severe|incurable',
+    ],
     ['color 负数', [{ ...minimalPoison(), color: -1 }], 'poisons[0].color: 期望非负安全整数'],
     [
       'lethalWith 非正',

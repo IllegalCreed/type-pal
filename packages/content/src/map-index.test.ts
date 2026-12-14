@@ -5,7 +5,7 @@ import {
   normalizeMapAssetPath,
   validateMapIndex,
 } from './index.js'
-import { validateScenes } from './validate.js'
+import { validateAuthorScenes } from './validate-author.js'
 
 const scene = (mapId: unknown): unknown => ({
   id: 's',
@@ -79,9 +79,11 @@ describe('MapIndexV1', () => {
   })
 })
 
-describe('SceneDef 地图边界', () => {
+describe('作者场景地图边界', () => {
   test('只接受直接稳定 mapId', () => {
-    expect(validateScenes([scene('home')])[0]?.mapId).toBe('home')
-    expect(() => validateScenes([scene({ legacyMapId: 'home' })])).toThrow('合法稳定地图 id')
+    expect(validateAuthorScenes([scene('home')])[0]?.mapId).toBe('home')
+    expect(() => validateAuthorScenes([scene({ legacyMapId: 'home' })])).toThrow(
+      new Error('scenes[0].mapId: 期望合法稳定地图 id'),
+    )
   })
 })

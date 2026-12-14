@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest'
+import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
 import { deepSnapshot } from './__tests__/value-snapshot.js'
 import type { AuthorItemData } from './author-item.js'
 import { validateAuthorItems } from './validate-author.js'
@@ -97,6 +98,19 @@ test('rejects more than one private use slot', () => {
   ).toThrow(new Error('items[0].use.effects: item-private use 槽只能出现一次'))
 })
 
+test('requires a registered status when equipment grants a status', () => {
+  const base = item()
+  const equip = { slot: 'weapon', equipableBy: ['hero'] }
+  expectAcceptsUnchanged(validateAuthorItems, [
+    { ...base, equip: { ...equip, effects: [{ kind: 'grantStatus', status: 'dualAttack' }] } },
+  ])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [{ ...base, equip: { ...equip, effects: [{ kind: 'grantStatus', status: 'missing' }] } }],
+    'items[0].equip.effects[0].status: 未知状态 missing',
+  )
+})
+
 test('requires a shared script effect to stand alone and target the scene', () => {
   const base = item()
   const { shared } = scriptEffects()
@@ -133,4 +147,70 @@ test('honors battle-only context for healing and rejects world-only scripts', ()
   expect(() =>
     validateAuthorItems([{ ...base, use: { ...base.use, battleOnly: true, effects: [shared] } }]),
   ).toThrow(new Error('items[0].use.effects: battleOnly 用途包含不可用于战斗的效果'))
+})
+
+test.each([
+  'nope',
+  'constructor',
+  '__proto__',
+])('rejects unlisted author effect kind %s', (kind) => {
+  const base = { ...item(), id: 'constructor' }
+  expectAcceptsUnchanged(validateAuthorItems, [base])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [{ ...base, use: { ...base.use, target: 'oneAlly', effects: [{ kind }] } }],
+    `items[0].use.effects[0].kind: 未知作者物品效果 ${kind}`,
+  )
+})
+
+test('validates the private use script label at the author entry', () => {
+  const base = item()
+  const { privateUse } = scriptEffects()
+  const privateWithLabel = { ...privateUse, script: { ...privateUse.script, label: '使用' } }
+  const document = [{ ...base, use: { ...base.use, effects: [privateWithLabel] } }]
+  expectAcceptsUnchanged(validateAuthorItems, document)
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [
+      {
+        ...base,
+        use: {
+          ...base.use,
+          effects: [{ ...privateWithLabel, script: { ...privateWithLabel.script, label: 42 } }],
+        },
+      },
+    ],
+    'items[0].use.effects[0].script.label: 期望 string',
+  )
+})
+
+test('rejects a private script mixed with a battle-only hiding effect', () => {
+  const base = item()
+  const { privateUse } = scriptEffects()
+  const hiding = { kind: 'hideParty', turns: 1 } as const
+  const hide = { ...base, use: { ...base.use, target: 'allAllies', effects: [hiding] } }
+  expectAcceptsUnchanged(validateAuthorItems, [hide])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [{ ...hide, use: { ...hide.use, effects: [privateUse, hiding] } }],
+    'items[0].use.effects: 效果组合不存在可执行的世界/战斗上下文',
+  )
+})
+
+test('an authored equipment list must contain actor IDs', () => {
+  const { use: _use, ...base } = item()
+  const equipment = {
+    ...base,
+    equip: {
+      slot: 'weapon',
+      equipableBy: ['hero'],
+      effects: [{ kind: 'statBonus', stat: 'attack', delta: 1 }],
+    },
+  } satisfies AuthorItemData
+  expectAcceptsUnchanged(validateAuthorItems, [equipment])
+  expectRejectUnchanged(
+    validateAuthorItems,
+    [{ ...equipment, equip: { ...equipment.equip, equipableBy: [42] } }],
+    'items[0].equip.equipableBy[0]: 期望非空 ActorDef.id',
+  )
 })

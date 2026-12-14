@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { expectRejectUnchanged } from './__tests__/validation-assertions.js'
-import { validateStartWorld } from './validate.js'
+import { validateStartWorld, validateStartWorldResources } from './validate.js'
 
 function world() {
   return {
@@ -143,9 +143,11 @@ describe('starting actor overrides', () => {
 test.each([
   [{ ' ': 1 }, 'startWorld.resources: 资源键不能为空'],
   [{ ' herb': 1 }, 'startWorld.resources. herb: 资源键不得包含首尾空格'],
+  [{ 'herb ': 1 }, 'startWorld.resources.herb : 资源键不得包含首尾空格'],
   [{ collectValue: 1 }, 'startWorld.resources.collectValue: 保留资源必须使用专用世界字段'],
   [{ herb: -1 }, 'startWorld.resources.herb: 必须是非负安全整数'],
   [{ herb: 1.5 }, 'startWorld.resources.herb: 必须是非负安全整数'],
+  [{ herb: Infinity }, 'startWorld.resources.herb: 必须是非负安全整数'],
 ])('rejects an invalid opening resource balance or key: %j', (resources, message) => {
   expectRejectUnchanged(validateStartWorld, { ...world(), resources }, message)
 })
@@ -173,5 +175,43 @@ test('rejects an unnamed seeded stat owner', () => {
     validateStartWorld,
     { ...world(), seedStats: { ' ': { hp: 10 } } },
     'startWorld.seedStats: 角色 id 不能为空',
+  )
+})
+
+test('reports the caller-owned resource path for editor entry validation', () => {
+  expectRejectUnchanged(
+    (input) => validateStartWorldResources(input, 'entry.startWorld'),
+    { ...world(), resources: { herb: -1 } },
+    'entry.startWorld.resources.herb: 必须是非负安全整数',
+  )
+})
+
+test('retains all three authored kinds of starting actor conditions', () => {
+  const seedConditions = {
+    'actor-a': {
+      poisonIds: [551, 555],
+      statuses: [{ status: 'protect', turns: 7 }],
+      poisonResistance: 120,
+    },
+  }
+  expect(validateStartWorld({ ...world(), seedConditions }).seedConditions).toEqual(seedConditions)
+})
+
+test.each([
+  [{ poisonIds: [551, 551] }, 'startWorld.seedConditions.actor-a.poisonIds[1]: 毒 551 重复'],
+  [
+    { poisonIds: [0] },
+    'startWorld.seedConditions.actor-a.poisonIds[0]: 期望正安全整数 PoisonDef.id',
+  ],
+  [
+    { statuses: [{ status: 'protect', turns: 0 }] },
+    'startWorld.seedConditions.actor-a.statuses[0].turns: 必须是正安全整数',
+  ],
+  [{ poisonResistance: 0 }, 'startWorld.seedConditions.actor-a.poisonResistance: 必须是正安全整数'],
+])('rejects invalid seeds at the registered actor field: %j', (seed, message) => {
+  expectRejectUnchanged(
+    validateStartWorld,
+    { ...world(), seedConditions: { 'actor-a': seed } },
+    message,
   )
 })

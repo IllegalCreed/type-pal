@@ -435,7 +435,10 @@ export function checkAuthorCondition(
     case 'var':
       exactKeys(condition, ['kind', 'var', 'op', 'value'], path)
       nonEmptyString(condition.var, `${path}.var`)
-      if (!['==', '!=', '>=', '<=', '>', '<'].includes(String(condition.op)))
+      if (
+        typeof condition.op !== 'string' ||
+        !['==', '!=', '>=', '<=', '>', '<'].includes(condition.op)
+      )
         throw new Error(`${path}.op: 期望 ==|!=|>=|<=|>|<`)
       if (!Number.isFinite(condition.value)) throw new Error(`${path}.value: 期望有限数`)
       return
