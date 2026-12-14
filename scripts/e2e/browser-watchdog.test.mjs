@@ -38,11 +38,17 @@ test('the whole journey is bounded even if an unwrapped evaluate never settles',
     now: () => 100,
     terminate: () => kills++,
   })
-  await assert.rejects(watchdog.run('journey', () => new Promise(() => {}), 240_000))
+  await assert.rejects(
+    watchdog.run('journey', () => new Promise(() => {}), 240_000),
+    (error) => error instanceof JourneyDeadlineError && /journey.*10ms/.test(error.message),
+  )
   assert.equal(kills, 1)
   let started = false
   const expired = createJourneyWatchdog({ deadline: 99, now: () => 100 })
-  await assert.rejects(expired.run('expired', () => (started = true)))
+  await assert.rejects(
+    expired.run('expired', () => (started = true)),
+    /timeout: expired.*0ms/,
+  )
   assert.equal(started, false)
 })
 
@@ -59,9 +65,10 @@ test('an acquired launch result arriving after the deadline is disposed', async 
         finishDisposal()
       },
     }),
+    JourneyDeadlineError,
   )
   deliver('owned late server')
-  await disposal
+  await withDeadline('late launch disposal', () => disposal, 1000)
   assert.deepEqual(disposed, ['owned late server'])
 })
 

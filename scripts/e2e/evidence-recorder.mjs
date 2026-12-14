@@ -144,9 +144,10 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
     }
   }
   globalThis.__e2eRecordSpriteFrame = (frame) => recordSpriteFrame(frame)
+  const entry = (table, id) => (table && Object.hasOwn(table, id) ? table[id] : undefined)
   const recordViewportCull = (draws, id, atMs) => {
     // The renderer only publishes these selections for its exact completed draw pass.
-    const candidate = globalThis.__e2eNpcViewportCulls?.get(draws)?.[id]
+    const candidate = entry(globalThis.__e2eNpcViewportCulls?.get(draws), id)
     if (!candidate) return null
     if (!Number.isFinite(atMs)) throw new Error('viewport cull lacks a completed draw clock')
     const { decodedFrame, ...selection } = candidate
@@ -219,13 +220,14 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
     }
     const retainRender = (source, state, id, actor) => {
       const { actors, candidates } = state.renderEvidence
-      const drawn = actors[id]
+      const drawn = entry(actors, id)
       const viewportCull = drawn ? null : recordViewportCull(actors, id, current.atMs)
       const rendered = {
         position: drawn?.position ?? actor.position,
         facing: drawn?.facing ?? actor.facing,
         visible: actor.visible,
-        geometry: drawn?.geometry ?? viewportCull?.geometry ?? candidates?.[id]?.geometry ?? null,
+        geometry:
+          drawn?.geometry ?? viewportCull?.geometry ?? entry(candidates, id)?.geometry ?? null,
         drawOrder: drawn?.drawOrder ?? null,
         frame: drawn?.frame ?? null,
         frameSource: drawn ? 'drawn' : 'none',

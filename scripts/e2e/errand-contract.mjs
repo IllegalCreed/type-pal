@@ -650,15 +650,15 @@ export function assertErrandBackground(trace, engine, continuation) {
   )
   assert(moves.length > 0, 'no actual background walk after restore')
   assert.equal(trace.final.control, true, 'background return blocks foreground control')
+  const first = moves.find((event) => isDeepStrictEqual(event.before.position, continuation.from))
+  assert(first, 'reported background start lacks actual walk')
+  // A poll may span several strides, or just the single commit from before to state.
   assert(
     moves.some(
-      (event) => JSON.stringify(event.before.position) === JSON.stringify(continuation.from),
+      (event) =>
+        event.order >= first.order && isDeepStrictEqual(event.state.position, continuation.to),
     ),
-    'reported background start lacks actual walk',
-  )
-  assert(
-    moves.some((event) => JSON.stringify(event.state.position) === JSON.stringify(continuation.to)),
-    'reported background end lacks actual walk',
+    'reported background end lacks actual walk after its start',
   )
   return moves
 }
@@ -681,17 +681,6 @@ export function assertErrandRestored(trace, payload, engine) {
 }
 export const errandScene = (s, engine, sid) =>
   s.scene === (engine === 'game' ? Number(sid.slice(1)) + 1 : sid)
-
-export function errandReforgeTouchDestination(actor) {
-  assert(
-    actor?.visible && actor.activation?.on === 'touch',
-    'actual resolved touch target inactive',
-  )
-  const { range } = actor.activation,
-    [col, row] = actor.position
-  assert(Number.isFinite(range) && range >= 0)
-  return (c, r) => Math.max(Math.abs(c - col), Math.abs(r - row)) <= range
-}
 
 export function errandArguments(args) {
   const options = { headless: false, case: 'story' }
@@ -777,8 +766,9 @@ export async function readErrandContract(root = repoRoot) {
     const file = `projects/pal/content/scenes/${sid}.json`
     scenes[sid] = JSON.parse(await readFile(resolve(root, file), 'utf8'))
     const mapFile = `projects/pal/content/maps/${scenes[sid].mapId}.json`
-    maps[sid] = JSON.parse(await readFile(resolve(root, mapFile), 'utf8'))
-    hashes[mapFile] = sha256(await readFile(resolve(root, mapFile)))
+    const mapBytes = await readFile(resolve(root, mapFile))
+    maps[sid] = JSON.parse(mapBytes)
+    hashes[mapFile] = sha256(mapBytes)
   }
   for (const file of [
     'errand-contract.mjs',

@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "6c95aa77a06498e611399e5ab9528d93dd60fb576f2e47f290f7d4201b3c3711",
+      "afterSha256": "a7e9ea54516566ebd62eda6ce9a9d1f4e9590a3f424cfd8fc9e3f2c8eaae8595",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
-        "reviewedLines": 3079,
-        "acceptanceScope": "复核 #100 的原登记、冻结与承接路径，清单 4058，验收 2883、留审 0、待核 1175，不授信新增的 107 个待核路径。"
+        "date": "2026-12-15",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 3193,
+        "acceptanceScope": "核 101 个原待核路径、11 个承接路径、八维表和旧登记保全，清单 4069，已验 2993、链接路径下未执行的两个入口留审、待核 1074。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "05611fcba16b71ef33173f61263c4226cb88e82fe08522184f195f46e8d7409a",
+      "afterSha256": "2ead49acec7134c95079a8decf43ed5f1c6c9823bf85021906283da0b42fe412",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
+        "date": "2026-12-15",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 201,
-        "acceptanceScope": "核十一张治理卡退出活动表与归档引用。E2E 条目保持基点版本。"
+        "acceptanceScope": "核治理窗口从活动表退出，保留主线原有分工和旧 E2E 记录。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "ba5c9e0541d0bc1ec23afa7bc02ee14506f6c9a31a8a87adbd35d80d6de46572",
+      "afterSha256": "b18c196c7a4b931eab940675684222d99b1a6ac1958ba3ae4bcc5c4a7de0adb8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
-        "reviewedLines": 708,
-        "acceptanceScope": "核十一张卡的最终状态及正式命令生成的索引。"
+        "date": "2026-12-15",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 709,
+        "acceptanceScope": "核本卡有限收口和生成索引。"
       }
     },
     {
@@ -7463,6 +7463,19 @@
         "reviewedLines": 35,
         "acceptanceScope": "核连接打开失败后的再次访问、首次失败传播和重试取舍。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-E2E-EVIDENCE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "08531301332a5b20a2c902e7ccbb33151d7e22c450cc992c332130b65e7c01ee",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-15",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 157,
+        "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
+      }
     }
   ],
   "retired": [
@@ -9515,6 +9528,12 @@
       "sha256": "cbf2215eda1ea9d4803289d01ec815634943d89938b6d22b4c30d6918a146247",
       "bytes": 5525860,
       "purpose": "文档来源与治理窗口的冻结清单、交回补丁、逐文件处置、反例及集中验证原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-EVIDENCE-1.tar.gz",
+      "sha256": "f2c38b39ad13e6465c86c3523e1a094b6ad405b4144bff1d24f1effe94f40fd1",
+      "bytes": 782349,
+      "purpose": "E2E 工具治理的逐文件判断、测试对应、必要原始回执、双端采集索引及只读复验入口。"
     }
   ],
   "artifactAliases": [],

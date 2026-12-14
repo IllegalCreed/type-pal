@@ -28,42 +28,73 @@ test('007 binds the observed hostile to the original encounter abort signal', as
   )
 })
 
-test('the existing Reforge battle protocol admits 007 after the page has initialized', () => {
-  const probe = islandReforgeBattlePlugin()
-  const binding = probe.load(probe.resolveId('virtual:island-reforge-battle'))
-  const world = createContext({ AbortController })
-  runInContext(binding.replace('export const', 'const'), world)
-  const receipt = runInContext(
-    `
-    const signal = new AbortController().signal;
-    const entity = {
-      entityId: 'e206', teamId: 'team-16', sceneId: 's015',
-      isCurrent: () => true, readParty: () => [{ template: 'li-xiaoyao' }],
-    };
-    const session = {
-      islandSettlementScreen: () => null,
-      islandEnemyRoster: () => [],
-      enemySlotDefs: () => [{ id: 'enemy-499' }, { id: 'enemy-499' }],
-    };
-    const observe = () => {
-      trackHostile(signal, entity);
-      trackBattle(session, signal, 'team-16', {}, () => {});
-      offerVictory(session, () => true, () => {});
-      return __islandBattle.read();
-    };
-    const before = observe();
-    globalThis.__islandVerify = true;
-    const ready = observe().ready;
-    const request = __islandBattle.request();
-    globalThis.__islandVerify = undefined;
-    ({ before, ready, request, after: __islandBattle.read() });
-  `,
+function battleProbe() {
+  const plugin = islandReforgeBattlePlugin()
+  const binding = plugin.load(plugin.resolveId('virtual:island-reforge-battle'))
+  const world = createContext({})
+  const protocol = runInContext(
+    `${binding.replace('export const', 'const')}
+    ;({ trackHostile, trackBattle, offerVictory, releaseBattle })`,
     world,
   )
-  assert.deepEqual(structuredClone(receipt), {
-    before: null,
-    ready: true,
-    request: true,
-    after: null,
-  })
+  const enter = () => {
+    const signal = new AbortController().signal
+    const session = {
+      islandSettlementScreen: () => null,
+      islandEnemyRoster: () => [{ id: 'enemy-499', hp: 12 }],
+      enemySlotDefs: () => [{ id: 'enemy-499' }],
+    }
+    protocol.trackHostile(signal, {
+      entityId: 'e207',
+      teamId: 'team-15',
+      sceneId: 's015',
+      isCurrent: () => true,
+      readParty: () => [{ template: 'li-xiaoyao' }],
+    })
+    protocol.trackBattle(session, signal, 'team-15', {}, () => {})
+    protocol.offerVictory(
+      session,
+      () => true,
+      () => {},
+    )
+    return session
+  }
+  return { world, enter, controller: world.__islandBattle, release: protocol.releaseBattle }
+}
+
+test('verification is opt-in even when the battle module is loaded before the observer', () => {
+  const { world, enter, controller } = battleProbe()
+  enter()
+  assert.equal(controller.read(), null)
+  world.__islandVerify = true
+  assert.equal(controller.read(), null)
+  enter()
+  assert.equal(controller.read().ready, true)
+  assert.equal(controller.request(), true)
+  world.__islandVerify = undefined
+  assert.equal(controller.read(), null)
+})
+
+test('the observer releases even an unpublished battle during host cleanup', async () => {
+  const file = new URL('../../packages/reforge/src/battle/battle-host.ts', import.meta.url)
+  const observer = islandReforgeBattlePlugin()
+  const { code } = observer.transform(await readFile(file, 'utf8'), file.pathname)
+  const cleanup = code.indexOf("signal.removeEventListener('abort', abort)")
+  const published = code.indexOf('if (this.#active === session)', cleanup)
+  assert(cleanup >= 0 && published > cleanup)
+  assert.match(code.slice(cleanup, published), /releaseBattle\(session\)/)
+})
+
+test('a late release cannot clear a replacement or transfer the first request', () => {
+  const { world, enter, controller, release } = battleProbe()
+  world.__islandVerify = true
+  const first = enter()
+  assert.equal(controller.request(), true)
+  const second = enter()
+  release(first)
+  const active = controller.read()
+  assert.equal(active.ready, true)
+  assert.equal(active.requested, false)
+  release(second)
+  assert.equal(controller.read(), null)
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { installErrandObserver } from './errand-observer.mjs'
+import { errandCausalObserverScript, installErrandObserver } from './errand-observer.mjs'
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import {
   decodeLongEvidence,
@@ -144,20 +144,14 @@ test('real long collector preserves pre-encoding causal facts, historical snapsh
   assert.throws(() => longEvidenceArtifact(decoded, archive.byteLength - 1), /byte budget/)
 })
 
+function installCollector() {
+  const host = new EventTarget()
+  new Function('globalThis', errandCausalObserverScript())(host)
+  return host
+}
+
 test('long collector keeps state commits beyond the shared short-list ceiling', () => {
-  const host = { addEventListener() {} }
-  new Function(
-    'globalThis',
-    'causal',
-    'recorder',
-    'graph',
-    `(${installErrandObserver})(causal, recorder, graph)`,
-  )(
-    host,
-    new Function('globalThis', `return (${createScriptCausalObserver})`)(host),
-    new Function('globalThis', `return (${createEvidenceRecorder})`)(host),
-    createSnapshotGraph,
-  )
+  const host = installCollector()
   for (let position = 0; position < 16_001; position++)
     host.__errandPoint('commit:move', {
       scene: 's004',
@@ -175,55 +169,62 @@ test('long collector keeps state commits beyond the shared short-list ceiling', 
   assert.deepEqual(commits.at(-1).state.position, [16_000, 0, 0])
 })
 
-test('snapshot graph is lossless JSON with structural sharing, bounded storage and rejecting malformed references', () => {
-  const graph = createSnapshotGraph(),
-    records = []
-  const shared = { ordered: { z: 1, a: 2 }, nested: ['ref', { ref: 0 }, null, false, 2, '中文'] }
-  for (let i = 0; i < 1000; i++)
-    records.push({ order: i, world: { shared, changed: i }, poses: { shared } })
-  const packed = records.map(graph.pack),
-    decoded = graph.unpack(packed, graph.nodes)
-  assert.deepEqual(decoded, records)
-  assert.equal(decoded[0].world.shared, decoded[999].world.shared)
-  assert(graph.stats().nodes < 2100)
-  assert(
-    JSON.stringify({ packed, nodes: graph.nodes }).length < JSON.stringify(records).length * 0.7,
-  )
-  for (const nodes of [
-    [['a', [{ ref: 0 }]]],
-    [['o', [['x', { ref: 1 }]]]],
-    [['unknown', []]],
-    [
-      [
-        'o',
-        [
-          ['x', 1],
-          ['x', 2],
-        ],
-      ],
-    ],
-    [['o', [[3, false]]]],
-  ])
-    assert.throws(() => graph.unpack([], nodes))
-  assert.throws(() => graph.unpack([{ snapshotRefs: { poses: { ref: 0 } } }], []), /reference/)
-  assert.throws(
-    () => graph.unpack([{ poses: {}, snapshotRefs: { poses: null } }], []),
-    /conflicting/,
-  )
+test('long recordings require a recognized format before expansion', () => {
   assert.throws(() => decodeLongEvidence({ evidenceFormat: 'unknown' }), /current snapshot format/)
-  assert.throws(() => createSnapshotGraph({ maxBytes: 2 }).pack({ world: shared }), /capacity/)
-  assert.throws(() => createSnapshotGraph({ maxNodes: 1 }).pack({ world: shared }), /capacity/)
-  assert.throws(
-    () => graph.compactProgress([{ kind: 'progress', before: null, state: { inventory: [] } }]),
-    /unsupported progress field/,
+})
+
+test('collector preserves added and removed hook keys through a physical export', () => {
+  const host = installCollector()
+  const point = (hooks) =>
+    host.__errandPoint('commit:scene-ready', {
+      scene: 's004',
+      actors: {},
+      control: true,
+      persistent: {},
+      hooks,
+      money: 0,
+    })
+  point({})
+  point({ ['__proto__']: {}, constructor: 0 })
+  point({ constructor: 1 })
+  const read = decodeLongEvidence(JSON.parse(JSON.stringify(host.__readErrandArchive())))
+  assert.deepEqual(read.errors, [])
+  const steps = read.events.filter((event) => event.kind === 'progress')
+  assert.deepEqual(
+    steps.map((step) => step.state.hooks),
+    [{}, { ['__proto__']: {}, constructor: 0 }, { constructor: 1 }],
   )
-  for (const budget of [{ maxBytes: 1 }, { maxNodes: 0 }])
-    assert.throws(
-      () =>
-        createSnapshotGraph(budget).unpack(
-          [{ snapshotRefs: { world: { ref: 0 } } }],
-          [['o', [['a', 1]]]],
-        ),
-      /capacity/,
-    )
+  assert.deepEqual(steps[2].before.hooks, { ['__proto__']: {}, constructor: 0 })
+})
+
+test('an observed entity without a matching draw or cull is not painted', () => {
+  const host = installCollector()
+  const actor = { position: [1, 2, 0], facing: 'up', visible: true }
+  const pass = completedWorldDraw({ atMs: 8 })
+  host.__e2eNpcViewportCulls = new WeakMap([[pass.actors, {}]])
+  host.__errandPoint('render:world', {
+    scene: 's004',
+    control: false,
+    actors: { constructor: actor },
+    renderEvidence: pass,
+  })
+  const raw = host.__readErrandEvidence()
+  assert.deepEqual(raw.errors, [])
+  const row = raw.events.find(
+    (event) => event.id === 'constructor' && event.kind === 'actor-render',
+  )
+  assert.equal(row.state.drawStatus, 'not-drawn')
+  assert.equal(row.state.viewportCull, undefined)
+  assert.deepEqual(raw.resources, [])
+})
+
+test('final actor projection retains an entity named __proto__', () => {
+  const host = installCollector()
+  const actor = { position: [1, 2, 0], facing: 'up', visible: true }
+  host.__errandPoint('commit:scene-ready', {
+    scene: 's004',
+    control: true,
+    actors: { ['__proto__']: actor },
+  })
+  assert.deepEqual(host.__readErrandStatus().final.actors, { ['__proto__']: actor })
 })

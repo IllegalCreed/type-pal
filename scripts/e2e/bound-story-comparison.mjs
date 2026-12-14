@@ -21,7 +21,8 @@ export function bindPresentationRecording({ report, originals }) {
   const story = report.contextTraces[0]
   const storyPath = resolve(dirname(journey.path), story.path)
   const trace = artifacts.find(({ path }) => path === storyPath)
-  assert.equal(trace?.sha256, story.sha256, 'comparison needs a bound story trace')
+  assert(trace?.sha256, 'comparison needs a bound story trace')
+  assert.equal(trace.sha256, story.sha256, 'comparison needs a bound story trace')
   return { report, files: [journey, trace, ...artifacts.filter((artifact) => artifact !== trace)] }
 }
 

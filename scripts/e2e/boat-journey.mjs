@@ -1,13 +1,10 @@
 import assert from 'node:assert/strict'
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { recordBoatArrival } from './boat-arrival.mjs'
 import {
-  assertBoatLeaderApproach,
-  assertBoatLeaderDeparture,
-  assertBoatMotion,
   assertBoatReport,
   assertBoatStoryEnd,
-  assertBoatVillageDeparture,
   boatArguments,
   boatLeaderAtPatrolRow,
   boatPatrolStart,
@@ -15,25 +12,19 @@ import {
   readBoatContract,
 } from './boat-contract.mjs'
 import { boatMediaEnabled, deliverBoatCheckpoint } from './boat-delivery.mjs'
-import { boatMotionEvidence, recordBoatPresentation } from './boat-motion-evidence.mjs'
+import { BOAT_DIALOGUE_PHASES } from './boat-dialogue-plan.mjs'
+import { recordBoatPresentation } from './boat-motion-evidence.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback, recordFacingInput } from './committed-route.mjs'
 import { readEarlyStoryHandoff, recordEarlyLiveStory } from './early-live-story.mjs'
-import {
-  assertErrandCollector,
-  assertErrandEndWorld,
-  readErrandContract,
-  readErrandReceipt,
-} from './errand-contract.mjs'
+import { assertErrandEndWorld, readErrandContract, readErrandReceipt } from './errand-contract.mjs'
 import { errandCausalObserverScript, readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { executeFixedRoute, executeFixedRouteHandoff } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { kitchenGrid, kitchenReady } from './kitchen-contract.mjs'
 import { encodeLongEvidence, readLongEvidenceArchive } from './long-evidence.mjs'
-import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { palacePresentationObserver } from './palace-overnight-presentation.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
@@ -113,12 +104,12 @@ export async function runBoatJourney(live) {
       let phaseOrder = -1
       const shown = new Set()
       const stateTrace = []
-      const stateKeys = { previous: null }
+      let previousState
       const snapshot = async () => {
         const state = await page.evaluate(readErrandReforge)
         const key = JSON.stringify(state)
-        if (stateKeys.previous !== key) {
-          stateKeys.previous = key
+        if (previousState !== key) {
+          previousState = key
           stateTrace.push({ atMs: Date.now(), phase, state })
         }
         return state
@@ -258,11 +249,7 @@ export async function runBoatJourney(live) {
         await touch('s003', 'e49', (s) => inScene(s, 's002') && ready(s))
         await touch('s002', 'e35', (s) => inScene(s, 's002') && !!s.runtime?.dialogue)
         await begin('doctor')
-        await dialogue(
-          'doctor',
-          's002',
-          [342, 343, 345, 346, 347, 349, 350, 352, 353, 354, 356, 357, 359, 360, 362, 363, 364],
-        )
+        await dialogue('doctor', 's002', BOAT_DIALOGUE_PHASES.doctor)
         assert.equal(
           await page.evaluate(
             () =>
@@ -277,18 +264,11 @@ export async function runBoatJourney(live) {
         )
         await begin('room')
         await interact('s002', 'e36', 'room-initial')
-        await dialogue(
-          'room-initial',
-          's002',
-          [
-            307, 308, 310, 311, 312, 314, 316, 318, 319, 321, 322, 323, 325, 327, 328, 330, 331,
-            332, 334,
-          ],
-        )
+        await dialogue('room-initial', 's002', BOAT_DIALOGUE_PHASES.roomInitial)
         await interact('s002', 'e36', 'room-repeat')
-        await dialogue('room-repeat-1', 's002', [336, 337])
+        await dialogue('room-repeat-1', 's002', BOAT_DIALOGUE_PHASES.roomFirstRepeat)
         await interact('s002', 'e36', 'room-repeat')
-        await dialogue('room-repeat-2', 's002', [339, 340])
+        await dialogue('room-repeat-2', 's002', BOAT_DIALOGUE_PHASES.roomSecondRepeat)
         report.checks.room = 'passed'
         await begin('miao-leader')
         await touch('s002', 'e32', (s) => inScene(s, 's003') && ready(s))
@@ -305,15 +285,7 @@ export async function runBoatJourney(live) {
             Boolean(state.runtime?.dialogue) &&
             boatLeaderAtPatrolRow(state, 72.25),
         )
-        await dialogue(
-          'miao-leader',
-          's003',
-          [
-            366, 367, 368, 369, 371, 372, 374, 375, 376, 378, 380, 381, 382, 384, 386, 387, 388,
-            389, 390, 391, 392, 394, 396, 397, 398, 399, 400, 401, 403, 405, 406, 408, 409, 410,
-            412, 414, 415, 417, 418, 419,
-          ],
-        )
+        await dialogue('miao-leader', 's003', BOAT_DIALOGUE_PHASES.leader)
         assert((await snapshot()).actors.e44?.visible, 'missing touch target s003/e44')
         await page.evaluate(() => window.__palacePresentation.arm())
         await executeFixedRouteHandoff({
@@ -334,7 +306,7 @@ export async function runBoatJourney(live) {
           finished: (s) => inScene(s, 's005') && ready(s),
         })
         await interact('s005', 'e123')
-        await dialogue('boat', 's005', [533, 534, 535, 536, 538, 539, 540, 542, 543, 544, 546])
+        await dialogue('boat', 's005', BOAT_DIALOGUE_PHASES.boat)
         await page.screenshot({ path: resolve(out, '006-before-ride.png') })
         await begin('island-arrival')
         await drive()
@@ -344,30 +316,9 @@ export async function runBoatJourney(live) {
         assertBoatStoryEnd(islandState, 'reforge')
         report.presentation = await recordBoatPresentation(page, out)
         const npcTrace = await evidence()
-        assertErrandCollector(npcTrace, '006')
-        report.leaderApproach = assertBoatLeaderApproach(npcTrace, report)
-        report.leaderDeparture = assertBoatLeaderDeparture(npcTrace, report)
-        report.villageDeparture = assertBoatVillageDeparture(npcTrace, report)
-        const boarding = report.route.legs.find((leg) => leg.phase === 'island-arrival')
-        assert(boarding, '006 island-arrival route receipt missing')
-        const boatMotion = boatMotionEvidence(npcTrace, boarding.startOrder, Infinity)
-        const motionArtifact = await writeEvidenceArtifact(out, '006-boat-motion.json', boatMotion)
-        report.stateTrace = {
-          ...(await writeEvidenceArtifact(out, '006-state-trace.json', stateTrace)),
-          samples: stateTrace.length,
-        }
-        assert(
-          npcTrace.events.some(
-            (event) =>
-              event.kind === 'actor' &&
-              event.id === 'e203' &&
-              event.scene === 's014' &&
-              event.source,
-          ),
-          '006 island arrival requires actual committed actor evidence',
-        )
-        assertErrandCollector(npcTrace, '006')
-        report.storyScope.end = npcStoryBoundary(npcTrace)
+        const { end, ...arrival } = await recordBoatArrival(out, report, npcTrace, stateTrace)
+        report.storyScope.end = end
+        Object.assign(report, arrival)
         report.contextTraces = []
         report.checks.island = 'passed'
         report.endWorld = {
@@ -384,17 +335,6 @@ export async function runBoatJourney(live) {
           controlReturned: ready(islandState),
         }
         await page.screenshot({ path: resolve(out, '006-island-arrival.png') })
-        report.boatMotion = {
-          ...assertBoatMotion(boatMotion),
-          final: boatMotion.at(-1) ?? null,
-          source: '006-boat-motion.json',
-          artifact: motionArtifact,
-          interval: {
-            startOrder: boarding.startOrder,
-            endOrder: report.storyScope.end.afterOrder,
-          },
-        }
-
         if (live) {
           report.core.status = 'passed'
           report.route.status = 'passed'

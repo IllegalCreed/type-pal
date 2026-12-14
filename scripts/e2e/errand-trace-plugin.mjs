@@ -26,12 +26,12 @@ export function instrumentErrandTrace(source, file) {
         globalThis.__e2eSceneBoundary?.({scene:activeScene.scene.id,tick,instance});
         const sid=activeScene.scene.id;if(!['s001','s002','s003','s004','s005','s014'].includes(sid))return;
         const slot=value=>value?{selection:value.selection,cursor:value.cursor}:null;
-        const binding=(scene,id)=>{const value=world.script.behaviors?.entities?.[scene]?.[id];return value?{trigger:slot(value.trigger),auto:slot(value.auto),triggerActivation:value.triggerActivation,page:value.page}:null;};
+        const binding=(scene,id)=>{const entries=world.script.behaviors?.entities?.[scene];const value=entries && Object.hasOwn(entries,id) ? entries[id] : null;return value?{trigger:slot(value.trigger),auto:slot(value.auto),triggerActivation:value.triggerActivation,page:value.page}:null;};
         const persistent={};
         for(const [scene,ids] of [['s001',['e19']],['s003',['e62']],['s004',['e83','e84']],['s005',['e123','e124','e127']]])
           persistent[scene]=Object.fromEntries(ids.map(id=>[id,binding(scene,id)]));
-        const actors={party:{position:[player.pos.col,player.pos.row,player.pos.height],facing,visible:true,walking,sprite:world.party[0]?partySpriteDef(world.party[0]).id:null}};
-        const frames={};
+        const actors={__proto__:null,party:{position:[player.pos.col,player.pos.row,player.pos.height],facing,visible:true,walking,sprite:world.party[0]?partySpriteDef(world.party[0]).id:null}};
+        const frames=Object.create(null);
         for(const e of activeScene.scene.entities) {
           actors[e.id]=${reforgeActorObservation('e', 'binding(sid,e.id)')};
           frames[e.id]=actors[e.id].frame;

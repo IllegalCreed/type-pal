@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { inspectTraceCapabilities, storyComparisonFindings } from './obligation-registry.mjs'
-import { requirePeerStoryInputs, reviewStoryContractSources } from './recording-applicability.mjs'
 
 test('capability admission does not mistake absent actors/pages/actions for complete evidence', () => {
   for (const fragment of ['001', '002', '003', '004', '005', '006']) {
@@ -93,84 +92,33 @@ test('a comparison cannot omit a registered camera or resource verdict', () => {
   )
 })
 
-test('only sources outside both producer closures can be reviewed as verifier changes', () => {
-  const recorded = { 'oracle.mjs': 'old', 'runtime.ts': 'old', 'scene.json': 'old' }
-  const current = { 'oracle.mjs': 'new', 'runtime.ts': 'new', 'scene.json': 'new' }
-  const producer = {
-    version: 1,
-    groups: {
-      execution: [],
-      recording: [],
-      runtime: ['runtime.ts'],
-      inputs: ['scene.json'],
-      declared: [],
-    },
-    hashes: { 'runtime.ts': 'old', 'scene.json': 'old' },
+test('a resource receipt needs an actual draw count for each engine', () => {
+  const game = { engine: 'game', status: 'proved', draws: 1 }
+  const reforge = { engine: 'reforge', status: 'proved', draws: 2 }
+  const proved = { status: 'proved' }
+  const proof = { findings: [], route: proved, encounters: proved, chase: proved }
+  const compare = (peer) =>
+    storyComparisonFindings({ ...proof, worldResources: [game, peer] }, '007')
+  assert.deepEqual(compare(reforge), [])
+  for (const draws of [0, 0.5, '1', true]) {
+    assert.deepEqual(compare({ ...reforge, draws }), [
+      { type: 'evidence-gap', field: 'worldResources' },
+    ])
   }
-  const verifierFiles = ['oracle.mjs', 'runtime.ts']
-  assert.deepEqual(
-    reviewStoryContractSources(recorded, current, {
-      producerManifests: [producer],
-      verifierFiles,
-    }).map(({ path, impact }) => [path, impact]),
-    [
-      ['oracle.mjs', 'verifier'],
-      ['runtime.ts', 'requires-impact-review'],
-      ['scene.json', 'requires-impact-review'],
-    ],
-  )
-  const later = {
-    ...producer,
-    groups: { ...producer.groups, execution: ['oracle.mjs'] },
-    hashes: current,
-  }
-  assert.equal(
-    reviewStoryContractSources(recorded, current, {
-      producerManifests: [producer, later],
-      verifierFiles,
-    })[0].impact,
-    'requires-impact-review',
-  )
 })
 
-test('peer story admission retains only bound recording differences for review', () => {
-  const witness = 'recorder.mjs'
-  const truth = 'scene.json'
-  const source = (hash) => ({
-    hashes: { [witness]: hash, [truth]: '1'.repeat(64) },
-    dependencies: {
-      version: 1,
-      hashes: { [witness]: hash, [truth]: '1'.repeat(64) },
-      groups: {
-        execution: [],
-        recording: [witness],
-        runtime: [],
-        inputs: [truth],
-        declared: [witness],
-      },
-    },
-  })
-  const game = source('a'.repeat(64))
-  const reforge = source('b'.repeat(64))
-  assert.deepEqual(requirePeerStoryInputs([game, reforge]), [
-    { path: witness, game: game.hashes[witness], reforge: reforge.hashes[witness] },
-  ])
-  for (const change of [
-    (receipt) => {
-      receipt.hashes[truth] = receipt.dependencies.hashes[truth] = '2'.repeat(64)
-    },
-    (receipt) => {
-      delete receipt.hashes[witness]
-    },
-    (receipt) => {
-      receipt.dependencies.hashes[witness] = 'c'.repeat(64)
-    },
-    ...['inputs', 'runtime', 'execution'].map((group) => (receipt) => {
-      receipt.dependencies.groups[group].push(witness)
-    }),
-  ]) {
-    const counterexample = structuredClone(reforge)
-    change(counterexample)
-    assert.throws(() => requirePeerStoryInputs([game, counterexample]), /different story contracts/)
+test('island entrance requires all three verdicts even if the findings list is empty', () => {
+  const proved = { status: 'proved' }
+  const result = {
+    findings: [],
+    route: proved,
+    encounters: proved,
+    chase: proved,
+    worldResources: ['game', 'reforge'].map((engine) => ({ engine, status: 'proved', draws: 1 })),
+  }
+  for (const field of ['route', 'encounters', 'chase']) {
+    assert.deepEqual(storyComparisonFindings({ ...result, [field]: undefined }, '007'), [
+      { type: 'evidence-gap', field },
+    ])
   }
 })

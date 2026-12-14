@@ -4,21 +4,15 @@ import { assertDependencyClosure, dependencyImpact } from './evidence-dependenci
 /** Determine current applicability after checking that the recording's producer graph is complete. */
 export function assessRecordingApplicability({ recorded, current }) {
   assertDependencyClosure(recorded, current)
-  const paths = [
-    ...new Set([...Object.keys(recorded.hashes), ...Object.keys(current.hashes)]),
-  ].sort()
+  // Closure equality fixes the path set and all roles, even for a declared runtime input.
   const sourceChanges = []
-  for (const path of paths) {
-    const oldHash = recorded.hashes[path] ?? null
-    const newHash = current.hashes[path] ?? null
-    if (oldHash === newHash) continue
-    const oldRole = oldHash === null ? null : dependencyImpact(recorded, path)
-    const newRole = newHash === null ? null : dependencyImpact(current, path)
+  for (const path of Object.keys(current.hashes).sort()) {
+    if (recorded.hashes[path] === current.hashes[path]) continue
     sourceChanges.push({
       path,
-      recorded: oldHash,
-      current: newHash,
-      impact: oldRole === 'producer' || newRole === 'producer' ? 'producer' : 'declared-oracle',
+      recorded: recorded.hashes[path],
+      current: current.hashes[path],
+      impact: dependencyImpact(current, path),
     })
   }
 
@@ -38,7 +32,9 @@ export function reviewStoryContractSources(
   const verifier = new Set(verifierFiles)
   const paths = [...new Set([...Object.keys(recorded), ...Object.keys(current)])].sort()
   return paths.flatMap((path) => {
-    if (recorded[path] === current[path]) return []
+    const oldHash = Object.hasOwn(recorded, path) ? recorded[path] : null
+    const newHash = Object.hasOwn(current, path) ? current[path] : null
+    if (oldHash === newHash) return []
     const verifierOnly =
       verifier.has(path) &&
       producerManifests.every(
@@ -49,8 +45,8 @@ export function reviewStoryContractSources(
     return [
       {
         path,
-        recorded: recorded[path] ?? null,
-        current: current[path] ?? null,
+        recorded: oldHash,
+        current: newHash,
         impact: verifierOnly ? 'verifier' : 'requires-impact-review',
       },
     ]

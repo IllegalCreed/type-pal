@@ -13,7 +13,7 @@ test('recording kernel owns identity, clones caller data, and budgets span growt
     onOverflow: () => {
       overflow = true
     },
-    budgets: { events: 360 },
+    budgets: { events: 216 },
   })
   const value = { kind: 'actor-render', state: { position: [1, 2] }, seq: 44, order: 99 }
   const event = recorder.append(events, value, 2)
@@ -29,7 +29,7 @@ test('recording kernel owns identity, clones caller data, and budgets span growt
   assert(recorder.byteSizes().events > before)
   assert.throws(() => recorder.extend(event, { order: 200 }), /invalid render span/)
   const retained = structuredClone(event)
-  assert.equal(recorder.extend(event, { throughAtMs: 'x'.repeat(400) }), false)
+  assert.equal(recorder.extend(event, { throughAtMs: 1024.25 }), false)
   assert.equal(overflow, true)
   assert.deepEqual(event, retained, 'over-budget extension must not partially change evidence')
   assert.equal(recorder.append(pages, { kind: 'page' }, 2), undefined)

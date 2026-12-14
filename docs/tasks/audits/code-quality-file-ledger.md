@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-14
+Last reviewed: 2026-12-15
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,058。
-当前已闭合核验：2,883；已读但待审：0；尚未逐文件核验：1,175；合计未闭合：1,175。
+起始基点机器清单：2,962。当前 tracked 清单：4,069。
+当前已闭合核验：2,993；已读但待审：2；尚未逐文件核验：1,074；合计未闭合：1,076。
+
+2026-12-15，[E2E 原件与回放](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验)核 101 个原待核路径，其中 99 个闭合，两个命令入口在链接路径下未执行，保留 review。另核 11 个新承接路径并闭合。按文件名查归档内的八维结论和反例。保留暂停分支的 28 个交集路径及待补调用证据的 reforge-actor-observation。此批为工具层核验。
 
 2026-12-13，[第一章验收](../cards/E2E-CH1-1-chapter-one-closeout.md#审查与返工)相对主线 `3fa5113f1` 新增 105 个 E2E 路径、1 个文档源码恢复工具及 1 个 Reforge 测试。107 个路径均计入 pending，原逐文件裁定不变。
 
@@ -3076,3 +3078,115 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/world-script-state.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 持久状态形状与运行恢复时对当前工程的匹配各自验证。 |
 | `scripts/docs/testing-governance-source-bindings.mjs` | tool | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 限定三组发布、四个来源，回放固定 Git 原件并复核末次读取。 |
 | `scripts/docs/testing-governance-source-bindings.test.mjs` | test | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 按七个真实载体核前驱及两种拒绝，历史来源不得混用。 |
+| `scripts/e2e/evidence-transport.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | Chrome 的同一对象和末序号 159999 判据，非数值预算伪装。 |
+| `scripts/e2e/evidence-transport.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 注入空尾后断言拒绝且释放。真实 observer 切后 draw span 1→2 和新增资源只见于后读。新增两例先各自失败。 |
+| `scripts/e2e/evidence-artifact.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 006 两端原报告和终档字节固定，错报告摘要被拒。UTF-8 换行计费，等长替换也拒绝。 |
+| `scripts/e2e/evidence-artifact.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 追加换行仅动报告，历史未绑定对照。旧字节保持、拒绝同长篡改、外部不落盘、18 字节和 null 重试各有判据。 |
+| `scripts/e2e/evidence-diagnostics.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 同一异常对象向上传播，替换新页可得快照；Chrome 自身可包装空拒绝，本修复针对回调。 |
+| `scripts/e2e/evidence-diagnostics.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 同错身份、null 文本、无页/关页/失败页的原因、新页 42、原页 23 的实际回收均核，次数只防重读。 |
+| `scripts/e2e/evidence-dependencies.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 12 图前后清单、分组、外部项完全相同；逻辑和链接越界先接受后拒绝。 |
+| `scripts/e2e/evidence-dependencies.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 手列嵌套模块，依次漏项、改入口与新增边；动态路径、tsImport 别名与错 parent、父路径及链接各有指定拒因。 |
+| `scripts/e2e/evidence-worker-dependencies.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 期望恰含三文件且不带查询后缀；嵌套父级越界不同于外部缺源。 |
+| `scripts/e2e/producer-inputs.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实仓删 RF manifest 即便复算图一致仍拒绝，12 图中 8 图各增加父启动器，001/006 不变。 |
+| `scripts/e2e/opening-both.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 两原报告加独立复比结果等值，子进程故意失败后父端失败。 |
+| `scripts/e2e/inn-both.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实跑两端 29/18 次输入；失败子进程带 hold 参数回执前后相同。 |
+| `scripts/e2e/kitchen-both.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 两端 57/46 次输入与之前终档同端 SHA 一致，注入一端失败不跳过另一端。 |
+| `scripts/e2e/journey-pairs.mjs` | tool | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 子进程返回实参、IPC、失败码 17；前后父回执字节相同。 |
+| `scripts/e2e/journey-pairs.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 左端保持成功，右端 17，绝无 saves；信号监听恢复初值。 |
+| `scripts/e2e/game-inn.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 读 001 钱为零的关卡，002 实际领取与读档，错参数由 innArguments 拒绝。 |
+| `scripts/e2e/reforge-inn.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 当前 RF 从 001 独立存档完成并取回控制，错误选项未启动页面。 |
+| `scripts/e2e/kitchen-game.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 003 实际读入与终档复开，错误选项在 kitchenArguments 拒绝。 |
+| `scripts/e2e/kitchen-reforge.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 核 RF 终帧与复开一致、错参数拒绝。 |
+| `scripts/e2e/opening-frame.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 003 两端四类改写原均放行，现拒绝，原件和纯黑对照不变。 |
+| `scripts/e2e/opening-frame.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 改变一个字节摘要须变；无效维度、缺摘要及超范围计数不能通过。 |
+| `scripts/e2e/opening-handoff.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 001 原报告实际 1280×800 黑幕且 1024000 个不透明像素。 |
+| `scripts/e2e/opening-handoff.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 先移无关路径不入账，再移目标读出一像素非黑。 |
+| `scripts/e2e/game-trace.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真 Vite 在 present.ts 命中 partyDraw 与 worldDrawCompleted 各一次，非目标返回 null。 |
+| `scripts/e2e/reforge-trace.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实际 main.ts 经 pre 变换有开场探针，虚拟旁路无变换。 |
+| `scripts/e2e/game-inn.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真实 present.ts 插入 __inn，未删 NPC 落图挂点；同一目标源不变。 |
+| `scripts/e2e/reforge-inn.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | Vite 变换 main.ts 含 __inn，目标外模块不变。 |
+| `scripts/e2e/kitchen-game.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | present.ts 真变换为 __kitchen，保留 serve-extracted，非目标 null。 |
+| `scripts/e2e/kitchen-reforge.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实际 main.ts 插入 __kitchen，非目标文件不动。 |
+| `scripts/e2e/meal-game.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实际 present.ts 区分 __meal 和非目标，三份 Game 报告入口通过。 |
+| `scripts/e2e/meal-reforge.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | main.ts 命中 __meal，非目标拒绝，RF 六收据中的三份均成功。 |
+| `scripts/e2e/errand-game.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真实 present.ts 出现 __errand，无关路径返回 null。 |
+| `scripts/e2e/errand-reforge.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真 main.ts 变换为 __errand，serve-projects、serve-extracted 顺序不变。 |
+| `scripts/e2e/boat-presentation.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 分别加载两端覆盖双重变换，删除 BOAT_ENGINE 时断言拒绝。 |
+| `scripts/e2e/meal-game.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实录 items 未冒充存档，saves 两个恢复检查；错参退出 1。 |
+| `scripts/e2e/meal-reforge.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 三份各读 RF 003，原生恢复验证；错参在引擎前失败。 |
+| `scripts/e2e/meal-both.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 替身子进程失败停后续组；六份真报告均过，删终画面或端菜画面复验拒绝。 |
+| `scripts/e2e/errand-game.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 错参 CLI 拒绝，真故事进入厨房、对话分段。 |
+| `scripts/e2e/errand-reforge.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 未知参数失败，RF 实跑过 news，非脚本化另造状态。 |
+| `scripts/e2e/errand-both.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 两版父程序故障子进程参数及停止点一致；实际验证 guard 与 story 分开。 |
+| `scripts/e2e/boat-reforge.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 非法选项在 boatArguments 退出，正式路由另验。 |
+| `scripts/e2e/snapshot-graph.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 三种坏补丁先红，正常 1,000 条跨属性共享、前向引用、限额、真 005 重读。 |
+| `scripts/e2e/snapshot-graph.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 保留节点身份与压缩率，前向、重键、字段碰撞均对具体错误；进度畸形三种独立红。 |
+| `scripts/e2e/long-evidence.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真观察器导出、再编码与旧事件隔离；减 1 byte 和错格式直接拒绝。 |
+| `scripts/e2e/long-evidence.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 核未压缩旁录、历史对象不随后写改变、关键像素、只读性、精确进度序列与未绘制。 |
+| `scripts/e2e/evidence-recorder.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 无绘制新反例先红；真实 SSR 落图、换像素、原生剔除、超限不推进总序。 |
+| `scripts/e2e/evidence-recorder.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 将时钟长字符串换成 1024.25，216 字节限额容下 215，增长后失败并保持旧对象和顺序。 |
+| `scripts/e2e/world-draw-test-fixture.mjs` | fixture | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实绘 SSR 独立验证 320×200、变换和 RF 取整，传时钟 8 可核未落图。 |
+| `scripts/e2e/reforge-render-evidence.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 相同资源、反序深度、第二次 draw 抛错；同名键屏内外原始均为空，修后都是唯一实键。 |
+| `scripts/e2e/reforge-render-evidence.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 原帧共享、失败无旧批、数组原地修改、视口移动 1 px、队长 +7 偏移，新增同名项先红。 |
+| `scripts/e2e/errand-trace-plugin.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 虚拟主模块同名 e.id 修复 actor 与帧表、缺绑定；实际 main 与 present 变换，005 双端实跑。 |
+| `scripts/e2e/errand-observer.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 16,001 次、错键、帧 0、稀疏姿势和 005 端到端读回。 |
+| `scripts/e2e/boat-motion-evidence.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 错 visit、空轴须拒绝，停船时人动仍进入样本；以 006 两端原件复算。 |
+| `scripts/e2e/boat-motion-evidence.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 五个提交姿态，1/65536 偏差、空坐标、停船漂移和换访都能被不同业务断言区分。 |
+| `scripts/e2e/boat-observations.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 第二项瞬态、相同相对位移但终点错、三项同时改变均由专测区分。 |
+| `scripts/e2e/boat-observations.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 固定偏移 [-2,-4]、[-2,2.25]，验证恢复原位、三项发现身份与仅终点错。 |
+| `scripts/e2e/browser-watchdog.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真实 Chrome 暂停后 newContext 被中断并回收，隔离子进程活着，已死和本进程不杀。 |
+| `scripts/e2e/browser-watchdog.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 收紧总超时到 10ms 的预算裁剪与 0ms 未启动断言；内核信号和 unrelated 存活分辨误杀。 |
+| `scripts/e2e/browser-journey.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 受控拒绝原报 TypeError，修后 report.status=failed 保留 null 字符串、退出 1，两个信号监听数量复原。 |
+| `scripts/e2e/errand-boundary.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 延后或删除 draw、换访、迟到清除、未归还控制都命中 control-ready draw；未清对白不能作终点。 |
+| `scripts/e2e/errand-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真实 RF 第三步前态充作起点、第一步后态充作终点原放行；修后拒绝，合法一或多步都保留。 |
+| `scripts/e2e/errand-contract.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 三段真实步幅序列，新反向断言先唯一红；再覆盖单步、多步及错 source。 |
+| `scripts/e2e/errand-observer.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 6 千对象、无关续带、__proto__ 与 constructor、改动金币及顺序缺口分开反控，原始帧 0 不能走缺省。 |
+| `scripts/e2e/errand-story.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 缺页、错槽、未完整、换人、早武装、原地放置、错发钱及错误行走各有指定拒因。称谓曾变原生函数，修后原名和译名均通过。 |
+| `scripts/e2e/boat-game-save-domain.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 黄金样本真实 006；改 wSavedTimes、音乐、光标、fade、额外键分别拒绝。 |
+| `scripts/e2e/boat-game-save-domain.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 修复真实快照被同源副本替代的盲点，音乐和保存次数独立突变，反控错误恢复光标和 fade。 |
+| `scripts/e2e/restore-input-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | runtime-handoff 实际 SSR 经当前编解码器四种组合，错误身份、场景与事件顺序由相邻反控覆盖。 |
+| `scripts/e2e/errand-journey.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 首轮 Reforge 菜单前传输 3069ms，终档行38.5。调整后两端34.25，006 同步。 |
+| `scripts/e2e/boat-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 95 行真实输入与磁盘相同，内置名地图和错屏障有独立反例。 |
+| `scripts/e2e/boat-contract.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 只改地图名或路段名即命中原失效点，错误信息按原因验证。 |
+| `scripts/e2e/boat-checkpoint-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 两端检查点通过，移动到提交时才载入场景的副本被拒。 |
+| `scripts/e2e/boat-delivery.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 正常双端终档实际生成，非法媒体参数显式拒绝。 |
+| `scripts/e2e/boat-delivery.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 缺省关，字符串1开，空串、0、true、数字等按错误名拒绝。 |
+| `scripts/e2e/boat-both.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 老 006 缺 trace 拒绝，首轮仅离村不符，再录后通过。 |
+| `scripts/e2e/boat-village-handoff.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 首轮多走一步，联合比较拒绝。复录两端终点150.75,44，右向帧11。 |
+| `scripts/e2e/boat-game.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 85、80 步按原计划执行，位置、对白和存读原件经比较器验证。 |
+| `scripts/e2e/boat-journey.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 已从两份不同 005 终档跑过相同路线，首轮位置不同仍失败。 |
+| `scripts/e2e/boat-dialogue-plan.mjs` | tool | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 拼入到岛对白后同独立95行序列及真实录制核对。 |
+| `scripts/e2e/boat-arrival.mjs` | tool | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 首轮两端四个轨迹文件重建字节相同，单删 e203 提交来源拒绝。 |
+| `scripts/e2e/recording-applicability.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 共享输入一律按生产变更，删除依赖和无效同伴须拒绝。 |
+| `scripts/e2e/recording-applicability.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 已有图改边须拒，纯判定变化可留，生产与验证共用时须复审。双向增删断言实际序列化值。 |
+| `scripts/e2e/obligation-registry.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 空 findings 不能抵消缺项，字符串和小数计数均拒绝。 |
+| `scripts/e2e/obligation-registry.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 缺一端、缺一域和空发现列表须给指定缺口。合法样本对照排除无条件拒绝。 |
+| `scripts/e2e/infrastructure-preflight.mjs` | tool | review | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 空目录先失败，修后十二项待录。补全 006 后十二项可离线检查。通过链接目录启动会静默跳过，待修。 |
+| `scripts/e2e/recorded-story-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | constructor 测试旧实现误调继承函数。普通片段分别实读。 |
+| `scripts/e2e/recompare-recording.mjs` | tool | review | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 原件缺失拒绝，006 实际位置差异可见，修正录制后逐段复比。通过链接目录启动会静默跳过，待修。 |
+| `scripts/e2e/bound-story-comparison.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 未提供散列的直接调用原误通过，正常 007 双端仍通过。未证实实际读者放行坏原件。 |
+| `scripts/e2e/bound-story-recording.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 借用前驱和把重开轨迹冒充剧情均被拒绝，完整副本通过。 |
+| `scripts/e2e/npc-story-scope.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 跨双界样本核片内绘制，缺时钟拒绝。 |
+| `scripts/e2e/npc-story-scope.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 提交晚于角色事件也需计入，删时钟不能借序号通过。 |
+| `scripts/e2e/island-entrance.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 原件双端通过，借用前驱哈希、交换两次轨迹均失败。 |
+| `scripts/e2e/island-entrance-trace.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 从两端 007 真实脚本取到完整路段、追逐与战斗前后位置。 |
+| `scripts/e2e/island-game.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | Game 恢复 006 后有原生 0x07 遭遇和三场结算。 |
+| `scripts/e2e/island-reforge.config.mts` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实际拒绝开场的同一配置能读到旧会话，修后释放，正常三战通过。 |
+| `scripts/e2e/island-entrance-play.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 三战逐次核第二次请求返回 false，终点重开，非仅看进入地图。 |
+| `scripts/e2e/island-game-battle.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 逐场看到原触发、奖励和回到世界，重复请求不能再次结算。 |
+| `scripts/e2e/island-reforge-battle.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 真实拒绝开场两次红，锚点改正后绿。正常 007 重录并通过复比。 |
+| `scripts/e2e/island-reforge-battle.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 新会话仍能请求一次，旧请求不清空它。缺释放先红。 |
+| `scripts/e2e/island-hostile-animation.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 007 普通触发三次，比较检查可见步帧与 coveredDrawOrders，不由终点替代。 |
+| `scripts/e2e/island-entrance-comparison.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 双端同改朝向、总和不变的经验重分和金币整体平移原先均误过，现逐一拒绝。 |
+| `scripts/e2e/game-pose-semantics.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 单坐标相机曾放行，反例和真实边缘绘制对照。 |
+| `scripts/e2e/reforge-viewport-evidence.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 两条删轴反例旧实现未识别，实际裁边和可见绘制仍通过。 |
+| `scripts/e2e/packed-game-world-resources.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 实际 1097 次通过，错资源拒绝，漏提交标两处缺口，错画面来源未知。 |
+| `scripts/e2e/story-world-draw-resources.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 009 三种变体分类不同，007 双端独立原件复比。 |
+| `scripts/e2e/sprite-resource-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 串号红例在纯抽取后仍红，补整数规则后绿。 |
+| `scripts/e2e/sprite-resource-contract.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | s020/e344 与主角分别核错帧和改字节，克隆可去重但原地修改不能沿用旧值。 |
+| `scripts/e2e/meal-contract.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 双端端菜、终点各删前图，旧实现误过，现四处拒绝。明确回执报错和对白、散列、场次缺失。 |
+| `scripts/e2e/meal-journey.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | null 拒绝且诊断和来源失败，旧实现只见 sources changed。修后保留 null 和两条次因。实跑双端六例。 |
+| `scripts/e2e/meal-cases.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 先读实际错误，十二处聚合变异按各自业务原因拒绝，禁用参数真正走 CLI 解析。 |
+| `scripts/e2e/meal-actor-return.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 丢步、错帧、提前离开、异场次、控制未返和错误游标各核错误原因。错命令、错调用者和迟到绘制均不能完成。 |
+| `scripts/e2e/meal-observer.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 缺菜、缺持菜帧、错误阶段、溢出和内部错误现在逐原因核拒绝。故意令完整归档读取抛错。 |
+| `scripts/e2e/meal-journey.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 确认时读取整份归档即失败，首错同一性及双重次因另测。RPC 成功失败均观察时间。 |

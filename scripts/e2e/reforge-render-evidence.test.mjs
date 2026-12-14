@@ -107,19 +107,21 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
     { id: 'e56', pos: { col: 2, row: 2, height: 0 }, facing: 'right' },
     { id: 'hidden', pos: { col: 4, row: 4, height: 0 }, facing: 'left', hidden: true },
   ]
-  const sprites = presentation.sprites({
-    entities,
-    visible: (entity) => !entity.hidden,
-    entitySprite: (id) => ({ ...definition, id: `definition-${id}`, asset: `resource-${id}` }),
-    loadedSprite: () => ({ frames: [sharedFrame] }),
-    entityGait: () => undefined,
-    entityExplicitAnimation: () => undefined,
-    entityActionFrame: () => undefined,
-    entityLayer: () => undefined,
-    party: [],
-    extraFollowerSpriteIds: [],
-    now: () => 0,
-  })
+  const npcSprites = (entities) =>
+    presentation.sprites({
+      entities,
+      visible: (entity) => !entity.hidden,
+      entitySprite: (id) => ({ ...definition, id: `definition-${id}`, asset: `resource-${id}` }),
+      loadedSprite: () => ({ frames: [sharedFrame] }),
+      entityGait: () => undefined,
+      entityExplicitAnimation: () => undefined,
+      entityActionFrame: () => undefined,
+      entityLayer: () => undefined,
+      party: [],
+      extraFollowerSpriteIds: [],
+      now: () => 0,
+    })
+  const sprites = npcSprites(entities)
   assert.equal(sprites.length, 2)
   assert(sprites.every((sprite) => sprite.frame === sharedFrame))
   assert.equal(globalThis.__e2eNpcDrawPasses?.get(sprites), undefined, 'selection is not drawing')
@@ -314,6 +316,17 @@ test('real Reforge sprite assembly and draw preserve entity identity and publish
   assert.equal(draws.length, drawCount + 1)
   assert.deepEqual(Object.keys(globalThis.__e2eNpcViewportCulls.get(admittedPass)), ['e57'])
   assert.equal(globalThis.__e2eNpcViewportCulls.get(cullPass), undefined)
+  await t.test('draw and cull retain a named entity even when the name is __proto__', () => {
+    const named = npcSprites([{ ...entities[1], id: '__proto__' }])
+    presentation.renderWorld({ ...input, sprites: named, camera: { x: 0, y: 0 } })
+    const visible = globalThis.__e2eNpcDrawPasses.get(named)
+    const onCanvas = Object.keys(visible)
+    presentation.renderWorld({ ...input, sprites: named, camera: { x: 500, y: 500 } })
+    const rejected = globalThis.__e2eNpcViewportCulls.get(globalThis.__e2eNpcDrawPasses.get(named))
+    assert.deepEqual([onCanvas, Object.keys(rejected)], [['__proto__'], ['__proto__']])
+    assert.equal(visible.__proto__.resourceAssetId, 'resource-__proto__')
+    assert.equal(rejected.__proto__.reason, 'event-viewport')
+  })
   const partyFrames = parseSpriteChunk(
     gunzipSync(readFileSync(new URL('../../data/extracted/data/sprite/2.rle', import.meta.url))),
   )

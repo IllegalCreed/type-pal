@@ -10,7 +10,9 @@ import {
   assertErrandCollector,
   assertErrandEndWorld,
   assertErrandRestored,
+  assertErrandSaved,
   assertErrandStory,
+  assertErrandStoryBoundary,
   ERRAND_GUARD_ROWS,
   ERRAND_PHASE_ROWS,
   errandArguments,
@@ -373,7 +375,8 @@ export async function runErrandJourney(engine, live) {
           await new Promise((done) => setTimeout(done, 50))
         }
       }
-      const capture = async () => {
+      const captureCheckpoint = async () => {
+        await begin('end-save')
         await press('Escape', 'prove normal manual-menu availability')
         await until(
           snapshot,
@@ -385,6 +388,8 @@ export async function runErrandJourney(engine, live) {
         let bytes, payload
         if (engine === 'game') {
           const before = await status()
+          assert.equal(before.saveCaptures, 1, 'expected only the staged 004 save before F5')
+          assert.equal(before.saveCompletions, 1)
           await press('F5', 'formal quick-save after manual-menu availability')
           await until(
             status,
@@ -397,28 +402,11 @@ export async function runErrandJourney(engine, live) {
             return serializeSave(await Save.loadSlot(1))
           })
           payload = JSON.parse(bytes)
-          const trace = await evidence(),
-            captures = trace.saveCaptures.slice(before.saveCaptures),
-            completions = trace.saveCompletions.slice(before.saveCompletions)
-          assert.equal(captures.length, 1)
-          assert.equal(completions.length, 1)
-          assert.equal(captures[0].slot, 1)
-          assert.equal(completions[0].captureSeq, captures[0].seq)
-          assert(completions[0].order > captures[0].order)
-          assert.deepEqual(
-            errandSaveView(captures[0].payload, engine),
-            errandSaveView(payload, engine),
-            'save differs from synchronous actual input',
-          )
-          report.saveCapture = {
-            order: captures[0].order,
-            acknowledgementOrder: completions[0].order,
-          }
         } else {
           payload = await page.evaluate(() => window.__tpE2e.dumpSave())
           bytes = JSON.stringify(payload)
         }
-        await writeFile(resolve(out, '005.end.save.json'), bytes)
+        await writeFile(resolve(out, '005.end.save.json'), bytes, { flag: 'wx' })
         return { payload, bytes }
       }
       try {
@@ -495,9 +483,14 @@ export async function runErrandJourney(engine, live) {
         await dialogue('s004', 'news')
         assert.equal((await snapshot()).cash, 550)
         assertErrandEndWorld(report.storyEndWorld, engine)
+        // Xianglan keeps walking toward the 006 departure cue. Finish the real menu
+        // and save inputs before transferring the full archive across the browser.
+        const saved = options.case === 'saves' ? await captureCheckpoint() : null
         report.endFrame = await waitForOpeningFrame(page, until)
+        if (saved) await page.screenshot({ path: resolve(out, '005-save.png') })
         const storyTrace = await evidence()
         assertErrandStory(storyTrace, engine, shownAll)
+        assertErrandStoryBoundary(storyTrace, report)
         report.checks.causality = 'passed'
         report.checks.end = 'passed'
         if (live) {
@@ -509,9 +502,14 @@ export async function runErrandJourney(engine, live) {
             state: await snapshot(),
             trace: storyTrace,
           })
-        } else if (options.case === 'saves') {
-          await begin('end-save')
-          const saved = await capture()
+        } else if (saved) {
+          if (engine === 'game') {
+            report.saveCapture = {
+              order: storyTrace.saveCaptures[1]?.order,
+              acknowledgementOrder: storyTrace.saveCompletions[1]?.order,
+            }
+            assertErrandSaved(storyTrace, saved.payload, report.saveCapture)
+          }
           report.checkpoint = {
             path: '005.end.save.json',
             sha256: sha256(saved.bytes),
@@ -523,9 +521,7 @@ export async function runErrandJourney(engine, live) {
           report.endWorld = errandSaveView(saved.payload, engine)
           assertErrandEndWorld(report.endWorld, engine)
           report.endWorldHash = sha256(JSON.stringify(report.endWorld))
-          report.endFrame = await waitForOpeningFrame(page, until)
-          await page.screenshot({ path: resolve(out, '005-save.png') })
-          await saveTrace('005-before-restore')
+          await saveTrace('005-before-restore', storyTrace)
           await bootstrap(saved.bytes, '005-fresh-formal-restore')
           report.restoredWorld = assertErrandRestored(await evidence(), saved.payload, engine)
           report.restoredWorldHash = sha256(JSON.stringify(report.restoredWorld))
@@ -552,7 +548,7 @@ export async function runErrandJourney(engine, live) {
         report.core.status = 'passed'
         report.route.status = 'passed'
       } catch (error) {
-        failure = error
+        failure = { cause: error }
       } finally {
         report.lastPhase = phase
       }
@@ -564,9 +560,9 @@ export async function runErrandJourney(engine, live) {
         if (failure)
           report.secondaryDiagnostics.push({
             label: 'source stability',
-            error: error.stack ?? String(error),
+            error: error?.stack ?? String(error),
           })
-        else failure = error
+        else failure = { cause: error }
       }
       if (failure) {
         await archive.diagnoseStatus(async () => {
@@ -583,7 +579,7 @@ export async function runErrandJourney(engine, live) {
             JSON.stringify(encodeLongEvidence(await evidence())),
           )
         })
-        throw failure
+        throw failure.cause
       }
       if (live) {
         assert.deepEqual(report.core.rows, errandCaseRows('story'))

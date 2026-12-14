@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { mkdir, writeFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { repoRoot } from './browser-journey.mjs'
 import { assertErrandSuite, readErrandContract, readErrandReceipt } from './errand-contract.mjs'
+import { runCheckpointPairs } from './journey-pairs.mjs'
 import { assertRecordedStoryParity } from './recompare-recording.mjs'
 
 const options = {},
@@ -30,47 +29,18 @@ const out = resolve(
   `both-005-${new Date().toISOString().replace(/[:.]/g, '-')}`,
 )
 await mkdir(out, { recursive: true })
-const children = [],
-  results = []
-let interrupted = false
-const stop = () => {
-  interrupted = true
-  for (const child of children)
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGINT')
+const { results, interrupted } = await runCheckpointPairs({
+  options,
+  entryFor: (engine) => `errand-${engine}.mjs`,
+  cases: ['story', 'guards', 'saves'],
+  detached: false,
+})
+// Keep the existing 005 receipt shape, which omits the child signal field.
+const comparison = {
+  fragment: '005',
+  status: 'failed',
+  children: results.map(({ signal: _, ...child }) => child),
 }
-process.once('SIGINT', stop)
-process.once('SIGTERM', stop)
-const start = (engine, caseName) =>
-  new Promise((done) => {
-    const child = spawn(
-      process.execPath,
-      [
-        fileURLToPath(new URL(`errand-${engine}.mjs`, import.meta.url)),
-        '--from',
-        options[`--${engine}-report`],
-        '--case',
-        caseName,
-        options.mode ?? '--headed',
-      ],
-      { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] },
-    )
-    children.push(child)
-    let report
-    child.on('message', (message) => {
-      report = message.report
-    })
-    child.once('error', (error) => done({ engine, case: caseName, code: 1, error: String(error) }))
-    child.once('exit', (code) => done({ engine, case: caseName, code, report }))
-  })
-for (const caseName of ['story', 'guards', 'saves']) {
-  if (interrupted) break
-  const pair = await Promise.all(['game', 'reforge'].map((engine) => start(engine, caseName)))
-  results.push(...pair)
-  if (pair.some((result) => result.code !== 0)) break
-}
-process.removeListener('SIGINT', stop)
-process.removeListener('SIGTERM', stop)
-const comparison = { fragment: '005', status: 'failed', children: results }
 try {
   assert(
     !interrupted && results.every((result) => result.code === 0),

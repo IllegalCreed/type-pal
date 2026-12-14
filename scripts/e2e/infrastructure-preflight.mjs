@@ -33,7 +33,7 @@ export async function infrastructurePreflight(root) {
       note: 'Static preflight only; actual receipts required by acceptance.',
     }
   })
-  const fragments = ['001', '002', '003', '004', '005', '006'],
+  const fragments = Object.keys(STORY_PRODUCERS),
     paths = new Set(),
     contracts = []
   for (const file of CAUSAL_TARGETS) {
@@ -75,7 +75,12 @@ export async function infrastructurePreflight(root) {
   const sources = await hashRepositoryFiles(root, [...paths].sort())
   const directory = resolve(root, 'build/e2e'),
     latest = new Map()
-  for (const entry of (await readdir(directory, { withFileTypes: true }))
+  const entries = await readdir(directory, { withFileTypes: true }).catch((error) => {
+    // A fresh checkout has no recordings yet. Other failures must not hide existing evidence.
+    if (error.code === 'ENOENT') return []
+    throw error
+  })
+  for (const entry of entries
     .filter((e) => e.isDirectory())
     .sort((a, b) => a.name.localeCompare(b.name))) {
     if (!/^(game|reforge)-00[1-6]-/u.test(entry.name)) continue

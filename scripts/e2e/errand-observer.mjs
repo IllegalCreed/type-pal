@@ -99,27 +99,6 @@ export function installErrandObserver(
   const appendObserved = (value) => append(events, value)
   // Persistent actor snapshots are large and mostly unchanged on each boat step. Store a
   // lossless key delta internally; exported progress events retain their full before/state DTO.
-  const progressDelta = (before, state) => {
-    const delta = {}
-    for (const field of ['money', 'persistent', 'hooks']) {
-      if (JSON.stringify(before?.[field]) === JSON.stringify(state[field])) continue
-      if (field === 'money') {
-        delta.money = state.money
-        continue
-      }
-      const old = before?.[field] ?? {},
-        next = state[field] ?? {}
-      delta[field] = {
-        set: Object.fromEntries(
-          Object.entries(next).filter(
-            ([key, value]) => JSON.stringify(old[key]) !== JSON.stringify(value),
-          ),
-        ),
-        removed: Object.keys(old).filter((key) => !Object.hasOwn(next, key)),
-      }
-    }
-    return delta
-  }
   const point = (source, state) => {
     if (overflow) return
     try {
@@ -134,7 +113,7 @@ export function installErrandObserver(
       // The recorder already detached each committed actor. Compare the entire
       // current projection to those exact bytes, including nested script cursors.
       // Keep the latest pose even for actors with a sparse commit policy.
-      const actors = {}
+      const actors = Object.create(null)
       for (const [id, actor] of Object.entries(state.actors)) {
         const key = id === 'party' ? 'party' : `${draws.sceneVisit}/${state.scene}/${id}`,
           previous = prior.get(key),
@@ -205,7 +184,7 @@ export function installErrandObserver(
           kind: 'progress',
           source,
           scene: state.scene,
-          delta: progressDelta(priorProgress, progress),
+          delta: snapshots.progressDelta(priorProgress, progress),
         })
         priorProgress = structuredClone(progress)
       }
@@ -618,7 +597,10 @@ export function readErrandReforge() {
           facing: e.facing ?? 'down',
           visible: !e.hidden,
           sprite: e.sprite ?? e.actor ?? null,
-          frame: window.__tpEntityFrames?.[e.id] ?? null,
+          frame:
+            window.__tpEntityFrames && Object.hasOwn(window.__tpEntityFrames, e.id)
+              ? (window.__tpEntityFrames[e.id] ?? null)
+              : null,
           // __rfScene is the live projection: this single page already resolves canonical
           // behavior/page/activation overrides in refreshSceneViewBindings.
           activation: e.pages?.[0]?.trigger

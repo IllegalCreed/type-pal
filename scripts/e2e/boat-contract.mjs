@@ -132,8 +132,8 @@ const leaderStartRows = {
 /** Observe the leading actor at the native route tap without exporting the scene each poll. */
 export function boatPatrolStart(page, engine, planId) {
   if (planId === 's004/e94') return boatVillageStart(page, engine)
+  if (!Object.hasOwn(leaderStartRows, planId)) return
   const row = leaderStartRows[planId]
-  if (row === undefined) return
   const col = 137
   const position = engine === 'game' ? [16 * (col - row), 8 * (col + row)] : [col, row, 0]
   // Resolve in the browser turn that observes the actor; disposing a remote result
@@ -320,22 +320,18 @@ export const BOAT_DIALOGUE_ROWS = Object.freeze([
 
 export async function readBoatContract(root = repoRoot) {
   const scenes = {}
-  const maps = {}
+  const maps = new Map()
   const hashes = {}
-  for (const sid of ['s002', 's003', 's004', 's005', 's014']) {
-    const scenePath = `projects/pal/content/scenes/${sid}.json`
-    scenes[sid] = JSON.parse(await readFile(resolve(root, scenePath), 'utf8'))
-    hashes[scenePath] = sha256(await readFile(resolve(root, scenePath)))
-    const mapPath = `projects/pal/content/maps/${scenes[sid].mapId}.json`
-    if (!maps[scenes[sid].mapId]) {
-      maps[scenes[sid].mapId] = JSON.parse(await readFile(resolve(root, mapPath), 'utf8'))
-      hashes[mapPath] = sha256(await readFile(resolve(root, mapPath)))
-    }
-  }
   const read = async (path) => {
     const bytes = await readFile(resolve(root, path))
     hashes[path] = sha256(bytes)
     return JSON.parse(bytes)
+  }
+  for (const sid of ['s002', 's003', 's004', 's005', 's014']) {
+    const scene = await read(`projects/pal/content/scenes/${sid}.json`)
+    scenes[sid] = scene
+    if (!maps.has(scene.mapId))
+      maps.set(scene.mapId, await read(`projects/pal/content/maps/${scene.mapId}.json`))
   }
   const locale = await read('projects/pal/content/locale.json'),
     original = await read('data/extracted/events/all.json'),
@@ -363,7 +359,13 @@ export async function readBoatContract(root = repoRoot) {
     )
     return { id: `dlg.${id}`, text, speaker: source.speaker }
   })
-  return { hashes, scenes, maps, rows: rows.map((row) => row.id), dialogue: { rows, locale } }
+  return {
+    hashes,
+    scenes,
+    maps: Object.fromEntries(maps),
+    rows: rows.map((row) => row.id),
+    dialogue: { rows, locale },
+  }
 }
 
 export function assertBoatReport(report, nativeEndWorld = report.endWorld) {
@@ -381,6 +383,7 @@ export function assertBoatReport(report, nativeEndWorld = report.endWorld) {
   assert.deepEqual(
     report.core.rows,
     BOAT_DIALOGUE_ROWS.map((id) => `dlg.${id}`),
+    '006 dialogue sequence differs from source',
   )
   assert.equal(nativeEndWorld.position.sceneId, 's014')
   assert(nativeEndWorld.position.pos)

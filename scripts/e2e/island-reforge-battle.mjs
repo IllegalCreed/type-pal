@@ -156,7 +156,13 @@ function instrumentHost(code) {
   )
   return (
     `import { trackBattle, releaseBattle } from '${runtimeId}'\n` +
-    insertAfter(bound, '        this.#active = null\n', '        releaseBattle(session)\n')
+    // Presentation may fail before #active is published. The observer already
+    // owns this session and releaseBattle guards late cleanup by identity.
+    insertAfter(
+      bound,
+      "      signal.removeEventListener('abort', abort)\n",
+      '      releaseBattle(session)\n',
+    )
   )
 }
 

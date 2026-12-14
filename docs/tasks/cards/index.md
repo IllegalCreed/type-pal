@@ -614,6 +614,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-DOC-GOVERNANCE-TOOLS-1 — 文档登记与发布工具代码质量](QUALITY-DOC-GOVERNANCE-TOOLS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DOC-SOURCE-ADMISSION-1 — 文档位置与测试来源绑定](QUALITY-DOC-SOURCE-ADMISSION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DOCS-GIT-PATH-ENUMERATION-1 — Git路径枚举缓冲区边界](QUALITY-DOCS-GIT-PATH-ENUMERATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-E2E-EVIDENCE-1 — E2E 原件、取证与连续回放](QUALITY-E2E-EVIDENCE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1 — 编辑器作者数据命令质量审核](QUALITY-EDITOR-AUTHOR-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1 — 角色工作台与指令表单治理](QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md) | done | 完成证据、历史签字与交接见原卡。 |

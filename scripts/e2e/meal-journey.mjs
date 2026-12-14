@@ -137,16 +137,19 @@ export function mealRenderedConfirmation(dialog, trace, engine) {
 }
 
 /** Diagnostics must not replace the error that made the actual case fail. */
-export async function finalizeMealEvidence({ failure, diagnose, verifySources, secondary }) {
+export async function finalizeMealEvidence(options) {
+  const { diagnose, verifySources, secondary } = options
+  // A rejected browser evaluation may carry null or undefined.
+  const failed = Object.hasOwn(options, 'failure')
   for (const [label, operation] of [
-    ...(failure ? [['failure trace', diagnose]] : []),
+    ...(failed ? [['failure trace', diagnose]] : []),
     ['source stability', verifySources],
   ]) {
     try {
       await operation()
     } catch (error) {
-      if (!failure) throw error
-      secondary({ label, error: error.stack ?? String(error) })
+      if (!failed) throw error
+      secondary({ label, error: error?.stack ?? String(error) })
     }
   }
 }
@@ -217,7 +220,7 @@ export async function runMealJourney(engine, live) {
         phaseOrder = -1
       const failedExports = new WeakSet(),
         observedBrowsers = new WeakSet()
-      let failure,
+      let outcome = {},
         diagnosticStage = 'journey'
       report.browserDiagnostics = []
       report.secondaryDiagnostics = []
@@ -356,7 +359,7 @@ export async function runMealJourney(engine, live) {
                     video.endsWith(path),
                   ),
                 )
-                await press('Enter', 'close title prelude outside 003', 'boundary')
+                await press('Enter', 'close title prelude outside 004', 'boundary')
                 await until(
                   () => page.evaluate(() => document.querySelector('video')?.currentSrc ?? null),
                   (next) => next !== video,
@@ -1085,13 +1088,13 @@ export async function runMealJourney(engine, live) {
         report.checks.endRestore = 'passed'
         await saveTrace('004-restored')
       } catch (error) {
-        failure = error
+        outcome = { failure: error }
         throw error
       } finally {
         report.lastPhase = phase
         try {
           await finalizeMealEvidence({
-            failure,
+            ...outcome,
             diagnose: async () => {
               if (!page || page.isClosed() || failedExports.has(page)) {
                 report.secondaryDiagnostics.push({

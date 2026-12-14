@@ -133,6 +133,20 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
       throw new Error('invalid actor predecessor')
     return { ...row, before: prior.state }
   }
+  const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
+  const applyPatch = (previous, patch) => {
+    if (
+      !isRecord(patch) ||
+      !isRecord(patch.set) ||
+      !Array.isArray(patch.removed) ||
+      patch.removed.some((key) => typeof key !== 'string' || Object.hasOwn(patch.set, key)) ||
+      Object.keys(patch).some((key) => !['set', 'removed'].includes(key))
+    )
+      throw new Error('invalid progress patch')
+    const next = { ...previous, ...patch.set }
+    for (const key of patch.removed) delete next[key]
+    return Object.freeze(next)
+  }
   const expandEvents = (events) => {
     let previous = null
     const actors = new Map()
@@ -149,26 +163,13 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
         if (event.kind !== 'progress') return Object.freeze(event)
         const { delta, ...base } = event,
           next = { ...(previous ?? {}) }
-        if (!delta || Object.hasOwn(base, 'before') || Object.hasOwn(base, 'state'))
+        if (!isRecord(delta) || Object.hasOwn(base, 'before') || Object.hasOwn(base, 'state'))
           throw new Error('invalid compact progress')
         if (Object.keys(delta).some((field) => !['money', 'persistent', 'hooks'].includes(field)))
           throw new Error('unsupported progress field')
         if (Object.hasOwn(delta, 'money')) next.money = delta.money
         for (const field of ['persistent', 'hooks']) {
-          const patch = delta[field]
-          if (!patch) continue
-          if (
-            !patch.set ||
-            typeof patch.set !== 'object' ||
-            Array.isArray(patch.set) ||
-            !Array.isArray(patch.removed) ||
-            patch.removed.some((key) => typeof key !== 'string') ||
-            Object.keys(patch).some((key) => !['set', 'removed'].includes(key))
-          )
-            throw new Error('invalid progress patch')
-          next[field] = { ...(next[field] ?? {}), ...patch.set }
-          for (const key of patch.removed) delete next[field][key]
-          Object.freeze(next[field])
+          if (Object.hasOwn(delta, field)) next[field] = applyPatch(next[field], delta[field])
         }
         const result = Object.freeze({ ...base, before: previous, state: Object.freeze(next) })
         previous = next
@@ -176,41 +177,48 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
       }),
     )
   }
+  // The browser streams progress one point at a time. A fresh offline export
+  // must use exactly the same key deltas as the recorder.
+  const progressDelta = (before, state) => {
+    const delta = {}
+    for (const field of ['money', 'persistent', 'hooks']) {
+      if (JSON.stringify(before?.[field]) === JSON.stringify(state[field])) continue
+      if (field === 'money') {
+        delta.money = state.money
+        continue
+      }
+      const old = before?.[field] ?? {},
+        next = state[field] ?? {}
+      delta[field] = {
+        set: Object.fromEntries(
+          Object.entries(next).filter(
+            ([key, item]) =>
+              !Object.hasOwn(old, key) || JSON.stringify(old[key]) !== JSON.stringify(item),
+          ),
+        ),
+        removed: Object.keys(old).filter((key) => !Object.hasOwn(next, key)),
+      }
+    }
+    return delta
+  }
   const compactProgress = (events) =>
     events.map((event) => {
       if (event.kind !== 'progress') return event
-      const { before, state, ...base } = event,
-        delta = {}
+      const { before, state, ...base } = event
       if (
         !state ||
         Object.keys(state).some((field) => !['money', 'persistent', 'hooks'].includes(field)) ||
         Object.keys(before ?? {}).some((field) => !Object.hasOwn(state, field))
       )
         throw new Error('unsupported progress field')
-      for (const field of ['money', 'persistent', 'hooks']) {
-        if (JSON.stringify(before?.[field]) === JSON.stringify(state[field])) continue
-        if (field === 'money') {
-          delta.money = state.money
-          continue
-        }
-        const old = before?.[field] ?? {},
-          next = state[field] ?? {}
-        delta[field] = {
-          set: Object.fromEntries(
-            Object.entries(next).filter(
-              ([key, item]) => JSON.stringify(old[key]) !== JSON.stringify(item),
-            ),
-          ),
-          removed: Object.keys(old).filter((key) => !Object.hasOwn(next, key)),
-        }
-      }
-      return { ...base, delta }
+      return { ...base, delta: progressDelta(before, state) }
     })
   return {
     pack,
     unpack,
     expandActor,
     expandEvents,
+    progressDelta,
     compactProgress,
     nodes,
     stats: () => ({ bytes, nodes: nodes.length, maxBytes, maxNodes }),

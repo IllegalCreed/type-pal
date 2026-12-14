@@ -16,17 +16,20 @@ export async function readEvidenceArchive(page, reader, { chunkRows } = {}) {
       return window[name]()
     }, reader)
     try {
-      const { arrays, keys, scalarJson } = await snapshot.evaluate((archive) => {
+      const { arrays, outlineJson } = await snapshot.evaluate((archive) => {
         const arrays = []
-        const scalars = {}
+        // Reserve each array's place in the serialized object. Literal keys such
+        // as __proto__ must stay data, and JSON omits undefined scalar fields.
+        const outline = Object.create(null)
         for (const [key, value] of Object.entries(archive)) {
-          if (Array.isArray(value)) arrays.push([key, value.length])
-          else scalars[key] = value
+          if (Array.isArray(value)) {
+            arrays.push([key, value.length])
+            outline[key] = null
+          } else outline[key] = value
         }
-        return { arrays, keys: Object.keys(archive), scalarJson: JSON.stringify(scalars) }
+        return { arrays, outlineJson: JSON.stringify(outline) }
       })
-      const scalars = JSON.parse(scalarJson)
-      const archive = Object.fromEntries(keys.map((key) => [key, scalars[key]]))
+      const archive = JSON.parse(outlineJson)
       for (const [key, length] of arrays) {
         const values = []
         for (let start = 0; start < length; start += chunkRows) {
@@ -40,7 +43,7 @@ export async function readEvidenceArchive(page, reader, { chunkRows } = {}) {
             Array.isArray(chunk) && chunk.length === end - start,
             'archive chunk row count differs',
           )
-          values.push(...chunk)
+          for (const row of chunk) values.push(row)
         }
         archive[key] = values
       }

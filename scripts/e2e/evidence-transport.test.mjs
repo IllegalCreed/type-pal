@@ -140,6 +140,42 @@ test('long archive transport reads one detached snapshot and rejects a missing t
   assert.equal(snapshots, 2)
 })
 
+function detachedArchivePage(archive) {
+  const host = { __readErrandArchiveCut: () => archive }
+  return {
+    evaluateHandle(fn, name) {
+      const cut = new Function('window', 'name', `return (${fn})(name)`)(host, name)
+      return { evaluate: (read, data) => read(cut, data), dispose() {} }
+    },
+  }
+}
+
+test('chunked evidence preserves JSON field order and literal keys around arrays', async () => {
+  const archive = {
+    ['__proto__']: 'retained',
+    events: [{ order: 1 }, { order: 2 }],
+    constructor: 0,
+    optional: undefined,
+    errors: [],
+    overflow: false,
+  }
+  const actual = await readEvidenceArchive(detachedArchivePage(archive), '__readErrandArchiveCut', {
+    chunkRows: 1,
+  })
+  assert.equal(JSON.stringify(actual), JSON.stringify(archive))
+  assert.equal(Object.hasOwn(actual, 'optional'), false)
+})
+
+test('a large evidence chunk preserves all row positions without using the argument stack', async () => {
+  const rows = Array.from({ length: 160_000 }, (_, index) => index)
+  const actual = await readEvidenceArchive(
+    detachedArchivePage({ events: rows }),
+    '__readErrandArchiveCut',
+    { chunkRows: rows.length },
+  )
+  assert.deepEqual(actual.events, rows)
+})
+
 test('long wire cut keeps mutable draw spans and newly appended rows outside the exported archive', async () => {
   let wall = 10
   const host = { addEventListener() {} }

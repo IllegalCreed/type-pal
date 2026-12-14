@@ -257,7 +257,7 @@ export async function runBrowserJourney({
     report.status = 'passed'
   } catch (e) {
     report.status = 'failed'
-    report.failure = e.stack ?? String(e)
+    report.failure = e?.stack ?? String(e)
     if (page && !page.isClosed() && !report.browserHardTerminated) {
       report.lastObservation = await withDeadline(
         'failure observation',

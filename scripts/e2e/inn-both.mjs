@@ -1,48 +1,19 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { repoRoot } from './browser-journey.mjs'
 import { innArguments } from './inn-contract.mjs'
+import { runCheckpointPairs } from './journey-pairs.mjs'
 import { assertRecordedStoryParity } from './recompare-recording.mjs'
 
 const options = innArguments(process.argv.slice(2), true),
   out = resolve(repoRoot, 'build/e2e', `both-002-${new Date().toISOString().replace(/[:.]/g, '-')}`)
 await mkdir(out, { recursive: true })
-const children = ['game', 'reforge'].map((engine) => {
-  const child = spawn(
-    process.execPath,
-    [
-      fileURLToPath(new URL(`${engine}-inn.mjs`, import.meta.url)),
-      '--from',
-      options[`--${engine}-report`],
-      options.headless ? '--headless' : '--headed',
-      ...(options.holdLeader ? ['--hold-leader'] : []),
-    ],
-    { detached: true, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] },
-  )
-  let report
-  child.on('message', (m) => {
-    report = m.report
-  })
-  const done = new Promise((done) => {
-    child.once('error', (error) => done({ engine, code: 1, error: String(error) }))
-    child.once('exit', (code, signal) => done({ engine, code, signal, report }))
-  })
-  return { child, done }
+const { results, interrupted } = await runCheckpointPairs({
+  options,
+  entryFor: (engine) => `${engine}-inn.mjs`,
+  extraArgs: options.holdLeader ? ['--hold-leader'] : [],
 })
-let interrupted = false
-const stop = () => {
-  interrupted = true
-  for (const { child } of children)
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGINT')
-}
-process.once('SIGINT', stop)
-process.once('SIGTERM', stop)
-const results = await Promise.all(children.map((c) => c.done))
-process.removeListener('SIGINT', stop)
-process.removeListener('SIGTERM', stop)
 const comparison = {
   fragment: '002',
   status: 'failed',

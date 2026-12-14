@@ -29,6 +29,8 @@ export function proveReforgeEventCull(event, clock, expectedFrame) {
     selected.position.length !== 3 ||
     !selected.position.every(Number.isFinite) ||
     !Array.isArray(pose.position) ||
+    // Raw poses include height. The normalized draw carries the same two ground axes.
+    (pose.position.length !== 2 && pose.position.length !== 3) ||
     !same(selected.position.slice(0, pose.position.length), pose.position)
   )
     return false
@@ -52,6 +54,7 @@ export function proveReforgeEventCull(event, clock, expectedFrame) {
     h <= 0 ||
     x !== 16 * (col - row) - Math.floor(w / 2) ||
     y !== 8 * (col + row) - 16 * height - h + 7 ||
+    camera.length !== 2 ||
     !camera.every(Number.isFinite) ||
     !Number.isFinite(scale) ||
     scale <= 0 ||

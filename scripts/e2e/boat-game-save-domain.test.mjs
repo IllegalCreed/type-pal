@@ -9,7 +9,7 @@ import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-sa
 
 const require = createRequire(new URL('../../packages/game/package.json', import.meta.url))
 const { createServer } = await import(require.resolve('vite'))
-let server, cache, saved
+let server, cache, saved, captured
 before(async () => {
   cache = await mkdtemp(join(tmpdir(), 'boat-save-domain-'))
   server = await createServer({
@@ -22,10 +22,14 @@ before(async () => {
   })
   const { createInitialGameState } = await server.ssrLoadModule('/src/core/game-state.ts')
   const { Save } = await server.ssrLoadModule('/src/core/save/api.ts')
-  // Real typed world + public save/load serialization; this tests proof IO, not a fabricated006 run.
-  await Save.saveSlot(1, createInitialGameState({ x: 1344, y: 288, facing: 'down' }))
+  // Keep the observer's pre-save JSON independent of the bytes read back from the slot.
+  const gs = createInitialGameState({ x: 1344, y: 288, facing: 'down' })
+  captured = { gs: JSON.parse(JSON.stringify(gs)) }
+  await Save.saveSlot(1, gs)
+  gs.wNumMusic = 1
   const { serializeSave } = await server.ssrLoadModule('/src/tools/save-io.ts')
   saved = JSON.parse(serializeSave(await Save.loadSlot(1)))
+  await Save.deleteSlot(1)
 })
 after(async () => {
   await server?.close()
@@ -33,13 +37,12 @@ after(async () => {
 })
 
 const restored = () => ({
-  ...structuredClone(saved),
-  gs: { ...structuredClone(saved.gs), needToFadeIn: true },
+  gs: { ...structuredClone(captured.gs), needToFadeIn: true },
 })
 test('public saved JSON keeps all fields apart from the explicit fade and inventory cursor resets', () => {
   const before = structuredClone(saved),
     loaded = restored()
-  assertBoatGameSaveCapture(saved, structuredClone(saved))
+  assertBoatGameSaveCapture(saved, captured)
   const afterItemSelection = structuredClone(saved)
   afterItemSelection.gs.iCurInvMenuItem = 9
   const result = assertBoatGameRestore(afterItemSelection, loaded)
@@ -58,7 +61,7 @@ test('public saved JSON keeps all fields apart from the explicit fade and invent
 })
 
 test('save capture compares fields outside the old scene/party summary', () => {
-  const changed = structuredClone(saved)
+  const changed = structuredClone(captured)
   changed.gs.wSavedTimes++
   assert.throws(
     () => assertBoatGameSaveCapture(saved, changed),
