@@ -118,6 +118,10 @@ test('005 background continuation requires actual post-restore walk commits and 
     () => assertErrandBackground(trace, 'game', { from: [0, 0], to: path[1] }),
     /background start/,
   )
+  assert.throws(
+    () => assertErrandBackground(trace, 'game', { from: path[2], to: path[1] }),
+    /background end.*after/,
+  )
 })
 test('005 keeps the committed restore distinct from a load request and the original input', () => {
   const payload = {

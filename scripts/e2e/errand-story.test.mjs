@@ -31,6 +31,26 @@ test('005 full dialogue checker rejects missing, repeated and wrong-speaker page
   ])
     assert.throws(() => assertMealDialogue({ pages }, 'game', contract), reason)
 })
+test('rendered speaker uses only actual locale entries and preserves literal names', () => {
+  const page = {
+    dialogueId: 'news',
+    cueIndex: 0,
+    pageIndex: 0,
+    pageStartedAtMs: 12,
+    speaker: 'constructor',
+    pageText: '消息',
+  }
+  const trace = { pages: [{ engine: 'reforge', order: 1, page }] }
+  const verify = (locale, speaker) =>
+    assertMealDialogue(trace, 'reforge', {
+      rows: [{ id: 'dlg.1', text: '消息', speaker }],
+      locale,
+    })
+  assert.equal(verify({}, 'constructor').get('dlg.1'), 1)
+  assert.equal(verify({ constructor: '香兰' }, '香兰').get('dlg.1'), 1)
+  assert.throws(() => verify({}, '香兰'), /wrong speaker/)
+})
+
 function appendDockFrames(append, engine) {
   const scene = 's005',
     sceneVisit = 3
