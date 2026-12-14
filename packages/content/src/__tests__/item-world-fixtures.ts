@@ -91,14 +91,12 @@ export function runScriptEffect(): ItemUseEffect {
   return { kind: 'runScript', script: { chunk: 'shared', id: 'user/outer' } }
 }
 
-/**
- * 多入参纯函数的输入保真——每个对象实参调用前独立快照，执行后立即逐一比较同一实参。
- * 原始不可变标量不传入；原地 API（removeOwnedItems）不使用本助手。
- */
-export function expectInputsUnchanged(run: () => void, inputs: readonly object[]): void {
+/** 比对纯调用前后的对象入参，并返回该次调用的真实结果。 */
+export function expectInputsUnchanged<T>(run: () => T, inputs: readonly object[]): T {
   const snapshots = inputs.map((input) => deepSnapshot(input))
-  run()
+  const result = run()
   inputs.forEach((input, index) => {
     expect(input).toEqual(snapshots[index])
   })
+  return result
 }

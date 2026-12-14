@@ -586,7 +586,13 @@ function normalizedItemAmounts(entries: readonly ItemAmount[]): ItemAmount[] {
 /** 世界资源访问唯一入口；历史 `collectValue` 在这里兼容，不复制进 resources。 */
 export function worldResourceValue(world: WorldState, key: string): number {
   if (key.trim().length === 0) throw new Error('worldResourceValue: 资源键不能为空')
-  const value = key === 'collectValue' ? (world.collectValue ?? 0) : (world.resources?.[key] ?? 0)
+  const resources = world.resources
+  const value =
+    key === 'collectValue'
+      ? (world.collectValue ?? 0)
+      : resources && Object.hasOwn(resources, key)
+        ? (resources[key] ?? 0)
+        : 0
   if (!Number.isSafeInteger(value) || value < 0)
     throw new Error(`worldResourceValue: 资源 "${key}" 必须是非负安全整数`)
   return value
@@ -919,13 +925,15 @@ export function resolveWorldItemUse(
           break
         }
         case 'permanentStatBoost': {
-          const before =
-            eff.stat === 'maxHP' ? next.maxHP : eff.stat === 'maxMP' ? next.maxMP : next[eff.stat]
-          if (eff.stat === 'maxHP') next.maxHP = Math.max(1, next.maxHP + eff.delta)
-          else if (eff.stat === 'maxMP') next.maxMP = Math.max(0, next.maxMP + eff.delta)
-          else next[eff.stat] = Math.max(0, next[eff.stat] + eff.delta)
-          const after =
-            eff.stat === 'maxHP' ? next.maxHP : eff.stat === 'maxMP' ? next.maxMP : next[eff.stat]
+          const stat = eff.stat
+          const before = next[stat]
+          const minimum = stat === 'maxHP' ? 1 : 0
+          const after = Math.max(minimum, before + eff.delta)
+          next[stat] = after
+          if (after < before) {
+            if (stat === 'maxHP') next.hp = Math.min(next.hp, after)
+            else if (stat === 'maxMP') next.mp = Math.min(next.mp, after)
+          }
           effectChanged ||= after !== before
           break
         }
@@ -955,15 +963,12 @@ export function resolveWorldItemUse(
           }
           break
         case 'extraPoisonRes':
-          // 大蒜:临时毒抗 Extra,随存档,建态并入战斗 poisonRes(缩敌附毒门)、战后三件套清。刷新取高。
-          {
-            effectChanged ||= applyTemporaryPoisonResistance(next, eff.amount)
-          }
+          if (applyTemporaryPoisonResistance(next, eff.amount)) effectChanged = true
           break
         case 'applyStatus': {
           if (!isCarryableStatusId(eff.status))
             throw new Error(`resolveWorldItemUse: 状态 ${eff.status} 不可带入大世界`)
-          effectChanged ||= applyCarriedStatus(next, eff.status, eff.turns)
+          if (applyCarriedStatus(next, eff.status, eff.turns)) effectChanged = true
           break
         }
         case 'hideParty':
