@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-14
+Last reviewed: 2026-12-15
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -44,6 +44,10 @@ Template: governance-index-v1 / 1.0.0
 | 文档治理 | [质量与验收](../engineering/guides/document-quality.md)、[生成任务索引](cards/index.md) | 本全量批次done；日常增量持续 | ops / 跨阶段 | 原固定接受/来源及真实变更范围 | 新增或变更按公共合同接入；不重复治理已接受正文 |
 | 仓库瘦身 | [产物退出流程](../engineering/guides/agent-workflow.md#任务产物收口用户-2026-11-02-固化)、[长期覆盖清单](../engineering/guides/agent-workflow.md#长期清理覆盖范围) | 本批本地清理done；长期方向持续 | 全仓 / 文件与本地Git资源 | 当前归属/会话占用、未提交及忽略内容、真实消费者与可恢复来源 | 本批统一PR；后续任务按现行流程收口新产物，保留活跃开发与有Owner/触发的必要恢复资料 |
 | 测试与覆盖率 | [测试治理](../testing/governance.md)、[官方 fast 基线](../../scripts/coverage/baseline.fast.json)、[测试目录](../testing/indexes/README.md) | 持续；基线已有，按真实业务缺口补强 | 跨第一/二阶段 | 合法输入、真实 caller/oracle、排重；集中窗口核官方门 | 结合当前模块补关键未覆盖分支、精简弱测试；不以例数/总比例替代质量 |
+
+### 代码治理的 E2E 工具复核
+
+[原件、取证与连续回放](cards/QUALITY-E2E-EVIDENCE-1.md)处于 build。由 Codex 按现行主线复核，保留暂停分支持有的工作。
 
 ### 文档治理：已完成批次
 

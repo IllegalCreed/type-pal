@@ -715,12 +715,13 @@ test('005 historical evidence accepts only the admitted dock assertion changes',
   )
   assert.deepEqual(readSnapshot(fixed, path), predecessor)
   assert.equal(restoreTestingE2EChapterOneDockDialogueSource(predecessor, predecessor), predecessor)
-  const current = readFileSync(new URL(`../../${path}`, import.meta.url))
-  assert(!current.equals(predecessor), 'expected the actual 005 dock assertion candidate')
-  assert.equal(restoreTestingE2EChapterOneDockDialogueSource(current, predecessor), predecessor)
+  // Restore the published dock-only delta. The live script also includes later journey fixes.
+  const admitted = readSnapshot('ace9d2e50fa1e93f68e48ba9eec96290868afd5f', path)
+  assert(!admitted.equals(predecessor), 'expected the actual 005 dock assertion candidate')
+  assert.equal(restoreTestingE2EChapterOneDockDialogueSource(admitted, predecessor), predecessor)
 
   const weakened = Buffer.from(
-    current
+    admitted
       .toString('utf8')
       .replace("assert.equal(slot.slot, 'top'", "assert.notEqual(slot.slot, 'top'"),
   )
@@ -729,7 +730,7 @@ test('005 historical evidence accepts only the admitted dock assertion changes',
     /assertion block differs from the admitted bytes/,
   )
   const disconnected = Buffer.from(
-    current.toString('utf8').replace('  return assertErrandDockDialogue(trace, engine)\n', ''),
+    admitted.toString('utf8').replace('  return assertErrandDockDialogue(trace, engine)\n', ''),
   )
   assert.throws(
     () => restoreTestingE2EChapterOneDockDialogueSource(disconnected, predecessor),
@@ -749,7 +750,7 @@ test('005 historical evidence accepts only the admitted dock assertion changes',
     () => restoreTestingE2EChapterOneDockDialogueSource(moved, predecessor),
     /assertion import or caller changed/,
   )
-  const suffix = Buffer.concat([current, Buffer.from('\n')])
+  const suffix = Buffer.concat([admitted, Buffer.from('\n')])
   assert.throws(
     () => restoreTestingE2EChapterOneDockDialogueSource(suffix, predecessor),
     /source changed outside its dock assertions/,
