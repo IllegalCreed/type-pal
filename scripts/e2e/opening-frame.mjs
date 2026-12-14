@@ -19,16 +19,24 @@ export async function readOpeningFrame() {
 
 export function openingFrameMatches(frame, expected) {
   if (
-    !frame ||
+    !Number.isSafeInteger(frame?.width) ||
     frame.width <= 0 ||
+    !Number.isSafeInteger(frame.height) ||
     frame.height <= 0 ||
-    frame.nonBlack < (frame.width * frame.height) / 5
+    !Number.isSafeInteger(frame.nonBlack) ||
+    typeof frame.sha256 !== 'string' ||
+    !/^[a-f0-9]{64}$/u.test(frame.sha256)
   )
     return false
+  const pixels = frame.width * frame.height
+  if (!Number.isSafeInteger(pixels) || frame.nonBlack < pixels / 5 || frame.nonBlack > pixels)
+    return false
+  // The count and the digest come from the same readback, including after restore.
   return (
-    !expected ||
-    (frame.width === expected.width &&
+    expected === undefined ||
+    (frame.width === expected?.width &&
       frame.height === expected.height &&
+      frame.nonBlack === expected.nonBlack &&
       frame.sha256 === expected.sha256)
   )
 }
