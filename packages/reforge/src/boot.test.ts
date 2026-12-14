@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
+import { buildWorld } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
-import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
+import { chromePng, installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
+import { drain, key } from './__tests__/runtime-shell/driver.js'
 import { shellProject } from './__tests__/runtime-shell/project.js'
+import { expectDefined } from './defined.js'
+import { buildCurrentSavePayload } from './save/ops.js'
 
 vi.mock('./runnable-project-loader.js', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./runnable-project-loader.js')>()
@@ -115,4 +119,64 @@ test('非 Error 拒绝值按 String 序列化进错误画屏', async () => {
     .filter((draw) => draw.method === 'fillText')
     .map((draw) => String(draw.args[0]))
   expect(texts).toContain('reforge ERR: plain string failure')
+})
+
+test('title thumbnail read failure displays the startup error and releases earlier thumbnails', async () => {
+  const shell = await installShellHost('?menu&skip-startup')
+  host = shell
+  const { project } = await shellProject()
+  wired.loader = async () => project
+  const { IndexedDbSaveStore } = await import('./save/store.js')
+  const scope = { kind: 'project', projectId: project.manifest.id } as const
+  const store = new IndexedDbSaveStore(scope)
+  const entry = expectDefined(project.manifest.entryPoints[0])
+  const payload = buildCurrentSavePayload(
+    buildWorld(entry.startWorld, project.actorsById),
+    { sceneId: 'a', pos: { col: 2, row: 2, height: 0 }, facing: 'down' },
+    scope.projectId,
+  )
+  const thumb = new Blob([chromePng().slice().buffer], { type: 'image/png' })
+  for (const slotId of ['m01', 'm02'] as const) {
+    await store.putSlot(
+      {
+        slotId,
+        kind: 'manual',
+        party: [{ name: 'Hero', level: 1 }],
+        mapName: '港口',
+        savedAt: 1000,
+      },
+      payload,
+      thumb,
+    )
+  }
+  const failure = new Error('thumbnail read failed')
+  const read = IndexedDbSaveStore.prototype.getThumb
+  const readThumb = vi.spyOn(IndexedDbSaveStore.prototype, 'getThumb').mockImplementation(function (
+    this: InstanceType<typeof IndexedDbSaveStore>,
+    slotId,
+  ) {
+    return slotId === 'm02' ? Promise.reject(failure) : read.call(this, slotId)
+  })
+  const reportError = console.error
+  const reported = vi.spyOn(console, 'error').mockImplementation((...args: unknown[]) => {
+    if (args.length !== 2 || args[0] !== '[reforge]' || args[1] !== failure) reportError(...args)
+  })
+  await import('./boot.js')
+  await vi.waitFor(() => expect(shell.frames.size).toBe(1))
+  const before = shell.bitmaps.length
+  await key(shell, 'ArrowUp')
+  await key(shell, 'Enter')
+  await vi.waitFor(() => expect(readThumb).toHaveBeenCalledWith('m02'))
+  await drain()
+
+  const texts = shell.draws.filter((draw) => draw.method === 'fillText').map((draw) => draw.args[0])
+  expect(texts).toContain('reforge ERR: thumbnail read failed')
+  expect(reported.mock.calls).toEqual([['[reforge]', failure]])
+  const thumbnails = shell.bitmaps.slice(before)
+  expect(thumbnails).toHaveLength(1)
+  expect(expectDefined(thumbnails[0]).close).toHaveBeenCalledOnce()
+  expect(shell.frames.size).toBe(0)
+  const enter = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true })
+  expect(window.dispatchEvent(enter)).toBe(true)
+  expect(Reflect.has(window, '__reforge')).toBe(false)
 })

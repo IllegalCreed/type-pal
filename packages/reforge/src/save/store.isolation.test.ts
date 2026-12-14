@@ -241,6 +241,27 @@ describe('scoped save store', () => {
     await expect(store.listMeta()).rejects.toThrow('denied')
   })
 
+  test('a later explicit access can recover from a failed database open', async () => {
+    const unavailable = new DOMException('temporarily unavailable', 'UnknownError')
+    const open = vi.spyOn(factory, 'open').mockImplementationOnce(() => {
+      throw unavailable
+    })
+    const store = new IndexedDbSaveStore(project('pal'), factory)
+    expect(await Promise.allSettled([write(store, 'pal', 'quick', 99), store.listMeta()])).toEqual([
+      { status: 'rejected', reason: unavailable },
+      { status: 'rejected', reason: unavailable },
+    ])
+    expect(open).toHaveBeenCalledOnce()
+    await expect(store.listMeta()).resolves.toEqual([])
+    await write(store, 'pal', 'quick', 77)
+    expect(await read(store)).toMatchObject({
+      meta: { slotId: 'quick', mapName: 'pal:77' },
+      payload: { projectId: 'pal', world: { money: 77 } },
+      thumb: 'pal:77',
+    })
+    expect(open).toHaveBeenCalledTimes(2)
+  })
+
   test('a native open request failure rejects without a version fallback', async () => {
     const db = await new Promise<IDBDatabase>((resolve, reject) => {
       const request = factory.open(saveScopeDatabaseName(project('pal')), 2)

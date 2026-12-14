@@ -1,98 +1,89 @@
 // @vitest-environment jsdom
-import { buildWorld } from '@type-pal/content'
-import { afterEach, expect, test, vi } from 'vitest'
-import { chromePng, installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
-import { drain, key } from './__tests__/runtime-shell/driver.js'
-import { shellProject } from './__tests__/runtime-shell/project.js'
-import type { OpeningDecision } from './opening-menu.js'
-import { buildCurrentSavePayload } from './save/ops.js'
-import { MemorySaveStore } from './save/store.js'
-import type { SaveMeta } from './save/types.js'
+import { afterEach, expect, test } from 'vitest'
+import { drain, key, until } from './__tests__/runtime-shell/driver.js'
+import { createOpeningMenuFixture } from './__tests__/runtime-shell/opening-menu-fixture.js'
 
-let host: ShellHost | undefined
+let fixture: Awaited<ReturnType<typeof createOpeningMenuFixture>> | undefined
 afterEach(async () => {
-  await host?.close()
-  host = undefined
+  await fixture?.h.close()
+  fixture = undefined
 })
-async function opening(metas: SaveMeta[] = []) {
-  host = await installShellHost()
-  const fixture = await shellProject()
-  const { loadMenuAssets } = await import('./menu/menu-box.js')
-  const { projectItemsView } = await import('./runtime-project-view.js')
-  const { loadGlyphs } = await import('./text/glyph.js')
-  const { runOpeningMenu } = await import('./opening-menu.js')
-  const menuAssets = await loadMenuAssets(
-    projectItemsView(fixture.project.items),
-    fixture.project.imageCache,
-  )
-  const store = new MemorySaveStore({ kind: 'project', projectId: 'shell-project' })
-  const entry = fixture.project.manifest.entryPoints[0]!
-  const payload = buildCurrentSavePayload(
-    buildWorld(entry.startWorld, fixture.project.actorsById),
-    { sceneId: 'a', pos: { col: 2, row: 2, height: 0 }, facing: 'down' },
-    'shell-project',
-  )
-  for (const meta of metas)
-    await store.putSlot(
-      meta,
-      payload,
-      new Blob([chromePng().slice().buffer], { type: 'image/png' }),
-    )
-  // Transparent recording delegates to the actual store; no catalogue/thumbnail result is stubbed.
-  const reads: string[] = []
-  const listMeta = store.listMeta.bind(store),
-    getThumb = store.getThumb.bind(store)
-  vi.spyOn(store, 'listMeta').mockImplementation(() => {
-    reads.push('meta')
-    return listMeta()
-  })
-  vi.spyOn(store, 'getThumb').mockImplementation((slot) => {
-    reads.push(`thumb:${slot}`)
-    return getThumb(slot)
-  })
-  const canvas = document.querySelector('canvas')!
-  const ctx = canvas.getContext('2d')!
-  const done = runOpeningMenu({
-    ctx,
-    glyphs: await loadGlyphs(),
-    bg: await createImageBitmap(new Blob([chromePng().slice().buffer])),
-    items: [
-      { id: 'first', label: 'A' },
-      { id: 'second', label: 'AA' },
-    ],
-    worldScale: 4,
-    locale: {},
-    menuAssets,
-    saveStore: store,
-  })
-  const state: { value?: OpeningDecision } = {}
-  const consumed = done.then((value) => {
-    state.value = value
-  })
-  await host.frame()
-  return {
-    h: host,
-    canvas,
-    state,
-    done,
-    consumed,
-    reads,
-    async finish() {
-      for (let i = 0; i < 3 && !state.value; i++) {
-        await key(host!, 'Escape')
-        await key(host!, 'ArrowDown')
-        await key(host!, 'Enter')
-      }
-      expect(state.value).toBeDefined()
-      await consumed
-    },
-  }
+
+async function opening(options?: Parameters<typeof createOpeningMenuFixture>[0]) {
+  fixture = await createOpeningMenuFixture(options)
+  await fixture.h.frame()
+  return fixture
 }
+
+function press(key: string): KeyboardEvent {
+  const event = new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })
+  window.dispatchEvent(event)
+  return event
+}
+
+test('unbound title keys pass through without moving or selecting an entry', async () => {
+  const o = await opening()
+  try {
+    for (const key of ['x', 'Tab', 'Escape']) expect(press(key).defaultPrevented).toBe(false)
+    await o.h.frame()
+    expect(o.snapshots.at(-1)).toEqual({ phase: 'menu', cursor: 0, selectedId: 'first' })
+    expect(o.state.value).toBeUndefined()
+    expect(o.h.frames.size).toBe(1)
+  } finally {
+    await o.finish()
+  }
+})
+
+test('moving forward from the last title item wraps to the first entry', async () => {
+  const o = await opening()
+  try {
+    await key(o.h, 'ArrowUp')
+    expect(o.snapshots.at(-1)?.cursor).toBe(2)
+    await key(o.h, 'ArrowDown')
+    expect(o.snapshots.at(-1)?.cursor).toBe(0)
+    await key(o.h, 'Enter')
+    await expect(o.done).resolves.toEqual({ kind: 'new', entryId: 'first' })
+  } finally {
+    await o.finish()
+  }
+})
+
+test('an authored entry can use the same ID as the synthetic load row', async () => {
+  const o = await opening({
+    items: [
+      { id: '__load__', label: '新的故事' },
+      { id: 'second', label: 'A' },
+    ],
+  })
+  try {
+    await key(o.h, 'Enter')
+    expect(o.state.value).toEqual({ kind: 'new', entryId: '__load__' })
+    expect(o.reads).toEqual([])
+  } finally {
+    await o.finish()
+  }
+})
+
+test('the load menu passes unbound keys through and keeps the first page on ArrowLeft', async () => {
+  const o = await opening()
+  try {
+    await key(o.h, 'ArrowUp')
+    await key(o.h, 'Enter')
+    await until(o.h, () => o.snapshots.at(-1)?.phase === 'load')
+    expect(press('b').defaultPrevented).toBe(false)
+    expect(press('ArrowLeft').defaultPrevented).toBe(true)
+    await o.h.frame()
+    expect(o.snapshots.at(-1)).toEqual({ phase: 'load', cursor: 0, selectedId: null })
+    expect(o.state.value).toBeUndefined()
+  } finally {
+    await o.finish()
+  }
+})
 
 test.each([
   'ArrowDown',
   'ArrowRight',
-] as const)('H2 %s chooses second entry and completion removes frame and key owner', async (direction) => {
+] as const)('%s chooses second entry and completion removes frame and key owner', async (direction) => {
   const o = await opening()
   try {
     await key(o.h, direction)
@@ -117,7 +108,7 @@ test.each([
   }
 })
 
-test('H2 empty load slot stays unresolved; Escape returns to title and new entry still works', async () => {
+test('empty load slot stays unresolved; Escape returns to title and new entry still works', async () => {
   const o = await opening()
   try {
     await key(o.h, 'ArrowUp')
@@ -136,17 +127,19 @@ test('H2 empty load slot stays unresolved; Escape returns to title and new entry
   }
 })
 
-test('H2 real load browser crosses pages and returns selected nonempty slot after thumbnail reads', async () => {
-  const o = await opening([
-    {
-      slotId: 'm02',
-      kind: 'manual',
-      party: [{ name: 'Hero', level: 1 }],
-      mapName: 'Map',
-      savedAt: 1000,
-      savedTimes: 2,
-    },
-  ])
+test('real load browser crosses pages and returns selected nonempty slot after thumbnail reads', async () => {
+  const o = await opening({
+    metas: [
+      {
+        slotId: 'm02',
+        kind: 'manual',
+        party: [{ name: 'Hero', level: 1 }],
+        mapName: 'Map',
+        savedAt: 1000,
+        savedTimes: 2,
+      },
+    ],
+  })
   try {
     await key(o.h, 'ArrowUp')
     await key(o.h, 'Enter')
