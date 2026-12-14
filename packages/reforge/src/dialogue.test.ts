@@ -1,33 +1,36 @@
 import type { Dialogue } from '@type-pal/content'
-import { describe, expect, test } from 'vitest'
-import { advanceCue, currentCue, startDialogue } from './dialogue.js'
+import { expect, test } from 'vitest'
+import { advanceCue, startDialogue } from './dialogue.js'
 
-// 5 句对话(分页归渲染层 layout;状态机只管逐句推进)
-const d: Dialogue = {
-  id: 'x',
+const dialogue: Dialogue = {
+  id: 'greeting',
   cues: [
-    { rows: [{ text: 't0' }] },
-    { rows: [{ text: 't1' }] },
-    { rows: [{ text: 't2' }] },
-    { rows: [{ text: 't3' }] },
-    { rows: [{ text: 't4' }] },
+    { rows: [{ text: 'greeting.first' }] },
+    { rows: [{ text: 'greeting.second' }] },
+    { rows: [{ text: 'greeting.last' }] },
   ],
 }
 
-describe('dialogue 序列指针', () => {
-  test('startDialogue → 当前是首句', () => {
-    expect(currentCue(startDialogue(d))?.rows[0]).toEqual({ text: 't0' })
-  })
+test('the dialog box can advance through cue indexes without changing the previous state', () => {
+  const before = structuredClone(dialogue)
+  const first = startDialogue(dialogue)
+  expect(first.cueIdx).toBe(0)
+  expect(first.dialogue).toBe(dialogue)
 
-  test('advanceLine → 推进到下一句', () => {
-    const s1 = advanceCue(startDialogue(d))
-    expect(s1 && currentCue(s1)?.rows[0]).toEqual({ text: 't1' })
-  })
+  const second = advanceCue(first)
+  expect(second).toEqual({ dialogue, cueIdx: 1 })
+  if (!second) throw new Error('Expected a second cue')
+  const last = advanceCue(second)
+  expect(last).toEqual({ dialogue, cueIdx: 2 })
+  if (!last) throw new Error('Expected a final cue')
 
-  test('推进到末句后再 advanceLine → null(对话结束)', () => {
-    let s: ReturnType<typeof startDialogue> | null = startDialogue(d)
-    for (let i = 0; i < 4; i++) s = advanceCue(s as NonNullable<typeof s>)
-    expect(s && currentCue(s)?.rows[0]).toEqual({ text: 't4' }) // 第 5 个 cue(末项)
-    expect(advanceCue(s as NonNullable<typeof s>)).toBeNull() // 再推进 → 结束
-  })
+  expect(first.cueIdx).toBe(0)
+  expect(second.cueIdx).toBe(1)
+  expect(advanceCue(last)).toBeNull()
+  expect(dialogue).toEqual(before)
+})
+
+test('advancing a one-cue script dialogue finishes it immediately', () => {
+  const only: Dialogue = { id: 'line', cues: [{ rows: [{ text: 'one.line' }] }] }
+  expect(advanceCue(startDialogue(only))).toBeNull()
 })

@@ -1,15 +1,11 @@
 import { expect, test } from 'vitest'
-import {
-  deepSnapshot,
-  dProjectFiles,
-  memoryFileSource,
-} from './__tests__/glm-runtime-contract-fixtures.js'
-import { lbMemorySource } from './__tests__/project-loading-boundaries/fixture.js'
+import { observeProjectReads } from './__tests__/project-loading-boundaries/read-observer.js'
 import {
   baseJsons,
   files,
   manifest,
 } from './__tests__/project-loading-boundaries/startup-fixture.js'
+import { memoryFileSource, projectFixtureFiles } from './__tests__/project-source-fixture.js'
 import { expectDefined } from './defined.js'
 import {
   assembleCurrentProject,
@@ -44,7 +40,7 @@ test('fails invalid author identity before runtime projection', () => {
 
 test('批量场景保留作者身份，运行态的精确投影与实际输入对象隔离', async () => {
   const sceneIds = ['s001', 's002', 's003']
-  const source = memoryFileSource(dProjectFiles({ sceneIds, dialogScene: true }))
+  const source = memoryFileSource(projectFixtureFiles({ sceneIds, dialogScene: true }))
   const project = await loadCurrentProjectFrom(source)
   const author = await loadAllAuthorScenes(project)
   expect(author.map((scene) => scene.id)).toEqual(sceneIds)
@@ -62,7 +58,7 @@ test('批量场景保留作者身份，运行态的精确投影与实际输入�
   source.readJson = async <T>(path: string) => {
     const input = await originalRead<T>(path)
     if (/^content\/scenes\/s\d+\.json$/.test(path))
-      consumed.push({ path, input, before: deepSnapshot(input) })
+      consumed.push({ path, input, before: structuredClone(input) })
     return input
   }
   const dataBefore = structuredClone(project.authorContent)
@@ -153,7 +149,7 @@ test('author loader lowers grants in shared/item/hook roots and the lazy scene r
     version: 1,
     scenes: ['s001', 's002'].map((id) => ({ id, name: id, path: `content/scenes/${id}.json` })),
   }
-  const project = await loadCurrentProjectFrom(lbMemorySource(data))
+  const project = await loadCurrentProjectFrom(observeProjectReads(data))
   const expected = [
     { kind: 'giveItem', itemId: 'gift', count: 4 },
     {
@@ -176,5 +172,7 @@ test('author loader lowers grants in shared/item/hook roots and the lazy scene r
   ])
   expect(project.authorContent.sharedScripts.grant?.body[0]).toEqual(reward)
   data['content/items.json'] = []
-  await expect(loadCurrentProjectFrom(lbMemorySource(data))).rejects.toThrow('奖励物品不存在: gift')
+  await expect(loadCurrentProjectFrom(observeProjectReads(data))).rejects.toThrow(
+    '奖励物品不存在: gift',
+  )
 })

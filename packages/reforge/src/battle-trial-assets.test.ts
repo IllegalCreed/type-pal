@@ -5,13 +5,12 @@ import {
   palMagicEffectSpriteAssetId,
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
+import { trialConfig, trialMember } from './__tests__/battle-trial-catalog-fixture.js'
 import {
   installTrialChromeHost,
   readyTrialFixture,
-  trialConfig,
-  trialMember,
-} from './__tests__/coverage-wave2/b-trial-catalog.js'
-import { memoryFileSource } from './__tests__/glm-runtime-contract-fixtures.js'
+} from './__tests__/battle-trial-project-fixture.js'
+import { memoryFileSource } from './__tests__/project-source-fixture.js'
 import { prepareBattleTrialAssets } from './battle-trial-assets.js'
 import { battleTrialRevision } from './battle-trial-prepare.js'
 import { sha256Bytes } from './hash.js'

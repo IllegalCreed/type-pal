@@ -8,6 +8,7 @@ import {
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
 import { fixture as projectFixture } from './__tests__/save-lineage-fixture.js'
+import { expectDefined } from './defined.js'
 import {
   compileRuntimeCommandRoot,
   compileRuntimeScriptFlow,
@@ -67,7 +68,6 @@ function fixture(overrides: Partial<ScriptRuntimeHost> = {}, budget = new Script
   }
 }
 
-// Replaces old machine-transition/organizer fixtures with actual author-level contracts.
 test.each([
   [{ kind: 'stay' }, { kind: 'stage', stage: 'first' }],
   [
@@ -164,7 +164,7 @@ test('auto control wrappers do not add time between leaf commands', async () => 
     'auto',
   )
   expect(waits).toBe(0)
-  expect(f.effects).toHaveLength(4)
+  expect(f.effects).toEqual([1, 2, 2, 2].map((delta) => ({ kind: 'giveMoney', delta })))
 })
 
 test('fixed repeat executes exactly 320 times and then the common tail', async () => {
@@ -175,8 +175,10 @@ test('fixed repeat executes exactly 320 times and then the common tail', async (
       { kind: 'giveMoney', delta: 9 },
     ]),
   )
-  expect(f.effects).toHaveLength(321)
-  expect(f.effects.at(-1)).toEqual({ kind: 'giveMoney', delta: 9 })
+  expect(f.effects).toEqual([
+    ...Array.from({ length: 320 }, () => ({ kind: 'giveMoney', delta: 1 })),
+    { kind: 'giveMoney', delta: 9 },
+  ])
 })
 
 test('outer continue is not consumed by an inner loop; repeat continues at its next iteration', async () => {
@@ -219,7 +221,7 @@ test.each([
       },
     ]),
   )
-  expect(f.effects).toHaveLength(3)
+  expect(f.effects).toEqual([1, 1, 1].map((delta) => ({ kind: 'giveMoney', delta })))
   expect(tests).toBe(mode === 'while' ? 4 : 3)
 })
 
@@ -237,10 +239,10 @@ test('break exits only the nearest loop and still executes the enclosing tail', 
       },
     ]),
   )
-  expect(f.effects).toHaveLength(2)
+  expect(f.effects).toEqual([1, 1].map((delta) => ({ kind: 'giveMoney', delta })))
 })
 
-test('a shared return stops only that script; finishStep cannot be smuggled into a shared root', async () => {
+test('shared return resumes the caller and shared roots reject step completion', async () => {
   const f = fixture()
   const library = new RuntimeSharedScriptResolver(
     {
@@ -287,8 +289,9 @@ test('zero-time loops stop even when the host returns promises, yields CPU or ha
 })
 
 test('normal long-running patrol has no lifetime iteration ceiling', async () => {
+  const iterations = ScriptExecutionBudget.LIMIT + 1
   let turns = 0
-  const f = fixture({ evalCondition: () => ++turns <= 12_000 })
+  const f = fixture({ evalCondition: () => ++turns <= iterations })
   await f.run(
     flow([
       {
@@ -300,7 +303,7 @@ test('normal long-running patrol has no lifetime iteration ceiling', async () =>
     ]),
     'auto',
   )
-  expect(f.effects).toHaveLength(12_000)
+  expect(f.effects).toHaveLength(iterations)
 })
 
 test('automatic signal replacement and step reactivation cannot refresh the stable job budget', async () => {
@@ -331,9 +334,11 @@ test('an immediately-returning confirmation host cannot report fake user progres
 
 test('real ProjectRuntime self-selection A to B with fresh signals cannot bypass the automatic job limit', async () => {
   const f = projectFixture()
-  const entity = f.scene.entities[0]!
-  entity.pages![0]!.auto = 'a'
-  entity.behaviors!.auto = Object.fromEntries(
+  const entity = expectDefined(f.scene.entities[0])
+  const page = expectDefined(entity.pages?.[0])
+  const behaviors = expectDefined(entity.behaviors)
+  page.auto = 'a'
+  behaviors.auto = Object.fromEntries(
     ['a', 'b'].map((id) => [
       id,
       {

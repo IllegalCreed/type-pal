@@ -1,6 +1,6 @@
 import type { AssetRecordV1 } from '@type-pal/content'
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { deferred } from '../__tests__/glm-asset-io-fixtures.js'
+import { deferred } from '../__tests__/deferred.js'
 import { type SfxAudioAdapter, SfxPlayer, SfxReadinessResourceError } from './sfx.js'
 
 afterEach(() => vi.unstubAllGlobals())

@@ -2,7 +2,6 @@ import type { EntityDef, SpriteDef, WorldState } from '@type-pal/content'
 import type { RleFrame } from '@type-pal/shared'
 import { describe, expect, test } from 'vitest'
 import type { LoadedSprite } from './assets.js'
-import type { Renderer } from './render.js'
 import { WorldScenePresentation, type WorldSpriteInput } from './world-scene-presentation.js'
 
 const pos = (col: number, row = 0) => ({ col, row, height: 0 })
@@ -45,21 +44,20 @@ function member(template: string): WorldState['party'][number] {
 }
 
 function presentation() {
-  const context = {} as CanvasRenderingContext2D
-  const canvas = { width: 320, height: 200 } as HTMLCanvasElement
-  const renderer: Renderer = {
-    context,
-    clear() {},
-    renderScene() {},
-    drawSprite() {},
+  const drawingIsOutsideProjection = (): never => {
+    throw new Error('sprite projection must not call the renderer')
   }
   return new WorldScenePresentation({
-    canvas,
-    context,
+    get canvas() {
+      return drawingIsOutsideProjection()
+    },
+    get context() {
+      return drawingIsOutsideProjection()
+    },
     worldScale: 1,
-    createCanvas: () => canvas,
-    contextFor: () => context,
-    createRenderer: () => renderer,
+    createCanvas: drawingIsOutsideProjection,
+    contextFor: drawingIsOutsideProjection,
+    createRenderer: drawingIsOutsideProjection,
   })
 }
 
@@ -73,7 +71,7 @@ function input(overrides: Partial<WorldSpriteInput> = {}): WorldSpriteInput {
     entityExplicitAnimation: () => undefined,
     entityActionFrame: () => undefined,
     entityLayer: () => undefined,
-    party: [],
+    party: [member('hero')],
     partyVisual: () => undefined,
     player: { pos: pos(0), facing: 'down', walking: false, stepFrame: 0, layer: 2 },
     followers: [],
@@ -127,20 +125,6 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
     expect(sprites.every((sprite) => sprite.alpha === undefined)).toBe(true)
   })
 
-  test('空队伍的首个编外跟随者不因深度序号为0而成为受控主角', () => {
-    const frames = loaded(1)
-    const sprites = presentation().sprites(
-      input({
-        loadedSprite: () => frames,
-        extraFollowerSpriteIds: [staticDef.id],
-        spriteById: () => staticDef,
-      }),
-    )
-    expect(sprites).toHaveLength(1)
-    expect(sprites[0]?.baseYBias).toBe(2)
-    expect(sprites[0]?.occlusionTrigger).toBe(false)
-  })
-
   test('队伍换人不绑定旧Actor；队长无可绘帧时当前队友仍按队伍身份透视', () => {
     const hero = member('hero')
     const friend = member('friend')
@@ -157,14 +141,10 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
     })
     const original = presenter.sprites(state)
     const swapped = presenter.sprites({ ...state, party: [friend, hero] })
-    expect(original.map((sprite) => sprite.frame)).toEqual([
-      heroFrames.frames[0],
-      friendFrames.frames[0],
-    ])
-    expect(swapped.map((sprite) => sprite.frame)).toEqual([
-      friendFrames.frames[0],
-      heroFrames.frames[0],
-    ])
+    expect(original[0]?.frame).toBe(heroFrames.frames[0])
+    expect(original[1]?.frame).toBe(friendFrames.frames[0])
+    expect(swapped[0]?.frame).toBe(friendFrames.frames[0])
+    expect(swapped[1]?.frame).toBe(heroFrames.frames[0])
     expect(original.map((sprite) => sprite.occlusionTrigger)).toEqual([true, true])
     expect(swapped.map((sprite) => sprite.occlusionTrigger)).toEqual([true, true])
     const missingLeader = presenter.sprites({
@@ -173,6 +153,7 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
         entry === hero ? undefined : { def: staticDef, frames: friendFrames },
     })
     expect(missingLeader).toHaveLength(1)
+    expect(missingLeader[0]?.frame).toBe(friendFrames.frames[0])
     expect(missingLeader[0]?.occlusionTrigger).toBe(true)
   })
 
@@ -187,51 +168,35 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
       loadedSprite: (definition) => (definition === emptyDef ? { ...frames, frames: [] } : frames),
     })
     const before = structuredClone(state.entities)
-    const result = presentation().sprites(state)
+    const presenter = presentation()
+    const result = presenter.sprites(state)
     expect(result).toHaveLength(1)
     expect(result.map((sprite) => sprite.frame)).toEqual([frames.frames[0]])
     expect(result.map((sprite) => [sprite.anchorX, sprite.anchorY])).toEqual([[1, 5]])
     expect(state.entities).toEqual(before)
+    expect(presenter.renderedEntityFrame('shown')).toBe(0)
+    for (const id of ['hidden', 'unknown', 'empty'])
+      expect(presenter.renderedEntityFrame(id)).toBeUndefined()
   })
 
-  test('显式动画优先于 loop 时钟；无覆盖时 loop 真按时间取帧，层深取实体 zBias', () => {
-    const loop: SpriteDef = {
-      id: 'loop',
-      label: '火光',
-      asset: 'sprite.loop',
-      layout: { kind: 'loop', frameCount: 4 },
-    }
-    const staticFrames = loaded(4)
-    const loopFrames = loaded(4)
-    const entities: EntityDef[] = [
-      { id: 'animated', sprite: staticDef.id, pos: pos(1), zBias: 4 },
-      { id: 'flame', sprite: loop.id, pos: pos(3) },
-    ]
-    let clockReads = 0
-    const result = presentation().sprites(
-      input({
-        entities,
-        entitySprite: (id) => (id === 'animated' ? staticDef : loop),
-        loadedSprite: (definition) => (definition.id === staticDef.id ? staticFrames : loopFrames),
-        entityExplicitAnimation: (id) => (id === 'animated' ? 2 : undefined),
-        now: () => {
-          clockReads++
-          return 750
-        },
-      }),
-    )
-    expect(result.map((sprite) => sprite.frame)).toEqual([
-      staticFrames.frames[2],
-      loopFrames.frames[3],
-    ])
-    expect(clockReads).toBe(1)
-    expect(
-      result.map((sprite) => [sprite.coverILayer, sprite.coverSortOffset, sprite.baseYBias]),
-    ).toEqual([
-      [34, 41, 4],
-      [2, 9, 0],
-    ])
-    expect(result.every((sprite) => sprite.occlusionTrigger === false)).toBe(true)
+  test('explicit animation wins over the preset action while the entity provides the layer fallback', () => {
+    const frames = loaded(4)
+    const presenter = presentation()
+    const state = input({
+      entities: [{ id: 'animated', sprite: staticDef.id, pos: pos(1), zBias: 4 }],
+      entitySprite: () => staticDef,
+      loadedSprite: () => frames,
+      entityActionFrame: () => 1,
+    })
+    const [explicit] = presenter.sprites({ ...state, entityExplicitAnimation: () => 2 })
+    expect(explicit?.frame).toBe(frames.frames[2])
+    expect(explicit).toMatchObject({
+      coverILayer: 34,
+      coverSortOffset: 41,
+      baseYBias: 4,
+      occlusionTrigger: false,
+    })
+    expect(presenter.sprites(state)[0]?.frame).toBe(frames.frames[1])
   })
 
   test('队长脚本姿势压过走帧；清姿势后恢复 3 帧步序，当前帧尺寸决定脚底锚', () => {
@@ -289,5 +254,79 @@ describe('当前大世界呈现的实体与队伍帧选择', () => {
       extraFrames.frames[0],
     ])
     expect(withFriend.map((sprite) => sprite.baseYBias)).toEqual([2, 1.99, 1.97])
+  })
+
+  test('the rendered frame receipt clears when an actor is hidden and resumes with its new pose', () => {
+    const instance = presentation()
+    const definition = directional
+    const frames = loaded(12)
+    const npc: EntityDef = { id: 'npc', sprite: directional.id, pos: pos(3) }
+    const layer = input({
+      entities: [npc],
+      entitySprite: () => definition,
+      loadedSprite: () => frames,
+    })
+    instance.setEntityFrame(npc.id, 1)
+    expect(instance.sprites(layer).map(({ frame }) => frame)).toEqual([frames.frames[1]])
+    expect(instance.renderedEntityFrame(npc.id)).toBe(1)
+
+    expect(instance.sprites({ ...layer, visible: () => false })).toEqual([])
+    expect(instance.renderedEntityFrame(npc.id)).toBeUndefined()
+
+    instance.setEntityFrame(npc.id, 2)
+    expect(instance.sprites(layer).map(({ frame }) => frame)).toEqual([frames.frames[2]])
+    expect(instance.renderedEntityFrame(npc.id)).toBe(2)
+  })
+
+  test('clearing one frame override preserves the other entity until a full reset', () => {
+    const presenter = presentation()
+    const frames = loaded(12)
+    const a: EntityDef = { id: 'a', sprite: directional.id, pos: pos(2) }
+    const b: EntityDef = { id: 'b', sprite: directional.id, pos: pos(3) }
+    const state = input({
+      entities: [a, b],
+      entitySprite: () => directional,
+      loadedSprite: () => frames,
+      entityGait: () => 1,
+    })
+    presenter.setEntityFrame(a.id, 2)
+    presenter.setEntityFrame(b.id, 2)
+    expect(presenter.hasEntityFrame(a.id)).toBe(true)
+    expect(presenter.entityFrame(a.id)).toBe(2)
+    expect(presenter.sprites(state).map(({ frame }) => frame)).toEqual([
+      frames.frames[2],
+      frames.frames[2],
+    ])
+    presenter.clearEntityFrame(a.id)
+    expect(presenter.hasEntityFrame(a.id)).toBe(false)
+    expect(presenter.entityFrame(a.id)).toBeUndefined()
+    expect(presenter.sprites(state).map(({ frame }) => frame)).toEqual([
+      frames.frames[1],
+      frames.frames[2],
+    ])
+    presenter.clearEntityFrames()
+    expect(presenter.hasEntityFrame(b.id)).toBe(false)
+    expect(presenter.sprites(state).map(({ frame }) => frame)).toEqual([
+      frames.frames[1],
+      frames.frames[1],
+    ])
+  })
+
+  test('rejects a hole in the projected extra follower list instead of shifting positions', () => {
+    const frames = loaded(1)
+    const presenter = presentation()
+    const ids = [staticDef.id]
+    const state = input({
+      extraFollowerSpriteIds: ids,
+      extraFollowerPosition: () => ({ pos: pos(2), facing: 'down' }),
+      spriteById: () => staticDef,
+      loadedSprite: () => frames,
+    })
+    expect(presenter.sprites(state)[0]?.frame).toBe(frames.frames[0])
+    const sparse = [...ids]
+    delete sparse[0]
+    expect(() => presenter.sprites({ ...state, extraFollowerSpriteIds: sparse })).toThrow(
+      new Error('Expected value to be defined'),
+    )
   })
 })

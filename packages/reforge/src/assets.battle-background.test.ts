@@ -1,8 +1,13 @@
 import type { AssetCatalogV1 } from '@type-pal/content'
 import type { Palette } from '@type-pal/shared'
 import { afterEach, describe, expect, test, vi } from 'vitest'
+import {
+  indexedBackgroundPng,
+  readIndexedBackgroundFixture,
+} from './__tests__/indexed-background-fixture.js'
 import { AssetResolver } from './asset-resolver.js'
 import { type AssetBase, bakeBgImageData, loadBattleBgFull } from './assets.js'
+import { expectDefined } from './defined.js'
 import type { FileSource } from './file-source.js'
 
 const asset = 'battle-background.test'
@@ -14,73 +19,6 @@ const palette: Palette = {
     255 - value,
   ]),
   cycles: [],
-}
-
-function concat(parts: readonly Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((size, part) => size + part.byteLength, 0))
-  let offset = 0
-  for (const part of parts) {
-    out.set(part, offset)
-    offset += part.byteLength
-  }
-  return out
-}
-
-function crc32(bytes: Uint8Array): number {
-  let value = 0xffffffff
-  for (const byte of bytes) {
-    value ^= byte
-    for (let bit = 0; bit < 8; bit++) value = (value >>> 1) ^ (value & 1 ? 0xedb88320 : 0)
-  }
-  return (value ^ 0xffffffff) >>> 0
-}
-
-function chunk(type: string, data: Uint8Array): Uint8Array {
-  const name = new TextEncoder().encode(type)
-  const out = new Uint8Array(12 + data.byteLength)
-  const view = new DataView(out.buffer)
-  view.setUint32(0, data.byteLength)
-  out.set(name, 4)
-  out.set(data, 8)
-  view.setUint32(8 + data.byteLength, crc32(concat([name, data])))
-  return out
-}
-
-/** 真 RGBA PNG：完整 IHDR/IDAT/IEND/CRC，scanline filter 0，由宿主替身再独立解码。 */
-async function png(
-  width: number,
-  height: number,
-  pixels: readonly number[],
-  override?: { index: number; rgba: readonly [number, number, number, number] },
-): Promise<Uint8Array> {
-  const raw = new Uint8Array(height * (1 + width * 4))
-  for (let row = 0; row < height; row++) {
-    const start = row * (1 + width * 4)
-    for (let col = 0; col < width; col++) {
-      const value = pixels[row * width + col] ?? 0
-      raw.set(
-        override?.index === row * width + col ? override.rgba : [value, value, value, 255],
-        start + 1 + col * 4,
-      )
-    }
-  }
-  const ihdr = new Uint8Array(13)
-  const view = new DataView(ihdr.buffer)
-  view.setUint32(0, width)
-  view.setUint32(4, height)
-  ihdr[8] = 8
-  ihdr[9] = 6
-  const compressed = new Uint8Array(
-    await new Response(
-      new Blob([raw]).stream().pipeThrough(new CompressionStream('deflate')),
-    ).arrayBuffer(),
-  )
-  return concat([
-    new Uint8Array([137, 80, 78, 71, 13, 10, 26, 10]),
-    chunk('IHDR', ihdr),
-    chunk('IDAT', compressed),
-    chunk('IEND', new Uint8Array(0)),
-  ])
 }
 
 async function project(bytes: Uint8Array) {
@@ -126,8 +64,9 @@ async function project(bytes: Uint8Array) {
 function imageHost() {
   const close = vi.fn()
   const drawImage = vi.fn((bitmap: ImageBitmap) => {
-    const decoded = bitmap as ImageBitmap & { rgba: Uint8ClampedArray }
-    currentPixels = decoded.rgba
+    if (!('rgba' in bitmap) || !(bitmap.rgba instanceof Uint8ClampedArray))
+      throw new Error('Expected decoded fixture pixels')
+    currentPixels = bitmap.rgba
   })
   const getImageData = vi.fn((_x: number, _y: number, width: number, height: number) => ({
     width,
@@ -147,26 +86,8 @@ function imageHost() {
   vi.stubGlobal('document', { createElement })
   const createImageBitmap = vi.fn(async (blob: Blob) => {
     const bytes = new Uint8Array(await blob.arrayBuffer())
-    expect([...bytes.slice(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10])
-    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength)
-    const width = view.getUint32(16)
-    const height = view.getUint32(20)
-    const idatSize = view.getUint32(33)
-    expect(new TextDecoder().decode(bytes.slice(37, 41))).toBe('IDAT')
-    const raw = new Uint8Array(
-      await new Response(
-        new Blob([bytes.slice(41, 41 + idatSize)])
-          .stream()
-          .pipeThrough(new DecompressionStream('deflate')),
-      ).arrayBuffer(),
-    )
-    const rgba = new Uint8ClampedArray(width * height * 4)
-    for (let row = 0; row < height; row++) {
-      const start = row * (1 + width * 4)
-      expect(raw[start]).toBe(0)
-      rgba.set(raw.subarray(start + 1, start + 1 + width * 4), row * width * 4)
-    }
-    return { width, height, rgba, close } as unknown as ImageBitmap
+    const bitmap = await readIndexedBackgroundFixture(bytes)
+    return { ...bitmap, close }
   })
   vi.stubGlobal('createImageBitmap', createImageBitmap)
   return { canvas, createElement, createImageBitmap, close, drawImage, getImageData, putImageData }
@@ -180,7 +101,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
     indices[0] = 7
     indices[1] = 233
     indices[indices.length - 1] = 41
-    const bytes = await png(320, 200, indices)
+    const bytes = await indexedBackgroundPng(320, 200, indices)
     const { base, readBytes } = await project(bytes)
     const host = imageHost()
     const loaded = await loadBattleBgFull(base, asset, palette)
@@ -193,7 +114,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
     expect([loaded.w, loaded.h, loaded.canvas]).toEqual([320, 200, host.canvas])
     expect(loaded.indices).toHaveLength(320 * 200)
     expect([loaded.indices[0], loaded.indices[1], loaded.indices.at(-1)]).toEqual([7, 233, 41])
-    const tinted = host.putImageData.mock.calls[0]?.[0] as ImageData
+    const tinted = expectDefined(host.putImageData.mock.calls[0]?.[0])
     expect([...tinted.data.slice(0, 8)]).toEqual([
       ...palette.colors[7]!,
       255,
@@ -205,7 +126,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
   })
 
   test('真实 PNG 尺寸偏差先关闭位图，绝不创建目标 canvas 或发布着色结果', async () => {
-    const { base } = await project(await png(319, 200, []))
+    const { base } = await project(await indexedBackgroundPng(319, 200, []))
     const host = imageHost()
     const outcome = await loadBattleBgFull(base, asset, palette).then(
       () => 'resolved',
@@ -218,7 +139,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
   })
 
   test('解码异常保留资源身份与原始原因，不进入 canvas 绘制', async () => {
-    const { base } = await project(await png(320, 200, []))
+    const { base } = await project(await indexedBackgroundPng(320, 200, []))
     const host = imageHost()
     host.createImageBitmap.mockRejectedValueOnce(new Error('decoder unavailable'))
     await expect(loadBattleBgFull(base, asset, palette)).rejects.toThrow(
@@ -232,7 +153,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
     { name: '2d context 不可用', contextAvailable: false, message: 'reforge: 2d context 不可用' },
     { name: 'drawImage 抛错', contextAvailable: true, message: 'canvas draw failed' },
   ])('$name 时保留原错因并关闭已解码的位图', async ({ contextAvailable, message }) => {
-    const { base } = await project(await png(320, 200, []))
+    const { base } = await project(await indexedBackgroundPng(320, 200, []))
     const host = imageHost()
     if (contextAvailable) {
       host.drawImage.mockImplementationOnce(() => {
@@ -253,7 +174,7 @@ describe('当前战场背景索引图的 catalog→位图→调色板链', () =>
     { name: 'RGB 非灰度', rgba: [8, 9, 8, 255] as const },
     { name: 'alpha 不透明度不足', rgba: [8, 8, 8, 127] as const },
   ])('$name 的像素在精确索引处拒绝，不写入调色板画布', async ({ rgba }) => {
-    const original = await png(320, 200, [4, 8], { index: 1, rgba })
+    const original = await indexedBackgroundPng(320, 200, [4, 8], { index: 1, rgba })
     const { base } = await project(original)
     const host = imageHost()
     const rejected = await loadBattleBgFull(base, asset, palette).then(

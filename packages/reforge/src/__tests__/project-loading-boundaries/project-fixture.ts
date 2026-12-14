@@ -1,12 +1,3 @@
-/**
- * TEST-REFORGE-PROJECT-LOADING-BOUNDARIES-1 专属 fixture：隔离合成当前工程。
- *
- * 只放数据与薄构造器，不复制生产算法；全部工程数据合成，不读写真实 PAL/migrate。
- * 受测输入先过 loadCurrentProjectFrom/assembleCurrentProject 现行守卫再进入断言；
- * 坏值只坏目标轴（mapId 悬空、条件引用不闭合、装备战斗精灵悬空、入口 IO 抛错）。
- */
-import type { FileSource } from '../../file-source.js'
-
 /** 工程闭包内的固定内容路径（manifest.content 与文件表共用，避免字面量漂移）。 */
 const P = {
   actors: 'content/actors.json',
@@ -28,16 +19,16 @@ const P = {
   migrationDiagnostics: 'content/migration-diagnostics.json',
 } as const
 
-export interface LbSceneOverride {
+interface SceneBodyOverride {
   /** 覆盖场景正文（默认为合法最小场景）。 */
   body?: Record<string, unknown>
 }
 
-export interface LbProjectOptions {
+interface LoadingProjectOptions {
   /** 额外登记的惰性场景 id（默认只有入口场景 s001）。 */
   extraSceneIds?: string[]
   /** 逐场景正文覆盖；键为场景 id。 */
-  scenes?: Record<string, LbSceneOverride | undefined>
+  scenes?: Record<string, SceneBodyOverride | undefined>
   /** 入口场景在 scene index 中的登记路径（默认 content/scenes/s001.json）。 */
   entryScenePath?: string
   items?: unknown[]
@@ -61,7 +52,10 @@ export interface LbProjectOptions {
 }
 
 /** 合法 player-fighter 战斗精灵（asset 需在 catalog 登记 battle-sprite kind）。 */
-export const lbBattleSprite = (id: string, asset: string): Record<string, unknown> => ({
+export const playerBattleSpriteDefinition = (
+  id: string,
+  asset: string,
+): Record<string, unknown> => ({
   id,
   label: `精灵 ${id}`,
   asset,
@@ -85,28 +79,22 @@ export const lbBattleSprite = (id: string, asset: string): Record<string, unknow
 })
 
 /** 合法毒定义（id 正安全整数、名称非空、curability 合法域）。 */
-export const lbPoison = (id: number): Record<string, unknown> => ({
+export const poisonDefinition = (id: number): Record<string, unknown> => ({
   id,
   name: `毒 ${id}`,
   curability: 'common',
   color: 1,
 })
 
-/** 合法 apply/clearActorCondition 命令（形状过 checkActorConditionCommandShape）。 */
-export const lbApplyCondition = (actor: string, poisonId: number): Record<string, unknown> => ({
+/** 合法 applyActorCondition 命令（形状过 checkActorConditionCommandShape）。 */
+export const applyPoisonCommand = (actor: string, poisonId: number): Record<string, unknown> => ({
   kind: 'applyActorCondition',
   actor,
   condition: { kind: 'poison', poisonId },
 })
 
-export const lbClearCondition = (actor: string): Record<string, unknown> => ({
-  kind: 'clearActorCondition',
-  actor,
-  condition: { kind: 'poisonResistance' },
-})
-
 /** 带 onEnter hooks 的合法场景正文；bodyCommands 进 stages[0].body。 */
-export const lbSceneWithHookCommands = (
+export const sceneWithArrivalCommands = (
   id: string,
   mapId: string,
   bodyCommands: unknown[],
@@ -133,7 +121,7 @@ export const lbSceneWithHookCommands = (
 })
 
 /** 合法最小 ProjectMap v4（宽区分地图内容，用于稳定 id 归位判别；等距行数 = height×2）。 */
-export const lbProjectMap = (width: number): Record<string, unknown> => ({
+export const starterMap = (width: number): Record<string, unknown> => ({
   version: 4,
   width,
   height: 1,
@@ -149,7 +137,7 @@ export const lbProjectMap = (width: number): Record<string, unknown> => ({
   collision: Array.from({ length: 2 }, () => Array.from({ length: width }, () => 0)),
 })
 
-const lbDefaultActors = (): unknown[] => [
+const loadingActors = (): unknown[] => [
   {
     id: 'actor.li',
     name: 'name.li',
@@ -184,7 +172,7 @@ const lbDefaultActors = (): unknown[] => [
 ]
 
 /** 合法 item-private 使用脚本物品（use.effects 唯一 itemPrivateScript，target scene）。 */
-export const lbPrivateScriptItem = (
+export const itemWithUseScript = (
   id: string,
   bodyCommands: unknown[],
 ): Record<string, unknown> => ({
@@ -204,9 +192,9 @@ export const lbPrivateScriptItem = (
 })
 
 /** 隔离合成当前工程文件表；所有路径均在工程闭包内、全部数据合成。 */
-export function lbProjectFiles(options: LbProjectOptions = {}): Record<string, unknown> {
+export function loadingProjectFiles(options: LoadingProjectOptions = {}): Record<string, unknown> {
   const entryScenePath = options.entryScenePath ?? 'content/scenes/s001.json'
-  const maps = options.maps ?? { 'map-001': lbProjectMap(1) }
+  const maps = options.maps ?? { 'map-001': starterMap(1) }
   const optional = options.optionalTables ?? {}
   const files: Record<string, unknown> = {
     'manifest.json': {
@@ -247,7 +235,7 @@ export function lbProjectFiles(options: LbProjectOptions = {}): Record<string, u
       },
       assets: { catalog: 'assets/index.json', roles: {} },
     },
-    [P.actors]: options.actors ?? lbDefaultActors(),
+    [P.actors]: options.actors ?? loadingActors(),
     'content/scenes/index.json': {
       version: 1,
       scenes: [
@@ -330,50 +318,4 @@ export function lbProjectFiles(options: LbProjectOptions = {}): Record<string, u
   }
   for (const [id, body] of Object.entries(maps)) files[`content/maps/${id}.json`] = body
   return files
-}
-
-export interface LbSourceOptions {
-  /** 每路径读取前等待的闸门（外部 IO 完成时序控制，不是业务 mock）。 */
-  gates?: Record<string, Promise<void>>
-  /** 指定路径 readJson 抛出的原始值（含非 Error 值，进入 FileSource 公开 IO 域）。 */
-  throws?: Record<string, unknown>
-}
-
-/** 只读内存 FileSource：reads 记录 IO 轨迹；缺文件按生产约定抛 NotFoundError。 */
-export function lbMemorySource(
-  files: Record<string, unknown>,
-  options: LbSourceOptions = {},
-): FileSource & { reads: string[]; completedReads: string[] } {
-  const reads: string[] = []
-  const completedReads: string[] = []
-  return {
-    reads,
-    completedReads,
-    async readText(path) {
-      reads.push(`text:${path}`)
-      const value = files[path]
-      if (value === undefined) throw new DOMException(`missing ${path}`, 'NotFoundError')
-      return `${JSON.stringify(value)}\n`
-    },
-    async readJson<T>(path: string) {
-      reads.push(`json:${path}`)
-      if (options.throws?.[path] !== undefined) throw options.throws[path]
-      await options.gates?.[path]
-      const value = files[path]
-      if (value === undefined) throw new DOMException(`missing ${path}`, 'NotFoundError')
-      completedReads.push(path)
-      return structuredClone(value) as T
-    },
-    async readBytes(path) {
-      reads.push(`bytes:${path}`)
-      if (options.throws?.[path] !== undefined) throw options.throws[path]
-      const value = files[path]
-      if (value === undefined) throw new DOMException(`missing ${path}`, 'NotFoundError')
-      return value as ArrayBuffer
-    },
-    async urlFor(path) {
-      reads.push(`url:${path}`)
-      return `blob:${path}`
-    },
-  }
 }

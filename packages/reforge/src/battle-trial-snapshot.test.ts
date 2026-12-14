@@ -1,20 +1,20 @@
 import { expect, test } from 'vitest'
-import { deferred } from './__tests__/glm-runtime-contract-fixtures.js'
+import { deferred, nextTestTask } from './__tests__/deferred.js'
 import { abortableTrial, createTrialFileSnapshot } from './battle-trial-assets.js'
 import type { FileSource } from './file-source.js'
 
-const utf8 = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer as ArrayBuffer
-const drain = async () => {
-  for (let i = 0; i < 12; i++) await Promise.resolve()
-}
+const utf8 = (text: string): ArrayBuffer => new TextEncoder().encode(text).buffer
+
 function memorySource(files: Record<string, string>): FileSource {
+  const read = (path: string) => {
+    const value = Object.hasOwn(files, path) ? files[path] : undefined
+    if (value === undefined) throw new DOMException(`missing ${path}`, 'NotFoundError')
+    return value
+  }
   return {
-    readBytes: async (path) => {
-      if (!(path in files)) throw new Error(`ENOENT ${path}`)
-      return utf8(files[path]!)
-    },
-    readText: async (path) => files[path] ?? '',
-    readJson: async <T>(path: string): Promise<T> => JSON.parse(files[path] ?? 'null') as T,
+    readBytes: async (path) => utf8(read(path)),
+    readText: async (path) => read(path),
+    readJson: async <T>(path: string): Promise<T> => JSON.parse(read(path)) as T,
     urlFor: async () => 'blob:x',
   }
 }
@@ -24,29 +24,21 @@ test.each([
 ] as const)('abortableTrial %s rejects before its original source is released', async (mode) => {
   const controller = new AbortController()
   const source = deferred<string>()
-  const observation = { value: 'pending' }
   if (mode === 'pre-aborted') controller.abort()
-  const pending = abortableTrial(source.promise, controller.signal)
-  const consumed = pending.then(
-    () => {
-      observation.value = 'resolved'
-    },
-    (error) => {
-      observation.value = error.name
-    },
+  const outcome = abortableTrial(source.promise, controller.signal).then(
+    (value) => ({ value }),
+    (error: unknown) => ({ error }),
   )
   try {
     if (mode === 'in-flight') controller.abort()
-    await drain()
-    expect(observation.value).toBe('AbortError')
-    expect(source.settled()).toBe(false)
+    const observed = await Promise.race([outcome, nextTestTask().then(() => 'still pending')])
+    expect(observed).toMatchObject({ error: { name: 'AbortError' } })
   } finally {
     controller.abort()
     source.resolve('late')
-    await source.promise
-    await consumed
+    await outcome
   }
-  expect(observation.value).toBe('AbortError')
+  expect(await outcome).toMatchObject({ error: { name: 'AbortError' } })
 })
 test('abortableTrial preserves success and the exact source rejection', async () => {
   const value = { answer: 42 },
@@ -99,32 +91,26 @@ test('readText aborts while the same byte read is pending and late bytes never r
     },
   }
   const snapshot = createTrialFileSnapshot(source, controller.signal)
-  const observation = { value: 'pending' }
-  const pending = snapshot.source.readText('slow.txt')
-  const consumed = pending.then(
-    () => {
-      observation.value = 'resolved'
-    },
-    (error) => {
-      observation.value = error.name
-    },
+  const outcome = snapshot.source.readText('slow.txt').then(
+    (value) => ({ value }),
+    (error: unknown) => ({ error }),
   )
   try {
-    expect(entered.settled()).toBe(true)
+    expect(await Promise.race([entered.promise.then(() => 'entered'), nextTestTask()])).toBe(
+      'entered',
+    )
     controller.abort()
-    await drain()
+    const observed = await Promise.race([outcome, nextTestTask().then(() => 'still pending')])
     expect(events).toEqual(['read-entered'])
-    expect(observation.value).toBe('AbortError')
-    expect(gate.settled()).toBe(false)
+    expect(observed).toMatchObject({ error: { name: 'AbortError' } })
   } finally {
     controller.abort()
     snapshot.dispose()
     gate.resolve(utf8('late'))
     await sourceRead
-    await consumed
-    await drain()
+    await outcome
   }
   expect(events).toEqual(['read-entered', 'read-completed'])
-  expect(observation.value).toBe('AbortError')
+  expect(await outcome).toMatchObject({ error: { name: 'AbortError' } })
   await expect(snapshot.source.readText('slow.txt')).rejects.toMatchObject({ name: 'AbortError' })
 })

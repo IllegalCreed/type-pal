@@ -68,10 +68,8 @@ export function walkFrameIndex(
  * 动画计数帧下标(animEntity 0x87 / 实体走位共用一个计数):
  * - directional → 同 walkFrameIndex(朝向组内步序循环);
  * - static → **整条帧带顺序平推** anim % 帧数(原版 0x87 语义 = wFrame++ 循环全帧,
- *   与方向组无关 —— 钓鱼老翁/跳绳小孩这类原地动画 NPC 的帧带就是动画本身)。
- *   ⚠ 帧带重标注后 static 布局曾只会落 walkFrameIndex→恒 0,全场原地动画冻结
- *   (2026-07-05 作者报「自动播放动画帧的精灵全变静态」),此函数即修复。
- * - loop 布局不经此函数(渲染端壁钟自循环优先,见 main.ts render)。
+ *   与方向组无关。钓鱼老翁、跳绳小孩等原地动画通过全帧推进保留动作。
+ * - 旧 loop 布局接到显式动画时也在全帧内推进。呈现层只在没有其它帧来源时使用循环时钟。
  */
 export function animFrameIndex(
   layout: SpriteLayout,

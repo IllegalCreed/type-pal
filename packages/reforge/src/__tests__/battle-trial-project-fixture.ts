@@ -1,171 +1,41 @@
-/** Pure catalog plus a separate complete project/IO host for resource-preparation contracts. */
-
 import {
-  type ActorDef,
   type AssetCatalogV1,
   type AssetKind,
-  type CurrentManifest,
-  type EnemyDef,
-  type ItemData,
-  type ItemDataMap,
   palMagicEffectSpriteAssetId,
-  type SkillData,
   validateActors,
   validateAssetCatalog,
-  validateBattleFields,
-  validateEnemies,
-  validateItems,
-  validateSkills,
+  validateCurrentManifestStartup,
 } from '@type-pal/content'
 import { vi } from 'vitest'
-import { parseBattleTrialConfig, type TrialMember } from '../../battle-trial-config.js'
-import type { TrialCatalog } from '../../battle-trial-prepare.js'
-import { battleTrialRevision } from '../../battle-trial-prepare.js'
-import cursorJson from '../../engine-chrome/assets/dialog-icons-raw.json?raw'
+import { battleTrialRevision } from '../battle-trial-prepare.js'
+import cursorJson from '../engine-chrome/assets/dialog-icons-raw.json?raw'
+import chromeImage from '../engine-chrome/assets/ui/num/1.png?inline'
+import faceImage from '../engine-chrome/assets/ui/num/2.png?inline'
 import {
   ENGINE_CHROME,
   ENGINE_CHROME_UI_SLOTS,
   engineChromeUiUrl,
-} from '../../engine-chrome/registry.js'
-import { sha256Bytes } from '../../hash.js'
-import { compressGzip, encodeSpriteChunk } from '../../index.js'
-import { loadCurrentProjectFrom } from '../../project-loader.js'
-import { assertProjectSaveReadable } from '../../project-save-state.js'
-import { dProjectFiles, memoryFileSource } from '../glm-runtime-contract-fixtures.js'
-
-export function trialActor(maxHP = 100, maxMP = 50, initialMagic = ['fire']): ActorDef {
-  return {
-    id: 'hero',
-    name: 'name.hero',
-    spriteId: 'sprite.hero',
-    battler: {
-      baseStats: {
-        level: 1,
-        hp: maxHP,
-        maxHP,
-        mp: maxMP,
-        maxMP,
-        attack: 10,
-        defense: 5,
-        magicAttack: 8,
-        speed: 3,
-        luck: 2,
-      },
-      initialEquipment: {},
-      initialMagic,
-      battleSprite: 'battle.hero',
-    },
-  }
-}
-export function trialMember(overrides: Partial<TrialMember> = {}): TrialMember {
-  return {
-    actorId: 'hero',
-    stats: {},
-    equipment: {},
-    skills: { kind: 'inherit' },
-    hp: { kind: 'full' },
-    mp: { kind: 'full' },
-    ...overrides,
-  }
-}
-export function trialConfig(members = [trialMember()], extra: Record<string, unknown> = {}) {
-  return parseBattleTrialConfig({
-    party: { members },
-    enemies: { kind: 'team', teamId: 'wolves' },
-    bag: { items: [] },
-    fieldId: 0,
-    music: { kind: 'default' },
-    money: 0,
-    auto: false,
-    boss: false,
-    ...extra,
-  })
-}
-export function trialCatalogFixture(): TrialCatalog & { items: ItemDataMap } {
-  const skill = (id: string): SkillData => ({
-    id,
-    name: `skill.${id}`,
-    desc: '',
-    cost: { mp: 2 },
-    usableOutsideBattle: false,
-    target: 'oneEnemy',
-    effects: [{ kind: 'damage', power: 10, elemental: 0 }],
-    animation: { effectSprite: 0 },
-  })
-  const item = (
-    id: string,
-    effects: NonNullable<ItemData['equip']>['effects'],
-    equipableBy = ['hero'],
-  ): ItemData => ({
-    id,
-    name: `item.${id}`,
-    desc: [],
-    buyPrice: 1,
-    sellPrice: 0,
-    sellable: true,
-    equip: { slot: 'weapon', equipableBy, effects },
-  })
-  const enemy: EnemyDef = {
-    id: 'slime',
-    name: 'enemy.slime',
-    battleSprite: 'battle.slime',
-    yPosOffset: 0,
-    stats: {
-      health: 20,
-      level: 1,
-      exp: 1,
-      cash: 1,
-      attackStrength: 2,
-      magicStrength: 0,
-      defense: 0,
-      dexterity: 1,
-      fleeRate: 0,
-      physicalResistance: 0,
-      poisonResistance: 0,
-      elemResistance: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 },
-      dualMove: false,
-      collectValue: 0,
-    },
-    ai: { resistanceToSorcery: 0 },
-    sounds: {},
-  }
-  const value: TrialCatalog & { items: ItemDataMap } = {
-    actorsById: { hero: trialActor(), other: { ...trialActor(), id: 'other', name: 'name.other' } },
-    skills: { fire: skill('fire'), ice: skill('ice') },
-    items: {
-      sword: item('sword', []),
-      cursed: item('cursed', [], ['other']),
-      maxpool: item('maxpool', [{ kind: 'maxPool', pool: 'hp', delta: 10 }]),
-      ghostSkill: item('ghostSkill', [{ kind: 'grantSkill', skillId: 'fire' }]),
-    },
-    enemiesById: { slime: enemy },
-    enemyTeamsById: {
-      wolves: { id: 'wolves', slots: ['slime', null, null, null, null] },
-      empty: { id: 'empty', slots: [null, null, null, null, null] },
-    },
-    battleFields: [
-      { id: 0, screenWave: 0, magicEffect: { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 } },
-    ],
-    assetCatalog: { version: 1, assets: {} },
-  }
-  validateActors(Object.values(value.actorsById))
-  validateSkills({ skills: Object.values(value.skills), levelUp: {} })
-  validateEnemies(Object.values(value.enemiesById))
-  validateItems(Object.values(value.items))
-  validateBattleFields(value.battleFields)
-  validateAssetCatalog(value.assetCatalog)
-  // This partial catalog has no image/manifest tables; its role is pure diagnostics, not resource readiness.
-  // Each negative reference is introduced in the consuming test after this valid baseline.
-  return value
-}
+} from '../engine-chrome/registry.js'
+import { sha256Bytes } from '../hash.js'
+import { compressGzip, encodeSpriteChunk } from '../index.js'
+import { loadCurrentProjectFrom } from '../project-loader.js'
+import { assertProjectSaveReadable } from '../project-save-state.js'
+import {
+  trialActor,
+  trialCatalogFixture,
+  trialConfig,
+  trialMember,
+} from './battle-trial-catalog-fixture.js'
+import { memoryFileSource, projectFixtureFiles } from './project-source-fixture.js'
 
 async function readyFiles(): Promise<Record<string, unknown>> {
-  const files = dProjectFiles({ sceneIds: ['s001'] }),
-    manifest = files['manifest.json'] as CurrentManifest
+  const files = projectFixtureFiles({ sceneIds: ['s001'] })
+  const { manifest } = validateCurrentManifestStartup(files['manifest.json'])
+  files['manifest.json'] = manifest
   manifest.content.enemies = 'content/enemies.json'
   manifest.content.enemyTeams = 'content/enemy-teams.json'
   manifest.content.battleFields = 'content/battle-fields.json'
-  manifest.assets.roles = { 'visual.standardColorTable': 'color.wave2' }
+  manifest.assets.roles = { 'visual.standardColorTable': 'color.trial' }
   const catalog: AssetCatalogV1 = { version: 1, assets: {} }
   files['assets/index.json'] = catalog
   const add = async (
@@ -210,9 +80,9 @@ async function readyFiles(): Promise<Record<string, unknown>> {
       opaque: new Uint8Array(480).fill(1),
     },
   ])
-  await add('tiles.wave2', 'tileset', 'assets/generated/tiles.rle', await compressGzip(tile))
+  await add('tiles.trial', 'tileset', 'assets/generated/tiles.rle', await compressGzip(tile))
   await add(
-    'color.wave2',
+    'color.trial',
     'color-table',
     'assets/generated/palette.json',
     new TextEncoder().encode(
@@ -228,7 +98,7 @@ async function readyFiles(): Promise<Record<string, unknown>> {
     { id: 'sprite.hero', label: 'Hero', asset: 'sprite.hero', layout: { kind: 'static' } },
   ]
   files['content/tilesets.json'] = [
-    { id: 'tiles', name: 'Tiles', category: 'fixture', asset: 'tiles.wave2' },
+    { id: 'tiles', name: 'Tiles', category: 'fixture', asset: 'tiles.trial' },
   ]
   files['content/maps/map-001.json'] = {
     version: 4,
@@ -293,28 +163,26 @@ async function readyFiles(): Promise<Record<string, unknown>> {
   return files
 }
 
-const pngBytes = (base64: string) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0))
-// Valid PNG samples from engine chrome num/1.png and num/2.png. Distinct bytes separate ownership.
-const chromePng = () =>
-  pngBytes(
-    'iVBORw0KGgoAAAANSUhEUgAAAAUAAAAICAYAAAAx8TU7AAAAO0lEQVR4AW3BURUAUQRAwUsbAVQRUhUBxLE+9zhvRlhdOSzzYIl25XCoeXApIBzKg/IgXTn8mAcCDMcHXOMNDOadqmUAAAAASUVORK5CYII=',
-  )
-const facePng = () =>
-  pngBytes(
-    'iVBORw0KGgoAAAANSUhEUgAAAAYAAAAICAYAAADaxo44AAAAU0lEQVR4AW3BgQnEUAhEwbdwzViArVikrViA5RgDHy6EzKgrhwfzYEnAcHQlN/PgB4i/4RBHVw7LPFgSqyuHZR4ssdSVwzIPljjUlcOLeSBg+HABNMkaCQrXisYAAAAASUVORK5CYII=',
-  )
+function inlineImageBytes(url: string): Uint8Array {
+  const prefix = 'data:image/png;base64,'
+  if (!url.startsWith(prefix)) throw new Error('Expected bundled fixture PNG')
+  return Uint8Array.from(atob(url.slice(prefix.length)), (char) => char.charCodeAt(0))
+}
 
 export async function readyTrialFixture() {
   const files = await readyFiles()
   // A real bundled PNG, not generated/malformed bytes. It is not drawn by these nonvisual tests.
-  const faceBytes = facePng()
+  const faceBytes = inlineImageBytes(faceImage)
   const faceHash = await sha256Bytes(faceBytes),
-    facePath = 'assets/generated/wave2-face.png'
+    facePath = 'assets/generated/trial-face.png'
   files[facePath] = faceBytes.slice().buffer
-  const hero = (files['content/actors.json'] as ActorDef[]).find((actor) => actor.id === 'hero')
+  const actors = validateActors(files['content/actors.json'])
+  const hero = actors.find((actor) => actor.id === 'hero')
   if (!hero) throw new Error('fixture hero missing')
-  hero.face = 'face.wave2'
-  ;(files['assets/index.json'] as AssetCatalogV1).assets['face.wave2'] = {
+  hero.face = 'face.trial'
+  files['content/actors.json'] = actors
+  const catalog = validateAssetCatalog(files['assets/index.json'])
+  catalog.assets['face.trial'] = {
     kind: 'face',
     path: facePath,
     mediaType: 'image/png',
@@ -322,25 +190,28 @@ export async function readyTrialFixture() {
     sha256: faceHash,
     origin: { kind: 'generated' },
   }
+  files['assets/index.json'] = catalog
   const original = memoryFileSource(files),
     binaryReads: string[] = []
   const hooks: { read?: (path: string) => void | Promise<void> } = {}
   const source = {
     ...original,
-    readBytes: async (path: string) => {
+    readBytes: async (path: string, signal?: AbortSignal) => {
       binaryReads.push(path)
       await hooks.read?.(path)
-      return original.readBytes(path)
+      return original.readBytes(path, signal)
     },
   }
   const project = await loadCurrentProjectFrom(source)
-  const config = trialConfig([trialMember({ mp: { kind: 'value', value: 20 } })], {
-    money: 100,
-    music: { kind: 'silent' },
-  })
-  const member = config.party.members[0]
-  if (!member) throw new Error('fixture party missing')
-  member.skills = { kind: 'replace', ids: ['trial-spark'] }
+  const config = trialConfig(
+    [
+      trialMember({
+        mp: { kind: 'value', value: 20 },
+        skills: { kind: 'replace', ids: ['trial-spark'] },
+      }),
+    ],
+    { money: 100, music: { kind: 'silent' } },
+  )
   const token = await assertProjectSaveReadable(source),
     revision = await battleTrialRevision(project)
   binaryReads.length = 0
@@ -359,7 +230,8 @@ export function installTrialChromeHost(faceHash: string, onFaceCreated?: () => v
     ],
     [ENGINE_CHROME.dialogCursor, new TextEncoder().encode(cursorJson)],
   ])
-  for (const slot of ENGINE_CHROME_UI_SLOTS) resources.set(engineChromeUiUrl(slot), chromePng())
+  for (const slot of ENGINE_CHROME_UI_SLOTS)
+    resources.set(engineChromeUiUrl(slot), inlineImageBytes(chromeImage))
   const bitmaps: {
     width: number
     height: number

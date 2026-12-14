@@ -1,10 +1,10 @@
 import { type SkillData, validateEnemies, validateSkills } from '@type-pal/content'
 import { expect, test, vi } from 'vitest'
-import { realFrame, wfEnemy } from '../__tests__/battle-workflows/catalog.js'
 import {
   installTrialChromeHost,
   readyTrialFixture,
-} from '../__tests__/coverage-wave2/b-trial-catalog.js'
+} from '../__tests__/battle-trial-project-fixture.js'
+import { realFrame, wfEnemy } from '../__tests__/battle-workflows/catalog.js'
 import { prepareBattleTrialAssets } from '../battle-trial-assets.js'
 import { battleTrialRevision } from '../battle-trial-prepare.js'
 import { loadCurrentProjectFrom } from '../project-loader.js'

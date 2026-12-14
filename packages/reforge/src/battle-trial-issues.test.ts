@@ -5,7 +5,7 @@ import {
   trialCatalogFixture,
   trialConfig,
   trialMember,
-} from './__tests__/coverage-wave2/b-trial-catalog.js'
+} from './__tests__/battle-trial-catalog-fixture.js'
 import { collectBattleTrialIssues } from './battle-trial-prepare.js'
 
 test('locates missing world, party, skill, and inventory references in the draft', () => {

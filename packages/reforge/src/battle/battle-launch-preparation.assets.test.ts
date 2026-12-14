@@ -5,15 +5,17 @@ import {
   validateBattleFields,
 } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
+import { installBattleBackgroundCanvas } from '../__tests__/battle-background-canvas.js'
 import { battleHostFixture } from '../__tests__/battle-host-fixture.js'
-import { installGlmNCanvasHost } from '../__tests__/glm-n/canvas-host.js'
-import { glmNpng } from '../__tests__/glm-n/png.js'
+import { indexedBackgroundPng } from '../__tests__/indexed-background-fixture.js'
 import { sha256Bytes } from '../hash.js'
 import { compressGzip, encodeSpriteChunk, loadStandardPalette } from '../index.js'
 import { loadCurrentProjectFrom } from '../project-loader.js'
 import { projectItemsView } from '../runtime-project-view.js'
 import type { BattleLaunchOptions } from './battle-launch-preparation.js'
 import { BattleLaunchPreparation } from './battle-launch-preparation.js'
+
+const backdropPath = 'assets/generated/bg.wave.png'
 
 let f: Awaited<ReturnType<typeof battleHostFixture>> | undefined
 afterEach(async () => {
@@ -24,8 +26,6 @@ afterEach(async () => {
 async function fieldedFixture(animation: Pick<SkillAnimation, 'speed' | 'effectTimes'> = {}) {
   const fixture = await battleHostFixture({ scenario: { withBattleMusic: true } })
   f = fixture
-  // dom-host 的画布替身 getImageData 恒全零 → 换 glm-n 替身（像素恒 5，满足索引图契约读取）。
-  installGlmNCanvasHost(5)
   // 战场表 + 背景 + 投掷法术呈现物品 + 对应特效精灵。
   const manifest = fixture.fixture.files['manifest.json'] as {
     content: Record<string, unknown>
@@ -50,11 +50,15 @@ async function fieldedFixture(animation: Pick<SkillAnimation, 'speed' | 'effectT
   const encounterMusicPath = 'assets/generated/encounter-music.mid'
   fixture.fixture.binaries.set(encounterMusicPath, musicBytes.slice())
   catalog.assets['encounter-music'] = { ...battleMusic, path: encounterMusicPath }
-  const bgBytes = glmNpng(320, 200, 5, 255)
-  fixture.fixture.binaries.set('assets/generated/bg.wave.png', bgBytes)
+  const indices = new Uint8Array(320 * 200).fill(5)
+  indices[1] = 27
+  indices[indices.length - 1] = 41
+  const bgBytes = await indexedBackgroundPng(320, 200, indices)
+  fixture.fixture.binaries.set(backdropPath, bgBytes)
+  installBattleBackgroundCanvas(bgBytes)
   catalog.assets['bg.wave'] = {
     kind: 'battle-background',
-    path: 'assets/generated/bg.wave.png',
+    path: backdropPath,
     mediaType: 'image/png',
     bytes: bgBytes.byteLength,
     sha256: await sha256Bytes(bgBytes),
@@ -112,8 +116,15 @@ async function fieldedFixture(animation: Pick<SkillAnimation, 'speed' | 'effectT
   // battleHostFixture 的 prep 在旧 content 上构造；用重载后的 content 重建本测专用 prep。
   const project = fixture.fixture.project
   const palette = await loadStandardPalette(project.assetBase)
+  const battleContent = { ...project, items: projectItemsView(project.items) }
+  const loadedInputs = {
+    actors: battleContent.actorsById,
+    enemies: battleContent.enemiesById,
+    items: battleContent.items,
+  }
+  const before = structuredClone(loadedInputs)
   const prep = new BattleLaunchPreparation(
-    { ...project, items: projectItemsView(project.items) },
+    battleContent,
     {
       assetBase: project.assetBase,
       reader: project.assetResolver,
@@ -133,7 +144,14 @@ async function fieldedFixture(animation: Pick<SkillAnimation, 'speed' | 'effectT
       debugLeaders: () => ({ dualLeader: null, allLeader: null }),
     },
   )
-  return { ...fixture, prep }
+  return {
+    ...fixture,
+    prep,
+    assertInputs() {
+      fixture.assertInputs()
+      expect(loadedInputs).toEqual(before)
+    },
+  }
 }
 
 test('遭遇指定的配乐优先于工程默认曲目', async () => {
@@ -171,7 +189,8 @@ test('战场背景、常驻波幅与背包投掷特效在开战前备齐', async
   const indexed = prepared.sessionAssets.bgIndexed
   expect(indexed?.w).toBe(320)
   expect(indexed?.h).toBe(200)
-  expect(indexed?.indices.every((value) => value === 5)).toBe(true)
+  expect(indexed?.indices.length).toBe(320 * 200)
+  expect([indexed?.indices[0], indexed?.indices[1], indexed?.indices.at(-1)]).toEqual([5, 27, 41])
   // 背包投掷物品的 magic 呈现 → fire chunk 0 已加载。
   expect(prepared.sessionAssets.fireSprites?.[0]?.frames).toHaveLength(4)
   fixture.assertInputs()
@@ -179,14 +198,14 @@ test('战场背景、常驻波幅与背包投掷特效在开战前备齐', async
 
 test('工程未提供默认战场时不加载战场背景', async () => {
   const fixture = await fieldedFixture()
-  const fetchSpy = vi.spyOn(window, 'fetch')
+  const readBytes = vi.spyOn(fixture.fixture.source, 'readBytes')
   const prepared = await fixture.prep
     .prepare('encounter', undefined, new AbortController().signal, () => {}, vi.fn())
     .then((result) => ({ ...result, ...result.commit() }))
   expect(prepared.sessionOptions.fieldWave).toBe(0)
   expect(prepared.sessionAssets.bg).toBeUndefined()
   expect(prepared.sessionAssets.bgIndexed).toBeUndefined()
-  expect(fetchSpy).not.toHaveBeenCalled()
+  expect(readBytes).not.toHaveBeenCalledWith(backdropPath)
   fixture.assertInputs()
 })
 

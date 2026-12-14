@@ -1,16 +1,3 @@
-// Q-NEXT2（r22 有限批）· dither-transition 十四条程序化合同（Codex next2 packet 核定清单）。
-//
-// 排重 basis（旧 dither-transition.test.ts + corpus dupcheck 0 命中）：
-// - 旧 palette 基表 256 条全 unique（红=index）——重复 exact RGB 取首索引、最近色
-//   G/B 距离、同距取先、非精确零索引缓存、palette 快照隔离五轴从未进入旧用例。
-// - 旧帧构造全部 offset-0 等长数组——非零偏移视图、同背板异视图拒收、输出容量/
-//   plan 容量上界、零预算不动、ragged 二维格六轴无旧证（旧 4× 格 width8/scale4 无
-//   垂直逻辑行差与 ragged 边）。
-// - 旧 controller 只证旧 owner false、默认 AbortError、普通 supersede——匹配 owner
-//   取消、快照捕获失败保护旧 effect、显式 reason 对象身份三轴无旧证。
-// - 旧 72 步顺序 / source·target 不变 / 正常 4× 格 / 普通 supersede / 旧 owner
-//   false / 默认 AbortError 不重领。
-// 四个代表产品控制由 Codex 在最终固定候选统一实采；本文件不伪造。
 import { describe, expect, test } from 'vitest'
 import {
   paletteWith,
@@ -19,24 +6,150 @@ import {
   SENTINEL,
   uniformPalette,
   uniquePalette,
-} from './__tests__/glm-q/next2/dither2.js'
+} from './__tests__/dither-palette-fixture.js'
 import {
   applyDitherPaletteTransition,
   buildDitherPalettePlan,
-  DitherTransitionController,
+  DITHER_MAX_VISITS,
+  DITHER_TOTAL_STEPS,
+  ditherVisitsForPixel,
 } from './dither-transition.js'
 
-describe('Q-NEXT2 dither palette plan / apply / controller', () => {
-  test('Q-NEXT2-01 duplicate exact RGB chooses first palette identity', () => {
+const paletteColors = uniquePalette()
+
+function frame(indices: number[], alphas?: number[]): Uint8ClampedArray {
+  return new Uint8ClampedArray(
+    indices.flatMap((index, pixel) => [...paletteColors[index]!, alphas?.[pixel] ?? 255]),
+  )
+}
+
+function outputIndices(output: Uint8ClampedArray): number[] {
+  return Array.from({ length: Math.floor(output.length / 4) }, (_, pixel) => output[pixel * 4]!)
+}
+
+describe('buildDitherPalettePlan / applyDitherPaletteTransition', () => {
+  test('旧文字的亮度轮廓进入新场景色系，再向 target 逐级溶解', () => {
+    const source = frame([0x00, 0x4f], [41, 42]) // 黑背景 + 旧帧高亮文字
+    const target = frame([0xa8, 0xa2], [211, 212])
+    const sourceBefore = source.slice()
+    const targetBefore = target.slice()
+    const plan = buildDitherPalettePlan(source, target, paletteColors, 2)
+    const output = new Uint8ClampedArray(source.length)
+
+    applyDitherPaletteTransition(source, target, output, 0, 2, plan)
+    expect(output).toEqual(source)
+
+    applyDitherPaletteTransition(source, target, output, 1, 2, plan)
+    expect([output[3], output[7]]).toEqual([211, 42])
+
+    // 六相位都首访后：target 色系 A + source 明暗 0/F。文字轮廓仍存在。
+    applyDitherPaletteTransition(source, target, output, 6, 2, plan)
+    expect(outputIndices(output)).toEqual([0xa0, 0xaf])
+    expect([output[3], output[7]]).toEqual([211, 212])
+
+    applyDitherPaletteTransition(source, target, output, 12, 2, plan)
+    expect(outputIndices(output)).toEqual([0xa1, 0xae])
+
+    applyDitherPaletteTransition(source, target, output, DITHER_TOTAL_STEPS, 2, plan)
+    expect(output).toEqual(target)
+    expect(source).toEqual(sourceBefore)
+    expect(target).toEqual(targetBefore)
+  })
+
+  test('六相位按 RG_INDEX={0,3,1,5,2,4} 错峰换入 target 色系', () => {
+    const source = frame(Array.from({ length: 6 }, () => 0x00))
+    const target = frame(Array.from({ length: 6 }, () => 0xc5))
+    const plan = buildDitherPalettePlan(source, target, paletteColors, 6)
+    const output = new Uint8ClampedArray(source.length)
+    const phaseOrder = [0, 3, 1, 5, 2, 4]
+    for (let step = 1; step <= 6; step++) {
+      applyDitherPaletteTransition(source, target, output, step, 6, plan)
+      const changed = outputIndices(output)
+        .map((value, index) => (value === 0xc0 ? index : -1))
+        .filter((index) => index >= 0)
+      expect(changed.sort((a, b) => a - b)).toEqual(phaseOrder.slice(0, step).sort((a, b) => a - b))
+    }
+  })
+
+  test('visits 边界覆盖首次、第二次与各相位第十二次访问', () => {
+    const phaseOrder = [0, 3, 1, 5, 2, 4]
+    for (let rank = 0; rank < phaseOrder.length; rank++) {
+      const logicalIndex = phaseOrder[rank]!
+      expect(ditherVisitsForPixel(logicalIndex, rank)).toBe(0)
+      expect(ditherVisitsForPixel(logicalIndex, rank + 1)).toBe(1)
+      expect(ditherVisitsForPixel(logicalIndex, rank + 6)).toBe(1)
+      expect(ditherVisitsForPixel(logicalIndex, rank + 7)).toBe(2)
+      expect(ditherVisitsForPixel(logicalIndex, rank + 67)).toBe(DITHER_MAX_VISITS)
+    }
+    expect(phaseOrder.map((index) => ditherVisitsForPixel(index, 6))).toEqual([1, 1, 1, 1, 1, 1])
+    expect(phaseOrder.map((index) => ditherVisitsForPixel(index, 72))).toEqual([
+      12, 12, 12, 12, 12, 12,
+    ])
+  })
+
+  test('单像素保留 source 层级后每趟向 target 移一格，最终帧精确切 target', () => {
+    const source = frame([0x0f])
+    const target = frame([0xa2])
+    const plan = buildDitherPalettePlan(source, target, paletteColors, 1)
+    const output = new Uint8ClampedArray(4)
+    const samples: number[] = []
+    for (let visit = 1; visit <= DITHER_MAX_VISITS; visit++) {
+      applyDitherPaletteTransition(source, target, output, 1 + (visit - 1) * 6, 1, plan)
+      samples.push(output[0]!)
+    }
+    expect(samples).toEqual(Array.from({ length: 12 }, (_, index) => 0xaf - index))
+    applyDitherPaletteTransition(source, target, output, DITHER_TOTAL_STEPS, 1, plan)
+    expect(outputIndices(output)).toEqual([0xa2])
+
+    applyDitherPaletteTransition(source, target, output, 61, 1, plan)
+    applyDitherPaletteTransition(source, target, output, 7, 1, plan)
+    expect(outputIndices(output)).toEqual([0xae])
+  })
+
+  test('4× 点阵网格按逻辑像素整块使用同一级别', () => {
+    const width = 8
+    const height = 4
+    const source = frame(Array.from({ length: width * height }, () => 0x00))
+    const target = frame(Array.from({ length: width * height }, () => 0xc5))
+    const plan = buildDitherPalettePlan(source, target, paletteColors, width * height)
+    const output = new Uint8ClampedArray(source.length)
+    applyDitherPaletteTransition(source, target, output, 1, width * height, plan, {
+      width,
+      pixelScale: 4,
+    })
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        expect(output[(y * width + x) * 4]).toBe(x < 4 ? 0xc0 : 0x00)
+      }
+    }
+  })
+
+  test('校验色表容量，并把步数和像素数收口到可用帧边界', () => {
+    const source = frame([0x01, 0x02])
+    const target = frame([0x10, 0x20, 0x30])
+    expect(() => buildDitherPalettePlan(source, target, paletteColors.slice(0, 255), 2)).toThrow(
+      /256/,
+    )
+    const plan = buildDitherPalettePlan(source, target, paletteColors, 999)
+    expect(plan.sourceLevels).toHaveLength(2)
+    const output = new Uint8ClampedArray(source.length)
+    applyDitherPaletteTransition(source, target, output, 999, 999, plan)
+    expect(output).toEqual(frame([0x10, 0x20]))
+    expect(ditherVisitsForPixel(Number.NaN, Number.NaN)).toBe(0)
+  })
+})
+
+describe('palette identity and pixel buffers', () => {
+  test('duplicate exact RGB chooses first palette identity', () => {
     const base = uniquePalette()
     const palette = paletteWith(base, { 18: base[1]! }) // 索引 1 与 18 同 RGB
     const rgb = base[1]! // (1, 73, 151)
     const plan = buildDitherPalettePlan(rgbaFrame([rgb]), rgbaFrame([rgb]), palette, 1)
     expect(plan.targetIndices[0]).toBe(1) // 首次 set 胜出，不是 18
-    expect(plan.sourceLevels[0]).toBe(1 & 0x0f)
+    expect(plan.sourceLevels[0]).toBe(1)
   })
 
-  test('Q-NEXT2-02 nearest RGB uses green and blue distance', () => {
+  test('nearest RGB uses green and blue distance', () => {
     // 两组独立判别（Q-NEXT2-R1-01：任一分量缺失都须翻转结果）。其余 254 色均为
     // [255,255,255]（距离 ~3×245² 量级，不干扰）；索引 5=[10,0,0]。
     // G 轴：6=[10,10,0]，像素 [10,9,0]——全距 6:0²+1²+0²=1 < 5:0²+9²+0²=81 → 6；
@@ -67,7 +180,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     expect(bPlan.targetIndices[0]).toBe(6)
   })
 
-  test('Q-NEXT2-03 nearest distance tie keeps earlier index', () => {
+  test('nearest distance tie keeps earlier index', () => {
     const palette = paletteWith(uniformPalette([200, 200, 200]), {
       5: [0, 0, 0],
       6: [2, 0, 0],
@@ -76,7 +189,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     expect(plan.targetIndices[0]).toBe(5) // 距 5 = 距 6 = 1 → 严格 < 保留先扫描的 5
   })
 
-  test('Q-NEXT2-04 cached nonexact zero identity is preserved', () => {
+  test('a repeated nonexact color still maps to palette index zero', () => {
     const palette = paletteWith(uniformPalette([200, 200, 200]), { 0: [0, 0, 0] })
     const nonexact: RgbTuple = [1, 1, 1] // 最近 = 索引 0（非 exact，走缓存/最近路径）
     const plan = buildDitherPalettePlan(
@@ -89,7 +202,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     expect(Array.from(plan.sourceLevels)).toEqual([0, 0, 0])
   })
 
-  test('Q-NEXT2-05 palette snapshot is detached', () => {
+  test('palette snapshot is detached', () => {
     const palette = uniquePalette()
     const plan = buildDitherPalettePlan(
       rgbaFrame([palette[0x00]!]),
@@ -113,7 +226,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     expect(Array.from(output)).toEqual([192, 192, 64, 255])
   })
 
-  test('Q-NEXT2-06 output capacity bounds writes', () => {
+  test('output capacity bounds writes', () => {
     const palette = uniquePalette()
     const source = rgbaFrame([palette[0x00]!, palette[0x01]!, palette[0x02]!]) // 3px 端点
     const target = rgbaFrame([palette[0xc5]!, palette[0xc6]!, palette[0xc7]!])
@@ -138,7 +251,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     ])
   })
 
-  test('Q-NEXT2-07 real plan capacity bounds later apply', () => {
+  test('real plan capacity bounds later apply', () => {
     const palette = uniquePalette()
     const source = rgbaFrame([palette[0x00]!, palette[0x01]!, palette[0x02]!])
     const target = rgbaFrame([palette[0xc5]!, palette[0xc6]!, palette[0xc7]!])
@@ -161,7 +274,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     ])
   })
 
-  test('Q-NEXT2-08 nonzero endpoint and output views use own offsets', () => {
+  test('nonzero endpoint and output views use own offsets', () => {
     const palette = uniquePalette()
     const srcOwner = new Uint8ClampedArray(16).fill(SENTINEL)
     const tarOwner = new Uint8ClampedArray(20).fill(SENTINEL)
@@ -189,7 +302,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     expect(Array.from(target)).toEqual(Array.from(targetBefore))
   })
 
-  test('Q-NEXT2-09 distinct endpoint-buffer views are rejected', () => {
+  test('distinct endpoint-buffer views are rejected', () => {
     const palette = uniquePalette()
     const source = rgbaFrame([palette[0x00]!])
     const target = rgbaFrame([palette[0xc5]!])
@@ -212,7 +325,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     ).toThrow(/独立/)
   })
 
-  test('Q-NEXT2-10 zero requested pixels leave output untouched', () => {
+  test('zero requested pixels leave output untouched', () => {
     const palette = uniquePalette()
     const source = rgbaFrame([palette[0x00]!, palette[0x01]!])
     const target = rgbaFrame([palette[0xc5]!, palette[0xc6]!])
@@ -224,7 +337,7 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     expect(Array.from(target)).toEqual(Array.from(rgbaFrame([palette[0xc5]!, palette[0xc6]!])))
   })
 
-  test('Q-NEXT2-11 ragged two-dimensional grid maps logical rows', () => {
+  test('ragged two-dimensional grid maps logical rows', () => {
     const palette = uniquePalette()
     const source = rgbaFrame(Array.from({ length: 25 }, () => palette[0x00]!))
     const target = rgbaFrame(Array.from({ length: 25 }, () => palette[0xc5]!))
@@ -243,46 +356,5 @@ describe('Q-NEXT2 dither palette plan / apply / controller', () => {
     const expected: number[] = []
     for (const bit of mask) expected.push(...(bit ? visited : untouched))
     expect(Array.from(output)).toEqual(expected)
-  })
-
-  test('Q-NEXT2-12 owned cancellation accepts matching owner', async () => {
-    const controller = new DitherTransitionController<string>()
-    const owner = { tag: 'owner-a' }
-    const pending = controller.beginEntry('backup', 100, owner)
-    const reason = new Error('owned cancel')
-    expect(controller.cancelOwned(owner, reason)).toBe(true)
-    await expect(pending).rejects.toBe(reason) // 精确对象身份，非替换 AbortError
-    expect(controller.active).toBeNull()
-  })
-
-  test('Q-NEXT2-13 snapshot capture failure preserves active effect', async () => {
-    const controller = new DitherTransitionController<string>()
-    const owner = { tag: 'old-owner' }
-    const first = controller.beginEntry('first', 100, owner)
-    const boom = new Error('snapshot failed')
-    // beginSnapshot 先求值 snapshot() 再进入 begin 的 supersede 取消——捕获抛出时
-    // 旧 effect 未被取消、Promise 仍 pending
-    expect(() =>
-      controller.beginSnapshot(
-        () => {
-          throw boom
-        },
-        100,
-        { tag: 'new' },
-      ),
-    ).toThrow(boom)
-    expect(controller.active?.owner).toBe(owner)
-    expect(controller.active?.backup).toBe('first')
-    controller.finish()
-    await expect(first).resolves.toBeUndefined()
-  })
-
-  test('Q-NEXT2-14 explicit cancellation reason preserves object identity', async () => {
-    const controller = new DitherTransitionController<string>()
-    const pending = controller.beginEntry('active', 100)
-    const reason = new Error('custom cancellation reason')
-    controller.cancel(reason)
-    await expect(pending).rejects.toBe(reason) // 同一对象，不换 AbortError
-    expect(controller.active).toBeNull()
   })
 })

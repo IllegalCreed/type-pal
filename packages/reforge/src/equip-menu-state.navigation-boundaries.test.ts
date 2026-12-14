@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { multiItems, multiWorld } from './__tests__/glm-runtime-contract-fixtures.js'
+import { inventoryMenuItems, inventoryMenuWorld } from './__tests__/inventory-menu-fixture.js'
 import {
   equipBackToList,
   equipConfirmItem,
@@ -9,8 +9,8 @@ import {
 
 describe('装备网格的方向导航', () => {
   test('5 项/3 列：末行不满；↑↓±3、←→±1，越界吸附首/尾不环绕', () => {
-    const world = multiWorld()
-    const s = openEquipMenu(world, 'hero-a', multiItems())
+    const world = inventoryMenuWorld()
+    const s = openEquipMenu(world, 'hero-a', inventoryMenuItems())
     expect(s.items.map((i) => i.id)).toEqual(['w-1', 'w-2', 'w-3', 'a-1', 'b-1'])
     let cur = s.cursor
     cur = equipMoveCursor({ ...s, cursor: cur }, 'down').cursor
@@ -33,8 +33,8 @@ describe('装备网格的方向导航', () => {
 
 describe('取消选择穿戴者', () => {
   test('确认只记选中进 pick-role 不换装；返回重读背包重置阶段/光标；传入 world 全程不变', () => {
-    const world = multiWorld()
-    const items = multiItems()
+    const world = inventoryMenuWorld()
+    const items = inventoryMenuItems()
     const worldSnapshot = structuredClone(world)
     const s0 = openEquipMenu(world, 'hero-a', items) // s0 由真正传入的 world 构造
     const s1 = equipConfirmItem(s0)
@@ -61,12 +61,12 @@ describe('取消选择穿戴者', () => {
 
 describe('装备列表的队伍资格', () => {
   test('列表包含所有在队角色可装件；party 外角色 → 空列表；传入 world 不变', () => {
-    const world = multiWorld()
+    const world = inventoryMenuWorld()
     const worldSnapshot = structuredClone(world)
-    const forB = openEquipMenu(world, 'hero-b', multiItems())
+    const forB = openEquipMenu(world, 'hero-b', inventoryMenuItems())
     expect(forB.items.map((i) => i.id)).toEqual(['w-1', 'w-2', 'w-3', 'a-1', 'b-1'])
     expect(forB.casterId).toBe('hero-b')
-    const empty = openEquipMenu(world, 'nobody', multiItems())
+    const empty = openEquipMenu(world, 'nobody', inventoryMenuItems())
     expect(empty.items).toEqual([])
     expect(empty.cursor).toBe(0)
     expect(world).toEqual(worldSnapshot)

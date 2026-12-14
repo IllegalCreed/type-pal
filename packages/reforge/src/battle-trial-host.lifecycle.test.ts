@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from 'vitest'
-import { readyTrialFixture } from './__tests__/coverage-wave2/b-trial-catalog.js'
-import { deferred } from './__tests__/glm-runtime-contract-fixtures.js'
+import { readyTrialFixture } from './__tests__/battle-trial-project-fixture.js'
+import { deferred } from './__tests__/deferred.js'
 import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
 import { type BattleTrialHostOptions, runBattleTrial } from './battle-trial-host.js'
 
@@ -15,6 +15,11 @@ afterEach(async () => {
 })
 
 const statusText = (): string => document.querySelector('p[role="status"]')?.textContent ?? ''
+
+function expectTrialRunning(): void {
+  const alert = document.querySelector('p[role="alert"]')?.textContent
+  expect(statusText(), alert ?? 'trial is still preparing').toContain('战斗中')
+}
 
 const button = (label: string): HTMLButtonElement => {
   const found = [...document.querySelectorAll('button')].find(
@@ -80,7 +85,7 @@ test('a real trial victory reports exact rewards and health in the host', async 
       onResult: (result) => results.push(result),
     }),
   )
-  await vi.waitFor(() => expect(statusText()).toContain('战斗中'))
+  await vi.waitFor(expectTrialRunning)
   await pumpUntil(() => statusText().includes('胜利'))
   await running
   expect(results).toEqual(['胜利'])
@@ -106,7 +111,7 @@ test('停止按钮：abort 取消真实会话、runBattleTrial 兑现、restart 
       onResult: (result) => results.push(result),
     }),
   )
-  await vi.waitFor(() => expect(statusText()).toContain('战斗中'))
+  await vi.waitFor(expectTrialRunning)
   expect(button('重新试打').disabled).toBe(true) // 运行中禁止 restart
   button('停止试打').click()
   await running // abort 路径下宿主 promise 必须 settle（finally 释放监听）
@@ -131,7 +136,7 @@ test('onRestart 抛错时错误消息回显状态栏（错误恢复臂）', asyn
       },
     }),
   )
-  await vi.waitFor(() => expect(statusText()).toContain('战斗中'))
+  await vi.waitFor(expectTrialRunning)
   button('停止试打').click() // 运行中 restart 禁用；先停止解锁再点
   await running
   button('重新试打').click()

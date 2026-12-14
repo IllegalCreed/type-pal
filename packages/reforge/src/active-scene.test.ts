@@ -1,5 +1,6 @@
 import { validateSprites } from '@type-pal/content'
 import { describe, expect, test, vi } from 'vitest'
+import { nextTestTask } from './__tests__/deferred.js'
 import { scenePreparationFixture } from './__tests__/scene-preparation-fixture.js'
 import { ActiveScene } from './active-scene.js'
 import { expectDefined } from './defined.js'
@@ -60,11 +61,13 @@ describe('ActiveScene prepared-state ownership', () => {
     })
     active.actions.advance(100)
     expect(active.actions.frame('npc')).toBe(1)
+    const completion = pending.then(() => 'finished')
+    await expect(Promise.race([completion, nextTestTask()])).resolves.toBeUndefined()
     const wave = { ...plan.renderer }
     expect(active.rendererForWave(() => wave)).toBe(wave)
     const next = await f.preparer.prepare('b', f.world)
     active.commit(next)
-    await pending
+    await expect(Promise.race([completion, nextTestTask()])).resolves.toBe('finished')
     expect(active.scene.id).toBe('b')
     expect(active.actions.frame('npc')).toBeUndefined()
     expect(active.actions.hasOverride('npc')).toBe(false)
