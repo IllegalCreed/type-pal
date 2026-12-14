@@ -99,27 +99,6 @@ export function installErrandObserver(
   const appendObserved = (value) => append(events, value)
   // Persistent actor snapshots are large and mostly unchanged on each boat step. Store a
   // lossless key delta internally; exported progress events retain their full before/state DTO.
-  const progressDelta = (before, state) => {
-    const delta = {}
-    for (const field of ['money', 'persistent', 'hooks']) {
-      if (JSON.stringify(before?.[field]) === JSON.stringify(state[field])) continue
-      if (field === 'money') {
-        delta.money = state.money
-        continue
-      }
-      const old = before?.[field] ?? {},
-        next = state[field] ?? {}
-      delta[field] = {
-        set: Object.fromEntries(
-          Object.entries(next).filter(
-            ([key, value]) => JSON.stringify(old[key]) !== JSON.stringify(value),
-          ),
-        ),
-        removed: Object.keys(old).filter((key) => !Object.hasOwn(next, key)),
-      }
-    }
-    return delta
-  }
   const point = (source, state) => {
     if (overflow) return
     try {
@@ -205,7 +184,7 @@ export function installErrandObserver(
           kind: 'progress',
           source,
           scene: state.scene,
-          delta: progressDelta(priorProgress, progress),
+          delta: snapshots.progressDelta(priorProgress, progress),
         })
         priorProgress = structuredClone(progress)
       }

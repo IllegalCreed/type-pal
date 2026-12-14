@@ -176,41 +176,47 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
       }),
     )
   }
+  // The browser streams progress one point at a time. A fresh offline export
+  // must use exactly the same key deltas as the recorder.
+  const progressDelta = (before, state) => {
+    const delta = {}
+    for (const field of ['money', 'persistent', 'hooks']) {
+      if (JSON.stringify(before?.[field]) === JSON.stringify(state[field])) continue
+      if (field === 'money') {
+        delta.money = state.money
+        continue
+      }
+      const old = before?.[field] ?? {},
+        next = state[field] ?? {}
+      delta[field] = {
+        set: Object.fromEntries(
+          Object.entries(next).filter(
+            ([key, item]) => JSON.stringify(old[key]) !== JSON.stringify(item),
+          ),
+        ),
+        removed: Object.keys(old).filter((key) => !Object.hasOwn(next, key)),
+      }
+    }
+    return delta
+  }
   const compactProgress = (events) =>
     events.map((event) => {
       if (event.kind !== 'progress') return event
-      const { before, state, ...base } = event,
-        delta = {}
+      const { before, state, ...base } = event
       if (
         !state ||
         Object.keys(state).some((field) => !['money', 'persistent', 'hooks'].includes(field)) ||
         Object.keys(before ?? {}).some((field) => !Object.hasOwn(state, field))
       )
         throw new Error('unsupported progress field')
-      for (const field of ['money', 'persistent', 'hooks']) {
-        if (JSON.stringify(before?.[field]) === JSON.stringify(state[field])) continue
-        if (field === 'money') {
-          delta.money = state.money
-          continue
-        }
-        const old = before?.[field] ?? {},
-          next = state[field] ?? {}
-        delta[field] = {
-          set: Object.fromEntries(
-            Object.entries(next).filter(
-              ([key, item]) => JSON.stringify(old[key]) !== JSON.stringify(item),
-            ),
-          ),
-          removed: Object.keys(old).filter((key) => !Object.hasOwn(next, key)),
-        }
-      }
-      return { ...base, delta }
+      return { ...base, delta: progressDelta(before, state) }
     })
   return {
     pack,
     unpack,
     expandActor,
     expandEvents,
+    progressDelta,
     compactProgress,
     nodes,
     stats: () => ({ bytes, nodes: nodes.length, maxBytes, maxNodes }),

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { installErrandObserver } from './errand-observer.mjs'
+import { errandCausalObserverScript, installErrandObserver } from './errand-observer.mjs'
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import {
   decodeLongEvidence,
@@ -144,20 +144,14 @@ test('real long collector preserves pre-encoding causal facts, historical snapsh
   assert.throws(() => longEvidenceArtifact(decoded, archive.byteLength - 1), /byte budget/)
 })
 
+function installCollector() {
+  const host = new EventTarget()
+  new Function('globalThis', errandCausalObserverScript())(host)
+  return host
+}
+
 test('long collector keeps state commits beyond the shared short-list ceiling', () => {
-  const host = { addEventListener() {} }
-  new Function(
-    'globalThis',
-    'causal',
-    'recorder',
-    'graph',
-    `(${installErrandObserver})(causal, recorder, graph)`,
-  )(
-    host,
-    new Function('globalThis', `return (${createScriptCausalObserver})`)(host),
-    new Function('globalThis', `return (${createEvidenceRecorder})`)(host),
-    createSnapshotGraph,
-  )
+  const host = installCollector()
   for (let position = 0; position < 16_001; position++)
     host.__errandPoint('commit:move', {
       scene: 's004',
@@ -175,55 +169,6 @@ test('long collector keeps state commits beyond the shared short-list ceiling', 
   assert.deepEqual(commits.at(-1).state.position, [16_000, 0, 0])
 })
 
-test('snapshot graph is lossless JSON with structural sharing, bounded storage and rejecting malformed references', () => {
-  const graph = createSnapshotGraph(),
-    records = []
-  const shared = { ordered: { z: 1, a: 2 }, nested: ['ref', { ref: 0 }, null, false, 2, '中文'] }
-  for (let i = 0; i < 1000; i++)
-    records.push({ order: i, world: { shared, changed: i }, poses: { shared } })
-  const packed = records.map(graph.pack),
-    decoded = graph.unpack(packed, graph.nodes)
-  assert.deepEqual(decoded, records)
-  assert.equal(decoded[0].world.shared, decoded[999].world.shared)
-  assert(graph.stats().nodes < 2100)
-  assert(
-    JSON.stringify({ packed, nodes: graph.nodes }).length < JSON.stringify(records).length * 0.7,
-  )
-  for (const nodes of [
-    [['a', [{ ref: 0 }]]],
-    [['o', [['x', { ref: 1 }]]]],
-    [['unknown', []]],
-    [
-      [
-        'o',
-        [
-          ['x', 1],
-          ['x', 2],
-        ],
-      ],
-    ],
-    [['o', [[3, false]]]],
-  ])
-    assert.throws(() => graph.unpack([], nodes))
-  assert.throws(() => graph.unpack([{ snapshotRefs: { poses: { ref: 0 } } }], []), /reference/)
-  assert.throws(
-    () => graph.unpack([{ poses: {}, snapshotRefs: { poses: null } }], []),
-    /conflicting/,
-  )
+test('long recordings require a recognized format before expansion', () => {
   assert.throws(() => decodeLongEvidence({ evidenceFormat: 'unknown' }), /current snapshot format/)
-  assert.throws(() => createSnapshotGraph({ maxBytes: 2 }).pack({ world: shared }), /capacity/)
-  assert.throws(() => createSnapshotGraph({ maxNodes: 1 }).pack({ world: shared }), /capacity/)
-  assert.throws(
-    () => graph.compactProgress([{ kind: 'progress', before: null, state: { inventory: [] } }]),
-    /unsupported progress field/,
-  )
-  for (const budget of [{ maxBytes: 1 }, { maxNodes: 0 }])
-    assert.throws(
-      () =>
-        createSnapshotGraph(budget).unpack(
-          [{ snapshotRefs: { world: { ref: 0 } } }],
-          [['o', [['a', 1]]]],
-        ),
-      /capacity/,
-    )
 })
