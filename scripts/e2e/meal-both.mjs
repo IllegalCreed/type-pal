@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
-import { spawn } from 'node:child_process'
 import { mkdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import { repoRoot } from './browser-journey.mjs'
+import { runCheckpointPairs } from './journey-pairs.mjs'
 import { assertMealSuite, MEAL_CASES, mealArguments } from './meal-contract.mjs'
 import { assertRecordedStoryParity } from './recompare-recording.mjs'
 
@@ -14,52 +13,11 @@ const out = resolve(
   `both-004-${new Date().toISOString().replace(/[:.]/g, '-')}`,
 )
 await mkdir(out, { recursive: true })
-const children = []
-const start = (engine, caseName) => {
-  const child = spawn(
-    process.execPath,
-    [
-      fileURLToPath(new URL(`meal-${engine}.mjs`, import.meta.url)),
-      '--from',
-      options[`--${engine}-report`],
-      '--case',
-      caseName,
-      options.headless ? '--headless' : '--headed',
-    ],
-    { detached: true, stdio: ['ignore', 'inherit', 'inherit', 'ipc'] },
-  )
-  let report
-  child.on('message', (message) => {
-    report = message.report
-  })
-  const done = new Promise((done) => {
-    child.once('error', (error) => done({ engine, case: caseName, code: 1, error: String(error) }))
-    child.once('exit', (code, signal) => done({ engine, case: caseName, code, signal, report }))
-  })
-  const entry = { child, done }
-  children.push(entry)
-  return entry
-}
-let interrupted = false
-const stop = () => {
-  interrupted = true
-  for (const { child } of children)
-    if (child.exitCode === null && child.signalCode === null) child.kill('SIGINT')
-}
-process.once('SIGINT', stop)
-process.once('SIGTERM', stop)
-const results = []
-// Two isolated engines at a time. Specialist cases never interrupt the normal story context,
-// and six simultaneous render loops would distort the very presentation timing being tested.
-for (const caseName of MEAL_CASES) {
-  if (interrupted) break
-  const pair = ['game', 'reforge'].map((engine) => start(engine, caseName))
-  const completed = await Promise.all(pair.map((entry) => entry.done))
-  results.push(...completed)
-  if (completed.some((result) => result.code !== 0)) break
-}
-process.removeListener('SIGINT', stop)
-process.removeListener('SIGTERM', stop)
+const { results, interrupted } = await runCheckpointPairs({
+  options,
+  entryFor: (engine) => `meal-${engine}.mjs`,
+  cases: MEAL_CASES,
+})
 const comparison = {
   fragment: '004',
   status: 'failed',

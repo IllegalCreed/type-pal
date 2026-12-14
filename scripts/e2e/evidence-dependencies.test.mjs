@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { mkdir, mkdtemp, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { dirname, join, relative } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
@@ -13,13 +13,18 @@ import {
 import { assertDeclaredInputs, producerExtraInputs } from './producer-inputs.mjs'
 import { readStoryContract, STORY_PRODUCERS } from './recorded-story-contract.mjs'
 
-test('producer manifest follows actual nested imports, rejects omitted receipts and separates unused oracle files', async (t) => {
+async function dependencyTree(t) {
   const root = await mkdtemp(join(tmpdir(), 'pal-producer-graph-'))
   t.after(() => rm(root, { recursive: true, force: true }))
   const write = async (path, body) => {
     await mkdir(dirname(join(root, path)), { recursive: true })
     await writeFile(join(root, path), body)
   }
+  return { root, write }
+}
+
+test('producer manifest follows actual nested imports, rejects omitted receipts and separates unused oracle files', async (t) => {
+  const { root, write } = await dependencyTree(t)
   for (const [path, body] of Object.entries({
     'entry.mjs': "import './execute.mjs'; export const scenario = 1",
     'execute.mjs': "export { collect } from './collect.mjs'",
@@ -74,6 +79,10 @@ test('producer manifest follows actual nested imports, rejects omitted receipts 
   )
   const changed = await recordingDependencies(root, definition)
   assert.throws(() => assertDependencyClosure(recorded, changed), /omitted a dependency/)
+})
+
+test('module discovery accepts literal aliased TypeScript entry points and refuses unresolved loaders', async (t) => {
+  const { root, write } = await dependencyTree(t)
   await write('dynamic.mjs', 'export const load = (name) => import(name)')
   await assert.rejects(localDependencyGraph(root, ['dynamic.mjs']), /explicit loader contract/)
   await write(
@@ -97,10 +106,15 @@ test('producer manifest follows actual nested imports, rejects omitted receipts 
     "import { tsImport } from 'tsx/esm/api'; await tsImport('./typed.ts', otherRoot)",
   )
   await assert.rejects(localDependencyGraph(root, ['typed.mjs']), /import.meta.url/)
-  await assert.rejects(localDependencyGraph(root, ['../external.mjs']), /escaped repository/)
+})
+
+test('dependency discovery cannot include a sibling tree by path or by link', async (t) => {
+  const { root } = await dependencyTree(t)
   const outside = await mkdtemp(join(tmpdir(), 'pal-producer-external-'))
   t.after(() => rm(outside, { recursive: true, force: true }))
   await writeFile(join(outside, 'private.mjs'), 'export const secret = 1')
+  const sibling = relative(root, join(outside, 'private.mjs'))
+  await assert.rejects(localDependencyGraph(root, [sibling]), /escaped repository/)
   await symlink(outside, join(root, 'external'))
   await assert.rejects(localDependencyGraph(root, ['external/private.mjs']), /symlink escaped/)
 })

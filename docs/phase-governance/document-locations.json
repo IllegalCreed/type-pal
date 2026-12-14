@@ -536,17 +536,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "6c95aa77a06498e611399e5ab9528d93dd60fb576f2e47f290f7d4201b3c3711",
+      "afterSha256": "a2f2e6b4eab6221d35eff4595330247722a63c0fe56ac45bcf255ecea0155e79",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
+        "date": "2026-12-15",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 3079,
-        "acceptanceScope": "复核 #100 的原登记、冻结与承接路径，清单 4058，验收 2883、留审 0、待核 1175，不授信新增的 107 个待核路径。"
+        "acceptanceScope": "核新增工具路径按提交增量计入待核，原验收行不变。"
       }
     },
     {
@@ -6906,13 +6906,13 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-EVIDENCE-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "04e9afa96aa044ad702e9a671a839b23daa496dbd3e72fb03a964be51aa2cd8e",
+      "afterSha256": "e2a2735dca78904a88893e157c577844e25dbb157f80656e7413a6757988a62b",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-15",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 36,
+        "reviewedLines": 37,
         "acceptanceScope": "核本提交的实施进度与范围，整批原件及验收另记。"
       }
     }

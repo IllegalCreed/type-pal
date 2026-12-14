@@ -41,6 +41,55 @@ async function repositoryFile(root, name) {
   return resolve(root, local)
 }
 
+function moduleSpecifiers(path, source) {
+  const ast = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
+  assert.equal(ast.parseDiagnostics.length, 0, `dependency source does not parse: ${path}`)
+  const specifiers = []
+  const typescriptImports = new Set()
+  for (const statement of ast.statements) {
+    if (!ts.isImportDeclaration(statement) || statement.moduleSpecifier.text !== 'tsx/esm/api')
+      continue
+    const bindings = statement.importClause?.namedBindings
+    assert(bindings && ts.isNamedImports(bindings), `unsupported TypeScript loader import: ${path}`)
+    for (const binding of bindings.elements)
+      if ((binding.propertyName ?? binding.name).text === 'tsImport')
+        typescriptImports.add(binding.name.text)
+  }
+  const visit = (node) => {
+    if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier)
+      specifiers.push(node.moduleSpecifier.text)
+    if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
+      assert(
+        node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0]),
+        `dynamic module dependency needs an explicit loader contract: ${path}`,
+      )
+      specifiers.push(node.arguments[0].text)
+    }
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      typescriptImports.has(node.expression.text)
+    ) {
+      const [specifier, parent] = node.arguments
+      assert(
+        node.arguments.length === 2 &&
+          ts.isStringLiteralLike(specifier) &&
+          specifier.text.startsWith('.') &&
+          ts.isPropertyAccessExpression(parent) &&
+          parent.name.text === 'url' &&
+          ts.isMetaProperty(parent.expression) &&
+          parent.expression.keywordToken === ts.SyntaxKind.ImportKeyword &&
+          parent.expression.name.text === 'meta',
+        `TypeScript dependency needs a literal local path and import.meta.url: ${path}`,
+      )
+      specifiers.push(specifier.text)
+    }
+    ts.forEachChild(node, visit)
+  }
+  visit(ast)
+  return specifiers
+}
+
 /** Resolve real local imports; never infer dependency roles from a hand-maintained
  * "pure checker" allowlist. Runtime packages are pinned by the lockfile too.
  */
@@ -82,55 +131,7 @@ export async function localDependencyGraph(root, entries, browserPackage) {
     files.add(path)
     if (!codeFile(path)) continue
     const source = await readFile(await repositoryFile(root, path), 'utf8')
-    const ast = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true)
-    assert.equal(ast.parseDiagnostics.length, 0, `dependency source does not parse: ${path}`)
-    const specifiers = []
-    const typescriptImports = new Set()
-    for (const statement of ast.statements) {
-      if (!ts.isImportDeclaration(statement) || statement.moduleSpecifier.text !== 'tsx/esm/api')
-        continue
-      const bindings = statement.importClause?.namedBindings
-      assert(
-        bindings && ts.isNamedImports(bindings),
-        `unsupported TypeScript loader import: ${path}`,
-      )
-      for (const binding of bindings.elements)
-        if ((binding.propertyName ?? binding.name).text === 'tsImport')
-          typescriptImports.add(binding.name.text)
-    }
-    const visit = (node) => {
-      if ((ts.isImportDeclaration(node) || ts.isExportDeclaration(node)) && node.moduleSpecifier)
-        specifiers.push(node.moduleSpecifier.text)
-      if (ts.isCallExpression(node) && node.expression.kind === ts.SyntaxKind.ImportKeyword) {
-        assert(
-          node.arguments.length === 1 && ts.isStringLiteralLike(node.arguments[0]),
-          `dynamic module dependency needs an explicit loader contract: ${path}`,
-        )
-        specifiers.push(node.arguments[0].text)
-      }
-      if (
-        ts.isCallExpression(node) &&
-        ts.isIdentifier(node.expression) &&
-        typescriptImports.has(node.expression.text)
-      ) {
-        const [specifier, parent] = node.arguments
-        assert(
-          node.arguments.length === 2 &&
-            ts.isStringLiteralLike(specifier) &&
-            specifier.text.startsWith('.') &&
-            ts.isPropertyAccessExpression(parent) &&
-            parent.name.text === 'url' &&
-            ts.isMetaProperty(parent.expression) &&
-            parent.expression.keywordToken === ts.SyntaxKind.ImportKeyword &&
-            parent.expression.name.text === 'meta',
-          `TypeScript dependency needs a literal local path and import.meta.url: ${path}`,
-        )
-        specifiers.push(specifier.text)
-      }
-      ts.forEachChild(node, visit)
-    }
-    visit(ast)
-    for (const specifier of specifiers) {
+    for (const specifier of moduleSpecifiers(path, source)) {
       if (specifier.startsWith('.'))
         pending.push(repositoryRelative(root, resolve(root, dirname(path), specifier)))
       else if (specifier.startsWith('/src/')) {
