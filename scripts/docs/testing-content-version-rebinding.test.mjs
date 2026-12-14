@@ -17,12 +17,12 @@ const json = (value) => Buffer.from(JSON.stringify(value))
 const report = (metadata, prose = '# Contract') =>
   Buffer.from(`${prose}\n\n<!-- testing-meta\n${JSON.stringify(metadata)}\n-->\n`)
 
-function setup(current = changedImplementation) {
+function setup(current = changedImplementation, lines = '1-2') {
   const version = {
     path: versionPath,
     anchor: 'export const CONTENT_VERSION =',
     role: 'version',
-    lines: '1-2',
+    lines,
     sha256: hash(original),
   }
   const published = {
@@ -96,6 +96,15 @@ test('replays the original publication only after verifying new version referenc
   }
   fixture.live.set(versionPath, Buffer.from('changed during validation'))
   assert.throws(() => bindings.assertUnchanged(), /source changed during read/u)
+})
+
+test('a single-line version reference is independent of implementation below it', () => {
+  const fixture = setup(changedImplementation, '1')
+  const updated = json({ entries: [fixture.updatedReport] })
+  assert.deepEqual(
+    fixture.bindings().restore(catalogPath, updated),
+    fixture.predecessor.get(catalogPath),
+  )
 })
 
 test('rejects changed version declarations, published report text and evidence claims', () => {

@@ -15,7 +15,7 @@ function versionRefs(entry) {
 }
 
 function referencedLines(bytes, ref) {
-  const [start, end] = ref.lines.split('-').map(Number)
+  const [start, end = start] = ref.lines.split('-').map(Number)
   return decodeTerminalUtf8(bytes)
     .split('\n')
     .slice(start - 1, end)
