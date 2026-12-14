@@ -12,6 +12,97 @@ import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { requireTrace, TraceObligation } from './trace-refinement.mjs'
 
+function decodedResources(trace) {
+  requireTrace(
+    Array.isArray(trace.resources),
+    'decoded-resource-evidence',
+    'resource stream',
+    trace.resources,
+    'unknown',
+  )
+  const resources = new Map()
+  for (const [index, resource] of trace.resources.entries()) {
+    requireTrace(
+      resource.seq === index &&
+        Number.isSafeInteger(resource.order) &&
+        !resources.has(resource.order),
+      'resource-identity',
+      'ordered unique resource',
+      resource,
+    )
+    requireTrace(
+      resource.kind === 'sprite-frame' &&
+        Number.isSafeInteger(resource.width) &&
+        resource.width > 0 &&
+        Number.isSafeInteger(resource.height) &&
+        resource.height > 0 &&
+        Array.isArray(resource.pixels) &&
+        Array.isArray(resource.opaque) &&
+        resource.pixels.length === resource.width * resource.height &&
+        resource.opaque.length === resource.pixels.length &&
+        resource.pixels.every((n) => Number.isInteger(n) && n >= 0 && n <= 255) &&
+        resource.opaque.every((n) => n === 0 || n === 1),
+      'decoded-resource-payload',
+      'complete indexed frame',
+      resource,
+    )
+    resources.set(resource.order, resource)
+  }
+  return resources
+}
+
+function drawTimeline(trace) {
+  const actors = new Set(
+    (trace.events ?? []).filter((e) => e.kind === 'actor-render').map((e) => e.id),
+  )
+  const drawn = [...actors].flatMap((id) =>
+    renderedPoseEvidence(trace, id).map((e) => ({
+      kind: 'actor-render',
+      id,
+      scene: e.scene,
+      sceneVisit: e.sceneVisit,
+      order: e.order,
+      state: e,
+    })),
+  )
+  const timeline = new Map(
+    [
+      ...(trace.initialEvents ?? []).filter((e) => e.kind === 'actor'),
+      ...(trace.events ?? []).filter((e) => e.kind === 'actor'),
+      ...drawn,
+    ].map((e) => [`${e.sceneVisit}/${e.scene}/${e.id}/${e.kind}/${e.order}`, e]),
+  )
+  return [...timeline.values()].sort((a, b) => a.order - b.order)
+}
+
+async function readFrames(root, path, record, engine, sources) {
+  const hashes = await hashRepositoryFiles(root, [path]),
+    bytes = await readFile(resolve(root, path))
+  assert.equal(
+    createHash('sha256').update(bytes).digest('hex'),
+    hashes[path],
+    'resource changed during read',
+  )
+  if (record) {
+    requireTrace(
+      hashes[path] === record.sha256 && bytes.byteLength === record.bytes,
+      'canonical-resource-bytes',
+      { sha256: record.sha256, bytes: record.bytes },
+      { sha256: hashes[path], bytes: bytes.byteLength },
+    )
+  }
+  const data = gunzipSync(bytes)
+  const frames =
+    engine === 'game'
+      ? parseSpriteChunk(data)
+      : parseIndexedRleChunk(
+          data,
+          record.origin.kind === 'legacy-migrated' ? 'legacy-migrated' : 'canonical',
+        ).frames
+  Object.assign(sources, hashes)
+  return frames
+}
+
 /** Actual draw payload against independently loaded canonical resource bytes.
  * The codec is shared (not independently reimplemented); selection/identity and
  * raw-byte binding are independent of the draw/observer's resource-name claims.
@@ -30,41 +121,7 @@ export async function checkSpriteResources(trace, engine, root) {
     assert(primary.includes('gpGlobals->rgParty[i].y + gpGlobals->wLayer + 10'))
     assert(primary.includes('gpGlobals->wLayer + 6);'))
     assert(primary.includes('PAL_Y(p->pos) - PAL_RLEGetHeight(p->lpSpriteFrame) - p->iLayer'))
-    requireTrace(
-      Array.isArray(trace.resources),
-      'decoded-resource-evidence',
-      'resource stream',
-      trace.resources,
-      'unknown',
-    )
-    const resources = new Map()
-    for (const [index, resource] of trace.resources.entries()) {
-      requireTrace(
-        resource.seq === index &&
-          Number.isSafeInteger(resource.order) &&
-          !resources.has(resource.order),
-        'resource-identity',
-        'ordered unique resource',
-        resource,
-      )
-      requireTrace(
-        resource.kind === 'sprite-frame' &&
-          Number.isSafeInteger(resource.width) &&
-          resource.width > 0 &&
-          Number.isSafeInteger(resource.height) &&
-          resource.height > 0 &&
-          Array.isArray(resource.pixels) &&
-          Array.isArray(resource.opaque) &&
-          resource.pixels.length === resource.width * resource.height &&
-          resource.opaque.length === resource.pixels.length &&
-          resource.pixels.every((n) => Number.isInteger(n) && n >= 0 && n <= 255) &&
-          resource.opaque.every((n) => n === 0 || n === 1),
-        'decoded-resource-payload',
-        'complete indexed frame',
-        resource,
-      )
-      resources.set(resource.order, resource)
-    }
+    const resources = decodedResources(trace)
     let catalog = null
     if (engine === 'reforge') {
       const path = 'projects/pal/assets/index.json'
@@ -79,28 +136,8 @@ export async function checkSpriteResources(trace, engine, root) {
       Object.assign(sources, hashes)
     }
     const states = new Map()
-    const actors = new Set(
-      (trace.events ?? []).filter((e) => e.kind === 'actor-render').map((e) => e.id),
-    )
-    const drawn = [...actors].flatMap((id) =>
-      renderedPoseEvidence(trace, id).map((e) => ({
-        kind: 'actor-render',
-        id,
-        scene: e.scene,
-        sceneVisit: e.sceneVisit,
-        order: e.order,
-        state: e,
-      })),
-    )
-    const timeline = new Map(
-      [
-        ...(trace.initialEvents ?? []).filter((e) => e.kind === 'actor'),
-        ...(trace.events ?? []).filter((e) => e.kind === 'actor'),
-        ...drawn,
-      ].map((e) => [`${e.sceneVisit}/${e.scene}/${e.id}/${e.kind}/${e.order}`, e]),
-    )
     const clocks = new Map(trace.worldRenders?.map((clock) => [clock.renderId, clock]))
-    for (const event of [...timeline.values()].sort((a, b) => a.order - b.order)) {
+    for (const event of drawTimeline(trace)) {
       const key = `${event.sceneVisit}/${event.scene}/${event.id}`
       if (event.kind === 'actor') states.set(key, event.state)
       if (event.kind !== 'actor-render') continue
@@ -143,32 +180,7 @@ export async function checkSpriteResources(trace, engine, root) {
           ? `data/extracted/data/sprite/${number}.rle`
           : `projects/pal/${record.path}`
       if (!files.has(path)) {
-        const hashes = await hashRepositoryFiles(root, [path]),
-          bytes = await readFile(resolve(root, path))
-        assert.equal(
-          createHash('sha256').update(bytes).digest('hex'),
-          hashes[path],
-          'resource changed during read',
-        )
-        if (record) {
-          requireTrace(
-            hashes[path] === record.sha256 && bytes.byteLength === record.bytes,
-            'canonical-resource-bytes',
-            { sha256: record.sha256, bytes: record.bytes },
-            { sha256: hashes[path], bytes: bytes.byteLength },
-          )
-        }
-        const data = gunzipSync(bytes)
-        files.set(
-          path,
-          engine === 'game'
-            ? parseSpriteChunk(data)
-            : parseIndexedRleChunk(
-                data,
-                record.origin.kind === 'legacy-migrated' ? 'legacy-migrated' : 'canonical',
-              ).frames,
-        )
-        Object.assign(sources, hashes)
+        files.set(path, await readFrames(root, path, record, engine, sources))
       }
       const frameIndex = selection?.frame ?? event.state.frame
       const resourceId = selection?.selectedFrameResourceId ?? event.state.frameResourceId
