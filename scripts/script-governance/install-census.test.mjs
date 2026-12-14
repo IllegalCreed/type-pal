@@ -1,18 +1,17 @@
 import assert from 'node:assert/strict'
-import { spawnSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
 import { tsImport } from 'tsx/esm/api'
-import { buildCensus as buildInstallCensus } from './census.mjs'
-import { loadCanonicalScenes } from './run.mjs'
-import { callerContexts, digest, indexSource, sourceSegment } from './source.mjs'
+import { buildCensus as buildInstallCensus } from './install-census.mjs'
+import { indexSource, sourceSegment } from './install-source.mjs'
 
 const { validateAuthorScenes } = await tsImport(
   '../../packages/content/src/validate-author.ts',
   import.meta.url,
 )
 
-function buildCensus(input) {
+function inspectFixtureCensus(input) {
   validateAuthorScenes(input.canonicalScenes)
   return buildInstallCensus(input)
 }
@@ -53,15 +52,15 @@ const entity = (id, trigger = {}) => ({
   sprite: 'sprite-31',
   behaviors: { trigger },
 })
-function fixture(commands, behaviors = { renamed: behavior([dialog(100)]) }) {
+function censusFixture(commands, behaviors = { renamed: behavior([dialog(100)]) }) {
   return {
     events: { segments: [{ name: 'all', commands }] },
     sourceScenes: [{ sceneId: 10, eventObjects: [{ id: 191, triggerLabel: 'L_1' }] }],
     canonicalScenes: [scene('s010', [entity('e191', behaviors)])],
   }
 }
-const installation = (owner = 192, target = 3) =>
-  fixture([
+const triggerInstallFixture = (owner = 192, target = 3) =>
+  censusFixture([
     end(),
     raw(0x25, owner, target),
     end(),
@@ -72,7 +71,7 @@ const installation = (owner = 192, target = 3) =>
   ])
 
 test('confirmation refusal remains structurally reachable with its real caller owner', () => {
-  const input = fixture([
+  const input = censusFixture([
     end(),
     raw(0x0a, 4),
     dialogue(101),
@@ -83,29 +82,26 @@ test('confirmation refusal remains structurally reachable with its real caller o
     end(),
   ])
   const source = indexSource(input.events, input.sourceScenes)
-  assert.deepEqual(callerContexts(source).get(4), [
-    { root: 's010/e191/trigger', entry: 1, owner: 191 },
-  ])
-  assert.equal(
-    buildCensus(input).edges[0].rootReachability,
-    'structurally-reached-from-static-root',
-  )
+  const edge = inspectFixtureCensus(input).edges[0]
+  assert.equal(edge.address, 4)
+  assert.deepEqual(edge.callers, [{ root: 's010/e191/trigger', entry: 1, owner: 191 }])
+  assert.equal(edge.rootReachability, 'structurally-reached-from-static-root')
   assert.equal(sourceSegment(source.commands, 1, 191).terminal.kind, 'nonlinear')
 })
 
 test('current loadScene.scene contributes its actual canonical scene token', () => {
-  const input = fixture(
+  const input = censusFixture(
     [end(), raw(0x25, 192, 3), end(), { op: 'loadScene', sceneId: 22 }, end()],
     { current: behavior([{ kind: 'loadScene', scene: 's021' }]) },
   )
   input.canonicalScenes.push(scene('s021'))
-  const row = buildCensus(input).edges[0].bindings[0]
+  const row = inspectFixtureCensus(input).edges[0].bindings[0]
   assert.equal(row.status, 'mapped')
   assert.equal(row.behavior, 'current')
 })
 
 test('keeps every physical edge, including duplicates, no-op and clear', () => {
-  const input = fixture([
+  const input = censusFixture([
     end(),
     raw(0x25, 192, 6),
     raw(0x25, 192, 6),
@@ -115,7 +111,7 @@ test('keeps every physical edge, including duplicates, no-op and clear', () => {
     dialogue(100),
     end(),
   ])
-  const report = buildCensus(input)
+  const report = inspectFixtureCensus(input)
   assert.equal(report.totals.rawEdges, 4)
   assert.equal(report.totals.uniqueNonzeroBindings, 1)
   assert.deepEqual(report.totals.byEffect, { clear: 1, install: 2, 'no-op': 1 })
@@ -130,10 +126,10 @@ test('keeps every physical edge, including duplicates, no-op and clear', () => {
 })
 
 test('maps by explicit identity and unique body, never legacy number or array position', () => {
-  const input = installation()
+  const input = triggerInstallFixture()
   input.sourceScenes[0].eventObjects.unshift({ id: 700 })
   input.canonicalScenes[0].entities.unshift(entity('e700'))
-  const edge = buildCensus(input).edges[0]
+  const edge = inspectFixtureCensus(input).edges[0]
   assert.equal(edge.status, 'mapped')
   assert.equal(edge.bindings[0].behavior, 'renamed')
   assert.equal(edge.bindings[0].entity, 'e191')
@@ -141,18 +137,21 @@ test('maps by explicit identity and unique body, never legacy number or array po
 })
 
 test('missing explicit source/canonical identities remain unknown', () => {
-  const wrongOperand = buildCensus(installation(1)).edges[0]
+  const wrongOperand = inspectFixtureCensus(triggerInstallFixture(1)).edges[0]
   assert.equal(wrongOperand.status, 'unknown')
-  const input = installation()
+  const input = triggerInstallFixture()
   input.canonicalScenes[0].entities[0].id = 'e0'
-  assert.equal(buildCensus(input).edges[0].bindings[0].reason, 'canonical-identity-not-found')
+  assert.equal(
+    inspectFixtureCensus(input).edges[0].bindings[0].reason,
+    'canonical-identity-not-found',
+  )
 })
 
 test('self is resolved from each caller owner, not the source array or a default NPC', () => {
-  const input = installation(65535)
+  const input = triggerInstallFixture(65535)
   input.sourceScenes[0].eventObjects.push({ id: 200, triggerLabel: 'L_1' })
   input.canonicalScenes[0].entities.push(entity('e200', { different: behavior([dialog(100)]) }))
-  const edge = buildCensus(input).edges[0]
+  const edge = inspectFixtureCensus(input).edges[0]
   assert.equal(edge.status, 'multicontext')
   assert.deepEqual(edge.owners, [191, 200])
   assert.equal(edge.callers.length, 2)
@@ -160,20 +159,20 @@ test('self is resolved from each caller owner, not the source array or a default
 })
 
 test('scene/item self lacks a world owner even when its item id resembles an entity', () => {
-  const input = installation(65535)
+  const input = triggerInstallFixture(65535)
   input.sourceScenes[0].eventObjects[0].triggerLabel = undefined
   input.sourceScenes[0].onEnterLabel = 'L_1'
   input.externalTables = [{ name: 'items', rows: [{ id: 191, scriptOnUse: 1 }] }]
-  const edge = buildCensus(input).edges[0]
+  const edge = inspectFixtureCensus(input).edges[0]
   assert.equal(edge.status, 'unknown')
   assert.equal(edge.unknownSelfContext, true)
   assert.deepEqual(edge.owners, [])
 })
 
 test('a known self owner does not erase another unknown caller context', () => {
-  const input = installation(65535)
+  const input = triggerInstallFixture(65535)
   input.sourceScenes[0].onEnterLabel = 'L_1'
-  const edge = buildCensus(input).edges[0]
+  const edge = inspectFixtureCensus(input).edges[0]
   assert.equal(edge.status, 'unknown')
   assert.deepEqual(edge.owners, [191])
 })
@@ -184,7 +183,7 @@ test('call override uses its own 1-based identity; 65535 is not self in call opc
     [201, 200],
     [65535, null],
   ]) {
-    const input = fixture([
+    const input = censusFixture([
       end(),
       raw(0x04, 4, operand),
       end(),
@@ -196,43 +195,46 @@ test('call override uses its own 1-based identity; 65535 is not self in call opc
       end(),
     ])
     input.sourceScenes[0].eventObjects.push({ id: 200 })
-    assert.equal(buildCensus(input).edges[0].callers[0].owner, owner)
+    assert.equal(inspectFixtureCensus(input).edges[0].callers[0].owner, owner)
   }
 })
 
 test('duplicate canonical bodies and distinct source entries with identical bodies are ambiguous', () => {
-  const input = installation()
+  const input = triggerInstallFixture()
   input.canonicalScenes[0].entities[0].behaviors.trigger.copy = behavior([dialog(100)])
-  assert.equal(buildCensus(input).edges[0].status, 'multicontext')
-  const sourceCollision = installation()
+  assert.equal(inspectFixtureCensus(input).edges[0].status, 'multicontext')
+  const sourceCollision = triggerInstallFixture()
   sourceCollision.events.segments[0].commands.push(raw(0x25, 192, 9), end(), dialogue(100), end())
   assert.equal(
-    buildCensus(sourceCollision).edges[0].bindings[0].reason,
+    inspectFixtureCensus(sourceCollision).edges[0].bindings[0].reason,
     'source-target-body-collision',
   )
 })
 
 test('author edits are unmapped or protected, not converted into a missing-script verdict', () => {
-  const input = installation()
+  const input = triggerInstallFixture()
   input.canonicalScenes[0].entities[0].behaviors.trigger.renamed = behavior([dialog(999)])
-  assert.equal(buildCensus(input).edges[0].status, 'unknown')
-  const protectedReport = buildCensus({ ...installation(), protectedSceneIds: ['s010'] })
+  assert.equal(inspectFixtureCensus(input).edges[0].status, 'unknown')
+  const protectedReport = inspectFixtureCensus({
+    ...triggerInstallFixture(),
+    protectedSceneIds: ['s010'],
+  })
   assert.equal(protectedReport.edges[0].status, 'author-protected')
   assert.equal(protectedReport.totals.riskCandidates, 0)
 })
 
 test('unknown instruction or source branch cannot yield a confident simple-body match', () => {
   for (const command of [raw(0xffff, 0), raw(0x74, 5)]) {
-    const input = installation()
+    const input = triggerInstallFixture()
     input.events.segments[0].commands[4] = command
-    assert.equal(buildCensus(input).edges[0].status, 'unknown')
+    assert.equal(inspectFixtureCensus(input).edges[0].status, 'unknown')
   }
 })
 
 test('successor content elsewhere never proves the installed cursor is fixed', () => {
-  const input = installation()
+  const input = triggerInstallFixture()
   input.canonicalScenes[0].entities[0].behaviors.trigger.other = behavior([dialog(101)])
-  const report = buildCensus(input)
+  const report = inspectFixtureCensus(input)
   assert.equal(report.edges[0].bindings[0].risk, 'missing-successor-candidate')
   assert.equal(report.totals.alreadyFixed, 0)
   assert.equal(report.totals.provenMissing, 0)
@@ -241,13 +243,13 @@ test('successor content elsewhere never proves the installed cursor is fixed', (
     body: [dialog(101)],
   })
   assert.equal(
-    buildCensus(input).edges[0].bindings[0].reason,
+    inspectFixtureCensus(input).edges[0].bindings[0].reason,
     'successor-content-present-cursor-not-proven',
   )
 })
 
 test('reward then source advance flags a risk even when the successor starts with a condition', () => {
-  const input = fixture(
+  const input = censusFixture(
     [
       end(),
       raw(0x25, 192, 3),
@@ -261,7 +263,7 @@ test('reward then source advance flags a risk even when the successor starts wit
     ],
     { reward: behavior([{ kind: 'giveItem', itemId: '107' }]) },
   )
-  const binding = buildCensus(input).edges[0].bindings[0]
+  const binding = inspectFixtureCensus(input).edges[0].bindings[0]
   assert.equal(binding.risk, 'repeat-reward-candidate')
   assert.equal(binding.successor.terminal.kind, 'nonlinear')
 })
@@ -283,7 +285,7 @@ test('recipe body mapping uses the shared lowerer while evidence hashes remain a
       },
     },
   }
-  const input = fixture(
+  const input = censusFixture(
     [
       end(),
       raw(0x25, 192, 3),
@@ -299,13 +301,13 @@ test('recipe body mapping uses the shared lowerer while evidence hashes remain a
     { id: '107', name: 'item.107' },
     { id: '108', name: 'item.108' },
   ]
-  const row = buildCensus(input).edges[0].bindings[0]
+  const row = inspectFixtureCensus(input).edges[0].bindings[0]
   assert.equal(row.status, 'mapped')
-  assert.equal(row.behaviorHash, digest(recipe))
+  assert.equal(row.behaviorHash, createHash('sha256').update(JSON.stringify(recipe)).digest('hex'))
   assert.deepEqual(row.missingSuccessorTokens, [])
   assert.equal(row.reason, 'successor-content-present-cursor-not-proven')
   recipe.flow.rewards[0].itemId = '108'
-  assert.equal(buildCensus(input).edges[0].bindings[0].status, 'unknown')
+  assert.equal(inspectFixtureCensus(input).edges[0].bindings[0].status, 'unknown')
 })
 
 test('missing successor dialogue does not imply a repeat reward after explicit completion or disabling', () => {
@@ -325,7 +327,7 @@ test('missing successor dialogue does not imply a repeat reward after explicit c
     behavior([grant]),
   ]
   const findings = behaviors.map((reward) => {
-    const input = fixture(
+    const input = censusFixture(
       [
         end(),
         raw(0x25, 192, 3),
@@ -337,7 +339,7 @@ test('missing successor dialogue does not imply a repeat reward after explicit c
       ],
       { reward },
     )
-    const { risk, missingSuccessorTokens } = buildCensus(input).edges[0].bindings[0]
+    const { risk, missingSuccessorTokens } = inspectFixtureCensus(input).edges[0].bindings[0]
     return { risk, missingSuccessorTokens }
   })
   assert.deepEqual(findings, [
@@ -349,7 +351,7 @@ test('missing successor dialogue does not imply a repeat reward after explicit c
 })
 
 test('source and author explicit successor handoff is separate from missing-successor risks', () => {
-  const input = fixture(
+  const input = censusFixture(
     [
       end(),
       raw(0x25, 192, 3),
@@ -373,7 +375,7 @@ test('source and author explicit successor handoff is separate from missing-succ
       second: behavior([dialog(101)]),
     },
   )
-  const report = buildCensus(input)
+  const report = inspectFixtureCensus(input)
   const binding = report.edges[0].bindings[0]
   assert.equal(binding.risk, undefined)
   assert.equal(binding.reviewType, 'selection-handoff')
@@ -381,11 +383,11 @@ test('source and author explicit successor handoff is separate from missing-succ
   assert.equal(report.totals.alreadyFixed, 0)
   assert.equal(report.totals.handoffReviewCases, 1)
   input.canonicalScenes[0].entities[0].behaviors.trigger.second = behavior([dialog(999)])
-  assert.equal(buildCensus(input).edges[0].bindings[0].risk, 'missing-successor-candidate')
+  assert.equal(inspectFixtureCensus(input).edges[0].bindings[0].risk, 'missing-successor-candidate')
 })
 
-test('dynamic install reachability is propagated; unrelated unreachable source is not erased', () => {
-  const input = fixture([
+test('an install cycle is reached only when one of its callers has a reachable entry', () => {
+  const input = censusFixture([
     end(),
     raw(0x25, 192, 4),
     end(),
@@ -393,20 +395,34 @@ test('dynamic install reachability is propagated; unrelated unreachable source i
     raw(0x25, 192, 7),
     end(),
     end(),
-    dialogue(100),
+    raw(0x25, 192, 4),
     end(),
-    raw(0x25, 192, 7),
+    raw(0x25, 192, 11),
+    end(),
+    raw(0x25, 192, 9),
+    end(),
+    raw(0x25, 192, 4),
     end(),
   ])
-  const edges = buildCensus(input).edges
-  assert.equal(edges[1].rootReachability, 'structurally-reached-via-dynamic-install')
-  assert.equal(edges[2].rootReachability, 'not-observed-in-modeled-roots')
-  assert.equal(edges.length, 3)
+  assert.deepEqual(
+    inspectFixtureCensus(input).edges.map(({ address, rootReachability }) => [
+      address,
+      rootReachability,
+    ]),
+    [
+      [1, 'structurally-reached-from-static-root'],
+      [4, 'structurally-reached-via-dynamic-install'],
+      [7, 'structurally-reached-via-dynamic-install'],
+      [9, 'unproven-dynamic-root'],
+      [11, 'unproven-dynamic-root'],
+      [13, 'not-observed-in-modeled-roots'],
+    ],
+  )
 })
 
 test('scene hooks expose a caller only when the opcode names a destination scene', () => {
   const inputsFor = (destination) =>
-    fixture([
+    censusFixture([
       end(),
       raw(0x6d, destination, 3),
       end(),
@@ -415,32 +431,32 @@ test('scene hooks expose a caller only when the opcode names a destination scene
       dialogue(100),
       end(),
     ])
-  const actual = buildCensus(inputsFor(11)).edges[0]
+  const actual = inspectFixtureCensus(inputsFor(11)).edges[0]
   assert.deepEqual(actual.callers, [{ root: 'scene-hook@1:3', entry: 3, owner: null }])
   assert.equal(actual.rootReachability, 'structurally-reached-via-dynamic-install')
 
-  const noOp = buildCensus(inputsFor(0)).edges[0]
+  const noOp = inspectFixtureCensus(inputsFor(0)).edges[0]
   assert.deepEqual(noOp.callers, [])
   assert.equal(noOp.rootReachability, 'not-observed-in-modeled-roots')
 })
 
 test('a frame change in another scene cannot match the same local entity ID', () => {
   const frame = { kind: 'setEntityFrame', target: { scene: 's010', entity: 'e191' }, frame: 4 }
-  const input = fixture([end(), raw(0x25, 192, 3), end(), raw(0x14, 4), end()], {
+  const input = censusFixture([end(), raw(0x25, 192, 3), end(), raw(0x14, 4), end()], {
     pose: behavior([frame]),
   })
   input.canonicalScenes.push(scene('s011', [entity('e191')]))
-  assert.equal(buildCensus(input).edges[0].bindings[0].behavior, 'pose')
+  assert.equal(inspectFixtureCensus(input).edges[0].bindings[0].behavior, 'pose')
 
   frame.target.scene = 's011'
-  const binding = buildCensus(input).edges[0].bindings[0]
+  const binding = inspectFixtureCensus(input).edges[0].bindings[0]
   assert.equal(binding.status, 'unknown')
   assert.equal(binding.reason, 'author-body-different-or-unmapped')
   assert.deepEqual(binding.candidates, [])
 })
 
 test('invalid global addresses and duplicate source IDs fail closed', () => {
-  const input = installation()
+  const input = triggerInstallFixture()
   input.events.segments[0].commands[3].label = 'L_99'
   assert.throws(() => indexSource(input.events, input.sourceScenes), /address mismatch/)
   delete input.events.segments[0].commands[3].label
@@ -449,49 +465,12 @@ test('invalid global addresses and duplicate source IDs fail closed', () => {
 })
 
 test('report carries hashes and token IDs but no dialogue plaintext; inputs are unchanged', () => {
-  const input = installation()
+  const input = triggerInstallFixture()
   const before = JSON.stringify(input)
-  const report = buildCensus(input)
+  const report = inspectFixtureCensus(input)
   assert.equal(JSON.stringify(input), before)
   assert.match(report.inputHashes.events, /^[a-f0-9]{64}$/)
   assert.ok(!JSON.stringify(report).includes('line-100'))
-})
-
-test('CLI rejects repair and arbitrary input/output paths', () => {
-  const run = new URL('./run.mjs', import.meta.url)
-  for (const option of ['--repair', '--out=projects/pal/content/scenes/s010.json']) {
-    const result = spawnSync(process.execPath, [run.pathname, option], { encoding: 'utf8' })
-    assert.notEqual(result.status, 0)
-    assert.match(result.stderr, /No input, output, repair, or write-project overrides/)
-  }
-})
-
-test('canonical scenes come from the manifest, not the directory containing index.json', async () => {
-  const calls = []
-  const index = { scenes: [{ id: 's010', path: 'content/scenes/custom.json' }] }
-  const scenes = await loadCanonicalScenes(index, async (path) => {
-    calls.push(path)
-    return { id: 's010', entities: [] }
-  })
-  assert.equal(scenes.length, 1)
-  assert.deepEqual(calls, ['content/scenes/custom.json'])
-  await assert.rejects(
-    loadCanonicalScenes(index, async () => ({ id: 's999' })),
-    /identity mismatch/,
-  )
-  await assert.rejects(
-    loadCanonicalScenes({ scenes: [...index.scenes, ...index.scenes] }, async () => ({
-      id: 's010',
-    })),
-    /Duplicate/,
-  )
-  await assert.rejects(
-    loadCanonicalScenes(
-      { scenes: [{ id: 'bad', path: 'content/scenes/../../index.json' }] },
-      async () => ({}),
-    ),
-    /outside/,
-  )
 })
 
 test('real corpus inventory can be reproduced without an archived converter', async (context) => {

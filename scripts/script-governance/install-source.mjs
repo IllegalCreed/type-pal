@@ -5,8 +5,13 @@ import {
 } from '../../packages/pal-extract/src/events/opcodes.ts'
 
 export const digest = (value) => createHash('sha256').update(JSON.stringify(value)).digest('hex')
-export const addressOf = (label) => (/^L_\d+$/.test(label ?? '') ? Number(label.slice(2)) : null)
-export const sceneId = (id) => `s${String(id).padStart(3, '0')}`
+const parseScriptLabel = (label) => (/^L_\d+$/.test(label ?? '') ? Number(label.slice(2)) : null)
+const formatSceneId = (id) => `s${String(id).padStart(3, '0')}`
+export const SELF_INSTALL_OPERAND = 0xffff
+const installChannels = new Map([
+  [0x24, 'auto'],
+  [0x25, 'trigger'],
+])
 
 // The extraction label table does not include trigger confirmation (0x0a).
 // A conservative source graph must still follow its refusal arm and stop linear fingerprints.
@@ -18,7 +23,7 @@ export function indexSource(events, scenes, externalTables = []) {
   }
   const commands = events.segments[0].commands
   commands.forEach((command, address) => {
-    if (command.label && addressOf(command.label) !== address) {
+    if (command.label && parseScriptLabel(command.label) !== address) {
       throw new Error(`Source address mismatch at ${address}`)
     }
   })
@@ -34,18 +39,20 @@ export function indexSource(events, scenes, externalTables = []) {
     if (!Number.isInteger(scene.sceneId)) throw new Error('Scene missing explicit sceneId')
     if (sceneIds.has(scene.sceneId)) throw new Error(`Duplicate source scene: ${scene.sceneId}`)
     sceneIds.add(scene.sceneId)
+    const sceneKey = formatSceneId(scene.sceneId)
     for (const key of ['onEnterLabel', 'onTeleportLabel']) {
-      addRoot(`${sceneId(scene.sceneId)}/${key}`, addressOf(scene[key]))
+      addRoot(`${sceneKey}/${key}`, parseScriptLabel(scene[key]))
     }
     for (const entity of scene.eventObjects ?? []) {
       if (!Number.isInteger(entity.id) || entities.has(entity.id)) {
         throw new Error(`Missing or duplicate explicit event-object identity: ${entity.id}`)
       }
-      entities.set(entity.id, { scene: sceneId(scene.sceneId), entity: `e${entity.id}` })
+      const entityKey = `e${entity.id}`
+      entities.set(entity.id, { scene: sceneKey, entity: entityKey })
       for (const channel of ['trigger', 'auto']) {
         addRoot(
-          `${sceneId(scene.sceneId)}/e${entity.id}/${channel}`,
-          addressOf(entity[`${channel}Label`]),
+          `${sceneKey}/${entityKey}/${channel}`,
+          parseScriptLabel(entity[`${channel}Label`]),
           entity.id,
         )
       }
@@ -62,13 +69,15 @@ export function indexSource(events, scenes, externalTables = []) {
     }
   }
   const edges = commands.flatMap((command, address) => {
-    if (command.op !== 'raw' || ![0x24, 0x25].includes(command.opcode)) return []
+    if (command.op !== 'raw') return []
+    const channel = installChannels.get(command.opcode)
+    if (channel === undefined) return []
     const [operand, target] = command.operands
     return [
       {
         address,
         opcode: command.opcode,
-        channel: command.opcode === 0x24 ? 'auto' : 'trigger',
+        channel,
         operand,
         target,
         effect: operand === 0 ? 'no-op' : target === 0 ? 'clear' : 'install',
@@ -78,18 +87,18 @@ export function indexSource(events, scenes, externalTables = []) {
   return { commands, entities, roots, edges }
 }
 
-/** Structural reachability, not a gameplay feasibility proof. Branch predicates are not evaluated. */
-export function callerContexts(source) {
-  const { commands, entities } = source
-  const roots = new Map(source.roots.map((root) => [root.id, root]))
-  // Every physical installation remains a root candidate, including unreachable ones. Its
-  // caller reachability is recorded independently and never promoted by this synthetic root.
-  for (const edge of source.edges) {
-    if (edge.effect === 'install' && edge.operand !== 65535 && entities.has(edge.operand - 1)) {
-      roots.set(`install@${edge.address}`, {
+function dynamicScriptRoots({ commands, entities, edges }) {
+  const roots = []
+  // A physical installation with a known target has its own candidate root.
+  // Reaching that root still requires reaching the installing command.
+  for (const edge of edges) {
+    const owner = edge.operand - 1
+    if (edge.effect === 'install' && edge.operand !== SELF_INSTALL_OPERAND && entities.has(owner)) {
+      roots.push({
         id: `install@${edge.address}`,
         entry: edge.target,
-        owner: edge.operand - 1,
+        owner,
+        installedAt: edge.address,
       })
     }
   }
@@ -98,18 +107,25 @@ export function callerContexts(source) {
     if (command.op === 'raw' && command.opcode === 0x6d && command.operands[0] !== 0) {
       for (const target of command.operands.slice(1)) {
         if (target > 0)
-          roots.set(`scene-hook@${address}:${target}`, {
+          roots.push({
             id: `scene-hook@${address}:${target}`,
             entry: target,
             owner: null,
+            installedAt: address,
           })
       }
     }
   })
-  const contexts = new Map(source.edges.map((edge) => [edge.address, new Map()]))
-  commands.forEach((command, address) => {
-    if (command.op === 'raw' && command.opcode === 0x6d) contexts.set(address, new Map())
-  })
+  return roots
+}
+
+function callerContexts({ commands, entities, edges, roots: staticRoots }, dynamicRoots) {
+  const roots = new Map(staticRoots.map((root) => [root.id, root]))
+  const contexts = new Map(edges.map(({ address }) => [address, new Map()]))
+  for (const root of dynamicRoots) {
+    roots.set(root.id, root)
+    if (!contexts.has(root.installedAt)) contexts.set(root.installedAt, new Map())
+  }
   const addContext = (address, root, owner) => {
     const record = contexts.get(address)
     if (record)
@@ -138,7 +154,7 @@ export function callerContexts(source) {
         continue
       }
       if (command.op === 'goto') {
-        follow(addressOf(command.to))
+        follow(parseScriptLabel(command.to))
         if (command.frameDelay > 0) follow(address + 1)
         continue
       }
@@ -146,11 +162,12 @@ export function callerContexts(source) {
       if (command.op !== 'raw') continue
       const [a, b, c] = command.operands
       if (command.opcode === 0x04) {
-        // PAL call operand1=0 inherits; 65535 is NOT self here.
+        // Call operand 1 = 0 inherits the owner. SDLPal's last-event-object
+        // sentinel depends on runtime history outside this structural graph.
         follow(a, b === 0 ? owner : entities.has(b - 1) ? b - 1 : null)
-      } else if ([0x24, 0x25].includes(command.opcode)) {
+      } else if (installChannels.has(command.opcode)) {
         // Only self installations need propagation here: explicit targets have individual roots.
-        if (a === 65535 && b > 0) follow(b)
+        if (a === SELF_INSTALL_OPERAND && b > 0) follow(b)
       } else if (command.opcode === 0x07) {
         follow(b)
         follow(c)
@@ -171,11 +188,61 @@ export function callerContexts(source) {
   )
 }
 
+function reachableRootIds(staticRootIds, dynamicRoots, contexts) {
+  const reachable = new Set(staticRootIds)
+  let changed = true
+  while (changed) {
+    changed = false
+    for (const { id, installedAt } of dynamicRoots) {
+      if (!reachable.has(id) && contexts.get(installedAt).some(({ root }) => reachable.has(root))) {
+        reachable.add(id)
+        changed = true
+      }
+    }
+  }
+  return reachable
+}
+
+function describeReachability(callers, staticRootIds, reachable) {
+  if (callers.some(({ root }) => staticRootIds.has(root)))
+    return 'structurally-reached-from-static-root'
+  if (callers.some(({ root }) => reachable.has(root)))
+    return 'structurally-reached-via-dynamic-install'
+  return callers.length ? 'unproven-dynamic-root' : 'not-observed-in-modeled-roots'
+}
+
+/** Follow both sides of modeled branches. The resulting callers show structural reachability. */
+export function traceInstallEdges(source) {
+  const dynamicRoots = dynamicScriptRoots(source)
+  const contexts = callerContexts(source, dynamicRoots)
+  const staticRootIds = new Set(source.roots.map(({ id }) => id))
+  const reachable = reachableRootIds(staticRootIds, dynamicRoots, contexts)
+
+  return source.edges.map((edge) => {
+    const callers = contexts.get(edge.address)
+    const usesSelf = edge.operand === SELF_INSTALL_OPERAND
+    const explicitOwner = edge.operand - 1
+    let owners = []
+    if (usesSelf)
+      owners = [...new Set(callers.flatMap(({ owner }) => (owner === null ? [] : [owner])))]
+    else if (source.entities.has(explicitOwner) && edge.effect !== 'no-op') owners = [explicitOwner]
+
+    return {
+      ...edge,
+      callers,
+      owners,
+      unknownSelfContext:
+        usesSelf && (callers.length === 0 || callers.some(({ owner }) => owner === null)),
+      rootReachability: describeReachability(callers, staticRootIds, reachable),
+    }
+  })
+}
+
 const isSpeaker = (text) => /^[^\r\n]{1,30}[∶：:]\s*$/.test(text ?? '')
 const hasControl = (command) =>
   command.op === 'raw' &&
   ([0x04, 0x07, RANDOM_JUMP_OPCODE].includes(command.opcode) ||
-    (jumpOperand(command.opcode) !== undefined && ![0x24, 0x25].includes(command.opcode)))
+    (jumpOperand(command.opcode) !== undefined && !installChannels.has(command.opcode)))
 
 /** A deliberately small fingerprint, not a bytecode converter or an interpreter. */
 export function sourceSegment(commands, entry, owner) {
@@ -201,7 +268,7 @@ export function sourceSegment(commands, entry, owner) {
     if (command.op === 'showDialog' && !isSpeaker(command.text))
       tokens.push(`dialog:${command.messageIndex}`)
     else if (command.op === 'giveItem') tokens.push(`item:${command.itemId}:${command.count || 1}`)
-    else if (command.op === 'loadScene') tokens.push(`scene:${sceneId(command.sceneId - 1)}`)
+    else if (command.op === 'loadScene') tokens.push(`scene:${formatSceneId(command.sceneId - 1)}`)
     else if (command.op === 'raw' && command.opcode === 0x14)
       tokens.push(`frame:${owner}:${command.operands[0]}`)
     else if (command.op === 'raw' && command.opcode > 0xa7) unknown.add(command.opcode)

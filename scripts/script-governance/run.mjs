@@ -1,7 +1,7 @@
 import { mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildCensus } from './census.mjs'
+import { buildCensus } from './install-census.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const readJson = async (path) => JSON.parse(await readFile(join(root, path), 'utf8'))

@@ -1,5 +1,11 @@
 import { tsImport } from 'tsx/esm/api'
-import { callerContexts, digest, indexSource, sourceSegment } from './source.mjs'
+import {
+  digest,
+  indexSource,
+  SELF_INSTALL_OPERAND,
+  sourceSegment,
+  traceInstallEdges,
+} from './install-source.mjs'
 
 const { expandAuthorScriptTree } = await tsImport(
   '../../packages/content/src/author-script.ts',
@@ -10,26 +16,26 @@ const { flowCanComplete } = await tsImport(
   import.meta.url,
 )
 
-export function visitCommands(value, visit, path = '') {
+function visitTaggedValues(value, visit, path = '') {
   if (!value || typeof value !== 'object') return
   if (!Array.isArray(value) && typeof value.kind === 'string') visit(value, path)
-  for (const [key, child] of Object.entries(value)) visitCommands(child, visit, `${path}/${key}`)
+  for (const [key, child] of Object.entries(value))
+    visitTaggedValues(child, visit, `${path}/${key}`)
 }
 
-function behaviorNodes(behavior) {
-  const flow = behavior.flow
-  if (flow?.kind === 'stages') return flow.stages ?? []
-  return []
+function initialStage({ flow }) {
+  return flow?.kind === 'stages'
+    ? flow.stages?.find((stage) => stage.id === flow.initial)
+    : undefined
 }
 
-function initialNode(behavior) {
-  const flow = behavior.flow
-  return behaviorNodes(behavior).find((node) => node.id === flow.initial)
+function hasEntityTarget({ target }, { scene, entity }) {
+  return target?.scene === scene && target.entity === entity
 }
 
-export function canonicalTokens(body, identity, owner) {
+function authoredFingerprintTokens(body, identity, owner) {
   const tokens = []
-  visitCommands(body, (command) => {
+  visitTaggedValues(body, (command) => {
     if (command.kind === 'dialog') {
       for (const row of command.cue?.rows ?? []) {
         const match = /^dlg\.(\d+)$/.exec(row.text)
@@ -37,11 +43,7 @@ export function canonicalTokens(body, identity, owner) {
       }
     } else if (command.kind === 'giveItem')
       tokens.push(`item:${command.itemId}:${command.count ?? 1}`)
-    else if (
-      command.kind === 'setEntityFrame' &&
-      command.target?.scene === identity.scene &&
-      command.target.entity === identity.entity
-    )
+    else if (command.kind === 'setEntityFrame' && hasEntityTarget(command, identity))
       tokens.push(`frame:${owner}:${command.frame}`)
     else if (command.kind === 'loadScene') tokens.push(`scene:${command.scene}`)
   })
@@ -50,24 +52,22 @@ export function canonicalTokens(body, identity, owner) {
 
 function canonicalIndex(scenes, items) {
   const entities = new Map()
-  const authoredEntities = new Map()
   const selectors = []
   for (const scene of scenes) {
     for (const entity of scene.entities ?? []) {
       const key = `${scene.id}/${entity.id}`
       if (entities.has(key)) throw new Error(`Duplicate canonical identity: ${key}`)
-      entities.set(
-        key,
-        expandAuthorScriptTree(entity, key, {
+      entities.set(key, {
+        authored: entity,
+        expanded: expandAuthorScriptTree(entity, key, {
           items,
           self: { scene: scene.id, entity: entity.id },
         }),
-      )
-      authoredEntities.set(key, entity)
+      })
     }
     // Recipes cannot select other schemes. Keep selection locations in the author tree,
     // because expanding a reward changes later executable command indices.
-    visitCommands(scene, (command, path) => {
+    visitTaggedValues(scene, (command, path) => {
       if (command.kind === 'selectEntityBehavior')
         selectors.push({
           scene: scene.id,
@@ -78,7 +78,7 @@ function canonicalIndex(scenes, items) {
         })
     })
   }
-  return { entities, authoredEntities, selectors }
+  return { entities, selectors }
 }
 
 const sameTokens = (left, right) =>
@@ -99,7 +99,7 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
       reason: '001-005-author-content-no-automatic-verdict',
     }
   }
-  const behaviors = Object.entries(entity.behaviors?.[edge.channel] ?? {})
+  const channelBehaviors = entity.expanded.behaviors?.[edge.channel] ?? {}
   if (!first.tokens.length || first.terminal.kind === 'nonlinear' || first.unknownOpcodes.length) {
     return {
       ...base,
@@ -107,8 +107,11 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
       reason: !first.tokens.length ? 'no-distinctive-body-evidence' : 'nonlinear-or-unknown-source',
     }
   }
-  const matches = behaviors.filter(([, behavior]) =>
-    sameTokens(first.tokens, canonicalTokens(initialNode(behavior)?.body, identity, owner)),
+  const matches = Object.entries(channelBehaviors).filter(([, behavior]) =>
+    sameTokens(
+      first.tokens,
+      authoredFingerprintTokens(initialStage(behavior)?.body, identity, owner),
+    ),
   )
   const competitors = [...competingTargets].filter(
     (target) =>
@@ -129,17 +132,14 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
     }
   }
   const [behaviorId, behavior] = matches[0]
-  const authoredBehaviors = canonical.authoredEntities.get(`${identity.scene}/${identity.entity}`)
-    .behaviors[edge.channel]
+  const authoredBehaviors = entity.authored.behaviors[edge.channel]
   const callers = canonical.selectors.filter(
     (selector) =>
-      selector.target?.scene === identity.scene &&
-      selector.target?.entity === identity.entity &&
+      hasEntityTarget(selector, identity) &&
       selector.channel === edge.channel &&
       selector.selection?.kind === 'use' &&
       selector.selection.value === behaviorId,
   )
-  const allTokens = canonicalTokens(behavior.flow, identity, owner)
   const result = {
     ...base,
     behavior: behaviorId,
@@ -149,27 +149,47 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
     status: 'mapped',
     reason: 'continuation-not-reviewed',
   }
+  return addContinuationFindings({
+    binding: result,
+    edge,
+    sourceCommands: source.commands,
+    flow: behavior.flow,
+    channelBehaviors,
+    authoredBehaviors,
+  })
+}
+
+function addContinuationFindings({
+  binding,
+  edge,
+  sourceCommands,
+  flow,
+  channelBehaviors,
+  authoredBehaviors,
+}) {
+  const { source: first, owner, behavior: behaviorId } = binding
   const successor = first.terminal.successor
   if (successor === undefined || successor === edge.target)
-    return { ...result, reason: 'no-different-source-successor' }
-  const next = sourceSegment(source.commands, successor, owner)
-  result.successor = next
-  const initial = initialNode(behavior)
+    return { ...binding, reason: 'no-different-source-successor' }
+  const next = sourceSegment(sourceCommands, successor, owner)
+  const result = { ...binding, successor: next }
+  const initial = initialStage({ flow })
   const sourceHandoff = first.addresses.some((address) => {
-    const command = source.commands[address]
+    const command = sourceCommands[address]
     return (
       command.op === 'raw' &&
       command.opcode === edge.opcode &&
-      [owner + 1, 65535].includes(command.operands[0]) &&
+      [owner + 1, SELF_INSTALL_OPERAND].includes(command.operands[0]) &&
       command.operands[1] === successor
     )
   })
+  const selectsOwnBinding = (command) =>
+    command.kind === 'selectEntityBehavior' &&
+    hasEntityTarget(command, result) &&
+    command.channel === edge.channel
   const directHandoffs = (initial?.body ?? []).filter(
     (command) =>
-      command.kind === 'selectEntityBehavior' &&
-      command.target?.scene === identity.scene &&
-      command.target?.entity === identity.entity &&
-      command.channel === edge.channel &&
+      selectsOwnBinding(command) &&
       command.selection?.kind === 'use' &&
       command.selection.value !== behaviorId,
   )
@@ -179,41 +199,40 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
     next.tokens.length &&
     next.terminal.kind !== 'nonlinear'
   ) {
-    const targetBehavior = entity.behaviors?.[edge.channel]?.[directHandoffs[0].selection.value]
+    const handoffBehavior = directHandoffs[0].selection.value
+    const targetBehavior = channelBehaviors[handoffBehavior]
     if (
       targetBehavior &&
-      sameTokens(next.tokens, canonicalTokens(initialNode(targetBehavior)?.body, identity, owner))
+      sameTokens(
+        next.tokens,
+        authoredFingerprintTokens(initialStage(targetBehavior)?.body, result, owner),
+      )
     ) {
       return {
         ...result,
         reviewType: 'selection-handoff',
         reason: 'explicit-successor-handoff-content-present-cursor-unverified',
-        handoffBehavior: directHandoffs[0].selection.value,
-        handoffBehaviorHash: digest(authoredBehaviors[directHandoffs[0].selection.value]),
+        handoffBehavior,
+        handoffBehaviorHash: digest(authoredBehaviors[handoffBehavior]),
       }
     }
   }
   let rewritesOwnBinding = false
-  visitCommands(initial?.body, (command) => {
-    if (
-      command.kind === 'selectEntityBehavior' &&
-      command.target?.scene === identity.scene &&
-      command.target?.entity === identity.entity &&
-      command.channel === edge.channel
-    )
-      rewritesOwnBinding = true
+  visitTaggedValues(initial?.body, (command) => {
+    if (selectsOwnBinding(command)) rewritesOwnBinding = true
   })
   const repeatsReward =
     first.tokens.some((token) => token.startsWith('item:')) &&
-    behavior.flow.kind === 'stages' &&
-    behavior.flow.stages.length === 1 &&
+    flow.kind === 'stages' &&
+    flow.stages.length === 1 &&
     initial?.next === undefined &&
-    !flowCanComplete(behavior.flow) &&
+    !flowCanComplete(flow) &&
     !rewritesOwnBinding
   if (repeatsReward) {
     result.risk = 'repeat-reward-candidate'
     result.reason = 'source-advances-but-current-single-stage-repeats-reward'
   }
+  const allTokens = authoredFingerprintTokens(flow, result, owner)
   const novel = next.tokens.filter((token) => !first.tokens.includes(token))
   result.missingSuccessorTokens = novel.filter((token) => !allTokens.includes(token))
   if (result.missingSuccessorTokens.length) {
@@ -229,37 +248,6 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
   return result
 }
 
-function reachableRoots(source, contexts) {
-  const reachable = new Set(source.roots.map((root) => root.id))
-  const dependencies = []
-  for (const edge of source.edges) {
-    if (edge.effect === 'install' && edge.operand !== 65535)
-      dependencies.push({ id: `install@${edge.address}`, address: edge.address })
-  }
-  source.commands.forEach((command, address) => {
-    if (command.op === 'raw' && command.opcode === 0x6d && command.operands[0] !== 0) {
-      for (const target of command.operands.slice(1))
-        if (target > 0) dependencies.push({ id: `scene-hook@${address}:${target}`, address })
-    }
-  })
-  // Contexts are retained for every physical opcode, not only installations, so dynamic hooks
-  // can inherit reachability without pretending they have a world-entity self.
-  let changed = true
-  while (changed) {
-    changed = false
-    for (const { id, address } of dependencies) {
-      if (
-        !reachable.has(id) &&
-        (contexts.get(address) ?? []).some((caller) => reachable.has(caller.root))
-      ) {
-        reachable.add(id)
-        changed = true
-      }
-    }
-  }
-  return reachable
-}
-
 export function buildCensus({
   events,
   sourceScenes,
@@ -269,44 +257,18 @@ export function buildCensus({
   protectedSceneIds = ['s000', 's001', 's002', 's003', 's004', 's005'],
 }) {
   const source = indexSource(events, sourceScenes, externalTables)
-  const contexts = callerContexts(source)
-  const reachable = reachableRoots(source, contexts)
+  const resolved = traceInstallEdges(source)
   const canonical = canonicalIndex(canonicalScenes, canonicalItems)
   const protectedScenes = new Set(protectedSceneIds)
   const ownerEntries = new Map()
-  const resolved = source.edges.map((edge) => {
-    const callers = contexts.get(edge.address) ?? []
-    const owners =
-      edge.operand === 0
-        ? []
-        : edge.operand === 65535
-          ? [...new Set(callers.flatMap((caller) => (caller.owner === null ? [] : [caller.owner])))]
-          : source.entities.has(edge.operand - 1)
-            ? [edge.operand - 1]
-            : []
-    if (edge.effect === 'install') {
-      for (const owner of owners) {
-        const key = `${owner}:${edge.channel}`
-        if (!ownerEntries.has(key)) ownerEntries.set(key, new Set())
-        ownerEntries.get(key).add(edge.target)
-      }
+  for (const edge of resolved) {
+    if (edge.effect !== 'install') continue
+    for (const owner of edge.owners) {
+      const key = `${owner}:${edge.channel}`
+      if (!ownerEntries.has(key)) ownerEntries.set(key, new Set())
+      ownerEntries.get(key).add(edge.target)
     }
-    return {
-      ...edge,
-      callers,
-      owners,
-      unknownSelfContext:
-        edge.operand === 65535 &&
-        (callers.length === 0 || callers.some((caller) => caller.owner === null)),
-      rootReachability: callers.some((caller) => !/^(install@|scene-hook@)/.test(caller.root))
-        ? 'structurally-reached-from-static-root'
-        : callers.some((caller) => reachable.has(caller.root))
-          ? 'structurally-reached-via-dynamic-install'
-          : callers.length
-            ? 'unproven-dynamic-root'
-            : 'not-observed-in-modeled-roots',
-    }
-  })
+  }
   const edges = resolved.map((edge) => {
     if (edge.effect !== 'install') return { ...edge, status: edge.effect, bindings: [] }
     const bindings = edge.owners.map((owner) =>
@@ -370,7 +332,7 @@ export function buildCensus({
       byEffect: count('effect'),
       byStatus: count('status'),
       byReachability: count('rootReachability'),
-      selfEdges: edges.filter((edge) => edge.operand === 65535).length,
+      selfEdges: edges.filter((edge) => edge.operand === SELF_INSTALL_OPERAND).length,
       uniqueNonzeroBindings: new Set(
         edges
           .filter((edge) => edge.effect === 'install')
