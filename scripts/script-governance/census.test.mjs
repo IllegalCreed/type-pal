@@ -2,9 +2,20 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { test } from 'node:test'
-import { buildCensus } from './census.mjs'
+import { tsImport } from 'tsx/esm/api'
+import { buildCensus as buildInstallCensus } from './census.mjs'
 import { loadCanonicalScenes } from './run.mjs'
 import { callerContexts, digest, indexSource, sourceSegment } from './source.mjs'
+
+const { validateAuthorScenes } = await tsImport(
+  '../../packages/content/src/validate-author.ts',
+  import.meta.url,
+)
+
+function buildCensus(input) {
+  validateAuthorScenes(input.canonicalScenes)
+  return buildInstallCensus(input)
+}
 
 const raw = (opcode, ...operands) => ({
   op: 'raw',
@@ -19,18 +30,34 @@ const dialogue = (messageIndex) => ({
 })
 const dialog = (...indices) => ({
   kind: 'dialog',
-  cue: { rows: indices.map((index) => ({ text: `dlg.${index}` })) },
+  cue: {
+    identity: { kind: 'narration' },
+    rows: indices.map((index) => ({ text: `dlg.${index}` })),
+  },
 })
 const behavior = (body, extra = {}) => ({
+  label: 'Fixture behavior',
+  order: 0,
   flow: { kind: 'stages', initial: 'first', stages: [{ id: 'first', body, ...extra }] },
+})
+const position = () => ({ col: 2, row: 4, height: 0 })
+const scene = (id, entities = []) => ({
+  id,
+  mapId: 'map-014',
+  entry: { pos: position(), facing: 'down' },
+  entities,
+})
+const entity = (id, trigger = {}) => ({
+  id,
+  pos: position(),
+  sprite: 'sprite-31',
+  behaviors: { trigger },
 })
 function fixture(commands, behaviors = { renamed: behavior([dialog(100)]) }) {
   return {
     events: { segments: [{ name: 'all', commands }] },
     sourceScenes: [{ sceneId: 10, eventObjects: [{ id: 191, triggerLabel: 'L_1' }] }],
-    canonicalScenes: [
-      { id: 's010', entities: [{ id: 'e191', behaviors: { trigger: behaviors } }] },
-    ],
+    canonicalScenes: [scene('s010', [entity('e191', behaviors)])],
   }
 }
 const installation = (owner = 192, target = 3) =>
@@ -71,20 +98,23 @@ test('current loadScene.scene contributes its actual canonical scene token', () 
     [end(), raw(0x25, 192, 3), end(), { op: 'loadScene', sceneId: 22 }, end()],
     { current: behavior([{ kind: 'loadScene', scene: 's021' }]) },
   )
+  input.canonicalScenes.push(scene('s021'))
   const row = buildCensus(input).edges[0].bindings[0]
   assert.equal(row.status, 'mapped')
   assert.equal(row.behavior, 'current')
 })
 
 test('keeps every physical edge, including duplicates, no-op and clear', () => {
-  const input = installation()
-  input.events.segments[0].commands.splice(
-    1,
-    0,
-    raw(0x25, 192, 3),
-    raw(0x25, 0, 3),
+  const input = fixture([
+    end(),
+    raw(0x25, 192, 6),
+    raw(0x25, 192, 6),
+    raw(0x25, 0, 6),
     raw(0x24, 192, 0),
-  )
+    end(),
+    dialogue(100),
+    end(),
+  ])
   const report = buildCensus(input)
   assert.equal(report.totals.rawEdges, 4)
   assert.equal(report.totals.uniqueNonzeroBindings, 1)
@@ -93,12 +123,16 @@ test('keeps every physical edge, including duplicates, no-op and clear', () => {
     report.edges.map((edge) => edge.address),
     [1, 2, 3, 4],
   )
+  assert.deepEqual(
+    report.edges.slice(0, 2).map((edge) => edge.bindings[0].behavior),
+    ['renamed', 'renamed'],
+  )
 })
 
 test('maps by explicit identity and unique body, never legacy number or array position', () => {
   const input = installation()
   input.sourceScenes[0].eventObjects.unshift({ id: 700 })
-  input.canonicalScenes[0].entities.unshift({ id: 'e700', behaviors: {} })
+  input.canonicalScenes[0].entities.unshift(entity('e700'))
   const edge = buildCensus(input).edges[0]
   assert.equal(edge.status, 'mapped')
   assert.equal(edge.bindings[0].behavior, 'renamed')
@@ -117,10 +151,7 @@ test('missing explicit source/canonical identities remain unknown', () => {
 test('self is resolved from each caller owner, not the source array or a default NPC', () => {
   const input = installation(65535)
   input.sourceScenes[0].eventObjects.push({ id: 200, triggerLabel: 'L_1' })
-  input.canonicalScenes[0].entities.push({
-    id: 'e200',
-    behaviors: { trigger: { different: behavior([dialog(100)]) } },
-  })
+  input.canonicalScenes[0].entities.push(entity('e200', { different: behavior([dialog(100)]) }))
   const edge = buildCensus(input).edges[0]
   assert.equal(edge.status, 'multicontext')
   assert.deepEqual(edge.owners, [191, 200])
@@ -237,6 +268,8 @@ test('reward then source advance flags a risk even when the successor starts wit
 
 test('recipe body mapping uses the shared lowerer while evidence hashes remain authored parameters', () => {
   const recipe = {
+    label: 'Search',
+    order: 0,
     flow: {
       kind: 'acquisition',
       recipe: 'builtin/item/search',
@@ -275,16 +308,23 @@ test('recipe body mapping uses the shared lowerer while evidence hashes remain a
   assert.equal(buildCensus(input).edges[0].bindings[0].status, 'unknown')
 })
 
-test('self-rebinding and explicit completion are not labelled a repeating reward', () => {
-  for (const extra of [{ next: { kind: 'complete' } }, {}]) {
-    const body = [{ kind: 'giveItem', itemId: '107' }]
-    if (!extra.next)
-      body.push({
+test('missing successor dialogue does not imply a repeat reward after explicit completion or disabling', () => {
+  const grant = { kind: 'giveItem', itemId: '107' }
+  const behaviors = [
+    behavior([grant], { next: { kind: 'complete' } }),
+    behavior([grant, { kind: 'finishStep', next: { kind: 'complete' } }]),
+    behavior([
+      grant,
+      {
         kind: 'selectEntityBehavior',
         channel: 'trigger',
         target: { scene: 's010', entity: 'e191' },
-        selection: { kind: 'none' },
-      })
+        selection: { kind: 'disabled' },
+      },
+    ]),
+    behavior([grant]),
+  ]
+  const findings = behaviors.map((reward) => {
     const input = fixture(
       [
         end(),
@@ -292,12 +332,20 @@ test('self-rebinding and explicit completion are not labelled a repeating reward
         end(),
         { op: 'giveItem', itemId: 107, count: 0 },
         end({ advance: true }),
+        dialogue(101),
         end(),
       ],
-      { reward: behavior(body, extra) },
+      { reward },
     )
-    assert.equal(buildCensus(input).edges[0].bindings[0].risk, undefined)
-  }
+    const { risk, missingSuccessorTokens } = buildCensus(input).edges[0].bindings[0]
+    return { risk, missingSuccessorTokens }
+  })
+  assert.deepEqual(findings, [
+    { risk: 'missing-successor-candidate', missingSuccessorTokens: ['dialog:101'] },
+    { risk: 'missing-successor-candidate', missingSuccessorTokens: ['dialog:101'] },
+    { risk: 'missing-successor-candidate', missingSuccessorTokens: ['dialog:101'] },
+    { risk: 'repeat-reward-and-missing-successor', missingSuccessorTokens: ['dialog:101'] },
+  ])
 })
 
 test('source and author explicit successor handoff is separate from missing-successor risks', () => {
@@ -354,6 +402,41 @@ test('dynamic install reachability is propagated; unrelated unreachable source i
   assert.equal(edges[1].rootReachability, 'structurally-reached-via-dynamic-install')
   assert.equal(edges[2].rootReachability, 'not-observed-in-modeled-roots')
   assert.equal(edges.length, 3)
+})
+
+test('scene hooks expose a caller only when the opcode names a destination scene', () => {
+  const inputsFor = (destination) =>
+    fixture([
+      end(),
+      raw(0x6d, destination, 3),
+      end(),
+      raw(0x25, 65535, 5),
+      end(),
+      dialogue(100),
+      end(),
+    ])
+  const actual = buildCensus(inputsFor(11)).edges[0]
+  assert.deepEqual(actual.callers, [{ root: 'scene-hook@1:3', entry: 3, owner: null }])
+  assert.equal(actual.rootReachability, 'structurally-reached-via-dynamic-install')
+
+  const noOp = buildCensus(inputsFor(0)).edges[0]
+  assert.deepEqual(noOp.callers, [])
+  assert.equal(noOp.rootReachability, 'not-observed-in-modeled-roots')
+})
+
+test('a frame change in another scene cannot match the same local entity ID', () => {
+  const frame = { kind: 'setEntityFrame', target: { scene: 's010', entity: 'e191' }, frame: 4 }
+  const input = fixture([end(), raw(0x25, 192, 3), end(), raw(0x14, 4), end()], {
+    pose: behavior([frame]),
+  })
+  input.canonicalScenes.push(scene('s011', [entity('e191')]))
+  assert.equal(buildCensus(input).edges[0].bindings[0].behavior, 'pose')
+
+  frame.target.scene = 's011'
+  const binding = buildCensus(input).edges[0].bindings[0]
+  assert.equal(binding.status, 'unknown')
+  assert.equal(binding.reason, 'author-body-different-or-unmapped')
+  assert.deepEqual(binding.candidates, [])
 })
 
 test('invalid global addresses and duplicate source IDs fail closed', () => {

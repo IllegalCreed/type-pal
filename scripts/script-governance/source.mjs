@@ -93,9 +93,9 @@ export function callerContexts(source) {
       })
     }
   }
-  // Dynamic scene entry hooks are roots with no event-object self.
+  // A nonzero scene operand can install entry hooks without an event-object self.
   commands.forEach((command, address) => {
-    if (command.op === 'raw' && command.opcode === 0x6d) {
+    if (command.op === 'raw' && command.opcode === 0x6d && command.operands[0] !== 0) {
       for (const target of command.operands.slice(1)) {
         if (target > 0)
           roots.set(`scene-hook@${address}:${target}`, {

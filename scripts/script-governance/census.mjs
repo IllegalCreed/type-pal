@@ -5,6 +5,10 @@ const { expandAuthorScriptTree } = await tsImport(
   '../../packages/content/src/author-script.ts',
   import.meta.url,
 )
+const { flowCanComplete } = await tsImport(
+  '../../packages/content/src/author-script-core.ts',
+  import.meta.url,
+)
 
 export function visitCommands(value, visit, path = '') {
   if (!value || typeof value !== 'object') return
@@ -23,7 +27,7 @@ function initialNode(behavior) {
   return behaviorNodes(behavior).find((node) => node.id === flow.initial)
 }
 
-export function canonicalTokens(body, owner) {
+export function canonicalTokens(body, identity, owner) {
   const tokens = []
   visitCommands(body, (command) => {
     if (command.kind === 'dialog') {
@@ -33,7 +37,11 @@ export function canonicalTokens(body, owner) {
       }
     } else if (command.kind === 'giveItem')
       tokens.push(`item:${command.itemId}:${command.count ?? 1}`)
-    else if (command.kind === 'setEntityFrame' && command.target?.entity === `e${owner}`)
+    else if (
+      command.kind === 'setEntityFrame' &&
+      command.target?.scene === identity.scene &&
+      command.target.entity === identity.entity
+    )
       tokens.push(`frame:${owner}:${command.frame}`)
     else if (command.kind === 'loadScene') tokens.push(`scene:${command.scene}`)
   })
@@ -100,7 +108,7 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
     }
   }
   const matches = behaviors.filter(([, behavior]) =>
-    sameTokens(first.tokens, canonicalTokens(initialNode(behavior)?.body, owner)),
+    sameTokens(first.tokens, canonicalTokens(initialNode(behavior)?.body, identity, owner)),
   )
   const competitors = [...competingTargets].filter(
     (target) =>
@@ -131,7 +139,7 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
       selector.selection?.kind === 'use' &&
       selector.selection.value === behaviorId,
   )
-  const allTokens = canonicalTokens(behavior.flow, owner)
+  const allTokens = canonicalTokens(behavior.flow, identity, owner)
   const result = {
     ...base,
     behavior: behaviorId,
@@ -174,7 +182,7 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
     const targetBehavior = entity.behaviors?.[edge.channel]?.[directHandoffs[0].selection.value]
     if (
       targetBehavior &&
-      sameTokens(next.tokens, canonicalTokens(initialNode(targetBehavior)?.body, owner))
+      sameTokens(next.tokens, canonicalTokens(initialNode(targetBehavior)?.body, identity, owner))
     ) {
       return {
         ...result,
@@ -195,20 +203,21 @@ function classifyBinding({ edge, owner, source, canonical, competingTargets, pro
     )
       rewritesOwnBinding = true
   })
-  if (
+  const repeatsReward =
     first.tokens.some((token) => token.startsWith('item:')) &&
     behavior.flow.kind === 'stages' &&
     behavior.flow.stages.length === 1 &&
     initial?.next === undefined &&
+    !flowCanComplete(behavior.flow) &&
     !rewritesOwnBinding
-  ) {
+  if (repeatsReward) {
     result.risk = 'repeat-reward-candidate'
     result.reason = 'source-advances-but-current-single-stage-repeats-reward'
   }
   const novel = next.tokens.filter((token) => !first.tokens.includes(token))
   result.missingSuccessorTokens = novel.filter((token) => !allTokens.includes(token))
   if (result.missingSuccessorTokens.length) {
-    result.risk = first.tokens.some((token) => token.startsWith('item:'))
+    result.risk = repeatsReward
       ? 'repeat-reward-and-missing-successor'
       : 'missing-successor-candidate'
     result.reason = 'successor-distinctive-content-absent-from-installed-behavior'
@@ -228,7 +237,7 @@ function reachableRoots(source, contexts) {
       dependencies.push({ id: `install@${edge.address}`, address: edge.address })
   }
   source.commands.forEach((command, address) => {
-    if (command.op === 'raw' && command.opcode === 0x6d) {
+    if (command.op === 'raw' && command.opcode === 0x6d && command.operands[0] !== 0) {
       for (const target of command.operands.slice(1))
         if (target > 0) dependencies.push({ id: `scene-hook@${address}:${target}`, address })
     }
