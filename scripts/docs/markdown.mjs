@@ -9,13 +9,13 @@ function codeSpanEnd(text, start) {
   return end < 0 ? runEnd : end + run.length
 }
 
-// Keep offsets intact when hiding code so diagnostics retain original line numbers.
-export function withoutFences(markdown) {
+// Keep offsets intact and optionally report each recognized fence's opening line index.
+export function withoutFences(markdown, onFenceStart) {
   let fence
   let inComment = false
   return markdown
     .split('\n')
-    .map((line) => {
+    .map((line, index) => {
       // Delimiters in one opaque region must not open or close the other.
       const match = inComment ? null : /^(?: {0,3}> ?)* {0,3}(`{3,}|~{3,})(.*)$/.exec(line)
       if (fence) {
@@ -31,6 +31,7 @@ export function withoutFences(markdown) {
       }
       if (match) {
         fence = match[1]
+        onFenceStart?.(index)
         return ' '.repeat(line.length)
       }
       let offset = 0

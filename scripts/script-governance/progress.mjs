@@ -2,11 +2,10 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { tsImport } from 'tsx/esm/api'
 import { acquisitionPreviewStages } from '../../packages/content/src/acquisition-preview-stages.ts'
+import { withoutFences } from '../docs/markdown.mjs'
 
-const { parseScriptPreviewLibrary, resolveScriptPreviewBinding } = await tsImport(
-  '../../packages/editor/src/core/script-preview-library.ts',
-  import.meta.url,
-)
+const { parseScriptPreviewLibrary, resolveScriptPreviewBinding, scriptPreviewEntryKey } =
+  await tsImport('../../packages/editor/src/core/script-preview-library.ts', import.meta.url)
 
 export const PROGRESS_PATH = 'docs/testing/e2e/cross-stage/script-progress.md'
 export const AXES = {
@@ -54,9 +53,10 @@ function keys(value, allowed, where) {
 export function parseProgressDocument(text) {
   assert(typeof text === 'string', 'progress document must be text')
   const lines = text.split(/\r?\n/)
-  const starts = lines.flatMap((line, index) =>
-    line === '```json script-progress-ledger' ? [index] : [],
-  )
+  const starts = []
+  withoutFences(lines.join('\n'), (index) => {
+    if (lines[index] === '```json script-progress-ledger') starts.push(index)
+  })
   assert.equal(starts.length, 1, 'progress document requires exactly one named ledger block')
   const end = lines.indexOf('```', starts[0] + 1)
   assert(end > starts[0], 'progress ledger block is not closed')
@@ -77,13 +77,7 @@ export function entryKey(entry) {
     entityChannel ? id(entry.entityId) : entry.entityId === undefined,
     'entry: owner/channel mismatch',
   )
-  return JSON.stringify([
-    entry.sceneId,
-    entry.entityId ?? null,
-    entry.channel,
-    entry.schemeId,
-    entry.stageId,
-  ])
+  return scriptPreviewEntryKey(entry)
 }
 
 /** Enumerate declared steps, including empty and never-activated steps; execution is not inferred. */
@@ -149,19 +143,18 @@ function validatePreview(preview) {
 
 export function previewFingerprint(entry, preview, library) {
   validatePreview(preview)
-  const parsed = parseScriptPreviewLibrary(library)
-  const matchingStates = parsed.states.filter((s) => s.id === preview.stateId)
-  assert(matchingStates.length <= 1, `duplicate preview state: ${preview.stateId}`)
-  const state = preview.stateId === null ? null : matchingStates[0]
+  return fingerprintPreviewSelection(entry, preview, parseScriptPreviewLibrary(library))
+}
+
+function fingerprintPreviewSelection(entry, preview, parsedLibrary) {
+  const state =
+    preview.stateId === null ? null : parsedLibrary.states.find(({ id }) => id === preview.stateId)
   if (preview.stateId !== null && !state) return null
-  const { stateId: boundStateId } = resolveScriptPreviewBinding(parsed, entry)
-  if (preview.selection === 'default' && boundStateId !== preview.stateId) return null
-  // A manually selected alternate context does not claim the step's saved default binding.
-  return fingerprint({
-    state,
-    selection: preview.selection,
-    ...(preview.selection === 'default' ? { boundStateId } : {}),
-  })
+  if (preview.selection === 'manual') return fingerprint({ state, selection: 'manual' })
+  const { stateId: boundStateId } = resolveScriptPreviewBinding(parsedLibrary, entry)
+  return boundStateId === preview.stateId
+    ? fingerprint({ state, selection: 'default', boundStateId })
+    : null
 }
 
 function reference(ref, where) {
@@ -227,13 +220,13 @@ export function validateLedger(ledger) {
     assert(id(event.id) && !ids.has(event.id), `duplicate/missing event id: ${event.id}`)
     ids.add(event.id)
     assert(
-      typeof event.at === 'string' &&
-        /^\d{4}-\d{2}-\d{2}T/.test(event.at) &&
-        Number.isFinite(Date.parse(event.at)),
+      typeof event.at === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(event.at),
       'event: invalid timestamp',
     )
-    assert(Date.parse(event.at) >= previousAt, 'event history is not chronological')
-    previousAt = Date.parse(event.at)
+    const timestamp = Date.parse(event.at)
+    assert(Number.isFinite(timestamp), 'event: invalid timestamp')
+    assert(timestamp >= previousAt, 'event history is not chronological')
+    previousAt = timestamp
     assert(id(event.actor) && id(event.note), 'event: actor and note required')
     keys(event.context, ['id', 'description'], 'context')
     assert(
@@ -345,7 +338,7 @@ export async function reportProgress({ scenes, library, ledger, readReference })
           if (
             event.preview &&
             event.to !== 'configured' &&
-            previewFingerprint(item.entry, event.preview, parsedLibrary) !==
+            fingerprintPreviewSelection(item.entry, event.preview, parsedLibrary) !==
               event.previewFingerprint
           )
             issues.push('preview-selection-changed-or-missing')
