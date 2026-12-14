@@ -25,8 +25,6 @@ export function mealInventoryCount(inventory, engine, id = '272') {
   return entry.count
 }
 
-/** A scene entry can already be in proximity. Enter the actual zone with ordinary held input. */
-
 /** Hash the exact bytes written, not a second serialization with different indentation. */
 export function mealTraceArtifact(trace) {
   return encodeEvidenceArtifact(trace)
@@ -180,7 +178,7 @@ export function assertMealAttendantReturn(trace, engine, receipt) {
     'attendant return lacks later native completion',
   )
   assert.equal(terminal.scene, 's001')
-  assert.equal(terminal.sceneVisit, receipt.sceneVisit)
+  assert.equal(terminal.sceneVisit, receipt.sceneVisit, 'return ended on a different visit')
   if (engine === 'game') {
     assert.equal(terminal.phase, 'auto-step')
     assert.equal(terminal.actor, 26)
@@ -256,7 +254,7 @@ export function assertMealCaseReport(report) {
   assert.equal(report.core?.status, 'passed')
   assert.equal(report.route?.status, 'passed')
   assert.equal(report.sourceHashesStable, true)
-  assert.deepEqual(report.errors, [])
+  assert.deepEqual(report.errors, [], '004 engine errors')
   // The owned browser factory records advisories verbatim; it already escalates engine errors.
   // These are not lint/type/format diagnostics, whose separate zero-diagnostic gate is unchanged.
   assert(Array.isArray(report.warnings), 'receipt warnings must remain an array')
@@ -267,6 +265,7 @@ export function assertMealCaseReport(report) {
   assert.deepEqual(
     report.core.rows,
     plan.rows.map((id) => `dlg.${id}`),
+    '004 dialogue rows differ from the case plan',
   )
   const checks = [
     'pickup',
@@ -288,9 +287,17 @@ export function assertMealCaseReport(report) {
     assert(report.pickupPoseHold?.durationMs >= 3000)
     for (const pair of [report, report.carryCheckpoint]) {
       assert.equal(pair.endWorldHash ?? pair.worldHash, sha256(JSON.stringify(pair.endWorld)))
-      assert.equal(pair.restoredWorldHash, sha256(JSON.stringify(pair.restoredWorld)))
+      assert.equal(
+        pair.restoredWorldHash,
+        sha256(JSON.stringify(pair.restoredWorld)),
+        'restored world hash mismatch',
+      )
       assert.deepEqual(pair.endWorld, pair.restoredWorld)
-      assert(openingFrameMatches(pair.restoredFrame, pair.endFrame), 'case restore canvas differs')
+      assert(
+        openingFrameMatches(pair.endFrame) &&
+          openingFrameMatches(pair.restoredFrame, pair.endFrame),
+        'case restore canvas missing or different',
+      )
     }
     assertMealEndWorld(report.endWorld, report.engine)
     assert.equal(
@@ -674,8 +681,14 @@ export function assertMealDialogue(trace, engine, contract, complete = true) {
         : JSON.stringify([p.dialogueId, p.cueIndex, p.pageIndex, p.pageStartedAtMs])
     assert(instance !== undefined && instance !== null, 'missing rendered cue identity')
     if (instance !== previousInstance) previous = []
-    const lines = engine === 'game' ? p.lines : p.pageText.split('\n'),
-      speaker = engine === 'game' ? p.title : (contract.locale[p.speaker] ?? p.speaker)
+    const lines = engine === 'game' ? p.lines : p.pageText.split('\n')
+    let speaker = engine === 'game' ? p.title : p.speaker
+    if (
+      engine === 'reforge' &&
+      typeof speaker === 'string' &&
+      Object.hasOwn(contract.locale, speaker)
+    )
+      speaker = contract.locale[speaker] ?? speaker
     const rows = lines.map((text) => {
       const r = contract.rows.find((r) => normalize(r.text) === normalize(text))
       assert(r, `unexpected rendered 004 line ${text}`)

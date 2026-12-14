@@ -88,8 +88,6 @@ test('004 lightweight snapshot reads menu without full trace clone', () => {
     new Function('window', `return (${readMealReforge.toString()})()`)(window).menuView.active,
     false,
   )
-  const source = readFileSync(new URL('./meal-journey.mjs', import.meta.url), 'utf8')
-  assert(!source.includes('options.baseline'))
 })
 test('004 status and phase projections preserve real collector obligations without reading the archive', () => {
   const host = {}
@@ -129,26 +127,41 @@ test('004 status and phase projections preserve real collector obligations witho
   assert.equal(status.taoist.trigger, 'L_719')
   status.taoist.trigger = 'wrong'
   assert.equal(host.__readMealStatus().taoist.trigger, 'L_719')
-  for (const mutate of [
-    (dto) => {
-      dto.events = dto.events.filter((event) => event.id !== 'e20')
-    },
-    (dto) => {
-      dto.frames.length = 0
-    },
-    (dto) => {
-      dto.phases.at(-1).startOrder++
-    },
-    (dto) => {
-      dto.overflow = true
-    },
-    (dto) => {
-      dto.errors.push('broken observer')
-    },
+  for (const [expected, mutate] of [
+    [
+      /food hidden before pickup instruction/,
+      (dto) => {
+        dto.events = dto.events.filter((event) => event.id !== 'e20')
+      },
+    ],
+    [
+      /pickup did not draw carrying sprite/,
+      (dto) => {
+        dto.frames.length = 0
+      },
+    ],
+    [
+      /non-start observation/,
+      (dto) => {
+        dto.phases.at(-1).startOrder++
+      },
+    ],
+    [
+      /meal collector overflow/,
+      (dto) => {
+        dto.overflow = true
+      },
+    ],
+    [
+      /meal observer error/,
+      (dto) => {
+        dto.errors.push('broken observer')
+      },
+    ],
   ]) {
     const wrong = structuredClone(read)
     mutate(wrong)
-    assert.throws(() => check(wrong))
+    assert.throws(() => check(wrong), expected)
   }
   read.events.length = 0
   check(host.__readMealPhaseEvidence())

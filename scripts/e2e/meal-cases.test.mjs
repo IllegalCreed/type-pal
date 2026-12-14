@@ -25,13 +25,17 @@ test('004 defaults to uninterrupted story; explicit specialist cases cannot weak
   assert.equal(saves.holdAunt, true)
   assert.equal(saves.saveRestore, true)
   assert.equal(saves.gift, true)
-  for (const args of [
-    ['--from', '003', '--case', 'all'],
-    ['--from', '003', '--case', 'story', '--case', 'items'],
-    ['--from', '003', '--expect-stationary-no-gift'],
-    ['--game-report', 'g', '--reforge-report', 'r', '--case', 'story'],
+  for (const [args, expected] of [
+    [['--from', '003', '--case', 'all'], /unknown 004 case/],
+    [['--from', '003', '--case', 'story', '--case', 'items'], /one single-engine case/],
+    [
+      ['--from', '003', '--expect-stationary-no-gift'],
+      /unknown argument --expect-stationary-no-gift/,
+    ],
+    [['--from', '003', '--baseline', 'previous'], /unknown argument --baseline/],
+    [['--game-report', 'g', '--reforge-report', 'r', '--case', 'story'], /both requires all six/],
   ])
-    assert.throws(() => mealArguments(args, args.includes('--game-report')))
+    assert.throws(() => mealArguments(args, args.includes('--game-report')), expected)
 })
 
 const receipt = (engine, caseName) => {
@@ -131,47 +135,83 @@ test('004 suite requires six distinct current case receipts, not two story passe
   )
   assertMealSuite(reports)
   assert.throws(() => assertMealSuite(reports.filter((r) => r.case === 'story')), /six/)
-  for (const corrupt of [
-    (r) => {
-      r[2] = structuredClone(r[0])
-    },
-    (r) => {
-      delete r[0].case
-    },
-    (r) => {
-      r[1].scope = r[0].scope
-    },
-    (r) => {
-      r[1].checks.cancel = 'not-run'
-    },
-    (r) => {
-      r[4].predecessor.sha256 = '2'.repeat(64)
-    },
-    (r) => {
-      r[4].predecessor.report = '/other/003/report.json'
-    },
-    (r) => {
-      r[4].core.sourceHashes['source.ts'] = '2'.repeat(64)
-    },
-    (r) => {
-      r[4].revision = '2'.repeat(40)
-    },
-    (r) => {
-      r[0].checkpoint = { path: '004.end.save.json' }
-    },
-    (r) => {
-      r[5].restoredWorld.world.money = 2
-    },
-    (r) => {
-      r[5].core.rows = MEAL_ROWS.slice(0, 15).map((id) => `dlg.${id}`)
-    },
-    (r) => {
-      r[0].errors = ['unobserved move']
-    },
+  for (const [expected, corrupt] of [
+    [
+      /duplicate\/missing 004 case/,
+      (r) => {
+        r[2] = structuredClone(r[0])
+      },
+    ],
+    [
+      /unknown 004 case/,
+      (r) => {
+        delete r[0].case
+      },
+    ],
+    [
+      /wrong 004 case scope/,
+      (r) => {
+        r[1].scope = r[0].scope
+      },
+    ],
+    [
+      /004 cancel not verified/,
+      (r) => {
+        r[1].checks.cancel = 'not-run'
+      },
+    ],
+    [
+      /different genuine 003 predecessors/,
+      (r) => {
+        r[4].predecessor.sha256 = '2'.repeat(64)
+      },
+    ],
+    [
+      /different genuine 003 predecessors/,
+      (r) => {
+        r[4].predecessor.report = '/other/003/report.json'
+      },
+    ],
+    [
+      /ran different sources/,
+      (r) => {
+        r[4].core.sourceHashes['source.ts'] = '2'.repeat(64)
+      },
+    ],
+    [
+      /ran different revisions/,
+      (r) => {
+        r[4].revision = '2'.repeat(40)
+      },
+    ],
+    [
+      /cannot claim persistence coverage/,
+      (r) => {
+        r[0].checkpoint = { path: '004.end.save.json' }
+      },
+    ],
+    [
+      /restored world hash mismatch/,
+      (r) => {
+        r[5].restoredWorld.world.money = 2
+      },
+    ],
+    [
+      /dialogue rows differ/,
+      (r) => {
+        r[5].core.rows = MEAL_ROWS.slice(0, 15).map((id) => `dlg.${id}`)
+      },
+    ],
+    [
+      /004 engine errors/,
+      (r) => {
+        r[0].errors = ['unobserved move']
+      },
+    ],
   ]) {
     const bad = structuredClone(reports)
     corrupt(bad)
-    assert.throws(() => assertMealSuite(bad))
+    assert.throws(() => assertMealSuite(bad), expected)
   }
   assertMealCaseReport(receipt('game', 'story'))
 })
@@ -196,8 +236,9 @@ test('004 retains browser advisories verbatim without confusing them with engine
   assert.deepEqual(report, before, 'receipt validator must not erase or rewrite advisories')
   for (const warnings of [undefined, {}, 'Canvas2D advisory'])
     assert.throws(() => assertMealCaseReport({ ...report, warnings }), /warnings.*array/)
-  assert.throws(() =>
-    assertMealCaseReport({ ...report, errors: ['[script] actual engine failure'] }),
+  assert.throws(
+    () => assertMealCaseReport({ ...report, errors: ['[script] actual engine failure'] }),
+    /004 engine errors/,
   )
   assert.throws(() => assertMealCaseReport({ ...report, scope: 'unverified scope' }), /scope/)
 })

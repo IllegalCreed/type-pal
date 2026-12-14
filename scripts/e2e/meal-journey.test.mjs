@@ -4,14 +4,12 @@ import test from 'node:test'
 import ts from 'typescript'
 import { repoRoot } from './browser-journey.mjs'
 import { createLocalCapture } from './capture-local.mjs'
-import { assertMealCollector, assertMealDialogue } from './meal-contract.mjs'
+import { assertMealDialogue } from './meal-contract.mjs'
 import { finalizeMealEvidence, mealRenderedConfirmation } from './meal-journey.mjs'
 import { appendBounded } from './opening-policy.mjs'
 
-const journeyArrow = (
-  name,
-  source = readFileSync(new URL('./meal-journey.mjs', import.meta.url), 'utf8'),
-) => {
+const journeyArrow = (name) => {
+  const source = readFileSync(new URL('./meal-journey.mjs', import.meta.url), 'utf8')
   const ast = ts.createSourceFile('meal-journey.mjs', source, ts.ScriptTarget.Latest, true)
   let arrow
   const walk = (node) => {
@@ -127,22 +125,7 @@ test('004 actual dialogue controller proves completion from bounded pages withou
     engine: 'game',
     page: { instance: 1, lines: ['unavailable'], title: null },
   }
-  const tape = {
-    worldRenders: [],
-    events: [],
-    frames: [],
-    menus: [],
-    dispatches: [],
-    saveCaptures: [],
-    saveCompletions: [],
-    inputs: [],
-    dithers: [],
-    pages: [page],
-    errors: [],
-    overflow: false,
-  }
   let completed = false,
-    fullReads = 0,
     keys = 0
   const fn = new Function(
     'assert',
@@ -155,8 +138,6 @@ test('004 actual dialogue controller proves completion from bounded pages withou
     'engine',
     'ready',
     'evidence',
-    'assertMealCollector',
-    'phaseOrder',
     'report',
     'mealRenderedConfirmation',
     'phase',
@@ -183,13 +164,7 @@ test('004 actual dialogue controller proves completion from bounded pages withou
     assertMealDialogue,
     'game',
     () => completed,
-    async () => {
-      assert(completed, 'full trace in confirmation hot path')
-      fullReads++
-      return tape
-    },
-    assertMealCollector,
-    -1,
+    () => assert.fail('full trace in confirmation hot path'),
     { core: { rows: [] }, milestones: { phase: {} } },
     mealRenderedConfirmation,
     'phase',
@@ -211,7 +186,6 @@ test('004 actual dialogue controller proves completion from bounded pages withou
   )
   await fn('s003', [], { failure: true })
   assert.equal(keys, 1)
-  assert.equal(fullReads, 0)
 })
 
 test('004 RPC timing records both successful and throwing reads without hiding the error', async () => {
@@ -241,4 +215,33 @@ test('004 RPC timing records both successful and throwing reads without hiding t
       ['failed', 9, 'node-monotonic', 123],
     ],
   )
+})
+
+test('004 preserves a null rejection even if both the trace and source check fail', async () => {
+  const diagnostics = []
+  await assert.rejects(
+    async () => {
+      try {
+        throw null
+      } finally {
+        await finalizeMealEvidence({
+          failure: null,
+          diagnose: async () => {
+            throw null
+          },
+          verifySources: async () => {
+            throw new Error('sources changed')
+          },
+          secondary: (entry) => diagnostics.push(entry),
+        })
+      }
+    },
+    (error) => error === null,
+  )
+  assert.deepEqual(
+    diagnostics.map(({ label }) => label),
+    ['failure trace', 'source stability'],
+  )
+  assert.equal(diagnostics[0].error, 'null')
+  assert.match(diagnostics[1].error, /sources changed/)
 })

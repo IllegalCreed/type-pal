@@ -141,45 +141,69 @@ test('004 complete return uses terminal plus actual draw events, retaining all e
     host.__mealSetInputPhase('guest-room-exit')
     const trace = host.__readMealEvidence()
     assert.equal(assertMealAttendantReturn(trace, engine, receipt).steps, 8)
-    for (const corrupt of [
-      (raw) => {
-        raw.events.splice(
-          raw.events.findIndex((event) => event.kind === 'actor' && event.before),
-          1,
-        )
-      },
-      (raw) => {
-        raw.events.find((event) => event.kind === 'actor-render').state.frame = 0
-      },
-      (raw) => {
-        raw.phases[0].order = receipt.order - 1
-      },
-      (raw) => {
-        raw.causes.at(-1).sceneVisit++
-      },
-      (raw) => {
-        raw.events.at(-1).state.frame = 4
-      },
-      (raw) => {
-        raw.events.find((event) => event.kind === 'control').state = false
-      },
+    for (const [expected, corrupt] of [
+      [
+        /all eight committed steps/,
+        (raw) => {
+          raw.events.splice(
+            raw.events.findIndex((event) => event.kind === 'actor' && event.before),
+            1,
+          )
+        },
+      ],
+      [
+        /lost its actual walking frame/,
+        (raw) => {
+          raw.events.find((event) => event.kind === 'actor-render').state.frame = 0
+        },
+      ],
+      [
+        /room exit began/,
+        (raw) => {
+          raw.phases[0].order = receipt.order - 1
+        },
+      ],
+      [
+        /different visit/,
+        (raw) => {
+          raw.causes.at(-1).sceneVisit++
+        },
+      ],
+      [
+        /actual final walking-frame draw/,
+        (raw) => {
+          raw.events.at(-1).state.frame = 4
+        },
+      ],
+      [
+        /restored player control/,
+        (raw) => {
+          raw.events.find((event) => event.kind === 'control').state = false
+        },
+      ],
       ...(engine === 'reforge'
         ? [
-            (raw) => {
-              raw.causes.at(-1).occurrence.command = { kind: 'wait', ms: 140 }
-            },
-            (raw) => {
-              raw.causes.at(-1).world.script.behaviors.entities.s001.e26.auto.cursor.at = {
-                kind: 'stage',
-                stage: 'routine',
-              }
-            },
+            [
+              /attendant must complete/,
+              (raw) => {
+                raw.causes.at(-1).occurrence.command = { kind: 'wait', ms: 140 }
+              },
+            ],
+            [
+              /return cursor is not completed/,
+              (raw) => {
+                raw.causes.at(-1).world.script.behaviors.entities.s001.e26.auto.cursor.at = {
+                  kind: 'stage',
+                  stage: 'routine',
+                }
+              },
+            ],
           ]
         : []),
     ]) {
       const wrong = structuredClone(trace)
       corrupt(wrong)
-      assert.throws(() => assertMealAttendantReturn(wrong, engine, receipt))
+      assert.throws(() => assertMealAttendantReturn(wrong, engine, receipt), expected)
     }
     assert.deepEqual(
       await host.__mealWaitActorRender(request),
@@ -197,44 +221,51 @@ test('004 complete return uses terminal plus actual draw events, retaining all e
 test('004 pickup waits for the actual native cooking command, its own auto call and a later draw', async (t) => {
   const require = createRequire(new URL('../../packages/reforge/package.json', import.meta.url)),
     { createServer } = await import(require.resolve('vite')),
-    cacheDir = await mkdtemp(join(tmpdir(), 'pal-pickup-return-')),
-    server = await createServer({
-      configFile: false,
-      cacheDir,
-      root: repoRoot,
-      optimizeDeps: { noDiscovery: true, include: [] },
-      plugins: [
-        {
-          name: 'native-meal-test',
-          enforce: 'pre',
-          transform(source, id) {
-            const file = 'packages/game/src/core/event-system.ts'
-            return id.endsWith(`/${file}`)
-              ? { code: instrumentMealTrace(source, file).code, map: null }
-              : null
-          },
+    cacheDir = await mkdtemp(join(tmpdir(), 'pal-pickup-return-'))
+  const old = new Map()
+  let server, api
+  t.after(async () => {
+    try {
+      api?.setGlobalEvents([])
+    } finally {
+      for (const [key, descriptor] of old) {
+        if (descriptor) Object.defineProperty(globalThis, key, descriptor)
+        else delete globalThis[key]
+      }
+      try {
+        await server?.close()
+      } finally {
+        await rm(cacheDir, { recursive: true, force: true })
+      }
+    }
+  })
+  server = await createServer({
+    configFile: false,
+    cacheDir,
+    root: repoRoot,
+    optimizeDeps: { noDiscovery: true, include: [] },
+    plugins: [
+      {
+        name: 'native-meal-test',
+        enforce: 'pre',
+        transform(source, id) {
+          const file = 'packages/game/src/core/event-system.ts'
+          return id.endsWith(`/${file}`)
+            ? { code: instrumentMealTrace(source, file).code, map: null }
+            : null
         },
-      ],
-      server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-      appType: 'custom',
-    }),
-    api = await server.ssrLoadModule('/packages/game/src/core/event-system.ts'),
-    { createInitialGameState } = await server.ssrLoadModule(
+      },
+    ],
+    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
+    appType: 'custom',
+  })
+  api = await server.ssrLoadModule('/packages/game/src/core/event-system.ts')
+  const { createInitialGameState } = await server.ssrLoadModule(
       '/packages/game/src/core/game-state.ts',
     ),
     original = JSON.parse(
       readFileSync(new URL('../../data/extracted/events/all.json', import.meta.url)),
-    ).segments[0].commands,
-    old = new Map()
-  t.after(async () => {
-    api.setGlobalEvents([])
-    await server.close()
-    await rm(cacheDir, { recursive: true, force: true })
-    for (const [key, descriptor] of old) {
-      if (descriptor) Object.defineProperty(globalThis, key, descriptor)
-      else delete globalThis[key]
-    }
-  })
+    ).segments[0].commands
   for (const defect of [null, 'wrong-setter', 'missing-command', 'wrong-owner', 'stale-draw']) {
     const host = {}
     let timeout,
@@ -290,6 +321,7 @@ test('004 pickup waits for the actual native cooking command, its own auto call 
       facing: ['down', 'left', 'up', 'right'][object.direction],
       scriptedFrame: object.currentFrameNum,
     }))
+    assert.equal(gs.allEventObjects[19].id, npc.id)
     gs.allEventObjects[19] = npc
     if (defect === 'wrong-setter') commands[35630].operands[0] = 0
     api.setGlobalEvents(commands)
