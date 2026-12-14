@@ -7,8 +7,6 @@ import {
   checkBaseSceneHooks,
   checkBaseScriptFlow,
   checkBaseScriptLibrary,
-  checkWorldScriptState,
-  emptyWorldScriptState,
 } from './author-script-core.js'
 
 import { checkRuntimeCommands, checkRuntimeScriptLibrary } from './runtime-script.js'
@@ -159,150 +157,21 @@ describe('canonical author script schema', () => {
     ).toThrow(/name: 未知字段/)
   })
 
-  test('completion edges and owner-bound completed cursors have exact shapes', () => {
+  test('step completion only accepts an exact complete destination', () => {
     const flow = {
       kind: 'stages',
       initial: 'one',
       stages: [{ id: 'one', body: [], next: { kind: 'complete' } }],
     }
     expect(() => checkBaseScriptFlow(flow, 'flow')).not.toThrow()
-    for (const next of [{ kind: 'completed' }, { kind: 'complete', stage: 'one' }, null])
+    for (const [next, message] of [
+      [{ kind: 'completed' }, 'next.kind: 期望 complete'],
+      [{ kind: 'complete', stage: 'one' }, 'next.stage: 未知字段'],
+      [null, 'next: 未命中 stage null'],
+    ] as const)
       expect(() =>
         checkBaseScriptFlow({ ...flow, stages: [{ id: 'one', body: [], next }] }, 'flow'),
-      ).toThrow()
-    const world = emptyWorldScriptState()
-    world.behaviors.entities = {
-      s001: { e1: { auto: { cursor: { behavior: 'once', at: { kind: 'completed' } } } } },
-    }
-    expect(() => checkWorldScriptState(world)).not.toThrow()
-    expect(() =>
-      checkWorldScriptState({
-        ...world,
-        behaviors: {
-          scenes: {
-            s001: {
-              onEnter: { cursor: { hook: 'once', at: { kind: 'completed', stage: 'one' } } },
-            },
-          },
-        },
-      }),
-    ).toThrow(/未知字段/)
-  })
-
-  test('world state uses composite entity maps and has no flat stage/binding authority', () => {
-    expect(emptyWorldScriptState()).toEqual({
-      flags: {},
-      vars: {},
-      entityState: {},
-      behaviors: {},
-    })
-  })
-
-  test('validates persisted behavior selections and owner-bound cursors', () => {
-    expect(() =>
-      checkWorldScriptState({
-        flags: { opened: true },
-        vars: { visits: 2 },
-        entityState: { s001: { e1: 3 } },
-        entityPos: { s001: { e1: { col: 4, row: 5, height: 0 } } },
-        entityLayer: { s001: { e1: 7 } },
-        behaviors: {
-          entities: {
-            s001: {
-              e1: {
-                page: 'default',
-                trigger: {
-                  selection: { kind: 'use', value: 'talk' },
-                  cursor: {
-                    behavior: 'talk',
-                    at: { kind: 'stage', stage: 'waiting' },
-                  },
-                },
-                auto: { selection: { kind: 'disabled' } },
-                triggerActivation: {
-                  kind: 'use',
-                  value: { on: 'interact', range: 2 },
-                },
-              },
-            },
-          },
-          scenes: {
-            s001: {
-              onEnter: {
-                selection: { kind: 'use', value: 'default' },
-                cursor: { hook: 'default', at: { kind: 'stage', stage: 'revealed' } },
-              },
-            },
-          },
-        },
-        followers: ['sprite-82'],
-        mapOverride: { s001: 'map-001' },
-      }),
-    ).not.toThrow()
-  })
-
-  test('rejects inherit persistence and cursors without stable owners', () => {
-    expect(() =>
-      checkWorldScriptState({
-        flags: {},
-        vars: {},
-        entityState: {},
-        behaviors: {
-          entities: {
-            s001: {
-              e1: {
-                trigger: { selection: { kind: 'inherit' } },
-              },
-            },
-          },
-        },
-      }),
-    ).toThrow(/持久覆写只允许 disabled\|use/)
-
-    expect(() =>
-      checkWorldScriptState({
-        flags: {},
-        vars: {},
-        entityState: {},
-        behaviors: {
-          scenes: {
-            s001: {
-              onTeleport: {
-                cursor: { at: { kind: 'stage', stage: 'next' } },
-              },
-            },
-          },
-        },
-      }),
-    ).toThrow(/未知字段|hook/)
-  })
-
-  test('rejects unknown, non-finite and flat legacy world state', () => {
-    expect(() =>
-      checkWorldScriptState({
-        flags: {},
-        vars: { broken: Number.NaN },
-        entityState: {},
-        behaviors: {},
-      }),
-    ).toThrow(/期望有限数/)
-    expect(() =>
-      checkWorldScriptState({
-        flags: {},
-        vars: {},
-        entityState: { e1: 2 },
-        behaviors: {},
-      }),
-    ).toThrow(/entityState\.e1: 期望对象/)
-    expect(() =>
-      checkWorldScriptState({
-        flags: {},
-        vars: {},
-        entityState: {},
-        behaviors: {},
-        entityStage: {},
-      }),
-    ).toThrow(/entityStage: 未知字段/)
+      ).toThrow(`flow.stages[0].${message}`)
   })
 
   test('accepts stable entity selections, composite conditions and structured loops', () => {

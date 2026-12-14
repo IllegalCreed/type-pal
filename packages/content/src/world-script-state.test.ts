@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest'
 import { expectAcceptsUnchanged, expectExactError } from './__tests__/validation-assertions.js'
 import { deepSnapshot } from './__tests__/value-snapshot.js'
-import { checkWorldScriptState, emptyWorldScriptState } from './author-script-core.js'
+import { checkWorldScriptState, emptyWorldScriptState } from './world-script-state.js'
 
 describe('saved world script state', () => {
   test('空状态、跟随者、地图覆写与实体步骤游标通过且输入保真', () => {
-    expectAcceptsUnchanged((value) => checkWorldScriptState(value), emptyWorldScriptState())
+    const empty = emptyWorldScriptState()
+    expect(empty).toEqual({ flags: {}, vars: {}, entityState: {}, behaviors: {} })
+    expectAcceptsUnchanged((value) => checkWorldScriptState(value), empty)
     const full = {
       flags: { opened: true },
       vars: { visits: 2 },
@@ -24,6 +26,16 @@ describe('saved world script state', () => {
                   at: { kind: 'stage', stage: 'waiting' },
                 },
               },
+              auto: { selection: { kind: 'disabled' } },
+              triggerActivation: { kind: 'use', value: { on: 'interact', range: 2 } },
+            },
+          },
+        },
+        scenes: {
+          s001: {
+            onEnter: {
+              selection: { kind: 'use', value: 'default' },
+              cursor: { hook: 'default', at: { kind: 'stage', stage: 'revealed' } },
             },
           },
         },
@@ -36,6 +48,9 @@ describe('saved world script state', () => {
 
   test.each([
     ['flags 非布尔', { flags: { opened: 'yes' } }, 'world.script.flags.opened: 期望 boolean'],
+    ['vars 非有限数', { vars: { broken: Number.NaN } }, 'world.script.vars.broken: 期望有限数'],
+    ['旧的扁平实体值', { entityState: { e1: 2 } }, 'world.script.entityState.e1: 期望对象'],
+    ['旧的独立步骤表', { entityStage: {} }, 'world.script.entityStage: 未知字段'],
     [
       'entityState 嵌套值非整数',
       { entityState: { s001: { e1: 1.5 } } },
@@ -56,6 +71,22 @@ describe('saved world script state', () => {
       'mapOverride 空串',
       { mapOverride: { s001: '' } },
       'world.script.mapOverride.s001: 期望非空字符串',
+    ],
+    [
+      '持久化继承',
+      {
+        behaviors: { entities: { s001: { e1: { trigger: { selection: { kind: 'inherit' } } } } } },
+      },
+      'world.script.behaviors.entities.s001.e1.trigger.selection.kind: 持久覆写只允许 disabled|use',
+    ],
+    [
+      '缺少钩子游标所有者',
+      {
+        behaviors: {
+          scenes: { s001: { onTeleport: { cursor: { at: { kind: 'stage', stage: 'next' } } } } },
+        },
+      },
+      'world.script.behaviors.scenes.s001.onTeleport.cursor.hook: 期望非空字符串',
     ],
   ] as const)('%s拒绝且实际输入不变', (_label, over, error) => {
     const bad = { ...emptyWorldScriptState(), ...over }
@@ -89,5 +120,28 @@ describe('saved world script state', () => {
       'world.script.behaviors.entities.s001.e1.trigger.cursor.at.kind: 期望 stage|completed',
     )
     expect(bad).toEqual(before)
+  })
+
+  test('保留已完成的行为游标，拒绝仍指定步骤的已完成钩子游标', () => {
+    const world = emptyWorldScriptState()
+    world.behaviors.entities = {
+      s001: { e1: { auto: { cursor: { behavior: 'once', at: { kind: 'completed' } } } } },
+    }
+    expectAcceptsUnchanged((value) => checkWorldScriptState(value), world)
+    expectExactError(
+      () =>
+        checkWorldScriptState({
+          ...world,
+          behaviors: {
+            ...world.behaviors,
+            scenes: {
+              s001: {
+                onEnter: { cursor: { hook: 'once', at: { kind: 'completed', stage: 'one' } } },
+              },
+            },
+          },
+        }),
+      'world.script.behaviors.scenes.s001.onEnter.cursor.at.stage: 未知字段',
+    )
   })
 })

@@ -1,209 +1,329 @@
-import { describe, expect, test } from 'vitest'
-import type { ActorDef } from './actor.js'
-import type { CharacterInstance } from './character.js'
-import {
-  applyHiddenExp,
-  applyLevelGrowth,
-  grantBattleRewards,
-  recoverBattleParty,
-} from './rewards.js'
+import { expect, test, vi } from 'vitest'
+import { battleRewardActor } from './__tests__/battle-reward-fixtures.js'
+import { deepSnapshot } from './__tests__/value-snapshot.js'
+import { instantiate } from './character.js'
+import { grantBattleRewards, recoverBattleParty } from './rewards.js'
 
-function mkChar(o: Partial<CharacterInstance> = {}): CharacterInstance {
-  return {
-    id: 'li-xiaoyao',
-    template: 'li-xiaoyao',
-    level: 1,
-    exp: 0,
-    hp: 50,
-    maxHP: 100,
-    mp: 10,
-    maxMP: 30,
-    attack: 30,
-    defense: 20,
-    magicAttack: 25,
-    speed: 40,
-    luck: 30,
-    equipment: {},
-    ...o,
-  } as CharacterInstance
-}
-
-const actor = (expTable: number[]): ActorDef =>
-  ({
-    id: 'li-xiaoyao',
-    name: 'name.li-xiaoyao',
-    spriteId: 'li-xiaoyao',
-    battler: {
-      battleSprite: 'li-xiaoyao-battle-sprite',
-      baseStats: {} as never,
-      initialEquipment: {},
-      initialMagic: [],
-      leveling: { expTable },
+test('primary experience consumes a threshold, refills a leveled character and keeps the existing skill list', () => {
+  const definition = battleRewardActor([10, 15, 30])
+  const character = instantiate(definition)
+  const skills: string[] = []
+  const learned = { hero: skills }
+  const report = grantBattleRewards(
+    [character],
+    learned,
+    { hero: definition },
+    { hero: [{ level: 2, skillId: 'heal' }] },
+    { exp: 20, cash: 7 },
+    () => 0,
+  )
+  expect(character).toMatchObject({
+    level: 2,
+    exp: 5,
+    hp: 110,
+    maxHP: 110,
+    mp: 38,
+    maxMP: 38,
+    attack: 34,
+    magicAttack: 29,
+    defense: 22,
+    speed: 42,
+    luck: 32,
+  })
+  expect(skills).toEqual(['heal'])
+  expect(report.learned).toEqual([{ characterId: 'hero', skillId: 'heal' }])
+  expect(report.levelUps).toMatchObject([
+    {
+      characterId: 'hero',
+      from: 1,
+      to: 2,
+      before: { ...definition.battler.baseStats },
+      after: {
+        level: 2,
+        hp: 110,
+        maxHP: 110,
+        mp: 38,
+        maxMP: 38,
+        attack: 34,
+        magicAttack: 29,
+        defense: 22,
+        speed: 42,
+        luck: 32,
+      },
     },
-  }) as ActorDef
-
-const rng0 = () => 0 // 掷骰全取下限
-
-describe('B7a 战后结算', () => {
-  test('通用成长在 99 级仍掷上界属性并把七项钳到 999', () => {
-    const target = {
-      level: 99,
-      maxHP: 998,
-      maxMP: 998,
-      attack: 998,
-      magicAttack: 998,
-      defense: 998,
-      speed: 998,
-      luck: 998,
-    }
-    const delta = applyLevelGrowth(target, 1, () => 0.999)
-    expect(target).toEqual({
-      level: 99,
-      maxHP: 999,
-      maxMP: 999,
-      attack: 999,
-      magicAttack: 999,
-      defense: 999,
-      speed: 999,
-      luck: 999,
-    })
-    expect(delta).toEqual({
-      level: 0,
-      maxHP: 1,
-      maxMP: 1,
-      attack: 1,
-      magicAttack: 1,
-      defense: 1,
-      speed: 1,
-      luck: 1,
-    })
-  })
-
-  test('升级:扣减式 exp、成长下限、HP/MP 回满、学技能', () => {
-    const c = mkChar()
-    const ls: Record<string, string[]> = { 'li-xiaoyao': [] }
-    // level1 阈值 15、level2 阈值 30;给 20 exp → 升到 2,余 5
-    const rep = grantBattleRewards(
-      [c],
-      ls,
-      { 'li-xiaoyao': actor([10, 15, 30]) },
-      { 'li-xiaoyao': [{ level: 2, skillId: '345' }] },
-      { exp: 20, cash: 7 },
-      rng0,
-    )
-    expect(c.level).toBe(2)
-    expect(c.exp).toBe(5)
-    expect(c.maxHP).toBe(110) // +10+R(0,7)=+10
-    expect(c.maxMP).toBe(38) // +8
-    expect(c.attack).toBe(34) // +4
-    expect(c.defense).toBe(22) // +2
-    expect(c.luck).toBe(32) // +2 固定
-    // 升级回满 → Phase F 半恢复无变化
-    expect(c.hp).toBe(110)
-    expect(ls['li-xiaoyao']).toContain('345')
-    expect(rep.levelUps).toMatchObject([{ characterId: 'li-xiaoyao', from: 1, to: 2 }])
-    expect(rep.learned).toEqual([{ characterId: 'li-xiaoyao', skillId: '345' }])
-    // B7b:升级屏 8 属性 old→cur 快照(before level 1 / after level 2)
-    const lu = rep.levelUps[0]!
-    expect(lu.before.level).toBe(1)
-    expect(lu.after.level).toBe(2)
-    expect(lu.after.maxHP).toBeGreaterThan(lu.before.maxHP)
-  })
-
-  test('不升级:exp 累计 + Phase F 半恢复', () => {
-    const c = mkChar({ hp: 40, mp: 10 })
-    const rep = grantBattleRewards(
-      [c],
-      {},
-      { 'li-xiaoyao': actor([10, 999]) },
-      {},
-      { exp: 3, cash: 0 },
-      rng0,
-    )
-    expect(c.level).toBe(1)
-    expect(c.exp).toBe(3)
-    expect(c.hp).toBe(40 + Math.floor((100 - 40) / 2)) // 70
-    expect(c.mp).toBe(10 + Math.floor((30 - 10) / 2)) // 20
-    expect(rep.levelUps).toEqual([])
-  })
-
-  test('世界战后可以先结算经验，再按脚本结束时的缺口半恢复全队', () => {
-    const survivor = mkChar({ hp: 41, mp: 11 })
-    const fallen = mkChar({ id: 'zhao-linger', hp: 0, maxHP: 99, mp: 3 })
-    const party = [survivor, fallen]
-
-    const report = grantBattleRewards(
-      party,
-      {},
-      {},
-      {},
-      { exp: 3, cash: 7, deferRecovery: true },
-      rng0,
-    )
-    expect(report).toEqual({ exp: 3, cash: 7, levelUps: [], hiddenUps: [], learned: [] })
-    expect(party.map(({ exp, hp, mp }) => ({ exp, hp, mp }))).toEqual([
-      { exp: 3, hp: 41, mp: 11 },
-      { exp: 0, hp: 0, mp: 3 },
-    ])
-
-    survivor.mp = 5
-    recoverBattleParty(party)
-    expect(party.map(({ hp, mp }) => ({ hp, mp }))).toEqual([
-      { hp: 70, mp: 17 },
-      { hp: 49, mp: 16 },
-    ])
-  })
-
-  test('死者不获经验,但吃 Phase F 半恢复(调用方先回 1 血 = 原版战后复活观感)', () => {
-    const c = mkChar({ hp: 1, exp: 0 })
-    grantBattleRewards([c], {}, {}, {}, { exp: 100, cash: 0 }, rng0)
-    // 无 expTable(actorsById 空)→ 直接累计;hp 1 → 半恢复
-    expect(c.exp).toBe(100)
-    const dead = mkChar({ hp: 0 })
-    grantBattleRewards([dead], {}, {}, {}, { exp: 100, cash: 0 }, rng0)
-    expect(dead.exp).toBe(0) // 死者无经验
-    expect(dead.hp).toBe(50) // 但半恢复(0 + (100-0)/2)
-  })
+  ])
 })
 
-describe('B7c 隐藏经验(CHECK_HIDDEN_EXP)', () => {
-  test('比例分配 ×2 + 过阈值 +R(1,2) + 余数回存;零行为跳过', () => {
-    const c = mkChar({ attack: 30 })
-    // 阈值表:level1 起阈值 10(全等级同阈,便于算)
-    const table = Array.from({ length: 100 }, () => 10)
-    // 行为:attack 计 3、maxHP 计 1 → total 4;expGained 20
-    //   attack 池:trunc(20*3/4)*2 = 30 → 过 3 次阈值(30/10),attack += 3×R(1,2)=3(rng0)
-    //   maxHP 池:trunc(20*1/4)*2 = 10 → 过 1 次,maxHP += 1
-    const ups = applyHiddenExp(c, { attack: 3, maxHP: 1 }, 20, table, () => 0)
-    expect(c.attack).toBe(33)
-    expect(c.maxHP).toBe(101)
-    expect(ups).toEqual([
-      { characterId: 'li-xiaoyao', stat: 'maxHP', delta: 1 },
-      { characterId: 'li-xiaoyao', stat: 'attack', delta: 3 },
-    ])
-    // 池 level 前进 + 余数回存
-    expect(c.hiddenExp?.attack?.level).toBe(4) // 1 + 3 次
-    expect(c.hiddenExp?.attack?.exp).toBe(0)
-    // 零行为:无计数 → 不动
-    const c2 = mkChar()
-    expect(applyHiddenExp(c2, {}, 100, table, () => 0)).toEqual([])
-    expect(c2.attack).toBe(30)
-  })
+test('experience below the level threshold still gives immediate half recovery', () => {
+  const definition = battleRewardActor([10, 999])
+  const character = instantiate(definition)
+  const report = grantBattleRewards(
+    [character],
+    {},
+    { hero: definition },
+    {},
+    { exp: 3, cash: 0 },
+    () => 0,
+  )
+  expect(character).toMatchObject({ level: 1, exp: 3, hp: 70, mp: 20 })
+  expect(report.levelUps).toEqual([])
+})
 
-  test('grantBattleRewards 集成:hiddenCounts 走通 → hiddenUps 报告', () => {
-    const c = mkChar()
-    // exp 5 < 阈值 10:主升级不触发,隔离隐藏路径
-    const rep = grantBattleRewards(
-      [c],
-      {},
-      { 'li-xiaoyao': actor(Array.from({ length: 100 }, () => 10)) },
-      {},
-      { exp: 5, cash: 0, hiddenCounts: { 'li-xiaoyao': { defense: 2 } } },
-      rng0,
-    )
-    expect(c.level).toBe(1) // 主升级未触发
-    // defense 池独占:trunc(5*2/2)*2 = 10 → 过 1 次阈值,defense += R(1,2)=1(rng0)
-    expect(c.defense).toBe(21)
-    expect(rep.hiddenUps).toEqual([{ characterId: 'li-xiaoyao', stat: 'defense', delta: 1 }])
+test('世界战后可以先结算经验，再按脚本结束时的缺口半恢复全队', () => {
+  const hero = battleRewardActor(null)
+  const ally = battleRewardActor(null, 'ally')
+  const survivor = { ...instantiate(hero), hp: 41, mp: 11 }
+  const fallen = { ...instantiate(ally), hp: 0, maxHP: 99, mp: 3 }
+  const party = [survivor, fallen]
+  const report = grantBattleRewards(
+    party,
+    {},
+    { hero, ally },
+    {},
+    { exp: 3, cash: 7, deferRecovery: true },
+    () => 0,
+  )
+  expect(report).toEqual({ exp: 3, cash: 7, levelUps: [], hiddenUps: [], learned: [] })
+  expect(party.map(({ exp, hp, mp }) => ({ exp, hp, mp }))).toEqual([
+    { exp: 3, hp: 41, mp: 11 },
+    { exp: 0, hp: 0, mp: 3 },
+  ])
+
+  survivor.mp = 5
+  recoverBattleParty(party)
+  expect(party.map(({ hp, mp }) => ({ hp, mp }))).toEqual([
+    { hp: 70, mp: 17 },
+    { hp: 49, mp: 16 },
+  ])
+})
+
+test('immediate half recovery includes fallen allies while their experience stays unchanged', () => {
+  const hero = battleRewardActor(null)
+  const ally = battleRewardActor(null, 'ally')
+  const survivor = { ...instantiate(hero), hp: 1 }
+  const fallen = { ...instantiate(ally), hp: 0 }
+  grantBattleRewards([survivor, fallen], {}, { hero, ally }, {}, { exp: 100, cash: 0 }, () => 0)
+  expect(survivor).toMatchObject({ exp: 100, hp: 50 })
+  expect(fallen).toMatchObject({ exp: 0, hp: 50 })
+})
+
+test('settles hidden experience by instance ID even without a primary level increase', () => {
+  const definition = battleRewardActor(Array.from({ length: 100 }, () => 10))
+  const character = { ...instantiate(definition), id: 'hero-instance' }
+  const report = grantBattleRewards(
+    [character],
+    {},
+    { hero: definition },
+    {},
+    { exp: 5, cash: 0, hiddenCounts: { 'hero-instance': { defense: 2 }, hero: { luck: 1 } } },
+    () => 0,
+  )
+  expect(character).toMatchObject({ level: 1, exp: 5, defense: 21, luck: 30 })
+  expect(report.hiddenUps).toEqual([{ characterId: 'hero-instance', stat: 'defense', delta: 1 }])
+})
+
+test('reward learning initializes the instance list and deduplicates eligible skills across levels', () => {
+  const definition = battleRewardActor()
+  const character = instantiate(definition)
+  character.id = 'hero-instance'
+  const skills = {
+    hero: [
+      { level: 1, skillId: 'already-eligible' },
+      { level: 2, skillId: 'heal' },
+      { level: 2, skillId: 'heal' },
+      { level: 3, skillId: 'fire' },
+      { level: 4, skillId: 'too-late' },
+    ],
+  }
+  const before = deepSnapshot({ definition, skills })
+  const learned: Record<string, string[]> = { outsider: ['untouched'] }
+  const rng = vi.fn(() => 0)
+  const report = grantBattleRewards(
+    [character],
+    learned,
+    { hero: definition },
+    skills,
+    { exp: 35, cash: 7 },
+    rng,
+  )
+  expect(learned).toEqual({
+    outsider: ['untouched'],
+    'hero-instance': ['already-eligible', 'heal', 'fire'],
+  })
+  expect(character).toEqual({
+    ...instantiate(definition),
+    id: 'hero-instance',
+    level: 3,
+    exp: 5,
+    hp: 120,
+    maxHP: 120,
+    mp: 46,
+    maxMP: 46,
+    attack: 38,
+    magicAttack: 33,
+    defense: 24,
+    speed: 44,
+    luck: 34,
+  })
+  expect(report).toEqual({
+    exp: 35,
+    cash: 7,
+    hiddenUps: [],
+    learned: [
+      { characterId: 'hero-instance', skillId: 'already-eligible' },
+      { characterId: 'hero-instance', skillId: 'heal' },
+      { characterId: 'hero-instance', skillId: 'fire' },
+    ],
+    levelUps: [
+      {
+        characterId: 'hero-instance',
+        from: 1,
+        to: 3,
+        before: { ...definition.battler.baseStats },
+        after: {
+          level: 3,
+          hp: 120,
+          maxHP: 120,
+          mp: 46,
+          maxMP: 46,
+          attack: 38,
+          magicAttack: 33,
+          defense: 24,
+          speed: 44,
+          luck: 34,
+        },
+      },
+    ],
+  })
+  expect(rng).toHaveBeenCalledTimes(12)
+  expect({ definition, skills }).toEqual(before)
+})
+
+test('reward level cap consumes thresholds and grants missing skills without growth or random calls', () => {
+  const definition = battleRewardActor(Array.from({ length: 100 }, () => 10))
+  const character = instantiate(definition)
+  character.level = 99
+  character.exp = 3
+  const before = deepSnapshot(character)
+  const learned = { hero: ['known'] }
+  const rng = vi.fn(() => 0)
+  expect(
+    grantBattleRewards(
+      [character],
+      learned,
+      { hero: definition },
+      {
+        hero: [
+          { level: 7, skillId: 'known' },
+          { level: 99, skillId: 'missing' },
+        ],
+      },
+      { exp: 25, cash: 0 },
+      rng,
+    ),
+  ).toEqual({
+    exp: 25,
+    cash: 0,
+    levelUps: [],
+    hiddenUps: [],
+    learned: [{ characterId: 'hero', skillId: 'missing' }],
+  })
+  expect(character).toEqual({ ...before, exp: 8, hp: 70, mp: 20 })
+  expect(learned).toEqual({ hero: ['known', 'missing'] })
+  expect(rng).not.toHaveBeenCalled()
+})
+
+test('reward upgrade without a levelUp registry never creates an empty learned-skills entry', () => {
+  const definition = battleRewardActor()
+  const character = instantiate(definition)
+  const learned = {}
+  const report = grantBattleRewards(
+    [character],
+    learned,
+    { hero: definition },
+    {},
+    { exp: 10, cash: 0 },
+    () => 0,
+  )
+  expect(character.level).toBe(2)
+  expect(character.exp).toBe(0)
+  expect(report.levelUps.map(({ to }) => to)).toEqual([2])
+  expect(report.learned).toEqual([])
+  expect(learned).toEqual({})
+})
+
+test('hidden HP and MP growth refills the actor who levels up before deferred recovery', () => {
+  const definition = battleRewardActor()
+  const leveled = instantiate(definition)
+  leveled.exp = 1
+  const hiddenOnly = { ...instantiate(definition), id: 'hero-ally' }
+  for (const character of [leveled, hiddenOnly]) {
+    character.hiddenExp = {
+      maxHP: { exp: 2, level: 1 },
+      maxMP: { exp: 2, level: 1 },
+    }
+  }
+
+  const rng = vi.fn(() => 0)
+  const counts = { maxHP: 1, maxMP: 1 }
+  const report = grantBattleRewards(
+    [leveled, hiddenOnly],
+    {},
+    { hero: definition },
+    {},
+    { exp: 9, cash: 0, hiddenCounts: { hero: counts, 'hero-ally': counts }, deferRecovery: true },
+    rng,
+  )
+
+  expect(report.levelUps).toMatchObject([
+    { characterId: 'hero', from: 1, to: 2, after: { hp: 110, maxHP: 110, mp: 38, maxMP: 38 } },
+  ])
+  expect(report.hiddenUps).toEqual([
+    { characterId: 'hero', stat: 'maxHP', delta: 1 },
+    { characterId: 'hero', stat: 'maxMP', delta: 1 },
+    { characterId: 'hero-ally', stat: 'maxHP', delta: 1 },
+    { characterId: 'hero-ally', stat: 'maxMP', delta: 1 },
+  ])
+  expect(leveled).toMatchObject({ level: 2, hp: 111, maxHP: 111, mp: 39, maxMP: 39 })
+  expect(hiddenOnly).toMatchObject({ level: 1, hp: 40, maxHP: 101, mp: 10, maxMP: 31 })
+  expect(rng).toHaveBeenCalledTimes(10)
+
+  recoverBattleParty([leveled, hiddenOnly])
+  expect(leveled).toMatchObject({ hp: 111, mp: 39 })
+  expect(hiddenOnly).toMatchObject({ hp: 70, mp: 20 })
+})
+
+test('missing hidden pools keep the template level across primary XP awards', () => {
+  const definition = battleRewardActor([0, 15, 40, 90])
+  const character = instantiate(definition)
+  const actors = { hero: definition }
+  const rng = () => 0
+  grantBattleRewards([character], {}, actors, {}, { exp: 20, cash: 0 }, rng)
+  expect(character).toMatchObject({ level: 2, exp: 5 })
+  expect(character.hiddenExp).toBeUndefined()
+
+  const result = grantBattleRewards(
+    [character],
+    {},
+    actors,
+    {},
+    { exp: 52, cash: 0, hiddenCounts: { hero: { maxMP: 19, magicAttack: 8 } } },
+    rng,
+  )
+
+  expect(result.hiddenUps).toEqual([
+    { characterId: 'hero', stat: 'maxMP', delta: 2 },
+    { characterId: 'hero', stat: 'magicAttack', delta: 1 },
+  ])
+  expect(character).toMatchObject({
+    level: 3,
+    exp: 17,
+    mp: 48,
+    maxMP: 48,
+    hiddenExp: {
+      maxMP: { exp: 17, level: 3 },
+      magicAttack: { exp: 15, level: 2 },
+      defense: { exp: 0, level: 1 },
+    },
   })
 })

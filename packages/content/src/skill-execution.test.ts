@@ -1,6 +1,8 @@
 import { describe, expect, test } from 'vitest'
+import { deepSnapshot } from './__tests__/value-snapshot.js'
 import type { SkillAnimation, SkillData, SkillEffect } from './skill.js'
 import { authoredSkillExecutionLayers, resolveSkillExecution } from './skill.js'
+import { validateSkills } from './validate.js'
 
 describe('skill execution layers', () => {
   const animation: SkillAnimation = { effectSprite: 1 }
@@ -34,6 +36,32 @@ describe('skill execution layers', () => {
     expect(enemySide.animation).toBe(withEnemy.animation)
     const playerSide = resolveSkillExecution(withEnemy, 'player')
     expect(playerSide.effects).toBe(withEnemy.effects)
+  })
+
+  test('an explicit empty player chain keeps its prepare action and inherits base animation', () => {
+    const shared = makeSkill({
+      player: {
+        effects: [],
+        prepare: [
+          { kind: 'remainingResourceDamage', resource: 'mp', multiplier: 8, consume: 'all' },
+        ],
+      },
+      enemy: { animation: { effectSprite: 4 } },
+    })
+    const candidate = { skills: [shared], levelUp: {} }
+    const before = deepSnapshot(candidate)
+    validateSkills(candidate)
+    expect(resolveSkillExecution(shared, 'player')).toEqual({
+      effects: [],
+      animation: { effectSprite: 1 },
+      prepare: [{ kind: 'remainingResourceDamage', resource: 'mp', multiplier: 8, consume: 'all' }],
+    })
+    expect(resolveSkillExecution(shared, 'enemy')).toEqual({
+      effects: [{ kind: 'damage', power: 1, elemental: 0 }],
+      animation: { effectSprite: 4 },
+      prepare: [],
+    })
+    expect(candidate).toEqual(before)
   })
 
   test('authoredSkillExecutionLayers：base 恒在 + 两个显式 override 按序追加', () => {

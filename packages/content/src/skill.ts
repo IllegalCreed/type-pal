@@ -1,6 +1,3 @@
-// 技能数据 ① 层:技能定义。见 docs/phase2/archive/designs/skill-data-design.md。
-// 阶段隔离(D18):纯 content 数据 + 类型,无 reforge/引擎依赖。
-
 import type { AssetId } from './asset.js'
 
 /** 消耗。原版 MP 在 magic.costMP;酒/蛊/金钱原版 scriptOnUse 脚本硬编 → 这里显式数据化。 */
@@ -28,7 +25,7 @@ export type StatusId =
   | 'haste' // 加速
   | 'dualAttack' // 连击/双攻
 
-/** 技能效果 = clean-rewrite 版的原版 scriptOnSuccess opcode 链。每个 variant ≈ 一条效果 opcode。 */
+/** 有序的技能效果。链上的条件门失败时，由运行时结束余下的效果。 */
 export type SkillEffect =
   | { kind: 'damage'; power: number; elemental: number } // 伤害;elemental 0无/1-5风雷水火土/>5毒,抗性=此×角色 elemResistance
   | { kind: 'healHp'; amount: number } // 0x1B 回 HP
@@ -170,7 +167,6 @@ export interface SkillData {
     player?: SkillExecutionOverride
     enemy?: SkillExecutionOverride
   }
-  // 扩展口 phase3(注释留形):category/series(议题16 门派分类/体系,技能树 UI)
 }
 
 export type SkillExecutionSide = 'player' | 'enemy'
@@ -181,7 +177,7 @@ export interface ResolvedSkillExecution {
   prepare: readonly SkillPrepareEffect[]
 }
 
-/** runtime/readiness 共用的侧向解析；override 缺字段时逐字段回退公共定义。 */
+/** 每个字段单独继承公共定义。显式的空效果链属于覆写，渲染和结算共享该选择。 */
 export function resolveSkillExecution(
   skill: SkillData,
   side: SkillExecutionSide,
@@ -247,7 +243,7 @@ export function collectSkillPoisonReferences(
 /** 技能数据表(id → SkillData)。去全局化:操作技能的函数收这个类型(显式注入),不再默认吃 DEMO_SKILLS。 */
 export type SkillDataMap = Record<string, SkillData>
 
-/** ③ 习得规则:存活角色胜利时等级达到 level 即可习得 skillId(原版 level-up-magic.json)。 */
+/** 胜利后按当前等级扫描习得规则，次数用尽的技能由结算层过滤。 */
 export interface LevelUpSkill {
   level: number
   skillId: string
