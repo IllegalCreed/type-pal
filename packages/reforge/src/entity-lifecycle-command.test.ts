@@ -1,94 +1,154 @@
-import { buildEntityLifecycleReferenceIndex, type WorldState } from '@type-pal/content'
+import {
+  buildEntityLifecycleReferenceIndex,
+  type EntityAddress,
+  type EntityLifecycleTable,
+  isSceneId,
+  validateRuntimeScenes,
+} from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
-  applyWorldEntityEntityLifecycleCommand,
-  commitWorldEntityEntityLifecycleCommand,
-  reduceEntityEntityLifecycleCommand,
-} from './entity-lifecycle-command.js'
+  digest,
+  hostOptions,
+  sceneFixture,
+  worldFixture,
+} from './__tests__/script-world-fixture.js'
+import { expectDefined } from './defined.js'
+import { commitWorldEntityEntityLifecycleCommand } from './entity-lifecycle-command.js'
+import { ScriptProjectRuntime } from './runtime-script-project.js'
 
-const references = buildEntityLifecycleReferenceIndex([
-  { id: 's001', entities: [{ id: 'e001' }] },
-  { id: 's002', entities: [{ id: 'e002' }] },
-])
+const source = sceneFixture('village')
+const remote = sceneFixture('forest')
+const definitions = [source, remote]
+validateRuntimeScenes(definitions)
+const references = buildEntityLifecycleReferenceIndex(definitions)
 
-const world: WorldState = {
-  party: [],
-  money: 0,
-  learnedSkills: {},
-  inventory: [],
-  script: {
-    flags: {},
-    vars: {},
-    entityState: { s001: { e001: 2 } },
-    behaviors: {},
-  },
+function lifecycleRuntime() {
+  const world = worldFixture()
+  const observed: { kind: string; table?: EntityLifecycleTable; resetFrame?: EntityAddress }[] = []
+  const runtime = new ScriptProjectRuntime(
+    { sharedScripts: {} },
+    world,
+    digest,
+    hostOptions(source, {
+      currentSceneId: () => source.id,
+      lifecycleReferences: references,
+      worldChanged: (command, _context, commit) => {
+        observed.push({
+          kind: command.kind,
+          table: structuredClone(world.entityLifecycles),
+          resetFrame: commit?.resetFrameTarget,
+        })
+      },
+    }),
+  )
+  return { world, runtime, observed, signal: new AbortController().signal }
 }
 
 describe('current lifecycle command adapter', () => {
-  test('writes a non-current scene without touching script/entityState', () => {
-    const next = applyWorldEntityEntityLifecycleCommand(
-      world,
-      { kind: 'suspendEntity', target: { scene: 's002', entity: 'e002' }, ticks: 15 },
-      references,
-    )
-    expect(next.entityLifecycles).toEqual({
-      s002: { e002: { phase: 'suspended', remainingTicks: 15 } },
-    })
-    expect(next.script).toEqual(world.script)
-    expect(next).not.toBe(world)
-    expect(world.entityLifecycles).toBeUndefined()
-  })
-
-  test('supports all four leaves through one reducer boundary', () => {
-    let table = reduceEntityEntityLifecycleCommand(
-      undefined,
-      { kind: 'hideEntity', target: { scene: 's001', entity: 'e001' }, ticks: 2 },
-      references,
-    )
-    expect(table.s001?.e001).toEqual({ phase: 'despawned', remainingTicks: 2 })
-    table = reduceEntityEntityLifecycleCommand(
-      table,
-      { kind: 'restoreEntity', target: { scene: 's001', entity: 'e001' } },
-      references,
-    )
-    expect(table).toEqual({})
-    table = reduceEntityEntityLifecycleCommand(
-      table,
-      { kind: 'removeEntity', target: { scene: 's001', entity: 'e001' } },
-      references,
-    )
-    expect(table.s001?.e001).toEqual({ phase: 'removed' })
-  })
-
-  test('manual restore emits the only explicit frame-reset notification', () => {
-    const hidden: WorldState = {
-      ...structuredClone(world),
-      entityLifecycles: {
-        s001: { e001: { phase: 'awaitingExit' } },
-      },
+  test('a registered scene named constructor owns its lifecycle entries', async () => {
+    const scene = {
+      ...sceneFixture('constructor'),
+      entities: [{ id: 'name', zone: true as const, pos: { col: 2, row: 3, height: 0 } }],
     }
-    const restored = commitWorldEntityEntityLifecycleCommand(
-      hidden,
-      { kind: 'restoreEntity', target: { scene: 's001', entity: 'e001' } },
-      references,
-    )
-    expect(restored.world.entityLifecycles).toEqual({})
-    expect(restored.resetFrameTarget).toEqual({ scene: 's001', entity: 'e001' })
-
-    const removed = commitWorldEntityEntityLifecycleCommand(
+    expect(isSceneId(scene.id)).toBe(true)
+    validateRuntimeScenes([scene])
+    const owner = { scene: scene.id, entity: 'name' }
+    const world = worldFixture()
+    const runtime = new ScriptProjectRuntime(
+      { sharedScripts: {} },
       world,
-      { kind: 'removeEntity', target: { scene: 's001', entity: 'e001' } },
-      references,
+      digest,
+      hostOptions(scene, { currentSceneId: () => scene.id }),
     )
-    expect(removed.resetFrameTarget).toBeUndefined()
+
+    await runtime.runCommands([{ kind: 'hideEntity', target: owner, ticks: 2 }], {
+      signal: new AbortController().signal,
+    })
+
+    expect(Object.entries(expectDefined(world.entityLifecycles))).toStrictEqual([
+      ['constructor', { name: { phase: 'despawned', remainingTicks: 2 } }],
+    ])
+  })
+
+  test('an off-scene lifecycle change preserves the independent script state', async () => {
+    const { world, runtime, observed, signal } = lifecycleRuntime()
+    const script = expectDefined(world.script)
+    script.entityState.village = { entity: 2 }
+    const prior = structuredClone(script)
+
+    await runtime.runCommands(
+      [{ kind: 'suspendEntity', target: { scene: 'forest', entity: 'entity' }, ticks: 15 }],
+      { signal },
+    )
+
+    expect(world.script).toBe(script)
+    expect(world.script).toEqual(prior)
+    expect(world.entityLifecycles).toEqual({
+      forest: { entity: { phase: 'suspended', remainingTicks: 15 } },
+    })
+    expect(observed).toEqual([
+      { kind: 'suspendEntity', table: world.entityLifecycles, resetFrame: undefined },
+    ])
+  })
+
+  test('projection observes each lifecycle change and only restore requests a frame reset', async () => {
+    const { runtime, observed, signal } = lifecycleRuntime()
+    const owner = { scene: 'village', entity: 'entity' }
+    await runtime.runCommands(
+      [
+        { kind: 'suspendEntity', target: owner, ticks: 4 },
+        { kind: 'hideEntity', target: owner, ticks: 2 },
+        { kind: 'restoreEntity', target: owner },
+        { kind: 'removeEntity', target: owner },
+      ],
+      { signal },
+    )
+
+    expect(observed).toStrictEqual([
+      {
+        kind: 'suspendEntity',
+        table: { village: { entity: { phase: 'suspended', remainingTicks: 4 } } },
+        resetFrame: undefined,
+      },
+      {
+        kind: 'hideEntity',
+        table: { village: { entity: { phase: 'despawned', remainingTicks: 2 } } },
+        resetFrame: undefined,
+      },
+      { kind: 'restoreEntity', table: {}, resetFrame: owner },
+      {
+        kind: 'removeEntity',
+        table: { village: { entity: { phase: 'removed' } } },
+        resetFrame: undefined,
+      },
+    ])
   })
 
   test.each([
-    { scene: 'missing', entity: 'e001' },
-    { scene: 's001', entity: 'missing' },
-  ])('rejects unknown target before writing: %o', (target) => {
-    expect(() =>
-      reduceEntityEntityLifecycleCommand({}, { kind: 'removeEntity', target }, references),
-    ).toThrow(/未知/)
+    { target: { scene: 'missing', entity: 'entity' }, reason: '未知 scene "missing"' },
+    { target: { scene: 'village', entity: 'missing' }, reason: '未知 entity "village/missing"' },
+  ])('rejects $reason before writing or notifying the scene', async ({ target, reason }) => {
+    const { world, runtime, observed, signal } = lifecycleRuntime()
+    const before = structuredClone(world)
+    await expect(
+      runtime.runCommands([{ kind: 'removeEntity', target }], { signal }),
+    ).rejects.toThrow(reason)
+    expect(world).toEqual(before)
+    expect(observed).toEqual([])
+  })
+
+  test('the exported world-copy adapter returns a separately mutable world', () => {
+    const world = worldFixture()
+    world.entityLifecycles = { forest: { entity: { phase: 'awaitingExit' } } }
+    const before = structuredClone(world)
+    const result = commitWorldEntityEntityLifecycleCommand(
+      world,
+      { kind: 'restoreEntity', target: { scene: 'forest', entity: 'entity' } },
+      references,
+    )
+    expect(result.world.entityLifecycles).toEqual({})
+    expect(result.resetFrameTarget).toEqual({ scene: 'forest', entity: 'entity' })
+    expectDefined(result.world.script).flags.preview = true
+    expect(world).toEqual(before)
   })
 })

@@ -1,4 +1,6 @@
 import type { EntityLifecycleEntry, EntityLifecycleTable } from '@type-pal/content'
+import { expectDefined } from './defined.js'
+import { readOwnEntry, writeOwnEntry } from './scene-entity-values.js'
 
 export type LifecycleTriggerKind = 'manual' | 'touch'
 
@@ -83,23 +85,32 @@ export function applyEntityLifecycleMutation(
   if (!mutation.scene || !mutation.entity)
     throw new Error('lifecycle mutation: scene/entity 不得为空')
   const scene = mutation.scene
-  next[scene] ??= {}
-  const entities = next[scene]
+  let entities = readOwnEntry(next, scene)
+  if (!entities) {
+    entities = {}
+    writeOwnEntry(next, scene, entities)
+  }
   switch (mutation.kind) {
     case 'suspendEntity':
       assertPositiveTicks(mutation.ticks)
-      entities[mutation.entity] = { phase: 'suspended', remainingTicks: mutation.ticks }
+      writeOwnEntry(entities, mutation.entity, {
+        phase: 'suspended',
+        remainingTicks: mutation.ticks,
+      })
       return next
     case 'hideEntity':
       assertPositiveTicks(mutation.ticks)
-      entities[mutation.entity] = { phase: 'despawned', remainingTicks: mutation.ticks }
+      writeOwnEntry(entities, mutation.entity, {
+        phase: 'despawned',
+        remainingTicks: mutation.ticks,
+      })
       return next
     case 'restoreEntity':
       delete entities[mutation.entity]
       if (Object.keys(entities).length === 0) delete next[mutation.scene]
       return next
     case 'removeEntity':
-      entities[mutation.entity] = { phase: 'removed' }
+      writeOwnEntry(entities, mutation.entity, { phase: 'removed' })
       return next
   }
 }
@@ -115,11 +126,10 @@ export function tickEntityLifecycles(
   context: { currentScene: string; eligible: boolean },
 ): LifecycleTickResult {
   if (!context.eligible) return { table, changed: false }
-  const current = table[context.currentScene]
+  const current = readOwnEntry(table, context.currentScene)
   if (!current) return { table, changed: false }
   const next = cloneTable(table)
-  // current was checked above; cloneTable copies every scene and entry without dropping keys.
-  const entities = next[context.currentScene] as typeof current
+  const entities = expectDefined(readOwnEntry(next, context.currentScene))
   let changed = false
   for (const [entity, entry] of Object.entries(entities)) {
     if (entry.phase !== 'suspended' && entry.phase !== 'despawned') continue
@@ -164,7 +174,7 @@ export function restoreAwaitingExitIfOutside(
   entity: string,
   offset: FootAnchorOffset,
 ): EntityLifecycleTable {
-  const entry = table[scene]?.[entity]
+  const entry = readOwnEntry(readOwnEntry(table, scene), entity)
   if (entry?.phase !== 'awaitingExit' || !footAnchorOutsideReappearRect(offset)) return table
   return applyEntityLifecycleMutation(table, { kind: 'restoreEntity', scene, entity })
 }
@@ -180,7 +190,7 @@ export function advanceEntityLifecycleWorldStep(
 ): EntityLifecycleWorldStepResult {
   if (!context.eligible) return { table, changed: false, reappearedEntities: [] }
 
-  const awaitingBefore = Object.entries(table[context.currentScene] ?? {})
+  const awaitingBefore = Object.entries(readOwnEntry(table, context.currentScene) ?? {})
     .filter(([, entry]) => entry.phase === 'awaitingExit')
     .map(([entity]) => entity)
     .sort()
@@ -191,7 +201,7 @@ export function advanceEntityLifecycleWorldStep(
   let next = ticked.table
   const reappearedEntities: string[] = []
   for (const entity of awaitingBefore) {
-    const offset = context.footAnchors?.[entity]
+    const offset = readOwnEntry(context.footAnchors, entity)
     if (!offset || !footAnchorOutsideReappearRect(offset)) continue
     next = applyEntityLifecycleMutation(next, {
       kind: 'restoreEntity',
