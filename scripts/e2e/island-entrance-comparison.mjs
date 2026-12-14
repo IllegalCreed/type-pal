@@ -19,7 +19,15 @@ const eventPath = 'data/extracted/data/event-objects.json'
 const scriptPath = 'data/extracted/events/all.json'
 const assetsPath = 'projects/pal/assets/index.json'
 const enemyIds = [206, 207, 208, 209]
-export const islandEntranceSemanticPaths = Object.freeze([eventPath, scriptPath, assetsPath])
+const teamPath = 'data/extracted/data/enemy-teams.json'
+const enemyPath = 'data/extracted/data/enemies.json'
+export const islandEntranceSemanticPaths = Object.freeze([
+  eventPath,
+  scriptPath,
+  assetsPath,
+  teamPath,
+  enemyPath,
+])
 
 async function readRecording(path, engine) {
   const result = await readBoundStoryRecording({
@@ -38,12 +46,24 @@ async function readRecording(path, engine) {
 
 function nativeEndpoint(engine, payload, continuous) {
   if (engine === 'game') {
-    const { wNumScene, party, Exp } = payload.gs
-    return { scene: wNumScene, position: [party.x, party.y], exp: Exp.rgPrimaryExp[0].wExp }
+    const { wNumScene, party, Exp, dwCash } = payload.gs
+    return {
+      scene: wNumScene,
+      position: [party.x, party.y],
+      facing: party.facing,
+      cash: dwCash,
+      exp: Exp.rgPrimaryExp[0].wExp,
+    }
   }
   const { position, world } = payload
   const { col, row } = continuous ? position : position.pos
-  return { scene: position.sceneId, position: [col, row], exp: world.party[0].exp }
+  return {
+    scene: position.sceneId,
+    position: [col, row],
+    facing: position.facing,
+    cash: world.money,
+    exp: world.party[0].exp,
+  }
 }
 
 function measuredRoute({ report, trace, endpoint }) {
@@ -123,6 +143,8 @@ function measuredRoute({ report, trace, endpoint }) {
   const end = report.endWorld
   assert.equal(endpoint.scene, game ? 18 : 's017')
   assert.equal(end.controlReturned, true)
+  assert.equal(end.facing, endpoint.facing, 'maze arrival facing differs from the terminal world')
+  assert.equal(endpoint.facing, 'up', 'maze arrival facing differs from the route')
   assert.deepEqual(routes[1].completion, {
     scene: end.scene,
     position: grid(end.position),
@@ -190,11 +212,24 @@ function normalizedBattles({ report, trace, endpoint }, route, originals) {
   const encounters = report.encounters.map((battle, i) => {
     const { entityId, teamId, before, after, screens } = battle
     assert.equal(battle.status, 'passed')
-    assert.equal(teamId, originals.get(entityId)?.teamId)
+    const source = originals.get(entityId)
+    assert(source && teamId === source.teamId, 'unexpected island encounter')
     assert.deepEqual(before.party, game ? [0] : ['li-xiaoyao'])
     assert.equal(before.hidden, false)
-    assert.deepEqual(after, { ...before, exp: after.exp, hidden: true })
-    assert(screens.length > 0 && after.exp > before.exp)
+    assert(screens.length > 0)
+    assert.deepEqual(
+      after,
+      { ...before, exp: before.exp + source.exp, cash: before.cash + source.cash, hidden: true },
+      `007 settlement reward differs from ${teamId}`,
+    )
+    if (i > 0) {
+      const prior = report.encounters[i - 1].after
+      assert.deepEqual(
+        [before.exp, before.cash],
+        [prior.exp, prior.cash],
+        'reward lost between encounters',
+      )
+    }
     const hide = hides[i]
     const prior = route.steps.findLast(({ order }) => order < hide.order)
     const next = route.steps.find(({ order }) => order > hide.order)
@@ -231,6 +266,7 @@ function normalizedBattles({ report, trace, endpoint }, route, originals) {
   })
   const last = report.encounters.at(-1)?.after
   assert.equal(last?.exp, endpoint.exp, 'actual endpoint lost battle settlement EXP')
+  assert.equal(last.cash, endpoint.cash, 'actual endpoint lost battle settlement cash')
   return encounters
 }
 
@@ -288,9 +324,11 @@ async function originalHostiles(root, semanticSources) {
     assert.equal(digest, semanticSources[path])
     return JSON.parse(bytes)
   }
-  const [{ eventObjects }, { segments }] = await Promise.all([
+  const [{ eventObjects }, { segments }, teams, enemies] = await Promise.all([
     readPinned(eventPath),
     readPinned(scriptPath),
+    readPinned(teamPath),
+    readPinned(enemyPath),
   ])
   const commands = segments.find(({ name }) => name === 'all').commands
   return new Map(
@@ -300,6 +338,18 @@ async function originalHostiles(root, semanticSources) {
       const trigger = commands.find(({ label }) => label === event.triggerLabel)
       assert.equal(chase.opcode, 0x4c)
       assert.equal(trigger.opcode, 0x07)
+      const team = teams.find((entry) => entry.id === trigger.operands[0])
+      assert(team, 'missing original island enemy team')
+      // These solo encounters do not level up. Count each occupied slot, including duplicates.
+      let exp = 0
+      let cash = 0
+      for (const enemyId of team.enemies) {
+        if (enemyId === 0xffff) continue
+        const enemy = enemies.find((entry) => entry.id === enemyId)
+        assert(enemy, 'missing original island enemy')
+        exp += enemy.exp
+        cash += enemy.cash
+      }
       return [
         `e${id}`,
         {
@@ -308,7 +358,9 @@ async function originalHostiles(root, semanticSources) {
           currentFrame: event.currentFrameNum,
           sprite: event.spriteNum,
           trigger: event.triggerLabel,
-          teamId: `team-${trigger.operands[0]}`,
+          teamId: `team-${team.id}`,
+          exp,
+          cash,
           triggerMode: event.triggerMode,
           chase,
         },
