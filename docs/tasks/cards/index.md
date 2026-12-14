@@ -57,7 +57,6 @@ Template: governance-index-v1 / 1.0.0
 | [PAL-CH1-ACTOR-CURATION-1 — 第一章人物提取与实体关联](PAL-CH1-ACTOR-CURATION-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [PAL-ENTRY-FADE-1 — 场景淡入同时执行前景正文](PAL-ENTRY-FADE-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-BATTLE-MAGIC-PARITY-1 — pre-94 战斗模拟法术与自动防御返工](QUALITY-BATTLE-MAGIC-PARITY-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [QUALITY-E2E-EVIDENCE-1 — E2E 原件、取证与连续回放](QUALITY-E2E-EVIDENCE-1.md) | build | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-1 — editor 测试异步生命周期诊断清理](QUALITY-EDITOR-DIAGNOSTICS-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-2 — C02 宿主与删除生命周期](QUALITY-EDITOR-DIAGNOSTICS-2.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-EDITOR-DIAGNOSTICS-3 — C02 导入、迟到操作者与历史回流](QUALITY-EDITOR-DIAGNOSTICS-3.md) | review | 以任务卡当前准入与看板分工为准。 |
@@ -615,6 +614,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-DOC-GOVERNANCE-TOOLS-1 — 文档登记与发布工具代码质量](QUALITY-DOC-GOVERNANCE-TOOLS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DOC-SOURCE-ADMISSION-1 — 文档位置与测试来源绑定](QUALITY-DOC-SOURCE-ADMISSION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DOCS-GIT-PATH-ENUMERATION-1 — Git路径枚举缓冲区边界](QUALITY-DOCS-GIT-PATH-ENUMERATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-E2E-EVIDENCE-1 — E2E 原件、取证与连续回放](QUALITY-E2E-EVIDENCE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1 — 编辑器作者数据命令质量审核](QUALITY-EDITOR-AUTHOR-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1 — 角色工作台与指令表单治理](QUALITY-EDITOR-CHARACTER-COMMAND-FORMS-1.md) | done | 完成证据、历史签字与交接见原卡。 |

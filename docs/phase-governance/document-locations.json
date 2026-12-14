@@ -75,9 +75,18 @@
         "acceptanceScope": "本轮开工准入、分片范围和实测适用性；历史执行和既有接受保留原时点。"
       }
     },
-    { "path": "docs/ops/archive/audits/b10-1-source-slot-census-2026-08-09.md", "mode": "links" },
-    { "path": "docs/ops/archive/audits/documentation-2026-09-06.md", "mode": "links" },
-    { "path": "docs/ops/archive/audits/worktree-retirement-2026-09-24.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/audits/b10-1-source-slot-census-2026-08-09.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/audits/documentation-2026-09-06.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/audits/worktree-retirement-2026-09-24.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/board-history/README.md",
       "mode": "reviewed",
@@ -95,9 +104,18 @@
       "path": "docs/ops/archive/evidence/ARCH-CURRENT-ONLY-1-retention-ledger.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/protocols/README.md", "mode": "links" },
-    { "path": "docs/ops/archive/protocols/three-sages-20261015.md", "mode": "links" },
-    { "path": "docs/ops/archive/protocols/workflow-snapshot-20261015.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/protocols/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/protocols/three-sages-20261015.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/protocols/workflow-snapshot-20261015.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/README.md",
       "mode": "reviewed",
@@ -117,17 +135,50 @@
       "path": "docs/ops/archive/tasks/cancelled/GAME-PLAYER-POISON-KEY-DOMAIN-1.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/cancelled/README.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A4-own-sprite-upload.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A5-project-export-zip.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-0-resource-closure-registry.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-0A-opening-menu-music-role.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-1-sfx-asset-closure.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-2-static-images-engine-chrome.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-3-cutscene-asset-workbench.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-3B-battle-sprite-asset-closure.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-3T-tileset-asset-closure.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/A7-3W-world-sprite-asset-closure.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/cancelled/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A4-own-sprite-upload.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A5-project-export-zip.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-0-resource-closure-registry.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-0A-opening-menu-music-role.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-1-sfx-asset-closure.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-2-static-images-engine-chrome.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-3-cutscene-asset-workbench.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-3B-battle-sprite-asset-closure.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-3T-tileset-asset-closure.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/A7-3W-world-sprite-asset-closure.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/ARCH-ACTOR-CONDITION-SEED-1-entry-and-story-actor-conditions.md",
       "mode": "links"
@@ -156,8 +207,14 @@
       "path": "docs/ops/archive/tasks/done/ARCH-F2-CURSOR-BATCH-2-remaining-commands.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/ARCH-F2-DS-LABELS-1.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/ARCH-F2-DS-OVERFLOW-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/ARCH-F2-DS-LABELS-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/ARCH-F2-DS-OVERFLOW-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/ARCH-F2-EDITOR-BATTLE-FIELD-COMMANDS-1.md",
       "mode": "links"
@@ -190,9 +247,18 @@
       "path": "docs/ops/archive/tasks/done/ARCH-SUPPORT-GLM-1-eight-audit-packages.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/AUDIT-TEST-QUALITY-1.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/B10-poison-structured-editor.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-1-governance.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/AUDIT-TEST-QUALITY-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/B10-poison-structured-editor.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-1-governance.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-2-shared-codec-boundaries.md",
       "mode": "links"
@@ -225,7 +291,10 @@
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3g-pal-extract-cli-io.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3h-game-assets-shell.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3h-game-assets-shell.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3i-game-dialog-precache-ui.md",
       "mode": "links"
@@ -258,8 +327,14 @@
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3p-event-opcode-player.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3q-game-scene-system.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3r-game-event-system.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3q-game-scene-system.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3r-game-event-system.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-3s-game-battle-system.md",
       "mode": "links"
@@ -300,20 +375,38 @@
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-41-game-analytics-consent-ui.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-43-game-draw-sprite.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-44-game-font.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-43-game-draw-sprite.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-44-game-font.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-45-game-follower-render.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-46-game-draw-confirm.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-47-game-draw-box.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-48-game-draw-equip.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-46-game-draw-confirm.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-47-game-draw-box.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-48-game-draw-equip.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-49-game-draw-inventory.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-50-game-draw-magic.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-50-game-draw-magic.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-51-game-draw-opening-menu.md",
       "mode": "links"
@@ -322,7 +415,10 @@
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-52-game-draw-shop-wave-member.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-54-game-draw-tilemap.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-54-game-draw-tilemap.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-55-game-draw-menu-wave-member.md",
       "mode": "links"
@@ -367,7 +463,10 @@
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-69-game-speedrun-time-format-tests.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/CODE-QUALITY-6a-ledger-integrity.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/CODE-QUALITY-6a-ledger-integrity.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/CODE-QUALITY-70-game-audio-volume-boundary.md",
       "mode": "links"
@@ -428,7 +527,10 @@
       "path": "docs/ops/archive/tasks/done/DOC-TESTING-ARCH-1-testing-document-system.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/E2-patrol-templates.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/E2-patrol-templates.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/E2E-001-CLOSE-1-dialogue-and-actors.md",
       "mode": "links"
@@ -445,19 +547,34 @@
       "path": "docs/ops/archive/tasks/done/N3-1-script-control-flow-modernization.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/OPS-0001-agent-workflow-bootstrap.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/OPS-0001-agent-workflow-bootstrap.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/OPS-CONTENT-DOC-REVIEW-1-deep-reading.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/OPS-DOC-GOVERNANCE-1-deep-layout.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/OPS-DOC-GOVERNANCE-1-deep-layout.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/OPS-MAP-3-current-truth-reconciliation.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/QUALITY-OPQ-RETIREMENT-1.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/QUALITY-TEST-INPUTS-1.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/QUALITY-OPQ-RETIREMENT-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/QUALITY-TEST-INPUTS-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/TEST-CODEX-COMMAND-FORMS-1-current-dialogs.md",
       "mode": "links"
@@ -482,7 +599,10 @@
       "path": "docs/ops/archive/tasks/done/TEST-CODEX-TRANSLATE-EVENTS-1-current-boundaries.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/TEST-CURSOR-ASSET-UI-LARGE-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/TEST-CURSOR-ASSET-UI-LARGE-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/TEST-CURSOR-SCRIPT-PREVIEW-MEDIUM-1.md",
       "mode": "links"
@@ -491,7 +611,10 @@
       "path": "docs/ops/archive/tasks/done/TEST-ENV-STABILITY-1-cache-and-host-load.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/TEST-FROZEN-CLOSE-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/TEST-FROZEN-CLOSE-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/TEST-GLM-WAVE-O-1-supply-validation-tenfold.md",
       "mode": "links"
@@ -504,8 +627,14 @@
       "path": "docs/ops/archive/tasks/done/TEST-GLM-WAVE-Q-1-runtime-residual-tenfold.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/TEST-GROK-BOOT-RESOURCES-MEDIUM-1.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/TEST-GROK-RENDER-HOST-LARGE-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/TEST-GROK-BOOT-RESOURCES-MEDIUM-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/TEST-GROK-RENDER-HOST-LARGE-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/archive/tasks/done/TEST-KIMI-CURRENT-CONTINUATION-MEDIUM-1.md",
       "mode": "links"
@@ -514,9 +643,18 @@
       "path": "docs/ops/archive/tasks/done/TEST-KIMI-SCRIPT-LIFECYCLE-MEDIUM-2.md",
       "mode": "links"
     },
-    { "path": "docs/ops/archive/tasks/done/TESTING-DOC-GOVERNANCE-1-depth.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/done/TESTING-DOC-LAYOUT-1-clean-root.md", "mode": "links" },
-    { "path": "docs/ops/archive/tasks/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/archive/tasks/done/TESTING-DOC-GOVERNANCE-1-depth.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/done/TESTING-DOC-LAYOUT-1-clean-root.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/archive/tasks/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/audits/architecture-debt.md",
       "mode": "reviewed",
@@ -536,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "40d0582a9b64756c32f7bdd7acaea34ddbfce0d2c79e04b1162973c91708b3f6",
+      "afterSha256": "a7e9ea54516566ebd62eda6ce9a9d1f4e9590a3f424cfd8fc9e3f2c8eaae8595",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -545,8 +683,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-15",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 3079,
-        "acceptanceScope": "核新增工具路径按提交增量计入待核，原验收行不变。"
+        "reviewedLines": 3193,
+        "acceptanceScope": "核 101 个原待核路径、11 个承接路径、八维表和旧登记保全，清单 4069，已验 2993、链接路径下未执行的两个入口留审、待核 1074。"
       }
     },
     {
@@ -565,8 +703,14 @@
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source"
     },
-    { "path": "docs/ops/audits/pre-e2e/coverage-determinism.md", "mode": "links" },
-    { "path": "docs/ops/audits/pre-e2e/quality-gate-remediation.md", "mode": "links" },
+    {
+      "path": "docs/ops/audits/pre-e2e/coverage-determinism.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/audits/pre-e2e/quality-gate-remediation.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/audits/README.md",
       "mode": "reviewed",
@@ -586,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "c80195014d782b3ba922595cc8989261bff3b6853e9d3b4647ed1e9448bc463c",
+      "afterSha256": "2ead49acec7134c95079a8decf43ed5f1c6c9823bf85021906283da0b42fe412",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -594,8 +738,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-15",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 205,
-        "acceptanceScope": "核 E2E 工具治理开卡与暂停分工，未纳入另一工作树的新卡。"
+        "reviewedLines": 201,
+        "acceptanceScope": "核治理窗口从活动表退出，保留主线原有分工和旧 E2E 记录。"
       }
     },
     {
@@ -629,10 +773,22 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/CODE-QUALITY-100/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/CODE-QUALITY-101/codex-current-review.md", "mode": "links" },
-    { "path": "docs/ops/evidence/CODE-QUALITY-101/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/CODE-QUALITY-102/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-100/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-101/codex-current-review.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-101/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-102/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/CODE-QUALITY-104/README.md",
       "mode": "reviewed",
@@ -672,7 +828,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/CODE-QUALITY-3Y-CLOSEOUT-1/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-3Y-CLOSEOUT-1/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/CODE-QUALITY-94/approved-closeout/README.md",
       "mode": "reviewed",
@@ -686,9 +845,18 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/CODE-QUALITY-94/codex-final-window.md", "mode": "links" },
-    { "path": "docs/ops/evidence/CODE-QUALITY-94/codex-r2-review.md", "mode": "links" },
-    { "path": "docs/ops/evidence/CODE-QUALITY-94/codex-takeover.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-94/codex-final-window.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-94/codex-r2-review.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-94/codex-takeover.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/CODE-QUALITY-94/current-review/README.md",
       "mode": "reviewed",
@@ -715,9 +883,18 @@
         "acceptanceScope": "复用未变已接受正文，只核本次实际差异、固定来源、具体保全及当前入口；不授产品、历史执行或代码质量closed信用。"
       }
     },
-    { "path": "docs/ops/evidence/CODE-QUALITY-97/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/CODE-QUALITY-98/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/CODE-QUALITY-99/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-97/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-98/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/CODE-QUALITY-99/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/DOCS-FULL-TEMPLATE-1/README.md",
       "mode": "reviewed",
@@ -766,13 +943,34 @@
       "path": "docs/ops/evidence/GAME-ANALYTICS-FAILED-INSTALL-OWNERSHIP-1/README.md",
       "mode": "links"
     },
-    { "path": "docs/ops/evidence/QUALITY-BATTLE-MAGIC-PARITY-1/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-DOCS-GIT-PATH-ENUMERATION-1/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-EDITOR-DIAGNOSTICS-2/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-EDITOR-DIAGNOSTICS-3/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-EDITOR-DIAGNOSTICS-4/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-EDITOR-FORM-FIXTURES-1/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-BATTLE-MAGIC-PARITY-1/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-DOCS-GIT-PATH-ENUMERATION-1/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-EDITOR-DIAGNOSTICS-2/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-EDITOR-DIAGNOSTICS-3/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-EDITOR-DIAGNOSTICS-4/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-EDITOR-FORM-FIXTURES-1/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-EDITOR-UPLOAD-DIAGNOSTICS-1/recovery/README.md",
       "mode": "links"
@@ -781,7 +979,10 @@
       "path": "docs/ops/evidence/QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1/c09/README.md",
       "mode": "links"
     },
-    { "path": "docs/ops/evidence/QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-EDITOR-VIEWER-DIAGNOSTICS-1/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-EDITOR-WORLD-SPRITE-DIAGNOSTICS-1/README.md",
       "mode": "links"
@@ -811,7 +1012,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/QUALITY-FETCH-ABORT-LIFECYCLE-1/c1/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-FETCH-ABORT-LIFECYCLE-1/c1/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-GAME-LOCALIZATION-1/README.md",
       "mode": "reviewed",
@@ -825,7 +1029,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/QUALITY-GAME-PRESENT-HOST-TESTS-1/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-GAME-PRESENT-HOST-TESTS-1/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-GAME-RUNTIME-DIAGNOSTICS-1/c2/README.md",
       "mode": "links"
@@ -886,13 +1093,22 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/2/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/2b/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/2/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/2b/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3-annotate/README.md",
       "mode": "links"
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3b/closeout/README.md",
       "mode": "reviewed",
@@ -910,7 +1126,10 @@
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3b/raw-tests/README.md",
       "mode": "links"
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3b/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3b/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3c/README.md",
       "mode": "reviewed",
@@ -924,8 +1143,14 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3d/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3g/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3d/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3g/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3h/blob-quality/README.md",
       "mode": "links"
@@ -934,7 +1159,10 @@
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3h/fetch-retry/README.md",
       "mode": "links"
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3h/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3h/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/3h/rle-boot-quality/README.md",
       "mode": "reviewed",
@@ -1062,7 +1290,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/6a/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/6a/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/72-boot-loading/approved-fix/README.md",
       "mode": "links"
@@ -1071,8 +1302,14 @@
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/72-boot-loading/README.md",
       "mode": "links"
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/92/README.md", "mode": "links" },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/all-cards.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/92/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/all-cards.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/approved-boundaries/README.md",
       "mode": "reviewed",
@@ -1626,7 +1863,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/rle/README.md", "mode": "links" },
+    {
+      "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/rle/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/evidence/QUALITY-PRE94-RETROSPECTIVE-1/shared-codecs/README.md",
       "mode": "reviewed",
@@ -2073,7 +2313,10 @@
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source"
     },
-    { "path": "docs/ops/tasks/DOCS-NATIVE-JSON-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/DOCS-NATIVE-JSON-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/DOCS-RECORD-INTEGRITY-1.md",
       "mode": "reviewed",
@@ -2087,7 +2330,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/DOCS-REGISTRY-SPLIT-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/DOCS-REGISTRY-SPLIT-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/E2E-R4-1-route-and-checkpoint-foundation.md",
       "mode": "reviewed",
@@ -2127,7 +2373,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/GAME-ANALYTICS-FAILED-INSTALL-OWNERSHIP-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/GAME-ANALYTICS-FAILED-INSTALL-OWNERSHIP-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/GAME-BATTLE-ITEM-LIVE-INVENTORY-1.md",
       "mode": "reviewed",
@@ -2141,8 +2390,14 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/GAME-BATTLE-POSTSCRIPT-DIALOG-ORDER-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/GAME-BATTLE-POSTSCRIPT-PLAYER-STATE-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/GAME-BATTLE-POSTSCRIPT-DIALOG-ORDER-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/GAME-BATTLE-POSTSCRIPT-PLAYER-STATE-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/GAME-COMMAND-BUS-API-CLEANUP-1.md",
       "mode": "reviewed",
@@ -2182,7 +2437,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/GAME-INPUT-ROTATION-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/GAME-INPUT-ROTATION-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/GAME-MAGIC-NUMERIC-ASSIGNMENT-1.md",
       "mode": "reviewed",
@@ -2222,7 +2480,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/GAME-NANZHAO-ROOM-EXIT-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/GAME-NANZHAO-ROOM-EXIT-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/GAME-OPENING-CANCEL-CURSOR-1.md",
       "mode": "reviewed",
@@ -2314,7 +2575,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/GAME-UI-ASSET-FRAME-IDENTITY-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/GAME-UI-ASSET-FRAME-IDENTITY-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/GAME-VIDEO-PUBLISH-BOUNDARY-1.md",
       "mode": "reviewed",
@@ -2331,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "3331ddac596e8a80bcbfc56a7fc159453e32d1f35965e806b9803deda02a5036",
+      "afterSha256": "b18c196c7a4b931eab940675684222d99b1a6ac1958ba3ae4bcc5c4a7de0adb8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -2340,7 +2604,7 @@
         "date": "2026-12-15",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 709,
-        "acceptanceScope": "核本次新增治理卡的 build 状态和生成索引。"
+        "acceptanceScope": "核本卡有限收口和生成索引。"
       }
     },
     {
@@ -2369,7 +2633,10 @@
         "acceptanceScope": "接受重复实施席位转 cancelled、明确后继卡；固定引文 2492B、SHA 精确不变，原只读失败、原时点状态完整保留，不发双重完成信用。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-COVERAGE-PREFLIGHT-PROBES-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-COVERAGE-PREFLIGHT-PROBES-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-DOCS-GIT-PATH-ENUMERATION-1.md",
       "mode": "reviewed",
@@ -2500,9 +2767,18 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-EXTRACT-EVENT-TESTS-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-EXTRACT-FONT-TESTS-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-EXTRACT-MANIFEST-TESTS-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-EXTRACT-EVENT-TESTS-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-EXTRACT-FONT-TESTS-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-EXTRACT-MANIFEST-TESTS-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-EXTRACT-OUTPUT-BOUNDARY-1.md",
       "mode": "reviewed",
@@ -2516,7 +2792,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-EXTRACT-RAW-TABLE-TESTS-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-EXTRACT-RAW-TABLE-TESTS-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-EXTRACT-RAW-TEST-EXECUTION-1.md",
       "mode": "reviewed",
@@ -2530,9 +2809,18 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-EXTRACT-SCENE-IMAGE-TESTS-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-EXTRACT-TABLE-TESTS-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-EXTRACT-UNUSED-ADAPTERS-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-EXTRACT-SCENE-IMAGE-TESTS-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-EXTRACT-TABLE-TESTS-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-EXTRACT-UNUSED-ADAPTERS-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-FETCH-ABORT-LIFECYCLE-1.md",
       "mode": "reviewed",
@@ -2546,7 +2834,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-GAME-ASSET-RENDER-TESTS-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-GAME-ASSET-RENDER-TESTS-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-GAME-LOCALIZATION-1.md",
       "mode": "reviewed",
@@ -2560,7 +2851,10 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-GAME-PRESENT-HOST-TESTS-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-GAME-PRESENT-HOST-TESTS-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-GAME-RUNTIME-DIAGNOSTICS-1.md",
       "mode": "reviewed",
@@ -2587,9 +2881,18 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-INITIALIZER-FIXTURES-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-LINT-ZERO-TEST-CONTRACT-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-LOCALE-DEFINITION-OWNERSHIP-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-INITIALIZER-FIXTURES-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-LINT-ZERO-TEST-CONTRACT-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-LOCALE-DEFINITION-OWNERSHIP-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-MIGRATION-ASSET-TAKEOVER-1.md",
       "mode": "reviewed",
@@ -2655,8 +2958,14 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-NAMING-ORGANIZATION-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-PENDING-100-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-NAMING-ORGANIZATION-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-PENDING-100-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-PENDING-100-2.md",
       "mode": "reviewed",
@@ -2683,9 +2992,18 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-PRE94-RETROSPECTIVE-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-RECENT-200-ACCEPTANCE-AUDIT-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-RECENT-200-CONTENT-AUDIT-2.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-PRE94-RETROSPECTIVE-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-RECENT-200-ACCEPTANCE-AUDIT-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-RECENT-200-CONTENT-AUDIT-2.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/QUALITY-REVIEW-52-CLOSEOUT-1.md",
       "mode": "reviewed",
@@ -2712,8 +3030,14 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/ops/tasks/QUALITY-SHOP-DEFINITION-OWNERSHIP-1.md", "mode": "links" },
-    { "path": "docs/ops/tasks/QUALITY-TOOLS-CONTRACT-TESTS-1.md", "mode": "links" },
+    {
+      "path": "docs/ops/tasks/QUALITY-SHOP-DEFINITION-OWNERSHIP-1.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/ops/tasks/QUALITY-TOOLS-CONTRACT-TESTS-1.md",
+      "mode": "links"
+    },
     {
       "path": "docs/ops/tasks/README.md",
       "mode": "reviewed",
@@ -2777,7 +3101,10 @@
       },
       "historyDisposition": "fixed-git-source"
     },
-    { "path": "docs/phase-governance/cross-phase-matrix.md", "mode": "links" },
+    {
+      "path": "docs/phase-governance/cross-phase-matrix.md",
+      "mode": "links"
+    },
     {
       "path": "docs/phase-governance/README.md",
       "mode": "reviewed",
@@ -2798,18 +3125,54 @@
       "path": "docs/phase-governance/reviews/20261018-document-registry-storage-v2-design.md",
       "mode": "links"
     },
-    { "path": "docs/phase-governance/reviews/README.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/archive-record.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/audit-report.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/design-spec.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/evidence-receipt.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/governance-index.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/guide-runbook.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/narrative-idea.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/plan-status.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/README.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/reference-canon.md", "mode": "links" },
-    { "path": "docs/phase-governance/templates/registry-proposal-20261011.md", "mode": "links" },
+    {
+      "path": "docs/phase-governance/reviews/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/archive-record.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/audit-report.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/design-spec.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/evidence-receipt.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/governance-index.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/guide-runbook.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/narrative-idea.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/plan-status.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/reference-canon.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase-governance/templates/registry-proposal-20261011.md",
+      "mode": "links"
+    },
     {
       "path": "docs/phase-governance/templates/task-card.md",
       "mode": "reviewed",
@@ -2853,7 +3216,10 @@
         "acceptanceScope": "核原盘活对象和穿云掌及客房过场的实际指令。"
       }
     },
-    { "path": "docs/phase1/plans/2026-05-30-opcode-2-remaining.md", "mode": "links" },
+    {
+      "path": "docs/phase1/plans/2026-05-30-opcode-2-remaining.md",
+      "mode": "links"
+    },
     {
       "path": "docs/phase1/plans/README.md",
       "mode": "reviewed",
@@ -2883,21 +3249,54 @@
         "acceptanceScope": "仅本次列明的实际差异与来源/保全/消费者；沿用未变正文此前接受，不认证新的全文逐行阅读、产品运行、E2E、视觉、部署或全仓代码质量。"
       }
     },
-    { "path": "docs/phase1/status/opcode-status.md", "mode": "links" },
-    { "path": "docs/phase2/archive/audits/a7-0-music-resource-closure-report.md", "mode": "links" },
+    {
+      "path": "docs/phase1/status/opcode-status.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/audits/a7-0-music-resource-closure-report.md",
+      "mode": "links"
+    },
     {
       "path": "docs/phase2/archive/audits/a7-2-static-images-engine-chrome-report.md",
       "mode": "links"
     },
-    { "path": "docs/phase2/archive/audits/a7-resource-closure-audit.md", "mode": "links" },
-    { "path": "docs/phase2/archive/audits/README.md", "mode": "links" },
-    { "path": "docs/phase2/archive/designs/cutscene-asset-workbench-design.md", "mode": "links" },
-    { "path": "docs/phase2/archive/designs/README.md", "mode": "links" },
-    { "path": "docs/phase2/archive/mockups/README.md", "mode": "links" },
-    { "path": "docs/phase2/archive/plans/README.md", "mode": "links" },
-    { "path": "docs/phase2/archive/README.md", "mode": "links" },
-    { "path": "docs/phase2/archive/slices/indoor/README.md", "mode": "links" },
-    { "path": "docs/phase2/archive/slices/README.md", "mode": "links" },
+    {
+      "path": "docs/phase2/archive/audits/a7-resource-closure-audit.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/audits/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/designs/cutscene-asset-workbench-design.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/designs/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/mockups/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/plans/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/slices/indoor/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/phase2/archive/slices/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/phase2/capability-map.md",
       "mode": "reviewed",
@@ -3126,15 +3525,42 @@
         "acceptanceScope": "贡献者按白名单全文治理；独立验收核实际差异、来源/保全及适用范围，必要项定向展开；reviewedLines仅为候选正文行数，不认证独立全文阅读或产品执行。"
       }
     },
-    { "path": "docs/testing/_templates/e2e-report.md", "mode": "links" },
-    { "path": "docs/testing/_templates/e2e-stage-README.md", "mode": "links" },
-    { "path": "docs/testing/_templates/quality-gate.md", "mode": "links" },
-    { "path": "docs/testing/_templates/test-catalog.md", "mode": "links" },
-    { "path": "docs/testing/_templates/test-contract.md", "mode": "links" },
-    { "path": "docs/testing/_templates/test-domain-report.md", "mode": "links" },
-    { "path": "docs/testing/_templates/test-e2e-stage.md", "mode": "links" },
-    { "path": "docs/testing/_templates/test-run-report.md", "mode": "links" },
-    { "path": "docs/testing/archive/architecture-regression-lab-history.md", "mode": "links" },
+    {
+      "path": "docs/testing/_templates/e2e-report.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/_templates/e2e-stage-README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/_templates/quality-gate.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/_templates/test-catalog.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/_templates/test-contract.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/_templates/test-domain-report.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/_templates/test-e2e-stage.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/_templates/test-run-report.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/archive/architecture-regression-lab-history.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/archive/architecture-regression-lab/architecture-regression-lab-codex-r10-review.md",
       "mode": "links"
@@ -3179,7 +3605,10 @@
       "path": "docs/testing/archive/architecture-regression-lab/architecture-regression-lab-completion.md",
       "mode": "links"
     },
-    { "path": "docs/testing/archive/architecture-regression-lab/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/archive/architecture-regression-lab/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/archive/legacy/batches/finite-test-intake-20261003/audit-report.md",
       "mode": "links"
@@ -3358,10 +3787,22 @@
       "path": "docs/testing/domains/content/authoring-and-runtime/tools/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/content/editor-workflows/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/content/engine-boundaries/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/content/testing-records/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/cross-phase/script-corrections/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/content/editor-workflows/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/content/engine-boundaries/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/content/testing-records/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/cross-phase/script-corrections/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/cross-phase/script-corrections/report.md",
       "mode": "reviewed",
@@ -3380,7 +3821,10 @@
       "path": "docs/testing/domains/editor/authoring-and-runtime/tools/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/editor/battle/tools/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/editor/battle/tools/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/editor/commands/command-form-families/history/README.md",
       "mode": "links"
@@ -3389,26 +3833,62 @@
       "path": "docs/testing/domains/editor/commands/command-form-families/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/editor/commands/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/editor/editor-workflows/tools/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/editor/commands/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/editor/editor-workflows/tools/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/editor/map/map-workspace-sessions/history/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/editor/map/map-workspace-sessions/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/editor/map/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/editor/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/editor/supply-and-import/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/editor/testing-records/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/migration/supply-and-import/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/ops/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/ops/testing-governance/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/ops/testing-records/tools/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/editor/map/map-workspace-sessions/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/editor/map/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/editor/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/editor/supply-and-import/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/editor/testing-records/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/migration/supply-and-import/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/ops/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/ops/testing-governance/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/ops/testing-records/tools/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/persistence/save-and-recovery/tools/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/phase1-runtime/control-rotation/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/phase1-runtime/control-rotation/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/phase1-runtime/control-rotation/report.md",
       "mode": "reviewed",
@@ -3444,19 +3924,34 @@
       },
       "templateId": "test-domain-report-v1"
     },
-    { "path": "docs/testing/domains/phase1-runtime/dependencies/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/phase1-runtime/dependencies/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/phase1-runtime/engine-boundaries/tools/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/phase1-runtime/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/quality/quality-gates/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/phase1-runtime/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/quality/quality-gates/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/runtime/battle/battle-host/history/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/runtime/battle/battle-host/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/runtime/battle/battle-host/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/runtime/battle/battle-session-owners/history/README.md",
       "mode": "links"
@@ -3465,29 +3960,74 @@
       "path": "docs/testing/domains/runtime/battle/battle-session-owners/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/runtime/battle/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/battle/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/editor-workflows/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/engine-boundaries/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/menu/menu-session/history/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/menu/menu-session/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/menu/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/save-and-recovery/tools/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/runtime/battle/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/battle/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/editor-workflows/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/engine-boundaries/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/menu/menu-session/history/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/menu/menu-session/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/menu/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/save-and-recovery/tools/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/runtime/scene/active-scene/history/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/runtime/scene/active-scene/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/scene/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/scene/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/testing-records/tools/README.md", "mode": "links" },
-    { "path": "docs/testing/domains/runtime/world/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/runtime/scene/active-scene/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/scene/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/scene/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/testing-records/tools/README.md",
+      "mode": "links"
+    },
+    {
+      "path": "docs/testing/domains/runtime/world/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/domains/runtime/world/world-runtime/history/README.md",
       "mode": "links"
     },
-    { "path": "docs/testing/domains/runtime/world/world-runtime/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/domains/runtime/world/world-runtime/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/e2e/contract.md",
       "mode": "reviewed",
@@ -3556,7 +4096,10 @@
         "acceptanceScope": "按固定已刊主线 778928d 批验 e2e-route 的唯一 testing-meta，仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。元数据其余字段不变，元数据块外逐字节保留；不授予运行、E2E 或视觉信用。"
       }
     },
-    { "path": "docs/testing/e2e/stages/001-opening/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/e2e/stages/001-opening/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/e2e/stages/001-opening/report.md",
       "mode": "reviewed",
@@ -3571,7 +4114,10 @@
       },
       "templateId": "test-run-report-v1"
     },
-    { "path": "docs/testing/e2e/stages/002-inn-guests-and-reward/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/e2e/stages/002-inn-guests-and-reward/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/e2e/stages/002-inn-guests-and-reward/report.md",
       "mode": "reviewed",
@@ -3586,7 +4132,10 @@
         "acceptanceScope": "按固定已刊主线 778928d 批验 e2e-002 的唯一 testing-meta，仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。元数据其余字段不变，元数据块外逐字节保留；不授予运行、E2E 或视觉信用。"
       }
     },
-    { "path": "docs/testing/e2e/stages/003-kitchen/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/e2e/stages/003-kitchen/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/e2e/stages/003-kitchen/report.md",
       "mode": "reviewed",
@@ -3601,7 +4150,10 @@
         "acceptanceScope": "按固定已刊主线 778928d 批验 e2e-003 的唯一 testing-meta，仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。元数据其余字段不变，元数据块外逐字节保留；不授予运行、E2E 或视觉信用。"
       }
     },
-    { "path": "docs/testing/e2e/stages/004-meal/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/e2e/stages/004-meal/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/e2e/stages/004-meal/report.md",
       "mode": "reviewed",
@@ -3616,7 +4168,10 @@
         "acceptanceScope": "按固定已刊主线 778928d 批验 e2e-004 的唯一 testing-meta，仅当前 character.ts 版本引文摘要和一条附加回绑历史改变。元数据其余字段不变，元数据块外逐字节保留；不授予运行、E2E 或视觉信用。"
       }
     },
-    { "path": "docs/testing/e2e/stages/005-shrimp/README.md", "mode": "links" },
+    {
+      "path": "docs/testing/e2e/stages/005-shrimp/README.md",
+      "mode": "links"
+    },
     {
       "path": "docs/testing/e2e/stages/005-shrimp/report.md",
       "mode": "reviewed",
@@ -3689,7 +4244,10 @@
         "acceptanceScope": "贡献者按白名单全文治理；独立验收核实际差异、来源/保全及适用范围，必要项定向展开；reviewedLines仅为候选正文行数，不认证独立全文阅读或产品执行。"
       }
     },
-    { "path": "packages/editor/README.md", "mode": "links" },
+    {
+      "path": "packages/editor/README.md",
+      "mode": "links"
+    },
     {
       "path": "packages/game/README.md",
       "mode": "reviewed",
@@ -3729,7 +4287,10 @@
         "acceptanceScope": "贡献者按白名单全文治理；独立验收核实际差异、来源/保全及适用范围，必要项定向展开；reviewedLines仅为候选正文行数，不认证独立全文阅读或产品执行。"
       }
     },
-    { "path": "patches/README.md", "mode": "links" },
+    {
+      "path": "patches/README.md",
+      "mode": "links"
+    },
     {
       "path": "projects/e2e-own/README.md",
       "mode": "reviewed",
@@ -6906,18 +7467,23 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-EVIDENCE-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "cfd3ae7390aaf1a4f5ccc62c3aed9931b4a8a910b82686e326e82b0a8ac41b56",
+      "afterSha256": "08531301332a5b20a2c902e7ccbb33151d7e22c450cc992c332130b65e7c01ee",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-15",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 49,
-        "acceptanceScope": "核本提交的实施进度与范围，整批原件及验收另记。"
+        "reviewedLines": 157,
+        "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
       }
     }
   ],
-  "retired": [{ "path": "CLAUDE.md", "replacement": "docs/phase1/README.md" }],
+  "retired": [
+    {
+      "path": "CLAUDE.md",
+      "replacement": "docs/phase1/README.md"
+    }
+  ],
   "routing": {
     "entry": "AGENTS.md",
     "entrySection": "操作与必读",
@@ -6953,10 +7519,22 @@
         "operation": "写、改或审查测试",
         "required": ["docs/testing/governance.md", "docs/engineering/guides/agent-workflow.md"]
       },
-      { "operation": "第一阶段机制或缺陷", "required": ["docs/phase1/README.md"] },
-      { "operation": "第二阶段引擎、编辑器或内容", "required": ["docs/phase2/READ-FIRST.md"] },
-      { "operation": "世界观查证、剧情设定或创作", "required": ["docs/lore/README.md"] },
-      { "operation": "第三阶段规划、储备或参考", "required": ["docs/phase3/README.md"] },
+      {
+        "operation": "第一阶段机制或缺陷",
+        "required": ["docs/phase1/README.md"]
+      },
+      {
+        "operation": "第二阶段引擎、编辑器或内容",
+        "required": ["docs/phase2/READ-FIRST.md"]
+      },
+      {
+        "operation": "世界观查证、剧情设定或创作",
+        "required": ["docs/lore/README.md"]
+      },
+      {
+        "operation": "第三阶段规划、储备或参考",
+        "required": ["docs/phase3/README.md"]
+      },
       {
         "operation": "E2E、剧情回写或编辑器预览起点",
         "required": ["docs/testing/e2e/contract.md", "docs/lore/timeline.md"]
@@ -8950,6 +9528,12 @@
       "sha256": "cbf2215eda1ea9d4803289d01ec815634943d89938b6d22b4c30d6918a146247",
       "bytes": 5525860,
       "purpose": "文档来源与治理窗口的冻结清单、交回补丁、逐文件处置、反例及集中验证原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-EVIDENCE-1.tar.gz",
+      "sha256": "f2c38b39ad13e6465c86c3523e1a094b6ad405b4144bff1d24f1effe94f40fd1",
+      "bytes": 782349,
+      "purpose": "E2E 工具治理的逐文件判断、测试对应、必要原始回执、双端采集索引及只读复验入口。"
     }
   ],
   "artifactAliases": [],

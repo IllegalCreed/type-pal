@@ -45,10 +45,6 @@ Template: governance-index-v1 / 1.0.0
 | 仓库瘦身 | [产物退出流程](../engineering/guides/agent-workflow.md#任务产物收口用户-2026-11-02-固化)、[长期覆盖清单](../engineering/guides/agent-workflow.md#长期清理覆盖范围) | 本批本地清理done；长期方向持续 | 全仓 / 文件与本地Git资源 | 当前归属/会话占用、未提交及忽略内容、真实消费者与可恢复来源 | 本批统一PR；后续任务按现行流程收口新产物，保留活跃开发与有Owner/触发的必要恢复资料 |
 | 测试与覆盖率 | [测试治理](../testing/governance.md)、[官方 fast 基线](../../scripts/coverage/baseline.fast.json)、[测试目录](../testing/indexes/README.md) | 持续；基线已有，按真实业务缺口补强 | 跨第一/二阶段 | 合法输入、真实 caller/oracle、排重；集中窗口核官方门 | 结合当前模块补关键未覆盖分支、精简弱测试；不以例数/总比例替代质量 |
 
-### 代码治理的 E2E 工具复核
-
-[原件、取证与连续回放](cards/QUALITY-E2E-EVIDENCE-1.md)处于 build。由 Codex 按现行主线复核，保留暂停分支持有的工作。
-
 ### 文档治理：已完成批次
 
 全量父卡、catalog/registry存储、原生JSON/Vitest与记录可信度五子卡已经按后继有效接受和最终主线硬门收口，006任务仅复用原技术/用户判断解除集成停止线。终态卡从活动分工退出，通过[生成索引](cards/index.md)检索；旧R波撤信不恢复，未知历史来源不认证。
