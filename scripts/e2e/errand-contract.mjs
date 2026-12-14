@@ -682,17 +682,6 @@ export function assertErrandRestored(trace, payload, engine) {
 export const errandScene = (s, engine, sid) =>
   s.scene === (engine === 'game' ? Number(sid.slice(1)) + 1 : sid)
 
-export function errandReforgeTouchDestination(actor) {
-  assert(
-    actor?.visible && actor.activation?.on === 'touch',
-    'actual resolved touch target inactive',
-  )
-  const { range } = actor.activation,
-    [col, row] = actor.position
-  assert(Number.isFinite(range) && range >= 0)
-  return (c, r) => Math.max(Math.abs(c - col), Math.abs(r - row)) <= range
-}
-
 export function errandArguments(args) {
   const options = { headless: false, case: 'story' }
   const seen = new Set()
