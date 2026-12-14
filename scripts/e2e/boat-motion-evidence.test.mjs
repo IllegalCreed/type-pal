@@ -23,9 +23,9 @@ test('boat proof consumes completed draws, retains real drift and never borrows 
     persistent: {},
     hooks: {},
     actors: {
-      party: { position: [0, 4, 0], facing: 'up', visible: true },
-      e116: { position: [2, 8, 0], facing: 'up', visible: true },
-      e117: { position: [0, 10.25, 0], facing: 'up', visible: true },
+      party: { position: [121, 29, 0], facing: 'up', visible: true },
+      e116: { position: [123, 33, 0], facing: 'up', visible: true },
+      e117: { position: [121, 35.25, 0], facing: 'up', visible: true },
     },
   }
   const point = (source) => {
@@ -48,10 +48,9 @@ test('boat proof consumes completed draws, retains real drift and never borrows 
   assert.equal(samples.length, 5)
   assert.equal(assertBoatMotion(samples).partyBoatRelative, 'constant-through-ride')
   const before = structuredClone(samples)
-  const drift = structuredClone(trace)
-  const lastParty = drift.events.findLast((e) => e.kind === 'actor' && e.id === 'party')
+  const lastParty = trace.events.findLast((e) => e.kind === 'actor' && e.id === 'party')
   lastParty.state.position[0] += 1 / 65536
-  const wrong = boatMotionEvidence(drift, -1, Infinity)
+  const wrong = boatMotionEvidence(trace, -1, Infinity)
   assert.throws(() => assertBoatMotion(wrong), /party detached/)
   assert.equal(
     summarizeBoatMotion(wrong).partyOffsets.length,
@@ -59,6 +58,9 @@ test('boat proof consumes completed draws, retains real drift and never borrows 
     'a fractional mismatch is not rounded away',
   )
   assert.deepEqual(samples, before, 'derived samples are detached from raw evidence')
+  lastParty.state.position[0] = null
+  assert.throws(() => boatMotionEvidence(trace, -1, Infinity), /complete committed pose/)
+  lastParty.state.position[0] = before.at(-1).position[0]
   // Continue the real collector with a transient rider drift on a stationary boat,
   // then restore the rider before the next movement. Both records must survive.
   for (const offset of [1, -1]) {

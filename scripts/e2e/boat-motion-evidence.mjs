@@ -40,8 +40,18 @@ export function boatMotionEvidence(trace, startOrder, endOrder) {
     }
     if (draw.scene !== 's005' || draw.order <= startOrder || draw.order > endOrder) continue
     const actor = (id) => current.get(`${draw.sceneVisit}/s005/${id}`)
+    // Reject incomplete coordinates before conversion can turn a null axis into zero.
+    const dimensions = actor('party')?.position?.length
     assert(
-      actor('party')?.position && actor('e116')?.position && actor('e117')?.position,
+      (dimensions === 2 || dimensions === 3) &&
+        ['party', 'e116', 'e117'].every((id) => {
+          const position = actor(id)?.position
+          return (
+            Array.isArray(position) &&
+            position.length === dimensions &&
+            position.every(Number.isFinite)
+          )
+        }),
       `boat draw ${draw.order} has no complete committed pose`,
     )
     const sample = {
