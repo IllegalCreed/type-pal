@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, realpath, writeFile } from 'node:fs/promises'
-import { basename, dirname, isAbsolute, relative, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 export const EVIDENCE_MAX_BYTES = 256 * 1024 * 1024
@@ -9,7 +9,9 @@ export const EVIDENCE_MAX_BYTES = 256 * 1024 * 1024
 /** The returned binding describes exactly one immutable serialization, never a re-encoding. */
 export function encodeEvidenceArtifact(value, maxBytes = EVIDENCE_MAX_BYTES) {
   assert(Number.isSafeInteger(maxBytes) && maxBytes > 0, 'invalid evidence byte budget')
-  const bytes = `${JSON.stringify(value)}\n`,
+  const serialized = JSON.stringify(value)
+  assert(serialized !== undefined, 'evidence export must have a JSON representation')
+  const bytes = `${serialized}\n`,
     byteLength = Buffer.byteLength(bytes)
   assert(byteLength <= maxBytes, 'trace exceeds bounded evidence byte budget')
   return { bytes, byteLength, sha256: digest(bytes) }
@@ -21,23 +23,19 @@ export async function writeEvidenceArtifact(directory, name, value, maxBytes) {
   return { path: name, sha256: artifact.sha256, byteLength: artifact.byteLength }
 }
 
+function escapesDirectory(path) {
+  return path === '..' || path.startsWith(`..${sep}`) || isAbsolute(path)
+}
+
 async function evidencePath(directory, name, reading = false) {
   assert(typeof name === 'string' && name && !isAbsolute(name), 'invalid evidence relative path')
   const path = resolve(directory, name),
     local = relative(resolve(directory), path)
-  assert(
-    local && local !== '..' && !local.startsWith('../'),
-    'evidence path escapes report directory',
-  )
+  assert(local && !escapesDirectory(local), 'evidence path escapes report directory')
   const physicalRoot = await realpath(directory),
     physicalPath = await realpath(reading ? path : dirname(path)),
     physicalRelative = relative(physicalRoot, physicalPath)
-  assert(
-    physicalRelative !== '..' &&
-      !physicalRelative.startsWith('../') &&
-      !isAbsolute(physicalRelative),
-    'evidence symlink escapes report directory',
-  )
+  assert(!escapesDirectory(physicalRelative), 'evidence symlink escapes report directory')
   return path
 }
 
@@ -73,7 +71,10 @@ export async function readEvidenceArtifact(directory, reference) {
 export async function readCheckpointInput(predecessor, engine, fragment) {
   assert(predecessor?.report, 'actual predecessor report required')
   const directory = dirname(resolve(predecessor.report))
-  const report = await readEvidenceArtifact(directory, { path: basename(predecessor.report) })
+  const report = await readEvidenceArtifact(directory, {
+    path: basename(predecessor.report),
+    sha256: predecessor.reportSha256,
+  })
   assert.equal(report.value.status, 'passed')
   assert.equal(report.value.engine, engine)
   assert.equal(report.value.fragment, fragment)

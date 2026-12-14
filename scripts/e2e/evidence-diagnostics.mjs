@@ -3,21 +3,16 @@
 export function guardedEvidenceReader({ page, read, diagnostics }) {
   const failed = new WeakSet()
   const diagnose = async (operation, statusOnly) => {
-    const source = page()
-    if (!source || source.isClosed() || (!statusOnly && failed.has(source))) {
-      diagnostics.push({
-        label: statusOnly ? 'failure status' : 'failure evidence',
-        skipped: !source ? 'no page' : source.isClosed() ? 'page closed' : 'export already failed',
-      })
-      return
-    }
+    const label = statusOnly ? 'failure status' : 'failure evidence'
     try {
-      await operation()
+      const source = page()
+      if (!source) diagnostics.push({ label, skipped: 'no page' })
+      else if (source.isClosed()) diagnostics.push({ label, skipped: 'page closed' })
+      else if (!statusOnly && failed.has(source)) {
+        diagnostics.push({ label, skipped: 'export already failed' })
+      } else await operation()
     } catch (error) {
-      diagnostics.push({
-        label: statusOnly ? 'failure status' : 'failure evidence',
-        error: error.stack ?? String(error),
-      })
+      diagnostics.push({ label, error: error?.stack ?? String(error) })
     }
   }
   return {

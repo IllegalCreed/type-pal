@@ -2,19 +2,27 @@ import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { readFile, realpath, stat } from 'node:fs/promises'
-import { dirname, isAbsolute, relative, resolve } from 'node:path'
+import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import ts from 'typescript'
 
 const codeFile = (path) => /\.[cm]?[jt]sx?$/.test(path)
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
+// Receipt keys and the shared data/extracted prefix use repository separators.
+const repositoryRelative = (root, file) => relative(root, file).replaceAll(sep, '/')
+
+function escapesRepository(path) {
+  return path === '..' || path.startsWith('../') || isAbsolute(path)
+}
+
 /** Check before reading, including symlink targets. Artifact paths are not authority. */
 async function repositoryFile(root, name) {
   assert(typeof name === 'string' && name && !isAbsolute(name), 'invalid dependency path')
-  const local = relative(resolve(root), resolve(root, name))
-  assert(local && local !== '..' && !local.startsWith('../'), 'dependency escaped repository')
-  const physical = relative(await realpath(root), await realpath(resolve(root, local)))
-  if (physical === '..' || physical.startsWith('../') || isAbsolute(physical)) {
+  const local = repositoryRelative(root, resolve(root, name))
+  assert(local && !escapesRepository(local), 'dependency escaped repository')
+  const target = await realpath(resolve(root, local))
+  const physical = repositoryRelative(await realpath(root), target)
+  if (escapesRepository(physical)) {
     // Managed worktrees share extracted inputs with their Git common checkout.
     // The exact mapping comes from local Git, never from a report's claimed root.
     assert(local.startsWith('data/extracted/'), 'dependency symlink escaped repository')
@@ -25,7 +33,7 @@ async function repositoryFile(root, name) {
     ).trim()
     const expected = resolve(dirname(common), local)
     assert.equal(
-      await realpath(resolve(root, local)),
+      target,
       await realpath(expected),
       'dependency symlink differs from shared extracted input',
     )
@@ -69,7 +77,7 @@ export async function localDependencyGraph(root, entries, browserPackage) {
   }
   while (pending.length) {
     const path = await local(pending.pop())
-    assert(!path.startsWith('../') && !path.startsWith('/'), 'dependency escaped repository')
+    assert(!escapesRepository(path.replaceAll(sep, '/')), 'dependency escaped repository')
     if (files.has(path)) continue
     files.add(path)
     if (!codeFile(path)) continue
@@ -124,7 +132,7 @@ export async function localDependencyGraph(root, entries, browserPackage) {
     visit(ast)
     for (const specifier of specifiers) {
       if (specifier.startsWith('.'))
-        pending.push(relative(root, resolve(root, dirname(path), specifier)))
+        pending.push(repositoryRelative(root, resolve(root, dirname(path), specifier)))
       else if (specifier.startsWith('/src/')) {
         // Shared journey modules contain callbacks for both browser roots. Static
         // closure includes both legal resolutions, not an invented RF save-io path.
@@ -145,7 +153,7 @@ export async function localDependencyGraph(root, entries, browserPackage) {
           pkg.exports?.[subpath.length ? `./${subpath.join('/')}` : '.'] ??
           (!subpath.length && pkg.main)
         assert(typeof entry === 'string', `unresolved workspace export ${specifier}`)
-        pending.push(relative(root, resolve(root, dirname(manifest), entry)))
+        pending.push(repositoryRelative(root, resolve(root, dirname(manifest), entry)))
       } else {
         assert(!specifier.startsWith('/'), `unclassified absolute import ${specifier}`)
         external.add(specifier)
@@ -184,7 +192,7 @@ export async function recordingDependencies(root, { entry, traceConfig, packageN
         typeof parent === 'string' && parent.startsWith('.'),
         `unsupported compiler config parent ${file}`,
       )
-      configs.push(relative(root, resolve(root, dirname(file), parent)))
+      configs.push(repositoryRelative(root, resolve(root, dirname(file), parent)))
     }
   }
   const groups = {
