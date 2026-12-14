@@ -17,7 +17,7 @@ type ActiveScenePlan<R> = Pick<
   'sceneId' | 'def' | 'assets' | 'palette' | 'renderer' | 'entityDefs' | 'pageActions'
 >
 
-/** Already-prepared scene state. No IO, world mutation, or asynchronous commit boundary. */
+/** Installs prepared render state synchronously. The host owns world changes and cue effects. */
 export class ActiveScene<R> {
   private definition: SceneDef
   private currentMap!: SceneMapAssets['map']

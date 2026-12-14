@@ -1,9 +1,24 @@
-import { mkdir, readdir, readFile, realpath, writeFile } from 'node:fs/promises'
-import { dirname, join, resolve } from 'node:path'
+import { constants } from 'node:fs'
+import {
+  access,
+  chmod,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rename,
+  rm,
+  writeFile,
+} from 'node:fs/promises'
+import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { buildCensus } from './census.mjs'
+import { buildCensus } from './install-census.mjs'
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
+const reportPath = 'build/script-governance/install-census.json'
+const reportFile = join(root, reportPath)
+const reportDirectory = dirname(reportFile)
 const readJson = async (path) => JSON.parse(await readFile(join(root, path), 'utf8'))
 const readDirectory = async (path) =>
   Promise.all(
@@ -12,6 +27,49 @@ const readDirectory = async (path) =>
       .sort()
       .map((name) => readJson(`${path}/${name}`)),
   )
+
+async function inspectOutputEntry(path, kind) {
+  let entry
+  try {
+    entry = await lstat(path)
+  } catch (error) {
+    if (error.code === 'ENOENT') return undefined
+    throw error
+  }
+  const name = relative(root, path)
+  if (entry.isSymbolicLink()) throw new Error(`Refusing a symlinked census report path: ${name}`)
+  if (kind === 'directory' ? !entry.isDirectory() : !entry.isFile())
+    throw new Error(`Expected a regular census output ${kind}: ${name}`)
+  return entry
+}
+
+async function inspectReportPath() {
+  // Inspect each component before mkdir can follow a link or create anything across it.
+  await inspectOutputEntry(dirname(reportDirectory), 'directory')
+  await inspectOutputEntry(reportDirectory, 'directory')
+  return inspectOutputEntry(reportFile, 'file')
+}
+
+async function writeReport(report) {
+  const bytes = `${JSON.stringify(report, null, 2)}\n`
+  await inspectReportPath()
+  await mkdir(reportDirectory, { recursive: true })
+  await inspectReportPath()
+  const temporary = await mkdtemp(join(reportDirectory, '.install-census-'))
+  const staged = join(temporary, 'install-census.json')
+  try {
+    // Publish a complete file so a failed write cannot truncate the previous report.
+    await writeFile(staged, bytes, { flag: 'wx' })
+    const previous = await inspectReportPath()
+    if (previous) {
+      await access(reportFile, constants.W_OK)
+      await chmod(staged, previous.mode & 0o777)
+    }
+    await rename(staged, reportFile)
+  } finally {
+    await rm(temporary, { recursive: true, force: true })
+  }
+}
 
 export async function loadCanonicalScenes(index, readScene) {
   const ids = new Set()
@@ -61,15 +119,12 @@ export async function run() {
     externalTables,
     canonicalItems,
   })
-  const output = join(root, 'build/script-governance')
-  await mkdir(output, { recursive: true })
-  if ((await realpath(output)) !== output) throw new Error('Refusing a symlinked report directory')
-  await writeFile(join(output, 'install-census.json'), `${JSON.stringify(report, null, 2)}\n`)
+  await writeReport(report)
   console.log(
     JSON.stringify(
       {
         ...report.totals,
-        output: 'build/script-governance/install-census.json',
+        output: reportPath,
         topRiskCandidates: report.topRiskCandidates.map(
           ({ address, target, scene, entity, channel, behavior, risk }) => ({
             address,

@@ -1,13 +1,14 @@
+import type { SceneReveal } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import { SceneEntrySession } from './scene-entry-session.js'
 
 const dither = {
-  kind: 'dither' as const,
+  kind: 'dither',
   ms: 2160,
-  source: 'previousPresentedFrame' as const,
-}
+  source: 'previousPresentedFrame',
+} satisfies SceneReveal
 const ditherPresentation = { prepare: [], reveal: dither }
-const fade = { kind: 'fade' as const, outMs: 260, inMs: 260 }
+const fade = { kind: 'fade', outMs: 260, inMs: 260 } satisfies SceneReveal
 
 describe('SceneEntrySession', () => {
   test('prepare 保持旧帧，reveal 后由 token 精确收口', () => {
@@ -21,7 +22,7 @@ describe('SceneEntrySession', () => {
     expect(session.active).toBeNull()
   })
 
-  test('fade prepare 仍冻结 source，compositor 可在其上叠加黑幕', () => {
+  test('淡入入场在准备阶段仍借用上一帧', () => {
     const session = new SceneEntrySession<string>()
     session.begin('s001', 's003', 'source', { prepare: [], reveal: fade })
     expect(session.heldFrame).toBe('source')
@@ -34,22 +35,20 @@ describe('SceneEntrySession', () => {
     expect(session.startReveal('s003', fade)?.fadeFromFirstFrame).toBe(true)
   })
 
-  test('reveal 中二次 loadScene 替换旧事务，旧 token 不能清掉新事务', () => {
+  test('再次进入同一场景时，旧入场完成不能释放新入场的帧', () => {
     const session = new SceneEntrySession<string>()
     const first = session.begin('s000', 's001', 'first', ditherPresentation)
     session.startReveal('s001', dither)
-    const second = session.begin('s001', 's018', 'second', ditherPresentation)
+    const second = session.begin('s001', 's001', 'second', ditherPresentation)
+    expect(second).not.toBe(first)
     session.complete(first)
     expect(session.active?.token).toBe(second)
     expect(session.heldFrame).toBe('second')
+    session.complete(second)
+    expect(session.active).toBeNull()
   })
 
-  test.each([
-    'prepare 中 abort',
-    'prepare 命令抛错',
-    '读档或 quitToTitle',
-    '目标资产加载失败',
-  ])('%s 均由宿主 cancel 收口冻结帧', () => {
+  test('取消准备中的入场释放前一帧', () => {
     const session = new SceneEntrySession<string>()
     session.begin('s000', 's001', 'source', ditherPresentation)
     session.cancel()
@@ -62,10 +61,39 @@ describe('SceneEntrySession', () => {
     expect(session.startReveal('s001', dither)).toBeNull()
   })
 
-  test('目标场景或 reveal 契约失配 fail-loud', () => {
+  test('拒绝为另一场景揭示当前入场', () => {
     const session = new SceneEntrySession<string>()
     session.begin('s000', 's001', 'source', ditherPresentation)
     expect(() => session.startReveal('s002', dither)).toThrow(/场景不匹配/)
-    expect(() => session.startReveal('s001', { kind: 'cut' })).toThrow(/契约不一致/)
+    expect(session.heldFrame).toBe('source')
+  })
+
+  test.each([
+    ['淡出时长', fade, { ...fade, outMs: 200 }],
+    ['淡入时长', fade, { ...fade, inMs: 200 }],
+    ['与脚本同时播放', fade, { ...fade, withBody: true }],
+    ['抖动时长', dither, { ...dither, ms: 200 }],
+    ['揭示方式', dither, { kind: 'cut' }],
+  ] satisfies [
+    string,
+    SceneReveal,
+    SceneReveal,
+  ][])('拒绝变更预检锁定的%s，原入场仍可继续', (_name, planned, attempted) => {
+    const session = new SceneEntrySession<string>()
+    const token = session.begin('s000', 's001', 'source', { prepare: [], reveal: planned })
+    expect(() => session.startReveal('s001', attempted)).toThrow(
+      new Error('SceneEntrySession: s001 的 reveal 与 preflight 契约不一致'),
+    )
+    expect(session.heldFrame).toBe('source')
+    expect(session.startReveal('s001', planned)).toMatchObject({ token, phase: 'revealing' })
+  })
+
+  test('直接切换与预检的直接切换契约匹配', () => {
+    const session = new SceneEntrySession<string>()
+    const token = session.begin('s000', 's001', 'source', { prepare: [], reveal: { kind: 'cut' } })
+    expect(session.startReveal('s001', { kind: 'cut' })).toMatchObject({
+      token,
+      phase: 'revealing',
+    })
   })
 })

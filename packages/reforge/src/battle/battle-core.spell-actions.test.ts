@@ -33,6 +33,33 @@ describe('玩家施法与代价', () => {
     effects: [{ kind: 'healHp', amount: 75 }],
     animation: { effectSprite: 27 },
   }
+  test('施法按 SDLPal 可表示的中间灵力计算实际扣血', () => {
+    const spell = {
+      ...bolt2,
+      effects: [{ kind: 'damage', power: 50, elemental: 0 }],
+    } satisfies SkillData
+    const state = createBattleState({
+      players: [wfPlayer('hero', { magicStrength: 240, baseDexterity: 900, skills: [spell.id] })],
+      enemySlots: [wfIdleEnemy('enemy', { health: 9000, defense: 2, level: 1 })],
+      skills: { [spell.id]: spell },
+    })
+    stepBattle(state, rng0)
+    state.pendingActions.set(0, { kind: 'cast', skillId: spell.id, targetEnemyIdx: 0 })
+    stepBattle(state, rng0)
+    const samples = [0.2499999317806214, 0]
+    let draws = 0
+    stepBattle(state, () => expectDefined(samples[draws++]))
+
+    expect(state.players[0]?.mp).toBe(25)
+    expect(state.enemies[0]?.hp).toBe(8839)
+    expect(state.lastAction).toMatchObject({
+      side: 'player',
+      kind: 'cast',
+      magicHits: [{ idx: 0, value: 161, hpLost: 161 }],
+    })
+    expect(draws).toBe(samples.length)
+  })
+
   test('对敌施法:扣 MP + calcMagicDamage 用敌方真实元素抗;奶自己回血;MP 不足空过', () => {
     const s = createBattleState({
       players: [

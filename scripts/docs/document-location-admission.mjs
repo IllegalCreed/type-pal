@@ -2,7 +2,21 @@
 // manifest. A candidate manifest cannot authorize itself by recomputing hashes.
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
-  manifestSha256: 'b5d5766b4a62a91300f2e3937f2bc664316ee477b295a8d73596c60263d0c174',
+  manifestSha256: 'a75ebe463255f8464e555e1f42287e64b2349c1fb2e00f7581350b64fb5f27a7',
+  testingGovernanceBindings: Object.freeze({
+    baseRevision: 'ea9de10785226b54165b9e7eeeec2fbc382a172e',
+    date: '2026-12-13',
+    hashes: Object.freeze({
+      'packages/content/src/rewards.ts':
+        '9c0753765092ccf6e029ecb3ae63027145bd1c2153857d208be5eda88fb4bd62',
+      'packages/reforge/src/active-scene.ts':
+        '096b71eb3a402d65bbd254b624e0c5a9be67f30e17ff71f5c2c83513b0a3311f',
+      'packages/reforge/src/active-scene.test.ts':
+        '601190353e6376c8bb8401ccb4b5e7a0e4cadd8e0f6496855c3701f816a5ff52',
+      'scripts/docs/classify-testing-legacy.mjs':
+        '0fd21a4bb3e5b4f0e56ea47174de768ae601100fac0ca513099c5af3091970f3',
+    }),
+  }),
   // Exact accepted E2E catalog bytes precede the separately checked main source bridge.
   testingCatalogMaintenanceRevision: '98628aa7593a2d0867cb85b1d08f2be694e047d3',
   testingCatalogStagePublicationBaseRevision: 'c3273852ec273299d8caf41062bdc2a15442784d',

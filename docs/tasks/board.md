@@ -2,7 +2,7 @@
 
 Status: current
 Owner: Codex（分类与分工维护；各卡 Owner 负责事实写回）
-Last reviewed: 2026-12-13
+Last reviewed: 2026-12-14
 Template: governance-index-v1 / 1.0.0
 
 ## 目的
@@ -97,6 +97,8 @@ Reforge 战斗治理已完成本窗口。账本为 1,492 closed、0 review。#77
 
 ### 代码治理：最近完成的文件批次
 
+`QUALITY-DOC-SOURCE-ADMISSION-1` 复核文档来源、脚本普查和运行时边界，完成 101 个原待核路径的处置及 2 个原留审。原路径中保留 59 个，合并或退役 42 个。新增路径另计 44 个验收、33 个待核。任务卡从[生成索引](cards/index.md)进入，集中验证见[复验包](evidence/QUALITY-DOC-SOURCE-ADMISSION-1.tar.gz)。
+
 `QUALITY-EDITOR-PROJECT-AUTHORING-1` 闭合 9 个原 review，完成 74 个原 pending。逐文件结论与集中门原件见[执行归档](evidence/QUALITY-EDITOR-PROJECT-AUTHORING-1.tar.gz)。
 
 地图和场景工作台（`QUALITY-EDITOR-MAP-WORKSPACES-1`）完成 98 个原 pending 的逐文件处置。集中验收见[执行归档](evidence/QUALITY-EDITOR-MAP-WORKSPACES-1.tar.gz)。
@@ -173,7 +175,6 @@ Codex按原卡现有范围推进剩余有界工作，复用已核原件；新的
 | PAL-CH1-ACTOR-CURATION-1 | [第一章人物提取与实体关联](cards/PAL-CH1-ACTOR-CURATION-1.md) | draft | 第二阶段 / 作者内容 | 李大娘为本轮试点，其余 001–024 相关人物待核 | Codex / 按分片核身份、场景实例和对白引用 |
 | ED-ENTITY-STATE-PLAN-1 | [实体状态方案与编辑器预览](cards/ED-ENTITY-STATE-PLAN-1.md) | review | 第二阶段 | 初态编排UI已获用户接受；跨场景预览已接入，006船入口到仙灵岛对白/暂停/返回实页通过 | /root/ui_affordances / Codex；编辑选择与起播视角保持，载具/音乐等预览桩限制保留；001–006当前场景静态前态与保存已在R4有限收尾，完整现场恢复不外推 |
 | SCRIPT-AUTHOR-2 | [脚本用途命名与编排整理](cards/SCRIPT-AUTHOR-2-readable-inn-choreography.md) | build | 第二阶段 / 作者内容 | 已核正文、真实调用和 E2E 现场；保存 counter 已有后继闭合 | Codex / 按实际剧情补用途名、整理复杂流程；不猜未读剧情、不恢复退役转换规则 |
-| REFORGE-OPENING-LOAD-ERROR-1 | [标题读档 IO 失败](cards/REFORGE-OPENING-LOAD-ERROR-1.md) | draft | 第二阶段 | 失败传播、真实 caller、Owner 与白名单尚待准入 | Codex / 先复现并核当前前提，再决定有限修复；draft 不授权实现 |
 
 ### 已有规划的后续工作
 

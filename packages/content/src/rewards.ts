@@ -1,11 +1,7 @@
 /**
- * 战后结算(B7a)—— exp/cash 入账 + 升级成长 + 学新技能 + 战后半恢复。
- * 公式 = 原版考证(battle.c:991-1372 + global.c:2347-2454,经一阶段 battle-system 移植):
- * - exp:全体存活队员各得全额(死者不获);扣减式升级(dwExp -= levelUpExp[level])
- * - 成长:maxHP+10+R(0,7) / maxMP+8+R(0,5) / 武术·灵力+4+R(0,1) / 防·身法+2+R(0,1) /
- *   吉运+2(固定);各项 cap 999;主升级后 HP/MP 回满到隐藏成长后的上限
- * - 学技能:按存活角色结算后的等级补学符合条件的仙术，已学和次数用尽的跳过
- * - Phase F:战后全员 HP += (max−HP)/2、MP 同。普通世界在战后脚本完成后执行。
+ * 战后按顺序处理存活角色的主经验、隐藏经验与补学技能，返回金额供宿主入账。
+ * 主升级后的体力与真气回满到隐藏成长后的上限。半恢复可由宿主推迟到战后脚本完成。
+ * SDLPal 对照见 battle.c 的 PAL_BattleWon 和 global.c 的 PAL_PlayerLevelUp。
  */
 import type { ActorDef } from './actor.js'
 import { type CharacterInstance, HIDDEN_STAT_KEYS, type HiddenStatKey } from './character.js'
@@ -13,6 +9,11 @@ import type { LevelUpSkill } from './skill.js'
 
 const MAX_LEVEL = 99
 const STAT_CAP = 999
+
+/** One draw per growth roll from a [0, 1) source, with both integer endpoints included. */
+function rollGrowth(rng: () => number, minimum: number, maximum: number): number {
+  return minimum + Math.floor(rng() * (maximum - minimum + 1))
+}
 
 /** 原版 PAL_PlayerLevelUp 会修改的最小持久属性集合；战斗核可用快照复用同一成长公式。 */
 export interface LevelGrowthTarget {
@@ -48,15 +49,14 @@ export function applyLevelGrowth(
 ): LevelGrowthDelta {
   const before = { ...target }
   const count = Math.max(0, Math.floor(levels))
-  const r = (a: number, b: number): number => a + Math.floor(rng() * (b - a + 1))
   for (let index = 0; index < count; index++) {
     target.level = Math.min(MAX_LEVEL, target.level + 1)
-    target.maxHP = Math.min(STAT_CAP, target.maxHP + 10 + r(0, 7))
-    target.maxMP = Math.min(STAT_CAP, target.maxMP + 8 + r(0, 5))
-    target.attack = Math.min(STAT_CAP, target.attack + 4 + r(0, 1))
-    target.magicAttack = Math.min(STAT_CAP, target.magicAttack + 4 + r(0, 1))
-    target.defense = Math.min(STAT_CAP, target.defense + 2 + r(0, 1))
-    target.speed = Math.min(STAT_CAP, target.speed + 2 + r(0, 1))
+    target.maxHP = Math.min(STAT_CAP, target.maxHP + 10 + rollGrowth(rng, 0, 7))
+    target.maxMP = Math.min(STAT_CAP, target.maxMP + 8 + rollGrowth(rng, 0, 5))
+    target.attack = Math.min(STAT_CAP, target.attack + 4 + rollGrowth(rng, 0, 1))
+    target.magicAttack = Math.min(STAT_CAP, target.magicAttack + 4 + rollGrowth(rng, 0, 1))
+    target.defense = Math.min(STAT_CAP, target.defense + 2 + rollGrowth(rng, 0, 1))
+    target.speed = Math.min(STAT_CAP, target.speed + 2 + rollGrowth(rng, 0, 1))
     target.luck = Math.min(STAT_CAP, target.luck + 2)
   }
   return {
@@ -158,7 +158,6 @@ export function applyHiddenExp(
   rng: () => number = Math.random,
   initialPoolLevel = c.level,
 ): HiddenUpReport[] {
-  const r = (a: number, b: number): number => a + Math.floor(rng() * (b - a + 1))
   let total = 0
   for (const k of HIDDEN_STAT_KEYS) total += counts[k] ?? 0
   if (total <= 0) return []
@@ -169,17 +168,17 @@ export function applyHiddenExp(
     const count = counts[k] ?? 0
     pools[k] ??= { exp: 0, level: initialPoolLevel }
     const pool = pools[k]
-    if (pool.level > 99) pool.level = 99
+    if (pool.level > MAX_LEVEL) pool.level = MAX_LEVEL
     let exp = Math.trunc((expGained * count) / total) * 2 + pool.exp
     let delta = 0
     while (true) {
       const threshold = expTable[pool.level]
       if (threshold === undefined || threshold <= 0 || exp < threshold) break
       exp -= threshold
-      const inc = r(1, 2)
+      const inc = rollGrowth(rng, 1, 2)
       c[k] += inc
       delta += inc
-      if (pool.level < 99) pool.level++
+      if (pool.level < MAX_LEVEL) pool.level++
     }
     pool.exp = exp & 0xffff // WORD 截断(原版同)
     if (delta > 0) ups.push({ characterId: c.id, stat: k, delta })

@@ -4,7 +4,7 @@ import {
   trialActor,
   trialCatalogFixture,
   trialMember,
-} from './__tests__/coverage-wave2/b-trial-catalog.js'
+} from './__tests__/battle-trial-catalog-fixture.js'
 import { previewBattleTrialParty } from './battle-trial-prepare.js'
 
 test('derives a party from stat overrides and removes the skill granted by explicitly unequipped gear', () => {

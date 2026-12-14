@@ -1,13 +1,4 @@
-/**
- * 战斗公式 + 回合队列 + 状态衰减 —— 纯函数层(M4a）。
- *
- * 忠实移植一阶段 `packages/game/src/core/battle/{formulas,turn-queue,status}.ts`
- * （= sdlpal `fight.c` PAL_CLASSIC 路径的 1:1 port）。SHORT 语义保持
- * （JS 用 `(n<<16)>>16` 模拟）。无 side effect，可 headless/worker 直跑。
- *
- * 第二阶段是 clean-rewrite，但**战斗数值忠实原版**是复刻验收的硬指标（伤害/命中/回合序
- * 必须和 pal.exe 一致），故公式层照抄一阶段（它已对齐 fight.c 行号，是语义真值源）。
- */
+/** 战斗伤害、行动队列及状态计时。调用者负责随机抽样和提交结算结果。 */
 
 import { ACTOR_STATUS_DEFINITIONS } from './actor-condition.js'
 
@@ -74,20 +65,37 @@ export interface MagicDamageInput {
   }
   /** 战场加成（每元素 -10..+10）。 */
   fieldEffect: ElementVec
-  /** 替代 sdlpal RandomFloat(10,11)/10 的乘子 [1.0,1.1]（调用方喂,本函数不持 RNG）。 */
+  /** 调用方以 1 + sample × 0.1 提供的伤害倍率。 */
   rngFactor: number
+}
+
+/** 原盘在 FLOAT 乘法后先赋回 WORD，再整数除以 10。 */
+function randomizeMagicStrength(strength: number, factor: number): number {
+  const scaled = Math.fround(strength * Math.fround(factor * 10))
+  if (
+    Number.isInteger(strength) &&
+    strength >= 0 &&
+    strength <= 0xffff &&
+    factor >= 1 &&
+    factor <= 1.1 &&
+    scaled < 0x10000
+  ) {
+    return Math.trunc(Math.trunc(scaled) / 10)
+  }
+  // 保留项目扩展数值域的连续浮点语义。
+  return Math.trunc((strength * factor * 10) / 10)
 }
 
 /**
  * 法术伤害。fight.c:174-249 PAL_CalcMagicDamage。
- *   1. magStr *= rngFactor
+ *   1. 灵力乘法先按原盘的可表示范围取整
  *   2. dmg = calcBaseDamage(magStr, def) / 4 + magic.baseDamage
  *   3. elem != 0: dmg *= (10 - res/mult); dmg /= 5; elem<=5 再 *= (10+field); /= 10
- * 每赋值点 asShort，保 sdlpal `SHORT *= FLOAT` 逐步截断语义。
+ * 伤害的中间整数结果按 SHORT 表示。
  */
 export function calcMagicDamage(input: MagicDamageInput): number {
   const NUM_ELEM = 5
-  const magStr = Math.trunc((input.magStr * input.rngFactor * 10) / 10)
+  const magStr = randomizeMagicStrength(input.magStr, input.rngFactor)
   let damage = asShort(Math.trunc(calcBaseDamage(magStr, input.def) / 4))
   damage = asShort(damage + input.magicData.baseDamage)
   const elem = input.magicData.elemental

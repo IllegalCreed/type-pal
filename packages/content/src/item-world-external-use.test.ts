@@ -1,10 +1,15 @@
-/** World item completion after an external effect has succeeded. */
+/** World item planning and completion at the external effect boundary. */
 import { describe, expect, test } from 'vitest'
-import { expectInputsUnchanged, item as makeItem, world } from './__tests__/item-world-fixtures.js'
+import {
+  expectInputsUnchanged,
+  item as makeItem,
+  rawItem,
+  world,
+} from './__tests__/item-world-fixtures.js'
 import { deepSnapshot } from './__tests__/value-snapshot.js'
 import type { WorldState } from './character.js'
 import type { ItemDataMap } from './item.js'
-import { completeExternalWorldItemUse, useItem } from './item.js'
+import { completeExternalWorldItemUse, resolveWorldItemUse, useItem } from './item.js'
 
 const scriptItem = (
   over: { id?: string; consuming?: boolean; menuAfterUse?: 'keep' | 'close' } = {},
@@ -31,27 +36,68 @@ const items: ItemDataMap = {
   keepCharm: scriptItem({ id: 'keepCharm', consuming: false }),
 }
 
+test.each([
+  [
+    'a shared script mixed with a party effect',
+    [
+      { kind: 'runScript', script: { chunk: 'shared', id: 'user/outer' } },
+      { kind: 'healHp', amount: 10 },
+    ],
+  ],
+  [
+    'two scene hooks in the same use',
+    [
+      { kind: 'runSceneHook', hook: 'onTeleport' },
+      { kind: 'runSceneHook', hook: 'onTeleport' },
+    ],
+  ],
+] as const)('the pure resolver rejects %s before consuming the item', (_label, effects) => {
+  // This exercises the consumer's defensive boundary with deliberately unvalidated data.
+  const id = 'invalid-use'
+  const item = rawItem({
+    id,
+    use: { target: 'oneAlly', consuming: true, effects: [...effects] },
+  })
+  const items = { [id]: item }
+  const before = world([{ itemId: id, count: 1 }], 40)
+  const result = expectInputsUnchanged(
+    () => resolveWorldItemUse(before, 'hero', id, items),
+    [before, items],
+  )
+  expect(result).toEqual({
+    status: 'failure',
+    reason: 'invalid-effect-chain',
+    world: before,
+    consumed: false,
+    changed: false,
+    effectResults: [],
+    presentations: [],
+    menu: 'keep',
+  })
+  expect(result.world).toBe(before)
+})
+
 describe('completeExternalWorldItemUse', () => {
   test('unknown-item 拒绝且 menu 缺省 keep', () => {
     const w = world([])
-    let outcome: ReturnType<typeof completeExternalWorldItemUse> | undefined
-    expectInputsUnchanged(() => {
-      outcome = completeExternalWorldItemUse(w, 'gone-item', items)
-    }, [w, items])
-    expect(outcome?.status).toBe('failure')
-    expect(outcome?.reason).toBe('unknown-item')
-    expect(outcome?.menu).toBe('keep')
-    expect(outcome?.world).toBe(w)
+    const outcome = expectInputsUnchanged(
+      () => completeExternalWorldItemUse(w, 'gone-item', items),
+      [w, items],
+    )
+    expect(outcome.status).toBe('failure')
+    expect(outcome.reason).toBe('unknown-item')
+    expect(outcome.menu).toBe('keep')
+    expect(outcome.world).toBe(w)
   })
 
   test('menuAfterUse close 在成功 outcome 上成形', () => {
     const w = world([{ itemId: 'closeScript', count: 1 }])
-    let outcome: ReturnType<typeof completeExternalWorldItemUse> | undefined
-    expectInputsUnchanged(() => {
-      outcome = completeExternalWorldItemUse(w, 'closeScript', items)
-    }, [w, items])
-    expect(outcome?.status).toBe('success')
-    expect(outcome?.menu).toBe('close')
+    const outcome = expectInputsUnchanged(
+      () => completeExternalWorldItemUse(w, 'closeScript', items),
+      [w, items],
+    )
+    expect(outcome.status).toBe('success')
+    expect(outcome.menu).toBe('close')
   })
 
   test('consuming 扣 1 件：完整 world 结果 = 输入深克隆仅变库存', () => {
@@ -63,44 +109,43 @@ describe('completeExternalWorldItemUse', () => {
     }
     const expected = deepSnapshot(w)
     expected.inventory = []
-    let outcome: ReturnType<typeof completeExternalWorldItemUse> | undefined
-    expectInputsUnchanged(() => {
-      outcome = completeExternalWorldItemUse(w, 'script-item', items)
-    }, [w, items])
-    expect(outcome?.status).toBe('success')
-    expect(outcome?.consumed).toBe(true)
-    expect(outcome?.changed).toBe(true)
-    expect(outcome?.world).not.toBe(w)
-    expect(outcome?.world).toEqual(expected)
-    expect(outcome?.effectResults).toEqual([{ index: 0, kind: 'runScript', changed: true }])
+    const outcome = expectInputsUnchanged(
+      () => completeExternalWorldItemUse(w, 'script-item', items),
+      [w, items],
+    )
+    expect(outcome.status).toBe('success')
+    expect(outcome.consumed).toBe(true)
+    expect(outcome.changed).toBe(true)
+    expect(outcome.world).not.toBe(w)
+    expect(outcome.world).toEqual(expected)
+    expect(outcome.effectResults).toEqual([{ index: 0, kind: 'runScript', changed: true }])
   })
 
   test('world 引用合同：consumedByExternal 与不消费都返回原 world 引用', () => {
     const consumedByHost = world([{ itemId: 'potion', count: 1 }])
-    let outcome: ReturnType<typeof completeExternalWorldItemUse> | undefined
-    expectInputsUnchanged(() => {
-      outcome = completeExternalWorldItemUse(consumedByHost, 'script-item', items)
-    }, [consumedByHost, items])
-    expect(outcome?.consumed).toBe(true)
-    expect(outcome?.changed).toBe(true)
-    expect(outcome?.world).toBe(consumedByHost)
+    const committed = expectInputsUnchanged(
+      () => completeExternalWorldItemUse(consumedByHost, 'script-item', items),
+      [consumedByHost, items],
+    )
+    expect(committed).toMatchObject({ consumed: true, changed: true })
+    expect(committed.world).toBe(consumedByHost)
     const keepCharmWorld = world([{ itemId: 'keepCharm', count: 1 }])
-    expectInputsUnchanged(() => {
-      outcome = completeExternalWorldItemUse(keepCharmWorld, 'keepCharm', items)
-    }, [keepCharmWorld, items])
-    expect(outcome?.consumed).toBe(false)
-    expect(outcome?.changed).toBe(true)
-    expect(outcome?.world).toBe(keepCharmWorld)
-    expect(outcome?.world?.inventory).toEqual([{ itemId: 'keepCharm', count: 1 }])
+    const retained = expectInputsUnchanged(
+      () => completeExternalWorldItemUse(keepCharmWorld, 'keepCharm', items),
+      [keepCharmWorld, items],
+    )
+    expect(retained).toMatchObject({ consumed: false, changed: true })
+    expect(retained.world).toBe(keepCharmWorld)
+    expect(retained.world.inventory).toEqual([{ itemId: 'keepCharm', count: 1 }])
   })
 
-  describe('useItem 兼容壳残差', () => {
+  describe('useItem 的外部效果与预检失败', () => {
     test('external 物品：不结算不消耗，返回原 world 引用', () => {
       const w = world([{ itemId: 'script-item', count: 1 }])
-      let returned: WorldState | undefined
-      expectInputsUnchanged(() => {
-        returned = useItem(w, 'hero', 'script-item', items)
-      }, [w, items])
+      const returned = expectInputsUnchanged(
+        () => useItem(w, 'hero', 'script-item', items),
+        [w, items],
+      )
       expect(returned).toBe(w)
       expect(w.inventory).toEqual([{ itemId: 'script-item', count: 1 }])
     })
@@ -119,10 +164,10 @@ describe('completeExternalWorldItemUse', () => {
         }),
       }
       const w = world([{ itemId: 'battleOnly', count: 1 }])
-      let returned: WorldState | undefined
-      expectInputsUnchanged(() => {
-        returned = useItem(w, 'hero', 'battleOnly', battleItems)
-      }, [w, battleItems])
+      const returned = expectInputsUnchanged(
+        () => useItem(w, 'hero', 'battleOnly', battleItems),
+        [w, battleItems],
+      )
       expect(returned).toBe(w)
       expect(w.inventory).toEqual([{ itemId: 'battleOnly', count: 1 }])
     })

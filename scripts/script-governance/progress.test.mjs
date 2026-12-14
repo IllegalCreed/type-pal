@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { tsImport } from 'tsx/esm/api'
 import {
   assertAppendOnly,
   byteHash,
@@ -11,27 +12,45 @@ import {
   reportProgress,
   validateLedger,
 } from './progress.mjs'
-import { parseArguments } from './progress-report.mjs'
+
+const { validateAuthorScenes } = await tsImport(
+  '../../packages/content/src/validate-author.ts',
+  import.meta.url,
+)
 
 const flow = (...ids) => ({
   kind: 'stages',
   initial: ids[0],
   stages: ids.map((id) => ({ id, body: [] })),
 })
-const scene = () => ({
-  id: 's001',
-  entities: [
+const scene = () =>
+  validateAuthorScenes([
     {
-      id: 'e10',
-      pos: { col: 60, row: -23, height: 0 },
-      behaviors: { auto: { leave: { flow: flow('start', 'repeat') } } },
+      id: 's001',
+      mapId: 'map-014',
+      entry: { pos: { col: 60, row: -22, height: 0 }, facing: 'up' },
+      entities: [
+        {
+          id: 'e10',
+          pos: { col: 60, row: -23, height: 0 },
+          sprite: 'sprite-31',
+          behaviors: {
+            auto: { leave: { label: 'Leave', order: 0, flow: flow('start', 'repeat') } },
+          },
+        },
+      ],
+      hooks: {
+        onEnter: {
+          initial: 'default',
+          variants: { default: { label: 'Enter', order: 0, flow: flow('initial') } },
+        },
+        onTeleport: {
+          initial: 'default',
+          variants: { default: { label: 'Exit', order: 0, flow: flow('exit') } },
+        },
+      },
     },
-  ],
-  hooks: {
-    onEnter: { initial: 'default', variants: { default: { flow: flow('initial') } } },
-    onTeleport: { initial: 'default', variants: { default: { flow: flow('exit') } } },
-  },
-})
+  ])[0]
 const entry = {
   sceneId: 's001',
   entityId: 'e10',
@@ -111,6 +130,16 @@ test('document parser consumes only the explicitly named ledger block', () => {
     '```json',
     '{"example":"not the ledger"}',
     '```',
+    '````markdown',
+    '```json script-progress-ledger',
+    JSON.stringify(ledger()),
+    '```',
+    '````',
+    '<!--',
+    '```json script-progress-ledger',
+    JSON.stringify(ledger()),
+    '```',
+    '-->',
     '```json script-progress-ledger',
     JSON.stringify(ledger(event())),
     '```',
@@ -124,6 +153,7 @@ test('document parser consumes only the explicitly named ledger block', () => {
 test('document parser rejects missing, repeated, unclosed, malformed or invalid ledger blocks', () => {
   const block = `\`\`\`json script-progress-ledger\n${JSON.stringify(ledger())}\n\`\`\``
   assert.throws(() => parseProgressDocument('```json\n{}\n```'), /exactly one named/)
+  assert.throws(() => parseProgressDocument(`<!--\n${block}\n-->`), /exactly one named/)
   assert.throws(() => parseProgressDocument(`${block}\n${block}`), /exactly one named/)
   assert.throws(() => parseProgressDocument('```json script-progress-ledger\n{}'), /not closed/)
   assert.throws(() => parseProgressDocument('```json script-progress-ledger\n{\n```'), SyntaxError)
@@ -161,6 +191,8 @@ test('recipe steps retain stable progress identities and invalidate evidence whe
   const source = scene()
   source.entities[0].behaviors.trigger = {
     search: {
+      label: 'Search',
+      order: 0,
       flow: {
         kind: 'acquisition',
         recipe: 'builtin/item/search',
@@ -172,6 +204,7 @@ test('recipe steps retain stable progress identities and invalidate evidence whe
       },
     },
   }
+  validateAuthorScenes([source])
   const inventory = inventoryScenes([source])
   const first = [...inventory.values()].filter((row) => row.entry.channel === 'trigger')
   assert.deepEqual(
@@ -218,7 +251,7 @@ test('linear events keep review, saved initial state, optimization and invocatio
   assert.equal(filterProgress(result, { pending: true }).length, result.rows.length)
 })
 
-test('reopening/play/reset acceptance requires independent review and cannot be inferred from a saved binding', () => {
+test('verified preview claims require their own selection and an independent reviewer', () => {
   const preview = { stateId: 'door', selection: 'default' }
   const accepted = event({
     axis: 'initialState',
@@ -291,16 +324,32 @@ test('changing only the final stage field invalidates prior source acceptance wh
   assert.deepEqual(row.statuses.review.issues, ['source-changed'])
 })
 
-test('dependency changes and unavailable evidence invalidate only the corresponding recorded axis', async () => {
-  const changed = await report([event()], {
-    readReference: async (ref) => (ref.path === 'runtime.js' ? Buffer.from('runtime-v2') : null),
+test('stale inputs affect only their recorded context and fixed evidence keeps its own identity', async () => {
+  const current = event()
+  const fixed = event({
+    id: 'fixed-visit-review',
+    context: { id: 'fixed-visit', description: 'separate visit with archived evidence' },
+    axis: 'optimization',
+    from: 'unassessed',
+    to: 'accepted',
+    dependencies: [{ path: 'runtime.js', sha256: byteHash('runtime-v2') }],
+    evidence: [{ ...current.evidence[0], revision: 'a'.repeat(40) }],
   })
-  const row = doorRow(changed)
-  assert.deepEqual(row.statuses.review.issues, [
+  const result = await report([current, fixed], {
+    readReference: async (ref) => {
+      if (ref.path === 'runtime.js') return Buffer.from('runtime-v2')
+      return ref.revision === fixed.evidence[0].revision ? files.get('receipt.json') : null
+    },
+  })
+  const currentRow = doorRow(result)
+  assert.deepEqual(currentRow.statuses.review.issues, [
     'dependency-changed:runtime.js',
     'evidence-missing:receipt.json',
   ])
-  assert.equal(row.statuses.initialState.current, 'unreviewed')
+  assert.equal(currentRow.statuses.initialState.current, 'unreviewed')
+  const fixedRow = result.rows.find((row) => row.context?.id === 'fixed-visit')
+  assert.equal(fixedRow.statuses.optimization.current, 'accepted')
+  assert.deepEqual(fixedRow.statuses.optimization.issues, [])
 })
 
 test('a changed saved default invalidates that context without claiming a manually selected alternate changed', async () => {
@@ -382,19 +431,6 @@ test('append-only comparison uses the complete event and catches tail changes', 
   )
 })
 
-test('read-only report arguments expose scope filters and reject accidental write flags', () => {
-  assert.deepEqual(parseArguments(['--scene', 's001', '--entity', 'e10', '--pending', '--json']), {
-    limit: 40,
-    scene: 's001',
-    entity: 'e10',
-    pending: true,
-    json: true,
-  })
-  assert.throws(() => parseArguments(['--write']), /unknown argument/)
-  assert.throws(() => parseArguments(['--scene']), /missing value/)
-  assert.throws(() => parseArguments(['--limit', '0']), /positive integer/)
-})
-
 test('v3 preview fingerprints resolve scheme inheritance, preserve explicit scene defaults and reject older envelopes', async () => {
   const current = library()
   const { stageId: _stageId, ...schemeEntry } = entry
@@ -460,15 +496,16 @@ test('cross-scene fingerprints cover every slice even when the source scene has 
   const current = library()
   current.states[0].scenes = [
     { sceneId: 'elsewhere', entities: [{ entityId: 'e10', hidden: true }] },
+    { sceneId: 'later', entities: [{ entityId: 'e10', hidden: false }] },
   ]
   const preview = { stateId: 'door', selection: 'default' }
   const before = previewFingerprint(entry, preview, current)
   assert.notEqual(before, null)
   const saved = event({ axis: 'initialState', to: 'saved', preview, previewFingerprint: before })
-  const scenes = [scene(), { ...scene(), id: 'elsewhere' }]
+  const scenes = [scene(), { ...scene(), id: 'elsewhere' }, { ...scene(), id: 'later' }]
   const unchanged = await report([saved], { library: current, scenes })
   assert.equal(doorRow(unchanged).statuses.initialState.current, 'saved')
-  current.states[0].scenes[0].entities[0].hidden = false
+  current.states[0].scenes[1].entities[0].hidden = true
   const changed = await report([saved], { library: current, scenes })
   assert.equal(doorRow(changed).statuses.initialState.current, 'needs-review')
 })

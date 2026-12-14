@@ -3,9 +3,10 @@ import {
   emptyWorldScriptState,
   type RuntimeCommand,
   type RuntimeSceneDef,
-  type WorldState,
 } from '@type-pal/content'
 import { expect, test } from 'vitest'
+import { deferred, nextTestTask } from './__tests__/deferred.js'
+import { worldFixture } from './__tests__/script-world-fixture.js'
 import { RuntimeSharedScriptResolver } from './runtime-script-compiler.js'
 import {
   type ProjectScriptHostOptions,
@@ -41,20 +42,15 @@ function definition(id: string, body: RuntimeCommand[] = []) {
 function fixture(
   commands: RuntimeCommand[] = [{ kind: 'setFlag', flag: 'child', value: true }],
   overrides: Partial<ProjectScriptHostOptions> = {},
+  otherEntities: RuntimeSceneDef['entities'] = [],
 ) {
   const scene: RuntimeSceneDef = {
     id: 'room',
     mapId: 'map',
     entry: { pos: { col: 0, row: 0, height: 0 }, facing: 'down' },
-    entities: [definition('a'), definition('b', commands)],
+    entities: [definition('a'), definition('b', commands), ...otherEntities],
   }
-  const world: WorldState = {
-    party: [],
-    inventory: [],
-    learnedSkills: {},
-    money: 0,
-    script: emptyWorldScriptState(),
-  }
+  const world = { ...worldFixture(), script: emptyWorldScriptState() }
   const effects: Array<{
     kind: string
     self?: { scene: string; entity: string }
@@ -74,7 +70,7 @@ function fixture(
       itemEquipped: () => false,
       allFullHp: () => true,
       money: () => world.money,
-      inParty: () => false,
+      inParty: (actor) => world.party.some((member) => member.template === actor),
       entityInScene: () => true,
       entitiesNear: () => false,
       facingEntity: () => true,
@@ -92,17 +88,6 @@ function fixture(
 }
 const parentTail: RuntimeCommand = { kind: 'setFlag', flag: 'parent-tail', value: true }
 
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((accept) => {
-    resolve = accept
-  })
-  return { promise, resolve }
-}
-async function settle() {
-  for (let index = 0; index < 40; index++) await Promise.resolve()
-}
-
 test('entity call awaits a distinct current owner, inherits exact signal, and restores parent self', async () => {
   const { runtime, world, effects } = fixture()
   const signal = new AbortController().signal
@@ -110,14 +95,14 @@ test('entity call awaits a distinct current owner, inherits exact signal, and re
     signal,
     self: { scene: 'room', entity: 'a' },
   })
-  expect(world.script!.flags).toEqual({ child: true, 'parent-tail': true })
+  expect(world.script.flags).toEqual({ child: true, 'parent-tail': true })
   expect(
     effects.map(({ self, signal: received }) => ({ self, sameSignal: received === signal })),
   ).toEqual([
     { self: target, sameSignal: true },
     { self: { scene: 'room', entity: 'a' }, sameSignal: true },
   ])
-  expect(world.script!.behaviors.entities?.room?.b?.trigger?.cursor?.at).toEqual({
+  expect(world.script.behaviors.entities?.room?.b?.trigger?.cursor?.at).toEqual({
     kind: 'completed',
   })
   await runtime.runCommands([{ kind: 'runEntityTrigger', target }], { signal })
@@ -145,7 +130,7 @@ test('busy and A-to-B-to-A reject explicitly without completing caller tails, th
   await expect(
     runtime.runEntityBehavior(scene, 'a', 'trigger', { signal: new AbortController().signal }),
   ).rejects.toThrow(/busy|重入/)
-  expect(world.script!.flags).toEqual({})
+  expect(world.script.flags).toEqual({})
   expect(
     runtime.coordinator.isOwnerActive({ kind: 'entity-behavior', target, channel: 'trigger' }),
   ).toBe(false)
@@ -158,37 +143,43 @@ test('busy and A-to-B-to-A reject explicitly without completing caller tails, th
   ).toBe(false)
 })
 
-test('disabled and unbound targets are no-op, but missing and foreign-scene calls fail before parent tails', async () => {
+test('an unbound or disabled trigger leaves the child untouched and returns to its caller', async () => {
   const { runtime, scene, world } = fixture()
   delete scene.entities[1]!.pages![0]!.trigger
   await runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
     signal: new AbortController().signal,
   })
-  expect(world.script!.flags).toEqual({ 'parent-tail': true })
-  for (const wrong of [
-    { scene: 'room', entity: 'missing' },
-    { scene: 'other', entity: 'b' },
-  ]) {
-    await expect(
-      runtime.runCommands(
-        [
-          { kind: 'runEntityTrigger', target: wrong },
-          { kind: 'setFlag', flag: 'bad-tail', value: true },
-        ],
-        { signal: new AbortController().signal },
-      ),
-    ).rejects.toThrow(/不存在|场景/)
-  }
-  expect(world.script!.flags['bad-tail']).toBeUndefined()
+  expect(world.script.flags).toEqual({ 'parent-tail': true })
   scene.entities[1]!.pages![0]!.trigger = 'talk'
   await runtime.runCommands(
     [
       { kind: 'selectEntityBehavior', target, channel: 'trigger', selection: { kind: 'disabled' } },
       { kind: 'runEntityTrigger', target },
+      { kind: 'setFlag', flag: 'disabled-tail', value: true },
     ],
     { signal: new AbortController().signal },
   )
-  expect(world.script!.flags.child).toBeUndefined()
+  expect(world.script.flags).toEqual({ 'parent-tail': true, 'disabled-tail': true })
+})
+
+test.each([
+  {
+    target: { scene: 'room', entity: 'missing' },
+    message: 'script entity 不存在: room/missing',
+  },
+  {
+    target: { scene: 'other', entity: 'b' },
+    message: 'runEntityTrigger 目标不属于当前场景：other/b',
+  },
+])('rejects an unavailable target before the parent continues: $target', async (invalid) => {
+  const { runtime, world, effects } = fixture()
+  await expect(
+    runtime.runCommands([{ kind: 'runEntityTrigger', target: invalid.target }, parentTail], {
+      signal: new AbortController().signal,
+    }),
+  ).rejects.toHaveProperty('message', invalid.message)
+  expect(world.script.flags).toEqual({})
+  expect(effects).toEqual([])
 })
 
 test('explicit calls use the selected scheme and advance its existing cursor without resetting', async () => {
@@ -218,13 +209,13 @@ test('explicit calls use the selected scheme and advance its existing cursor wit
     ],
     { signal },
   )
-  expect(f.world.script!.flags).toEqual({ first: true })
-  expect(f.world.script!.behaviors.entities!.room!.b!.trigger!.cursor!.at).toEqual({
+  expect(f.world.script.flags).toEqual({ first: true })
+  expect(f.world.script.behaviors.entities!.room!.b!.trigger!.cursor!.at).toEqual({
     kind: 'stage',
     stage: 'repeat',
   })
   await f.runtime.runCommands([{ kind: 'runEntityTrigger', target }], { signal })
-  expect(f.world.script!.flags).toEqual({ first: true, repeat: true })
+  expect(f.world.script.flags).toEqual({ first: true, repeat: true })
   expect(f.effects.map((effect) => effect.kind)).toEqual([
     'selectEntityBehavior',
     'setFlag',
@@ -247,7 +238,7 @@ test.each([
   await f.runtime.runCommands([{ kind: 'runEntityTrigger', target }], {
     signal: new AbortController().signal,
   })
-  expect(f.world.script!.flags.child).toBe(true)
+  expect(f.world.script.flags.child).toBe(true)
 })
 
 test('permanent removal fails before the child and caller tail', async () => {
@@ -258,7 +249,7 @@ test('permanent removal fails before the child and caller tail', async () => {
       signal: new AbortController().signal,
     }),
   ).rejects.toThrow(/removed/)
-  expect(f.world.script!.flags).toEqual({})
+  expect(f.world.script.flags).toEqual({})
 })
 
 test('an independently busy target rejects immediately instead of silently skipping it', async () => {
@@ -271,13 +262,13 @@ test('an independently busy target rejects immediately instead of silently skipp
   const active = f.runtime.runEntityBehavior(f.scene, 'b', 'trigger', {
     signal: new AbortController().signal,
   })
-  await settle()
+  await nextTestTask()
   await expect(
     f.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
       signal: new AbortController().signal,
     }),
   ).rejects.toThrow(/busy/)
-  expect(f.world.script!.flags).toEqual({})
+  expect(f.world.script.flags).toEqual({})
   held.resolve()
   await active
   expect(f.runtime.isEntityTriggerActive(target)).toBe(false)
@@ -320,7 +311,7 @@ test('a direct host without the current factory bridge fails loudly', async () =
     ),
   ).rejects.toThrow(/缺少.*调用桥/)
   await expect(
-    new BaseProjectScriptRuntimeHost(f.world.script!, f.runtime.coordinator, {
+    new BaseProjectScriptRuntimeHost(f.world.script, f.runtime.coordinator, {
       ...options,
       executeEffect: () => {
         throw new Error('base effect must not run')
@@ -381,7 +372,7 @@ test('canonical prepare cannot enter an NPC indirectly through a shared nested c
       { signal: new AbortController().signal, allowSceneEntry: true, runSceneEntry: true },
     ),
   ).rejects.toThrow(/prepare.*runEntityTrigger/)
-  expect(f.world.script!.flags).toEqual({})
+  expect(f.world.script.flags).toEqual({})
   expect(f.effects).toEqual([])
 })
 
@@ -393,13 +384,26 @@ test.each([
   { kind: 'teleportOut' },
   { kind: 'startBattle', enemyTeamId: 'team' },
 ] satisfies RuntimeCommand[])('child direct/shared $kind is rejected before effects and root usage remains allowed', async (command) => {
-  const f = fixture([command, parentTail])
+  const hostEffects: RuntimeCommand['kind'][] = []
+  const f = fixture([command, parentTail], {
+    executeEffect: (effect) => {
+      hostEffects.push(effect.kind)
+    },
+    startBattle: async () => {
+      hostEffects.push('startBattle')
+      return 'victory'
+    },
+    teleportOut: async () => {
+      hostEffects.push('teleportOut')
+      return true
+    },
+  })
   const signal = new AbortController().signal
   await expect(
     f.runtime.runCommands([{ kind: 'runEntityTrigger', target }], { signal }),
-  ).rejects.toThrow(/当前场景演出禁止/)
-  expect(f.effects).toEqual([])
-  expect(f.world.script!.flags).toEqual({})
+  ).rejects.toThrow(`runEntityTrigger 当前场景演出禁止 ${command.kind}`)
+  expect(hostEffects).toEqual([])
+  expect(f.world.script.flags).toEqual({})
   f.runtime.project.sharedScripts.shared = { name: 'shared', self: 'none', body: [command] }
   f.scene.entities[1]!.behaviors!.trigger!.talk!.flow = {
     kind: 'stages',
@@ -410,11 +414,12 @@ test.each([
     f.runtime.runCommands([{ kind: 'runEntityTrigger', target }], {
       signal: new AbortController().signal,
     }),
-  ).rejects.toThrow(/当前场景演出禁止/)
-  expect(f.effects).toEqual([])
-  expect(f.world.script!.flags).toEqual({})
+  ).rejects.toThrow(`runEntityTrigger 当前场景演出禁止 ${command.kind}`)
+  expect(hostEffects).toEqual([])
+  expect(f.world.script.flags).toEqual({})
   // Scope cleanup is observable through the same runtime's ordinary root dispatcher.
   await f.runtime.runCommands([command], { signal })
+  expect(hostEffects).toEqual([command.kind])
 })
 
 test('finishing the child step is local, while abort propagates and prevents its parent tail', async () => {
@@ -425,7 +430,7 @@ test('finishing the child step is local, while abort propagates and prevents its
   await stopped.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
     signal: new AbortController().signal,
   })
-  expect(stopped.world.script!.flags).toEqual({ 'parent-tail': true })
+  expect(stopped.world.script.flags).toEqual({ 'parent-tail': true })
   const ac = new AbortController(),
     gate = deferred<void>()
   const canceled = fixture(
@@ -446,11 +451,11 @@ test('finishing the child step is local, while abort propagates and prevents its
     [{ kind: 'runEntityTrigger', target }, parentTail],
     { signal: ac.signal },
   )
-  await settle()
+  await nextTestTask()
   ac.abort()
   gate.resolve()
   await expect(execution).rejects.toHaveProperty('name', 'AbortError')
-  expect(canceled.world.script!.flags).toEqual({})
+  expect(canceled.world.script.flags).toEqual({})
   expect(canceled.runtime.isEntityTriggerActive(target)).toBe(false)
 })
 
@@ -480,38 +485,47 @@ test.each([
   const execution = g.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
     signal: new AbortController().signal,
   })
-  await settle()
+  await nextTestTask()
   expect(entered).toBe(true)
   session = 2
   gate.resolve()
   await expect(execution).rejects.toHaveProperty('name', 'AbortError')
-  expect(g.world.script!.flags).toEqual({})
+  expect(g.world.script.flags).toEqual({})
   expect(g.effects).toEqual([])
   expect(g.runtime.isEntityTriggerActive(target)).toBe(false)
 })
 
 test('external session replacement during the last awaited child effect prevents the parent tail', async () => {
   let session = 1
+  let waiting = false
   const held = deferred<void>(),
     signal = new AbortController().signal
   const f = fixture([{ kind: 'wait', ms: 10 }], {
     currentSceneSessionId: () => session,
     executeEffect: async () => {
+      waiting = true
       await held.promise
     },
   })
   const execution = f.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
     signal,
   })
-  await settle()
-  expect(f.runtime.isEntityTriggerActive(target)).toBe(true)
-  session = 2
-  held.resolve()
-  await expect(execution).rejects.toHaveProperty('name', 'AbortError')
-  expect(signal.aborted).toBe(false)
-  expect(f.world.script!.flags).toEqual({})
-  expect(f.runtime.isEntityTriggerActive(target)).toBe(false)
-  expect(f.world.script!.behaviors.entities?.room?.b?.trigger?.cursor).toBeUndefined()
+  const consumed = Promise.allSettled([execution])
+  try {
+    await nextTestTask()
+    expect(waiting).toBe(true)
+    expect(f.runtime.isEntityTriggerActive(target)).toBe(true)
+    session = 2
+    held.resolve()
+    await expect(execution).rejects.toHaveProperty('name', 'AbortError')
+    expect(signal.aborted).toBe(false)
+    expect(f.world.script.flags).toEqual({})
+    expect(f.runtime.isEntityTriggerActive(target)).toBe(false)
+    expect(f.world.script.behaviors.entities?.room?.b?.trigger?.cursor).toBeUndefined()
+  } finally {
+    held.resolve()
+    await consumed
+  }
 })
 
 test.each([
@@ -542,85 +556,109 @@ test.each([
   if (flow.kind !== 'stages') throw new Error('test requires stages')
   flow.stages[0]!.next = next === 'complete' ? { kind: 'complete' } : 'repeat'
   flow.stages.push({ id: 'repeat', body: [] })
-  f.world.script!.behaviors.entities = {
+  f.world.script.behaviors.entities = {
     room: {
       b: { trigger: { cursor: { behavior: 'talk', at: { kind: 'stage', stage: 'first' } } } },
     },
   }
-  const before = structuredClone(f.world.script!.behaviors)
+  const before = structuredClone(f.world.script.behaviors)
   const execution = f.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
     signal: new AbortController().signal,
   })
-  await settle()
+  await nextTestTask()
   expect(entered).toBe(true)
   session = 2
   held.resolve()
   await expect(execution).rejects.toHaveProperty('name', 'AbortError')
-  expect(f.world.script!.behaviors).toEqual(before)
-  expect(f.world.script!.flags).toEqual({})
+  expect(f.world.script.behaviors).toEqual(before)
+  expect(f.world.script.flags).toEqual({})
 })
 
 test('overlapping calls with the same exact signal retain only their own scope registrations', async () => {
   const b = deferred<void>(),
     c = deferred<void>(),
     signal = new AbortController().signal
-  const f = fixture([{ kind: 'wait', ms: 1 }], {
-    executeEffect: async (command, context) => {
-      if (command.kind === 'wait') await (context.self?.entity === 'b' ? b.promise : c.promise)
-      else if (command.kind === 'loadScene')
-        f.effects.push({ kind: command.kind, self: context.self, signal })
+  const sibling = { scene: 'room', entity: 'c' }
+  const waits: string[] = []
+  const f = fixture(
+    [{ kind: 'wait', ms: 1 }],
+    {
+      executeEffect: async (command, context) => {
+        if (command.kind === 'wait') {
+          const entity = context.self?.entity
+          if (entity !== 'b' && entity !== 'c') throw new Error('missing child owner')
+          waits.push(entity)
+          await (entity === 'b' ? b.promise : c.promise)
+        } else if (command.kind === 'loadScene') {
+          f.effects.push({ kind: command.kind, self: context.self, signal })
+        }
+      },
     },
-  })
-  f.scene.entities.push(
-    definition('c', [
-      { kind: 'wait', ms: 1 },
-      { kind: 'loadScene', scene: 'other' },
-    ]),
+    [
+      definition(sibling.entity, [
+        { kind: 'wait', ms: 1 },
+        { kind: 'loadScene', scene: 'other' },
+      ]),
+    ],
   )
   const first = f.runtime.runCommands([{ kind: 'runEntityTrigger', target }], { signal })
-  const second = f.runtime.runCommands(
-    [{ kind: 'runEntityTrigger', target: { scene: 'room', entity: 'c' } }],
-    { signal },
-  )
-  await settle()
-  expect(f.runtime.isEntityTriggerActive(target)).toBe(true)
-  expect(f.runtime.isEntityTriggerActive({ scene: 'room', entity: 'c' })).toBe(true)
-  b.resolve()
-  await first
-  expect(f.runtime.isEntityTriggerActive({ scene: 'room', entity: 'c' })).toBe(true)
-  c.resolve()
-  await expect(second).rejects.toThrow(/当前场景演出禁止 loadScene/)
-  expect(f.effects).toEqual([])
-  await f.runtime.runCommands([{ kind: 'loadScene', scene: 'other' }], { signal })
-  expect(f.effects.map((effect) => effect.kind)).toEqual(['loadScene'])
+  const firstConsumed = Promise.allSettled([first])
+  let secondConsumed: Promise<unknown> | undefined
+  try {
+    await nextTestTask()
+    expect(waits).toEqual(['b'])
+    const second = f.runtime.runCommands([{ kind: 'runEntityTrigger', target: sibling }], {
+      signal,
+    })
+    secondConsumed = Promise.allSettled([second])
+    await nextTestTask()
+    expect(waits).toEqual(['b', 'c'])
+    expect(f.runtime.isEntityTriggerActive(target)).toBe(true)
+    expect(f.runtime.isEntityTriggerActive(sibling)).toBe(true)
+    b.resolve()
+    await first
+    expect(f.runtime.isEntityTriggerActive(sibling)).toBe(true)
+    c.resolve()
+    await expect(second).rejects.toThrow(/当前场景演出禁止 loadScene/)
+    expect(f.effects).toEqual([])
+    await f.runtime.runCommands([{ kind: 'loadScene', scene: 'other' }], { signal })
+    expect(f.effects.map((effect) => effect.kind)).toEqual(['loadScene'])
+  } finally {
+    b.resolve()
+    c.resolve()
+    await Promise.all([firstConsumed, secondConsumed])
+  }
 })
 
 test('an implicit independently running owner retains inherited scope after its explicit caller returns', async () => {
   const held = deferred<void>(),
     signal = new AbortController().signal
   let implicit: Promise<boolean> | undefined
-  const f = fixture([{ kind: 'chasePlayer' }], {
-    executeEffect: async (command) => {
-      if (command.kind === 'chasePlayer') {
-        implicit = f.runtime.runEntityBehavior(f.scene, 'c', 'trigger', { signal })
-        await settle()
-      } else if (command.kind === 'wait') await held.promise
-      else if (command.kind === 'loadScene')
-        throw new Error('late implicit load effect must not run')
+  const f = fixture(
+    [{ kind: 'chasePlayer' }],
+    {
+      executeEffect: async (command) => {
+        if (command.kind === 'chasePlayer') {
+          implicit = f.runtime.runEntityBehavior(f.scene, 'c', 'trigger', { signal })
+          await nextTestTask()
+        } else if (command.kind === 'wait') await held.promise
+        else if (command.kind === 'loadScene')
+          throw new Error('late implicit load effect must not run')
+      },
     },
-  })
-  f.scene.entities.push(
-    definition('c', [
-      { kind: 'wait', ms: 1 },
-      { kind: 'loadScene', scene: 'other' },
-    ]),
+    [
+      definition('c', [
+        { kind: 'wait', ms: 1 },
+        { kind: 'loadScene', scene: 'other' },
+      ]),
+    ],
   )
   await f.runtime.runCommands([{ kind: 'runEntityTrigger', target }], { signal })
   expect(f.runtime.isEntityTriggerActive({ scene: 'room', entity: 'c' })).toBe(true)
   expect(implicit).toBeDefined()
   held.resolve()
   await expect(implicit).rejects.toThrow(/当前场景演出禁止 loadScene/)
-  expect(f.world.script!.behaviors.entities?.room?.c?.trigger?.cursor).toBeUndefined()
+  expect(f.world.script.behaviors.entities?.room?.c?.trigger?.cursor).toBeUndefined()
 })
 
 test('a save gate closed on the parent admits its exact-lineage child and awaits the complete chain', async () => {
@@ -634,13 +672,13 @@ test('a save gate closed on the parent admits its exact-lineage child and awaits
     [{ kind: 'wait', ms: 1 }, { kind: 'runEntityTrigger', target }, parentTail],
     { signal: new AbortController().signal },
   )
-  await settle()
+  await nextTestTask()
   let captured = false
   const save = f.runtime.withSaveBarrier(() => {
     captured = true
     return structuredClone(f.world)
   })
-  await settle()
+  await nextTestTask()
   expect(captured).toBe(false)
   held.resolve()
   await execution
@@ -648,18 +686,16 @@ test('a save gate closed on the parent admits its exact-lineage child and awaits
 })
 
 test('an implicit new entity runner inherits the same explicit-call scope', async () => {
-  let runtime!: ScriptProjectRuntime
   const f = fixture(
     [{ kind: 'callScript', script: 'chase', self: { scene: 'room', entity: 'a' } }],
     {
       executeEffect: async (command, context, signal) => {
         if (command.kind === 'chasePlayer')
-          await runtime.runEntityBehavior(f.scene, context.self!.entity, 'trigger', { signal })
+          await f.runtime.runEntityBehavior(f.scene, context.self!.entity, 'trigger', { signal })
         if (command.kind === 'loadScene') throw new Error('load effect must not run')
       },
     },
   )
-  runtime = f.runtime
   f.runtime.project.sharedScripts.chase = {
     name: 'chase',
     self: 'required',
@@ -671,10 +707,10 @@ test('an implicit new entity runner inherits the same explicit-call scope', asyn
     stages: [{ id: 'first', body: [{ kind: 'loadScene', scene: 'other' }] }],
   }
   await expect(
-    runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
+    f.runtime.runCommands([{ kind: 'runEntityTrigger', target }, parentTail], {
       signal: new AbortController().signal,
     }),
   ).rejects.toThrow(/当前场景演出禁止 loadScene/)
-  expect(f.world.script!.flags).toEqual({})
-  expect(runtime.isEntityTriggerActive(target)).toBe(false)
+  expect(f.world.script.flags).toEqual({})
+  expect(f.runtime.isEntityTriggerActive(target)).toBe(false)
 })

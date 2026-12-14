@@ -175,11 +175,12 @@ test('批准账只含精确历史/审计文件，运行时不能扩大', () => {
   // Workbench case transfers and two exact surviving-file test inventories.
   // Project and script sessions add four snapshots and rebind an author-save snapshot to the current baseline.
   // Chapter one also retires five labels on removed inn auto behaviors.
-  assert.equal(historical.length, 169)
-  assert.equal(new Set(historical.map((entry) => entry.file)).size, 169)
+  // Runtime governance adds three snapshots and rebinds the runner and author script snapshots.
+  assert.equal(historical.length, 172)
+  assert.equal(new Set(historical.map((entry) => entry.file)).size, 172)
   assert.equal(
     historical.reduce((sum, entry) => sum + entry.previous - entry.current, 0),
-    858,
+    891,
   )
   assert.throws(() => approvedTestRetirements.push({}), TypeError)
   assert.throws(() => {

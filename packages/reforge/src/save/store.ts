@@ -69,7 +69,7 @@ export class IndexedDbSaveStore implements SaveStore {
 
   private open(): Promise<IDBDatabase> {
     if (!this.dbPromise) {
-      this.dbPromise = new Promise((resolve, reject) => {
+      this.dbPromise = new Promise<IDBDatabase>((resolve, reject) => {
         const req = this.factory.open(this.databaseName, DB_VERSION)
         req.onupgradeneeded = () => {
           const db = req.result
@@ -78,6 +78,10 @@ export class IndexedDbSaveStore implements SaveStore {
         }
         req.onsuccess = () => resolve(req.result)
         req.onerror = () => reject(req.error)
+      }).catch((error: unknown) => {
+        // Concurrent callers share this failure. The next access can request a fresh connection.
+        this.dbPromise = null
+        throw error
       })
     }
     return this.dbPromise

@@ -1,73 +1,41 @@
 // @vitest-environment jsdom
-import { afterEach, expect, test, vi } from 'vitest'
-import { installShellHost, type ShellHost } from './__tests__/runtime-shell/dom-host.js'
-import { shellProject } from './__tests__/runtime-shell/project.js'
-import type { OpeningMenuObservation } from './opening-menu.js'
+import { afterEach, expect, test } from 'vitest'
+import { key, until } from './__tests__/runtime-shell/driver.js'
+import { createOpeningMenuFixture } from './__tests__/runtime-shell/opening-menu-fixture.js'
+import { expectDefined } from './defined.js'
 
-let host: ShellHost | undefined
+let fixture: Awaited<ReturnType<typeof createOpeningMenuFixture>> | undefined
 afterEach(async () => {
-  await host?.close()
-  host = undefined
+  await fixture?.h.close()
+  fixture = undefined
 })
 
-test('opening observation follows actual frames and keys, cannot alter selection, and exposes load phase', async () => {
-  host = await installShellHost()
-  const h = host
-  const fixture = await shellProject()
-  const { loadMenuAssets } = await import('./menu/menu-box.js')
-  const { MemorySaveStore } = await import('./save/store.js')
-  const { runOpeningMenu } = await import('./opening-menu.js')
-  const ctx = document.querySelector('canvas')?.getContext('2d')
-  if (!ctx) throw new Error('missing canvas')
-  const frames: OpeningMenuObservation[] = []
+test('frame observations follow menu and load selection without allowing observers to write it', async () => {
   const items = [
     { id: 'first', label: 'A' },
     { id: 'second', label: 'B' },
   ]
   const before = structuredClone(items)
-  const pending = runOpeningMenu({
-    ctx,
-    glyphs: { has: () => false, get: () => undefined },
-    bg: document.createElement('canvas'),
-    worldScale: 1,
-    locale: {},
-    items,
-    menuAssets: await loadMenuAssets({}, fixture.project.imageCache),
-    saveStore: new MemorySaveStore({ kind: 'project', projectId: 'shell-project' }),
-    observe: (s) => {
-      frames.push(s)
-    },
-  })
-  expect(frames).toEqual([])
-  await h.frame()
-  expect(frames.at(-1)).toEqual({ phase: 'menu', cursor: 0, selectedId: 'first' })
-  expect(Reflect.set(frames[0]!, 'cursor', 1)).toBe(false)
-  h.key('ArrowDown')
-  h.release('ArrowDown')
-  await h.frame()
-  expect(frames.at(-1)).toEqual({ phase: 'menu', cursor: 1, selectedId: 'second' })
-  h.key('ArrowDown')
-  h.release('ArrowDown')
-  await h.frame()
-  expect(frames.at(-1)?.selectedId).toBe('__load__')
-  h.key('Enter')
-  h.release('Enter')
-  await vi.waitFor(async () => {
-    await h.frame()
-    expect(frames.at(-1)?.phase).toBe('load')
-  })
-  expect(frames.at(-1)).toEqual({ phase: 'load', cursor: 0, selectedId: null })
-  h.key('Escape')
-  h.release('Escape')
-  h.key('ArrowUp')
-  h.release('ArrowUp')
-  await h.frame()
-  expect(frames.at(-1)).toEqual({ phase: 'menu', cursor: 1, selectedId: 'second' })
-  h.key('Enter')
-  h.release('Enter')
-  await expect(pending).resolves.toEqual({ kind: 'new', entryId: 'second' })
-  const count = frames.length
-  await h.frame()
-  expect(frames).toHaveLength(count)
+  const o = await createOpeningMenuFixture({ items })
+  fixture = o
+  expect(o.snapshots).toEqual([])
+  await o.h.frame()
+  expect(o.snapshots.at(-1)).toEqual({ phase: 'menu', cursor: 0, selectedId: 'first' })
+  expect(Reflect.set(expectDefined(o.snapshots[0]), 'cursor', 1)).toBe(false)
+  await key(o.h, 'ArrowDown')
+  expect(o.snapshots.at(-1)).toEqual({ phase: 'menu', cursor: 1, selectedId: 'second' })
+  await key(o.h, 'ArrowDown')
+  expect(o.snapshots.at(-1)?.selectedId).toBe('__load__')
+  await key(o.h, 'Enter')
+  await until(o.h, () => o.snapshots.at(-1)?.phase === 'load')
+  expect(o.snapshots.at(-1)).toEqual({ phase: 'load', cursor: 0, selectedId: null })
+  await key(o.h, 'Escape')
+  await key(o.h, 'ArrowUp')
+  expect(o.snapshots.at(-1)).toEqual({ phase: 'menu', cursor: 1, selectedId: 'second' })
+  await key(o.h, 'Enter')
+  await expect(o.done).resolves.toEqual({ kind: 'new', entryId: 'second' })
+  const count = o.snapshots.length
+  await o.h.frame()
+  expect(o.snapshots).toHaveLength(count)
   expect(items).toEqual(before)
 })

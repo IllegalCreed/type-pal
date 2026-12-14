@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { parseProjectMap, validateScenes } from '@type-pal/content'
+import { parseProjectMap } from '@type-pal/content'
 import {
   loadAllAuthorScenes,
   loadCurrentProjectFrom,
@@ -152,9 +152,11 @@ async function mount() {
   const source = fixtureSource(files)
   const project = await loadCurrentProjectFrom(source)
   const authorScenes = await loadAllAuthorScenes(project)
-  const scene = validateScenes([files['content/scenes/start.json']])[0]!
   const map = parseProjectMap(files['content/maps/start.json'] as string)
   const state = toEditorState(project, authorScenes, { start: map }, {}, [])
+  const fixtureScene = state.scenes.find((candidate) => candidate.id === 'start')
+  if (!fixtureScene) throw new Error('Fixture has no start scene')
+  const scene = fixtureScene
   const session = new EditSession(state)
   const assetReader = createEditorAssetReader(source, {
     manifest: project.manifest,

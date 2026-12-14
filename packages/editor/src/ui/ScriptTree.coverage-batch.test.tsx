@@ -4,7 +4,7 @@ import {
   type Command,
   type SceneDef,
   type ScriptCondition,
-  validateScenes,
+  validateAuthorScenes,
 } from '@type-pal/content'
 import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
@@ -195,7 +195,7 @@ describe('当前脚本摘要的独立业务合同', () => {
       entries: { door: { label: '正门', pos: { col: 1, row: 2, height: 3 } } },
       entities: [],
     }
-    validateScenes([scene])
+    validateAuthorScenes([scene])
     const cases: Array<{ command: Command; label: string; detail?: string }> = [
       {
         command: { kind: 'loadScene', scene: 'room' },

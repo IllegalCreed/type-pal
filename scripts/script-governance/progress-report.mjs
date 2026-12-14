@@ -35,17 +35,35 @@ export function parseArguments(args) {
 
 async function readReference(ref) {
   try {
-    return ref.revision
-      ? execFileSync('git', ['show', `${ref.revision}:${ref.path}`], {
-          cwd: root,
-          maxBuffer: 600 * 1024 * 1024,
-          stdio: ['ignore', 'pipe', 'pipe'],
-        })
-      : await readFile(join(root, ref.path))
+    return ref.revision ? readGitFile(ref.revision, ref.path) : await readFile(join(root, ref.path))
   } catch (error) {
     if (error.code === 'ENOENT' || (ref.revision && error.status === 128)) return null
     throw error
   }
+}
+
+function readGitFile(revision, path) {
+  return execFileSync('git', ['show', `${revision}:${path}`], {
+    cwd: root,
+    maxBuffer: 600 * 1024 * 1024,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+}
+
+function previousLedger(against) {
+  const revision = execFileSync(
+    'git',
+    ['rev-parse', '--verify', '--end-of-options', `${against}^{commit}`],
+    { cwd: root, encoding: 'utf8' },
+  ).trim()
+  assert(/^[a-f0-9]{40}$/.test(revision), 'against must resolve to a fixed Git commit')
+  // A first ledger has no predecessor. An unreadable existing blob must fail the check.
+  const predecessor = execFileSync('git', ['ls-tree', '-z', revision, '--', PROGRESS_PATH], {
+    cwd: root,
+  })
+  return predecessor.length
+    ? parseProgressDocument(readGitFile(revision, PROGRESS_PATH).toString('utf8'))
+    : { events: [] }
 }
 
 export async function runProgressReport(args = process.argv.slice(2)) {
@@ -71,18 +89,7 @@ export async function runProgressReport(args = process.argv.slice(2)) {
       return scene
     }),
   )
-  if (options.against) {
-    const revision = execFileSync('git', ['rev-parse', '--verify', options.against], {
-      cwd: root,
-      encoding: 'utf8',
-    }).trim()
-    assert(/^[a-f0-9]{40}$/.test(revision), 'against must resolve to one Git object')
-    const previous = await readReference({ revision, path: PROGRESS_PATH })
-    assertAppendOnly(
-      previous ? parseProgressDocument(previous.toString('utf8')) : { events: [] },
-      ledger,
-    )
-  }
+  if (options.against) assertAppendOnly(previousLedger(options.against), ledger)
   const report = await reportProgress({ scenes, library, ledger, readReference })
   const rows = filterProgress(report, options)
   const counts = {}

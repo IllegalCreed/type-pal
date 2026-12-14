@@ -1,17 +1,9 @@
 import { describe, expect, test } from 'vitest'
-import type { ActorDef } from './actor.js'
+import { expectInputsUnchanged, item as makeItem } from './__tests__/item-world-fixtures.js'
 import type { CharacterInstance, WorldState } from './character.js'
 import {
-  describeEquipEffects,
-  effectiveBattleSpriteId,
-  effectiveGrantedStatuses,
-  effectiveRegen,
-  effectiveResistances,
-  effectiveSkills,
-  equipGrantsAttackAll,
   equipItem,
   equippableItems,
-  equippedItemIds,
   type ItemDataMap,
   type ItemUseContext,
   type ItemUseEffect,
@@ -94,290 +86,6 @@ function world(inv: { itemId: string; count: number }[], partyHp = 100, partyMp 
   return { party: [hero(partyHp, partyMp)], money: 0, learnedSkills: {}, inventory: inv }
 }
 
-describe('effectiveBattleSpriteId(基础→持久→固定槽位→战中 transient)', () => {
-  const actor = {
-    id: 'hero',
-    name: 'hero',
-    spriteId: 'hero',
-    battler: { battleSprite: 'base', baseStats: {}, initialEquipment: {}, initialMagic: [] },
-  } as unknown as ActorDef
-  const appearanceItems: ItemDataMap = {
-    weapon: {
-      id: 'weapon',
-      name: '武器',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'weapon',
-        equipableBy: ['hero', 'mage'],
-        effects: [{ kind: 'battleSprite', byActor: { hero: 'weapon', mage: 'mage-weapon' } }],
-      },
-    },
-    accessory: {
-      id: 'accessory',
-      name: '配饰',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'accessory',
-        equipableBy: ['hero'],
-        effects: [{ kind: 'battleSprite', byActor: { hero: 'accessory' } }],
-      },
-    },
-  }
-
-  test('后层覆盖前层，装备严格按 EQUIP_SLOT_IDS 而非对象插入顺序', () => {
-    const character = {
-      ...hero(),
-      appearance: { battleSprite: 'persistent' },
-      equipment: { accessory: 'accessory', weapon: 'weapon' },
-    }
-    expect(effectiveBattleSpriteId(character, actor, appearanceItems)).toBe('accessory')
-    expect(effectiveBattleSpriteId(character, actor, appearanceItems, 'trance')).toBe('trance')
-  })
-
-  test('卸装/transient 结束后即时恢复下一层，不回写实例', () => {
-    const character = { ...hero(), appearance: { battleSprite: 'persistent' }, equipment: {} }
-    expect(effectiveBattleSpriteId(character, actor, appearanceItems)).toBe('persistent')
-    expect(character.appearance.battleSprite).toBe('persistent')
-    expect(
-      effectiveBattleSpriteId({ ...character, appearance: undefined }, actor, appearanceItems),
-    ).toBe('base')
-  })
-
-  test('同一装备按角色模板分流；实例 id 不参与匹配，缺映射时回退', () => {
-    const equipped = {
-      ...hero(),
-      id: 'party-member-17',
-      equipment: { weapon: 'weapon' },
-    }
-    expect(effectiveBattleSpriteId(equipped, actor, appearanceItems)).toBe('weapon')
-    expect(
-      effectiveBattleSpriteId(
-        { ...equipped, template: 'mage' },
-        { ...actor, id: 'mage' },
-        appearanceItems,
-      ),
-    ).toBe('mage-weapon')
-    expect(
-      effectiveBattleSpriteId(
-        { ...equipped, template: 'unmapped', appearance: { battleSprite: 'persistent' } },
-        { ...actor, id: 'unmapped' },
-        appearanceItems,
-      ),
-    ).toBe('persistent')
-  })
-
-  test('后置装备槽没有当前角色映射时，不抹掉前置槽已命中的形象', () => {
-    const character = {
-      ...hero(),
-      id: 'party-member-mage',
-      template: 'mage',
-      equipment: { weapon: 'weapon', accessory: 'accessory' },
-    }
-    expect(effectiveBattleSpriteId(character, { ...actor, id: 'mage' }, appearanceItems)).toBe(
-      'mage-weapon',
-    )
-  })
-})
-
-describe('effectiveResistances(装备 live 派生;红线)', () => {
-  const resItems: ItemDataMap = {
-    earthBead: {
-      id: 'earthBead',
-      name: '土灵珠',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'accessory',
-        equipableBy: ['hero'],
-        effects: [{ kind: 'resistance', element: 'earth', percent: 50 }],
-      },
-    },
-    poisonBead: {
-      id: 'poisonBead',
-      name: '五毒珠',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'body',
-        equipableBy: ['hero'],
-        effects: [{ kind: 'resistance', element: 'poison', percent: 100 }],
-      },
-    },
-    fireBead2: {
-      id: 'fireBead2',
-      name: '火珠',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'weapon',
-        equipableBy: ['hero'],
-        effects: [{ kind: 'resistance', element: 'fire', percent: 80 }],
-      },
-    },
-  }
-  test('单件 → 对应元素抗;毒抗分离', () => {
-    const c = { ...hero(), equipment: { accessory: 'earthBead' } }
-    const r = effectiveResistances(c, resItems)
-    expect(r.elemRes.earth).toBe(50)
-    expect(r.elemRes.fire).toBe(0)
-    expect(r.poisonRes).toBe(0)
-  })
-  test('多件叠加,毒抗与五灵各累;卸装即失效(不烙)', () => {
-    const c = {
-      ...hero(),
-      equipment: { accessory: 'earthBead', armor: 'poisonBead', weapon: 'fireBead2' },
-    }
-    const r = effectiveResistances(c, resItems)
-    expect(r.elemRes.earth).toBe(50)
-    expect(r.elemRes.fire).toBe(80)
-    expect(r.poisonRes).toBe(100)
-    // 卸掉毒珠 → 毒抗归 0(live 派生,原对象无残留)
-    const c2 = { ...c, equipment: { accessory: 'earthBead' } }
-    expect(effectiveResistances(c2, resItems).poisonRes).toBe(0)
-  })
-  test('上限 100(fight.c 累加封顶)', () => {
-    const twoPoison: ItemDataMap = {
-      p1: {
-        id: 'p1',
-        name: '',
-        desc: [],
-        buyPrice: 0,
-        sellPrice: 0,
-        sellable: false,
-        equip: {
-          slot: 'accessory',
-          equipableBy: ['hero'],
-          effects: [{ kind: 'resistance', element: 'poison', percent: 70 }],
-        },
-      },
-      p2: {
-        id: 'p2',
-        name: '',
-        desc: [],
-        buyPrice: 0,
-        sellPrice: 0,
-        sellable: false,
-        equip: {
-          slot: 'body',
-          equipableBy: ['hero'],
-          effects: [{ kind: 'resistance', element: 'poison', percent: 70 }],
-        },
-      },
-    }
-    const c = { ...hero(), equipment: { accessory: 'p1', armor: 'p2' } }
-    expect(effectiveResistances(c, twoPoison).poisonRes).toBe(100) // 140 钳 100
-  })
-})
-
-describe('effectiveSkills(装备授技 live 派生;红线)', () => {
-  const skItems: ItemDataMap = {
-    orb: {
-      id: 'orb',
-      name: '土灵珠',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'accessory',
-        equipableBy: ['hero'],
-        effects: [{ kind: 'grantSkill', skillId: '336' }],
-      },
-    },
-  }
-  test('已学 ∪ 装备授予,去重保序(学的在前)', () => {
-    const c = { ...hero(), equipment: { accessory: 'orb' } }
-    expect(effectiveSkills(['296', '308'], c, skItems)).toEqual(['296', '308', '336'])
-  })
-  test('已学含授予技 → 不重复', () => {
-    const c = { ...hero(), equipment: { accessory: 'orb' } }
-    expect(effectiveSkills(['336', '296'], c, skItems)).toEqual(['336', '296'])
-  })
-  test('卸装 → 授予技消失(不烙)', () => {
-    const c = { ...hero(), equipment: {} }
-    expect(effectiveSkills(['296'], c, skItems)).toEqual(['296'])
-  })
-})
-
-describe('effectiveRegen(寿葫芦回血回蓝词条;正名替代 level99 伪毒 hack)', () => {
-  const rItems: ItemDataMap = {
-    gourd: {
-      id: 'gourd',
-      name: '寿葫芦',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'accessory',
-        equipableBy: ['hero'],
-        effects: [
-          { kind: 'regenHp', amount: 20 },
-          { kind: 'regenMp', amount: 20 },
-        ],
-      },
-    },
-  }
-  test('寿葫芦 → 每回合 +20 HP / +20 MP;卸装即失效(不烙)', () => {
-    expect(effectiveRegen({ ...hero(), equipment: { accessory: 'gourd' } }, rItems)).toEqual({
-      hp: 20,
-      mp: 20,
-    })
-    expect(effectiveRegen({ ...hero(), equipment: {} }, rItems)).toEqual({ hp: 0, mp: 0 })
-  })
-})
-
-describe('effectiveGrantedStatuses / equipGrantsAttackAll(装备特效 live 派生)', () => {
-  const gItems: ItemDataMap = {
-    fairySword: {
-      id: 'fairySword',
-      name: '仙女剑',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: {
-        slot: 'weapon',
-        equipableBy: ['hero'],
-        effects: [{ kind: 'grantStatus', status: 'dualAttack' }],
-      },
-    },
-    whip: {
-      id: 'whip',
-      name: '长鞭',
-      desc: [],
-      buyPrice: 0,
-      sellPrice: 0,
-      sellable: false,
-      equip: { slot: 'weapon', equipableBy: ['hero'], effects: [{ kind: 'attackAll' }] },
-    },
-  }
-  test('仙女剑 → 授连击 dualAttack;卸装即失效', () => {
-    expect(
-      effectiveGrantedStatuses({ ...hero(), equipment: { weapon: 'fairySword' } }, gItems),
-    ).toEqual(['dualAttack'])
-    expect(effectiveGrantedStatuses({ ...hero(), equipment: {} }, gItems)).toEqual([])
-  })
-  test('长鞭 → 攻击全体;无则否', () => {
-    expect(equipGrantsAttackAll({ ...hero(), equipment: { weapon: 'whip' } }, gItems)).toBe(true)
-    expect(equipGrantsAttackAll({ ...hero(), equipment: { weapon: 'fairySword' } }, gItems)).toBe(
-      false,
-    )
-  })
-})
-
 describe('equippableItems', () => {
   test('背包里该角色可装的(equipableBy 命中 + 有 equip 块)', () => {
     const w = world([
@@ -387,7 +95,7 @@ describe('equippableItems', () => {
     ])
     expect(equippableItems(w, 'hero', items).map((i) => i.id)).toEqual(['bead']) // potion 无 equip,noEquip 无 equip
   })
-  test('equipableBy 不含该角色 → 不列', () => {
+  test('目标角色不在队伍时没有可装备列表', () => {
     const w = world([{ itemId: 'bead', count: 1 }])
     expect(equippableItems(w, 'someone-else', items)).toEqual([])
   })
@@ -438,16 +146,25 @@ describe('usableItems + useItem', () => {
     expect(useItem(w, 'hero', 'noSuch', items)).toBe(w)
     expect(useItem(w, 'nobody', 'potion', items)).toBe(w)
   })
-  test('穿戴中的可用品仍可用(原版 itemmenu.c:穿着灵珠能用):bead 装上后 useItem 不消耗、不报错', () => {
-    // bead 装 accessory(出背包),它无 use → useItem 应原样返回(不报错)
-    const w = equipItem(world([{ itemId: 'bead', count: 1 }]), 'hero', 'bead', items)
-    expect(equippedItemIds(w).has('bead')).toBe(true)
-    expect(useItem(w, 'hero', 'bead', items)).toBe(w) // bead 无 use,原样
+  test('背包没有该物品时仍可使用穿戴中的非消耗装备', () => {
+    const bead = makeItem({
+      id: 'bead',
+      equip: { slot: 'accessory', equipableBy: ['hero'], effects: [] },
+      use: { target: 'oneAlly', consuming: false, effects: [{ kind: 'healHp', amount: 50 }] },
+    })
+    const initial = { ...world([]), party: [{ ...hero(50), equipment: { accessory: bead.id } }] }
+    const outcome = expectInputsUnchanged(
+      () => resolveWorldItemUse(initial, 'hero', bead.id, { [bead.id]: bead }),
+      [initial],
+    )
+    expect(outcome).toMatchObject({ status: 'success', consumed: false, changed: true })
+    expect(outcome.world.party[0]).toMatchObject({ hp: 100, equipment: { accessory: bead.id } })
+    expect(outcome.world.inventory).toEqual([])
   })
 })
 
-describe('C8 · 用途上下文与结构化 world outcome', () => {
-  test('21 种 effect × world/battle/throw 的消费矩阵完整且唯一', () => {
+describe('用途上下文与世界结算', () => {
+  test('用物效果在世界与战斗的上下文分类', () => {
     const effects = {
       healHp: { kind: 'healHp', amount: 1 },
       healMp: { kind: 'healMp', amount: 1 },
@@ -1183,68 +900,5 @@ describe('大蒜临时毒抗(useItem extraPoisonRes → char.extraPoisonRes;缩�
     const w0 = world([{ itemId: 'garlic', count: 1 }])
     w0.party[0]!.extraPoisonRes = 50
     expect(useItem(w0, 'hero', 'garlic', garlic).party[0]?.extraPoisonRes).toBe(50) // max(50,30)
-  })
-})
-
-describe('describeEquipEffects(装备效果 → 派生文案:说明脱节的根治,单一真相源)', () => {
-  test('长鞭:数值并排一行 + 攻击全体独占行(原迁移 desc 漏掉的 attackAll,派生补上)', () => {
-    expect(
-      describeEquipEffects([
-        { kind: 'statBonus', stat: 'attack', delta: 20 },
-        { kind: 'statBonus', stat: 'speed', delta: 20 },
-        { kind: 'attackAll' },
-      ]),
-    ).toEqual(['武术+20　身法+20', '攻击全体'])
-  })
-  test('负数保留符号(短刀 身法-5)', () => {
-    expect(
-      describeEquipEffects([
-        { kind: 'statBonus', stat: 'attack', delta: 6 },
-        { kind: 'statBonus', stat: 'speed', delta: -5 },
-      ]),
-    ).toEqual(['武术+6　身法-5'])
-  })
-  test('数值全并一行:上限 + 抗性(避X率带%,照原版灵珠措辞)', () => {
-    expect(
-      describeEquipEffects([
-        { kind: 'maxPool', pool: 'hp', delta: 50 },
-        { kind: 'resistance', element: 'fire', percent: 30 },
-        { kind: 'resistance', element: 'poison', percent: 20 },
-      ]),
-    ).toEqual(['体力上限+50　避火率+30%　避毒率+20%'])
-  })
-  test('授技能查名(缺 ctx 回退 id);常驻状态 + 回合回复各占一行', () => {
-    expect(
-      describeEquipEffects(
-        [
-          { kind: 'grantSkill', skillId: '336' },
-          { kind: 'grantStatus', status: 'dualAttack' },
-          { kind: 'regenHp', amount: 20 },
-        ],
-        { skillName: (id) => (id === '336' ? '山神' : undefined) },
-      ),
-    ).toEqual(['习得·山神', '常驻·连击', '每回合回体力+20'])
-  })
-  test('战斗形象按角色逐行解析名称；缺 resolver 回退稳定 id，空映射不产出文案', () => {
-    const effects = [
-      {
-        kind: 'battleSprite' as const,
-        byActor: { 'li-xiaoyao': 'fighter-1', 'lin-yueru': 'fighter-6' },
-      },
-    ]
-    expect(
-      describeEquipEffects(effects, {
-        actorName: (id) => ({ 'li-xiaoyao': '李逍遥', 'lin-yueru': '林月如' })[id],
-        battleSpriteName: (id) => ({ 'fighter-1': '逍遥持剑', 'fighter-6': '月如持鞭' })[id],
-      }),
-    ).toEqual(['战斗形象·李逍遥→逍遥持剑', '战斗形象·林月如→月如持鞭'])
-    expect(describeEquipEffects(effects)).toEqual([
-      '战斗形象·li-xiaoyao→fighter-1',
-      '战斗形象·lin-yueru→fighter-6',
-    ])
-    expect(describeEquipEffects([{ kind: 'battleSprite', byActor: {} }])).toEqual([])
-  })
-  test('纯剧情装备(无机制效果)→ 空数组', () => {
-    expect(describeEquipEffects([])).toEqual([])
   })
 })

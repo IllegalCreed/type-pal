@@ -1,6 +1,10 @@
 import { describe, expect, test } from 'vitest'
 import { actorWithPortraitsAndBattler } from './__tests__/actor-fixtures.js'
-import { expectAcceptsUnchanged, expectExactError } from './__tests__/validation-assertions.js'
+import {
+  expectAcceptsUnchanged,
+  expectExactError,
+  expectRejectUnchanged,
+} from './__tests__/validation-assertions.js'
 import { deepSnapshot } from './__tests__/value-snapshot.js'
 import type { ActorDef, CasualtyLine, CasualtyScript } from './actor.js'
 import { validateActors } from './validate.js'
@@ -14,13 +18,16 @@ describe('actor identity fields', () => {
     const actors = [minimalActor()]
     expect(validateActors(actors)).toBe(actors)
   })
-  test('id 非 string 拒绝（name 已有测试，此处补 id/spriteId）', () => {
-    expect(() => validateActors([{ ...minimalActor(), id: 42 }])).toThrow(
-      new Error('actors[0]: id 非string'),
+  test.each(['id', 'name', 'spriteId'] as const)('rejects a numeric %s', (key) => {
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), [key]: 42 }],
+      `actors[0]: ${key} 非string`,
     )
-    expect(() => validateActors([{ ...minimalActor(), spriteId: 7 }])).toThrow(
-      new Error('actors[0]: spriteId 非string'),
-    )
+  })
+  test('requires the sprite identity', () => {
+    const { spriteId: _missing, ...actor } = minimalActor()
+    expectRejectUnchanged(validateActors, [actor], 'actors[0]: 缺键 "spriteId"')
   })
   test('非数组输入拒绝', () => {
     expect(() => validateActors({})).toThrow(new Error('actors: 期望数组'))
@@ -47,6 +54,64 @@ describe('actor battle metadata', () => {
     expect(() =>
       validateActors([{ ...minimalActor(), battler: battler({ battleSprite: '' }) }]),
     ).toThrow(new Error('actors[0].battler.battleSprite: 期望非空 BattleSpriteDef.id'))
+  })
+
+  test('rejects a text base statistic before creating a battle character', () => {
+    const valid = battler()
+    const broken = { ...valid, baseStats: { ...valid.baseStats, hp: '100' } }
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), battler: broken }],
+      'actors[0].battler.baseStats.hp: 期望有限数',
+    )
+  })
+
+  test('rejects a null equipment map before creating a battle character', () => {
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), battler: battler({ initialEquipment: null }) }],
+      'actors[0].battler.initialEquipment: 期望对象',
+    )
+  })
+
+  test('requires base stats on a declared battler', () => {
+    const { baseStats: _missing, ...definition } = battler()
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), battler: definition }],
+      'actors[0].battler: 缺键 "baseStats"',
+    )
+  })
+
+  test('rejects numeric battle sound addresses', () => {
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), battler: battler({ sounds: { attack: 9 } }) }],
+      'actors[0].battler.sounds.attack: 期望非空 AssetId',
+    )
+  })
+
+  test.each([
+    ['296', ': 期望数组'],
+    [[''], '[0]: 期望非空 skill id'],
+    [['296', '296'], ': 初始仙术 "296" 重复'],
+  ])('rejects malformed initial magic %j', (initialMagic, error) => {
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), battler: battler({ initialMagic }) }],
+      `actors[0].battler.initialMagic${error}`,
+    )
+  })
+
+  test.each([
+    ['coveredBy', 'actor id'],
+    ['cooperativeMagicSkillId', 'skill id'],
+  ])('rejects a blank combat reference in %s', (field, identity) => {
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...minimalActor(), battler: battler({ [field]: '' }) }],
+      `actors[0].battler.${field}: 期望非空 ${identity}`,
+    )
   })
 })
 
@@ -112,6 +177,14 @@ describe('actor casualty dialogue', () => {
     )
   })
 
+  test('reports the unsupported battle dialogue style', () => {
+    expectRejectUnchanged(
+      validateActors,
+      withLines([{ text: 'dlg.casualty.first', style: 'center' }]),
+      'actors[0].battler.casualty.dying.fallback.lines[0].style: 期望 bottom|top|narration',
+    )
+  })
+
   test.each([
     ['首行没有上一段', [], continuation],
     ['续接标记为 false', [opening], { ...continuation, sameCue: false }],
@@ -139,6 +212,22 @@ const battlerActor = (over: Record<string, unknown> = {}) => {
   return { ...template, battler: { ...template.battler, ...over } }
 }
 
+describe('actor experience thresholds', () => {
+  test('preserves a short numeric table with the zero sentinel', () => {
+    expectAcceptsUnchanged(validateActors, [battlerActor({ leveling: { expTable: [0, 10] } })])
+  })
+
+  test.each([
+    [{ expTable: { 1: 10 } }, 'expTable: 期望数组'],
+    [{ expTable: [0, '10'] }, 'expTable[1]: 期望有限数'],
+  ] as const)('rejects a malformed experience table (%j)', (leveling, error) => {
+    expectExactError(
+      () => validateActors([battlerActor({ leveling })]),
+      `actors[0].battler.leveling.${error}`,
+    )
+  })
+})
+
 const validCasualty = (): { friendDeath: CasualtyScript } => ({
   friendDeath: {
     gates: [{ chance: 75, branch: { lines: [{ text: 'dlg.1', style: 'bottom' }], effects: [] } }],
@@ -148,16 +237,28 @@ const validCasualty = (): { friendDeath: CasualtyScript } => ({
 
 describe('actor portraits and casualty effects', () => {
   test('非战斗人物的头像与战斗人物的可选字段通过且输入保真', () => {
-    expectAcceptsUnchanged((value) => validateActors(value), [nonCombatActor()])
-    expectAcceptsUnchanged(
-      (value) => validateActors(value),
-      [
-        battlerActor({
-          coveredBy: 'hero2',
-          cooperativeMagicSkillId: '99',
-          casualty: validCasualty(),
-        }),
-      ],
+    expectAcceptsUnchanged(validateActors, [
+      nonCombatActor(),
+      battlerActor({
+        coveredBy: 'hero2',
+        cooperativeMagicSkillId: '99',
+        casualty: validCasualty(),
+      }),
+    ])
+  })
+
+  test.each([
+    [{ face: 1 }, '.face'],
+    [{ portraits: { default: 1 } }, '.portraits.default'],
+    [
+      { portraits: { default: 'portrait.villager', expressions: { hurt: 2 } } },
+      '.portraits.expressions["hurt"]',
+    ],
+  ])('rejects a numeric portrait or face asset at %j', (patch, path) => {
+    expectRejectUnchanged(
+      validateActors,
+      [{ ...nonCombatActor(), ...patch }],
+      `actors[0]${path}: 期望非空 AssetId`,
     )
   })
 
@@ -234,5 +335,34 @@ describe('actor portraits and casualty effects', () => {
     const before = deepSnapshot(bad)
     expectExactError(() => validateActors(bad), error)
     expect(bad).toEqual(before)
+  })
+
+  test.each([0, 101, 50.5])('rejects invalid casualty chance %s', (chance) => {
+    const casualty = validCasualty()
+    const [gate] = casualty.friendDeath.gates
+    expectRejectUnchanged(
+      validateActors,
+      [
+        battlerActor({
+          casualty: { friendDeath: { ...casualty.friendDeath, gates: [{ ...gate, chance }] } },
+        }),
+      ],
+      'actors[0].battler.casualty.friendDeath.gates[0].chance: 期望整数 ∈[1,100]（原版 0x06 概率门 r∈[1,100] r≥chance）',
+    )
+  })
+
+  test.each([
+    [{ kind: 'nuke' }, 'kind: 期望 heal|tempStatBuff'],
+    [{ kind: 'tempStatBuff', stat: 'attack', percent: 0 }, 'percent: 期望整数 ≥1'],
+  ])('rejects malformed casualty effects %j', (effect, error) => {
+    expectRejectUnchanged(
+      validateActors,
+      [
+        battlerActor({
+          casualty: { dying: { gates: [], fallback: { lines: [], effects: [effect] } } },
+        }),
+      ],
+      `actors[0].battler.casualty.dying.fallback.effects[0].${error}`,
+    )
   })
 })

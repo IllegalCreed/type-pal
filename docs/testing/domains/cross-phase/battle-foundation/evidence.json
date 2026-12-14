@@ -258,8 +258,8 @@
       "path": "packages/content/src/rewards.ts",
       "anchor": "export function recoverBattleParty(",
       "role": "post-world-script-half-recovery",
-      "lines": "272",
-      "sha256": "f25d3f77cd4aedb17a84da7164161eaca8e2b39ecb6974a969a6a6e3a5f4dbf7"
+      "lines": "271",
+      "sha256": "9c0753765092ccf6e029ecb3ae63027145bd1c2153857d208be5eda88fb4bd62"
     },
     {
       "path": "scripts/e2e/battle-world-bee-game.config.mts",
@@ -14330,6 +14330,22 @@
         }
       ],
       "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
+    },
+    {
+      "action": "governance-source-rebinding",
+      "base": "ea9de10785226b54165b9e7eeeec2fbc382a172e",
+      "date": "2026-12-13",
+      "evidence": "docs/tasks/cards/QUALITY-DOC-SOURCE-ADMISSION-1.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/content/src/rewards.ts",
+          "anchor": "export function recoverBattleParty(",
+          "role": "post-world-script-half-recovery",
+          "lines": "272",
+          "sha256": "f25d3f77cd4aedb17a84da7164161eaca8e2b39ecb6974a969a6a6e3a5f4dbf7"
+        }
+      ],
+      "scope": "复核分类规则、场景提交与旧动作释放、战后半恢复各自的现行来源。沿用原执行和验收边界。"
     }
   ],
   "_governance": {

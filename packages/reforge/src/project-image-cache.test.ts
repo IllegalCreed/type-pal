@@ -1,6 +1,6 @@
 import { type AssetKind, type AssetRecordV1, validateAssetCatalog } from '@type-pal/content'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
-import { deferred } from './__tests__/glm-runtime-contract-fixtures.js'
+import { deferred } from './__tests__/deferred.js'
 import { AssetResolver } from './asset-resolver.js'
 import type { FileSource } from './file-source.js'
 import { ProjectImageCache } from './project-image-cache.js'

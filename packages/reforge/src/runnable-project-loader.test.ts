@@ -1,6 +1,6 @@
 import { CONTENT_VERSION } from '@type-pal/content'
 import { afterEach, expect, test, vi } from 'vitest'
-import { dProjectFiles, memoryFileSource } from './__tests__/glm-runtime-contract-fixtures.js'
+import { memoryFileSource, projectFixtureFiles } from './__tests__/project-source-fixture.js'
 import { loadRunnableProject, loadRunnableProjectFrom } from './runnable-project-loader.js'
 
 afterEach(() => vi.unstubAllGlobals())
@@ -22,7 +22,7 @@ test.each([
 })
 
 test('the current manifest reaches the real loader and returns the requested startup entry', async () => {
-  const source = memoryFileSource(dProjectFiles({ sceneIds: ['s001', 's002'] }))
+  const source = memoryFileSource(projectFixtureFiles({ sceneIds: ['s001', 's002'] }))
   const project = await loadRunnableProjectFrom(source)
   expect(project.manifest).toMatchObject({ id: 'demo-d', contentVersion: CONTENT_VERSION })
   expect(project.manifest.defaultEntryId).toBe('new-game')
@@ -30,7 +30,7 @@ test('the current manifest reaches the real loader and returns the requested sta
 })
 
 test('the current epoch does not bypass validation of its named startup scene', async () => {
-  const files = dProjectFiles({ sceneIds: ['s001', 's002'] })
+  const files = projectFixtureFiles({ sceneIds: ['s001', 's002'] })
   delete files['content/scenes/s001.json']
   const source = memoryFileSource(files)
   await expect(loadRunnableProjectFrom(source)).rejects.toThrow('missing content/scenes/s001.json')

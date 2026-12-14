@@ -1,3 +1,4 @@
+import type { EntityLifecycleTable } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
 import {
   advanceEntityLifecycleWorldStep,
@@ -11,7 +12,7 @@ import {
 const target = { scene: 's001', entity: 'e001' }
 
 describe('entity lifecycle reducer and derived gates', () => {
-  test('suspend keeps visibility/manual interaction but gates touch/auto/hostile', () => {
+  test('suspend preserves the manual interaction and visible collision', () => {
     expect(
       deriveEntityLifecycleGates({
         staticCollide: true,
@@ -31,30 +32,43 @@ describe('entity lifecycle reducer and derived gates', () => {
     })
   })
 
-  test('hidden/removed states gate every consumer and entityState remains a separate input', () => {
-    for (const lifecycle of [
+  test('suspension disables a configured touch trigger until it expires', () => {
+    const touch = { staticCollide: true, hasTrigger: true, triggerKind: 'touch' } as const
+    expect(deriveEntityLifecycleGates(touch).touchTriggerable).toBe(true)
+    expect(
+      deriveEntityLifecycleGates({
+        ...touch,
+        lifecycle: { phase: 'suspended', remainingTicks: 1 },
+      }),
+    ).toMatchObject({ visible: true, collidable: true, touchTriggerable: false })
+  })
+
+  test('hidden, awaiting reappearance and removed entities disable both trigger modes', () => {
+    const phases = [
       { phase: 'despawned', remainingTicks: 1 },
       { phase: 'awaitingExit' },
       { phase: 'removed' },
-    ] as const) {
-      expect(
-        deriveEntityLifecycleGates({
-          entityState: 2,
-          staticCollide: true,
-          lifecycle,
-          hasTrigger: true,
-          triggerKind: 'touch',
-          hasAuto: true,
-          hasHostile: true,
-        }),
-      ).toEqual({
-        visible: false,
-        collidable: false,
-        manualInteractable: false,
-        touchTriggerable: false,
-        autoAllowed: false,
-        hostileAllowed: false,
-      })
+    ] as const
+    for (const triggerKind of ['touch', 'manual'] as const) {
+      for (const lifecycle of phases) {
+        expect(
+          deriveEntityLifecycleGates({
+            entityState: 2,
+            lifecycle,
+            hasTrigger: true,
+            triggerKind,
+            hasAuto: true,
+            hasHostile: true,
+          }),
+        ).toEqual({
+          visible: false,
+          collidable: false,
+          manualInteractable: false,
+          touchTriggerable: false,
+          autoAllowed: false,
+          hostileAllowed: false,
+        })
+      }
     }
     expect(
       deriveEntityLifecycleGates({ staticHidden: false, staticCollide: false, entityState: 0 }),
@@ -86,20 +100,22 @@ describe('entity lifecycle reducer and derived gates', () => {
         staticHidden: true,
         staticCollide: false,
         entityState: 2,
+        hasAuto: true,
         lifecycle: { phase: 'suspended', remainingTicks: 2 },
       }),
     ).toMatchObject({ visible: true, collidable: true, autoAllowed: false })
   })
 
   test('eligible ticks freeze, decrement, and transition hide to awaitingExit', () => {
-    const table = {
+    const table: EntityLifecycleTable = {
       s001: {
-        e001: { phase: 'suspended' as const, remainingTicks: 2 },
-        e002: { phase: 'despawned' as const, remainingTicks: 1 },
-        e003: { phase: 'removed' as const },
+        e001: { phase: 'suspended', remainingTicks: 2 },
+        e002: { phase: 'despawned', remainingTicks: 1 },
+        e003: { phase: 'removed' },
       },
-      s002: { e004: { phase: 'suspended' as const, remainingTicks: 1 } },
+      s002: { e004: { phase: 'suspended', remainingTicks: 1 } },
     }
+    const before = structuredClone(table)
     expect(tickEntityLifecycles(table, { currentScene: 's001', eligible: false })).toEqual({
       table,
       changed: false,
@@ -118,12 +134,15 @@ describe('entity lifecycle reducer and derived gates', () => {
       e003: { phase: 'removed' },
     })
     expect(second.table.s002).toEqual(table.s002)
+    expect(table).toEqual(before)
   })
 
   test('foot-anchor boundary includes 0/320 and restores only outside', () => {
     expect(footAnchorOutsideReappearRect({ x: 0, y: 320 })).toBe(false)
     expect(footAnchorOutsideReappearRect({ x: -1, y: 0 })).toBe(true)
     expect(footAnchorOutsideReappearRect({ x: 321, y: 0 })).toBe(true)
+    expect(footAnchorOutsideReappearRect({ x: 160, y: -1 })).toBe(true)
+    expect(footAnchorOutsideReappearRect({ x: 160, y: 321 })).toBe(true)
     const table = { s001: { e001: { phase: 'awaitingExit' as const } } }
     expect(restoreAwaitingExitIfOutside(table, 's001', 'e001', { x: 320, y: 0 })).toEqual(table)
     expect(restoreAwaitingExitIfOutside(table, 's001', 'e001', { x: 321, y: 0 })).toEqual({})

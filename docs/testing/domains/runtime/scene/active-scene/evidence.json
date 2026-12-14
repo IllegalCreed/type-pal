@@ -28,14 +28,14 @@
       "lines": "65-94",
       "anchor": "commit(plan:",
       "role": "contract",
-      "sha256": "fedb0fb7963600a85120ec2cc9a1ee5fe901748ad9ff1eb58d7b97a7a52fbf44"
+      "sha256": "096b71eb3a402d65bbd254b624e0c5a9be67f30e17ff71f5c2c83513b0a3311f"
     },
     {
       "path": "packages/reforge/src/active-scene.test.ts",
-      "lines": "53-77",
+      "lines": "54-79",
       "anchor": "test('next scene clears old actions",
       "role": "oracle",
-      "sha256": "ec3ea1276432a68cdf8110109d5c98f45a375fa38cae6c9c7d5cd30404b277cd"
+      "sha256": "601190353e6376c8bb8401ccb4b5e7a0e4cadd8e0f6496855c3701f816a5ff52"
     },
     {
       "path": "packages/reforge/src/world-camera.test.ts",
@@ -85,7 +85,7 @@
         "packages/reforge/src/main.ts:406-413",
         "packages/reforge/src/main.ts:445-452",
         "packages/reforge/src/active-scene.ts:65-94",
-        "packages/reforge/src/active-scene.test.ts:53-77",
+        "packages/reforge/src/active-scene.test.ts:54-79",
         "packages/reforge/src/world-camera.test.ts:143-157",
         "packages/content/src/character.ts:169-171"
       ]
@@ -1154,6 +1154,29 @@
         }
       ],
       "scope": "夜间入场在幕布下更新氛围显示。逐字核对现行场景和战斗入口引用，历史执行沿用各自原件。"
+    },
+    {
+      "action": "governance-source-rebinding",
+      "base": "ea9de10785226b54165b9e7eeeec2fbc382a172e",
+      "date": "2026-12-13",
+      "evidence": "docs/tasks/cards/QUALITY-DOC-SOURCE-ADMISSION-1.md",
+      "previousSourceRefs": [
+        {
+          "path": "packages/reforge/src/active-scene.ts",
+          "lines": "65-94",
+          "anchor": "commit(plan:",
+          "role": "contract",
+          "sha256": "fedb0fb7963600a85120ec2cc9a1ee5fe901748ad9ff1eb58d7b97a7a52fbf44"
+        },
+        {
+          "path": "packages/reforge/src/active-scene.test.ts",
+          "lines": "53-77",
+          "anchor": "test('next scene clears old actions",
+          "role": "oracle",
+          "sha256": "ec3ea1276432a68cdf8110109d5c98f45a375fa38cae6c9c7d5cd30404b277cd"
+        }
+      ],
+      "scope": "复核分类规则、场景提交与旧动作释放、战后半恢复各自的现行来源。沿用原执行和验收边界。"
     }
   ],
   "_governance": {

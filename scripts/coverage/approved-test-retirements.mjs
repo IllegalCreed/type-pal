@@ -7,6 +7,41 @@
 // Exact historical snapshots only; this is not a scope-removal switch.
 export const approvedTestRetirements = Object.freeze(
   [
+    // 2026-12-13, standing test-quality contract. Effective assertions move to the
+    // battle queue/status, equipment, dialogue cue, script flow and world state suites
+    // in QUALITY-DOC-SOURCE-ADMISSION-1, Coverage attribution.
+    {
+      file: 'packages/content/src/battle-formulas.test.ts',
+      previous: 25,
+      current: 17,
+      previousIdentityDigest: '5f1a88ab8cb8ca59a2429da7c02135077923318df7a57eb72e21778c57890418',
+      currentIdentityDigest: 'a8cf2607b2e79be592679d2a699810a709796355758272eae1fcfb773ebdc4f2',
+      fileSha256: '3211d7e06a5448f54aa8b9c5725ab00b5c9af96ecdf864449cc39acd46ea0763',
+    },
+    {
+      file: 'packages/content/src/item.test.ts',
+      previous: 53,
+      current: 34,
+      previousIdentityDigest: '23aa2889820986114b8f6864c23e5342e7e87051f6e102a2173a83a8e308a443',
+      currentIdentityDigest: 'e753f98ef6ad729b7c7b8de7751440662bcb758c10d4e6798de7fc1ebc0ef093',
+      fileSha256: 'f2cc903ec6e9464b5e8196ca3459d1b55083a3f791a85bed4a0b7696d248a11d',
+    },
+    {
+      file: 'packages/reforge/src/dialogue.test.ts',
+      previous: 3,
+      current: 2,
+      previousIdentityDigest: 'a0a99d6e555b52e68039823ecd53a6b823eda6257164bae3d907dc760bd1e0cc',
+      currentIdentityDigest: 'ec836ef4c07e7171c5eb422d092b35ebcf2f769094c958289b56b6c482c830ff',
+      fileSha256: '735b42caf3a4aa49e1fc4206d7eb2a3d9878be56c9d73c0ec73e32b16633818d',
+    },
+    {
+      file: 'packages/reforge/src/script-runner-core.test.ts',
+      previous: 20,
+      current: 10,
+      previousIdentityDigest: 'ff6c31f33489b802300bd4d7cbffe447da66326003a9b50afa03cc083a57fa4a',
+      currentIdentityDigest: '012635c124ecb303f651be4c505882928014a4cada704db28527dbd7b1cb8ef2',
+      fileSha256: 'e29e9a0341bedbe3022ccd1f33e616101015d8d66168e47c065e5524030e9ef3',
+    },
     // Current Editor project and script session windows apply the standing test-quality contract.
     // Case transfers: QUALITY-EDITOR-PROJECT-LIFECYCLE-1 and QUALITY-EDITOR-SCRIPT-SESSIONS-1.
     // The remount case moves to main.workspace-reopen.test.tsx with a real React root.
@@ -1392,11 +1427,11 @@ export const approvedTestRetirements = Object.freeze(
     },
     {
       file: 'packages/content/src/author-script-core.test.ts',
-      previous: 29,
-      current: 26,
-      previousIdentityDigest: '5ae993ecc1564c1ee1e538e5b33a428358b17066e24c4faa07b7dafa7bbccdf3',
-      currentIdentityDigest: '4cfa7567fa8108fbe66e33aa6dfab23513e7827def0b52ebc264572809793b54',
-      fileSha256: 'c7b2af89257f6bda499ea2d89256b84bd8cd1de4c6326acef54d1a149f0f5b8c',
+      previous: 38,
+      current: 34,
+      previousIdentityDigest: 'df018a5f65fc45fb6e815fc0b4bca6c7caed973d5ed9e326592727528a7dbe7a',
+      currentIdentityDigest: '30ba55a93b24e11df0c7fcd7d41c015c741c0dec2ee6aed235c333d4497bb8ab',
+      fileSha256: '1cd2fb3b9da5721eb1468ac32447499514927b49203c278e86642ea866f9a473',
     },
     {
       file: 'packages/editor/src/ui/AudioAssetWorkbench.glm-ui-wave.test.tsx',
@@ -1413,14 +1448,6 @@ export const approvedTestRetirements = Object.freeze(
       previousIdentityDigest: 'c7cff4082e307f0846d3a517808774b79a9a1c428c0061ca9fd668a298565543',
       currentIdentityDigest: '271b8af0a37bafebbdcfe778e12e87885b6258410fbd735c0a0be485772cc87e',
       fileSha256: 'ec78840bce3538d8c8fd7078949e63a947e4f1e4eb25a84c10573ab3ac803633',
-    },
-    {
-      file: 'packages/reforge/src/script-runner-core.test.ts',
-      previous: 21,
-      current: 15,
-      previousIdentityDigest: '3eec519eab220a0dc8a05d9f214907f336aead009ee85be9606e39f7b170ca9b',
-      currentIdentityDigest: '8c4e8aa7f8e757efd025dffb5ea8f33f465cb8b793c8a0242a32b4057833d791',
-      fileSha256: 'f4cf0daa775d8e8f10b4ad88713b4e23ad9bef2abcac42ef9356759e0582c6a1',
     },
     {
       file: 'packages/reforge/src/script-world.test.ts',

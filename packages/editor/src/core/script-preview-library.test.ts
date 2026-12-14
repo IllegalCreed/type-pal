@@ -1,4 +1,4 @@
-import { validateAuthorScenes, validateScenes } from '@type-pal/content'
+import { validateAuthorScenes } from '@type-pal/content'
 import { fsaSource } from '@type-pal/reforge'
 import { expect, test } from 'vitest'
 import { memoryAuthorDirectory } from './__tests__/author-save-fixture.js'
@@ -59,7 +59,6 @@ const state: ScriptPreviewState = {
 
 test('multi-entity seed controls the idle and first movement frame, with reset and no author writes', async () => {
   validateAuthorScenes([scene])
-  validateScenes([scene])
   const before = structuredClone(scene)
   const projected = applySceneInitialState(scene, state)
   expect(projected.entities[0]).toMatchObject({

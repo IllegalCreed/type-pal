@@ -5,6 +5,7 @@ import {
   resolveAuthorDialogueTree,
   validateActors,
   validateAuthorScenes,
+  validateSceneIndex,
 } from '@type-pal/content'
 import { runtimeSceneView } from '@type-pal/reforge'
 import { afterEach, expect, test } from 'vitest'
@@ -337,6 +338,59 @@ test('a custom preview start survives reset while both scene loads use authored 
   p.stop()
   expect(p.view.player).toMatchObject(player)
   expect(p.presentation.view.player).toMatchObject(player)
+})
+
+test('a current-scene map override is used on re-entry without changing the authored map', async () => {
+  const source = room('source')
+  const p = playback(source)
+  const before = structuredClone(source)
+  const preparedMaps: string[] = []
+  p.prepareScene = async (target) => {
+    preparedMaps.push(target.mapId)
+    return () => {}
+  }
+  start(
+    p,
+    source,
+    [source],
+    [
+      { kind: 'setSceneMapOverride', mapId: 'map-preview-only' },
+      { kind: 'loadScene', scene: source.id },
+      say('ready'),
+    ],
+  )
+
+  await advanceTo(p, () => p.view.dialog !== null)
+  expect(preparedMaps).toEqual(['map-preview-only'])
+  expect(p.presentation.scene.mapId).toBe('map-preview-only')
+  expect(source).toEqual(before)
+})
+
+test.each([
+  { overriddenScene: 'source', mapId: 'map-constructor' },
+  { overriddenScene: 'constructor', mapId: 'map-replacement' },
+])('named scene preview chooses $mapId after setting an override for $overriddenScene', async ({
+  overriddenScene,
+  mapId,
+}) => {
+  const index = validateSceneIndex({
+    version: 1,
+    scenes: [
+      { id: 'source', name: 'Source', path: 'content/scenes/source.json' },
+      { id: 'constructor', name: 'Arrival', path: 'content/scenes/arrival.json' },
+    ],
+  })
+  const scenes = validateAuthorScenes(index.scenes.map(({ id }) => room(id)))
+  const source = room('source')
+  const p = playback(source)
+  start(p, source, scenes, [
+    { kind: 'setSceneMapOverride', scene: overriddenScene, mapId: 'map-replacement' },
+    { kind: 'loadScene', scene: 'constructor' },
+    say('target ready'),
+  ])
+
+  await advanceTo(p, () => p.presentation.scene.id === 'constructor' && p.view.dialog !== null)
+  expect(p.presentation.scene.mapId).toBe(mapId)
 })
 
 async function advanceTo(p: Playback, ready: () => boolean) {

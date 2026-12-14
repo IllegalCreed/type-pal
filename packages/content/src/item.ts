@@ -1,28 +1,32 @@
-// 物品 / 装备数据 ① 层。见 docs/phase2/archive/designs/item-data-design.md。
-// 阶段隔离(D18):纯 content 数据 + 类型,无 reforge/引擎依赖。
-
-import type { ActorDef } from './actor.js'
 import {
-  ACTOR_STATUS_DEFINITIONS,
   applyCarriedStatus,
   applyTemporaryPoisonResistance,
   isCarryableStatusId,
 } from './actor-condition.js'
 import type { AssetId } from './asset.js'
 import type { EntityAddress } from './author-script-core.js'
-import type { ElementVec } from './battle-formulas.js'
-import type { CharacterInstance, WorldState } from './character.js'
+import type { WorldState } from './character.js'
+import { type EquipSlot, effectiveResistances } from './equipment-effects.js'
 import { applyPoisonSelf, poisonCurableBy } from './poison.js'
 import { applyLevelGrowth } from './rewards.js'
 import type { ScriptRef } from './script-library.js'
 import type { SkillAnimation, StatusId } from './skill.js'
 
+export { describeEquipEffects, type EquipDescribeCtx } from './equipment-effect-description.js'
+export {
+  EQUIP_SLOT_IDS,
+  type EquipSlot,
+  effectiveBattleSpriteId,
+  effectiveGrantedStatuses,
+  effectiveRegen,
+  effectiveResistances,
+  effectiveSkills,
+  effectiveStat,
+  equipGrantsAttackAll,
+} from './equipment-effects.js'
+
 /** 战斗属性(对齐 CharacterInstance 的 5 项)。 */
 export type CombatStat = 'attack' | 'magicAttack' | 'defense' | 'speed' | 'luck'
-
-/** 6 装备槽(对齐原版 body part;名按"装什么"取,见 design §4)。 */
-export const EQUIP_SLOT_IDS = ['weapon', 'head', 'body', 'cloak', 'feet', 'accessory'] as const
-export type EquipSlot = (typeof EQUIP_SLOT_IDS)[number]
 
 /** 装备效果 = clean-rewrite scriptOnEquip 的 opcode(0x17/0x1A/0x2D);复用技能地基 StatusId/skillId。 */
 export type EquipEffect =
@@ -48,75 +52,6 @@ export interface EquipSpec {
   effects: EquipEffect[]
 }
 
-/** 装备效果 → 人读效果文案(唯一出处)。**说明 desc 只写风味,数值一律派生自此**——
- *  编辑器只读预览 + 运行时详情框/装备菜单都调它,彻底杜绝「说明写 +14、实际 delta 不一定」的脱节。 */
-export interface EquipDescribeCtx {
-  skillName?: (skillId: string) => string | undefined // grantSkill 授技能:id→名,缺省回退 id
-  battleSpriteName?: (spriteId: string) => string | undefined
-  actorName?: (actorId: string) => string | undefined
-}
-const STAT_LABEL: Record<CombatStat, string> = {
-  attack: '武术',
-  magicAttack: '灵力',
-  defense: '防御',
-  speed: '身法',
-  luck: '吉运',
-}
-const EQUIP_ELEM_LABEL: Record<'poison' | 'wind' | 'thunder' | 'water' | 'fire' | 'earth', string> =
-  { poison: '毒', wind: '风', thunder: '雷', water: '水', fire: '火', earth: '土' }
-const signed = (n: number): string => (n >= 0 ? `+${n}` : `${n}`)
-
-/** 派生装备效果行(风味 desc 之外的机制文案)。数值(属性+上限+抗性)并成一行、全角空格分隔
- *  (照原版 desc 密度,省详情框空间);攻击全体/常驻状态/授技能/回合回复各占一行。空数组→ []。 */
-export function describeEquipEffects(
-  effects: readonly EquipEffect[],
-  ctx?: EquipDescribeCtx,
-): string[] {
-  const numericPieces: string[] = [] // 武术+20 身法+20 体力上限+50 避火率+30%(全并一行)
-  const extraLines: string[] = [] // 攻击全体 / 常驻·连击 / 习得·山神 / 每回合回体力+20
-  for (const e of effects) {
-    switch (e.kind) {
-      case 'statBonus':
-        numericPieces.push(`${STAT_LABEL[e.stat]}${signed(e.delta)}`)
-        break
-      case 'maxPool':
-        numericPieces.push(`${e.pool === 'hp' ? '体力' : '真气'}上限${signed(e.delta)}`)
-        break
-      case 'resistance':
-        numericPieces.push(`避${EQUIP_ELEM_LABEL[e.element]}率${signed(e.percent)}%`) // 照原版灵珠措辞「避X率」
-        break
-      case 'attackAll':
-        extraLines.push('攻击全体')
-        break
-      case 'grantStatus':
-        extraLines.push(`常驻·${ACTOR_STATUS_DEFINITIONS[e.status].label}`)
-        break
-      case 'grantSkill':
-        extraLines.push(`习得·${ctx?.skillName?.(e.skillId) ?? e.skillId}`)
-        break
-      case 'battleSprite':
-        for (const [actorId, spriteId] of Object.entries(e.byActor))
-          extraLines.push(
-            `战斗形象·${ctx?.actorName?.(actorId) ?? actorId}→${
-              ctx?.battleSpriteName?.(spriteId) ?? spriteId
-            }`,
-          )
-        break
-      case 'regenHp':
-        extraLines.push(`每回合回体力${signed(e.amount)}`)
-        break
-      case 'regenMp':
-        extraLines.push(`每回合回真气${signed(e.amount)}`)
-        break
-    }
-  }
-  const out: string[] = []
-  if (numericPieces.length) out.push(numericPieces.join('　'))
-  out.push(...extraLines)
-  return out
-}
-
-/** 使用效果 = 独立联合(≠ SkillEffect):回复类概念重叠 + 脚本/剧情/场景类。本期起步几个 kind,做使用菜单时扩充。 */
 export interface ItemAmount {
   itemId: string
   count: number
@@ -345,152 +280,6 @@ export interface ItemData {
 
 /** 物品数据表(id → ItemData)。去全局化:操作物品的函数收这个类型(显式注入),不再默认吃 DEMO_ITEMS。 */
 export type ItemDataMap = Record<string, ItemData>
-
-/** 有效属性 = 角色 base + Σ 已穿戴装备的 statBonus(该 stat)。纯函数,镜像 phase-1 equip-effect。
- *  resist/grant/maxPool/attackAll 的运行时计算 = phase3 引擎,本函数只算 statBonus。 */
-export function effectiveStat(
-  char: CharacterInstance,
-  stat: CombatStat,
-  items: Readonly<Record<string, Pick<ItemData, 'equip'>>>,
-): number {
-  const base: Record<CombatStat, number> = {
-    attack: char.attack,
-    magicAttack: char.magicAttack,
-    defense: char.defense,
-    speed: char.speed,
-    luck: char.luck,
-  }
-  let v = base[stat]
-  for (const itemId of Object.values(char.equipment)) {
-    for (const eff of items[itemId]?.equip?.effects ?? []) {
-      if (eff.kind === 'statBonus' && eff.stat === stat) v += eff.delta
-    }
-  }
-  return v
-}
-
-/**
- * 有效抗性 = Σ 已穿戴装备的 resistance(五灵 + 毒),上限 100(fight.c poisonRes/elemRes 累加封顶)。
- * **live 派生(红线):每次 battle 建态时读装备算,严禁 equip 时烙进可变槽**——卸装即失效,
- * 原版 RemoveEquipmentEffect 语义天然满足。玩家侧喂 calcMagicDamage.elemRes/poisonRes。
- */
-export function effectiveResistances(
-  char: CharacterInstance,
-  items: Record<string, ItemData>,
-): { elemRes: ElementVec; poisonRes: number } {
-  const elem = { wind: 0, thunder: 0, water: 0, fire: 0, earth: 0 }
-  let poison = 0
-  for (const itemId of Object.values(char.equipment)) {
-    for (const eff of items[itemId]?.equip?.effects ?? []) {
-      if (eff.kind !== 'resistance') continue
-      if (eff.element === 'poison') poison += eff.percent
-      else elem[eff.element] += eff.percent
-    }
-  }
-  return {
-    elemRes: {
-      wind: Math.min(100, elem.wind),
-      thunder: Math.min(100, elem.thunder),
-      water: Math.min(100, elem.water),
-      fire: Math.min(100, elem.fire),
-      earth: Math.min(100, elem.earth),
-    },
-    poisonRes: Math.min(100, poison),
-  }
-}
-
-/**
- * 有效技能 = 已学技能 ∪ 装备授予技能(grantSkill;土灵珠授山神、圣灵珠授术)。
- * **live 派生(红线):learnedSkills ∪ 装备授予集,严禁 equip 时烙进 learnedSkills 可变槽**
- * —— 卸装即失效(原版 UpdateEquipments memset 重跑 scriptOnEquip 语义)。去重保序(学的在前)。
- */
-export function effectiveSkills(
-  learned: readonly string[],
-  char: CharacterInstance,
-  items: Record<string, ItemData>,
-): string[] {
-  const out = [...learned]
-  const seen = new Set(learned)
-  for (const itemId of Object.values(char.equipment)) {
-    for (const eff of items[itemId]?.equip?.effects ?? []) {
-      if (eff.kind === 'grantSkill' && !seen.has(eff.skillId)) {
-        seen.add(eff.skillId)
-        out.push(eff.skillId)
-      }
-    }
-  }
-  return out
-}
-
-/**
- * 当前战斗形象的唯一派生口：Actor 基础 → 持久 appearance → 固定装备槽顺序 → 战斗 transient。
- * 装备与 transient 都是 live 计算，绝不烙回 ActorDef/CharacterInstance。
- */
-export function effectiveBattleSpriteId(
-  char: CharacterInstance,
-  actor: ActorDef | undefined,
-  items: Record<string, ItemData>,
-  transient?: string,
-): string | undefined {
-  let battleSprite = actor?.battler?.battleSprite
-  if (char.appearance?.battleSprite) battleSprite = char.appearance.battleSprite
-  for (const slot of EQUIP_SLOT_IDS) {
-    const itemId = char.equipment[slot]
-    if (!itemId) continue
-    for (const effect of items[itemId]?.equip?.effects ?? []) {
-      if (effect.kind !== 'battleSprite' || !Object.hasOwn(effect.byActor, char.template)) continue
-      const mapped = effect.byActor[char.template]
-      if (mapped) battleSprite = mapped
-    }
-  }
-  return transient ?? battleSprite
-}
-
-/**
- * 装备授予的常驻状态(grantStatus;仙女剑→连击 dualAttack)。返回 StatusId 列表。
- * **live 派生(红线):建态时读装备,严禁 equip 时烙进 status 可变槽**——卸装即失效。
- */
-export function effectiveGrantedStatuses(
-  char: CharacterInstance,
-  items: Record<string, ItemData>,
-): StatusId[] {
-  const out: StatusId[] = []
-  for (const itemId of Object.values(char.equipment)) {
-    for (const eff of items[itemId]?.equip?.effects ?? []) {
-      if (eff.kind === 'grantStatus' && !out.includes(eff.status)) out.push(eff.status)
-    }
-  }
-  return out
-}
-
-/** 该角色装备是否授予「攻击全体」(长鞭 attackAll;live 派生红线同上)。 */
-export function equipGrantsAttackAll(
-  char: CharacterInstance,
-  items: Record<string, ItemData>,
-): boolean {
-  for (const itemId of Object.values(char.equipment))
-    for (const eff of items[itemId]?.equip?.effects ?? []) if (eff.kind === 'attackAll') return true
-  return false
-}
-
-/**
- * 战斗内每回合回血/回蓝(寿葫芦等 regenHp/regenMp 词条累加)。**live 派生(红线):建态读装备,
- * 卸对应部位即失效**(替代原版 level99「伪毒」的省空间拖鞋 —— clean 版正名为独立词条)。
- */
-export function effectiveRegen(
-  char: CharacterInstance,
-  items: Record<string, ItemData>,
-): { hp: number; mp: number } {
-  let hp = 0
-  let mp = 0
-  for (const itemId of Object.values(char.equipment)) {
-    for (const eff of items[itemId]?.equip?.effects ?? []) {
-      if (eff.kind === 'regenHp') hp += eff.amount
-      else if (eff.kind === 'regenMp') mp += eff.amount
-    }
-  }
-  return { hp, mp }
-}
 
 /** 背包里该角色可装的物品(equip 能力 + equipableBy 含其模板)。 */
 export function equippableItems(
@@ -797,7 +586,13 @@ function normalizedItemAmounts(entries: readonly ItemAmount[]): ItemAmount[] {
 /** 世界资源访问唯一入口；历史 `collectValue` 在这里兼容，不复制进 resources。 */
 export function worldResourceValue(world: WorldState, key: string): number {
   if (key.trim().length === 0) throw new Error('worldResourceValue: 资源键不能为空')
-  const value = key === 'collectValue' ? (world.collectValue ?? 0) : (world.resources?.[key] ?? 0)
+  const resources = world.resources
+  const value =
+    key === 'collectValue'
+      ? (world.collectValue ?? 0)
+      : resources && Object.hasOwn(resources, key)
+        ? (resources[key] ?? 0)
+        : 0
   if (!Number.isSafeInteger(value) || value < 0)
     throw new Error(`worldResourceValue: 资源 "${key}" 必须是非负安全整数`)
   return value
@@ -1130,13 +925,15 @@ export function resolveWorldItemUse(
           break
         }
         case 'permanentStatBoost': {
-          const before =
-            eff.stat === 'maxHP' ? next.maxHP : eff.stat === 'maxMP' ? next.maxMP : next[eff.stat]
-          if (eff.stat === 'maxHP') next.maxHP = Math.max(1, next.maxHP + eff.delta)
-          else if (eff.stat === 'maxMP') next.maxMP = Math.max(0, next.maxMP + eff.delta)
-          else next[eff.stat] = Math.max(0, next[eff.stat] + eff.delta)
-          const after =
-            eff.stat === 'maxHP' ? next.maxHP : eff.stat === 'maxMP' ? next.maxMP : next[eff.stat]
+          const stat = eff.stat
+          const before = next[stat]
+          const minimum = stat === 'maxHP' ? 1 : 0
+          const after = Math.max(minimum, before + eff.delta)
+          next[stat] = after
+          if (after < before) {
+            if (stat === 'maxHP') next.hp = Math.min(next.hp, after)
+            else if (stat === 'maxMP') next.mp = Math.min(next.mp, after)
+          }
           effectChanged ||= after !== before
           break
         }
@@ -1166,15 +963,12 @@ export function resolveWorldItemUse(
           }
           break
         case 'extraPoisonRes':
-          // 大蒜:临时毒抗 Extra,随存档,建态并入战斗 poisonRes(缩敌附毒门)、战后三件套清。刷新取高。
-          {
-            effectChanged ||= applyTemporaryPoisonResistance(next, eff.amount)
-          }
+          if (applyTemporaryPoisonResistance(next, eff.amount)) effectChanged = true
           break
         case 'applyStatus': {
           if (!isCarryableStatusId(eff.status))
             throw new Error(`resolveWorldItemUse: 状态 ${eff.status} 不可带入大世界`)
-          effectChanged ||= applyCarriedStatus(next, eff.status, eff.turns)
+          if (applyCarriedStatus(next, eff.status, eff.turns)) effectChanged = true
           break
         }
         case 'hideParty':

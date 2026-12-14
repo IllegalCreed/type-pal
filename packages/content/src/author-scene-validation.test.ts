@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'vitest'
 import { createReferenceProject } from './__tests__/reference-project.js'
+import { expectAcceptsUnchanged, expectRejectUnchanged } from './__tests__/validation-assertions.js'
 import { deepSnapshot } from './__tests__/value-snapshot.js'
 import type { AuthorSceneDef } from './author-scene.js'
+import type { EntityDef } from './index.js'
 import { validateAuthorScenes } from './validate-author.js'
 
 function sceneWithDialogue() {
@@ -39,6 +41,66 @@ test('preserves entity IDs when display labels match or are absent', () => {
   expect(validateAuthorScenes(input)).toEqual(before)
   expect(input).toEqual(before)
   expect(input[0]?.entities.map((entity) => entity.id)).toEqual(['guard', 'chief', 'merchant'])
+})
+
+test('rejects a string coordinate at the entity placement boundary', () => {
+  const { scene, actor } = sceneWithDialogue()
+  const input = [{ ...scene, entities: [actor] }]
+  expectAcceptsUnchanged(validateAuthorScenes, input)
+  const invalid = [{ ...scene, entities: [{ ...actor, pos: { ...actor.pos, col: '2' } }] }]
+  expect(() => validateAuthorScenes(invalid)).toThrow(
+    new Error('scenes[0].entities[0].pos.col: 期望有限数'),
+  )
+})
+
+type AllowsOnlyNoFacing<T extends { facing?: never }> = T
+export type ZoneDirectionContract = AllowsOnlyNoFacing<Extract<EntityDef, { zone: true }>>
+
+test('retains actor, sprite and touch zone placement as distinct entity kinds', () => {
+  const { scene, entity, actor } = createReferenceProject()
+  const entities: AuthorSceneDef['entities'] = [
+    { ...entity, hidden: false, collide: false, zBias: 0 },
+    { id: 'image', sprite: actor.spriteId, pos: entity.pos, facing: 'left' },
+    { id: 'touch', zone: true, pos: entity.pos },
+  ]
+  const output = validateAuthorScenes([{ ...scene, entities }])
+  expect(output[0]?.entities).toEqual(entities)
+})
+
+test('rejects a facing value on a placed zone', () => {
+  const { scene, entity } = createReferenceProject()
+  expectRejectUnchanged(
+    validateAuthorScenes,
+    [{ ...scene, entities: [{ id: 'touch', zone: true, pos: entity.pos, facing: 'down' }] }],
+    'scenes[0].entities[0].facing: zone 无朝向',
+  )
+})
+
+test.each([
+  { field: 'numeric id', fields: { id: 1, zone: true }, error: 'id: 期望非空 id' },
+  { field: 'blank id', fields: { id: ' ', zone: true }, error: 'id: 期望非空 id' },
+  { field: 'array actor', fields: { actor: ['hero'] }, error: 'actor: 期望 string' },
+  { field: 'null sprite', fields: { sprite: null }, error: 'sprite: 期望 string' },
+  { field: 'false zone', fields: { zone: false }, error: 'zone: 期望 true' },
+  {
+    field: 'text hidden',
+    fields: { sprite: 'sprite.hero', hidden: 'false' },
+    error: 'hidden: 期望 boolean',
+  },
+  {
+    field: 'numeric collide',
+    fields: { sprite: 'sprite.hero', collide: 0 },
+    error: 'collide: 期望 boolean',
+  },
+  {
+    field: 'text layer',
+    fields: { sprite: 'sprite.hero', zBias: '1' },
+    error: 'zBias: 期望有限数',
+  },
+])('rejects an invalid entity field: $field', ({ fields, error }) => {
+  const { scene, entity } = createReferenceProject()
+  const input = [{ ...scene, entities: [{ id: entity.id, pos: entity.pos, ...fields }] }]
+  expectRejectUnchanged(validateAuthorScenes, input, `scenes[0].entities[0].${error}`)
 })
 
 test.each([

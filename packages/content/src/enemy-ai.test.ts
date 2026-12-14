@@ -1,7 +1,6 @@
-/** 敌人 AI 规则求值器(M4c-1)—— 设计:enemy-ai-design.md §1/§2。 */
 import { describe, expect, test, vi } from 'vitest'
 import { deepSnapshot } from './__tests__/value-snapshot.js'
-import type { AiBattleView, AiRule } from './enemy-ai.js'
+import type { AiBattleView, AiCond, AiRule } from './enemy-ai.js'
 import { decideByRules, evalAiCond, pickAiTarget } from './enemy-ai.js'
 import { checkEnemyAi } from './enemy-script.js'
 
@@ -43,6 +42,12 @@ describe('evalAiCond', () => {
     expect(evalAiCond({ kind: 'allyCount', op: '<=', value: 1 }, view(), r0)).toBe(false)
     expect(evalAiCond({ kind: 'difficulty', in: ['hard', 'hardcore'] }, view(), r0)).toBe(false)
     expect(evalAiCond({ kind: 'difficulty', in: ['normal'] }, view(), r0)).toBe(true)
+  })
+  test('allyCount includes equality in both comparison directions', () => {
+    const state = view({ allyCount: 2 })
+    expect(evalAiCond({ kind: 'allyCount', op: '<=', value: 2 }, state, r0)).toBe(true)
+    expect(evalAiCond({ kind: 'allyCount', op: '>=', value: 2 }, state, r0)).toBe(true)
+    expect(evalAiCond({ kind: 'allyCount', op: '>=', value: 3 }, state, r0)).toBe(false)
   })
   test('playerInParty:角色在队(0x79 门 —— 绿叶小妖赵灵儿在队才退下)', () => {
     // view 默认队伍 = [李逍遥, 林月如]
@@ -89,6 +94,21 @@ describe('evalAiCond', () => {
     // Short-circuiting is observable RNG ownership, not merely an optimization.
     expect(random).not.toHaveBeenCalled()
   })
+
+  test('not negates the full result of its nested conditions', () => {
+    const condition = {
+      kind: 'not',
+      cond: {
+        kind: 'all',
+        of: [
+          { kind: 'hpAbove', percent: 99 },
+          { kind: 'difficulty', in: ['hard'] },
+        ],
+      },
+    } satisfies AiCond
+    expect(evalAiCond(condition, view(), r0)).toBe(true)
+    expect(evalAiCond(condition, view({ difficulty: 'hard' }), r0)).toBe(false)
+  })
 })
 
 describe('decideByRules(首条命中 / once / 沉默跳 cast)', () => {
@@ -133,6 +153,16 @@ describe('decideByRules(首条命中 / once / 沉默跳 cast)', () => {
     })
     expect(decideByRules([rules[2]!], view(), r9, new Set())).toBeNull()
   })
+
+  test('a turnStart rule and failed act conditions leave the act decision empty', () => {
+    const rules: AiRule[] = [
+      { at: 'turnStart', do: { kind: 'attack' } },
+      { at: 'act', when: { kind: 'difficulty', in: ['hard'] }, do: { kind: 'attack' } },
+      { at: 'act', when: { kind: 'hpBelow', percent: 10 }, do: { kind: 'attack' } },
+    ]
+    checkEnemyAi({ resistanceToSorcery: 0, rules }, 'ai')
+    expect(decideByRules(rules, view(), r0, new Set())).toBeNull()
+  })
 })
 
 describe('pickAiTarget(目标策略)', () => {
@@ -142,7 +172,6 @@ describe('pickAiTarget(目标策略)', () => {
     expect(pickAiTarget(undefined, ps, r9)).toBe(2)
     expect(pickAiTarget('lowestHp', ps, r0)).toBe(2)
     expect(pickAiTarget('strongest', ps, r0)).toBe(0)
-    expect(pickAiTarget('lowestMp', ps, r0)).toBe(2)
   })
 
   test('highestHp 取最高血；并列取槽序靠前，旁队员不改', () => {
@@ -154,7 +183,7 @@ describe('pickAiTarget(目标策略)', () => {
       'ai',
     )
     const players = [
-      { index: 0, hpPercent: 40, hp: 80, mp: 30, attack: 50, role: 'hero.li' },
+      { index: 0, hpPercent: 100, hp: 80, mp: 30, attack: 50, role: 'hero.li' },
       { index: 2, hpPercent: 90, hp: 200, mp: 10, attack: 20, role: 'hero.zhao' },
       { index: 3, hpPercent: 90, hp: 200, mp: 99, attack: 80, role: 'hero.lin' },
     ]
@@ -163,5 +192,31 @@ describe('pickAiTarget(目标策略)', () => {
     expect(players).toEqual(snap)
     expect(players[0]?.hp).toBe(80)
     expect(players[2]?.index).toBe(3)
+  })
+
+  test('lowestHp compares absolute HP and selects a different slot from lowestMp', () => {
+    const players = [
+      { index: 0, hpPercent: 100, hp: 50, mp: 20, attack: 20, role: 'hero.li' },
+      { index: 2, hpPercent: 30, hp: 90, mp: 10, attack: 25, role: 'hero.zhao' },
+    ]
+    expect(pickAiTarget('lowestHp', players, r0)).toBe(0)
+    expect(pickAiTarget('lowestMp', players, r0)).toBe(2)
+  })
+
+  test('strongest keeps the first eligible slot among equal attack values', () => {
+    const players = [
+      { index: 0, hpPercent: 100, hp: 50, mp: 10, attack: 20, role: 'hero.li' },
+      { index: 2, hpPercent: 100, hp: 90, mp: 40, attack: 25, role: 'hero.zhao' },
+      { index: 3, hpPercent: 100, hp: 30, mp: 20, attack: 25, role: 'hero.lin' },
+    ]
+    const random = vi.fn(() => 0)
+    expect(pickAiTarget('strongest', players, random)).toBe(2)
+    expect(random).not.toHaveBeenCalled()
+  })
+
+  test('the player selection helper rejects an empty candidate list', () => {
+    expect(() => pickAiTarget('random', [], r0)).toThrow(
+      new Error('pickAiTarget: players must not be empty'),
+    )
   })
 })

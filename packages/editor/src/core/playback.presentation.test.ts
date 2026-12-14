@@ -1,6 +1,6 @@
 import type { AuthorScriptFlow, SceneReveal } from '@type-pal/content'
 import { describe, expect, test } from 'vitest'
-import { flowOf, preview, settle } from './__tests__/playback-canonical-fixtures.js'
+import { dialogue, flowOf, preview, settle } from './__tests__/playback-canonical-fixtures.js'
 
 describe('Canonical preview presentation clock', () => {
   test.each<{ reveal: SceneReveal; log: string; black: number }>([
@@ -116,24 +116,58 @@ describe('Canonical preview presentation clock', () => {
     r.unchanged()
   })
 
-  test('stopping an active fade clears its activity and never runs the old tail', async () => {
-    const r = preview(),
-      p = r.p
-    await r.start(
+  test('a fade-out and fade-in bracket the pose change before dialogue', async () => {
+    const { p, start, unchanged } = preview()
+    await start(
       flowOf([
         { kind: 'fade', dir: 'out', ms: 100 },
-        { kind: 'giveMoney', delta: 99 },
+        { kind: 'setPartyFacing', facing: 'right' },
+        { kind: 'fade', dir: 'in', ms: 100 },
+        dialogue('after fade'),
       ]),
     )
-    p.tick(40)
-    expect(p.view.fadeBlack).toBe(0.4)
-    p.stop()
+    p.tick(100)
     await settle()
-    const reset = structuredClone(p.view)
-    expect(p.tick(1000)).toBe(false)
+    expect(p.view.player.facing).toBe('right')
+    expect(p.view.fadeBlack).toBe(1)
+    expect(p.view.dialog).toBeNull()
+    p.tick(100)
     await settle()
-    expect(p.view).toEqual(reset)
-    expect(p.mode).toBe('idle')
+    expect(p.view.fadeBlack).toBe(0)
+    expect(p.view.dialog?.cue.rows).toEqual([{ text: 'after fade' }])
+    p.confirmDialog()
+    await settle()
+    expect(p.mode).toBe('done')
+    unchanged()
+  })
+
+  test('stopping a preview during the RGB fade cancels its continuation and permits a fresh run', async () => {
+    const r = preview()
+    const flow = flowOf([
+      { kind: 'fade', dir: 'out', ms: 400, color: [72, 144, 112] },
+      { kind: 'giveMoney', delta: 8 },
+    ])
+    await r.start(flow)
+    r.p.tick(100)
+    await settle()
+    expect(r.p.view).toMatchObject({
+      fadeBlack: 0.25,
+      fadeColor: [72, 144, 112],
+      fadeDirection: 'out',
+      logs: [],
+    })
+    r.p.stop()
+    expect(r.p.tick(600)).toBe(false)
+    await settle()
+    expect(r.p.view.fadeBlack).toBe(0)
+    expect(r.p.view.logs).toEqual([])
+    expect(r.p.error).toBeNull()
+    expect(r.p.mode).toBe('idle')
+
+    await r.start(flow)
+    r.p.tick(400)
+    await settle()
+    expect(r.p.view.logs).toContain('💰 +8 钱')
     r.unchanged()
   })
 

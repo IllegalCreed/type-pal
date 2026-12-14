@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import { deferred } from '../__tests__/glm-runtime-contract-fixtures.js'
+import { deferred } from '../__tests__/deferred.js'
 import type { AudioAssetReader } from './bgm.js'
 import {
   createMidiPreviewTransport,

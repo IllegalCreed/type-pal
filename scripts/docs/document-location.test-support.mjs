@@ -15,6 +15,7 @@ export const docsCliModulePaths = Object.freeze([
   'scripts/docs/document-location-admission.mjs',
   'scripts/docs/document-location.mjs',
   'scripts/docs/git-document-snapshot.mjs',
+  'scripts/docs/git-document-tree.mjs',
   'scripts/docs/git-inventory.mjs',
   'scripts/docs/markdown-source-spans.mjs',
   'scripts/docs/markdown.mjs',
@@ -28,14 +29,22 @@ export const docsCliModulePaths = Object.freeze([
   'scripts/docs/terminal-namespace.mjs',
   'scripts/docs/testing-acquisition-source-bridge.mjs',
   'scripts/docs/testing-battle-publication.mjs',
+  'scripts/docs/testing-battle-source-lineage.mjs',
   'scripts/docs/testing-content-version-rebinding.mjs',
   'scripts/docs/testing-e2e-chapter-one-source-archive.mjs',
   'scripts/docs/testing-e2e-story-source.mjs',
   'scripts/docs/testing-editor-command-form-source.mjs',
+  'scripts/docs/testing-editor-map-source-bindings.mjs',
+  'scripts/docs/testing-governance-source-bindings.mjs',
+  'scripts/docs/testing-published-source-bindings.mjs',
+  'scripts/docs/testing-q2-publication-lineage.mjs',
+  'scripts/docs/testing-reforge-source-bindings.mjs',
   'scripts/docs/testing-source-bridge.mjs',
   'scripts/docs/testing-source-maintenance-admission.mjs',
   'scripts/docs/testing-source-maintenance.mjs',
   'scripts/docs/testing-source-refs.mjs',
+  'scripts/docs/testing-source-stage-replay.mjs',
+  'scripts/docs/testing-world-source-bindings.mjs',
 ])
 
 /** Older-contract CLI fixtures deliberately deploy the older admission state.
@@ -46,6 +55,7 @@ export function installHistoricalLocationFixture(root) {
     fileURLToPath(new URL('../../', import.meta.url)).replace(/\/$/u, ''),
   )
   const {
+    testingGovernanceBindings: _governanceBindings,
     testingAcquisitionSourceBaseRevision: _acquisitionBase,
     testingCatalogBattlePublicationBaseRevision: _battlePublicationBase,
     testingE2EChapterOneSourceArchive: _chapterSourceArchive,

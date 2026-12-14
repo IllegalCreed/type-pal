@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { decodeTerminalUtf8, parseTerminalJson } from './terminal-json.mjs'
+import { createPublicationReplay } from './testing-published-source-bindings.mjs'
 import { assertTestingBridgeReference, testingBridgeSources } from './testing-source-bridge.mjs'
-import { safeTestingPath } from './testing-source-refs.mjs'
 
 const versionPath = 'packages/content/src/character.ts'
 const catalogPath = 'docs/testing/catalog.json'
@@ -15,23 +15,11 @@ function versionRefs(entry) {
 }
 
 function referencedLines(bytes, ref) {
-  const [start, end] = ref.lines.split('-').map(Number)
+  const [start, end = start] = ref.lines.split('-').map(Number)
   return decodeTerminalUtf8(bytes)
     .split('\n')
     .slice(start - 1, end)
     .join('\n')
-}
-
-function metadataBlock(bytes) {
-  const text = decodeTerminalUtf8(bytes)
-  const pattern = /<!-- testing-meta\s*\n(\{[^\n]*\})\n-->/du
-  const match = pattern.exec(text)
-  assert(match, 'content version: canonical metadata required')
-  const [start, end] = match.indices[1]
-  return {
-    metadata: parseTerminalJson(Buffer.from(match[1])),
-    outer: [text.slice(0, start), text.slice(end)],
-  }
 }
 
 /** Validate one accepted version-only change before replaying older publication layers. */
@@ -56,7 +44,6 @@ export function loadTestingContentVersionRebinding({
   const previousSources = testingBridgeSources(readPredecessor)
   const currentSources = testingBridgeSources(readCurrent)
   const entries = new Map()
-  const carriers = new Map()
   for (const entry of catalog.entries) {
     const references = versionRefs(entry)
     if (references.length === 0) continue
@@ -81,15 +68,6 @@ export function loadTestingContentVersionRebinding({
     }
     assert(!entries.has(entry.id), 'content version: duplicate catalog identity')
     entries.set(entry.id, { candidate, event, originalRefs: entry.sourceRefs })
-    for (const [path, kind] of [
-      [entry.canonical, 'report'],
-      [entry.evidence, 'evidence'],
-    ]) {
-      assert(safeTestingPath(path), 'content version: invalid publication carrier')
-      const fullPath = `docs/testing/${path}`
-      assert(!carriers.has(fullPath), 'content version: reused publication carrier')
-      carriers.set(fullPath, { id: entry.id, kind })
-    }
   }
   assert.equal(entries.size, admission.entries, 'content version: affected catalog set differs')
 
@@ -106,46 +84,11 @@ export function loadTestingContentVersionRebinding({
     }
   }
 
-  const expectedCatalog = {
-    ...catalog,
-    entries: catalog.entries.map((entry) =>
-      entries.has(entry.id) ? expectedRecord(entry, entry.id, 'catalog') : entry,
-    ),
-  }
   return {
     readPredecessorSource(path) {
       return path === versionPath ? previousSource : readCurrent(path)
     },
-    restore(path, currentBytes) {
-      if (path === catalogPath) {
-        assert.deepEqual(
-          parseTerminalJson(currentBytes),
-          expectedCatalog,
-          'content version: catalog changed outside the admitted binding',
-        )
-        return readPredecessor(path)
-      }
-      const carrier = carriers.get(path)
-      if (!carrier) return currentBytes
-      const previous = readPredecessor(path)
-      if (carrier.kind === 'report') {
-        const old = metadataBlock(previous)
-        const live = metadataBlock(currentBytes)
-        assert.deepEqual(live.outer, old.outer, 'content version: report text changed')
-        assert.deepEqual(
-          live.metadata,
-          expectedRecord(old.metadata, carrier.id, carrier.kind),
-          'content version: report metadata changed outside the admitted binding',
-        )
-      } else {
-        assert.deepEqual(
-          parseTerminalJson(currentBytes),
-          expectedRecord(parseTerminalJson(previous), carrier.id, carrier.kind),
-          'content version: evidence changed outside the admitted binding',
-        )
-      }
-      return previous
-    },
+    restore: createPublicationReplay(catalog, readPredecessor, entries, expectedRecord),
     assertUnchanged() {
       assert(
         readCurrent(versionPath)?.equals(currentSource),

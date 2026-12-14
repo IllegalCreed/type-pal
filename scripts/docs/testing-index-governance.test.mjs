@@ -8,6 +8,7 @@ import {
   readFileSync,
   realpathSync,
   rmSync,
+  symlinkSync,
   writeFileSync,
 } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -189,9 +190,12 @@ test('copied real public CLI writes only its nine views and rejects either missi
   const modulePath = join(directory, 'scripts/docs/generate-testing-index.mjs')
   mkdirSync(dirname(modulePath), { recursive: true })
   copyFileSync(join(repo, 'scripts/docs/generate-testing-index.mjs'), modulePath)
-  const run = () => spawnSync(process.execPath, [modulePath], { encoding: 'utf8', cwd: directory })
+  const linked = join(directory, 'write-index.mjs')
+  symlinkSync(modulePath, linked)
+  const run = (entry = modulePath) =>
+    spawnSync(process.execPath, [entry], { encoding: 'utf8', cwd: directory })
   const before = snapshot(root)
-  const positive = run()
+  const positive = run(linked)
   assert.equal(positive.status, 0, positive.stderr)
   assert.equal(positive.stderr, '')
   assert.match(positive.stdout, /^testing indexes generated: /)
@@ -207,6 +211,11 @@ test('copied real public CLI writes only its nine views and rejects either missi
       ...names.map((name) => `indexes/${name}`),
     ].sort(),
   )
+  const published = snapshot(root)
+  const direct = run()
+  assert.equal(direct.status, 0, direct.stderr)
+  assert.equal(direct.stderr, '')
+  assert.deepEqual(snapshot(root), published)
   for (const name of ['catalog.json', 'legacy-flat-classification.json']) {
     const bytes = readFileSync(join(root, name))
     rmSync(join(root, name))

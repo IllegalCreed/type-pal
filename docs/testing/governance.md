@@ -76,7 +76,7 @@ catalog原`_governance`中的到期/续期解释以及原回执日期是既有�
 
 先读原文与真实consumer，决定唯一目标和保留理由；位置移动不是正文模板迁移的前提，也不因done自动搬目录。确需移动时，迁移计划列完整from→to、源SHA、链接/引用重算和consumer验证；按[文档维护流程](../engineering/guides/documentation.md)审查后才用`scripts/docs/relocate.mjs`，不要无计划批量重命名。
 
-移动后以同一计划运行`scripts/docs/finalize-testing-migration.mjs`核Markdown引用与legacy manifest收退，再核分类账：active entries去掉已迁项，retired和分类账保存旧路径、目标、原SHA与计划，原frozen census身份不扩容。迁移器只做机械改链/登记，不证明原文语义或完成质量。重复/低信息材料可用archive及supersedes提供后继；未独立核验保持retain-legacy/rework。删除前核catalog、卡、脚本、README和其他引用，无明确退出与替代映射不静默删raw或孤立材料。
+[旧平面台账](legacy-flat.json)的固定存量已全部退役。旧路径、目标、原 SHA 和计划仍由旧平面台账与[分类账](legacy-flat-classification.json)保存。历史收退脚本与输入可从固定提交 `5a4a03903bf110e28aa6a210fcaf06ad0f0490ee` 在隔离目录恢复。现行移动按本节上方的重定位流程核入链，再更新对应 catalog 与配对载体。重复或低信息材料可用 archive 和 supersedes 提供后继。未独立核验的材料保持 retain-legacy 或 rework。删除前核 catalog、卡、脚本、README 和其他引用，保留缺少替代映射的原件。
 
 ### 6. 同提交验证与留存
 

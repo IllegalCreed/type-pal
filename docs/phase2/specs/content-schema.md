@@ -26,6 +26,8 @@ Template: design-spec-v1 / 1.0.0
 
 战外用物的 `revive` 效果按设定比例恢复倒地目标的体力，同时清除其临时状态、常规毒和重毒。不可解除的毒及其续点继续保留。复活未发生且本次用物的其它效果均无变化时，保留库存。 [战外用物结算](../../../packages/content/src/item.ts)
 
+战外用物降低体力或真气上限时，当前值超出新上限的部分会被裁掉。低于新上限的当前值沿用原值。 [战外用物结算](../../../packages/content/src/item.ts)
+
 战外施毒先处理相克与双毒致死。尝试上毒时掷 1–100，结果严格大于装备和临时毒抗之和才可新增毒槽。新增时立即执行 `playerTicks` 首项，有后续项时从下一项续走。同种毒保留原槽与续点。 [战外用物结算](../../../packages/content/src/item.ts) · [原版上毒与入口执行](../../../reference/sdlpal/script.c#L1257-L1285)
 
 战外用物的 `gate` 掷 1–100，严格小于 `chance` 时继续后续效果。门失败结束当前效果链。配置 `consumeOnFailure: true` 时按成功提交用物，依 `use.consuming` 扣库存，并在已有的居中结果框显示「无任何效果」。省略此配置的概率门失败时拒绝用物并保留库存。PAL 盐巴使用失败仍完成的配置。 [用物结算](../../../packages/content/src/item.ts) · [结果框入口](../../../packages/reforge/src/menu/item-use-result.ts)
@@ -39,6 +41,8 @@ Template: design-spec-v1 / 1.0.0
 ### 世界与角色初值
 
 ActorDef.battler拥有初始等级、HP/MP基线、属性、装备与技能；实例经验从0开始。StartWorld持队伍顺序、金钱、库存和世界资源，seedStats只稀疏覆盖当前hp/mp，seedConditions只用于该入口开局队员。buildWorld只在新建时消费；读档不重播种，learnedSkills键已存在（包括空数组）不得恢复出厂技能。
+
+可选的角色成长表 `leveling.expTable` 以当前等级为下标，条目为有限数字，读取保留原始零值和短表。场景的默认落点、命名落点和实体位置都使用 `GridPos`，列、行、高度各为有限数字。 [角色与场景校验](../../../packages/content/src/validate.ts)
 
 临时condition的运行时owner是CharacterInstance的poisons/extraStatuses/extraPoisonRes，不把它复制到入口或setParty。大世界不自行衰减；入战复制、战后清定时状态/临时毒抗并解到severe，incurable保留；恢复存档则清party和reserve全部condition。剧情施加/清除走稳定ActorId显式命令；规则细节回[脚本合同](script-system.md)。
 
@@ -59,6 +63,10 @@ SAVE12必需sceneRuntime，记录NPC朝向、姿态、运动/自动续跑现场�
 角色 `battler.casualty` 的有序台词行支持显式 `portrait`、`sameCue` 和毫秒 `autoAdvance`。首行可指向肖像，紧随的 `sameCue: true` 把台词接入同一段，实际仍按长度分页。`autoAdvance` 是文字全显后的停留毫秒，PAL 发布器由旧台词末尾的 `~数字` 生成该值。伤亡分支的回满或临时属性效果在对应对白关闭后消费。 [角色字段](../../../packages/content/src/actor.ts#L36) · [PAL 发布器](../../../packages/migrate/src/pal-casualty-scripts.ts)
 
 工程资源 `assets.roles['audio.defeatMusic']` 是可选音乐角色，编辑器将它显示在「战斗音乐」。配置时必须解析为存在的 music 资源。PAL 正式工程绑定 `music.pal.001`，普通全灭渐红开始时播放一次。 [资产角色校验](../../../packages/content/src/asset.ts) · [全灭复验](../../testing/domains/cross-phase/battle-foundation/report.md)
+
+### 敌人定义数值
+
+敌人 `stats` 中的战斗数值和五行抗性须为有限数字，双动字段须为布尔值。武术、防御和身法等已支持有符号数值。填写偷取或普攻附加物品时，相应数量和概率也须是有限数字，物品引用再由引用校验处理。项目加载与编辑器保存共用这一形状边界。 [敌人定义](../../../packages/content/src/enemy.ts) · [校验](../../../packages/content/src/battle-definition-validation.ts)
 
 ### 敌人召唤音效
 
@@ -85,6 +93,8 @@ SAVE12必需sceneRuntime，记录NPC朝向、姿态、运动/自动续跑现场�
 对敌仙术的 `applyStatus` 若新加混乱，战斗会话在主特效结束的首拍开始绘制目标的横向抖动。混乱回合数仍按战斗规则结算，演出边界由当前时间线消费。 [混乱绘制的原盘来源](../../phase1/game-mechanics.md#2026-11-19-鬼降混乱抖动的起点) · [施法时间线](../../../packages/reforge/src/battle/battle-anim.ts)
 
 普通仙术的 `cost.money` 在出手并扣除真气后检查。铜钱镖的固定费用是 500 文。普通仙术首项为 `moneyDamage` 时，先确认剩余至少一文，再按该项比例换算基础威力。两种缺钱情况均保留真气支出和成长，显示失败卷轴。兑换后的基础威力为零时仍支付金钱并播放特效，跳过伤害和浮动抽样。 [原盘消费顺序](../../phase1/game-mechanics.md#2026-11-19-玩家仙术的金钱门)
+
+Reforge 计算法术伤害时，先将随机倍率乘以 10 并舍入到单精度，再乘以灵力并再次舍入到单精度。灵力为 0–65,535 的整数、倍率在 1–1.1 闭区间内且该乘积小于 65,536 时，先将乘积截为无符号 16 位整数，再整除 10。其余情况沿用项目原有的浮点计算后截断。随机样本仍由战斗按现有时序提供。 [法术数值与取证](../../tasks/cards/REFORGE-BATTLE-MAGIC-NUMERIC-1.md)
 
 玩家用 `fleeBattle` 仙术仍有施法起手。允许逃离时全队退场并提交 `playerFled`，禁逃时显示失败卷轴，按正常动作节拍续战。金蝉脱壳两条分支均消耗真气并保留成长。 [原盘演出和禁逃规则](../../phase1/game-mechanics.md#2026-11-19-金蝉脱壳)
 

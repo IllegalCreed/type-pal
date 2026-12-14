@@ -1,6 +1,10 @@
-import type { RuntimeCommand, RuntimeSceneDef, RuntimeScriptLibrary } from '@type-pal/content'
+import type {
+  RuntimeCommand,
+  RuntimeSceneDef,
+  RuntimeScriptLibrary,
+  SpriteDef,
+} from '@type-pal/content'
 import { expect, test } from 'vitest'
-import { soundSprite } from '../__tests__/glm-asset-io-fixtures.js'
 import { collectSceneSoundAssets } from './sfx-readiness.js'
 
 const emptyScene: RuntimeSceneDef = {
@@ -29,12 +33,25 @@ const guardScene: RuntimeSceneDef = {
   ],
 }
 
+const guardSprite: SpriteDef = {
+  id: 'sprite.guard',
+  label: '守卫',
+  asset: 'sprite.guard',
+  layout: { kind: 'static' },
+  poses: {
+    idle: {
+      label: '待机',
+      steps: [{ frame: 0, durationMs: 100, cues: [{ kind: 'sound', asset: 'sfx.step' }] }],
+    },
+  },
+}
+
 test('场景工作集包含实体当前唯一页的音效和显式动态根', async () => {
   const dynamicCommand: RuntimeCommand = { kind: 'playSound', asset: 'sfx.dynamic' }
   const sounds = await collectSceneSoundAssets({
     scene: guardScene,
     additionalRoots: [dynamicCommand],
-    spritesById: { 'sprite.guard': soundSprite() },
+    spritesById: { 'sprite.guard': guardSprite },
     signal: new AbortController().signal,
   })
   expect(sounds).toEqual(new Set(['sfx.dynamic', 'sfx.step']))
@@ -86,7 +103,7 @@ test('预取消的场景收集以 AbortError 拒绝', async () => {
   await expect(
     collectSceneSoundAssets({
       scene: guardScene,
-      spritesById: { 'sprite.guard': soundSprite() },
+      spritesById: { 'sprite.guard': guardSprite },
       signal: controller.signal,
     }),
   ).rejects.toMatchObject({ name: 'AbortError' })

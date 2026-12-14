@@ -6,17 +6,16 @@ import { installJsdomStageSemantics } from '../__tests__/canvas-stage-test-ports
 import { requireRealCanvas2d } from '../__tests__/cursor-asset-r1/canvas-pixels.js'
 import { installBrowserHardwarePorts } from '../__tests__/cursor-asset-r1/image-ports.js'
 import { loadLegalProject, stubNodeTestHost } from '../__tests__/cursor-asset-r1/kit.js'
+import { pollUntil } from '../__tests__/cursor-asset-r1/timing.js'
 import {
   type MountedPreviewCanvas,
   mountPreviewCanvas,
   pumpPreviewRaf,
-  unmountPreviewCanvas,
-} from '../__tests__/cursor-asset-r1/preview-canvas-harness.js'
-import { pollUntil } from '../__tests__/cursor-asset-r1/timing.js'
+} from '../__tests__/preview-canvas-fixture.js'
 
 let mounted: MountedPreviewCanvas | undefined
 afterEach(async () => {
-  if (mounted) await unmountPreviewCanvas(mounted)
+  await mounted?.unmount()
   mounted = undefined
   if (vi.isFakeTimers()) vi.useRealTimers()
   vi.restoreAllMocks()
@@ -30,7 +29,16 @@ test('an immediate playback completion restores the pre-play pan and zoom even w
   requireRealCanvas2d()
   const legal = await loadLegalProject('preview-view-restoration')
   mounted = await mountPreviewCanvas(legal, {
-    stages: [{ body: [{ kind: 'teleportParty', pos: { col: 10, row: 10, height: 0 } }] }],
+    flow: {
+      kind: 'stages',
+      initial: 'start',
+      stages: [
+        {
+          id: 'start',
+          body: [{ kind: 'teleportParty', pos: { col: 10, row: 10, height: 0 } }],
+        },
+      ],
+    },
   })
   const m = mounted
   await pollUntil(() => !m.host.textContent?.includes('加载资产'), 'source ready')
@@ -69,9 +77,12 @@ test('the first rendered reveal uses the game viewport at the map edge, even wit
   // browser paint so a pending idle callback cannot run inside a batched React update.
   vi.useFakeTimers({ toFake: ['performance', 'requestAnimationFrame', 'cancelAnimationFrame'] })
   const entry = { pos: { col: 10, row: 10, height: 0 }, facing: 'right' as const }
-  mounted = await mountPreviewCanvas(legal, {
-    scene: { ...legal.state.scenes![0]!, entry, entities: [] },
-  })
+  const scene = legal.state.scenes?.[0]
+  if (!scene) throw new Error('Expected an authored arrival scene')
+  scene.entry = entry
+  scene.entities = []
+  mounted = await mountPreviewCanvas(legal)
+  expect(mounted.scene.entry).toEqual(entry)
   const m = mounted
   await pollUntil(() => !m.host.textContent?.includes('加载资产'), 'source ready')
   const source = { id: m.scene.id, mapId: m.scene.mapId, entry, entities: [] }

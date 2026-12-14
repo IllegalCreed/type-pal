@@ -5,6 +5,161 @@ import { aggregateMetrics, normalizeMetrics } from './metrics.mjs'
 // source bytes. These are finite migrations, never a percentage tolerance or flag.
 const approvedAdjustments = [
   {
+    id: 'runtime-governance-migrations-20261213',
+    authority:
+      'The user permits an exact recount after justified refactors and test-contract migrations. Only measured hits attributable to the retired test-only paths are deducted. The retired private cue reader is also removed from the denominator. Current editor asset and runtime flow tests retain the live contract.',
+    evidence: 'docs/tasks/cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#覆盖率归因',
+    baselineSha256: '61d617fde8f5a7e4a21eaddd07ae864c64f814bf2c5130baa9bb4a4f848f327a',
+    sources: [
+      {
+        path: 'packages/content/src/validate.ts',
+        sha256: 'ed2d6967de4191059e118cb2387fcf41e20160234f3a8ffec9af2f9c04ac50b8',
+      },
+      {
+        path: 'packages/editor/src/core/playback.ts',
+        sha256: '869a163923a8e5ee6656f811c8b35799cf7136c0f0707ca7f68fa256271a879e',
+      },
+      {
+        path: 'packages/editor/src/ui/PreviewCanvas.tsx',
+        sha256: '39bdac8ac6c4fd14a34c34e11b4da200a06db59982ac1867c05170bb12372f6d',
+      },
+      {
+        path: 'packages/editor/src/ui/PreviewCanvas.assets.test.tsx',
+        sha256: '43b2d3a6bbfd7ab55bf5b187fb039da356eb0d314155f1f5b5f7d952d955ab8c',
+      },
+      {
+        path: 'packages/editor/src/ui/SceneScriptWorkspace.tsx',
+        sha256: '1da49a35adc9c94c5abac7b9ce672f018165ff1ec1bc801fbf3b1bb49b4fd6cd',
+      },
+      {
+        path: 'packages/editor/src/__tests__/preview-canvas-fixture.tsx',
+        sha256: '56cef4062f32d03b7b2c1dea1caa570947654ea73875a6572f217701bcc6a5df',
+      },
+      {
+        path: 'packages/reforge/src/dialogue.ts',
+        sha256: '405ba1d09fa36d14124372af655e6cd7e549f75d6b7d186a0a8c95728df5fa48',
+      },
+      {
+        path: 'packages/reforge/src/dialogue.test.ts',
+        sha256: '735b42caf3a4aa49e1fc4206d7eb2a3d9878be56c9d73c0ec73e32b16633818d',
+      },
+      {
+        path: 'packages/reforge/src/entity-lifecycle-command.ts',
+        sha256: '3d6fc43be351eaefed12552f8fdd8b99c6f61d96ff44045111db91779019febc',
+      },
+      {
+        path: 'packages/reforge/src/entity-lifecycle-command.test.ts',
+        sha256: 'dd68b38fe842c231356835e50f2449191c7f31ff532d023ab768e24f24ce5898',
+      },
+      {
+        path: 'packages/reforge/src/runtime-script-project.ts',
+        sha256: '940ebb823f47313952cf64b68eb59323c077738df41b193f1e04177d3808b509',
+      },
+      {
+        path: 'packages/reforge/src/script-project-core.ts',
+        sha256: 'd527d93d16cb308236baee92e0c97d04535cd03a961cfde231c282dd23b115e4',
+      },
+      {
+        path: 'packages/reforge/src/script-world-mutations.test.ts',
+        sha256: '7cc245c4541b3096adaf4d45ba77d6c8d4e6a3499421e493c864b18ebf5e6023',
+      },
+      {
+        path: 'packages/reforge/src/script-entity-movement-commit.test.ts',
+        sha256: 'ce5fe9e512a6a6a9514fdb33652792da5cf71937c345ee65116de9306945807f',
+      },
+      {
+        path: 'packages/reforge/src/script-continuation-execution.test.ts',
+        sha256: 'c9477554d51d64bc8864ef4f480ad63631704e224da64c7ff0374d35cc403560',
+      },
+      {
+        path: 'packages/reforge/src/world-scene-presentation.ts',
+        sha256: 'e50de7c5f86dd8849e04a78ec884a0fa9436b66390837155977bbd5e98fdde16',
+      },
+      {
+        path: 'packages/reforge/src/world-sprite-projection.test.ts',
+        sha256: '1ac84631432f638c8559552dcc16e4d39505aa58d8b35a9e04bd84f3b2315022',
+      },
+    ],
+    packages: {
+      editor: {
+        before: {
+          statements: {
+            covered: 31277,
+            total: 34384,
+          },
+          branches: {
+            covered: 25164,
+            total: 29870,
+          },
+          functions: {
+            covered: 8005,
+            total: 8815,
+          },
+          lines: {
+            covered: 28021,
+            total: 30026,
+          },
+        },
+        after: {
+          statements: {
+            covered: 31264,
+            total: 34384,
+          },
+          branches: {
+            covered: 25146,
+            total: 29870,
+          },
+          functions: {
+            covered: 8004,
+            total: 8815,
+          },
+          lines: {
+            covered: 28008,
+            total: 30026,
+          },
+        },
+      },
+      reforge: {
+        before: {
+          statements: {
+            covered: 19141,
+            total: 20852,
+          },
+          branches: {
+            covered: 12848,
+            total: 15046,
+          },
+          functions: {
+            covered: 3091,
+            total: 3358,
+          },
+          lines: {
+            covered: 17140,
+            total: 18213,
+          },
+        },
+        after: {
+          statements: {
+            covered: 19136,
+            total: 20851,
+          },
+          branches: {
+            covered: 12845,
+            total: 15046,
+          },
+          functions: {
+            covered: 3086,
+            total: 3357,
+          },
+          lines: {
+            covered: 17135,
+            total: 18212,
+          },
+        },
+      },
+    },
+  },
+  {
     id: 'editor-sprite-authoring-20261129',
     authority:
       'User permits exact recounting after justified structural changes. The native before/after branch inventory, per-file attribution and real-case retention distinguish Editor control extraction and tests moved to their owning workflows. Only the measured Editor branch fraction is recounted.',

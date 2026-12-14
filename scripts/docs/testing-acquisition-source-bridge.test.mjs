@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict'
 import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import {
@@ -12,127 +11,108 @@ import {
 } from './testing-acquisition-source-bridge.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
+// The first accepted Q2 publication takes this exact acquisition result as input.
+const acceptedRevision = '43fea71735236272cfb7f6a1c61c3ac2e691a349'
 const catalogPath = 'docs/testing/catalog.json'
 const versionPath = 'packages/content/src/character.ts'
 const bytes = (value) => Buffer.from(JSON.stringify(value))
-const hash = (value) => createHash('sha256').update(value).digest('hex')
 const fixedCache = new Map()
-function readFixed(path) {
-  if (!fixedCache.has(path))
+function readGit(revision, path) {
+  const key = `${revision}:${path}`
+  if (!fixedCache.has(key))
     fixedCache.set(
-      path,
-      execFileSync('git', ['show', `${testingAcquisitionSourceBase}:${path}`], {
+      key,
+      execFileSync('git', ['show', key], {
         cwd: root,
         maxBuffer: 16 * 1024 * 1024,
       }),
     )
-  return fixedCache.get(path)
+  return Buffer.from(fixedCache.get(key))
 }
+const readFixed = (path) => readGit(testingAcquisitionSourceBase, path)
+const readAccepted = (path) => readGit(acceptedRevision, path)
+const readRecord = (read, path) => JSON.parse(read(path))
 
-// Use the actual accepted objects and source files, including their previous
-// bridge/publication history. A trailing blank line is a legal source edit;
-// only the already approved content constant changes its anchor semantics.
 function fixture() {
-  const sources = new Map([
-    [testingAcquisitionSourceReceipt, Buffer.from('# Source applicability receipt\n')],
-  ])
-  for (const path of new Set(testingAcquisitionSourceBindings.flatMap((row) => row.sourcePaths))) {
-    let text = readFixed(path).toString('utf8')
-    if (path === versionPath)
-      text = text.replace('export const CONTENT_VERSION = 22', 'export const CONTENT_VERSION = 23')
-    sources.set(path, Buffer.from(`${text}\n`))
-  }
-  const rebind = (entry, binding, history) => {
-    const previousSourceRefs = []
-    for (const reference of entry.sourceRefs) {
-      if (!binding.sourcePaths.includes(reference.path)) continue
-      previousSourceRefs.push(structuredClone(reference))
-      reference.sha256 = hash(sources.get(reference.path))
-      if (
-        ['e2e-007', 'e2e-009'].includes(binding.id) &&
-        reference.path === versionPath &&
-        reference.anchor === 'export const CONTENT_VERSION = 22'
-      )
-        reference.anchor = 'export const CONTENT_VERSION = 23'
-    }
-    history.push({
-      action: testingAcquisitionSourceAction,
-      base: testingAcquisitionSourceBase,
-      date: '2026-11-07',
-      evidence: testingAcquisitionSourceReceipt,
-      previousSourceRefs,
-      scope: 'Source applicability only; all original publication and execution facts remain.',
-    })
-  }
-  const currentCatalog = JSON.parse(readFixed(catalogPath))
-  const current = new Map([[catalogPath, currentCatalog]])
-  for (const binding of testingAcquisitionSourceBindings) {
-    const entry = currentCatalog.entries.find((entry) => entry.id === binding.id)
-    rebind(entry, binding, entry.revision.history)
-    const evidence = JSON.parse(readFixed(binding.path))
-    rebind(evidence, binding, evidence.history)
-    current.set(binding.path, evidence)
-  }
-  const read = (path) => sources.get(path)
+  const currentCatalog = readRecord(readAccepted, catalogPath)
+  const evidence = new Map()
+  const sources = new Map()
+  const read = (path) => (sources.has(path) ? sources.get(path) : readAccepted(path))
   const fixed = { revision: testingAcquisitionSourceBase, readSource: readFixed }
+  const readEvidence = (path) => {
+    if (!evidence.has(path)) evidence.set(path, readRecord(readAccepted, path))
+    return evidence.get(path)
+  }
   const check = (path = catalogPath) =>
     assertTestingAcquisitionSourceBridge(
       path,
       readFixed(path),
-      bytes(current.get(path)),
+      bytes(path === catalogPath ? currentCatalog : readEvidence(path)),
       read,
       fixed,
     )
   const binding = (id) => testingAcquisitionSourceBindings.find((row) => row.id === id)
   return {
-    current,
     currentCatalog,
     sources,
     fixed,
     read,
     check,
     entry: (id) => currentCatalog.entries.find((entry) => entry.id === id),
-    evidence: (id) => current.get(binding(id).path),
+    evidence: (id) => readEvidence(binding(id).path),
     path: (id) => binding(id).path,
   }
 }
 
 test('finite content23 successor accepts all real predecessor pairs without rewriting native facts', () => {
-  const f = fixture()
-  const snapshots = new Map([...f.current].map(([path, value]) => [path, bytes(value)]))
-  assert.equal(testingAcquisitionSourceBindings.length, 22)
-  assert.equal(testingAcquisitionSourceBindings.flatMap((row) => row.sourcePaths).length, 32)
-  assert.equal(
-    f.currentCatalog.entries.flatMap((entry) =>
-      entry.revision.history.at(-1)?.action === testingAcquisitionSourceAction
-        ? entry.revision.history.at(-1).previousSourceRefs
-        : [],
-    ).length,
-    41,
+  const fixed = { revision: testingAcquisitionSourceBase, readSource: readFixed }
+  const affectedEntries = readRecord(readAccepted, catalogPath).entries.filter(
+    (entry) => entry.revision.history.at(-1)?.action === testingAcquisitionSourceAction,
   )
-  for (const [path, snapshot] of snapshots) {
-    f.check(path)
-    assert.deepEqual(bytes(f.current.get(path)), snapshot)
+  assert.equal(affectedEntries.length, 22)
+  const affectedReferences = affectedEntries.flatMap(
+    (entry) => entry.revision.history.at(-1).previousSourceRefs,
+  )
+  assert.equal(affectedReferences.length, 41)
+  const carriers = affectedEntries.map((entry) => `docs/testing/${entry.evidence}`)
+  for (const path of [catalogPath, ...carriers]) {
+    assertTestingAcquisitionSourceBridge(
+      path,
+      readFixed(path),
+      readAccepted(path),
+      readAccepted,
+      fixed,
+    )
   }
 })
 
 test('catalog and reference membership cannot omit, reorder or add an accepted member', () => {
-  for (const mutate of [
-    (f) => {
-      const index = f.currentCatalog.entries.findIndex((entry) => entry.id === 'e2e-001')
-      f.currentCatalog.entries[index] = JSON.parse(readFixed(catalogPath)).entries[index]
-    },
-    (f) => {
-      const entry = f.entry('e2e-002')
-      const old = entry.revision.history.at(-1).previousSourceRefs[0]
-      entry.sourceRefs[entry.sourceRefs.findIndex((reference) => reference.path === old.path)] = old
-    },
-    (f) => f.entry('e2e-002').sourceRefs.reverse(),
-    (f) => f.entry('e2e-002').sourceRefs.push(structuredClone(f.entry('e2e-002').sourceRefs[0])),
+  for (const [mutate, error] of [
+    [
+      (f) => {
+        const index = f.currentCatalog.entries.findIndex((entry) => entry.id === 'e2e-001')
+        f.currentCatalog.entries[index] = readRecord(readFixed, catalogPath).entries[index]
+      },
+      /requires every admitted ID/u,
+    ],
+    [
+      (f) => {
+        const entry = f.entry('e2e-002')
+        const old = entry.revision.history.at(-1).previousSourceRefs[0]
+        entry.sourceRefs[entry.sourceRefs.findIndex((reference) => reference.path === old.path)] =
+          old
+      },
+      /must rebind every admitted source reference/u,
+    ],
+    [(f) => f.entry('e2e-002').sourceRefs.reverse(), /outside admitted acquisition bridge/u],
+    [
+      (f) => f.entry('e2e-002').sourceRefs.push(structuredClone(f.entry('e2e-002').sourceRefs[0])),
+      /source reference membership changed/u,
+    ],
   ]) {
     const f = fixture()
     mutate(f)
-    assert.throws(f.check, /membership|every admitted|only source SHA|outside admitted/)
+    assert.throws(f.check, error)
   }
 })
 
@@ -149,7 +129,7 @@ test('changed references cannot escape the finite paths or rewrite a nonversion 
   assert.throws(g.check, /only source SHA/)
 })
 
-test('only the two fixed version anchors advance from22 to23', () => {
+test('the stage 009 content version anchor must advance from 22 to 23', () => {
   for (const anchor of ['export const CONTENT_VERSION = 22', 'export const CONTENT_VERSION = 24']) {
     const f = fixture()
     f.entry('e2e-009').sourceRefs.find((reference) => reference.path === versionPath).anchor =
@@ -213,42 +193,36 @@ test('both old and current source bytes and ranges must substantiate their finge
   const f = fixture()
   f.fixed.readSource = (path) =>
     path === versionPath ? Buffer.from('corrupted old source\n') : readFixed(path)
-  assert.throws(f.check, /hash mismatch|range/)
+  assert.throws(f.check, /sourceRef hash mismatch packages\/content\/src\/character\.ts/u)
   const g = fixture()
   g.sources.set(versionPath, Buffer.from('corrupted current source\n'))
-  assert.throws(g.check, /hash mismatch|range/)
+  assert.throws(g.check, /sourceRef hash mismatch packages\/content\/src\/character\.ts/u)
   const h = fixture()
   h.entry('e2e-contract').sourceRefs.find((reference) => reference.path === versionPath).lines = '1'
   assert.throws(h.check, /anchor/)
 })
 
 test('only existing battle and form source pointers follow their declared moved ranges', () => {
-  for (const id of ['runtime-battle-session-owners', 'editor-command-form-families']) {
+  for (const [id, movedPointer, stalePointer] of [
+    [
+      'runtime-battle-session-owners',
+      'packages/reforge/src/battle/battle-session.ts:210-212',
+      'packages/reforge/src/battle/battle-session.ts:209-211',
+    ],
+    [
+      'editor-command-form-families',
+      'packages/editor/src/ui/command-form-contract.ts:99-114',
+      'packages/editor/src/ui/command-form-contract.ts:98-113',
+    ],
+  ]) {
     const f = fixture()
     const evidence = f.evidence(id)
-    const path =
-      id === 'runtime-battle-session-owners'
-        ? 'packages/reforge/src/battle/battle-session.ts'
-        : 'packages/editor/src/ui/command-form-contract.ts'
-    const source = Buffer.from(`\n${f.sources.get(path).toString('utf8')}`)
-    f.sources.set(path, source)
-    for (const reference of evidence.sourceRefs.filter((reference) => reference.path === path)) {
-      const oldPointer = `${path}:${reference.lines}`
-      reference.lines = reference.lines
-        .split('-')
-        .map((line) => Number(line) + 1)
-        .join('-')
-      reference.sha256 = hash(source)
-      const claim = evidence.claims.find((claim) => claim.id === `${id}-source-contract`)
-      const index = claim.evidence.indexOf(oldPointer)
-      assert(index >= 0)
-      claim.evidence[index] = `${path}:${reference.lines}`
-    }
     f.check(f.path(id))
     const claim = evidence.claims.find((claim) => claim.id === `${id}-source-contract`)
-    const pointerIndex = claim.evidence.findIndex((pointer) => pointer.startsWith(`${path}:`))
-    claim.evidence[pointerIndex] = `${path}:1-1`
-    assert.throws(() => f.check(f.path(id)), /source claim pointer/)
+    const pointerIndex = claim.evidence.indexOf(movedPointer)
+    assert(pointerIndex >= 0)
+    claim.evidence[pointerIndex] = stalePointer
+    assert.throws(() => f.check(f.path(id)), /source claim pointer/u)
   }
 })
 
@@ -268,36 +242,35 @@ test('predecessor bytes and commit cannot be substituted or inferred from curren
       ),
     /predecessor differs from its fixed Git object/,
   )
-  g.sources.delete(testingAcquisitionSourceReceipt)
+  g.sources.set(testingAcquisitionSourceReceipt, undefined)
   assert.throws(g.check, /bridge evidence missing/)
 })
 
 test('the three published Markdown reports update only their exact source metadata', () => {
   const f = fixture()
-  for (const [id, path] of [
-    ['e2e-007', 'docs/testing/e2e/stages/007-island-entrance/report.md'],
-    ['e2e-008', 'docs/testing/e2e/stages/008-fairy-island-maze/report.md'],
-    ['e2e-009', 'docs/testing/e2e/stages/009-fairy-island-pool/report.md'],
+  for (const path of [
+    'docs/testing/e2e/stages/007-island-entrance/report.md',
+    'docs/testing/e2e/stages/008-fairy-island-maze/report.md',
+    'docs/testing/e2e/stages/009-fairy-island-pool/report.md',
   ]) {
     const before = readFixed(path)
-    const text = before.toString('utf8')
+    const published = readAccepted(path)
+    const text = published.toString('utf8')
     const match = /<!-- testing-meta\s*(\{[\s\S]*?\})\s*-->/u.exec(text)
     const metadata = JSON.parse(match[1])
-    metadata.sourceRefs = structuredClone(f.entry(id).sourceRefs)
-    metadata.revision.history = structuredClone(f.entry(id).revision.history)
     const render = (next) => Buffer.from(text.replace(match[1], JSON.stringify(next)))
     const check = (current) =>
       assertTestingAcquisitionSourceBridge(path, before, current, f.read, f.fixed)
-    check(render(metadata))
+    check(published)
     assert.throws(
-      () => check(Buffer.concat([render(metadata), Buffer.from('\nA new assertion.\n')])),
+      () => check(Buffer.concat([published, Buffer.from('\nA new assertion.\n')])),
       /changed body outside metadata/,
     )
     const changedVersion = structuredClone(metadata)
     changedVersion.revision.contentVersion = 23
     assert.throws(() => check(render(changedVersion)), /metadata outside source bindings/)
     assert.throws(
-      () => check(Buffer.concat([render(metadata), Buffer.from(`\n${match[0]}`)])),
+      () => check(Buffer.concat([published, Buffer.from(`\n${match[0]}`)])),
       /exactly one metadata block/,
     )
   }
