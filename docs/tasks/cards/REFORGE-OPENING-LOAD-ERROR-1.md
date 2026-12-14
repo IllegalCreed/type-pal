@@ -1,11 +1,12 @@
 # REFORGE-OPENING-LOAD-ERROR-1 — 标题读档IO失败的悬空拒绝
 
-Status: draft
-Owner: Codex（文档治理；原任务 Owner/贡献者保留于原文）
-Last reviewed: 2026-10-17
+Status: done
+Owner: Codex
+Coding Owner: Codex
+Last reviewed: 2026-12-14
 Template: task-card-v1 / 1.0.0
 
-本页把当前 ops task card 接入 `task-card-v1`。原缺陷登记迁入说明、有限范围与未决项在 quote 中逐字保全；本次只改变文档结构与可追溯边界，不改变产品、测试、E2E 或用户裁决，不推进状态。
+2026-12-05 用户裁决沿用启动错误页。标题菜单在存档目录或缩略图失败时释放本次资源并通知启动壳。初始登记和旧任务边界保留在原文引述。
 
 ## 目标
 
@@ -14,22 +15,30 @@ Template: task-card-v1 / 1.0.0
 
 ## 范围
 
-- 只记录标题读档真实IO拒绝的产品缺陷与设计前提；不借测试卡关闭或文档治理授权修改菜单、存档格式或错误交互。
+- 修改标题菜单的存档浏览失败归属与直接回归，复用现有启动壳错误画面。沿用现行存档格式、存储实现、局内读档和现有启动入口。
 
 ## 状态与交接
 
-- draft，无产品 build 准入。原独立诊断以合法 typed 存档、m01 meta、有效 PNG 经真实 MemorySaveStore 写读，仅让 getThumb 外部 IO 拒绝，结果 1 断言绿 + 1 未处理拒绝 exit1（当时 content20/SAVE8）；本次迁移未重新运行该产品诊断或实现修复，Kimi 7faa9e7b 短审在当前 21/10 为静读证据。
-- 错误通知/画屏/重试与迟到 ImageBitmap 释放方案仍待独立设计与必要用户取舍；未授权修改 opening-menu/store、save schema、公共接口或真实存档/PAL 数据。
+- `build allowed`。用户批准现有错误页后由 Codex 在独立治理树修复。标题活动期间的错误连同原异常返回给启动壳，启动壳继续绘制原错误页。失效的异步读取和解码由旧标题菜单结束。
+- 正式反例和相邻启动、正常读档、无图槽、音乐收尾通过定向复验。定向证据见[标题菜单复验](QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-标题菜单)。
 
 ## 前提与证据
 
-- `packages/reforge/src/save/store.ts:116-139`（IndexedDB 错误分支）；`packages/reforge/src/opening-menu.ts:113-121,138`；`packages/reforge/src/main.ts:460-518`。
+- `packages/reforge/src/save/store.ts` 的真实 IndexedDB 读取，`opening-menu.ts` 的 `enterLoad`，`main.ts` 的标题菜单调用，`boot.ts` 的应用启动错误输出。
 - 原完整卡、真值矩阵、诊断与交接固定于 `9ae1116e…`（quote 内链接保留）；最强替代解释（非法旧档/坏 PNG）已被原合法输入排除。
 
 ## 验收
 
-- 合法typed档、meta与有效PNG背景下的getThumb拒绝必须被生命周期承接；原1断言通过加1未处理拒绝是失败诊断，不是修复通过。
-- 本次只接受文档表达；原任务Status、用户裁决和未跑边界不变。
+- 正式入口从两份当前存档读取缩略图，第二份 I/O 拒绝后绘制原错误原因并退出菜单，释放首张位图、键和 RAF。
+- 新局选定后的迟到解码失败不得覆盖后续画面。保留正常读档、缺图占位及音乐停止回归。
+
+## 2026-12-05 当前治理树复演
+
+基点 `3fa5113f162df23a3f497cc8d8c06f14054113d6`。从现行标题菜单的真实按键进入 read-only 浏览。用真实 MemorySaveStore 写入当前版本合法档与 PNG，先确认真实缩略图已存在，再让 I/O 端返回指定异常。正式探针同时捕捉外层 Promise 未承接原异常、Vitest 报告一条未处理拒绝。完整原件在 `content/opening-behavior-red.{stdout,stderr,json}`，JSON SHA-256 `edd43b66bdcb0badd709c690a40fd56f73c6440261995ad3d155ba06e44e7a61`，临时探针已清理。
+
+用户选择沿用启动错误页后，`boot.test.ts` 通过真实菜单和 IndexedDB 存储两个合法槽位，只替换第二次缩略图读取。先运行正式反例，已读至第二槽，错误页断言失败，仍有一条未处理拒绝。修复后画面包含错误原因，首张缩略图关闭，菜单键监听和 RAF 已退场。另以独立延迟解码检验新局选择不被后来失败打断。定向 6 文件 37 项通过，stderr 零字节。可复验原件 `opening-startup-error-{red,green}.{json,stdout,stderr}` 保存在窗口复验包的 `content/` 目录。反例 JSON SHA-256 `a79af7f3dc35280dac6cd58e06d30adf3f0672d0fce07c5a241c24a8a9ae8d94`。
+
+2026-12-14 本卡随[集中验收](QUALITY-DOC-SOURCE-ADMISSION-1.md#集中验收)收口。文件名对应[窗口复验包](QUALITY-DOC-SOURCE-ADMISSION-1.md#窗口复验包)内的路径。
 
 ## 原文保全
 

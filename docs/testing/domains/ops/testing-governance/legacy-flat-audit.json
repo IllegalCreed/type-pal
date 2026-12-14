@@ -14,7 +14,7 @@
       "lines": "24-45",
       "anchor": "const domainRules = [",
       "role": "classification rules",
-      "sha256": "e564e0b4184cc0e6af06fbf5989eff30f2b5821bf7f96b68f938abc2e71d886f"
+      "sha256": "0fd21a4bb3e5b4f0e56ea47174de768ae601100fac0ca513099c5af3091970f3"
     },
     {
       "path": "docs/testing/legacy-flat.json",
@@ -185,6 +185,22 @@
         }
       ],
       "scope": "仅更新未变的内容与存档版本声明指纹，沿用原执行、输入和结论。"
+    },
+    {
+      "action": "governance-source-rebinding",
+      "base": "ea9de10785226b54165b9e7eeeec2fbc382a172e",
+      "date": "2026-12-13",
+      "evidence": "docs/tasks/cards/QUALITY-DOC-SOURCE-ADMISSION-1.md",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/docs/classify-testing-legacy.mjs",
+          "lines": "24-45",
+          "anchor": "const domainRules = [",
+          "role": "classification rules",
+          "sha256": "e564e0b4184cc0e6af06fbf5989eff30f2b5821bf7f96b68f938abc2e71d886f"
+        }
+      ],
+      "scope": "复核分类规则、场景提交与旧动作释放、战后半恢复各自的现行来源。沿用原执行和验收边界。"
     }
   ],
   "_governance": {

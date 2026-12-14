@@ -65,7 +65,6 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1 — Game 收口后历次关闭复核](QUALITY-POST-GAME-ACCEPTANCE-AUDIT-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-REFORGE-PRESENTATION-1 — Reforge 资源与呈现代码治理](QUALITY-REFORGE-PRESENTATION-1.md) | review | 以任务卡当前准入与看板分工为准。 |
 | [QUALITY-RLE-COMMAND-TRUTH-1 — PAL RLE高位literal判定前提核验](QUALITY-RLE-COMMAND-TRUTH-1.md) | review | 以任务卡当前准入与看板分工为准。 |
-| [REFORGE-OPENING-LOAD-ERROR-1 — 标题读档IO失败的悬空拒绝](REFORGE-OPENING-LOAD-ERROR-1.md) | draft | 以任务卡当前准入与看板分工为准。 |
 | [SCRIPT-AUTHOR-2 — 客栈脚本语义命名与坐标走位](SCRIPT-AUTHOR-2-readable-inn-choreography.md) | build | 以任务卡当前准入与看板分工为准。 |
 
 ## 已完成（historical）
@@ -496,10 +495,15 @@ Template: governance-index-v1 / 1.0.0
 | [CONTENT-ACTOR-WORLD-INITIAL-SKILLS-1 — 角色首次入队的技能归属](CONTENT-ACTOR-WORLD-INITIAL-SKILLS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-DEFEATED-REFERENCE-DIAGNOSTICS-1 — 战后条件引用的诊断归属](CONTENT-DEFEATED-REFERENCE-DIAGNOSTICS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-ENEMY-COMMAND-DOMAINS-1 — 敌脚本字段与命令诊断](CONTENT-ENEMY-COMMAND-DOMAINS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-ITEM-ALL-ALLIES-EFFECTS-1 — 大世界全队物品效果](CONTENT-ITEM-ALL-ALLIES-EFFECTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-MIGRATION-DIAGNOSTIC-CAPABILITY-1 — 迁移诊断能力应为字符串](CONTENT-MIGRATION-DIAGNOSTIC-CAPABILITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-REWARD-THRESHOLD-SHAPE-1 — 战后经验阈值输入校验](CONTENT-REWARD-THRESHOLD-SHAPE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-SCENE-REFERENCE-OWN-KEY-1 — 命名落点与入口方案存在性](CONTENT-SCENE-REFERENCE-OWN-KEY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-SCRIPT-COMPARISON-SHAPE-1 — 作者脚本比较运算符形状](CONTENT-SCRIPT-COMPARISON-SHAPE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-SHARD-RETIREMENT-BOUNDARY-1 — 旧脚本分片出口与在用测试分界](CONTENT-SHARD-RETIREMENT-BOUNDARY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-SKILL-PLACEMENT-SHAPE-1 — 法术落点模式的输入形状](CONTENT-SKILL-PLACEMENT-SHAPE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [CONTENT-SPRITE-FRAME-BOUNDARY-1 — 精灵声明与实际帧容量](CONTENT-SPRITE-FRAME-BOUNDARY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [CONTENT-WORLD-ITEM-MAX-POOL-1 — 大世界物品降低资源上限](CONTENT-WORLD-ITEM-MAX-POOL-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [DOC-RELOCATION-PATH-OWNERSHIP-1 — 旧文档重定位的目标目录归属](DOC-RELOCATION-PATH-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [DOCS-CATALOG-SPLIT-1 — phase/lore catalog 分片与统一 loader 迁移](DOCS-CATALOG-SPLIT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [DOCS-FULL-TEMPLATE-1 — 全 docs 深度治理与模板化改写](DOCS-FULL-TEMPLATE-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -534,6 +538,7 @@ Template: governance-index-v1 / 1.0.0
 | [EDITOR-ITEM-USE-SUMMARY-IDENTITY-1 — 物品使用效果摘要行身份](EDITOR-ITEM-USE-SUMMARY-IDENTITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-MEDIA-UNDO-REVISION-1 — 替换素材时撤销字节的版本归属](EDITOR-MEDIA-UNDO-REVISION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-PLAY-PERMISSION-ERROR-1 — 本地试玩授权异常归属](EDITOR-PLAY-PERMISSION-ERROR-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [EDITOR-PREVIEW-MOVE-OWNERSHIP-1 — 脚本预览的队长与实体移动归属](EDITOR-PREVIEW-MOVE-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-PROJECT-FILE-OWNERSHIP-1 — 项目文件集与作者表顺序](EDITOR-PROJECT-FILE-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-REFERENCE-LARGE-BUCKET-1 — 作者引用索引的大型分桶](EDITOR-REFERENCE-LARGE-BUCKET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [EDITOR-RELEASE-ENTITY-TARGET-1 — 归还控制指令的实体选择](EDITOR-RELEASE-ENTITY-TARGET-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -607,6 +612,7 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-COVERAGE-PREFLIGHT-PROBES-1 — 工具预检与原生合并探针](QUALITY-COVERAGE-PREFLIGHT-PROBES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DIALOGUE-REFERENCE-OWNERSHIP-1 — 二阶段对话引用的定义归属](QUALITY-DIALOGUE-REFERENCE-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DOC-GOVERNANCE-TOOLS-1 — 文档登记与发布工具代码质量](QUALITY-DOC-GOVERNANCE-TOOLS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-DOC-SOURCE-ADMISSION-1 — 文档位置与测试来源绑定](QUALITY-DOC-SOURCE-ADMISSION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-DOCS-GIT-PATH-ENUMERATION-1 — Git路径枚举缓冲区边界](QUALITY-DOCS-GIT-PATH-ENUMERATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-AUTHOR-COMMANDS-1 — 编辑器作者数据命令质量审核](QUALITY-EDITOR-AUTHOR-COMMANDS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-EDITOR-CATALOG-RECIPES-1 — 编辑器目录行与工作区组件治理](QUALITY-EDITOR-CATALOG-RECIPES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
@@ -666,16 +672,20 @@ Template: governance-index-v1 / 1.0.0
 | [QUALITY-REVIEW-52-CLOSEOUT-1 — 剩余52个review文件收口](QUALITY-REVIEW-52-CLOSEOUT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-REVIEW-PUBLICATION-1 — 评审发布事务与治理工具](QUALITY-REVIEW-PUBLICATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-ROLLFORWARD-PUBLICATION-1 — 文档滚动发布计划与回执](QUALITY-ROLLFORWARD-PUBLICATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [QUALITY-SCRIPT-CENSUS-OUTPUT-1 — 脚本普查报告输出归属](QUALITY-SCRIPT-CENSUS-OUTPUT-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-SHOP-DEFINITION-OWNERSHIP-1 — 二阶段商店物品定义归属](QUALITY-SHOP-DEFINITION-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [QUALITY-TOOLS-CONTRACT-TESTS-1 — 覆盖率工具专测的合同与判别力](QUALITY-TOOLS-CONTRACT-TESTS-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-BATTLE-ANIMATION-TIMING-1 — 战斗法术动画配置的帧时间与计数](REFORGE-BATTLE-ANIMATION-TIMING-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [REFORGE-BATTLE-MAGIC-NUMERIC-1 — 二阶段法术的中间赋值](REFORGE-BATTLE-MAGIC-NUMERIC-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-ENTITY-ADDRESS-WRITES-1 — 场景实体状态与坐标按登记地址写入](REFORGE-ENTITY-ADDRESS-WRITES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-FRAME-SEQUENCE-INVALIDATION-1 — 过场素材换版后旧解码重写缓存](REFORGE-FRAME-SEQUENCE-INVALIDATION-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-FSA-URL-OWNERSHIP-1 — 本地工程的对象 URL 归属](REFORGE-FSA-URL-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-IMAGE-CACHE-DISPOSAL-1 — 静态图片在途解码的释放生命周期](REFORGE-IMAGE-CACHE-DISPOSAL-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-MENU-SAVE-REFRESH-OWNERSHIP-1 — 存档完成只更新当前浏览界面的元数据](REFORGE-MENU-SAVE-REFRESH-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [REFORGE-OPENING-LOAD-ERROR-1 — 标题读档IO失败的悬空拒绝](REFORGE-OPENING-LOAD-ERROR-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-RUNTIME-COMPILER-ENTRY-1 — 退役仅旧专测使用的命令编译出口](REFORGE-RUNTIME-COMPILER-ENTRY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-SAVE-CURSOR-IDENTITY-1 — 读档时自动游标的等义比较](REFORGE-SAVE-CURSOR-IDENTITY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
+| [REFORGE-SAVE-OPEN-RETRY-1 — 存档数据库打开失败后的再次访问](REFORGE-SAVE-OPEN-RETRY-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-SAVE-SCENE-REFERENCES-1 — 保存现场按真实实体记录验证引用](REFORGE-SAVE-SCENE-REFERENCES-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-SCENE-NAMED-ENTRY-OWNERSHIP-1 — 运行时只解析工程登记的命名落点](REFORGE-SCENE-NAMED-ENTRY-OWNERSHIP-1.md) | done | 完成证据、历史签字与交接见原卡。 |
 | [REFORGE-VIDEO-PLAY-RETRY-1 — 二阶段视频多次播放重试](REFORGE-VIDEO-PLAY-RETRY-1.md) | done | 完成证据、历史签字与交接见原卡。 |

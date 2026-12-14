@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-13
+Last reviewed: 2026-12-14
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,10 +17,12 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,023。
-当前已闭合核验：2,778；已读但待审：2；尚未逐文件核验：1,243；合计未闭合：1,245。
+起始基点机器清单：2,962。当前 tracked 清单：4,058。
+当前已闭合核验：2,883；已读但待审：0；尚未逐文件核验：1,175；合计未闭合：1,175。
 
 2026-12-13，[第一章验收](../cards/E2E-CH1-1-chapter-one-closeout.md#审查与返工)相对主线 `3fa5113f1` 新增 105 个 E2E 路径、1 个文档源码恢复工具及 1 个 Reforge 测试。107 个路径均计入 pending，原逐文件裁定不变。
+
+2026-12-13，[来源绑定与交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核)按 #100 核实原 96 项和交回的 5 个原待核路径，另恢复 2 个跨窗工具留审。42 个迁移或退役的旧路径不占现行分母。40 个原承接和 4 个新增承接按现行职责单列。原普查输出风险与原闭合文件的增量复验不重复计数。
 
 2026-12-04，评审发布与历史工具窗口逐文件核查 107 个原 pending。83 个原文件验证或按职责迁移，22 个历史原路径退役，测试索引和旧分类器共 2 个留审。另登记 3 个新承接实现或夹具，退役 2 个此前已闭合的旧路径。见[逐文件验收](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收)。
 
@@ -1524,7 +1526,6 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/quality/code-quality-ledger.test.mjs` | test | 已验证 | [pre94原卡合同正式验收](../evidence/QUALITY-PRE94-RETROSPECTIVE-1/completion.json) | 原逐文件八维/真实caller与有效反控复用；当前源码及门版本匹配；未授全输入域/未来设计信用 |
 | `scripts/quality/lint-zero.mjs` | tool | 已验证 | whole-repository Biome JSON report/fail-closed wrapper；3198-file zero-diagnostic runs | 不接受过滤参数 |
 | `scripts/quality/lint-zero.test.mjs` | test | 已验证 | [本轮逐文件A–H与原件](../evidence/QUALITY-RECENT-200-CONTENT-AUDIT-2/audit.json) | 既有关闭经当前153主体复核；具体caller/oracle/结构取舍及未修相邻风险逐项记录，不重复增加closed；统一门另核。 |
-| `scripts/script-governance/run.mjs` | tool | 已验证 | canonical install census CLI, output symlink guard, script-governance tests | 不写产品数据 |
 | `packages/game/public/spessasynth_processor.min.js` | vendor/reference | 保留 | [93主体逐文件审查](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md) | 用户批准按第三方生成物合同接收：供应者字节/锁定版本/许可证/原生加载失败与销毁；不授上游算法全文审查。 |
 | `packages/game/public/sw.js` | product | 已验证 | [93主体逐文件审查](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md) | 逐文件A–H/实际caller/oracle及职责映射见唯一审查；文件层接收，集中门/交付仍取父卡，不借包绿外推。 |
 | `packages/game/src/core/battle/__tests__/action.test-fixtures.ts` | fixture | 已验证 | [93主体逐文件审查](../evidence/QUALITY-PHASE1-PENDING-93-1/README.md) | 逐文件A–H/实际caller/oracle及职责映射见唯一审查；文件层接收，集中门/交付仍取父卡，不借包绿外推。 |
@@ -1709,6 +1710,8 @@ Template: governance-index-v1 / 1.0.0
 | `packages/content/src/entities-near-condition.test.ts` | test | 已验证 | [运行脚本与生命周期](../cards/QUALITY-CONTENT-REFERENCES-1.md#运行脚本与生命周期校验) | 两地址解析、阈值结构、精确诊断与回补 |
 | `packages/content/src/auto-script-continuation.test.ts` | test | 已验证 | [运行脚本与生命周期](../cards/QUALITY-CONTENT-REFERENCES-1.md#运行脚本与生命周期校验) | SAVE12 续跑帧形状、精确错误路径及不可污染 |
 | `packages/content/src/author-script.ts` | product | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 作者命令、所属实体与对白投影边界 |
+| `packages/content/src/author-script-core.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 条件运算符正式反例复验。保留第一章时间线与前景等待约束，持久状态形状迁出。 |
+| `packages/content/src/rewards.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 经验阈值由加载入口拒绝非法类型。成长共用有界整数抽样，半恢复入口未变。 |
 | `packages/content/src/author-flow-validation.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 入场策略、步骤身份、非法正文和有效作用域 |
 | `packages/content/src/author-script-projection.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 作者对白投影、嵌套位置与原输入保全 |
 | `packages/content/src/author-command-validation.test.ts` | test | 已验证 | [本片核验](../cards/QUALITY-CONTENT-REFERENCES-1.md#作者流程投影与保存边界) | 作者和运行方言、命令叶、实体和场景选择 |
@@ -2883,11 +2886,11 @@ Template: governance-index-v1 / 1.0.0
 | `packages/migrate/src/pal-item-scheme-labels.test.ts` | test | 已验证 | [逐文件证据](../cards/QUALITY-MIGRATION-SOURCE-PROJECTIONS-1.md) | 精确根/路径/名称及原输入未变化。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)合法小型来源核清退役的实际接手、错误场景和旧路径保留。 |
 | `packages/migrate/src/pal-item-scheme-labels.ts` | product | 已验证 | [逐文件证据](../cards/MIGRATION-ITEM-SCHEME-ORDINAL-1.md) | 普通作者名称和实际 49/11 对照保留；无根 9、10 均按位置拒绝。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)按已核真实接手轨和原自动地址计算当前发布期望数。 |
 | `packages/migrate/src/pal-scene-copy-differential.pal.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 11 行。 |
-| `packages/migrate/src/scene-entry-product.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 15 行。 |
+| `packages/migrate/src/scene-entry-product.test.ts` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 09-pal-publication-and-test-recovery.md 第 15 行。 [第一章入场复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章入场清单)。 |
 | `scripts/docs/build-incremental-document-candidates.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 16 行。 |
 | `scripts/docs/check-testing.mjs` | tool | 已验证 | TESTING-EVIDENCE-REVISION-1；按用户批准退役日历门，source/配对/artifact门保留 | 有限变更自验；统一代码门待集中收口 2026-10-31：逐文件代码信用与[集中门收尾](../evidence/QUALITY-PENDING-100-3/local-closeout.json)按精确版本接收；保留上文历史运行边界，不外推相邻文件。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)非法的 evidence 对象通过实际配对入口报明确诊断。 |
 | `scripts/docs/check-testing.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 101 行。 |
-| `scripts/docs/classify-testing-legacy.mjs` | tool | review | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 仓外根误读旧计划已取红例。整文件引文与活跃 E2E 共享 catalog，等 Owner 释放后联动回绑。 |
+| `scripts/docs/classify-testing-legacy.mjs` | tool | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 按传入根读收退计划，复核链接启动与默认 359 项旧版对照。 |
 | `scripts/docs/classify-testing-legacy.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 97 行。 |
 | `scripts/docs/current-native-control-acceptance.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 5 行。 |
 | `scripts/docs/current-native-control-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 9 行。 |
@@ -2912,7 +2915,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/document-model.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 21 行。 |
 | `scripts/docs/document-publication-commands.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 104 行。 |
 | `scripts/docs/frozen-binding-baseline.test.mjs` | test | 已验证 | [逐文件验收](../cards/QUALITY-DOC-GOVERNANCE-TOOLS-1.md#逐文件验收) | 治理后的固定根和真实检查消费者。 本窗[定向复验](../cards/QUALITY-REVIEW-PUBLICATION-1.md#集中验证)修正 Git 属性装载顺序。 |
-| `scripts/docs/generate-testing-index.mjs` | tool | review | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 真实链接启动会静默退出。生成器来源与活跃 E2E 登记同域，等其合入后接续。 |
+| `scripts/docs/generate-testing-index.mjs` | tool | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 真实链接和直接启动均写九份视图，缺任一输入不写。 |
 | `scripts/docs/historical-delivery-semantic-writer.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 59 行。 |
 | `scripts/docs/historical-delivery-semantic-writer.test.mjs` | test | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 63 行。 |
 | `scripts/docs/historical-document-delivery-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 07-historical-readers-and-tests.md 第 5 行。 |
@@ -2971,3 +2974,105 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/update-historical-delivery-reviews.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 71 行。 |
 | `scripts/docs/update-native-vitest-reviews.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 82 行。 |
 | `scripts/docs/write-native-artifact-candidate.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 60 行。 |
+| `packages/content/src/battle-formulas.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#敌方决策与战斗数值专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/content/src/battle-formulas.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#敌方决策与战斗数值专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/content/src/item.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/content/src/item.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/content/src/rewards.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#战后奖励专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/content/src/skill.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#技能定义与播放分类) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/content/src/validate.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#旧场景出口与实体形状) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/__tests__/playback-canonical-fixtures.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.controls.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.entities.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.entity-trigger.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.motion.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本预览的移动对象) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.presentation.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.queries.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/core/playback.scene-transition.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本命令续跑与编辑器换场) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/editor/src/ui/PreviewCanvas.view-restoration.test.tsx` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#预览画布的资源与控制) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/author-io.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#旧场景出口与实体形状) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/defined.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-运行态执行与工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/dialogue.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#活动场景和对白游标) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/dialogue.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#活动场景和对白游标) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/dither-transition.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-抖动溶解) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/entity-lifecycle-command.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#实体生命周期与战场资产夹具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/entity-lifecycle.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#实体生命周期与战场资产夹具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/entity-lifecycle.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#实体生命周期与战场资产夹具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/hash.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-运行态执行与工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/opening-menu.flows.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-标题菜单) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/opening-menu.io-lifecycle.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-标题菜单) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/opening-menu.observation.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-标题菜单) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/opening-menu.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-标题菜单) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/run-entity-trigger.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-实体触发专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/runtime-script-runner.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-运行态执行与工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/save/store.ts` | product | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-存档连接) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/scene-entry-session.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-场景入场专测) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/reforge/src/script-runner-core.test.ts` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本命令续跑与编辑器换场) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/current-review-ledger-acceptance.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/current-review-ledger-bindings.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/document-location.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/document-location.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/e2e-evidence-restore.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/historical-document-delivery-cohort.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/historical-native-artifact-acceptance.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/historical-vitest-cohort.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-acquisition-source-bridge.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-acquisition-source-bridge.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-battle-publication.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-battle-publication.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-content-version-rebinding.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-content-version-rebinding.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-source-maintenance-admission.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-source-maintenance.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/docs/testing-source-maintenance.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#逐文件核查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/script-governance/progress-report.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本进度台账工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/script-governance/progress.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本进度台账工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/script-governance/progress.test.mjs` | test | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本进度台账工具) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `scripts/script-governance/run.mjs` | tool | 已验证 | [逐文件八维](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本安装边普查) | 依据本窗口现行调用、版本锚及逐文件证据。 |
+| `packages/content/src/__tests__/battle-reward-fixtures.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#战后奖励专测) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/battle-action-queue.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#敌方决策与战斗数值专测) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/battle-definition-validation.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#content-校验职责与旧专测去向) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/battle-status.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#敌方决策与战斗数值专测) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/content-validation-fields.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#content-校验职责与旧专测去向) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/enemy-definition-validation.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#content-敌人定义输入) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/equipment-effect-description.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/equipment-effect-description.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/equipment-effects.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#校验和装备职责重整) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/item-throw-validation.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#作者用物与投掷词表) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/item-use-validation.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#作者用物与投掷词表) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/project-startup-validation.ts` | product | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#content-校验职责与旧专测去向) | 承接路径单列，未计原 pending 数。 |
+| `packages/editor/src/core/playback.command-stepping.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 承接路径单列，未计原 pending 数。 |
+| `packages/editor/src/core/playback.effect-diagnostics.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 承接路径单列，未计原 pending 数。 |
+| `packages/editor/src/core/playback.flow-control.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#编辑器作者脚本预览专测) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/__tests__/battle-trial-project-fixture.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#项目加载与战斗试打夹具) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/__tests__/dither-palette-fixture.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-抖动溶解) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/__tests__/project-loading-boundaries/project-fixture.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#项目加载与战斗试打夹具) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/__tests__/runtime-shell/opening-menu-fixture.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-标题菜单) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/dither-palette-transition.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-抖动溶解) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/opening-menu-music.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-标题菜单) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/runtime-script-execution.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-运行态执行与工具) | 承接路径单列，未计原 pending 数。 |
+| `packages/reforge/src/world-sprite-projection.test.ts` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#reforge-精灵呈现专测) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/historical-native-document-test-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/historical-native-governance-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#历史原件绑定) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-battle-source-lineage.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-battle-source-lineage.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-editor-map-source-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-editor-map-source-bindings.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-publication.test-support.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-published-source-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-q2-publication-lineage.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-reforge-source-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-reforge-source-bindings.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-source-stage-replay.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#早期战斗来源回放收口) | 承接路径单列，未计原 pending 数。 |
+| `scripts/docs/testing-world-source-bindings.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#发布校验与专测组织) | 承接路径单列，未计原 pending 数。 |
+| `scripts/script-governance/install-census.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本安装边普查) | 承接路径单列，未计原 pending 数。 |
+| `scripts/script-governance/install-census.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本安装边普查) | 承接路径单列，未计原 pending 数。 |
+| `scripts/script-governance/install-source.mjs` | tool | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本安装边普查) | 承接路径单列，未计原 pending 数。 |
+| `scripts/script-governance/progress-report.test.mjs` | test | 已验证 | [承接证据](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#脚本进度台账工具) | 承接路径单列，未计原 pending 数。 |
+| `packages/content/src/author-script-core.test.ts` | test | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 持久游标反例交世界状态专测，作者命令、流程与退出仍由本套件验证。 |
+| `packages/reforge/src/active-scene.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 场景同步提交拥有动作与渲染缓存，继续沿用世界及演出宿主。 |
+| `packages/reforge/src/active-scene.test.ts` | test | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 新场景接管前后分别核旧动作仍挂起及已结束。 |
+| `packages/content/src/script-validation-shapes.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 共用脚本和持久状态形状，保留触发与坐标专属错误。 |
+| `packages/content/src/world-script-state.ts` | product | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 持久状态形状与运行恢复时对当前工程的匹配各自验证。 |
+| `scripts/docs/testing-governance-source-bindings.mjs` | tool | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 限定三组发布、四个来源，回放固定 Git 原件并复核末次读取。 |
+| `scripts/docs/testing-governance-source-bindings.test.mjs` | test | 已验证 | [交接复核](../cards/QUALITY-DOC-SOURCE-ADMISSION-1.md#第一章合入后的复核) | 按七个真实载体核前驱及两种拒绝，历史来源不得混用。 |
