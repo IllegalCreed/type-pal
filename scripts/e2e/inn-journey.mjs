@@ -32,11 +32,11 @@ import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { innCausalObserverScript, readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { recordJourneySnapshot } from './journey-finalization.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 import { runStoryJourney } from './story-journey.mjs'
 
 const ready = (s, engine) =>
@@ -547,7 +547,7 @@ export async function runInnJourney(engine, live) {
         // One real barrier supplies both the persisted reference and the checkpoint bytes.
         // A second capture after screenshots could legally advance background cursors.
         reforgeCheckpoint = await formalReforgeSnapshot('checkpoint')
-        report.endWorld = openingSaveView(reforgeCheckpoint)
+        report.endWorld = reforgeSaveWorld(reforgeCheckpoint)
       }
       report.endWorldHash = sha256(JSON.stringify(report.endWorld))
       report.endFrame = await waitForOpeningFrame(page, until)
@@ -607,7 +607,7 @@ export async function runInnJourney(engine, live) {
       if (engine === 'reforge') {
         // This second real barrier can settle an already resumed background stage. Preserve its
         // complete result and before/after evidence, but do not use it as the load equality oracle.
-        report.postResumeWorld = openingSaveView(await formalReforgeSnapshot('post-resume'))
+        report.postResumeWorld = reforgeSaveWorld(await formalReforgeSnapshot('post-resume'))
         report.postResumeWorldHash = sha256(JSON.stringify(report.postResumeWorld))
       }
       report.restoredFrame = await waitForOpeningFrame(page, until, report.endFrame)

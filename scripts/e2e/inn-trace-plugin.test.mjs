@@ -6,7 +6,7 @@ import ts from 'typescript'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { INN_TRACE_TARGETS, instrumentInnTrace } from './inn-trace-plugin.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 function observer() {
   const host = {}
@@ -147,12 +147,12 @@ const restorePayloadFixture = () => ({
 
 test('restore oracle keeps every cursor, reward and completed field; late normal advance is separate', () => {
   const payload = restorePayloadFixture(),
-    expected = openingSaveView(payload),
+    expected = reforgeSaveWorld(payload),
     h = observer()
   h.__innRestoreCommitted(payload)
   const late = structuredClone(payload)
   late.world.script.behaviors.entities.s003.e62.auto.cursor.at.stage = 'initial'
-  assert.notDeepEqual(openingSaveView(late), expected)
+  assert.notDeepEqual(reforgeSaveWorld(late), expected)
   assert.deepEqual(assertInnRestoreCommitted(h.__readInnEvidence(), expected), expected)
   for (const mutate of [
     (value) => {
@@ -392,7 +392,7 @@ test('actual transformed restore reads committed World before real auto call, no
   assert.equal(payload.world.money, 500)
   assert.equal(payload.world.script.behaviors.entities.s003.e62.auto.cursor.at.stage, 'legacy-003')
   assert.throws(
-    () => assertInnRestoreCommitted(h.__readInnEvidence(), openingSaveView(payload)),
+    () => assertInnRestoreCommitted(h.__readInnEvidence(), reforgeSaveWorld(payload)),
     /restored committed persistent world differs/,
   )
 })

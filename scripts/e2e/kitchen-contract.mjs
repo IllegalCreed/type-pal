@@ -5,7 +5,7 @@ import { repoRoot, sha256 } from './browser-journey.mjs'
 import { gameSaveWorld } from './game-save-world.mjs'
 import { assertInnHandoffPayload, readInnContract } from './inn-contract.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 export const KITCHEN_ROWS = Object.freeze([
   56, 57, 58, 145, 146, 148, 149, 150, 152, 153, 155, 156, 126, 127,
@@ -34,7 +34,7 @@ export const kitchenHandoffReady = (trace) =>
   trace.final.persistent.e56?.state === 0
 
 function predecessorView(payload, engine) {
-  if (engine === 'reforge') return openingSaveView(payload)
+  if (engine === 'reforge') return reforgeSaveWorld(payload)
   return gameSaveWorld(payload.gs)
 }
 

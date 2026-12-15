@@ -1,5 +1,13 @@
 import assert from 'node:assert/strict'
 
+// Both 001 drivers capture these waits. Game reports the active line, while
+// Reforge reports the laid-out page and records its text IDs.
+export const openingMilestones = Object.freeze({
+  awake: '敢说老娘是什么鬼婆',
+  'aunt-at-door': '一大早就有客人上门啦',
+  'secret-passage': '这次就从这里溜出去吧',
+})
+
 export const LIMITS = Object.freeze({ actions: 240, events: 600, timeoutMs: 240_000 })
 
 // Phase 1 uses 1-based scene numbers. This is deliberately not a Reforge adapter.
@@ -57,13 +65,9 @@ export function storyAction(s) {
   return isControllableRoom(s) ? 'finish' : 'wait'
 }
 
-export function appendBounded(list, item, limit = LIMITS.events) {
-  assert(list.length < limit, `evidence overflow (${limit}); refusing silent truncation`)
-  list.push(item)
-}
-
 export function stateKey(s) {
-  // Excludes frame counters/typewriter glyphs/NPC coordinates: changes only, not per-frame logs.
+  // readGame returns the full source line even while typing. Only a change
+  // of observation (including phase or accumulated lines) advances the driver.
   return JSON.stringify([
     s.ready,
     s.scene,

@@ -4,9 +4,9 @@ import test from 'node:test'
 import ts from 'typescript'
 import { repoRoot } from './browser-journey.mjs'
 import { createLocalCapture } from './capture-local.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { assertMealDialogue } from './meal-contract.mjs'
 import { mealRenderedConfirmation } from './meal-journey.mjs'
-import { appendBounded } from './opening-policy.mjs'
 
 const journeyArrow = (name) => {
   const source = readFileSync(new URL('./meal-journey.mjs', import.meta.url), 'utf8')

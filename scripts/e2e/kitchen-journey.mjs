@@ -18,6 +18,7 @@ import { assertInnRestoreCommitted, assertInnStoryHandoff } from './inn-contract
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { finalizeJourneyEvidence, recordJourneySnapshot } from './journey-finalization.mjs'
+import { appendBounded } from './journey-log.mjs'
 import {
   assertKitchenDialogue,
   assertKitchenEndPayload,
@@ -40,9 +41,8 @@ import {
 } from './kitchen-observer.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 import { runStoryJourney } from './story-journey.mjs'
 
 async function restoreKitchenPredecessor({ engine, page, baseURL, bytes, snapshot, press, until }) {
@@ -487,7 +487,7 @@ export async function runKitchenJourney(engine, live) {
         } else {
           payload = await formalSnapshot('checkpoint')
           bytes = JSON.stringify(payload)
-          report.endWorld = openingSaveView(payload)
+          report.endWorld = reforgeSaveWorld(payload)
         }
         assertKitchenEndPayload(payload, engine, predecessor.payload, contract)
         report.endWorldHash = sha256(JSON.stringify(report.endWorld))
@@ -511,7 +511,7 @@ export async function runKitchenJourney(engine, live) {
         report.restoredWorldHash = sha
         if (engine === 'reforge') {
           report.restoreCommits = restoredTrace.restoreCommits
-          report.postResumeWorld = openingSaveView(await formalSnapshot('post-resume'))
+          report.postResumeWorld = reforgeSaveWorld(await formalSnapshot('post-resume'))
           report.postResumeWorldHash = sha256(JSON.stringify(report.postResumeWorld))
         }
         await writeFile(

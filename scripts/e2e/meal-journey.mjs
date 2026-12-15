@@ -15,6 +15,7 @@ import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { finalizeJourneyEvidence } from './journey-finalization.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { kitchenGrid, kitchenReady, kitchenScene } from './kitchen-contract.mjs'
 import {
   assertMealAttendantReturn,
@@ -46,7 +47,6 @@ import {
   readMealReforgeEndWorld,
 } from './meal-observer.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
 import { runStoryJourney } from './story-journey.mjs'

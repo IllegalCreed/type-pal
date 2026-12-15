@@ -1,4 +1,4 @@
-import { appendBounded } from './opening-policy.mjs'
+import { appendBounded } from './journey-log.mjs'
 
 /** The first dump is the checkpoint. A post-resume dump only describes the resumed world. */
 export async function recordJourneySnapshot({ page, report, label, snapshot, diagnose }) {

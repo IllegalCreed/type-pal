@@ -7,7 +7,7 @@ import { gameSaveWorld } from './game-save-world.mjs'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { readKitchenContract } from './kitchen-contract.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 // Both native engines have presented the complete kitchen exit on this legal idle phase.
 export const MEAL_KITCHEN_EXIT_STANDING_PHASE = 2
@@ -353,7 +353,7 @@ export function assertMealSuite(reports) {
 
 /** Same reviewed persistent game projection as readWorld, not transient animation clocks. */
 export function mealSaveView(payload, engine) {
-  if (engine === 'reforge') return openingSaveView(payload)
+  if (engine === 'reforge') return reforgeSaveWorld(payload)
   assert.equal(payload.format, 'type-pal-save')
   return gameSaveWorld(payload.gs)
 }

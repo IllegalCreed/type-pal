@@ -9,15 +9,16 @@ import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { readGame, readWorld } from './game-observer.mjs'
 import { summarizeGameWorld } from './game-save-world.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { assertOpeningMatrix, readOpeningContract } from './opening-matrix.mjs'
 import { openingCausalObserverScript } from './opening-matrix-observer.mjs'
 import {
-  appendBounded,
   assertOpeningEvidence,
   isControllableRoom,
   LIMITS,
+  openingMilestones,
   stateKey,
   storyAction,
 } from './opening-policy.mjs'
@@ -92,7 +93,7 @@ const opening = {
       const s = await page.evaluate(readGame)
       const key = stateKey(s)
       if (report.events.at(-1)?.key !== key)
-        appendBounded(report.events, { atMs: Date.now(), key, state: s })
+        appendBounded(report.events, { atMs: Date.now(), key, state: s }, LIMITS.events)
       return s
     }
     async function press(key, reason, frameDriven = true, scope = 'story') {
@@ -193,11 +194,7 @@ const opening = {
       const s = await snapshot()
       const action = storyAction(s)
       if (action === 'confirm')
-        for (const [id, needle] of [
-          ['awake', '敢说老娘是什么鬼婆'],
-          ['aunt-at-door', '一大早就有客人上门啦'],
-          ['secret-passage', '这次就从这里溜出去吧'],
-        ])
+        for (const [id, needle] of Object.entries(openingMilestones))
           if (!report.milestones[id] && s.dialog.text?.includes(needle)) {
             await page.screenshot({ path: resolve(out, `001-${id}.png`) })
             report.milestones[id] = { scene: s.scene, text: s.dialog.text }
@@ -234,7 +231,11 @@ const opening = {
     report.videos = videoEvidence.events
     report.dialogueHistory = lines
     assertOpeningEvidence({ videos: videoEvidence.events, lines, final })
-    assert.equal(Object.keys(report.milestones).length, 3, 'missing visual milestone')
+    assert.deepEqual(
+      Object.keys(report.milestones).sort(),
+      Object.keys(openingMilestones).sort(),
+      'missing visual milestone',
+    )
     report.npcTrace = await page.evaluate(() => window.__readOpeningTrace())
     const matrix = await page.evaluate(() => window.__readOpeningMatrix())
     report.actorRecording = assertActorRecording(matrix, 'game')

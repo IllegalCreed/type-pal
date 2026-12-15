@@ -5,7 +5,7 @@ import { repoRoot, sha256 } from './browser-journey.mjs'
 import { authoredSpeaker, localizedSpeaker } from './dialogue-speaker.mjs'
 import { gameSaveWorld, summarizeGameWorld } from './game-save-world.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 export const INN_ROWS = Object.freeze([
   25, 27, 29, 30, 32, 33, 34, 36, 37, 38, 40, 41, 43, 45, 46, 47, 49, 50, 51, 53,
@@ -110,7 +110,7 @@ export function validatePredecessor(report, payload, engine, bytes) {
     )
     assert.deepEqual(report.restoredWorld, report.endWorld, '001 restore differs')
   } else {
-    const world = openingSaveView(payload)
+    const world = reforgeSaveWorld(payload)
     assert.deepEqual(payload.position, {
       sceneId: 's001',
       pos: { col: 60, height: 0, row: -24 },
@@ -240,7 +240,7 @@ export function assertInnRestoreCommitted(trace, expected) {
   assert.equal(commit.seq, 0)
   assert(Number.isFinite(commit.atMs), 'missing restore commit clock')
   assert.equal(commit.source, 'commit:restorePayload')
-  const actual = openingSaveView(commit.payload)
+  const actual = reforgeSaveWorld(commit.payload)
   assert.deepEqual(actual, expected, 'restored committed persistent world differs')
   return actual
 }
@@ -270,7 +270,9 @@ export async function readInnContract(root = repoRoot) {
     'scripts/e2e/browser-journey.mjs',
     'scripts/e2e/game-observer.mjs',
     'scripts/e2e/opening-frame.mjs',
-    'scripts/e2e/reforge-opening-policy.mjs',
+    'scripts/e2e/reforge-save-world.mjs',
+    'scripts/e2e/game-save-world.mjs',
+    'scripts/e2e/dialogue-speaker.mjs',
     'scripts/e2e/inn-journey.mjs',
     'scripts/e2e/inn-input-plan.mjs',
     'scripts/e2e/fixed-route-plan.mjs',
@@ -289,7 +291,7 @@ export async function readInnContract(root = repoRoot) {
     'scripts/e2e/opening-trace-plugin.mjs',
     'scripts/e2e/scene-lifecycle-trace.mjs',
     'scripts/e2e/reforge-render-evidence.mjs',
-    'scripts/e2e/opening-policy.mjs',
+    'scripts/e2e/journey-log.mjs',
     'packages/game/src/core/event-system.ts',
     'packages/game/src/core/scene-system.ts',
     'packages/reforge/src/main.ts',

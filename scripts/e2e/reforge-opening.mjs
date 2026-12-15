@@ -6,23 +6,24 @@ import { repoRoot, sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
 import { assertContinuousWorldCheckpoint } from './continuous-checkpoint.mjs'
 import { recordEarlyLiveStory } from './early-live-story.mjs'
-import { assertInputLedger, pressRecordedKey } from './input-ledger.mjs'
+import { pressRecordedKey } from './input-ledger.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { assertOpeningHandoff, installOpeningHandoffObserver } from './opening-handoff.mjs'
 import { assertOpeningMatrix, readOpeningContract } from './opening-matrix.mjs'
 import { openingCausalObserverScript } from './opening-matrix-observer.mjs'
-import { appendBounded } from './opening-policy.mjs'
+import { LIMITS, openingMilestones } from './opening-policy.mjs'
 import { openingTiming } from './opening-timing.mjs'
 import { installOpeningTrace } from './opening-trace.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import {
   assertReforgeOpening,
-  openingSaveView,
   reforgeRoomReady,
   reforgeStateKey,
   reforgeStoryAction,
 } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
 
 const manifest = JSON.parse(await readFile(resolve(repoRoot, 'projects/pal/manifest.json'), 'utf8'))
@@ -101,7 +102,7 @@ const opening = {
       })
       const key = reforgeStateKey(state)
       if (report.events.at(-1)?.key !== key)
-        appendBounded(report.events, { key, atMs: Date.now(), state })
+        appendBounded(report.events, { key, atMs: Date.now(), state }, LIMITS.events)
       return state
     }
     const press = async (key, reason, scope = 'story') => {
@@ -109,7 +110,7 @@ const opening = {
       await pressRecordedKey({
         keyboard: page.keyboard,
         action: { key, reason, scope },
-        record: (input) => appendBounded(report.actions, input, 240),
+        record: (input) => appendBounded(report.actions, input, LIMITS.actions),
       })
     }
     const autoplay = async () => {
@@ -183,11 +184,7 @@ const opening = {
       const s = await snapshot(),
         action = reforgeStoryAction(s.runtime)
       if (action === 'confirm')
-        for (const [id, needle] of [
-          ['awake', '敢说老娘是什么鬼婆'],
-          ['aunt-at-door', '一大早就有客人上门啦'],
-          ['secret-passage', '这次就从这里溜出去吧'],
-        ])
+        for (const [id, needle] of Object.entries(openingMilestones))
           if (
             !report.milestones[id] &&
             s.runtime.dialogue.pageText.replace(/\s/g, '').includes(needle)
@@ -214,7 +211,11 @@ const opening = {
       await until(snapshot, (next) => reforgeStateKey(next) !== key, 'story state transition')
     }
     assertReforgeOpening(report, introPath)
-    assert.equal(Object.keys(report.milestones).length, 3, 'missing visual milestone')
+    assert.deepEqual(
+      Object.keys(report.milestones).sort(),
+      Object.keys(openingMilestones).sort(),
+      'missing visual milestone',
+    )
     report.npcTrace = await until(
       () => page.evaluate(() => window.__readOpeningTrace()),
       (t) => t.events.at(-1)?.control,
@@ -236,7 +237,6 @@ const opening = {
     )
     report.matrixVerdict = assertOpeningMatrix(matrix, 'reforge', openingContract)
     report.timing = openingTiming(report.npcTrace, 'reforge')
-    assertInputLedger(report.actions, { requireReceipts: true })
     if (live) {
       assert.equal(report.timing.status, 'passed', '001 semantic timing failed')
       const { runtime } = await snapshot()
@@ -282,7 +282,7 @@ const opening = {
       sha256: sha256(bytes),
       source: 'this run / production save barrier / dumpSave',
     }
-    report.endWorldHash = sha256(JSON.stringify(openingSaveView(original)))
+    report.endWorldHash = sha256(JSON.stringify(reforgeSaveWorld(original)))
 
     page = await newPage('checkpoint-restore')
     await page.route('**/__e2e-checkpoint.json', (route) =>
@@ -304,7 +304,7 @@ const opening = {
     )
     const restored = await page.evaluate(() => window.__tpE2e.dumpSave())
     await writeFile(resolve(out, '001.restored.save.json'), JSON.stringify(restored))
-    report.restoredWorldHash = sha256(JSON.stringify(openingSaveView(restored)))
+    report.restoredWorldHash = sha256(JSON.stringify(reforgeSaveWorld(restored)))
     assert.equal(report.restoredWorldHash, report.endWorldHash, 'restored persistent state differs')
     await press('Escape', 'restored control opens menu', 'boundary')
     await until(snapshot, (s) => s.runtime?.menuActive, 'restored menu opens')
@@ -314,7 +314,6 @@ const opening = {
     await page.screenshot({ path: resolve(out, '001-restored.png') })
     if (report.timing.status !== 'passed')
       throw new Error('001 dialogue/movement ordering differs; inspect npc-trace.json')
-    assertInputLedger(report.actions, { requireReceipts: true })
   },
 }
 

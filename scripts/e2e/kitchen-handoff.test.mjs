@@ -8,7 +8,7 @@ import {
   kitchenArguments,
   validateKitchenPredecessor,
 } from './kitchen-contract.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 test('003 CLI requires the 002 report option for each engine and rejects scene controls', () => {
   assert.throws(() => kitchenArguments([]), /required --from/)
@@ -57,10 +57,10 @@ test('002 predecessor admission rejects fake bytes, wrong story, missing restore
       core: { status: 'passed' },
       route: { status: 'passed' },
       choreography: { status: 'passed' },
-      endWorld: openingSaveView(payload),
-      restoredWorld: openingSaveView(payload),
-      endWorldHash: sha256(JSON.stringify(openingSaveView(payload))),
-      restoredWorldHash: sha256(JSON.stringify(openingSaveView(payload))),
+      endWorld: reforgeSaveWorld(payload),
+      restoredWorld: reforgeSaveWorld(payload),
+      endWorldHash: sha256(JSON.stringify(reforgeSaveWorld(payload))),
+      restoredWorldHash: sha256(JSON.stringify(reforgeSaveWorld(payload))),
       endFrame: { width: 320, height: 200, nonBlack: 50000, sha256: 'b'.repeat(64) },
       restoredFrame: { width: 320, height: 200, nonBlack: 50000, sha256: 'b'.repeat(64) },
       checkpoint: { path: '002.end.save.json', sha256: sha256(bytes) },
@@ -119,7 +119,7 @@ test('002 predecessor admission rejects fake bytes, wrong story, missing restore
   const late = structuredClone(payload)
   late.world.script.behaviors.entities.s003.e56.trigger.selection.value = 'legacy-001'
   const lateBytes = JSON.stringify(late),
-    lateWorld = openingSaveView(late)
+    lateWorld = reforgeSaveWorld(late)
   assert.throws(
     () =>
       validateKitchenPredecessor(
