@@ -94,10 +94,11 @@ test('004 status and phase projections preserve real collector obligations witho
   new Function('globalThis', 'causal', 'recorder', `(${installMealObserver})(causal, recorder)`)(
     host,
     () => ({ read: () => assert.fail('causal archive read'), clock: () => null }),
-    (options) => ({
-      ...createEvidenceRecorder(options),
-      resources: () => assert.fail('resource archive read'),
-    }),
+    (options) => {
+      const recorder = createEvidenceRecorder(options)
+      recorder.resources = () => assert.fail('resource archive read')
+      return recorder
+    },
   )
   const state = {
     scene: 's001',
@@ -124,6 +125,8 @@ test('004 status and phase projections preserve real collector obligations witho
   assert.equal('worldRenders' in read, false)
   const status = host.__readMealStatus()
   assertMealHealth(status)
+  assert.equal(status.order, read.phases.at(-1).order)
+  assert.equal(read.order, status.order)
   assert.equal(status.taoist.trigger, 'L_719')
   status.taoist.trigger = 'wrong'
   assert.equal(host.__readMealStatus().taoist.trigger, 'L_719')

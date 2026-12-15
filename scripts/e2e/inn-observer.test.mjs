@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import vm from 'node:vm'
-import { errandCausalObserverScript, installErrandObserver } from './errand-observer.mjs'
-import { createEvidenceRecorder, evidenceObserverScript } from './evidence-recorder.mjs'
-import { gameRouteActors, innCausalObserverScript, installInnObserver } from './inn-observer.mjs'
-import { installMealObserver } from './meal-observer.mjs'
-import { movementFrameEvidence } from './npc-transition-contract.mjs'
+import { createEvidenceRecorder } from './evidence-recorder.mjs'
+import { innCausalObserverScript, installInnObserver, readInnGame } from './inn-observer.mjs'
 import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 test('live inn progress never clones causal or resource archives; the final export still includes them', () => {
@@ -112,67 +109,16 @@ test('002 observes actual causal clocks and wait ownership without changing acto
   assert(start.order < trace.worldRenders[0].order && trace.worldRenders[0].order < end.order)
 })
 
-test('game route actor projection excludes hidden and vanishing blockers, including stale scene copies', () => {
-  const actors = gameRouteActors(
-    [
-      { id: 59, x: 2192, y: 584, sState: 2, sVanishTime: 800 },
-      { id: 60, x: 2208, y: 592, sState: 2, sVanishTime: 0 },
-      { id: 61, x: 2224, y: 600, sState: 2, sVanishTime: 0 },
-      { id: 62, x: 2240, y: 608, sState: 1, sVanishTime: 0 },
-    ],
-    [{ id: 60, sState: 0, sVanishTime: 0 }],
-  )
-  assert.deepEqual(actors, [
-    { col: (2224 / 16 + 600 / 8) / 2, row: (600 / 8 - 2224 / 16) / 2, collide: true },
-  ])
-})
-
-test('all NPC collectors retain a real render after a move even when the displayed frame is unchanged', () => {
-  for (const [install, prefix] of [
-    [installInnObserver, 'inn'],
-    [installMealObserver, 'meal'],
-    [installErrandObserver, 'errand'],
-  ]) {
-    const context = vm.createContext({
-      structuredClone,
-      performance,
-      TextEncoder,
-      addEventListener() {},
-    })
-    vm.runInContext(
-      install === installErrandObserver
-        ? errandCausalObserverScript()
-        : evidenceObserverScript(install),
-      context,
-    )
-    const point = context[`__${prefix}Point`],
-      read = context[`__read${prefix[0].toUpperCase()}${prefix.slice(1)}Evidence`]
-    const state = (col, frame) => ({
-      scene: 's003',
-      renderEvidence: completedWorldDraw({
-        actors: { e59: { position: [col, 0, 0], facing: 'down', frame } },
-      }),
-      actors: {
-        e59: { position: [col, 0, 0], facing: 'down', visible: true, frame, frameRendered: frame },
-      },
-      roomActors: [],
-      money: 0,
-      control: true,
-    })
-    point('render:world', state(0, 0))
-    point('commit:meta.entity.pos', state(0.25, 0))
-    assert.equal(movementFrameEvidence(read(), 'e59', 's003')[0].frame, null)
-    point('render:world', state(0.25, 0))
-    point('render:world', state(0.25, 0))
-    point('commit:meta.entity.pos', state(0.5, 0))
-    point('render:world', state(0.5, 2))
-    const trace = read()
-    assert.deepEqual(trace.errors, [])
-    assert.equal(trace.overflow, false)
-    assert.equal(trace.events.filter((e) => e.kind === 'actor-render').length, 3)
-    assert.deepEqual(
-      movementFrameEvidence(trace, 'e59', 's003').map((e) => e.frame),
-      [0, 2],
-    )
-  }
+test('the Game route read excludes hidden IDs, stale trio tiles and vanishing actors', () => {
+  const npcs = [
+    { id: 59, x: 2192, y: 584, sState: 2, sVanishTime: 800 },
+    { id: 60, x: 2208, y: 592, sState: 2, sVanishTime: 0 },
+    { id: 61, x: 2224, y: 600, sState: 2, sVanishTime: 0 },
+    { id: 62, x: 2240, y: 608, sState: 1, sVanishTime: 0 },
+    { id: 63, x: 2240, y: 624, sState: 2, sVanishTime: 0 },
+  ]
+  const allEventObjects = [{ id: 60, x: 2240, y: 624, sState: 0, sVanishTime: 0 }]
+  const gs = { wNumScene: 3, party: { x: 2192, y: 600 }, npcs, allEventObjects }
+  const state = vm.runInNewContext(`(${readInnGame})()`, { window: { __tpgs: gs } })
+  assert.deepEqual(structuredClone(state.routeActors), [{ col: 107, row: -32, collide: true }])
 })

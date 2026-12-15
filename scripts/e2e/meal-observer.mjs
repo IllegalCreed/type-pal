@@ -108,7 +108,6 @@ export function installMealObserver(createCausalObserver, createRecorder) {
   let armedSave = null,
     saveArmId = 0,
     latestMenu = { active: false },
-    order = 0,
     sample = 0,
     overflow = false,
     final = null,
@@ -132,7 +131,6 @@ export function installMealObserver(createCausalObserver, createRecorder) {
   const fail = recorder.fail
   const append = (list, value, limit) => {
     const event = recorder.append(list, value, limit)
-    order = recorder.nextOrder
     if (event?.kind === 'cause' && event.engine === 'reforge') {
       if (event.phase === 'run-started' && event.author?.channel === 'auto')
         automaticRuns.set(event.runId, {
@@ -687,20 +685,28 @@ export function installMealObserver(createCausalObserver, createRecorder) {
     })
   globalThis.__readMealStatus = () =>
     structuredClone({
-      order: order - 1,
+      order: recorder.nextOrder - 1,
       taoist: final?.persistent.e62 ?? null,
       dispatches,
       errors,
       overflow,
     })
   globalThis.__readMealPhaseEvidence = () =>
-    structuredClone({ order: order - 1, events, pages, frames, phases, errors, overflow })
+    structuredClone({
+      order: recorder.nextOrder - 1,
+      events,
+      pages,
+      frames,
+      phases,
+      errors,
+      overflow,
+    })
   // Only the rendered pages needed to decide a confirmation cross the hot-path RPC.
   // Phase checks read their exact event/page/frame projection; final acceptance still
   // requires the complete archive, including causal evidence and resource bindings.
-  globalThis.__readMealDrive = (afterOrder = order - 1) =>
+  globalThis.__readMealDrive = (afterOrder = recorder.nextOrder - 1) =>
     structuredClone({
-      order: order - 1,
+      order: recorder.nextOrder - 1,
       pages: pages.filter((page) => page.order > afterOrder),
       latestMenu,
       latestFrame: frames.at(-1) ?? null,

@@ -314,19 +314,6 @@ export function installInnObserver(createCausalObserver, createRecorder) {
     })
 }
 
-export function gameRouteActors(npcs = [], allEventObjects = []) {
-  const hiddenNpcIds = new Set(
-    allEventObjects.filter((e) => !(e.sState > 0) || (e.sVanishTime ?? 0) !== 0).map((e) => e.id),
-  )
-  return npcs
-    .filter((e) => e.sState >= 2 && (e.sVanishTime ?? 0) === 0 && !hiddenNpcIds.has(e.id))
-    .map((e) => ({
-      col: (e.x / 16 + e.y / 8) / 2,
-      row: (e.y / 8 - e.x / 16) / 2,
-      collide: true,
-    }))
-}
-
 export function readInnGame() {
   const gs = window.__tpgs
   const hiddenNpcIds = new Set(

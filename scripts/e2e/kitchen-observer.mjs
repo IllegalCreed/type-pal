@@ -21,8 +21,7 @@ export function installKitchenObserver(createCausalObserver, createRecorder) {
     errors = []
   const prior = new Map(),
     commitOrders = new Map()
-  let order = 0,
-    sample = 0,
+  let sample = 0,
     overflow = false,
     final = null,
     presented = null,
@@ -35,11 +34,7 @@ export function installKitchenObserver(createCausalObserver, createRecorder) {
     },
   })
   const fail = recorder.fail
-  const append = (list, value, limit) => {
-    const event = recorder.append(list, value, limit)
-    order = recorder.nextOrder
-    return event
-  }
+  const append = recorder.append
   const draws = recorder.createWorldDrawRecorder({
     append,
     poses: events,
@@ -303,7 +298,7 @@ export function installKitchenObserver(createCausalObserver, createRecorder) {
   // Frequent journey queries must not serialize the entire growing causal log.
   // Complete evidence remains available, unchanged, for final validation/export.
   globalThis.__readKitchenProgress = () =>
-    structuredClone({ final, presented, pages, order: order - 1, errors, overflow })
+    structuredClone({ final, presented, pages, order: recorder.nextOrder - 1, errors, overflow })
   globalThis.__readKitchenRouteEvidence = () => structuredClone({ events, errors, overflow })
   globalThis.__readKitchenEvidence = () =>
     structuredClone({
