@@ -30,6 +30,7 @@ import { innInputPlan } from './inn-input-plan.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { innCausalObserverScript, readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { recordJourneySnapshot } from './journey-finalization.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { appendBounded } from './opening-policy.mjs'
@@ -520,41 +521,29 @@ export async function runInnJourney(engine, live) {
       )
       await press('Escape', 'close actual menu', 'boundary')
       await until(snapshot, (s) => ready(s, engine), 'menu closes')
-      const formalReforgeSnapshot = async (label) => {
-        const started = Date.now(),
-          before = await snapshot()
-        try {
-          const value = await page.evaluate(() => window.__tpE2e.dumpSave())
-          const after = await snapshot()
-          report.saveBarriers ??= []
-          appendBounded(
-            report.saveBarriers,
-            { label, elapsedMs: Date.now() - started, before, after },
-            4,
-          )
-          return value
-        } catch (error) {
-          const diagnostic = await page.evaluate(() => ({
-            coordinator: window.__innReadSaveBarrier?.(),
-            runtime: window.__tpObserve?.readRuntime?.(),
-            motion: window.__tpE2e?.dumpMotionState?.(),
-          }))
-          report.saveBarrierFailure = {
-            label,
-            elapsedMs: Date.now() - started,
-            coordinator: diagnostic.coordinator,
-          }
-          await writeFile(
-            resolve(out, '002-save-barrier-failure.json'),
-            JSON.stringify(
-              { ...diagnostic, trace: await readEvidenceArchive(page, '__readInnEvidence') },
-              null,
-              2,
-            ),
-          )
-          throw error
-        }
-      }
+      const formalReforgeSnapshot = (label) =>
+        recordJourneySnapshot({
+          label,
+          page,
+          report,
+          snapshot,
+          diagnose: async (failure) => {
+            const diagnostic = await page.evaluate(() => ({
+              coordinator: window.__innReadSaveBarrier?.(),
+              runtime: window.__tpObserve?.readRuntime?.(),
+              motion: window.__tpE2e?.dumpMotionState?.(),
+            }))
+            failure.coordinator = diagnostic.coordinator
+            await writeFile(
+              resolve(out, '002-save-barrier-failure.json'),
+              JSON.stringify(
+                { ...diagnostic, trace: await readEvidenceArchive(page, '__readInnEvidence') },
+                null,
+                2,
+              ),
+            )
+          },
+        })
       let reforgeCheckpoint
       if (engine === 'game') report.endWorld = await page.evaluate(readWorld)
       else {

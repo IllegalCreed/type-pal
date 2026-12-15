@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { finalizeJourneyEvidence } from './journey-finalization.mjs'
+import { finalizeJourneyEvidence, recordJourneySnapshot } from './journey-finalization.mjs'
 
 test('journey finalization never repeats successful export or masks the primary failure with diagnostic errors', async () => {
   const primary = new Error('final archive failed'),
@@ -67,4 +67,29 @@ test('journey finalization preserves a null rejection even if both the trace and
   )
   assert.equal(diagnostics[0].error, 'null')
   assert.match(diagnostics[1].error, /sources changed/)
+})
+
+test('a lost save diagnostic retains the original dump failure and its barrier label', async () => {
+  const original = new Error('formal checkpoint refused')
+  const report = {}
+  await assert.rejects(
+    recordJourneySnapshot({
+      page: {
+        evaluate: async () => {
+          throw original
+        },
+      },
+      label: 'checkpoint',
+      report,
+      snapshot: async () => ({ scene: 's003' }),
+      diagnose: async () => {
+        throw new Error('page closed')
+      },
+    }),
+    (error) => error === original,
+  )
+  assert.equal(report.saveBarriers, undefined)
+  assert.equal(report.saveBarrierFailure.label, 'checkpoint')
+  assert.equal(report.secondaryDiagnostics[0].label, 'save barrier')
+  assert.match(report.secondaryDiagnostics[0].error, /page closed/)
 })

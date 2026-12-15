@@ -738,50 +738,12 @@ test('003 controls alone do not finish before both kitchen actors and aunt hando
   }
   assert.equal(kitchenEndPresented({ final: trace.final, presented: null }), false)
 })
-test('003 actual save contract refuses fake ready placeholder, any pickup, inventory or reward changes', () => {
-  const ready = {
-    kind: 'stages',
-    stages: [
-      {
-        body: [
-          { kind: 'dialog', cue: { rows: [{ text: 'dlg.141' }, { text: 'dlg.142' }] } },
-          { kind: 'setActorAppearance', actor: 'li-xiaoyao', spriteId: 'sprite-208' },
-          { kind: 'setEntityState', target: { scene: 's001', entity: 'e20' }, state: 0 },
-        ],
-      },
-    ],
-  }
-  const contract = {
-    scenes: {
-      s001: {
-        entities: [
-          {
-            id: 'e19',
-            behaviors: {
-              trigger: {
-                serve: {
-                  flow: {
-                    kind: 'stages',
-                    stages: [
-                      {
-                        body: [
-                          {
-                            kind: 'dialog',
-                            cue: { rows: [{ text: 'dlg.126' }, { text: 'dlg.127' }] },
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-          },
-          { id: 'e20', behaviors: { trigger: { ready: { flow: ready } } } },
-        ],
-      },
-    },
-  }
+// Only the persisted fields used by the handoff. The actual behaviors come from the PAL project.
+function kitchenHandoff() {
+  const scene = JSON.parse(
+    readFileSync(new URL('../../projects/pal/content/scenes/s001.json', import.meta.url), 'utf8'),
+  )
+  const contract = { scenes: { s001: scene } }
   const payload = {
     version: 12,
     contentVersion: 23,
@@ -800,8 +762,13 @@ test('003 actual save contract refuses fake ready placeholder, any pickup, inven
         behaviors: {
           entities: {
             s001: {
-              e19: { trigger: { selection: { kind: 'use', value: 'serve' } } },
-              e20: { trigger: { selection: { kind: 'use', value: 'ready' } } },
+              e19: {
+                trigger: {
+                  selection: { kind: 'use', value: 'serve-guests' },
+                  cursor: { behavior: 'serve-guests', at: { kind: 'stage', stage: 'initial' } },
+                },
+              },
+              e20: { trigger: { selection: { kind: 'use', value: 'take-dishes' } } },
             },
           },
         },
@@ -815,50 +782,94 @@ test('003 actual save contract refuses fake ready placeholder, any pickup, inven
       script: { flags: {}, vars: {} },
     },
   }
-  assertKitchenEndPayload(payload, 'reforge', predecessor, contract)
-  const materialized = structuredClone(payload)
-  materialized.world.party[0].extraPoisonRes = undefined
-  materialized.world.party[0].extraStatuses = undefined
-  assertKitchenEndPayload(materialized, 'reforge', predecessor, contract)
-  const transientPickup = structuredClone(contract)
-  transientPickup.scenes.s001.entities[1].behaviors.trigger.ready.flow.stages[0].body[1] = {
-    kind: 'setActorSprite',
-    actor: 'li-xiaoyao',
-    sprite: 'sprite-208',
-  }
-  assert.throws(
-    () => assertKitchenEndPayload(payload, 'reforge', predecessor, transientPickup),
-    /persistent pickup/,
-  )
-  for (const corrupt of [
-    (p) => {
-      p.world.party[0].portrait = 'different persistent portrait'
-    },
-    (p) => {
-      p.world.party[0].appearance = { spriteId: 'sprite-208' }
-    },
-    (p) => {
-      p.world.money = 499
-    },
-    (p) => {
-      p.world.inventory = [272]
-    },
-    (p) => {
-      p.world.script.entityState.s001.e20 = 0
-    },
-    (p) => {
-      p.world.script.behaviors.entities.s001.e20.trigger.cursor = { at: { kind: 'completed' } }
-    },
-  ]) {
-    const p = structuredClone(payload)
-    corrupt(p)
-    assert.throws(() => assertKitchenEndPayload(p, 'reforge', predecessor, contract))
-  }
-  const fake = structuredClone(contract)
-  fake.scenes.s001.entities[1].behaviors.trigger.ready.flow.stages[0].body = []
-  assert.throws(() => assertKitchenEndPayload(payload, 'reforge', predecessor, fake), /placeholder/)
-})
 
+  const behavior = (id, key) => scene.entities.find((e) => e.id === id).behaviors.trigger[key].flow
+  const check = () => assertKitchenEndPayload(payload, 'reforge', predecessor, contract)
+  check()
+  return {
+    payload,
+    check,
+    aunt: behavior('e19', 'serve-guests'),
+    dish: behavior('e20', 'take-dishes'),
+  }
+}
+
+test('003 serving instruction follows the saved stage of the selected aunt behavior', () => {
+  const { aunt, payload, check } = kitchenHandoff()
+  const cursor = payload.world.script.behaviors.entities.s001.e19.trigger.cursor
+  aunt.stages.push({ id: 'pause', body: [{ kind: 'wait', ms: 100 }] })
+  aunt.initial = 'pause'
+  check()
+  cursor.at.stage = 'pause'
+  assert.throws(check, /serving instruction/)
+})
+test('003 pickup must be available in the initial stage, even if another stage has the right commands', () => {
+  const { dish, check } = kitchenHandoff()
+  dish.stages.push({ id: 'pause', body: [{ kind: 'wait', ms: 100 }] })
+  check()
+  dish.initial = 'pause'
+  assert.throws(check, /placeholder/)
+})
+test('003 the pickup must persist the carrying sprite and hide the dish', () => {
+  for (const [kind, reason] of [
+    ['setActorAppearance', /persistent pickup/],
+    ['setEntityState', /hide the dish/],
+  ]) {
+    const { dish, check } = kitchenHandoff()
+    const stage = dish.stages.find((stage) => stage.id === dish.initial)
+    stage.body = stage.body.filter((command) => command.kind !== kind)
+    assert.throws(check, reason)
+  }
+})
+test('003 projection preserves the party before pickup, ignoring absent optional values', () => {
+  const { payload, check } = kitchenHandoff()
+  payload.world.party[0].extraPoisonRes = undefined
+  payload.world.party[0].extraStatuses = undefined
+  check()
+  payload.world.party[0].portrait = 'different'
+  assert.throws(check, /changed persistent party/)
+})
+test('003 no early pickup, reward, inventory change or dish activation', () => {
+  for (const [corrupt, reason] of [
+    [
+      (world) => {
+        world.party[0].appearance = { spriteId: 'sprite-208' }
+      },
+      /changed persistent party/,
+    ],
+    [
+      (world) => {
+        world.money = 499
+      },
+      { actual: 499, expected: 500 },
+    ],
+    [
+      (world) => {
+        world.inventory = [{ itemId: '272', count: 1 }]
+      },
+      /inventory changed/,
+    ],
+    [
+      (world) => {
+        world.script.entityState.s001.e20 = 0
+      },
+      { actual: 0, expected: 1 },
+    ],
+    [
+      (world) => {
+        world.script.behaviors.entities.s001.e20.trigger.cursor = {
+          behavior: 'take-dishes',
+          at: { kind: 'stage', stage: 'initial' },
+        }
+      },
+      /already activated/,
+    ],
+  ]) {
+    const { payload, check } = kitchenHandoff()
+    corrupt(payload.world)
+    assert.throws(check, reason)
+  }
+})
 test('003 only accepts the current engine’s stair draws in the inn hall', () => {
   for (const [key, value] of [
     ['engine', 'reforge'],

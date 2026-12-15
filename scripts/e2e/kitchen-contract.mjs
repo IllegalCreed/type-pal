@@ -355,39 +355,33 @@ export function assertKitchenDialogue(trace, engine, contract, complete = true) 
   return shown
 }
 
-function commandsOf(flow) {
-  const result = []
-  const walk = (v) => {
-    if (!v || typeof v !== 'object') return
-    if (v.kind && v.kind !== 'dialog' && v.cue === undefined) result.push(v)
-    for (const c of Object.values(v))
-      if (Array.isArray(c)) c.forEach(walk)
-      else if (typeof c === 'object') walk(c)
+// PAL's two handoff behaviors put their evidence directly in one stage body.
+// Like resolveEntityBehavior, use the saved cursor only for its selected behavior.
+// Other stages and commands inside optional branches cannot prove the entry action.
+function selectedKitchenBody(payload, contract, id) {
+  const trigger = payload.world.script.behaviors?.entities?.s001?.[id]?.trigger
+  const selection = trigger?.selection
+  assert.equal(selection?.kind, 'use', `missing explicit s001/${id} trigger selection`)
+  const choices = contract.scenes.s001.entities.find((e) => e.id === id)?.behaviors?.trigger
+  const name = selection.value
+  assert(choices && Object.hasOwn(choices, name), `selected s001/${id} behavior is missing`)
+  const flow = choices[name].flow
+  assert.equal(flow.kind, 'stages')
+  const cursor = trigger.cursor
+  let entry = flow.initial
+  if (cursor?.behavior === name) {
+    assert.equal(cursor.at.kind, 'stage', `selected s001/${id} behavior already complete`)
+    entry = cursor.at.stage
   }
-  walk(flow)
-  return result
+  const stage = flow.stages.find((stage) => stage.id === entry)
+  assert(stage, `selected s001/${id} stage ${entry} is missing`)
+  return stage.body
 }
-export function selectedKitchenFlow(payload, contract, scene, id) {
-  const value = payload.world.script.behaviors?.entities?.[scene]?.[id]?.trigger?.selection
-  assert.equal(value?.kind, 'use', `missing explicit ${scene}/${id} trigger selection`)
-  const flow = contract.scenes[scene].entities.find((e) => e.id === id)?.behaviors?.trigger?.[
-    value.value
-  ]?.flow
-  assert(flow, `selected ${scene}/${id} flow is missing`)
-  return flow
+
+function dialogueRows(commands) {
+  return commands.flatMap((c) => (c.kind === 'dialog' ? c.cue.rows.map((r) => r.text) : []))
 }
-function flowRows(flow) {
-  const rows = []
-  const walk = (v) => {
-    if (!v || typeof v !== 'object') return
-    if (v.kind === 'dialog') rows.push(...v.cue.rows.map((r) => r.text))
-    for (const c of Object.values(v))
-      if (Array.isArray(c)) c.forEach(walk)
-      else if (typeof c === 'object') walk(c)
-  }
-  walk(flow)
-  return rows
-}
+
 export function assertKitchenEndPayload(payload, engine, predecessor, contract) {
   if (engine !== 'game') {
     assert.equal(payload.version, 12)
@@ -442,16 +436,19 @@ export function assertKitchenStoryEnd(payload, engine, predecessor, contract) {
     assert.equal(world.script.entityState.s003.e56, 0)
     assert.equal(world.script.entityState.s001.e19, 2)
     assert.equal(world.script.entityState.s001.e20, 1)
-    assert.deepEqual(flowRows(selectedKitchenFlow(payload, contract, 's001', 'e19')), [
-      'dlg.126',
-      'dlg.127',
-    ])
-    const ready = selectedKitchenFlow(payload, contract, 's001', 'e20'),
-      commands = commandsOf(ready)
-    assert(
-      flowRows(ready).includes('dlg.141') && flowRows(ready).includes('dlg.142'),
-      'fake carry-ready placeholder',
+    assert.deepEqual(
+      dialogueRows(selectedKitchenBody(payload, contract, 'e19')),
+      ['dlg.126', 'dlg.127'],
+      'missing aunt serving instruction',
     )
+    assert.equal(
+      world.script.behaviors?.entities?.s001?.e20?.trigger?.cursor,
+      undefined,
+      'food ready behavior already activated',
+    )
+    const commands = selectedKitchenBody(payload, contract, 'e20')
+    const rows = dialogueRows(commands)
+    assert(rows.includes('dlg.141') && rows.includes('dlg.142'), 'fake carry-ready placeholder')
     assert(
       commands.some(
         (c) =>
@@ -469,11 +466,7 @@ export function assertKitchenStoryEnd(payload, engine, predecessor, contract) {
           c.target.entity === 'e20' &&
           c.state === 0,
       ),
-    )
-    assert.equal(
-      world.script.behaviors.entities.s001.e20.trigger.cursor,
-      undefined,
-      'food ready behavior already activated',
+      'pickup must hide the dish',
     )
     for (const id of ['e59', 'e60', 'e61']) assert.equal(world.script.entityState.s003[id], 0)
     for (const id of ['e24', 'e25', 'e26']) assert.equal(world.script.entityState.s001[id], 2)
