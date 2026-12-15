@@ -1,33 +1,11 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
-import { fileURLToPath } from 'node:url'
 import hall from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
+import { storyRuntime } from './story-runtime-test-fixture.mjs'
 
 // Only pixel storage is synthetic. The real renderer picks the frame and motion owns authority.
 export async function hallPoseFixture(t, actor) {
-  const require = createRequire(new URL('../../packages/reforge/package.json', import.meta.url))
-  const { createServer } = await import(require.resolve('vite'))
-  const cacheDir = await mkdtemp(join(tmpdir(), 'pal-world-pose-'))
-  let server
-  t.after(async () => {
-    try {
-      await server?.close()
-    } finally {
-      await rm(cacheDir, { recursive: true, force: true })
-    }
-  })
-  server = await createServer({
-    configFile: false,
-    cacheDir,
-    root: fileURLToPath(new URL('../../', import.meta.url)),
-    optimizeDeps: { noDiscovery: true, include: [] },
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-    appType: 'custom',
-  })
+  const server = await storyRuntime(t, 'workspace')
   const { WorldScenePresentation } = await server.ssrLoadModule(
     '/packages/reforge/src/world-scene-presentation.ts',
   )
