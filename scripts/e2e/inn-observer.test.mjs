@@ -125,3 +125,93 @@ test('the Game route read excludes hidden IDs, stale trio tiles and vanishing ac
   const state = vm.runInNewContext(`(${readInnGame})()`, { window: { __tpgs: gs } })
   assert.deepEqual(structuredClone(state.routeActors), [{ col: 107, row: -32, collide: true }])
 })
+
+function observer() {
+  const host = {}
+  new Function('globalThis', 'performance', innCausalObserverScript())(host, { now: () => 1 })
+  return host
+}
+const state = (position = [0, 0, 0]) => ({
+  scene: 's003',
+  actors: { e59: { position, visible: true, facing: 'up' } },
+  money: 0,
+  control: false,
+  roomActors: [],
+})
+test('collector copies a restore before recording the next scene event and rejects a third restore', () => {
+  const h = observer(),
+    payload = { world: { money: 500 } }
+  h.__innRestoreCommitted(payload)
+  payload.world.money = 9
+  h.__innPoint('commit:move', state())
+  const dto = h.__readInnEvidence()
+  assert.equal(dto.restoreCommits[0].payload.world.money, 500)
+  assert.equal(dto.restoreCommits[0].source, 'commit:restorePayload')
+  assert.equal(dto.restoreCommits[0].order, 0)
+  assert.equal(dto.events[0].order, 1)
+  dto.restoreCommits[0].payload.world.money = 11
+  assert.equal(h.__readInnEvidence().restoreCommits[0].payload.world.money, 500)
+  h.__innRestoreCommitted(payload)
+  h.__innRestoreCommitted(payload)
+  assert.equal(h.__readInnEvidence().restoreCommits.length, 2)
+  assert.equal(h.__readInnEvidence().overflow, true)
+})
+
+test('game page identities follow actual body arrays: append is one page, actual reset is another', () => {
+  const h = observer()
+  h.__innPoint('render:world', {
+    ...state(),
+    renderEvidence: completedWorldDraw({ engine: 'game' }),
+  })
+  const d = {
+    shownLines: [],
+    currentLineText: 'row 25',
+    charsRevealed: 6,
+    titleText: '苗人头领',
+    style: 'bottom',
+  }
+  h.__innGameRendered({ wNumScene: 4, dialogBox: d })
+  d.shownLines.push('row 25')
+  d.currentLineText = 'row 27'
+  h.__innGameRendered({ wNumScene: 4, dialogBox: d })
+  d.shownLines = []
+  h.__innGameRendered({ wNumScene: 4, dialogBox: d })
+  const pages = h.__readInnEvidence().pages
+  assert.equal(pages[0].page.instance, pages[1].page.instance)
+  assert.notEqual(pages[1].page.instance, pages[2].page.instance)
+})
+test('sampling cannot pass as actual committed movement, and mid-sample round trips remain two writes', () => {
+  const h = observer()
+  h.__innPoint('before:move', state())
+  h.__innPoint('commit:move', state([1, 0, 0]))
+  h.__innPoint('commit:move', state())
+  assert.deepEqual(
+    h
+      .__readInnEvidence()
+      .events.filter((e) => e.kind === 'actor')
+      .map((e) => [e.source, e.state.position]),
+    [
+      ['before:move', [0, 0, 0]],
+      ['commit:move', [1, 0, 0]],
+      ['commit:move', [0, 0, 0]],
+    ],
+  )
+  h.__innPoint('render:world', { ...state([7, 0, 0]), renderEvidence: completedWorldDraw() })
+  assert.match(h.__readInnEvidence().errors[0], /unobserved committed move/)
+})
+test('inn DTOs detach source state and collector output; overflow rejects rather than truncates silently', () => {
+  const h = observer(),
+    s = state()
+  h.__innPoint('commit:move', s)
+  s.actors.e59.position[0] = 9
+  const dto = h.__readInnEvidence()
+  const actorEvent = dto.events.find((event) => event.kind === 'actor' && event.id === 'e59')
+  assert(actorEvent)
+  actorEvent.state.position[0] = 11
+  const storedActorEvent = h
+    .__readInnEvidence()
+    .events.find((event) => event.kind === 'actor' && event.id === 'e59')
+  assert.equal(storedActorEvent.state.position[0], 0)
+  for (let i = 0; i < 6002; i++) h.__innPoint('commit:move', state([i, 0, 0]))
+  assert.equal(h.__readInnEvidence().overflow, true)
+})
