@@ -477,6 +477,12 @@ export function verifyContinuousKitchenGameOwner(trace, history) {
   return { runId: first.runId, previous: previous.order, first: first.order }
 }
 
+function matchesTaoistFrame(pose, draw, frame) {
+  return pose.drawStatus === 'drawn'
+    ? pose.frame === frame && pose.frameSource === 'drawn'
+    : proveReforgeEventCull(pose, draw, frame)
+}
+
 function continuousTaoistFrame(trace, draw, history, renders) {
   const prior = history.previous
   const lastDraw = prior.raw.worldRenders.findLast(
@@ -530,9 +536,7 @@ function continuousTaoistFrame(trace, draw, history, renders) {
   }
   const previousFrame = deriveFrame((event) => event.chapterCauseOrder <= priorOrdinal)
   assert(
-    priorFrame.drawStatus === 'drawn'
-      ? priorFrame.frame === previousFrame && priorFrame.frameSource === 'drawn'
-      : proveReforgeEventCull(priorFrame, lastDraw, previousFrame),
+    matchesTaoistFrame(priorFrame, lastDraw, previousFrame),
     '003 preceding Taoist frame differs from native setter',
   )
   const frame = deriveFrame((event) => event.order < draw.order)
@@ -545,7 +549,31 @@ function continuousTaoistFrame(trace, draw, history, renders) {
       event.order < draw.order,
   )
   assert.equal(seed?.state.frameDebug.override, frame, '003 actual actor lost live fixed frame')
-  assert.equal(seed.state.frame, frame, '003 live actor materialized a different frame')
+  // A setter changes the override immediately. renderedEntityFrame still belongs to the
+  // preceding sprites() pass until the next draw, which replayHallActor checks separately.
+  const cached = seed.state.frameRendered
+  assert.equal(seed.state.frame, cached ?? frame, '003 actor sample lost its rendered frame')
+  if (cached != null && cached !== frame) {
+    const warmup = trace.worldRenders.findLast((event) => event.order < draw.order)
+    assert(
+      warmup &&
+        warmup.scene === 's003' &&
+        warmup.sceneVisit === draw.sceneVisit &&
+        warmup.order < seed.order,
+      '003 cached Taoist frame lacks a preceding draw in this visit',
+    )
+    const seen = renders(
+      { events: trace.initialEvents, worldRenders: trace.worldRenders },
+      'e62',
+      's003',
+    ).filter((pose) => pose.renderId === warmup.renderId && pose.sceneVisit === warmup.sceneVisit)
+    assert(
+      seen.length === 1 &&
+        cached === deriveFrame((event) => event.order < warmup.order) &&
+        matchesTaoistFrame(seen[0], warmup, cached),
+      '003 cached Taoist frame differs from the preceding draw or its setter',
+    )
+  }
   return frame
 }
 
