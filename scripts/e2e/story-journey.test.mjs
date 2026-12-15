@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict'
+import { getEventListeners } from 'node:events'
 import { mkdtemp, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { createContext, runInContext } from 'node:vm'
+import { errandCausalObserverScript } from './errand-observer.mjs'
 import { fairyIslandMazeObserverScript } from './fairy-island-maze-reforge-trace.mjs'
 import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { liveStoryObservation, recordLiveStory, runStoryJourney } from './story-journey.mjs'
@@ -227,4 +229,30 @@ test('a raft already running enters the maze sampler and its hooks end with the 
   runInContext(liveStoryObservation('009', [observer]), browser)
   assert.equal(runInContext('typeof __openingCauseCadence', browser), 'function')
   assert.equal(runInContext('__readErrandStatus().errors.length', browser), 0)
+})
+
+test('a failed live observer installation detaches only its own keyboard listeners', () => {
+  const events = new EventTarget()
+  const outside = () => {}
+  events.addEventListener('keydown', outside)
+  const subscribe = events.addEventListener.bind(events)
+  const fault = new Error('later collector failed')
+  const browser = createContext({
+    AbortController,
+    performance,
+    structuredClone,
+    TextEncoder,
+    addEventListener: subscribe,
+    fault,
+  })
+  const source = liveStoryObservation('005', [errandCausalObserverScript(), 'throw fault'], {
+    diagnosticStart: true,
+  })
+  assert.throws(
+    () => runInContext(source, browser),
+    (error) => error === fault,
+  )
+  assert.strictEqual(browser.addEventListener, subscribe)
+  assert.deepEqual(getEventListeners(events, 'keydown'), [outside])
+  assert.deepEqual(getEventListeners(events, 'keyup'), [])
 })

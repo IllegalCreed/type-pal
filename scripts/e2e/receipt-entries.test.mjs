@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { mkdtemp, rm, symlink } from 'node:fs/promises'
+import { createHash } from 'node:crypto'
+import { mkdtemp, readFile, rm, symlink, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { test } from 'node:test'
 import { pathToFileURL } from 'node:url'
 
@@ -64,4 +65,37 @@ test('the trace counter cannot substitute a later fragment comparator for the op
     checkTracePrototype('007', 'absent-game.json', 'absent-reforge.json'),
     /unsupported trace counter fragment: 007/u,
   )
+})
+
+test('kitchen counters reject a failed report before running any comparison or writing output', async (t) => {
+  const link = await linkedCommands(t)
+  const root = dirname(link)
+  // A byte-bound sentinel keeps this a header check. It must never enter the NPC comparison.
+  const raw = Buffer.from('{}')
+  const pin = {
+    path: 'kitchen-trace.json',
+    byteLength: raw.length,
+    sha256: createHash('sha256').update(raw).digest('hex'),
+  }
+  await writeFile(join(root, pin.path), raw)
+  const pair = []
+  for (const engine of ['game', 'reforge']) {
+    const file = join(root, `${engine}.json`)
+    await writeFile(
+      file,
+      JSON.stringify({
+        fragment: '003',
+        engine,
+        profile: 'verify',
+        status: engine === 'game' ? 'failed' : 'passed',
+        contextTraces: [pin],
+      }),
+    )
+    pair.push(file)
+  }
+  const out = join(root, 'result.json')
+  const child = launch(join(link, 'kitchen-counterexamples.mjs'), ...pair, out)
+  assert.equal(child.status, 1)
+  assert.match(child.stderr, /003 requires a passed game report/u)
+  await assert.rejects(readFile(out), { code: 'ENOENT' })
 })
