@@ -61,17 +61,24 @@ export function createRecordedHold({ keyboard, key, onInput = () => {}, metadata
       atMs: Date.now(),
       execution: { status: 'pending', retry },
     }
-    let recordingError
+    const errors = []
     try {
-      onInput(action)
-    } catch (error) {
-      recordingError = error
-    }
-    try {
-      if (recordingError && kind === 'down') throw recordingError
-      await keyboard[kind](key)
-      if (kind === 'up') releaseConfirmed = true
-      if (recordingError) throw recordingError
+      try {
+        onInput(action)
+      } catch (error) {
+        if (kind === 'down') throw error
+        // A failed recorder must never prevent a physical release.
+        errors.push(error)
+      }
+      try {
+        await keyboard[kind](key)
+        if (kind === 'up') releaseConfirmed = true
+      } catch (error) {
+        errors.push(error)
+      }
+      if (errors.length === 1) throw errors[0]
+      if (errors.length)
+        throw new AggregateError(errors, 'recording and dispatch failed', { cause: errors[0] })
       action.execution.status = 'completed'
     } catch (error) {
       action.execution.status = 'failed'

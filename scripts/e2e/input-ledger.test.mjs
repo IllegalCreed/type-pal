@@ -132,6 +132,69 @@ test('real key executor retains down/up outcomes and releases partial down/up fa
   }
 })
 
+test('a failed input recorder blocks down, never blocks release and cannot turn into success', async () => {
+  for (const failedEdge of ['down', 'up']) {
+    const calls = [],
+      actions = []
+    const run = withRecordedKey({
+      key: 'Enter',
+      keyboard: {
+        down: () => calls.push('down'),
+        up: () => calls.push('up'),
+      },
+      onInput(action) {
+        actions.push(action)
+        if (action.kind === failedEdge) throw null
+      },
+    })
+    await assert.rejects(run, (reason) => reason === null)
+    assert.deepEqual(calls, failedEdge === 'down' ? ['up'] : ['down', 'up'])
+    assert.deepEqual(
+      actions.map(({ kind, execution }) => [kind, execution.status]),
+      [
+        ['down', failedEdge === 'down' ? 'failed' : 'completed'],
+        ['up', failedEdge === 'up' ? 'failed' : 'completed'],
+      ],
+    )
+    assert.throws(() => assertInputLedger(actions, { requireReceipts: true }), /not completed/)
+  }
+})
+
+test('a failed release recorder and partial physical release keep both errors across retry', async () => {
+  const physical = new Error('physical up')
+  const log = new Error('recording up')
+  const actions = []
+  let releases = 0
+  await assert.rejects(
+    withRecordedKey({
+      key: 'Escape',
+      keyboard: {
+        down() {},
+        up() {
+          if (++releases === 1) throw physical
+        },
+      },
+      onInput(action) {
+        actions.push(action)
+        if (action.kind === 'up' && !action.execution.retry) throw log
+      },
+    }),
+    (error) =>
+      error instanceof AggregateError &&
+      error.errors.length === 2 &&
+      error.errors[0] === log &&
+      error.errors[1] === physical,
+  )
+  assert.deepEqual(
+    actions.map(({ kind, execution }) => [kind, execution.retry, execution.status]),
+    [
+      ['down', false, 'completed'],
+      ['up', false, 'failed'],
+      ['up', true, 'completed'],
+    ],
+  )
+})
+
 test('scope trimming rejects malformed, failed and cross-boundary holds; ordinary menu press is retained', () => {
   const pair = [
     { kind: 'down', key: 'ArrowLeft', scope: 'story' },

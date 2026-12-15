@@ -2,7 +2,7 @@
 // manifest. A candidate manifest cannot authorize itself by recomputing hashes.
 export const documentLocationAdmission = Object.freeze({
   baseRevision: '159cd0e2f8753536800ba4635e896020a897fddc',
-  manifestSha256: 'a9d8f1c4414c1c57b04641659a7e179ab80ac1531a797537ff7726ff05ffbfd4',
+  manifestSha256: 'feab8b197ae02e1937d468394e81cd42e773ae7145570aa5ba0111ac02662fed',
   testingGovernanceBindings: Object.freeze({
     baseRevision: 'ea9de10785226b54165b9e7eeeec2fbc382a172e',
     date: '2026-12-13',

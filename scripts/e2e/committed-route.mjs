@@ -301,7 +301,8 @@ export function installCommittedRoutePlayback() {
     }
     checkEnd()
   }
-  globalThis.__routeReadActor = (scene, id) => (latest?.scene === scene ? actors[id] : undefined)
+  globalThis.__routeReadActor = (scene, id) =>
+    latest && latest.scene === scene && Object.hasOwn(actors, id) ? actors[id] : undefined
   globalThis.__routeArm = (request) => {
     if (pending) throw new Error('route waiter already armed')
     if (request.captureStart) {
@@ -655,8 +656,9 @@ async function executeRouteHold(
   if (failures.size === 1) throw cause
   if (failures.size > 1) throw new AggregateError(failures, 'real keyboard input failed', { cause })
   if (keyupHandoff) {
-    const { receipt, error } = await keyupHandoff
-    if (error) throw error
+    const result = await keyupHandoff
+    if ('error' in result) throw result.error
+    const { receipt } = result
     assert(!receipt.error, receipt.error)
     return receipt.value
   }
@@ -676,27 +678,28 @@ async function executeArmedFacingInput(page, action, onInput = () => {}) {
 }
 /** Cleanup failure must not erase the original divergence/dispatch failure. */
 async function withRouteGuard(page, body, releaseQueuedKey) {
-  let result, failure
+  let result
+  const errors = []
   try {
     result = await body()
   } catch (error) {
-    failure = error
+    errors.push(error)
   }
+  const failed = errors.length > 0
   const cleanup = await Promise.allSettled([
     (async () => releaseQueuedKey?.())(),
     (async () => page.evaluate(() => window.__routeCancel()))(),
   ])
-  const errors = cleanup.flatMap((result) => (result.status === 'rejected' ? [result.reason] : []))
-  if (errors.length) {
-    if (failure)
-      throw new AggregateError(
-        [failure, ...errors],
-        `route failed: ${failure}; cleanup failed: ${errors.join(', ')}`,
-      )
-    if (errors.length === 1) throw errors[0]
-    throw new AggregateError(errors, 'route cleanup failed')
+  for (const attempt of cleanup) {
+    if (attempt.status === 'rejected') errors.push(attempt.reason)
   }
-  if (failure) throw failure
+  if (errors.length === 1) throw errors[0]
+  if (errors.length) {
+    const message = failed
+      ? `route failed: ${errors[0]}; cleanup failed: ${errors.slice(1).join(', ')}`
+      : 'route cleanup failed'
+    throw new AggregateError(errors, message, { cause: errors[0] })
+  }
   return result
 }
 
@@ -754,7 +757,7 @@ export async function replayCommittedRoute({
             ? () => {
                 const hold = newHold(next.key)
                 const heldDown = hold.down()
-                void heldDown.catch(() => {}) // Rechecked by the next group if the route continues.
+                void heldDown.catch(() => {}) // Observed by the next group or guard cleanup.
                 queued = { key: next.key, hold, heldDown }
               }
             : undefined
@@ -782,6 +785,17 @@ export async function replayCommittedRoute({
       const completed = await finalizeRoute(page)
       return readyStart ? { ...completed, readyStart } : completed
     },
-    () => queued?.hold.up(),
+    async () => {
+      if (!queued) return
+      // A turn can fail after dispatching the next key but before its group runs.
+      // Release immediately, then account for both in-flight operations.
+      const results = await Promise.allSettled([queued.heldDown, queued.hold.up()])
+      const errors = results.flatMap((result) =>
+        result.status === 'rejected' ? [result.reason] : [],
+      )
+      if (errors.length === 1) throw errors[0]
+      if (errors.length)
+        throw new AggregateError(errors, 'queued route input failed', { cause: errors[0] })
+    },
   )
 }

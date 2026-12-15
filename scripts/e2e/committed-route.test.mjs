@@ -227,6 +227,16 @@ function standingRoute(engine, { misses = 1, loseControl = false } = {}) {
   return { run, calls, consumed, actions, standing: () => host.__routeStandingInput(pressed) }
 }
 
+test('actor evidence comes only from the current scene and its declared actor IDs', () => {
+  const { host, point } = browser()
+  point([1, 2, 0])
+  assert.equal(host.__routeReadActor('s003', 'constructor'), undefined)
+  const actor = { visible: true }
+  point([1, 2, 0], { actors: { constructor: actor } })
+  assert.equal(host.__routeReadActor('s003', 'constructor'), actor)
+  assert.equal(host.__routeReadActor('s004', 'constructor'), undefined)
+})
+
 test('a missed phase isolates both physical key edges and only the admitted pair moves the party', async () => {
   for (const engine of ['game', 'reforge']) {
     const { run, calls, consumed, actions, standing } = standingRoute(engine)
@@ -542,19 +552,19 @@ test('rejecting the first input phase clears the armed route without sending a k
     completion: { scene: 's003', position: [125, 46, 0], mode: 'ready' },
   }
   let keys = 0
-  await assert.rejects(
-    replayCommittedRoute({
-      page: { evaluate, keyboard: { down: () => keys++, up: () => keys++ } },
-      route,
-      beforeFirstInput: () => {
-        throw new Error('departing actor passed its patrol pose')
-      },
-    }),
-    /departing actor passed its patrol pose/,
-  )
-  assert.equal(keys, 0)
-  assert.doesNotThrow(() => host.__routeArm({ kind: 'moves', steps: route.steps }))
-  host.__routeCancel()
+  for (const original of [new Error('departing actor passed its patrol pose'), null]) {
+    await assert.rejects(
+      replayCommittedRoute({
+        page: { evaluate, keyboard: { down: () => keys++, up: () => keys++ } },
+        route,
+        beforeFirstInput: () => Promise.reject(original),
+      }),
+      (reason) => reason === original,
+    )
+    assert.equal(keys, 0)
+    assert.doesNotThrow(() => host.__routeArm({ kind: 'moves', steps: route.steps }))
+    host.__routeCancel()
+  }
 })
 
 test('wrong position fails on the first commit, releases the held key, and does not reroute', async () => {
@@ -971,7 +981,7 @@ test('a native door paint queues the ordinary key and preserves both fixed-route
 })
 
 test('native release arms the next hold without an RPC and preserves the old hold guard', async (t) => {
-  for (const scenario of ['read before up', 'up before read', 'extra commit']) {
+  for (const scenario of ['read before up', 'up before read', 'extra commit', 'lost receipt']) {
     await t.test(scenario, async (t) => {
       const { host, point, evaluate, target } = browser()
       t.after(() => host.__routeCancel())
@@ -1013,6 +1023,7 @@ test('native release arms the next hold without an RPC and preserves the old hol
           const source = fn.toString()
           if (source.includes('__routeFinalize')) finalizeCalls.push(arg)
           if (source.includes('__routeWaitNativeKeyup')) {
+            if (scenario === 'lost receipt') return Promise.reject(null)
             if (scenario === 'up before read') await upArrived.promise
             readStarted.resolve()
           }
@@ -1047,8 +1058,9 @@ test('native release arms the next hold without an RPC and preserves the old hol
           observeNativeKeyups: true,
           onInput: (record) => actions.push(record),
         })
-      if (scenario === 'extra commit') {
-        await assert.rejects(run, /extra player commit before release/u)
+      if (scenario === 'extra commit' || scenario === 'lost receipt') {
+        if (scenario === 'lost receipt') await assert.rejects(run, (reason) => reason === null)
+        else await assert.rejects(run, /extra player commit before release/u)
         assert.deepEqual(keys, [
           ['down', 'ArrowRight'],
           ['up', 'ArrowRight'],
@@ -1068,81 +1080,101 @@ test('native release arms the next hold without an RPC and preserves the old hol
         )
       }
       assertInputLedger(actions, { requireReceipts: true })
-      assert.equal(nativeFinalizations.length, scenario === 'extra commit' ? 1 : 3)
+      assert.equal(
+        nativeFinalizations.length,
+        scenario === 'extra commit' || scenario === 'lost receipt' ? 1 : 3,
+      )
     })
   }
 })
 
 test('continuous route dispatches the next physical key before the release acknowledgement', async (t) => {
-  for (const failAfterTurn of [false, true]) {
-    await t.test(
-      failAfterTurn ? 'queued key is released on failure' : 'normal turn',
-      { timeout: 2000 },
-      async (t) => {
-        const { host, point, evaluate, target } = browser()
-        t.after(() => host.__routeCancel())
-        const start = [95, 17, 0]
-        const corner = [96, 17, 0]
-        const end = [96, 18, 0]
-        const route = fixedRoutePlan('reforge', {
-          id: 's003/example',
-          scene: 's003',
-          start: start.slice(0, 2),
-          holds: [
-            ['ArrowRight', 1],
-            ['ArrowDown', 1],
-          ],
-          completion: { scene: 's003', position: end.slice(0, 2), mode: 'ready' },
-        })
-        const nextDown = Promise.withResolvers()
-        const actions = []
-        let releaseAcknowledged = false
-        let healthChecks = 0
-        point(start)
-        const page = {
-          evaluate,
-          keyboard: {
-            async down(key) {
-              if (key === 'ArrowRight') point(corner)
-              else {
-                assert.equal(releaseAcknowledged, false)
-                point(end)
-                nextDown.resolve()
-              }
-            },
-            async up(key) {
-              const event = new Event('keyup')
-              Object.defineProperties(event, { key: { value: key }, isTrusted: { value: true } })
-              target.dispatchEvent(event)
-              if (key === 'ArrowRight') {
-                await nextDown.promise
-                releaseAcknowledged = true
-              }
-            },
+  for (const scenario of [
+    'normal turn',
+    'queued key released on failure',
+    'queued keydown also fails',
+  ]) {
+    await t.test(scenario, { timeout: 2000 }, async (t) => {
+      const { host, point, evaluate, target } = browser()
+      t.after(() => host.__routeCancel())
+      const start = [95, 17, 0]
+      const corner = [96, 17, 0]
+      const end = [96, 18, 0]
+      const route = fixedRoutePlan('reforge', {
+        id: 's003/example',
+        scene: 's003',
+        start: start.slice(0, 2),
+        holds: [
+          ['ArrowRight', 1],
+          ['ArrowDown', 1],
+        ],
+        completion: { scene: 's003', position: end.slice(0, 2), mode: 'ready' },
+      })
+      const failAfterTurn = scenario !== 'normal turn'
+      const dispatchFailure = new Error('queued keydown disconnected')
+      const healthFailure = new Error('route health failed')
+      const nextDown = Promise.withResolvers()
+      const actions = []
+      let releaseAcknowledged = false
+      let healthChecks = 0
+      point(start)
+      const page = {
+        evaluate,
+        keyboard: {
+          async down(key) {
+            if (key === 'ArrowRight') point(corner)
+            else {
+              assert.equal(releaseAcknowledged, false)
+              point(end)
+              nextDown.resolve()
+              if (scenario === 'queued keydown also fails') throw dispatchFailure
+            }
           },
-        }
-        const actual = replayCommittedRoute({
-          page,
-          route,
-          consecutiveSteps: true,
-          onInput: (event) => actions.push(event),
-          health() {
-            if (++healthChecks === 2 && failAfterTurn) throw new Error('route health failed')
+          async up(key) {
+            const event = new Event('keyup')
+            Object.defineProperties(event, { key: { value: key }, isTrusted: { value: true } })
+            target.dispatchEvent(event)
+            if (key === 'ArrowRight') {
+              await nextDown.promise
+              releaseAcknowledged = true
+            }
           },
-        })
-        if (failAfterTurn) await assert.rejects(actual, /route health failed/u)
-        else assert.deepEqual((await actual).position, end)
-        assert.deepEqual(
-          actions.map(({ kind, key }) => [kind, key]),
-          [
-            ['down', 'ArrowRight'],
-            ['up', 'ArrowRight'],
-            ['down', 'ArrowDown'],
-            ['up', 'ArrowDown'],
-          ],
+        },
+      }
+      const actual = replayCommittedRoute({
+        page,
+        route,
+        consecutiveSteps: true,
+        onInput: (event) => actions.push(event),
+        health() {
+          if (++healthChecks === 2 && failAfterTurn) throw healthFailure
+        },
+      })
+      if (scenario === 'queued keydown also fails') {
+        await assert.rejects(
+          actual,
+          (error) =>
+            error instanceof AggregateError &&
+            error.errors.length === 2 &&
+            error.errors[0] === healthFailure &&
+            error.errors[1] === dispatchFailure,
         )
-        assertInputLedger(actions, { requireReceipts: true })
-      },
-    )
+      } else if (failAfterTurn) await assert.rejects(actual, (reason) => reason === healthFailure)
+      else assert.deepEqual((await actual).position, end)
+      assert.deepEqual(
+        actions.map(({ kind, key }) => [kind, key]),
+        [
+          ['down', 'ArrowRight'],
+          ['up', 'ArrowRight'],
+          ['down', 'ArrowDown'],
+          ['up', 'ArrowDown'],
+        ],
+      )
+      if (scenario === 'queued keydown also fails') {
+        assert.equal(actions[2].execution.status, 'failed')
+        assert.equal(actions[3].execution.status, 'completed')
+        assert.throws(() => assertInputLedger(actions, { requireReceipts: true }), /not completed/)
+      } else assertInputLedger(actions, { requireReceipts: true })
+    })
   }
 })
