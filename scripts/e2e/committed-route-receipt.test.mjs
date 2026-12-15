@@ -116,3 +116,36 @@ test('recordings without authoritative route receipts fail closed instead of rep
     /requires committed receipt/,
   )
 })
+
+test('a second receipt cannot replace a route already bound to the recorded inputs', () => {
+  const leg = {
+    phase: 'stairs',
+    replay: {
+      id: 0,
+      steps: [
+        {
+          scene: 's003',
+          key: 'ArrowRight',
+          from: [121, 49, 0],
+          to: [122, 49, 0],
+          order: 99,
+          source: 'commit:player.input',
+        },
+      ],
+      completion: { scene: 's003', position: [131, 52, 0], mode: 'ready' },
+    },
+  }
+  const inputs = ['down', 'up'].map((kind) => ({
+    kind,
+    key: 'ArrowRight',
+    routeId: 0,
+    phase: leg.phase,
+  }))
+  const project = (legs) => continuousStoryActions({ actions: inputs, route: { inputs, legs } })
+  assert.deepEqual(
+    project([leg]).map((action) => action.routeReplay.id),
+    [0, 0],
+  )
+  const reused = structuredClone(leg)
+  assert.throws(() => project([leg, reused]), /duplicate committed route receipt/)
+})

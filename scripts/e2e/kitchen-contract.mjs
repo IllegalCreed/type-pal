@@ -325,13 +325,15 @@ export function assertKitchenDialogue(trace, engine, contract, complete = true) 
     })
     const ids = rows.map((r) => r.id)
     assert.equal(new Set(ids).size, ids.length, 'duplicate rendered line')
-    if (shown.has(ids[0]))
+    if (previousLines.length)
       assert.deepEqual(
         ids.slice(0, previousLines.length),
         previousLines,
         'rendered page rolled back',
       )
     for (const row of rows) {
+      const scene = row.id === 'dlg.126' || row.id === 'dlg.127' ? 's001' : 's003'
+      assert.equal(event.scene, scene, `wrong scene for ${row.id}`)
       assert.equal(normalize(speaker), normalize(row.speaker), `wrong speaker for ${row.id}`)
       const index = contract.rows.indexOf(row)
       assert(index > maxRow || previousLines.includes(row.id), 'replayed rendered cue')
@@ -481,6 +483,7 @@ export function assertKitchenStoryEnd(payload, engine, predecessor, contract) {
 export function kitchenEndPresented(trace) {
   const f = trace.final
   const p = trace.presented
+  const drawn = p?.renderEvidence?.actors
   return (
     f?.scene === 's001' &&
     f.control === true &&
@@ -492,7 +495,10 @@ export function kitchenEndPresented(trace) {
     p.control === true &&
     f.actors.e19?.facing === 'up' &&
     p.actors.e19?.facing === 'up' &&
-    p.renderEvidence?.actors?.e19?.frame === 6
+    drawn?.e19?.frame === 6 &&
+    [drawn.e19, drawn.e20].every(
+      (actor) => actor?.drawStatus === 'drawn' && actor.frameSource === 'drawn',
+    )
   )
 }
 
@@ -557,6 +563,13 @@ export function assertKitchenTrace(trace, engine, contract, stairs) {
         JSON.stringify(f.frame.position) === JSON.stringify(e.state.position),
     )
     assert(frame, 'authored stair fragment never drawn')
+    assert(
+      e.scene === 's003' &&
+        frame.engine === engine &&
+        frame.source === 'render:party-frame' &&
+        frame.frame.scene === e.scene,
+      'stair draw provenance differs from the engine or hall movement',
+    )
     assert.equal(frame.frame.facing, 'right')
     assert.equal(frame.frame.walking, true, 'stairs slid in standing pose')
     assert.equal(e.state.walking, true, 'committed stair fragment is not walking')

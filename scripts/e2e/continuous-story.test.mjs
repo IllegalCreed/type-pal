@@ -1,28 +1,47 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {
-  CONTINUOUS_STORY_FRAGMENTS,
-  continuousStoryActions,
-  continuousStoryPlan,
-} from './continuous-story.mjs'
+import { continuousStoryActions, continuousStoryPlan } from './continuous-story.mjs'
 
-const report = (fragment) => ({ fragment, status: 'passed', case: 'story' })
+const order = ['001', '002', '003', '004', '005', '006']
+const chain = (engine) =>
+  order.map((fragment) => ({ engine, fragment, status: 'passed', case: 'story' }))
 
-test('the offline action tape binds six ordered story fragments with named checkpoints', () => {
+test('the offline tape binds each stage to both engines and the named checkpoints in order', () => {
+  const gameReports = chain('game'),
+    reforgeReports = chain('reforge')
+  const plan = continuousStoryPlan({ gameReports, reforgeReports })
+  assert.deepEqual(plan.order, order)
   assert.deepEqual(
-    CONTINUOUS_STORY_FRAGMENTS.map(({ id }) => id),
-    ['001', '002', '003', '004', '005', '006'],
+    plan.fragments.map(({ engines }) => [
+      engines.game.fragment,
+      engines.game.engine,
+      engines.reforge.fragment,
+      engines.reforge.engine,
+    ]),
+    order.map((id) => [id, 'game', id, 'reforge']),
   )
-  assert(CONTINUOUS_STORY_FRAGMENTS.every((fragment) => fragment.checkpoints.length > 0))
+  assert.deepEqual(
+    plan.fragments.flatMap(({ barriers }) =>
+      barriers.map(({ fragment, checkpoint }) => [fragment, checkpoint]),
+    ),
+    [
+      ['001', 'room-control-returned'],
+      ['002', 'trio-hidden'],
+      ['002', 'room-control-returned'],
+      ['003', 'kitchen-instruction'],
+      ['003', 'room-control-returned'],
+      ['004', 'taoist-departed'],
+      ['004', 'room-control-returned'],
+      ['005', 'zhangsi-report'],
+      ['005', 'room-control-returned'],
+      ['006', 'island-entry'],
+    ],
+  )
 })
 
 test('plan rejects missing, reordered, failed and specialist reports', () => {
-  const game = CONTINUOUS_STORY_FRAGMENTS.map(({ id }) => report(id)),
-    reforge = CONTINUOUS_STORY_FRAGMENTS.map(({ id }) => report(id))
-  assert.equal(
-    continuousStoryPlan({ gameReports: game, reforgeReports: reforge }).order.at(-1),
-    '006',
-  )
+  const game = chain('game'),
+    reforge = chain('reforge')
   assert.throws(
     () => continuousStoryPlan({ gameReports: game.slice(1), reforgeReports: reforge }),
     /chain is incomplete/,

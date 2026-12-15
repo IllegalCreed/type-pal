@@ -58,11 +58,12 @@ export const CONTINUOUS_STORY_FRAGMENTS = Object.freeze([
 /** Extract gameplay inputs; recorded wall time also includes export/audit work, not story pacing. */
 export function continuousStoryActions(report) {
   assert.equal(report?.case ?? 'story', 'story', 'continuous tape accepts story only')
-  const replays = new Map(
-    (report.route?.legs ?? [])
-      .filter((leg) => leg.replay)
-      .map((leg) => [leg.replay.id, leg.replay]),
-  )
+  const replays = new Map()
+  for (const { replay } of report.route?.legs ?? []) {
+    if (!replay) continue
+    assert(!replays.has(replay.id), `duplicate committed route receipt: ${replay.id}`)
+    replays.set(replay.id, replay)
+  }
   for (const input of report.route?.inputs ?? [])
     assert(
       input.routeId !== undefined && replays.has(input.routeId),

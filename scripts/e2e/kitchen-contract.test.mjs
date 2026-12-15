@@ -102,7 +102,9 @@ const fixture = ({ bootstrapPlacement = false, earlyAuntChange } = {}) => {
     })
     append(trace.frames, {
       engine: 'game',
+      source: 'render:party-frame',
       frame: {
+        scene: 's003',
         position,
         facing: 'right',
         walking: true,
@@ -134,6 +136,7 @@ const fixture = ({ bootstrapPlacement = false, earlyAuntChange } = {}) => {
   for (const row of contract.rows) {
     append(trace.pages, {
       engine: 'game',
+      scene: ['dlg.126', 'dlg.127'].includes(row.id) ? 's001' : 's003',
       page: { instance: order, lines: [row.text], title: row.speaker },
     })
     if (row.id === 'dlg.58') {
@@ -181,7 +184,12 @@ const fixture = ({ bootstrapPlacement = false, earlyAuntChange } = {}) => {
   }
   trace.presented = {
     ...structuredClone(trace.final),
-    renderEvidence: { actors: { e19: { frame: 6 } } },
+    renderEvidence: {
+      actors: {
+        e19: { frame: 6, frameSource: 'drawn', drawStatus: 'drawn' },
+        e20: { frame: 0, frameSource: 'drawn', drawStatus: 'drawn' },
+      },
+    },
   }
   return { trace, contract, stairs }
 }
@@ -849,4 +857,49 @@ test('003 actual save contract refuses fake ready placeholder, any pickup, inven
   const fake = structuredClone(contract)
   fake.scenes.s001.entities[1].behaviors.trigger.ready.flow.stages[0].body = []
   assert.throws(() => assertKitchenEndPayload(payload, 'reforge', predecessor, fake), /placeholder/)
+})
+
+test('003 only accepts the current engine’s stair draws in the inn hall', () => {
+  for (const [key, value] of [
+    ['engine', 'reforge'],
+    ['source', 'commit:applyRawOpcode'],
+    ['scene', 's001'],
+  ]) {
+    const { trace, stairs, contract } = fixture()
+    const row = trace.frames[1]
+    if (key === 'scene') row.frame.scene = value
+    else row[key] = value
+    assert.throws(
+      () => assertKitchenTrace(trace, 'game', contract, stairs),
+      /stair draw provenance/,
+    )
+  }
+})
+
+test('003 requires a rendered aunt and dish even when their game state is visible', () => {
+  const { trace } = fixture()
+  for (const id of ['e20', 'e19']) {
+    const { presented } = structuredClone(trace)
+    const frame = presented.renderEvidence.actors[id]
+    frame.drawStatus = 'culled'
+    assert.equal(kitchenEndPresented({ ...trace, presented }), false)
+    delete presented.renderEvidence.actors[id]
+    assert.equal(kitchenEndPresented({ ...trace, presented }), false)
+  }
+})
+
+test('003 growing text keeps the previous lines on the same rendered page', () => {
+  const { trace, contract } = fixture()
+  const [first, second] = trace.pages
+  second.page.instance = first.page.instance
+  const line = second.page.lines[0]
+  second.page.lines.unshift(...first.page.lines)
+  assert.equal(assertKitchenDialogue(trace, 'game', contract).get('dlg.57'), second.order)
+  second.page.lines = [line]
+  assert.throws(() => assertKitchenDialogue(trace, 'game', contract), /rendered page rolled back/)
+})
+test('003 requires the serving instruction on the kitchen page, not in the hall', () => {
+  const { trace, contract } = fixture()
+  trace.pages.at(-1).scene = 's003'
+  assert.throws(() => assertKitchenDialogue(trace, 'game', contract), /wrong scene for dlg.127/)
 })

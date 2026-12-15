@@ -88,8 +88,7 @@ const dock = route(
   [95, 17],
   [
     ['R', 5],
-    ['D', 20],
-    ['D', 1],
+    ['D', 21],
     ['R', 1],
     ['D', 3],
     ['R', 38],
@@ -284,7 +283,9 @@ const boat = {
 
 export function storyInputPlan(fragment, engine, id, caseName = 'story') {
   assert(['story', 'items', 'saves', 'guards'].includes(caseName), 'unknown input-plan case')
-  let plan = { '004': meal, '005': errand, '006': boat }[fragment]?.[id]
+  const plans = { '004': meal, '005': errand, '006': boat }
+  const routes = Object.hasOwn(plans, fragment) && plans[fragment]
+  let plan = routes && Object.hasOwn(routes, id) && routes[id]
   if (fragment === '005' && id === 'news') {
     const guards = caseName === 'guards'
     plan = route(

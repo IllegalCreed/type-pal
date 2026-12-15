@@ -560,12 +560,9 @@ export async function runMealJourney(engine, live) {
           key = { right: 'ArrowRight', left: 'ArrowLeft', down: 'ArrowDown', up: 'ArrowUp' }[facing]
         await recordFacingInput({
           id: `face:${report.actions.length}`,
-          engine: engine,
           page,
-          read: snapshot,
-          until,
           key,
-          facing: facing,
+          facing,
           onInput: (input) => report.actions.push(canonicalInput({ phase, ...input })),
         })
       }
