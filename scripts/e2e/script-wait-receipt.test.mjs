@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { indexWaitReceipts, verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
+import { indexWaitReceipts, verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 
 test('a deadline settlement cannot borrow the eligible frame number with a different gameplay time', () => {
   const identity = { engine: 'reforge', scene: 's001', sceneVisit: 1 }

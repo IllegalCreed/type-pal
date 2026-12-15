@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
+import { verifyOpeningDialogue, verifyOpeningGameDialogue } from './dialogue-execution.mjs'
 import { verifyHallMotionCadence } from './hall-motion-cadence.mjs'
 import {
   innDepartureTargets,
@@ -9,18 +10,14 @@ import {
   verifyInnReadyContinuations,
   verifyInnSourceDeparture,
 } from './inn-presentation-intent.mjs'
-import {
-  verifyOpeningDialogue,
-  verifyOpeningDrawClocks,
-  verifyOpeningGameDialogue,
-  verifyOpeningWaitReceipt,
-} from './opening-hold-intent.mjs'
 import { verifyReforgeTimerRegistration } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
+import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 import { storyExecutionSpecifications } from './story-execution-specs.mjs'
 import { requireTrace } from './trace-refinement.mjs'
 import { verifyVisibleTouchTurn } from './visible-touch-turn.mjs'
+import { verifyOpeningDrawClocks } from './world-paint-clock.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const participants = ['e56', 'e59', 'e60', 'e61']

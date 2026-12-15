@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
+import { verifyOpeningDialogue, verifyOpeningGameDialogue } from './dialogue-execution.mjs'
 import { originalSpriteNumber } from './game-pose-semantics.mjs'
 import { verifyHallMotionCadence } from './hall-motion-cadence.mjs'
 import { verifyInnGamePresentation } from './inn-presentation-intent.mjs'
@@ -16,13 +17,9 @@ import {
   verifyKitchenTouchTurn,
 } from './kitchen-presentation-intent.mjs'
 import { checkTerminalSubdivision } from './motion-refinement.mjs'
-import {
-  verifyOpeningDialogue,
-  verifyOpeningDrawClocks,
-  verifyOpeningGameDialogue,
-  verifyOpeningWaitReceipt,
-} from './opening-hold-intent.mjs'
 import { partyPoseTimers, verifyPartyPoseTimer } from './party-pose-timing.mjs'
+import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
+import { verifyOpeningDrawClocks } from './world-paint-clock.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const sourceWaits = [

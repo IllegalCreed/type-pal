@@ -5,11 +5,11 @@ import hall from '../../projects/pal/content/scenes/s003.json' with { type: 'jso
 import { replayHallActor } from './hall-pose-replay.mjs'
 import { initialPresentationSource } from './initial-presentation-source.mjs'
 import { verifyLandingNudgePaints } from './landing-nudge-paint.mjs'
-import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { firstReforgeTimerEpoch, verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
+import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 import { verifySourceExitAutoWait } from './source-exit-wait.mjs'
 import { touchTurnCompletion, verifyVisibleTouchTurn } from './visible-touch-turn.mjs'
 

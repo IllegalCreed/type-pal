@@ -3,7 +3,7 @@ import test from 'node:test'
 import {
   verifyOpeningMotionCadence,
   verifyReforgeWorldPaintInterval,
-} from './opening-hold-intent.mjs'
+} from './world-paint-clock.mjs'
 
 function paintInterval() {
   const causes = [],

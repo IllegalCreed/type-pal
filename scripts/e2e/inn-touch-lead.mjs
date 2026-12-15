@@ -5,9 +5,9 @@ import { originalSpriteNumber, spriteResource } from './game-pose-semantics.mjs'
 import { verifyStairEntry } from './landing-nudge-paint.mjs'
 import { verifyNativeTouchCadence } from './native-touch-cadence.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
-import { verifyOpeningDrawClocks } from './opening-hold-intent.mjs'
 import { isDrawnSpriteFrame } from './ordinary-player-stride.mjs'
 import { projectAuthoredFrame, spriteDefinition } from './story-pose-contract.mjs'
+import { verifyOpeningDrawClocks } from './world-paint-clock.mjs'
 
 // Contacts accepted by each real route. The exit has a radius of one and its route lands at [101,58].
 const kitchenDoor = { scene: 's001', actor: 18, ip: 235, foot: [101, 58] }
