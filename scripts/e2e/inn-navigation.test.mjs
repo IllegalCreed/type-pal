@@ -2,101 +2,81 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 
-function harness() {
-  const commits = []
-  let position = [2, 0]
+function party(order, scene, source, from, to) {
   return {
-    commits,
-    commit(next) {
-      commits.push({
-        order: commits.length,
-        kind: 'actor',
-        id: 'party',
-        source: 'commit:input',
-        before: { position },
-        state: { position: next },
-      })
-      position = next
-    },
+    order,
+    scene,
+    kind: 'actor',
+    id: 'party',
+    source,
+    before: { position: from },
+    state: { position: to },
   }
 }
 
-test('overflow/error/non-commit movement cannot become a normal route census', () => {
-  const h = harness()
-  h.commit([3, 0])
-  const trace = { events: h.commits, overflow: false, errors: [] }
-  assert.throws(() => committedInnMoves({ ...trace, overflow: true }, -1), /overflow/)
-  assert.throws(() => committedInnMoves({ ...trace, errors: ['missing commit'] }, -1), /error/)
+const exit = party(382, 's001', 'commit:player.input', [60, -14, 0], [60, -13, 0])
+const landing = party(900, 's003', 'commit:player.pos', [60, -13, 0], [143, 45, 0])
+const walk = party(1226, 's003', 'commit:player.input', [143, 45, 0], [142, 45, 0])
+const route = { events: [exit, landing, walk], overflow: false, errors: [] }
+
+test('a failed collector or inferred party movement cannot prove a route', () => {
+  assert.throws(() => committedInnMoves({ ...route, overflow: true }, -1), /overflow/)
   assert.throws(
-    () =>
-      committedInnMoves(
-        {
-          ...trace,
-          events: [{ ...h.commits[0], source: 'render' }],
-        },
-        -1,
-      ),
+    () => committedInnMoves({ ...route, errors: ['missing commit'] }, -1),
+    /collector error/,
+  )
+  assert.throws(
+    () => committedInnMoves({ ...route, events: [{ ...walk, source: 'render' }] }, -1),
     /unobserved/,
   )
-  assert.deepEqual(
-    committedInnMoves(
-      {
-        ...trace,
-        events: [
-          { ...h.commits[0], before: null },
-          { ...h.commits[0], id: 'npc' },
-          { ...h.commits[0], state: h.commits[0].before },
-        ],
-      },
-      -1,
-    ),
-    [],
-  )
+  const events = [
+    { ...landing, before: null },
+    { ...walk, id: 'e56' },
+    { ...walk, order: 1227, state: walk.before },
+  ]
+  assert.deepEqual(committedInnMoves({ ...route, events }, -1), [])
 })
 
-test('route-start and ready-scene legs exclude restore and even one-cell scene placements', () => {
-  const h = harness()
-  for (const position of [
-    [3, 0],
-    [4, 0],
-    [5, 0],
-    [6, 0],
-  ])
-    h.commit(position)
-  const events = h.commits.map((move, i) => ({ ...move, scene: i < 2 ? 's001' : 's003' }))
-  const trace = { events, overflow: false, errors: [] }
-  const moves = committedInnMoves(trace, 0)
-  assert.deepEqual(moves, events.slice(1))
+test('the start is exclusive and the final ready-scene commit is included', () => {
+  const moves = committedInnMoves(route, 381)
+  assert.deepEqual(moves, [exit, landing, walk])
+  assert.deepEqual(committedInnMoves(route, 382), [landing, walk])
   const { steps, placements } = partitionInnMoves(moves, [
-    { scene: 's001', startOrder: 0, endOrder: 2, moveSources: ['commit:input'] },
-    { scene: 's003', startOrder: 2, endOrder: 3, moveSources: ['commit:input'] },
+    { scene: 's001', startOrder: 381, endOrder: 901, moveSources: ['commit:player.input'] },
+    { scene: 's003', startOrder: 900, endOrder: 1226, moveSources: ['commit:player.input'] },
   ])
-  assert.deepEqual(steps, [events[1], events[3]])
-  assert.deepEqual(placements, [events[2]], 'one-cell delta is not proof of ordinary walking')
-  assert.throws(() => committedInnMoves(trace), /start order/)
-  assert.throws(
-    () => committedInnMoves({ ...trace, events: [{ ...events[1], order: null }] }, 0),
-    /order/,
-  )
+  assert.deepEqual(steps, [exit, walk])
+  assert.deepEqual(placements, [landing])
 })
 
-test('legacy placement before the scene event is not walking even in the old-scene leg', () => {
-  const h = harness()
-  h.commit([3, 0])
-  h.commit([4, 0])
-  const events = h.commits.map((move, i) => ({
-    ...move,
+test('a one-cell opcode placement is not a normal Game step even before the scene event', () => {
+  const step = party(160, 's001', 'commit:tickSceneInput', [1344, 288], [1328, 296])
+  const placed = party(162, 's001', 'commit:applyRawOpcode', [1328, 296], [1312, 304])
+  const leg = {
     scene: 's001',
-    source: i ? 'commit:applyRawOpcode' : 'commit:tickSceneInput',
-  }))
-  const { steps, placements } = partitionInnMoves(events, [
-    {
-      scene: 's001',
-      startOrder: -1,
-      endOrder: 1,
-      moveSources: ['commit:tickSceneInput'],
-    },
-  ])
-  assert.deepEqual(steps, [events[0]])
-  assert.deepEqual(placements, [events[1]])
+    startOrder: 159,
+    endOrder: 162,
+    moveSources: ['commit:tickSceneInput'],
+  }
+  const events = [step, placed]
+  assert.deepEqual(partitionInnMoves(events, [leg]), { steps: [step], placements: [placed] })
+  assert.deepEqual(partitionInnMoves([step], [{ ...leg, scene: 's003' }]), {
+    steps: [],
+    placements: [step],
+  })
+  assert.deepEqual(partitionInnMoves([step], [{ ...leg, startOrder: 160 }]), {
+    steps: [],
+    placements: [step],
+  })
+})
+
+test('missing or unsafe route bounds and non-increasing observation orders cannot hide a move', () => {
+  for (const start of [undefined, -2, Number.MAX_SAFE_INTEGER + 1])
+    assert.throws(() => committedInnMoves(route, start), /start order/)
+  for (const order of [null, -1, 382, 381, Number.MAX_SAFE_INTEGER + 1]) {
+    assert.throws(
+      () => committedInnMoves({ ...route, events: [exit, { ...landing, order }] }, 900),
+      /evidence order/,
+    )
+  }
 })

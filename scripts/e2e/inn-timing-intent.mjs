@@ -15,6 +15,7 @@ import {
   verifyOpeningWaitReceipt,
 } from './opening-hold-intent.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
+import { verifyReforgeTimerRegistration } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { authoredTerminalCursor, verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
 import { storyExecutionSpecifications } from './story-execution-specs.mjs'
@@ -47,17 +48,25 @@ export function verifyInnWaitRegistrations(events, commands) {
       leaf(event)?.kind === 'wait',
   )
   assert.equal(starts.length, waits.length, 'missing/extra actual wait receipt')
+  const waitIds = new Set()
   for (const command of waits) {
     const receipts = starts.filter(
       (start) => start.runId === command.runId && start.occurrence?.id === command.occurrence.id,
     )
     assert.equal(receipts.length, 1, 'wait command lacks a unique timer registration')
-    assert.deepEqual(receipts[0].occurrence, command.occurrence, 'timer command identity differs')
-    assert.equal(
-      receipts[0].now,
-      receipts[0].clock?.now,
-      'timer start is not its actual gameplay clock',
+    const [start] = receipts
+    assert.deepEqual(start.occurrence, command.occurrence, 'timer command identity differs')
+    assert(command.order < start.order, 'wait command must precede its timer')
+    assert(
+      Number.isSafeInteger(start.waitId) && start.waitId > 0 && !waitIds.has(start.waitId),
+      'invalid or reused wait identifier',
     )
+    waitIds.add(start.waitId)
+    // Reception starts after the player has walked through the inn. The pre-frame
+    // clock exception for a freshly loaded runtime cannot apply here.
+    assert(start.clock, 'reception wait requires an active gameplay clock')
+    assert.equal(start.ms, leaf(command).ms, 'timer differs from authored duration')
+    verifyReforgeTimerRegistration(start)
   }
 }
 

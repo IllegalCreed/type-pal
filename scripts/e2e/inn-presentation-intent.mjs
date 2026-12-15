@@ -7,7 +7,7 @@ import {
   gameNpcDrawEligible,
   spriteResource,
 } from './game-pose-semantics.mjs'
-import { initialPresentationGait } from './initial-presentation-source.mjs'
+import { initialPresentationSource } from './initial-presentation-source.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
@@ -77,45 +77,49 @@ export function verifyInnReadyContinuations(trace, moves, touchTurn) {
   return results
 }
 
-function initialCulledInnFrame(trace, id, draw, pose) {
-  const seed = trace.events.findLast(
-    (event) =>
-      event.kind === 'actor' &&
-      event.id === id &&
-      event.scene === draw.scene &&
-      event.sceneVisit === draw.sceneVisit &&
-      event.order < draw.order,
-  )?.state
-  assert(
-    seed?.frameDebug &&
-      ['override', 'gait', 'explicit', 'action'].every((key) => seed.frameDebug[key] === null),
-    `${id}: culled first pose does not have a standing seed`,
-  )
-  assert.deepEqual(
-    [pose.position, pose.facing, pose.visible],
-    [canonicalPosition(seed.position), seed.facing, seed.visible],
-    `${id}: culled first pose differs from its same-visit seed`,
-  )
+// A visible first draw can already be wrong (for example, an open door before its
+// page switch). Derive both drawn and culled frames from pre-render inputs.
+function initialInnPose(id, seed, pose) {
   const resource = spriteResource(seed.sprite)
   const layout = sprites.find((sprite) => sprite.asset === resource)?.layout
-  assert.equal(pose.viewportCull.resourceAssetId, resource, `${id}: wrong initial sprite`)
-  if (layout?.kind === 'static') return 0
+  const observed = pose.viewportCull ?? pose
+  assert(resource && observed.resourceAssetId === resource, `${id}: wrong initial sprite`)
+  const { override, gait, explicit, action } = seed.frameDebug
+  assert(explicit === null && action === null, `${id}: unsupported initial animation`)
+  const initial = {
+    position: canonicalPosition(seed.position),
+    facing: seed.facing,
+    visible: seed.visible,
+    frame: 0,
+  }
+  if (layout?.kind === 'static') {
+    assert(override === null && gait === null, `${id}: expected a closed standing door`)
+    return initial
+  }
   assert(
     layout?.kind === 'directional' && layout.framesPerDir === 3 && Object.hasOwn(base, seed.facing),
-    `${id}: unsupported culled initial pose layout`,
+    `${id}: unsupported initial pose layout`,
   )
-  return base[seed.facing]
+  assert(
+    override === null || (Number.isInteger(override) && override >= 0 && override < 3),
+    `${id}: invalid initial frame offset`,
+  )
+  assert(gait === null || (Number.isSafeInteger(gait) && gait >= 0), `${id}: invalid initial step`)
+  initial.frame = base[seed.facing] + (override ?? [0, 1, 0, 2][(gait ?? 0) % 4])
+  return initial
 }
 
 /** Replay only authored pose effects and already independently checked motion commits.
  * Every actual draw, including stationary waits and hidden tails, must match. Raw evidence is untouched.
  */
 export function verifyInnPresentation(trace, renders, moves, motion, touchTurn) {
-  assert.deepEqual(
-    sprites.find((sprite) => sprite.id === 'sprite-54')?.poses?.open?.steps,
-    [{ frame: 1, durationMs: 100 }],
-    'door open pose changed; re-evaluate presentation intent',
-  )
+  for (const spriteId of ['sprite-53', 'sprite-54']) {
+    assert.deepEqual(
+      sprites.find((sprite) => sprite.id === spriteId)?.poses?.open?.steps,
+      [{ frame: 1, durationMs: 100 }],
+      `${spriteId}: door open pose changed; re-evaluate presentation intent`,
+    )
+  }
   const commands = trace.causes.filter(
     (event) => event.scene === 's003' && event.phase === 'command',
   )
@@ -132,16 +136,10 @@ export function verifyInnPresentation(trace, renders, moves, motion, touchTurn) 
     assert.equal(poses.length, draws.length, `${id}: incomplete full-scene draw coverage`)
     const initial = poses[0]
     assert(initial, `${id}: initial draw absent`)
-    const expected = {
-      position: initial.position,
-      facing: initial.facing,
-      frame: proveReforgeEventCull(initial, draws[0])
-        ? initialCulledInnFrame(trace, id, draws[0], initial)
-        : initial.frame,
-      visible: initial.visible,
-    }
-    let heldFrame = null,
-      gait = initialPresentationGait(trace, id, 's003', draws[0])
+    const source = initialPresentationSource(trace, id, 's003', draws[0])
+    const expected = initialInnPose(id, source.state, initial)
+    let heldFrame = null
+    let gait = source.automaticGait
     const changes = commands
       .filter((event) => leaf(event)?.target?.scene === 's003' && leaf(event).target.entity === id)
       .map((event) => ({
@@ -231,7 +229,7 @@ export function verifyInnPresentation(trace, renders, moves, motion, touchTurn) 
                 command.selection.value === 'open',
               'unclassified page animation',
             )
-            expected.frame = 1 // sprite-54 open action is one explicit frame, not a looping gait.
+            expected.frame = 1 // Both door pages hold one explicit open frame.
             gait = false
             break
         }

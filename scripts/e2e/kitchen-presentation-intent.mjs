@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import kitchen from '../../projects/pal/content/scenes/s001.json' with { type: 'json' }
 import hall from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
-import { initialPresentationGait } from './initial-presentation-source.mjs'
+import { initialPresentationSource } from './initial-presentation-source.mjs'
 import { verifyLandingNudgePaints } from './landing-nudge-paint.mjs'
 import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
@@ -681,7 +681,7 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion,
     changes.sort((a, b) => a.order - b.order)
     let cursor = 0,
       held = null,
-      gait = initialPresentationGait(trace, id, scene, draws[0])
+      gait = initialPresentationSource(trace, id, scene, draws[0]).automaticGait
     for (const [index, draw] of draws.entries()) {
       while (cursor < changes.length && changes[cursor].order < draw.order) {
         const e = changes[cursor++],
