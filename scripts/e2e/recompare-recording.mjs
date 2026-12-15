@@ -2,7 +2,8 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from '../direct-command.mjs'
 import { compareBoatStory } from './boat-observations.mjs'
 import { readCapturedAmbientAncestors } from './captured-ambient-cycle.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -326,7 +327,7 @@ export async function assertRecordedStoryParity({
   return comparison
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const [fragment, game, reforge, output, ...extra] = process.argv.slice(2)
   assert(
     fragment && game && reforge && output && !extra.length,

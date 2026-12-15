@@ -5,6 +5,7 @@ import { createEarlyContinuousComparison } from './continuous-early-parity.mjs'
 import {
   assertContinuousEvidenceUnchanged,
   assertContinuousStoryBoundary,
+  continuousRecordingSources,
   continuousStageInputs,
   continuousStoryComparisonSide,
   openContinuousStoryEvidence,
@@ -194,9 +195,8 @@ export async function compareContinuousChapterStory(controllerPath) {
   for (const { browser, run } of runs) {
     assert.equal(browser.value.status, 'passed', 'the owned browser run failed')
     assert.equal(run.value.status, 'passed', 'the engine story run failed')
-    assert.deepEqual(browser.value.hashes, browser.value.dependencies.hashes)
   }
-  const recorded = Object.assign({}, ...runs.map(({ browser }) => browser.value.hashes))
+  const recorded = continuousRecordingSources(runs.map(({ browser }) => browser.value))
   assert.deepEqual(
     await hashRepositoryFiles(repoRoot, Object.keys(recorded)),
     recorded,

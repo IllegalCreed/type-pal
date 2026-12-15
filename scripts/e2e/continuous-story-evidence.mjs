@@ -19,6 +19,24 @@ const bind = continuousEvidencePin
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const file = (path) => readEvidenceArtifact(dirname(path), { path: basename(path) })
 
+/** Engine-specific inputs may differ. Never let the later receipt replace a shared source. */
+export function continuousRecordingSources(recordings) {
+  const sources = new Map()
+  for (const { revision, hashes, dependencies } of recordings) {
+    assert.match(revision, /^[0-9a-f]{40}$/u)
+    assert.equal(revision, recordings[0].revision, 'continuous story revision differs')
+    assert(hashes && Object.keys(hashes).length, 'recording sources are missing')
+    assert.deepEqual(hashes, dependencies?.hashes, 'recording source receipt differs')
+    for (const [path, hash] of Object.entries(hashes)) {
+      assert.match(hash, /^[0-9a-f]{64}$/u, `invalid producer digest: ${path}`)
+      if (sources.has(path))
+        assert.equal(sources.get(path), hash, `chapter input changed between engines: ${path}`)
+      else sources.set(path, hash)
+    }
+  }
+  return Object.fromEntries(sources)
+}
+
 export async function assertContinuousEvidenceUnchanged(references) {
   const hashes = new Map()
   for (const { path, sha256 } of references) {

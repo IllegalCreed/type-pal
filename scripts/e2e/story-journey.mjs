@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { runBrowserJourney } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import {
@@ -11,9 +9,7 @@ import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
 import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 
-export function directStoryCommand(moduleURL) {
-  return process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === moduleURL
-}
+export { isDirectCommand as directStoryCommand } from '../direct-command.mjs'
 
 /** Count real persistence requests and commits across every observer replacement. */
 export function installContinuousPersistence({ recordRestore = false } = {}) {

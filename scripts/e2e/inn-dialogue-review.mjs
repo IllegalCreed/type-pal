@@ -2,8 +2,8 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
+import { isDirectCommand } from '../direct-command.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { compareRenderedDialogue, sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import {
@@ -488,7 +488,7 @@ export async function compareInnDialogue(game, reforge) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const [game, reforge, output, receipt, ...extra] = process.argv.slice(2)
   assert(
     game && reforge && output && receipt && !extra.length,

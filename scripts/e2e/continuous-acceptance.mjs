@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isDirectCommand } from '../direct-command.mjs'
 import { checkBoatCheckpoint } from './boat-checkpoint-contract.mjs'
 import {
   CONTINUOUS_STORY_FRAGMENTS,
@@ -204,7 +204,7 @@ export async function prepareContinuousAcceptance(references) {
   return { validated, handoffs }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const [fragment, path, sha256, game, reforge, ...extra] = process.argv.slice(2)
   assert(
     path && sha256 && Boolean(game) === Boolean(reforge) && !extra.length,

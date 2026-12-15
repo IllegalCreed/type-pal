@@ -4,6 +4,7 @@ import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { parseArgs } from 'node:util'
 import { tsImport } from 'tsx/esm/api'
+import { isDirectCommand } from '../direct-command.mjs'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { continuousRunProgress } from './continuous-preflight-gate.mjs'
 import {
@@ -46,7 +47,8 @@ async function releasedStage(opened, fragment) {
 export async function readReleasedDiagnosticPair(opened, fragment, binding) {
   const released = binding ?? (await releasedStage(opened, fragment))
   const { inputs, verdict, expected } = released
-  const needed = bridgedPredecessors[fragment]
+  // 006 resumes the frame parked by 005. Only 015 and 018 also require a native world cut.
+  const needed = fragment === '006' ? '005' : bridgedPredecessors[fragment]
   const upstream = needed && (await readReleasedDiagnosticPair(opened, needed))
   const pair = await Promise.all(
     inputs.map((input, index) =>
@@ -293,7 +295,7 @@ export async function resolveContinuousDiagnosticHandoff(controllerPath, { engin
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const { values } = parseArgs({
     options: {
       controller: { type: 'string' },

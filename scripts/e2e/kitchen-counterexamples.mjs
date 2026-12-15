@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { isDirectCommand } from '../direct-command.mjs'
 import { evidenceCounterexamples } from './evidence-counterexamples.mjs'
 import {
   actorTransitions,
@@ -334,7 +333,7 @@ export function kitchenCounterexamples(game, reforge) {
   ]
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const args = process.argv.slice(2)
   assert.equal(
     args.length,

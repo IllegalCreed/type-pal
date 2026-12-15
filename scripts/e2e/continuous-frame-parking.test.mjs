@@ -45,7 +45,9 @@ function clocks(t) {
       wall = at
     },
     input(type, code) {
-      listeners.get(type)({ type, code, isTrusted: true })
+      const event = { type, code, key: code, repeat: false, isTrusted: true }
+      listeners.get(type)(event)
+      return event
     },
     raf(at) {
       wall = at
@@ -59,7 +61,15 @@ function clocks(t) {
 
 async function modules(t, packageName) {
   const cacheDir = await mkdtemp(join(tmpdir(), 'type-pal-park-frame-'))
-  const server = await createServer({
+  let server
+  t.after(async () => {
+    try {
+      await server?.close()
+    } finally {
+      await rm(cacheDir, { recursive: true, force: true })
+    }
+  })
+  server = await createServer({
     configFile: false,
     cacheDir,
     optimizeDeps: { noDiscovery: true, include: [] },
@@ -67,10 +77,6 @@ async function modules(t, packageName) {
     plugins: [chapterFrameParkingPlugin()],
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
     appType: 'custom',
-  })
-  t.after(async () => {
-    await server.close()
-    await rm(cacheDir, { recursive: true, force: true })
   })
   return (name) => server.ssrLoadModule(name)
 }
@@ -91,37 +97,56 @@ test('instrumented real Game RAF keeps the pending partial tick through an actua
     return heldSnapshot(pressed, frame)
   }
   const stop = startRafLoop(ctx)
-  c.raf(20)
-  c.raf(75)
-  assert.deepEqual(calls, [])
-  c.at(79)
-  const park = c.gate.park(finish005)
-  assert.equal(park.native.accumulator, 75)
-  c.raf(700)
-  c.raf(1400)
-  assert.equal(ctx.gs.frameNum, park.native.tick)
-  assert.deepEqual(calls, [])
-  c.at(1460)
-  c.gate.release(park.id)
-  c.raf(1450) // compositor timestamp generated before the release receipt
-  assert.deepEqual(calls, [])
-  c.raf(1470) // native epoch updates the previous-rAF anchor only
-  assert.deepEqual(calls, [])
-  c.raf(1486)
-  assert.deepEqual(calls, [], '75ms+16ms must not consume input yet')
-  const proof = c.gate.read()
-  assert.equal(proof.park.lastFrame.raf, 75)
-  assert.equal(proof.epoch.raf, 1470)
-  assert.equal(proof.firstOrdinary.raf, 1486)
-  assert.deepEqual(proof.park.native, proof.epoch.native)
-  assert.equal(proof.firstOrdinary.native.accumulator, 91)
-  c.input('keydown', 'ArrowRight')
-  pressed = ['Right']
-  c.raf(1502)
-  assert.equal(calls.length, 1)
-  assert.equal(calls[0][1], 'Right')
-  c.input('keyup', 'ArrowRight')
-  stop()
+  try {
+    c.raf(20)
+    c.raf(75)
+    assert.deepEqual(calls, [])
+    c.at(79)
+    const park = c.gate.park(finish005)
+    assert.equal(park.native.accumulator, 75)
+    c.raf(700)
+    c.raf(1400)
+    assert.equal(ctx.gs.frameNum, park.native.tick)
+    assert.deepEqual(calls, [])
+    c.at(1460)
+    c.gate.release(park.id)
+    c.raf(1450) // compositor timestamp generated before the release receipt
+    assert.deepEqual(calls, [])
+    c.raf(1470) // native epoch updates the previous-rAF anchor only
+    assert.deepEqual(calls, [])
+    c.raf(1486)
+    assert.deepEqual(calls, [], '75ms+16ms must not consume input yet')
+    const proof = c.gate.read()
+    assert.equal(proof.park.lastFrame.raf, 75)
+    assert.equal(proof.epoch.raf, 1470)
+    assert.equal(proof.firstOrdinary.raf, 1486)
+    assert.deepEqual(proof.park.native, proof.epoch.native)
+    assert.equal(proof.firstOrdinary.native.accumulator, 91)
+    const code = 'ArrowRight'
+    c.gate.armFirstInput(code)
+    c.at(1491)
+    const down = c.input('keydown', code)
+    pressed = ['Right']
+    c.raf(1502)
+    assert.equal(calls.length, 1)
+    assert.equal(calls[0][1], 'Right')
+    c.at(1505)
+    const up = c.input('keyup', code)
+    const expected = { id: park.id, key: code, code }
+    const receipt = c.gate.read()
+    assert.equal(receipt.unexpectedInput, undefined)
+    assert.deepEqual(receipt.firstInput, {
+      key: code,
+      armedAt: 1486,
+      down: { ...expected, type: 'keydown', atMs: 1491 },
+      up: { ...expected, type: 'keyup', atMs: 1505 },
+    })
+    assert.deepEqual(c.gate.inputReceipt(down), receipt.firstInput.down)
+    assert.deepEqual(c.gate.inputReceipt(up), receipt.firstInput.up)
+    assert.equal(c.gate.inputReceipt({ ...down }), undefined)
+  } finally {
+    stop()
+  }
 })
 
 test('instrumented real Reforge frame session keeps wait and cadence through frozen native epoch', async (t) => {
