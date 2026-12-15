@@ -14,6 +14,11 @@ export function canonicalInput({ phase, scope, ...event }) {
   return { ...event, ...(phase ? { phase } : {}), scope: inputScope(phase, scope) }
 }
 
+function throwInputFailures(errors, message) {
+  if (errors.length === 1) throw errors[0]
+  if (errors.length) throw new AggregateError(errors, message, { cause: errors[0] })
+}
+
 /** Keep attempts, not invented successful inputs; even a partially failed down must be released. */
 export async function withRecordedKey({
   keyboard,
@@ -36,9 +41,7 @@ export async function withRecordedKey({
       errors.push(error)
     }
   }
-  if (errors.length === 1) throw errors[0]
-  if (errors.length)
-    throw new AggregateError(errors, 'real keyboard input failed', { cause: errors[0] })
+  throwInputFailures(errors, 'real keyboard input failed')
 }
 
 /**
@@ -52,6 +55,24 @@ export function createRecordedHold({ keyboard, key, onInput = () => {}, metadata
   let downAttempted = false,
     releaseConfirmed = false,
     releasePromise
+  const send = async (action) => {
+    const errors = []
+    const { kind } = action
+    try {
+      onInput(action)
+    } catch (error) {
+      if (kind === 'down') throw error
+      // A failed recorder must never prevent a physical release.
+      errors.push(error)
+    }
+    try {
+      await keyboard[kind](key)
+      if (kind === 'up') releaseConfirmed = true
+    } catch (error) {
+      errors.push(error)
+    }
+    throwInputFailures(errors, 'recording and dispatch failed')
+  }
   const dispatch = async (kind, extra = {}, retry = false) => {
     const action = {
       ...metadata,
@@ -61,24 +82,8 @@ export function createRecordedHold({ keyboard, key, onInput = () => {}, metadata
       atMs: Date.now(),
       execution: { status: 'pending', retry },
     }
-    const errors = []
     try {
-      try {
-        onInput(action)
-      } catch (error) {
-        if (kind === 'down') throw error
-        // A failed recorder must never prevent a physical release.
-        errors.push(error)
-      }
-      try {
-        await keyboard[kind](key)
-        if (kind === 'up') releaseConfirmed = true
-      } catch (error) {
-        errors.push(error)
-      }
-      if (errors.length === 1) throw errors[0]
-      if (errors.length)
-        throw new AggregateError(errors, 'recording and dispatch failed', { cause: errors[0] })
+      await send(action)
       action.execution.status = 'completed'
     } catch (error) {
       action.execution.status = 'failed'
@@ -200,8 +205,7 @@ export async function withRecordedInputSession({ keyboard, record, body }) {
       }
     }
   }
-  if (errors.length === 1) throw errors[0]
-  if (errors.length) throw new AggregateError(errors, 'input session failed', { cause: errors[0] })
+  throwInputFailures(errors, 'input session failed')
   return result
 }
 

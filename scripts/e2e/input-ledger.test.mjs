@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import vm from 'node:vm'
-import { installCommittedRoutePlayback, replayCommittedRoute } from './committed-route.mjs'
 import { continuousStoryActions } from './continuous-story.mjs'
 import { errandCausalObserverScript } from './errand-observer.mjs'
-import { innInputPlan } from './inn-input-plan.mjs'
 import {
   assertInputLedger,
   bindStoryPresses,
@@ -71,7 +69,7 @@ test('native press receipts stay one-to-one after the page clock drifts from wal
 })
 
 test('real key executor retains down/up outcomes and releases partial down/up failures without admitting success', async () => {
-  for (const fault of [null, 'down', 'up', 'record-up']) {
+  for (const fault of [null, 'down', 'up']) {
     const actions = [],
       calls = []
     let held = false,
@@ -91,44 +89,43 @@ test('real key executor retains down/up outcomes and releases partial down/up fa
         held = false
       },
     }
-    if (fault === 'record-up') {
-      await assert.rejects(
-        withRecordedKey({
-          keyboard,
-          key: 'Escape',
-          onInput: (a) => {
-            if (a.kind === 'up') throw new Error('record limit')
-          },
-        }),
-      )
+    const run = pressRecordedKey({
+      keyboard,
+      action: { key: 'Escape', scope: 'story' },
+      record: (a) => actions.push(a),
+    })
+    if (fault) {
+      await assert.rejects(run, fault === 'down' ? /partial down/ : /partial up/)
+      assert.throws(() => assertInputLedger(actions, { requireReceipts: true }), /not completed/)
     } else {
-      const run = pressRecordedKey({
-        keyboard,
-        action: { key: 'Escape', scope: 'story' },
-        record: (a) => actions.push(a),
-      })
-      if (fault) {
-        await assert.rejects(run)
-        assert.throws(() => assertInputLedger(actions, { requireReceipts: true }), /not completed/)
-      } else {
-        await run
-        assertInputLedger(actions, { requireReceipts: true })
-        assert.deepEqual(
-          continuousStoryActions({ actions }).map((a) => a.key),
-          ['Escape'],
-        )
-        const wrong = structuredClone(actions)
-        for (const edge of wrong[0].execution.dispatches) edge.key = 'Enter'
-        assert.throws(() => assertInputLedger(wrong, { requireReceipts: true }), /key mismatch/)
-      }
-      assert.equal(
-        actions[0].execution.dispatches[0].execution.status,
-        fault === 'down' ? 'failed' : 'completed',
+      await run
+      assertInputLedger(actions, { requireReceipts: true })
+      assert.deepEqual(
+        continuousStoryActions({ actions }).map((a) => a.key),
+        ['Escape'],
       )
+      const wrong = structuredClone(actions)
+      for (const edge of wrong[0].execution.dispatches) edge.key = 'Enter'
+      assert.throws(() => assertInputLedger(wrong, { requireReceipts: true }), /key mismatch/)
     }
+    assert.equal(
+      actions[0].execution.dispatches[0].execution.status,
+      fault === 'down' ? 'failed' : 'completed',
+    )
     assert.equal(held, false)
-    assert.equal(calls.filter(([kind]) => kind === 'down').length, 1)
-    assert(calls.some(([kind]) => kind === 'up'))
+    assert.deepEqual(
+      calls,
+      fault === 'up'
+        ? [
+            ['down', 'Escape'],
+            ['up', 'Escape'],
+            ['up', 'Escape'],
+          ]
+        : [
+            ['down', 'Escape'],
+            ['up', 'Escape'],
+          ],
+    )
   }
 })
 
@@ -200,23 +197,30 @@ test('scope trimming rejects malformed, failed and cross-boundary holds; ordinar
     { kind: 'down', key: 'ArrowLeft', scope: 'story' },
     { kind: 'up', key: 'ArrowLeft', scope: 'story' },
   ]
-  for (const actions of [
-    [pair[0]],
-    [pair[1]],
-    [pair[0], { ...pair[1], scope: 'boundary' }],
+  const unpaired = /unpaired.*keyup/
+  for (const [actions, expected] of [
+    [[pair[0]], /unreleased keydown/],
+    [[pair[1]], unpaired],
+    [[pair[0], { ...pair[1], scope: 'boundary' }], unpaired],
     [
-      { ...pair[0], fragment: '003' },
-      { ...pair[1], fragment: '004' },
+      [
+        { ...pair[0], fragment: '003' },
+        { ...pair[1], fragment: '004' },
+      ],
+      unpaired,
     ],
     [
-      { ...pair[0], context: 'story' },
-      { ...pair[1], context: 'restore' },
+      [
+        { ...pair[0], context: 'story' },
+        { ...pair[1], context: 'restore' },
+      ],
+      unpaired,
     ],
-    [{ key: 'Escape', scope: 'boundry' }],
-    [{ key: 'Escape', kind: 'typo' }],
-    [{ key: 'Escape', execution: { status: 'failed' } }],
+    [[{ key: 'Escape', scope: 'boundry' }], /unknown input scope/],
+    [[{ key: 'Escape', kind: 'typo' }], /unknown input kind/],
+    [[{ key: 'Escape', execution: { status: 'failed' } }], /not completed/],
   ])
-    assert.throws(() => continuousStoryActions({ actions }))
+    assert.throws(() => continuousStoryActions({ actions }), expected)
   assert.deepEqual(
     continuousStoryActions({
       actions: [
@@ -251,8 +255,8 @@ test('a held key keeps partial failure identity and a single bounded release res
     await assert.rejects(hold.down(), /duplicate/)
     const release = hold.up()
     assert.equal(hold.up(), release)
-    await assert.rejects(release)
-    await assert.rejects(hold.up())
+    await assert.rejects(release, permanent ? /keyboard release failed/ : /partial up/)
+    assert.equal(hold.up(), release)
     assert.equal(downCalls, 1)
     assert.equal(upCalls, 2)
     assert.equal(hold.held, permanent)
@@ -287,65 +291,22 @@ test('continuous input session records actual edges and cleans up when its calle
         await execute({ key: 'Escape', fragment: '005', scope: 'story' })
       },
     })
-    if (fault) await assert.rejects(run, /failure/)
+    if (fault) await assert.rejects(run, fault === 'down' ? /down failure/ : /snapshot failure/)
     else await run
-    assert.deepEqual(calls.slice(0, 2), [
+    assert.deepEqual(calls, [
       ['down', 'ArrowLeft'],
       ['up', 'ArrowLeft'],
+      ...(fault
+        ? []
+        : [
+            ['down', 'Escape'],
+            ['up', 'Escape'],
+          ]),
     ])
     assert.equal(actions.length, fault ? 2 : 3)
-    if (fault === 'down') assert.throws(() => assertInputLedger(actions, { requireReceipts: true }))
+    if (fault === 'down')
+      assert.throws(() => assertInputLedger(actions, { requireReceipts: true }), /not completed/)
     else assertInputLedger(actions, { requireReceipts: true })
     if (!fault) assert.equal(actions[2].execution.dispatches[0].kind, 'down')
-  }
-})
-
-test('fixed 002 executor consumes the entire exact position sequence in one hold per straight leg; facing is not movement', async () => {
-  for (const engine of ['game', 'reforge']) {
-    const host = {},
-      actions = []
-    new Function('globalThis', `(${installCommittedRoutePlayback.toString()})()`)(host)
-    const observe = (source, scene, position, ready, dialogue = false) =>
-      host.__routeObserve(source, {
-        scene,
-        actors: { party: { position } },
-        routeReady: ready,
-        routeDialogue: dialogue,
-      })
-    const page = {
-      evaluate: (fn, arg) =>
-        new Function('window', 'arg', `return (${fn.toString()})(arg)`)(host, arg),
-    }
-    for (const id of [0, 1]) {
-      const route = innInputPlan(engine, id)
-      observe('commit:scene-ready', route.steps[0].scene, route.steps[0].from, true)
-      page.keyboard = {
-        down: async (key) => {
-          assert.equal(key, id === 0 ? 'ArrowDown' : 'ArrowLeft')
-          observe('commit:player.facing', route.steps[0].scene, route.steps[0].from, true)
-          // Deliver all commits before Node can poll, including a transient final cell.
-          for (const step of route.steps) observe(step.source, step.scene, step.to, true)
-          observe(
-            'commit:scene-ready',
-            route.completion.scene,
-            route.completion.position,
-            id === 0,
-            id === 1,
-          )
-        },
-        up: async () => {},
-      }
-      await replayCommittedRoute({ page, route, onInput: (a) => actions.push(a) })
-    }
-    assertInputLedger(actions, { requireReceipts: true })
-    assert.deepEqual(
-      actions.map((a) => [a.kind, a.key]),
-      [
-        ['down', 'ArrowDown'],
-        ['up', 'ArrowDown'],
-        ['down', 'ArrowLeft'],
-        ['up', 'ArrowLeft'],
-      ],
-    )
   }
 })

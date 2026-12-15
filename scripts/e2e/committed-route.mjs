@@ -8,14 +8,19 @@ export async function recordFacingInput({ id, page, key, facing, onInput }) {
   // Capture the starting pose and register its guard in the same browser turn.
   // A separate read/arm pair could silently anchor a later visit or position.
   const target = await page.evaluate(
-    (facing) => window.__routeArm({ kind: 'face', target: { facing }, captureStart: true }),
+    (facing) => window.__routeArm({ kind: 'face', target: { facing } }),
     facing,
   )
-  await executeArmedFacingInput(
-    page,
-    { key, holdId: id, holdTarget: target, reason: 'face actor' },
-    onInput,
-  )
+  await withRouteGuard(page, async () => {
+    await withRecordedKey({
+      keyboard: page.keyboard,
+      key,
+      metadata: { holdId: id, holdTarget: target, reason: 'face actor' },
+      onInput,
+      body: () => waitForRoute(page),
+    })
+    await finalizeRoute(page)
+  })
 }
 
 /** Input commits and the caller's finished state are separate evidence, never progress samples. */
@@ -99,7 +104,6 @@ export function installCommittedRoutePlayback() {
       ? { walking: native.walking, stepFrame: native.stepFrame, atMs: performance.now() }
       : null
   }
-  globalThis.__routeGaitPoint = gaitPoint
   globalThis.__routeStandingInput = (event) =>
     event === undefined || event === standingInputEvent ? standingInput : null
   let latest = null,
@@ -305,8 +309,8 @@ export function installCommittedRoutePlayback() {
     latest && latest.scene === scene && Object.hasOwn(actors, id) ? actors[id] : undefined
   globalThis.__routeArm = (request) => {
     if (pending) throw new Error('route waiter already armed')
-    if (request.captureStart) {
-      if (request.kind !== 'face' || !latest) throw new Error('facing observation missing')
+    if (request.kind === 'face') {
+      if (!latest) throw new Error('facing observation missing')
       request = {
         ...request,
         target: {
@@ -331,13 +335,6 @@ export function installCommittedRoutePlayback() {
       )
         throw new Error('arrival is no longer the observed blocked world')
     }
-    if (
-      request.kind === 'face' &&
-      (!latest ||
-        latest.scene !== request.target.scene ||
-        !same(latest.position, request.target.position))
-    )
-      throw new Error(`facing start mismatch: ${JSON.stringify({ request, latest })}`)
     pending = {
       ...request,
       index: 0,
@@ -510,11 +507,6 @@ async function startStandingHold(
   throw new Error(`standing input missed three native windows: ${JSON.stringify(rejected)}`)
 }
 
-export async function replayFacingInput(page, action, onInput = () => {}) {
-  await page.evaluate((target) => window.__routeArm({ kind: 'face', target }), action.holdTarget)
-  await executeArmedFacingInput(page, action, onInput)
-}
-
 async function finalizeRoute(page, nextSteps) {
   const result = await page.evaluate((nextSteps) => {
     const completed = window.__routeFinalize()
@@ -589,17 +581,13 @@ async function routeReleaseBinding(page) {
 
 export function executeArmedMove(page, key, onInput, nextSteps) {
   const hold = createRecordedHold({ keyboard: page.keyboard, key, onInput })
-  return executeRouteHold(page, { key, hold }, nextSteps)
+  return executeRouteHold(page, { key, hold }, { nextSteps })
 }
 
 async function executeRouteHold(
   page,
   { key, hold, heldDown },
-  nextSteps,
-  beginNext,
-  binding,
-  standing,
-  onInput,
+  { nextSteps, beginNext, binding, standing, onInput },
 ) {
   let releaseId
   if (binding) {
@@ -664,18 +652,6 @@ async function executeRouteHold(
   }
 }
 
-async function executeArmedFacingInput(page, action, onInput = () => {}) {
-  await withRouteGuard(page, async () => {
-    await withRecordedKey({
-      keyboard: page.keyboard,
-      key: action.key,
-      metadata: { holdId: action.holdId, holdTarget: action.holdTarget, reason: action.reason },
-      onInput,
-      body: () => waitForRoute(page),
-    })
-    await finalizeRoute(page)
-  })
-}
 /** Cleanup failure must not erase the original divergence/dispatch failure. */
 async function withRouteGuard(page, body, releaseQueuedKey) {
   let result
@@ -767,15 +743,14 @@ export async function replayCommittedRoute({
         }
         queued = undefined
         const routeBinding = standing ? await routeReleaseBinding(page) : binding
-        const released = await executeRouteHold(
-          page,
-          current,
-          routeBinding || observeNativeKeyups || consecutiveSteps ? next?.steps : undefined,
+        const released = await executeRouteHold(page, current, {
+          nextSteps:
+            routeBinding || observeNativeKeyups || consecutiveSteps ? next?.steps : undefined,
           beginNext,
-          routeBinding,
+          binding: routeBinding,
           standing,
           onInput,
-        )
+        })
         // The opt-in native release already finalized and armed; other callers retain the original guard.
         const completed = released ?? (await finalizeRoute(page, next?.steps))
         if (index === 0) readyStart = completed.readyStart

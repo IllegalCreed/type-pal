@@ -88,24 +88,6 @@ export function continuousStoryActions(report) {
   return actions
 }
 
-/** Execute an entire recorded route once; retain all non-route inputs, including the same phase. */
-export function continuousPlaybackActions(actions) {
-  const consumed = new Set()
-  return actions.filter((action) => {
-    const group = action.routeReplay
-      ? `route:${action.routeId}`
-      : action.holdId !== undefined
-        ? `hold:${action.holdId}`
-        : null
-    if (!group) return true
-    if (consumed.has(group)) return false
-    assert.equal(action.kind, 'down', 'recorded input group must begin with keydown')
-    assert(action.routeReplay || action.holdTarget, 'missing input group target')
-    consumed.add(group)
-    return true
-  })
-}
-
 export function continuousStoryPlan({ gameReports, reforgeReports }) {
   assert(
     Array.isArray(gameReports) && Array.isArray(reforgeReports),
