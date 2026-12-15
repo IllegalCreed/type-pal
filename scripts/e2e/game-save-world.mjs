@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { sha256 } from './browser-journey.mjs'
 
 // Node-side projection of a Game checkpoint. The independent browser readWorld
 // observes live state. Presentation counters are not persistent actor identity.
@@ -53,3 +54,15 @@ export function gameSaveWorld(gs) {
     }),
   )
 }
+
+export const summarizeGameWorld = (world) => ({
+  sha256: sha256(JSON.stringify(world)),
+  scene: world.scene,
+  party: world.party,
+  members: world.members,
+  cash: world.cash,
+  inventory: world.inventory,
+  levels: world.roles.rgwLevel,
+  hp: world.roles.rgwHP,
+  persistentActors: world.actors.length,
+})

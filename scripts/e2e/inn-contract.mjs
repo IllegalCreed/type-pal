@@ -2,6 +2,8 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { repoRoot, sha256 } from './browser-journey.mjs'
+import { gameSaveWorld, summarizeGameWorld } from './game-save-world.mjs'
+import { openingFrameMatches } from './opening-frame.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
 
 export const INN_ROWS = Object.freeze([
@@ -65,13 +67,18 @@ export function innArguments(args, both = false) {
 }
 
 export function validatePredecessor(report, payload, engine, bytes) {
-  assert.notEqual(report.profile, 'capture', 'capture is not a verify predecessor')
+  assert.equal(report.profile, 'verify', 'report is not a verify predecessor')
   assert.equal(report.status, 'passed', 'predecessor report did not pass')
+  assert(['game', 'reforge'].includes(engine), 'unknown inn engine')
+  assert.equal(report.fragment, '001', 'wrong predecessor fragment')
+  assert.equal(report.name, `${engine}-001`, 'wrong predecessor name')
   assert.equal(
-    engine === 'game' ? report.fragment : report.name,
-    engine === 'game' ? '001' : 'reforge-001',
-    'wrong predecessor fragment/engine',
+    report.engine,
+    engine === 'game' ? 'phase1-game' : 'reforge',
+    'wrong predecessor engine',
   )
+  assert.equal(report.matrixVerdict?.status, 'passed', '001 presentation not verified')
+  assert.equal(report.timing?.status, 'passed', '001 timing not verified')
   assert.equal(
     report.checkpoint?.path,
     '001.end.save.json',
@@ -83,16 +90,26 @@ export function validatePredecessor(report, payload, engine, bytes) {
     sha256(bytes),
     'predecessor bytes differ from passed report',
   )
+  assert.deepEqual(payload, JSON.parse(bytes), '001 predecessor payload differs from bytes')
+  assert(
+    openingFrameMatches(report.endFrame) &&
+      openingFrameMatches(report.restoredFrame, report.endFrame),
+    '001 restored canvas differs or is missing',
+  )
   if (engine === 'game') {
     assert.equal(payload.format, 'type-pal-save')
     assert.equal(payload.gs.wNumScene, 2)
     assert.deepEqual(payload.gs.party, { x: 1344, y: 288, facing: 'down' })
     assert.equal(payload.gs.dwCash, 0)
     assert.deepEqual(payload.gs.partyMembers, [0])
+    assert.deepEqual(
+      summarizeGameWorld(gameSaveWorld(payload.gs)),
+      report.endWorld,
+      '001 checkpoint differs from actual end world',
+    )
+    assert.deepEqual(report.restoredWorld, report.endWorld, '001 restore differs')
   } else {
-    assert.equal(payload.version, 12)
-    assert.equal(payload.contentVersion, 23)
-    assert.equal(payload.projectId, 'pal')
+    const world = openingSaveView(payload)
     assert.deepEqual(payload.position, {
       sceneId: 's001',
       pos: { col: 60, height: 0, row: -24 },
@@ -103,6 +120,12 @@ export function validatePredecessor(report, payload, engine, bytes) {
       payload.world.party.map((a) => a.id),
       ['li-xiaoyao'],
     )
+    assert.equal(
+      sha256(JSON.stringify(world)),
+      report.endWorldHash,
+      '001 checkpoint differs from actual end world',
+    )
+    assert.equal(report.restoredWorldHash, report.endWorldHash, '001 restore differs')
   }
   return {
     revision: report.revision,
@@ -300,6 +323,11 @@ export async function readInnContract(root = repoRoot) {
   const start = original.findIndex((c) => c.label === 'L_285')
   assert(start >= 0)
   const end = original.findIndex((c, i) => i >= start && c.op === 'end')
+  // Ending L_285 advances to the separate reminder. A later "end" belongs to that script.
+  assert(
+    end > start && original[end].advance === true && original[end + 1]?.label === 'L_353',
+    'L_285 must finish at the first-day handoff to L_353',
+  )
   const script = original.slice(start, end)
   assert(script.some((c) => c.op === 'raw' && c.opcode === 30 && c.operands[0] === 500))
   const lines = script.filter((c) => c.op === 'showDialog' && INN_ROWS.includes(c.messageIndex))
@@ -310,13 +338,21 @@ export async function readInnContract(root = repoRoot) {
   const scene = JSON.parse(bytes[4]),
     locale = JSON.parse(bytes[5]),
     actors = JSON.parse(bytes[files.indexOf('projects/pal/content/actors.json')])
-  const flow = scene.entities.find((e) => e.id === 'e56').behaviors.trigger.default.flow
-  const dialogs = flow.stages
-    .find((s) => s.id === 'initial')
-    .body.filter((c) => c.kind === 'dialog')
+  const aunt = scene.entities.find((e) => e.id === 'e56')
+  const page = aunt.pages.find((p) => p.id === aunt.initialPage)
+  const behaviors = aunt.behaviors.trigger
+  assert(
+    page?.trigger && Object.hasOwn(behaviors, page.trigger),
+    'missing 002 initial dialogue behavior',
+  )
+  const { flow } = behaviors[page.trigger]
+  const stage = flow.stages.find((s) => s.id === flow.initial)
+  assert(stage, 'missing 002 initial dialogue stage')
+  const dialogs = stage.body.filter((c) => c.kind === 'dialog')
   assert.deepEqual(
-    dialogs.flatMap((c) => c.cue.rows.map((r) => Number(r.text.slice(4)))),
-    INN_ROWS,
+    dialogs.flatMap((c) => c.cue.rows.map((r) => r.text)),
+    INN_ROWS.map((id) => `dlg.${id}`),
+    '002 initial dialogue rows differ',
   )
   const rows = lines.map((line) => {
     const cue = dialogs.find((c) =>

@@ -7,6 +7,7 @@ import { readCaptureWorld } from './capture-local.mjs'
 import { assertContinuousWorldCheckpoint } from './continuous-checkpoint.mjs'
 import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { readGame, readWorld } from './game-observer.mjs'
+import { summarizeGameWorld } from './game-save-world.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
@@ -26,18 +27,6 @@ import { producerExtraInputs } from './producer-inputs.mjs'
 import { directStoryCommand, runStoryJourney } from './story-journey.mjs'
 
 const openingContract = await readOpeningContract(root)
-const worldSummary = (world) => ({
-  sha256: sha256(JSON.stringify(world)),
-  scene: world.scene,
-  party: world.party,
-  members: world.members,
-  cash: world.cash,
-  inventory: world.inventory,
-  levels: world.roles.rgwLevel,
-  hp: world.roles.rgwHP,
-  persistentActors: world.actors.length,
-})
-
 const opening = {
   name: 'game-001',
   packageName: '@type-pal/game',
@@ -282,7 +271,7 @@ const opening = {
     }
     if (capture.enabled) {
       assert.equal(report.timing.status, 'passed', '001 semantic timing failed')
-      report.endWorld = worldSummary(await page.evaluate(readWorld))
+      report.endWorld = summarizeGameWorld(await page.evaluate(readWorld))
       report.endFrame = await waitForOpeningFrame(page, until)
       await capture.finish(page, {
         event: 'room-control-returned',
@@ -299,7 +288,7 @@ const opening = {
       )
       await press('Escape', 'close actual in-game menu', true, 'boundary')
       await until(() => snapshot(), isControllableRoom, 'control restored')
-      report.endWorld = worldSummary(await page.evaluate(readWorld))
+      report.endWorld = summarizeGameWorld(await page.evaluate(readWorld))
       report.endFrame = await waitForOpeningFrame(page, until)
       await page.screenshot({ path: resolve(out, '001-end.png') })
       await press('F5', 'formal quick-save slot 1', true, 'boundary')
@@ -345,7 +334,7 @@ const opening = {
       assert.equal((await snapshot()).menu.cursor, 0, 'slot 1 must be selected')
       await press('Enter', 'load real slot 1 through production restore', true, 'boundary')
       await until(() => snapshot(), isControllableRoom, 'checkpoint restored to controllable room')
-      report.restoredWorld = worldSummary(await page.evaluate(readWorld))
+      report.restoredWorld = summarizeGameWorld(await page.evaluate(readWorld))
       assert.deepEqual(report.restoredWorld, report.endWorld, 'formal restore world differs')
       await press('Escape', 'verify restored input control', true, 'boundary')
       await until(

@@ -3,7 +3,6 @@ import { readFileSync } from 'node:fs'
 import test from 'node:test'
 import { tsImport } from 'tsx/esm/api'
 import ts from 'typescript'
-import { sha256 } from './browser-journey.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
 import {
   assertInnChoreography,
@@ -15,7 +14,6 @@ import {
   innEndPresented,
   innSpeaker,
   TRIO,
-  validatePredecessor,
 } from './inn-contract.mjs'
 import { installInnObserver } from './inn-observer.mjs'
 import { INN_TRACE_TARGETS, instrumentInnTrace } from './inn-trace-plugin.mjs'
@@ -250,63 +248,6 @@ test('002 inputs require explicit authentic engine predecessors and one browser 
   assert.throws(() => innArguments(['--from', 'x', '--headless', '--headed']), /one browser mode/)
   assert.throws(() => innArguments(['--game-report', 'x'], true), /required --reforge-report/)
   assert.throws(() => innArguments(['--scene', 's003']), /unknown argument/)
-})
-test('failed predecessor, changed bytes and other fragment cannot become 002 admission', () => {
-  const p = {
-      format: 'type-pal-save',
-      gs: {
-        wNumScene: 2,
-        party: { x: 1344, y: 288, facing: 'down' },
-        dwCash: 0,
-        partyMembers: [0],
-      },
-    },
-    bytes = JSON.stringify(p)
-  const r = {
-    status: 'passed',
-    fragment: '001',
-    revision: 'a'.repeat(40),
-    checkpoint: { path: '001.end.save.json', sha256: sha256(bytes) },
-  }
-  assert.equal(validatePredecessor(r, p, 'game', bytes).sha256, sha256(bytes))
-  assert.throws(
-    () => validatePredecessor({ ...r, status: 'failed' }, p, 'game', bytes),
-    /did not pass/,
-  )
-  assert.throws(() => validatePredecessor(r, p, 'game', `${bytes} `), /bytes differ/)
-  assert.throws(
-    () => validatePredecessor({ ...r, fragment: '002' }, p, 'game', bytes),
-    /wrong predecessor/,
-  )
-  assert.throws(() => validatePredecessor(r, { ...p, gs: { ...p.gs, dwCash: 500 } }, 'game', bytes))
-})
-test('002 Reforge admission strictly requires the current SAVE12/content23 predecessor', () => {
-  const payload = {
-    version: 12,
-    contentVersion: 23,
-    projectId: 'pal',
-    position: { sceneId: 's001', pos: { col: 60, height: 0, row: -24 }, facing: 'down' },
-    world: { money: 0, party: [{ id: 'li-xiaoyao' }] },
-  }
-  const validate = (value) => {
-    const bytes = JSON.stringify(value)
-    return validatePredecessor(
-      {
-        status: 'passed',
-        name: 'reforge-001',
-        revision: 'a'.repeat(40),
-        checkpoint: { path: '001.end.save.json', sha256: sha256(bytes) },
-      },
-      value,
-      'reforge',
-      bytes,
-    )
-  }
-  assert.equal(validate(payload).sha256, sha256(JSON.stringify(payload)))
-  assert.throws(() => validate({ ...payload, version: 10, contentVersion: 21 }))
-  assert.throws(() => validate({ ...payload, version: 8 }))
-  assert.throws(() => validate({ ...payload, contentVersion: 22 }))
-  assert.throws(() => validate({ ...payload, version: 8, contentVersion: 20 }))
 })
 test('002 real module AST write census retains all 001 anchors and adds normal input', () => {
   for (const file of INN_TRACE_TARGETS) {

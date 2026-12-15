@@ -49,6 +49,7 @@ test('002 predecessor admission rejects fake bytes, wrong story, missing restore
   const bytes = JSON.stringify(payload),
     report = {
       status: 'passed',
+      profile: 'verify',
       name: 'reforge-002',
       fragment: '002',
       engine: 'reforge',
