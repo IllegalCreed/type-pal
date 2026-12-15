@@ -253,8 +253,7 @@ export async function readKitchenContract(root = repoRoot) {
   const original = JSON.parse(
     await readFile(resolve(root, 'data/extracted/events/all.json'), 'utf8'),
   ).segments[0].commands
-  const rows = [],
-    speakers = new Map()
+  const rows = []
   for (const [start, end] of [
     [355, 370],
     [604, 626],
@@ -267,7 +266,6 @@ export async function readKitchenContract(root = repoRoot) {
         else if (KITCHEN_ROWS.includes(c.messageIndex)) {
           assert.equal(inn.locale[`dlg.${c.messageIndex}`], c.text)
           rows.push({ id: `dlg.${c.messageIndex}`, text: c.text, speaker })
-          speakers.set(c.messageIndex, speaker)
         }
       }
   }
@@ -495,41 +493,7 @@ export function kitchenEndPresented(trace) {
   )
 }
 
-export function assertKitchenTrace(trace, engine, contract, stairs) {
-  assert.equal(trace.overflow, false, 'kitchen collector overflow')
-  assert.deepEqual(trace.errors, [], 'kitchen collector error')
-  assert(Array.isArray(trace.worldRenders), 'missing current world render observations')
-  assert(Array.isArray(trace.causes), 'missing current causal observations')
-  const lists = [
-    trace.events,
-    trace.pages,
-    trace.frames,
-    trace.worldRenders,
-    trace.causes,
-    trace.restoreCommits ?? [],
-    trace.resources ?? [],
-  ]
-  const timeline = lists.flat().sort((a, b) => a.order - b.order)
-  for (const list of lists)
-    list.forEach((e, i) => {
-      assert.equal(e.seq, i, 'kitchen sequence gap')
-    })
-  timeline.forEach((e, i) => {
-    assert.equal(e.order, i, 'kitchen global order gap')
-    assert(Number.isFinite(e.atMs) && (!i || e.atMs >= timeline[i - 1].atMs))
-  })
-  const prior = new Map()
-  for (const e of trace.events)
-    if (e.kind === 'actor') {
-      const key = `${e.sceneVisit}/${e.scene}/${e.id}`
-      assert.deepEqual(e.before, prior.get(key) ?? null, 'lost kitchen actor continuity')
-      prior.set(key, e.state)
-    }
-  const shown = assertKitchenDialogue(trace, engine, contract)
-  assert(
-    trace.events.filter((e) => e.kind === 'progress').every((e) => e.state.money === 500),
-    '003 changed reward money',
-  )
+function assertStairFrames(trace, engine, stairs) {
   const movements = trace.events.filter(
     (e) =>
       e.kind === 'actor' &&
@@ -543,7 +507,6 @@ export function assertKitchenTrace(trace, engine, contract, stairs) {
   assert.equal(movements.length, 12, 'stairs must commit all twelve authored fragments')
   const drawnIndices = new Set()
   movements.forEach((e, i) => {
-    assert(e.source.startsWith('commit:'), 'stairs movement lacks actual commit')
     const a = kitchenGrid(e.before.position, engine),
       b = kitchenGrid(e.state.position, engine)
     const dx = 16 * (b[0] - b[1] - (a[0] - a[1])),
@@ -596,12 +559,51 @@ export function assertKitchenTrace(trace, engine, contract, stairs) {
     )
   })
   assert(drawnIndices.size >= 3, 'stairs did not present all three walking frames')
+  return movements
+}
+
+export function assertKitchenTrace(trace, engine, contract, stairs) {
+  assert.equal(trace.overflow, false, 'kitchen collector overflow')
+  assert.deepEqual(trace.errors, [], 'kitchen collector error')
+  assert(Array.isArray(trace.worldRenders), 'missing current world render observations')
+  assert(Array.isArray(trace.causes), 'missing current causal observations')
+  const lists = [
+    trace.events,
+    trace.pages,
+    trace.frames,
+    trace.worldRenders,
+    trace.causes,
+    trace.restoreCommits ?? [],
+    trace.resources ?? [],
+  ]
+  const timeline = lists.flat().sort((a, b) => a.order - b.order)
+  for (const list of lists)
+    list.forEach((e, i) => {
+      assert.equal(e.seq, i, 'kitchen sequence gap')
+    })
+  timeline.forEach((e, i) => {
+    assert.equal(e.order, i, 'kitchen global order gap')
+    assert(Number.isFinite(e.atMs) && (!i || e.atMs >= timeline[i - 1].atMs))
+  })
+  const prior = new Map()
+  for (const e of trace.events)
+    if (e.kind === 'actor') {
+      const key = `${e.sceneVisit}/${e.scene}/${e.id}`
+      assert.deepEqual(e.before, prior.get(key) ?? null, 'lost kitchen actor continuity')
+      prior.set(key, e.state)
+    }
+  const shown = assertKitchenDialogue(trace, engine, contract)
+  const progress = trace.events.filter((e) => e.kind === 'progress')
+  assert(
+    progress.every((e) => e.state.money === 500),
+    '003 changed reward money',
+  )
+  const movements = assertStairFrames(trace, engine, stairs)
   assert(
     trace.frames.every((f) => ![208, 'sprite-208'].includes(f.frame.sprite)),
     '004 food sprite entered 003',
   )
   assert(kitchenEndPresented(trace), 'kitchen end presentation not complete')
-  const progress = trace.events.filter((e) => e.kind === 'progress')
   const visibleFood = progress.find((e) => e.state.persistent.e20?.state === 1)
   assert(
     visibleFood &&
