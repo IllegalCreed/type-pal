@@ -6,20 +6,23 @@ const within = (trace, event) =>
   event.order > trace.renderScope.afterOrder && event.order <= trace.renderScope.throughOrder
 
 export function verifyStoryWorkIO(trace) {
+  const registered = new Set()
   const pending = new Map(),
     completed = []
   for (const event of trace.causes) {
     if (event.phase === 'work-io-start') {
+      assert(Number.isSafeInteger(event.workId) && event.workId > 0, 'work IO identity missing')
+      assert(!registered.has(event.workId), 'work IO identity reused')
       assert(
-        !pending.has(event.workId) && !completed.some((work) => work.workId === event.workId),
-        'work IO identity reused',
+        event.runId && Number.isSafeInteger(event.occurrence?.id) && event.occurrence.id > 0,
+        'work IO lacks originating command',
       )
-      assert(event.runId && event.occurrence, 'work IO lacks originating command')
+      registered.add(event.workId)
       pending.set(event.workId, event)
     } else if (event.phase === 'work-io-end') {
       const start = pending.get(event.workId)
       assert(
-        start && event.runId === start.runId && event.occurrence.id === start.occurrence.id,
+        start && event.runId === start.runId && event.occurrence?.id === start.occurrence.id,
         'work IO ended without matching start',
       )
       completed.push({ workId: event.workId, start: start.order, end: event.order })

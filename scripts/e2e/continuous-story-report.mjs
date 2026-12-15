@@ -58,5 +58,5 @@ const { validated, handoffs } = await prepareContinuousAcceptance(receipt.accept
 receipt.handoffs = handoffs
 assertContinuousTapeBinding(receipt, validated, handoffs)
 await mkdir(resolve(values['--out'], '..'), { recursive: true })
-await writeFile(values['--out'], `${JSON.stringify(receipt, null, 2)}\n`)
+await writeFile(values['--out'], `${JSON.stringify(receipt, null, 2)}\n`, { flag: 'wx' })
 console.log(`[continuous story] ${values['--out']}`)

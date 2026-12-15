@@ -13,22 +13,21 @@ import { verifyInnGamePresentation } from './inn-presentation-intent.mjs'
 import { verifyInterruptedMiaoRoute } from './interrupted-route-contract.mjs'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
 import { verifyMountedRower } from './mounted-rower-contract.mjs'
-import { indexWaitReceipts, verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
-import { verifyStoryHolds, verifyStoryWorkIO } from './story-hold-schedule.mjs'
-import { verifyOpeningDrawClocks } from './world-paint-clock.mjs'
-
-export { verifyStoryHolds, verifyStoryWorkIO }
-
 import { pageCycleProgressCertificates } from './page-cycle-progress.mjs'
 import { verifyReportingRoute } from './reporting-route-contract.mjs'
 import { verifyRestoredAutomaticActivations } from './restored-automatic-cycle.mjs'
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { authoredTerminalCursor } from './script-terminal-intent.mjs'
+import { indexWaitReceipts, verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 import { verifyStaticSourceExitTouch } from './source-exit-wait.mjs'
 import { stationaryAutomaticCertificates } from './stationary-automatic-cycle.mjs'
+import { verifyStoryHolds, verifyStoryWorkIO } from './story-hold-schedule.mjs'
 import { verifyStoryMotion, verifyStoryPartyMotion } from './story-motion-contract.mjs'
 import { verifyStoryPoses } from './story-pose-contract.mjs'
 import { verifyTouchTurnWait } from './visible-touch-turn.mjs'
+import { verifyOpeningDrawClocks } from './world-paint-clock.mjs'
+
+export { verifyStoryHolds, verifyStoryWorkIO }
 
 const leaf = (event) => event.occurrence?.command?.command
 const within = (trace, event) =>
@@ -112,7 +111,9 @@ export function verifyStoryWaits(trace, handoffs, renders, slots, frameCounts) {
       stepTimers.push(start)
       continue
     }
-    const end = waitIndex.endings.get(start.waitId)?.[0]
+    const ends = waitIndex.endings.get(start.waitId) ?? []
+    assert(ends.length <= 1, `wait ${start.waitId}: duplicate settlement`)
+    const [end] = ends
     if (end?.reason === 'deadline') {
       const run = waitIndex.starts.get(start.runId)
       const author = run?.author,
@@ -186,6 +187,12 @@ export function verifyStoryWaits(trace, handoffs, renders, slots, frameCounts) {
     assert.equal(start.occurrence.timing, 'auto', 'unfinished foreground wait')
     if (end) {
       assert.equal(end.reason, 'abort', 'unclassified wait termination')
+      assert(
+        end.runId === start.runId &&
+          end.activityId === start.activityId &&
+          end.occurrence?.id === start.occurrence.id,
+        'timer abort owner differs from registration',
+      )
       assert(
         events.some(
           (e) =>
