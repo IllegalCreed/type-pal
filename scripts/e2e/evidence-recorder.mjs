@@ -154,6 +154,12 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
     return { ...selection, selectedFrameResourceId: recordSpriteFrame(decodedFrame, atMs) }
   }
 
+  const sceneLifecyclePhases = {
+    'commit:scene-materialized': 'materialized',
+    'before:scene-projection': 'projecting',
+    'commit:scene-ready': 'ready',
+    'failed:scene-projection': 'failed',
+  }
   // All story profiles share the world draw clock and completed actor pose spans.
   // Adapters still own their observed scene/actor scope and event lists.
   const createWorldDrawRecorder = ({ append, poses, poseLimit, causalClock, onVisit }) => {
@@ -275,6 +281,20 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
       sceneBoundary,
       startPoint,
       retainRender,
+      retainSceneLifecycle(source) {
+        const phase = entry(sceneLifecyclePhases, source)
+        if (phase)
+          append(
+            poses,
+            { kind: 'scene-lifecycle', phase, source, scene, sceneVisit, tick },
+            poseLimit,
+          )
+      },
+      retainPage(pages, limit, engine, pageScene, page) {
+        const last = pages.at(-1)
+        if (last?.sceneVisit !== sceneVisit || JSON.stringify(last.page) !== JSON.stringify(page))
+          append(pages, { kind: 'page', engine, scene: pageScene, sceneVisit, page }, limit)
+      },
       worldRenders,
       exportPoses() {
         const cut = poses.slice()
@@ -315,6 +335,19 @@ export function createEvidenceRecorder({ context, errors, onOverflow, budgets = 
     resources: () => resources,
     recordViewportCull,
     createWorldDrawRecorder,
+    // Game remaps the two return steps for three-frame directions before applying facing.
+    // This is the selected index. A completed world draw is still required to prove visibility.
+    gameNpcFrame(npc) {
+      let local = npc.scriptedFrame ?? 0
+      const count = npc.nSpriteFrames
+      if (!(count > 0)) return local
+      if (count === 3) {
+        if (local === 2) local = 0
+        else if (local === 3) local = 2
+      }
+      const direction = { down: 0, left: 1, up: 2, right: 3 }[npc.facing] ?? 0
+      return direction * count + local
+    },
     gameParty(gs) {
       const sprite = globalThis.__e2eGameLeaderSprite?.(gs)
       if (!Number.isSafeInteger(sprite) || sprite < 0)

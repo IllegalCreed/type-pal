@@ -7,12 +7,6 @@ export function kitchenCausalObserverScript() {
 
 /** Read-only, bounded observations of actual commits and rendered frames. */
 export function installKitchenObserver(createCausalObserver, createRecorder) {
-  const sceneLifecyclePhases = {
-    'commit:scene-materialized': 'materialized',
-    'before:scene-projection': 'projecting',
-    'commit:scene-ready': 'ready',
-    'failed:scene-projection': 'failed',
-  }
   let reportedVisit = 0
   const events = [],
     pages = [],
@@ -78,22 +72,7 @@ export function installKitchenObserver(createCausalObserver, createRecorder) {
         }
         if (source === 'render:world') retainRender(source, state, id, actor)
       }
-      const phase = Object.hasOwn(sceneLifecyclePhases, source)
-        ? sceneLifecyclePhases[source]
-        : null
-      if (phase)
-        append(
-          events,
-          {
-            kind: 'scene-lifecycle',
-            phase,
-            source,
-            scene: state.scene,
-            sceneVisit: draws.sceneVisit,
-            tick: draws.tick,
-          },
-          8000,
-        )
+      draws.retainSceneLifecycle(source)
       if (control !== state.control) {
         append(
           events,
@@ -134,15 +113,7 @@ export function installKitchenObserver(createCausalObserver, createRecorder) {
   const rendered = (engine, page) => {
     try {
       if (!final || !['s001', 's003'].includes(final.scene)) return
-      if (
-        pages.at(-1)?.sceneVisit !== draws.sceneVisit ||
-        JSON.stringify(pages.at(-1)?.page) !== JSON.stringify(page)
-      )
-        append(
-          pages,
-          { kind: 'page', engine, scene: final.scene, sceneVisit: draws.sceneVisit, page },
-          800,
-        )
+      draws.retainPage(pages, 800, engine, final.scene, page)
     } catch (error) {
       fail(error)
     }
@@ -186,22 +157,13 @@ export function installKitchenObserver(createCausalObserver, createRecorder) {
       const actor = (id) => {
         const e = gs.allEventObjects.find((e) => e.id === id)
         if (!e) throw new Error(`missing kitchen actor ${id}`)
-        let local = e.scriptedFrame ?? 0
-        if (e.nSpriteFrames === 3) {
-          if (local === 2) local = 0
-          else if (local === 3) local = 2
-        }
-        const frame =
-          e.nSpriteFrames > 0
-            ? ({ down: 0, left: 1, up: 2, right: 3 }[e.facing] ?? 0) * e.nSpriteFrames + local
-            : local
         return {
           position: [e.x, e.y],
           facing: e.facing,
           visible: e.sState > 0,
           state: e.sState,
           sprite: e.spriteNum,
-          frame,
+          frame: recorder.gameNpcFrame(e),
           localFrame: e.scriptedFrame ?? 0,
           autoIp: e.autoCursor?.ip ?? null,
           triggerMode: e.triggerMode,
@@ -244,28 +206,7 @@ export function installKitchenObserver(createCausalObserver, createRecorder) {
   globalThis.__kitchenGameRendered = (gs) => {
     try {
       if (!gs || ![2, 4].includes(gs.wNumScene)) return
-      const d = gs.dialogBox
-      if (!d) {
-        rendered('game', null)
-        return
-      }
-      const lines = [...d.shownLines]
-      if (
-        d.currentLineText !== null &&
-        (d.style === 'narration' || d.charsRevealed >= d.currentLineText.length)
-      )
-        lines.push(d.currentLineText)
-      rendered(
-        'game',
-        lines.length
-          ? {
-              instance: causal.gamePageId(d),
-              lines,
-              title: d.titleText ?? null,
-              slot: d.style,
-            }
-          : null,
-      )
+      rendered('game', gs.dialogBox ? causal.completedGamePage(gs.dialogBox) : null)
     } catch (error) {
       fail(error)
     }

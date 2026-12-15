@@ -8,12 +8,6 @@ export function innCausalObserverScript() {
 
 /** Detached, bounded evidence at actual production commit/render boundaries. Never advances a game. */
 export function installInnObserver(createCausalObserver, createRecorder) {
-  const sceneLifecyclePhases = {
-    'commit:scene-materialized': 'materialized',
-    'before:scene-projection': 'projecting',
-    'commit:scene-ready': 'ready',
-    'failed:scene-projection': 'failed',
-  }
   let reportedVisit = 0
   const events = [],
     pages = [],
@@ -87,22 +81,7 @@ export function installInnObserver(createCausalObserver, createRecorder) {
         }
         if (source === 'render:world') retainRender(source, state, id, actor)
       }
-      const phase = Object.hasOwn(sceneLifecyclePhases, source)
-        ? sceneLifecyclePhases[source]
-        : null
-      if (phase)
-        append(
-          events,
-          {
-            kind: 'scene-lifecycle',
-            phase,
-            source,
-            scene: state.scene,
-            sceneVisit: draws.sceneVisit,
-            tick: draws.tick,
-          },
-          6000,
-        )
+      draws.retainSceneLifecycle(source)
       if (control !== state.control) {
         append(
           events,
@@ -143,11 +122,7 @@ export function installInnObserver(createCausalObserver, createRecorder) {
   const rendered = (engine, page) => {
     try {
       if (scene !== 's003') return
-      if (
-        pages.at(-1)?.sceneVisit !== draws.sceneVisit ||
-        JSON.stringify(pages.at(-1)?.page) !== JSON.stringify(page)
-      )
-        append(pages, { kind: 'page', engine, scene, sceneVisit: draws.sceneVisit, page }, 600)
+      draws.retainPage(pages, 600, engine, scene, page)
     } catch (error) {
       fail(error)
     }
@@ -168,6 +143,19 @@ export function installInnObserver(createCausalObserver, createRecorder) {
       fail(error)
     }
   }
+  const gameActor = (e) => ({
+    position: [e.x, e.y],
+    facing: e.facing,
+    visible: e.sState > 0,
+    state: e.sState,
+    frame: e.scriptedFrame ?? 0,
+    sprite: e.spriteNum,
+    trigger: e.triggerLabel ?? null,
+    resume: e.triggerResume ?? null,
+    auto: e.autoLabel ?? null,
+    autoIp: e.autoCursor?.ip ?? null,
+    triggerMode: e.triggerMode,
+  })
   globalThis.__innGame = (gs, source, renderEvidence) => {
     if (gs)
       globalThis.__e2eSceneBoundary({
@@ -185,37 +173,10 @@ export function installInnObserver(createCausalObserver, createRecorder) {
           sprite: gs.PlayerRolesRuntime?.rgwSpriteNum?.[gs.partyMembers?.[0]] ?? null,
         },
       }
-      for (const e of gs.npcs) {
-        actors[`e${e.id}`] = {
-          position: [e.x, e.y],
-          facing: e.facing,
-          visible: e.sState > 0,
-          state: e.sState,
-          frame: e.scriptedFrame ?? 0,
-          sprite: e.spriteNum,
-          trigger: e.triggerLabel ?? null,
-          resume: e.triggerResume ?? null,
-          auto: e.autoLabel ?? null,
-          autoIp: e.autoCursor?.ip ?? null,
-          triggerMode: e.triggerMode,
-        }
-      }
+      for (const npc of gs.npcs) actors[`e${npc.id}`] = gameActor(npc)
       for (const id of [15, 16, 20, 62]) {
         const e = gs.allEventObjects.find((actor) => actor.id === id)
-        if (e && !actors[`e${id}`])
-          actors[`e${id}`] = {
-            position: [e.x, e.y],
-            facing: e.facing,
-            visible: e.sState > 0,
-            state: e.sState,
-            frame: e.scriptedFrame ?? 0,
-            sprite: e.spriteNum,
-            trigger: e.triggerLabel ?? null,
-            resume: e.triggerResume ?? null,
-            auto: e.autoLabel ?? null,
-            autoIp: e.autoCursor?.ip ?? null,
-            triggerMode: e.triggerMode,
-          }
+        if (e && !actors[`e${id}`]) actors[`e${id}`] = gameActor(e)
       }
       record(source, {
         tick: gs.frameNum ?? null,
@@ -237,28 +198,7 @@ export function installInnObserver(createCausalObserver, createRecorder) {
   globalThis.__innGameRendered = (gs) => {
     try {
       if (gs?.wNumScene !== 4) return
-      if (!gs.dialogBox) {
-        rendered('game', null)
-        return
-      }
-      const d = gs.dialogBox,
-        lines = [...d.shownLines]
-      if (
-        d.currentLineText !== null &&
-        (d.style === 'narration' || d.charsRevealed >= d.currentLineText.length)
-      )
-        lines.push(d.currentLineText)
-      rendered(
-        'game',
-        lines.length
-          ? {
-              instance: causal.gamePageId(d),
-              lines,
-              title: d.titleText ?? null,
-              slot: d.style,
-            }
-          : null,
-      )
+      rendered('game', gs.dialogBox ? causal.completedGamePage(gs.dialogBox) : null)
     } catch (error) {
       fail(error)
     }
