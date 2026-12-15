@@ -36,7 +36,9 @@ test('persistent override model consumes actual world selection effects, inherit
       events: [],
     }
   const apply = (command, run) => {
-    const order = trace.causes.length * 2 + 1
+    // Reserve an order and an occurrence for an overlapping writer without
+    // shifting sampled actor commits or their pose references.
+    const order = trace.causes.length * 3 + 2
     trace.causes.push({
       phase: 'command',
       order,
@@ -55,7 +57,7 @@ test('persistent override model consumes actual world selection effects, inherit
           }
         : {},
       occurrence: {
-        id: trace.causes.length + 1,
+        id: order,
         command: { kind: 'leaf', command: { ...command, target } },
       },
     })
@@ -144,16 +146,15 @@ test('persistent override model consumes actual world selection effects, inherit
   const notSampled = structuredClone(trace)
   for (const event of notSampled.causes) event.poses = {}
   assert.equal(checkPersistentEffects(notSampled, [target]).status, 'proved')
+  const competitor = (order) => {
+    const event = structuredClone(trace.causes[0])
+    return { ...event, runId: 2, order, occurrence: { ...event.occurrence, id: order } }
+  }
   const borrowed = structuredClone(trace)
-  for (const event of borrowed.causes) event.order *= 2
-  borrowed.causes.splice(1, 0, {
-    ...structuredClone(borrowed.causes[0]),
-    order: borrowed.causes[0].order + 1,
-    runId: 2,
-  })
+  borrowed.causes.splice(1, 0, competitor(4))
   assert.equal(checkPersistentEffects(borrowed, [target]).witness.rule, 'effect-competing-write')
   const preexistingWriter = structuredClone(trace)
-  preexistingWriter.initialCauses = [{ ...structuredClone(trace.causes[0]), order: 0, runId: 2 }]
+  preexistingWriter.initialCauses = [competitor(1)]
   assert.equal(
     checkPersistentEffects(preexistingWriter, [target]).witness.rule,
     'effect-competing-write',
@@ -234,8 +235,9 @@ test('persistent own-deadline proof checks real host money, inventory, music and
   ]
   const host = {}
   for (const name of kinds) {
-    const method = declaration.initializer.properties.find((p) => p.name?.getText(ast) === name)
-    assert(method)
+    const methods = declaration.initializer.properties.filter((p) => p.name?.getText(ast) === name)
+    assert.equal(methods.length, 1, name)
+    const [method] = methods
     const code = ts.transpile(`const actual = ${method.initializer.getText(ast)};`, {
       target: ts.ScriptTarget.ES2022,
     })
@@ -261,7 +263,10 @@ test('persistent own-deadline proof checks real host money, inventory, music and
       worldSource: 'observe:causal',
       world: structuredClone(world),
       ...(phase === 'stage-settled' ? { decision: 'continue' } : {}),
-      occurrence: { id: trace.causes.length + 1, command: { kind: 'leaf', command } },
+      occurrence:
+        phase === 'command'
+          ? { id: trace.causes.length + 1, command: { kind: 'leaf', command } }
+          : structuredClone(trace.causes.at(-1).occurrence),
     })
   for (const command of commands) {
     observe('command', command)
@@ -273,7 +278,7 @@ test('persistent own-deadline proof checks real host money, inventory, music and
       { currentSceneId: () => 's001' },
     )
   }
-  observe('stage-settled', commands.at(-1))
+  observe('stage-settled')
   const result = checkPersistentEffects(trace, [])
   assert.equal(result.status, 'proved')
   assert.equal(result.checked, 6)
@@ -319,7 +324,10 @@ test('party replacement retains live instances and seeds new templates; relative
       world: structuredClone(world),
       decision: 'continue',
       poses,
-      occurrence: { id: trace.causes.length + 1, command: { kind: 'leaf', command } },
+      occurrence:
+        phase === 'command'
+          ? { id: trace.causes.length + 1, command: { kind: 'leaf', command } }
+          : structuredClone(trace.causes.at(-1).occurrence),
     })
   for (const members of [[first, second], [second], [first, second]]) {
     observe('command', { kind: 'setParty', members })
@@ -339,14 +347,15 @@ test('party replacement retains live instances and seeds new templates; relative
     'utf8',
   )
   const ast = ts.createSourceFile('main.ts', source, ts.ScriptTarget.Latest, true)
-  let resolver
+  const resolvers = []
   const visit = (node) => {
     if (ts.isPropertyAssignment(node) && node.name.getText(ast) === 'entityPosRelativeToParty')
-      resolver = node.initializer
+      resolvers.push(node.initializer)
     ts.forEachChild(node, visit)
   }
   visit(ast)
-  assert(resolver)
+  assert.equal(resolvers.length, 1)
+  const [resolver] = resolvers
   const player = { pos: { col: 140, row: 26.5, height: 0 } },
     entity = { id: 'e83', pos: { col: 0, row: 0, height: 0 } }
   const resolvePosition = new Function(
@@ -371,6 +380,11 @@ test('party replacement retains live instances and seeds new templates; relative
   )
   await host.execute(command, {}, new AbortController().signal)
   observe('stage-settled')
+  assert.deepEqual(trace.causes.at(-1).world.script.entityPos.s004.e83, {
+    col: 139.5,
+    row: 34,
+    height: 0,
+  })
   assert.equal(checkPersistentEffects(trace, []).status, 'proved')
   trace.causes.at(-1).world.script.entityPos.s004.e83.col++
   assert.equal(checkPersistentEffects(trace, []).status, 'rejected')

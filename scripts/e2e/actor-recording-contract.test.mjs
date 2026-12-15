@@ -126,19 +126,29 @@ test('001/002 actual projection commit captures each real selection immediately,
         selection.kind === 'inherit' ? null : selection,
       )
     }
-    api.setEntityTriggerActivation(world.script, entities[2], target, {
+    const activation = {
       kind: 'use',
       value: { on: 'touch', range: 2 },
-    })
-    commit({ kind: 'setEntityTriggerActivation', target }, undefined, signal)
-    api.selectBaseEntityPage(world.script, entities[2], target, { kind: 'use', value: 'away' })
-    commit({ kind: 'selectEntityPage', target }, undefined, signal)
+    }
+    const activate = () => {
+      api.setEntityTriggerActivation(world.script, entities[2], target, activation)
+      commit(
+        { kind: 'setEntityTriggerActivation', target, selection: activation },
+        undefined,
+        signal,
+      )
+    }
+    activate()
+    const page = { kind: 'use', value: 'away' }
+    api.selectBaseEntityPage(world.script, entities[2], target, page)
+    commit({ kind: 'selectEntityPage', target, selection: page }, undefined, signal)
     const events = actorEvents(),
       last = events.at(-1)
     assert.deepEqual(
       events.map((e) => e.state.behavior?.trigger?.selection ?? null),
       [{ kind: 'use', value: 'a' }, { kind: 'use', value: 'b' }, null, null, null],
     )
+    assert.deepEqual(events.at(-2).state.behavior.triggerActivation, activation)
     assert.equal(last.state.behavior.page, 'away')
     assert.equal(last.state.behavior.triggerActivation, undefined)
     assert.equal(last.state.behavior.auto?.selection, undefined)
@@ -174,7 +184,7 @@ test('001/002 actual projection commit captures each real selection immediately,
       scope.worldPresentation.clearEntityFrame('e10')
       scope.motion.markGait('e10', 'auto', 17)
       scope.motion.coordinator.setAuthority('e10', { kind: 'script' })
-      commit({ kind: 'setEntityTriggerActivation', target })
+      activate()
       const actual = actorEvents().at(-1).state.frameDebug
       assert.deepEqual(
         [actual.override, actual.gait, actual.gaitOwner, actual.explicit, actual.authority],
