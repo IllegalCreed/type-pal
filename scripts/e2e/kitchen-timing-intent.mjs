@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import { originalSpriteNumber } from './game-pose-semantics.mjs'
+import { verifyHallMotionCadence } from './hall-motion-cadence.mjs'
 import { verifyInnGamePresentation } from './inn-presentation-intent.mjs'
-import { verifyInnMotionCadence } from './inn-timing-intent.mjs'
 import {
   kitchenTargets,
   kitchenTerminalCursor,
@@ -203,7 +203,7 @@ export function compareKitchenTimingIntent(
   check('sourceCycle', () => verifyKitchenSourceCycle(game, renders))
   check('sourceWalk', () => verifyKitchenSourceWalk(game, moves, states, position))
   check('motionCadence', () => {
-    const motion = verifyInnMotionCadence(reforge, moves, renders, { actors: ['e56'], routes: 3 })
+    const motion = verifyHallMotionCadence(reforge, moves, renders, { actors: ['e56'], routes: 3 })
     assert.deepEqual(
       motion.map((e) => e.to),
       kitchenTargets,

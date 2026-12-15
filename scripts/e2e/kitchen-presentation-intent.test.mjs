@@ -103,5 +103,5 @@ test('003 restored fixed frame survives script authority and is bound to its loa
   assert.throws(verify, /projection changed saved frame/)
   projection.fixedFrame = 1
   poses.e62[1].frame = 0
-  assert.throws(verify, /unexplained actual animation frame/)
+  assert.throws(verify, /e62: unexplained actual pose at render 2/u)
 })
