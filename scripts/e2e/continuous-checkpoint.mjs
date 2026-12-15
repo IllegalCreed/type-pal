@@ -143,8 +143,16 @@ const gridTripleDrivers = new Set(['004', '005', '006'])
 
 /** Bind the driver's exact coordinate representation to its detached native world. */
 export function assertContinuousEndpoint({ engine, fragment, world, endWorld, state }) {
+  assert(engine === 'game' || engine === 'reforge', 'unknown chapter engine')
   const game = engine === 'game'
   const actor = game ? world.gs.party : world.position
+  assert(
+    game
+      ? Number.isSafeInteger(world.gs.wNumScene) && world.gs.wNumScene > 0
+      : typeof actor.sceneId === 'string' && actor.sceneId.length > 0,
+    'missing native scene',
+  )
+  assert(['up', 'down', 'left', 'right'].includes(actor.facing), 'missing or invalid native facing')
   const scene = game ? `s${String(world.gs.wNumScene - 1).padStart(3, '0')}` : actor.sceneId
   const native = game ? [actor.x, actor.y] : [actor.col, actor.row, actor.height]
   assert(native.every(Number.isFinite), 'missing exact end positions')

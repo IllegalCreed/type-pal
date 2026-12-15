@@ -1084,6 +1084,7 @@ export function createScriptCausalObserver({
     read: () => causes,
     gamePageId,
     completedGamePage,
+    ownerOf: (runner) => runners.get(runner)?.identity,
     reforgePage,
   }
 }

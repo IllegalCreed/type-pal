@@ -11,7 +11,13 @@ test('local room handoff requires the actual previous document and no restore in
     return {
       mode,
       predecessor,
-      previousReport: { ...identity, fragment: '023', world: predecessor, first: page, last: page },
+      previousReport: {
+        ...identity,
+        fragment: '023',
+        world: structuredClone(predecessor),
+        first: page,
+        last: page,
+      },
       report: { ...identity, fragment: '024', first: { ...page }, last: { ...page } },
       trace: { gameRestores: [], restoreCommits: [], saveCaptures: [], saveCompletions: [] },
     }
@@ -20,9 +26,22 @@ test('local room handoff requires the actual previous document and no restore in
   const replacement = structuredClone(sides)
   replacement[1].report.first.document++
   replacement[1].report.last.document++
-  assert.throws(() => assertDiagnosticPair(replacement, '023', '024'))
+  assert.throws(() => assertDiagnosticPair(replacement, '023', '024'), {
+    actual: 1201,
+    expected: 1202,
+  })
+  const stale = structuredClone(sides)
+  stale[0].predecessor.scene = 's001'
+  assert.throws(() => assertDiagnosticPair(stale, '023', '024'), {
+    actual: { scene: 's001' },
+    expected: { scene: 's002' },
+  })
   sides[0].trace.gameRestores.push({ order: 1 })
   assert.throws(() => assertDiagnosticPair(sides, '023', '024'), /gameRestores/)
+  sides[0].trace.gameRestores = []
+  delete sides[1].previousReport.world
+  delete sides[1].predecessor
+  assert.throws(() => assertDiagnosticPair(sides, '023', '024'), /missing predecessor world/)
 })
 
 test('a route cannot finish one cell early or confuse first-stage height with tile coordinates', () => {

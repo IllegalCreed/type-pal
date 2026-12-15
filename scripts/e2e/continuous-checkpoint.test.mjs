@@ -140,3 +140,23 @@ test('chapter drivers bind exact stage and control positions including native 01
     }
   }
 })
+
+test('001 missing native facing cannot be corroborated by two missing observations', () => {
+  const world = { gs: { wNumScene: 2, party: { x: 1344, y: 288 } } }
+  const endWorld = { scene: 's001', position: [1344, 288] }
+  const state = { scene: 2, position: [1344, 288] }
+  assert.throws(
+    () => assertContinuousEndpoint({ engine: 'game', fragment: '001', world, endWorld, state }),
+    /native facing/,
+  )
+})
+
+test('002 cannot certify a Reforge stage when the native scene ID was omitted everywhere', () => {
+  const world = { position: { col: 126, row: 46, height: 0, facing: 'down' } }
+  const state = { position: [126, 46, 0], runtime: { facing: 'down' } }
+  const endWorld = { position: [126, 46, 0], facing: 'down' }
+  assert.throws(
+    () => assertContinuousEndpoint({ engine: 'reforge', fragment: '002', world, endWorld, state }),
+    /native scene/,
+  )
+})

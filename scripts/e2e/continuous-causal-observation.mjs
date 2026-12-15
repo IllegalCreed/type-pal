@@ -4,8 +4,6 @@ import { createScriptCausalObserver } from './script-causal-observer.mjs'
 const standard = String(createScriptCausalObserver)
 const frameTap = 'globalThis.__openingCauseFrame = (data) => {\n    snapshotReforge()'
 const snapshotTap = 'const snapshotReforge = () => {'
-const observerResult =
-  'return { clock: () => causalClock, read: () => causes, gamePageId, reforgePage }'
 const sparse = standard.replace(frameTap, 'globalThis.__openingCauseFrame = (data) => {')
 const maze = sparse.replace(snapshotTap, `${snapshotTap}\n    if (skipMazeCausalSnapshot) return`)
 const variants = [
@@ -143,7 +141,7 @@ function installLiveCausalObserver(factory) {
 
 export function liveCausalObserverEntry(fragment, prior, diagnosticStart) {
   assert(
-    [frameTap, snapshotTap, observerResult].every((anchor) => standard.split(anchor).length === 2),
+    [frameTap, snapshotTap].every((anchor) => standard.split(anchor).length === 2),
     'native causal taps changed',
   )
   const factory = standard
@@ -154,13 +152,6 @@ export function liveCausalObserverEntry(fragment, prior, diagnosticStart) {
     .replace(
       snapshotTap,
       `${snapshotTap}\n    if (globalThis.__liveCausality.skipSnapshot()) return`,
-    )
-    .replace(
-      observerResult,
-      `return {
-        clock: () => causalClock, read: () => causes, gamePageId, reforgePage,
-        ownerOf: (runner) => runners.get(runner)?.identity
-      }`,
     )
   return `globalThis.__liveCausality ??= (${installLiveCausalObserver})(${factory});
     globalThis.__liveCausality.startSegment(${JSON.stringify(fragment)}, ${JSON.stringify(prior)}, ${JSON.stringify(diagnosticStart)});

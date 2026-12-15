@@ -86,6 +86,11 @@ export function assertContinuousCheckpoint(fragment, engine, state) {
   if (fragment === '002') {
     const trio = state?.trio ?? []
     assert.equal(trio.length, 3, `continuous ${engine} 002 missing trio state`)
+    assert.deepEqual(
+      trio.map((actor) => actor.id).sort(),
+      ['e59', 'e60', 'e61'],
+      '002 guest identities differ',
+    )
     assert(
       trio.every((actor) => actor.visible === false),
       `continuous ${engine} 002 ended before all three Miao guests left the corridor`,

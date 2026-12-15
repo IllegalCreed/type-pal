@@ -7,7 +7,6 @@ import { createContext, runInContext } from 'node:vm'
 import { withContinuousChapterProbes } from './continuous-chapter-probes.mjs'
 import {
   assertContinuousCheckpoint,
-  CONTINUOUS_SCENE_CHECKPOINTS,
   CONTINUOUS_STORY_FRAGMENTS,
   continuousFragmentContext,
   continuousStoryActions,
@@ -64,18 +63,10 @@ test('continuous story registry is six ordered story fragments with no specialis
   assert(CONTINUOUS_STORY_FRAGMENTS.every((fragment) => fragment.checkpoints.length > 0))
 })
 
-test('continuous checkpoints are scene-boundary oracles, not action-count labels', () => {
-  assert.equal(CONTINUOUS_SCENE_CHECKPOINTS['002'].game, 4)
-  assert.deepEqual(assertContinuousCheckpoint('005', 'reforge', { scene: 's004' }), {
-    fragment: '005',
-    engine: 'reforge',
-    scene: 's004',
-  })
-  assert.throws(
-    () => assertContinuousCheckpoint('002', 'reforge', { scene: 's001' }),
-    /stopped at scene s001; expected s003/,
-  )
-  assertContinuousCheckpoint('002', 'reforge', {
+test('002 requires the actual three departed guests and the resolved hallway handoff in both engines', () => {
+  const trio = ['e59', 'e60', 'e61'].map((id) => ({ id, visible: false }))
+  const game = { scene: 4, position: [1280, 1376], trio }
+  const reforge = {
     scene: 's003',
     runtime: { position: { col: 126, row: 46 } },
     script: {
@@ -84,22 +75,32 @@ test('continuous checkpoints are scene-boundary oracles, not action-count labels
         entities: { s003: { e56: { auto: { cursor: { at: { kind: 'completed' } } } } } },
       },
     },
-    trio: [{ visible: false }, { visible: false }, { visible: false }],
-  })
+    trio,
+  }
+  for (const [engine, state] of Object.entries({ game, reforge })) {
+    const verify = (candidate) => assertContinuousCheckpoint('002', engine, candidate)
+    verify(state)
+    const early = structuredClone(state)
+    early.trio[1].visible = true
+    assert.throws(() => verify(early), /before all three Miao guests left/)
+    const moved = structuredClone(state)
+    if (engine === 'game') moved.position = [1264, 1368]
+    else moved.runtime.position.row++
+    assert.throws(() => verify(moved), /unexpected party position/)
+  }
+  const verifyAunt = () => assertContinuousCheckpoint('002', 'reforge', reforge)
   assert.throws(
-    () =>
-      assertContinuousCheckpoint('002', 'reforge', {
-        scene: 's003',
-        runtime: { position: { col: 126, row: 46 } },
-        script: {
-          entityPos: { s003: { e56: { col: 137, row: 66 } } },
-          behaviors: {
-            entities: { s003: { e56: { auto: { cursor: { at: { kind: 'completed' } } } } } },
-          },
-        },
-        trio: [{ visible: false }, { visible: true }, { visible: false }],
-      }),
-    /before all three Miao guests left/,
+    () => assertContinuousCheckpoint('002', 'reforge', { ...reforge, scene: 's001' }),
+    /stopped at scene s001; expected s003/,
+  )
+  reforge.script.entityPos.s003.e56.col--
+  assert.throws(verifyAunt, /stale Li Daniang/)
+  reforge.script.entityPos.s003.e56.col++
+  reforge.script.behaviors.entities.s003.e56.auto.cursor.at = { kind: 'stage', stage: 'initial' }
+  assert.throws(verifyAunt, /finished the hallway auto/)
+  assert.throws(
+    () => assertContinuousCheckpoint('002', 'game', { ...game, trio: [trio[0], trio[0], trio[2]] }),
+    /guest identities/,
   )
 })
 
@@ -119,6 +120,12 @@ test('plan rejects missing, reordered, failed and specialist reports', () => {
   assert.throws(
     () => continuousStoryPlan({ gameReports: reordered, reforgeReports: reforge }),
     /out of order/,
+  )
+  const failed = structuredClone(reforge)
+  failed[3].status = 'failed'
+  assert.throws(
+    () => continuousStoryPlan({ gameReports: game, reforgeReports: failed }),
+    /reforge 004 is not passed/,
   )
   const specialist = game.map((entry, index) => (index === 3 ? { ...entry, case: 'items' } : entry))
   assert.throws(

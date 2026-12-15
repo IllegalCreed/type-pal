@@ -20,6 +20,10 @@ export function assertDiagnosticPair(sides, from, to) {
     }
     assert.equal(prior.last.document, report.first.document)
     assert(!report.restoredHandoff)
+    assert(
+      prior.world && typeof prior.world === 'object' && !Array.isArray(prior.world),
+      'missing predecessor world',
+    )
     assert.deepEqual(side.predecessor, prior.world)
     for (const key of ['gameRestores', 'restoreCommits', 'saveCaptures', 'saveCompletions'])
       assert.deepEqual(trace[key], [], `unexpected ${key} during local handoff`)
