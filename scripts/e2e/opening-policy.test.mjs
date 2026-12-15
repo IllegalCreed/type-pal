@@ -45,13 +45,13 @@ test('only real dialogue wait states produce Confirm; typing and tail waits run 
   assert.throws(() => storyAction({ ...room, dialog: { phase: 'unknown' } }), /unknown dialogue/)
 })
 test('unknown scene, battle, menu and video fail closed', () => {
-  for (const override of [
-    { scene: 3 },
-    { mode: 'battle' },
-    { menu: { kind: 'opening' } },
-    { video: { path: '/extracted/videos/4.mp4' } },
+  for (const [override, reason] of [
+    [{ scene: 3 }, /unexpected scene/],
+    [{ mode: 'battle' }, /unexpected story mode/],
+    [{ menu: { kind: 'opening' } }, /unexpected menu/],
+    [{ video: { path: '/extracted/videos/4.mp4' } }, /unexpected story video/],
   ]) {
-    assert.throws(() => storyAction({ ...room, ...override }))
+    assert.throws(() => storyAction({ ...room, ...override }), reason)
   }
 })
 test('scene transition cannot fake the opening: video ended and three scene-bound anchors required', () => {
@@ -62,15 +62,26 @@ test('scene transition cannot fake the opening: video ended and three scene-boun
     assert.throws(() => assertOpeningEvidence(p), /missing story anchor/)
   }
   const p = proof()
+  p.lines[0].map = 12
+  assert.throws(() => assertOpeningEvidence(p), /missing story anchor on map 20/)
+  p.lines[0].map = 20
   p.videos[0].kind = 'attached'
   assert.throws(() => assertOpeningEvidence(p), /native video 3/)
   p.videos[0] = { kind: 'ended', path: '/extracted/videos/2.mp4' }
   assert.throws(() => assertOpeningEvidence(p), /native video 3/)
 })
-test('bounded log fails at overflow; no frame or glyph progress in state keys', () => {
+test('bounded log fails at overflow; a frame alone cannot acknowledge input', () => {
   const log = []
   appendBounded(log, 1, 1)
   assert.throws(() => appendBounded(log, 2, 1), /overflow/)
   assert.deepEqual(log, [1])
-  assert.equal(stateKey({ ...room, frame: 1 }), stateKey({ ...room, frame: 100 }))
+  assert.equal(
+    stateKey({ ...room, frame: 1, position: [0, 0] }),
+    stateKey({ ...room, frame: 100, position: [1, 0] }),
+  )
+  const dialog = { phase: 'waiting-page-key', text: '继续', shown: [] }
+  assert.notEqual(
+    stateKey({ ...room, dialog }),
+    stateKey({ ...room, dialog: { ...dialog, phase: 'waiting-end-key' } }),
+  )
 })

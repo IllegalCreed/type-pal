@@ -62,7 +62,7 @@ export function assertReforgeOpening(report, introPath) {
       report.events.some(
         (e) =>
           e.state.runtime?.sceneId === sceneId &&
-          e.state.runtime.dialogue?.phase !== 'typing' &&
+          ['waiting-input', 'auto-advance'].includes(e.state.runtime.dialogue?.phase) &&
           e.state.runtime.dialogue?.pageTextIds.includes(textId) &&
           e.state.runtime.dialogue.pageText.replace(/\s/g, '').includes(text),
       ),
@@ -71,17 +71,30 @@ export function assertReforgeOpening(report, introPath) {
   }
 }
 
-/** SAVE12 explicitly defaults the use-count container and clears transient actor conditions on load. */
+// The early journey compares checkpoints, not arbitrary saves. SAVE12 supplies an
+// absent skill-use map. Restoration clears party and reserve conditions, which
+// these fragments must not carry. Reject any such change before comparing.
+function emptyOrAbsent(items) {
+  return items === undefined || (Array.isArray(items) && items.length === 0)
+}
+
 export function openingSaveView(payload) {
   assert.equal(payload.version, 12)
   assert.equal(payload.contentVersion, 23)
   assert.equal(payload.projectId, 'pal')
   const value = structuredClone(payload)
-  value.world.skillUseCounts ??= {}
+  if (!Object.hasOwn(value.world, 'skillUseCounts')) value.world.skillUseCounts = {}
+  const counts = value.world.skillUseCounts
+  assert(
+    counts && typeof counts === 'object' && !Array.isArray(counts),
+    'invalid skillUseCounts container',
+  )
   for (const actor of [...value.world.party, ...(value.world.reserve ?? [])]) {
     assert(
-      !actor.poisons?.length && !actor.extraStatuses?.length && actor.extraPoisonRes === undefined,
-      '001 unexpectedly carries actor conditions; do not silently erase them from comparison',
+      emptyOrAbsent(actor.poisons) &&
+        emptyOrAbsent(actor.extraStatuses) &&
+        actor.extraPoisonRes === undefined,
+      'early checkpoint unexpectedly carries actor conditions; do not silently erase them from comparison',
     )
     delete actor.poisons
     delete actor.extraStatuses

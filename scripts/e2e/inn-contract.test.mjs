@@ -1,30 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assertInnChoreography, assertInnEvidence, innSpeaker } from './inn-contract.mjs'
+import { assertInnChoreography, assertInnEvidence } from './inn-contract.mjs'
 
 const TRIO = ['e59', 'e60', 'e61']
 const INN_ROWS = [25, 27, 29, 30, 32, 33, 34, 36, 37, 38, 40, 41, 43, 45, 46, 47, 49, 50, 51, 53]
-test('actor identity resolves actual actor name/locale or explicit speaker override, never hardcodes an aunt', () => {
-  const actors = [
-      { id: 'a', name: 'name.a' },
-      { id: 'b', name: 'name.b' },
-    ],
-    locale = { 'name.a': '甲', 'name.b': '乙', speaker: '丙' }
-  assert.equal(innSpeaker({ kind: 'actor', actor: 'b' }, actors, locale), '乙')
-  assert.equal(
-    innSpeaker({ kind: 'actor', actor: 'b', speakerOverride: 'speaker' }, actors, locale),
-    '丙',
-  )
-  assert.equal(innSpeaker({ kind: 'narration' }, actors, locale), null)
-  assert.throws(
-    () => innSpeaker({ kind: 'actor', actor: 'unknown' }, actors, locale),
-    /unknown inn actor/,
-  )
-  assert.throws(() => innSpeaker({ kind: 'actor', actor: 'b' }, actors, {}), /missing inn speaker/)
-})
 const fixtureContract = {
   hashes: {},
-  locale: { 'speaker.fixture': '苗人头领' },
+  locale: { 'speaker.fixture': '苗人头领', 'spk.李逍遥': '李逍遥' },
   rows: INN_ROWS.map((id) => ({ id: `dlg.${id}`, text: `row ${id}`, speaker: '苗人头领' })),
 }
 function evidenceFixture(engine = 'reforge') {
@@ -144,8 +126,6 @@ function evidenceFixture(engine = 'reforge') {
       errors: [],
       final: { control: true, roomActors: ['e24', 'e25', 'e26'].map((id) => ({ id, state: 2 })) },
     },
-    timeline,
-    actor,
     displayed,
   }
 }
@@ -242,7 +222,7 @@ test('missing/extra rows and wrong actual rendered speaker fail rather than infe
     const { trace } = evidenceFixture()
     if (kind === 'missing') trace.pages[0].page = null
     if (kind === 'extra') trace.pages[0].page.pageText = 'extra line'
-    if (kind === 'speaker') trace.pages[0].page.speaker = '李逍遥'
+    if (kind === 'speaker') trace.pages[0].page.speaker = 'spk.李逍遥'
     assert.throws(
       () => assertInnEvidence(trace, 'reforge', fixtureContract),
       { missing: /missing\/reordered/, extra: /unexpected displayed/, speaker: /wrong speaker/ }[
@@ -345,4 +325,10 @@ test('choreography preserves prior start, leader pause, reward interlude and fin
       }[kind],
     )
   }
+})
+
+test('002 a page borrowed from another scene cannot establish the hall dialogue', () => {
+  const { trace } = evidenceFixture('game')
+  trace.pages[0].scene = 's001'
+  assert.throws(() => assertInnEvidence(trace, 'game', fixtureContract), /outside the inn hall/)
 })

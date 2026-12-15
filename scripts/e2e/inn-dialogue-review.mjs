@@ -163,13 +163,24 @@ function compareDrawings(source) {
 }
 
 function actorFramesIn(records, span) {
-  // Game can present one world draw while separate palette and dialogue clocks advance.
-  return (
-    records?.map((row, index) => ({
-      ...row,
-      heldUntilMs: records[index + 1]?.atMs ?? row.endAtMs,
-    })) ?? []
-  ).filter(({ atMs, heldUntilMs }) => heldUntilMs > span.startAtMs && atMs <= span.endAtMs)
+  if (!records) return []
+  // The next world draw ends the preceding pose. Reject a broken clock before
+  // intersecting with speech, or a reversed interval can hide a wrong pose.
+  const draws = records.map((row, index) => {
+    const { atMs, endAtMs } = row
+    const next = records[index + 1]
+    assert(
+      Number.isFinite(atMs) &&
+        Number.isFinite(endAtMs) &&
+        atMs <= endAtMs &&
+        (!next || (next.atMs > atMs && next.atMs >= endAtMs)),
+      `actor draw clock at record ${index}`,
+    )
+    return { ...row, heldUntilMs: next?.atMs ?? endAtMs }
+  })
+  return draws.filter(
+    ({ atMs, heldUntilMs }) => heldUntilMs > span.startAtMs && atMs <= span.endAtMs,
+  )
 }
 
 function coversTime(observed, span) {

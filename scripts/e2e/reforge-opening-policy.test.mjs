@@ -74,15 +74,16 @@ test('future declared rows and typing pages cannot fake a displayed story anchor
   }))
   const proof = { videos: [{ path: '/intro', kind: 'ended' }], events }
   assertReforgeOpening(proof, '/intro')
-  const bad = structuredClone(proof)
-  bad.events[2].state.runtime.dialogue.pageTextIds = ['dlg.1382']
-  assert.throws(() => assertReforgeOpening(bad, '/intro'), /missing s001\/dlg.1383/)
-  bad.events[2].state.runtime.dialogue.pageTextIds = ['dlg.1383']
-  bad.events[2].state.runtime.dialogue.phase = 'typing'
-  assert.throws(() => assertReforgeOpening(bad, '/intro'), /missing/)
-  bad.events[2].state.runtime.dialogue.phase = 'waiting-input'
-  bad.events[2].state.runtime.dialogue.pageText = 'dlg.1383'
-  assert.throws(() => assertReforgeOpening(bad, '/intro'), /missing/)
+  for (const patch of [
+    { pageTextIds: ['dlg.1382'] },
+    { phase: 'typing' },
+    { phase: 'retained' },
+    { pageText: 'dlg.1383' },
+  ]) {
+    const bad = structuredClone(proof)
+    Object.assign(bad.events[2].state.runtime.dialogue, patch)
+    assert.throws(() => assertReforgeOpening(bad, '/intro'), /missing s001\/dlg.1383/)
+  }
   assert.throws(() => assertReforgeOpening({ ...proof, videos: [] }, '/intro'), /video/)
 })
 test('checkpoint comparison is read-only and only normalizes explicitly optional/transient fields', () => {
@@ -92,18 +93,46 @@ test('checkpoint comparison is read-only and only normalizes explicitly optional
     contentVersion: 23,
     projectId: 'pal',
     position: { sceneId: 's001' },
-    world: { party: [{ id: 'p', hp: 100, poisons: [] }], inventory: [], money: 7 },
+    world: {
+      party: [{ id: 'p', hp: 100, poisons: [] }],
+      reserve: [{ id: 'q', extraStatuses: [] }],
+      inventory: [],
+      money: 7,
+    },
   }
   const before = structuredClone(save),
     normalized = openingSaveView(save)
   assert.deepEqual(save, before)
-  assert.equal(normalized.world.party[0].hp, 100)
+  assert.deepEqual(normalized.world.party, [{ id: 'p', hp: 100 }])
+  assert.deepEqual(normalized.world.reserve, [{ id: 'q' }])
   assert.deepEqual(normalized.world.skillUseCounts, {})
-  const poisoned = structuredClone(save)
-  poisoned.world.party[0].poisons = [{ poisonId: 1 }]
-  assert.throws(() => openingSaveView(poisoned), /unexpectedly carries/)
-  assert.throws(() => openingSaveView({ ...save, version: 7 }))
-  assert.throws(() => openingSaveView({ ...save, version: 8 }))
-  assert.throws(() => openingSaveView({ ...save, contentVersion: 22 }))
-  assert.throws(() => openingSaveView({ ...save, projectId: 'other' }))
+  const used = { p: { fire: 1 } }
+  assert.deepEqual(
+    openingSaveView({ ...save, world: { ...save.world, skillUseCounts: used } }).world
+      .skillUseCounts,
+    used,
+  )
+  for (const skillUseCounts of [null, [], 0]) {
+    assert.throws(
+      () => openingSaveView({ ...save, world: { ...save.world, skillUseCounts } }),
+      /skillUseCounts/,
+    )
+  }
+  for (const [group, field, value] of [
+    ['party', 'poisons', [{ poisonId: 'p1' }]],
+    ['party', 'poisons', {}],
+    ['reserve', 'extraStatuses', null],
+    ['reserve', 'extraPoisonRes', 0],
+  ]) {
+    const altered = structuredClone(save)
+    altered.world[group][0][field] = value
+    assert.throws(() => openingSaveView(altered), /actor conditions/)
+  }
+  for (const [key, actual, expected] of [
+    ['version', 11, 12],
+    ['contentVersion', 22, 23],
+    ['projectId', 'other', 'pal'],
+  ]) {
+    assert.throws(() => openingSaveView({ ...save, [key]: actual }), { actual, expected })
+  }
 })

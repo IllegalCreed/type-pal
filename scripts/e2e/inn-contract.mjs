@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { repoRoot, sha256 } from './browser-journey.mjs'
+import { authoredSpeaker, localizedSpeaker } from './dialogue-speaker.mjs'
 import { gameSaveWorld, summarizeGameWorld } from './game-save-world.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
@@ -358,27 +359,14 @@ export async function readInnContract(root = repoRoot) {
     const cue = dialogs.find((c) =>
       c.cue.rows.some((r) => r.text === `dlg.${line.messageIndex}`),
     ).cue
-    const speaker = innSpeaker(cue.identity, actors, locale)
+    const speaker = authoredSpeaker(cue.identity, actors, locale)
     assert.equal(locale[`dlg.${line.messageIndex}`], line.text)
     return { id: `dlg.${line.messageIndex}`, text: line.text, speaker }
   })
   return { hashes, rows, locale }
 }
 
-export function innSpeaker(identity, actors, locale) {
-  if (identity.kind === 'narration') return null
-  let speakerId = identity.speaker
-  if (identity.kind === 'actor') {
-    const actor = actors.find((a) => a.id === identity.actor)
-    assert(actor, `unknown inn actor identity ${identity.actor}`)
-    speakerId = identity.speakerOverride ?? actor.name
-  }
-  if (speakerId === undefined) return null
-  assert(typeof locale[speakerId] === 'string', `missing inn speaker locale ${speakerId}`)
-  return locale[speakerId]
-}
-
-export function assertInnEvidence(trace, engine, contract) {
+function assertInnTimeline(trace) {
   assert.equal(trace.overflow, false, 'inn collector overflow')
   assert.deepEqual(trace.errors, [], 'inn observer error')
   assert(trace.events.length > 0)
@@ -421,9 +409,12 @@ export function assertInnEvidence(trace, engine, contract) {
       'inn global sample inversion',
     )
   })
+}
+
+function assertInnCommits(events) {
   const priorActors = new Map(),
     priorRooms = new Map()
-  for (const e of trace.events) {
+  for (const e of events) {
     if (e.kind !== 'actor' && e.kind !== 'roomActor') continue
     const prior = e.kind === 'actor' ? priorActors : priorRooms,
       key = e.kind === 'actor' ? `${e.sceneVisit}/${e.scene}/${e.id}` : e.id
@@ -436,12 +427,16 @@ export function assertInnEvidence(trace, engine, contract) {
       assert(e.source.startsWith('commit:'), 'movement is not an actual commit')
     prior.set(key, e.state)
   }
+}
+
+function collectInnDialogue(pages, engine, contract) {
   const normalize = (s) => s.replace(/\s/g, '').replace(/[∶：:]$/u, '')
   const shown = new Map()
   let previousLines = [],
     maxRow = -1,
     previousInstance = null
-  for (const page of trace.pages) {
+  for (const page of pages) {
+    assert.equal(page.scene, 's003', '002 dialogue outside the inn hall')
     assert.equal(page.engine, engine)
     if (!page.page) {
       previousLines = []
@@ -470,7 +465,10 @@ export function assertInnEvidence(trace, engine, contract) {
     if (instance !== previousInstance) previousLines = []
     const lines = engine === 'game' ? page.page.lines : page.page.pageText.split('\n')
     const speakerId = engine === 'game' ? page.page.title : page.page.speaker
-    const speaker = contract.locale[speakerId] ?? speakerId
+    const speaker =
+      engine === 'game' || speakerId == null
+        ? speakerId
+        : localizedSpeaker(contract.locale, speakerId)
     const rows = lines.map((line) => {
       const row = contract.rows.find((r) => normalize(r.text) === normalize(line))
       assert(row, `unexpected displayed 002 line: ${line}`)
@@ -505,16 +503,14 @@ export function assertInnEvidence(trace, engine, contract) {
     contract.rows.map((r) => r.id),
     'missing/reordered fully rendered dialogue',
   )
-  const cash = trace.events.filter((e) => e.kind === 'money')
-  assert.deepEqual(
-    cash.map((e) => e.value),
-    [0, 500],
-    'actual cash must change exactly once 0→500',
-  )
-  assert(
-    shown.get('dlg.50') < cash[1].order && cash[1].order < shown.get('dlg.51'),
-    'money not committed between thanks and reward display',
-  )
+  return shown
+}
+
+function assertRoomHandoff(trace, engine) {
+  const expected =
+    engine === 'game'
+      ? { e59: [1312, 1328], e60: [1456, 1416], e61: [1440, 1408] }
+      : { e59: [124, 42, 0], e60: [134, 43, 0], e61: [133, 43, 0] }
   for (const id of TRIO) {
     const changes = trace.events.filter(
       (e) => e.kind === 'actor' && e.id === id && e.scene === 's003',
@@ -530,10 +526,6 @@ export function assertInnEvidence(trace, engine, contract) {
       moves.length > 0 && moves.at(-1).seq <= hidden.seq,
       `${id} hidden without committed movement`,
     )
-    const expected =
-      engine === 'game'
-        ? { e59: [1312, 1328], e60: [1456, 1416], e61: [1440, 1408] }
-        : { e59: [124, 42, 0], e60: [134, 43, 0], e61: [133, 43, 0] }
     assert.deepEqual(
       hidden.state.position,
       expected[id],
@@ -575,6 +567,23 @@ export function assertInnEvidence(trace, engine, contract) {
     ],
     'room counterparts not present',
   )
+}
+
+export function assertInnEvidence(trace, engine, contract) {
+  assertInnTimeline(trace)
+  assertInnCommits(trace.events)
+  const shown = collectInnDialogue(trace.pages, engine, contract)
+  const cash = trace.events.filter((e) => e.kind === 'money')
+  assert.deepEqual(
+    cash.map((e) => e.value),
+    [0, 500],
+    'actual cash must change exactly once 0→500',
+  )
+  assert(
+    shown.get('dlg.50') < cash[1].order && cash[1].order < shown.get('dlg.51'),
+    'money not committed between thanks and reward display',
+  )
+  assertRoomHandoff(trace, engine)
   return {
     status: 'passed',
     rows: shown.size,

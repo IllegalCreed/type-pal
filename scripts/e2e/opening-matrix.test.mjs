@@ -27,6 +27,20 @@ function fixture(engine, replaceSceneInstance = false) {
     h.__e2eSceneBoundary({ scene: 's000', instance: {} })
     h.__openingMatrixPoint('commit:setup', { scene: 's000', actors: { party } })
   }
+  if (engine === 'game')
+    h.__openingMatrixPage('game', 's000', { instance: 1, lines: ['梦境'], title: null })
+  else
+    h.__openingMatrixPage('reforge', 's000', {
+      instance: 1,
+      dialogueInstance: 1,
+      pageIndex: 0,
+      pageCount: 1,
+      phase: 'auto-advance',
+      rowTextIds: ['d0'],
+      pageTextIds: ['d0'],
+      pageText: '梦境',
+      speaker: null,
+    })
   const actors = { party, e3: state(false), e8: state(), e10: state(false), e11: state() }
   const point = () => h.__openingMatrixPoint('commit:fixture', { scene: 's001', actors })
   point()
@@ -52,34 +66,49 @@ function fixture(engine, replaceSceneInstance = false) {
   party.sprite = engine === 'game' ? 2 : 'li-xiaoyao'
   party.position[0]++
   point()
+  // Four explicit lines fill the first Reforge page without relying on font widths.
+  const firstLine = engine === 'game' ? '正文一' : '甲\n乙\n丙\n正文一'
   const contract = {
     hashes: {},
-    locale: { name: '甲' },
+    locale: { name: '甲', other: '乙' },
     cues: [
       { scene: 's000', ids: ['d0'], texts: ['梦境'], speaker: null },
-      { scene: 's001', ids: ['d1', 'd2'], texts: ['正文一', '正文二'], speaker: '甲' },
+      { scene: 's001', ids: ['d1', 'd2'], texts: [firstLine, '正文二'], speaker: '甲' },
     ],
   }
   contract.rows = contract.cues.flatMap((c) =>
     c.ids.map((id, i) => ({ id, scene: c.scene, text: c.texts[i], speaker: c.speaker })),
   )
   if (engine === 'game') {
-    h.__openingMatrixPage(engine, 's000', { lines: ['梦境'], title: null })
-    h.__openingMatrixPage(engine, 's001', { lines: ['正文一'], title: '甲∶' })
-    h.__openingMatrixPage(engine, 's001', { lines: ['正文一', '正文二'], title: '甲∶' })
-  } else
-    for (const c of contract.cues)
-      c.ids.forEach((id, i) => {
-        h.__openingMatrixPage(engine, c.scene, {
-          phase: 'waiting-input',
-          rowTextIds: c.ids,
-          pageTextIds: [id],
-          pageText: c.texts[i],
-          pageIndex: i,
-          pageCount: c.ids.length,
-          speaker: c.speaker ? 'name' : null,
-        })
-      })
+    h.__openingMatrixPage(engine, 's001', { instance: 2, lines: ['正文一'], title: '甲∶' })
+    h.__openingMatrixPage(engine, 's001', {
+      instance: 2,
+      lines: ['正文一', '正文二'],
+      title: '甲∶',
+    })
+  } else {
+    const dialogue = {
+      phase: 'waiting-input',
+      dialogueInstance: 2,
+      rowTextIds: ['d1', 'd2'],
+      pageCount: 2,
+      speaker: 'name',
+    }
+    h.__openingMatrixPage(engine, 's001', {
+      ...dialogue,
+      instance: 2,
+      pageTextIds: ['d1'],
+      pageText: firstLine,
+      pageIndex: 0,
+    })
+    h.__openingMatrixPage(engine, 's001', {
+      ...dialogue,
+      instance: 3,
+      pageTextIds: ['d2'],
+      pageText: '正文二',
+      pageIndex: 1,
+    })
+  }
   return { matrix: h.__readOpeningMatrix(), contract }
 }
 
@@ -92,24 +121,33 @@ for (const engine of ['game', 'reforge']) {
     e.before = null
     assert.throws(() => assertOpeningMatrix(broken, engine, contract), /state change was lost/)
   })
-  test(`${engine}: full rows, speakers, atomic replacement and out/back movement pass`, () => {
+  test(`${engine}: full dialogue, atomic replacement and eight moves cannot excuse inverted page order`, () => {
     const { matrix, contract } = fixture(engine)
-    assert.equal(assertOpeningMatrix(matrix, engine, contract).rows, 3)
+    const proof = assertOpeningMatrix(matrix, engine, contract)
+    assert.equal(proof.rows, 3)
+    assert.equal(proof.actors.propMoves, 8)
+    const [a, b] = matrix.pages.slice(-2)
+    const { order, atMs } = a
+    a.order = b.order
+    a.atMs = b.atMs
+    b.order = order
+    b.atMs = atMs
+    assert.throws(() => assertOpeningMatrix(matrix, engine, contract), /page\/global order/)
   })
   test(`${engine}: missing body text fails even if requested IDs remain`, () => {
     const { matrix, contract } = fixture(engine)
-    if (engine === 'game') matrix.pages.at(-1).page.lines = ['正文一']
+    if (engine === 'game') matrix.pages.at(-1).page.lines = ['正文一', '']
     else matrix.pages.at(-1).page.pageText = ''
     assert.throws(
       () => assertOpeningMatrix(matrix, engine, contract),
-      /rows differ|page text differs/,
+      engine === 'game' ? /rows differ/ : /page text differs/,
     )
   })
   test(`${engine}: wrong speaker, dropped actor event and later stand-in hide fail`, () => {
     const { matrix, contract } = fixture(engine)
     const speaker = structuredClone(matrix)
     if (engine === 'game') speaker.pages[1].page.title = '乙∶'
-    else speaker.pages[1].page.speaker = '乙'
+    else speaker.pages[1].page.speaker = 'other'
     assert.throws(() => assertOpeningMatrix(speaker, engine, contract), /speaker differs/)
     const dropped = structuredClone(matrix)
     const index = dropped.actors.findIndex((e) => e.id === 'e11' && e.state.frame === 2)
@@ -120,13 +158,62 @@ for (const engine of ['game', 'reforge']) {
     assert.throws(() => assertOpeningMatrix(dropped, engine, contract), /state change was lost/)
     const delayed = structuredClone(matrix)
     const hidden = delayed.actors.find((e) => e.id === 'e11' && !e.state.visible)
-    hidden.sample++
+    for (const event of delayed.actors.slice(hidden.seq)) event.sample++
     assert.throws(
       () => assertOpeningMatrix(delayed, engine, contract),
-      /snapshot order regressed|replacement order/,
+      /stand-in replacement order/,
+    )
+  })
+
+  test(`${engine}: a second presentation of the final page cannot count as one`, () => {
+    const { matrix, contract } = fixture(engine)
+    const last = matrix.pages.at(-1)
+    matrix.pages.push({
+      ...last,
+      seq: last.seq + 1,
+      order: last.order + 1,
+      page: { ...last.page, instance: last.page.instance + 1 },
+    })
+    assert.throws(
+      () => assertOpeningMatrix(matrix, engine, contract),
+      engine === 'game' ? /rows differ/ : /extra rendered page/,
     )
   })
 }
+
+test('Game accepts growing lines only on the same page, without erasure or duplication', () => {
+  const { matrix, contract } = fixture('game')
+  const check = () => assertOpeningMatrix(matrix, 'game', contract)
+  const last = matrix.pages.at(-1).page
+  last.lines = ['正文二']
+  assert.throws(check, /prefix|accumulated/)
+  last.lines = ['正文一', '正文二', '正文二']
+  assert.throws(check, /duplicate|rows differ/)
+  last.lines = ['正文一', '正文二']
+  last.instance++
+  assert.throws(check, /rows differ|replay/)
+})
+
+test('Reforge requires the phase, count and text IDs of each actual page, even when the full cue matches', () => {
+  const { matrix, contract } = fixture('reforge')
+  const check = () => assertOpeningMatrix(matrix, 'reforge', contract)
+  const first = matrix.pages[1].page,
+    last = matrix.pages[2].page
+  last.pageCount = 3
+  assert.throws(check, /page count/)
+  last.pageCount = 2
+  last.phase = 'retained'
+  assert.throws(check, /unrendered|phase/)
+  last.phase = 'waiting-input'
+  // A row may wrap between pages. Its ID belongs to both pages only in this case.
+  last.pageTextIds = ['d1', 'd2']
+  assert.throws(check, /text IDs/)
+  contract.cues[1].texts[0] = '甲\n乙\n丙\n正文\n一'
+  contract.rows[1].text = contract.cues[1].texts[0]
+  first.pageText = '甲\n乙\n丙\n正文'
+  last.pageText = '一\n正文二'
+  assert.equal(check().rows, 3)
+})
 
 test('collector is sparse, detached, bounded, and flags unobserved movement', () => {
   const h = collector(),
