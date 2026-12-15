@@ -77,7 +77,10 @@ export function verifyReforgeWorldPaintInterval(trace, first, last) {
     assert.equal(clock.engine, 'reforge')
     assert(!clock.frozen && !clock.stepping, 'native interval stopped normal time')
     assert(
-      Number.isFinite(clock.now) && Number.isFinite(clock.realNow) && draw.atMs >= clock.realNow,
+      Number.isFinite(clock.now) &&
+        Number.isFinite(clock.realNow) &&
+        Number.isFinite(draw.atMs) &&
+        draw.atMs >= clock.realNow,
       'native paint lacks its real and gameplay clocks',
     )
     if (!index) continue
@@ -88,6 +91,7 @@ export function verifyReforgeWorldPaintInterval(trace, first, last) {
     // Reforge caps GameplayClock at 100ms. A lost real update or a frame still not
     // drawn after one native beat is visible, regardless of the active script clock.
     assert(step > 0 && step <= 100 && Math.abs(step - elapsed) < 0.000001, 'native frame stalled')
+    assert(draw.atMs >= previous.atMs, 'world paint clock moved backwards')
     assert(draw.atMs - previous.atMs <= 100, 'world paint stalled')
   }
   return {
@@ -127,6 +131,11 @@ export function verifyOpeningMotionCadence(
   for (const [index, event] of cadence.entries()) {
     const frameIndex = clocks.findIndex((e) => e.clock.frameId === event.clock.frameId)
     assert(frameIndex > 0, 'movement cadence lacks its preceding frame')
+    assert.deepEqual(
+      event.clock,
+      clocks[frameIndex].clock,
+      'movement cadence clock differs from frame',
+    )
     const previous = clocks[frameIndex - 1].clock
     assert.equal(event.frozen, false, 'unclassified movement freeze')
     assert.equal(event.clock.stepping, false, 'debug stepping is not normal movement')
@@ -543,6 +552,7 @@ export function verifyOpeningWaitReceipt(
       eligible.clock.frameId,
       'wait resumed later than its first eligible frame',
     )
+    assert.deepEqual(end.clock, eligible.clock, 'wait settlement clock differs from eligible frame')
   } else if (start.type === 'frames') {
     const command = events.findLast(
       (event) =>
