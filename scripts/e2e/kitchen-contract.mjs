@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { repoRoot, sha256 } from './browser-journey.mjs'
+import { gameSaveWorld } from './game-save-world.mjs'
 import { assertInnHandoffPayload, readInnContract } from './inn-contract.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
 import { openingSaveView } from './reforge-opening-policy.mjs'
@@ -32,59 +33,9 @@ export const kitchenHandoffReady = (trace) =>
   trace.final.persistent.e19?.state === 2 &&
   trace.final.persistent.e56?.state === 0
 
-/** Same persistent projection as the reviewed first-stage readWorld observer. */
 function predecessorView(payload, engine) {
   if (engine === 'reforge') return openingSaveView(payload)
-  const gs = payload.gs
-  for (const key of [
-    'party',
-    'partyMembers',
-    'PlayerRolesRuntime',
-    'inventory',
-    'rgScene',
-    'rgObject',
-    'rgEventObject',
-    'allEventObjects',
-  ])
-    assert(gs[key] !== undefined, `missing predecessor world field: ${key}`)
-  return JSON.parse(
-    JSON.stringify({
-      scene: gs.wNumScene,
-      party: gs.party,
-      members: gs.partyMembers,
-      roles: gs.PlayerRolesRuntime,
-      cash: gs.dwCash,
-      inventory: gs.inventory,
-      scenes: gs.rgScene,
-      objects: gs.rgObject,
-      eventObjects: gs.rgEventObject,
-      actors: gs.allEventObjects.map(
-        ({
-          id,
-          x,
-          y,
-          sState,
-          facing,
-          triggerLabel,
-          triggerResume,
-          triggerMode,
-          spriteNum,
-          autoTriggerOnce,
-        }) => ({
-          id,
-          x,
-          y,
-          sState,
-          facing,
-          triggerLabel,
-          triggerResume,
-          triggerMode,
-          spriteNum,
-          autoTriggerOnce,
-        }),
-      ),
-    }),
-  )
+  return gameSaveWorld(payload.gs)
 }
 
 export function kitchenArguments(args, both = false) {

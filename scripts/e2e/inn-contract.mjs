@@ -281,7 +281,6 @@ export async function readInnContract(root = repoRoot) {
     'packages/reforge/src/script-continuation.ts',
     'packages/reforge/src/save/types.ts',
     'packages/reforge/src/save/current-structure.ts',
-    'packages/reforge/src/save/current-codec.ts',
     'packages/content/src/author-script-core.ts',
     'packages/content/src/character.ts',
     'packages/reforge/src/script-project-core.ts',
@@ -293,7 +292,6 @@ export async function readInnContract(root = repoRoot) {
     'projects/pal/content/actors.json',
     'packages/content/src/author-dialogue.ts',
     'projects/pal/content/sprites.json',
-    'packages/reforge/src/world-scene-presentation.ts',
     'packages/reforge/src/entity-action-player.ts',
   ]
   const bytes = await Promise.all(files.map((f) => readFile(resolve(root, f))))
