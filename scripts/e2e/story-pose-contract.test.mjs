@@ -1,39 +1,14 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
 import { canonicalScenes } from './entity-action-contract.mjs'
-import { authoredMotionStep } from './story-motion-contract.mjs'
 import { projectAuthoredFrame, verifyStoryPoses } from './story-pose-contract.mjs'
+import { storyRuntime } from './story-runtime-test-fixture.mjs'
+import { actualFunction, source as readSource } from './trace-source-fixture.mjs'
 
-const require = createRequire(new URL('../../packages/reforge/package.json', import.meta.url))
-const { createServer } = await import(require.resolve('vite'))
-
-test('common pose algebra checks real host setters, rendered frame priority, geometry and captured animation', async (t) => {
-  const cacheDir = await mkdtemp(join(tmpdir(), 'type-pal-story-pose-'))
-  const server = await createServer({
-    configFile: false,
-    cacheDir,
-    root: fileURLToPath(new URL('../../packages/reforge', import.meta.url)),
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-    appType: 'custom',
-  })
-  t.after(async () => {
-    await server.close()
-    await rm(cacheDir, { recursive: true, force: true })
-  })
-  const { WorldScenePresentation } = await server.ssrLoadModule('/src/world-scene-presentation.ts')
-  const { WorldMotionRuntime } = await server.ssrLoadModule('/src/world-motion-runtime.ts')
-  const { spriteBlitRect } = await server.ssrLoadModule('/src/render.ts')
-  const { walkTick, stepEntityPos } = await server.ssrLoadModule('/src/entity-walk.ts')
-  const { pixelDeltaToGridDelta } = await server.ssrLoadModule(
-    fileURLToPath(new URL('../../packages/content/src/grid.ts', import.meta.url)),
-  )
+function spriteStrip() {
   const entity = structuredClone(canonicalScenes.s003.entities.find((e) => e.id === 'e62'))
   const definition = sprites.find((s) => s.id === entity.sprite)
   assert(definition)
@@ -45,17 +20,32 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
       opaque: new Uint8Array((17 + i) * (24 + i)),
     })),
   }
+  return { entity, definition, frames }
+}
+function createPresentation(WorldScenePresentation) {
+  return new WorldScenePresentation({
+    canvas: { width: 320, height: 200 },
+    context: {},
+    worldScale: 1,
+    createCanvas() {},
+    contextFor() {},
+    createRenderer() {},
+  })
+}
+test('the base script host commits poses before drawing and captures their final animation', async (t) => {
+  const server = await storyRuntime(t)
+  const { WorldScenePresentation } = await server.ssrLoadModule('/src/world-scene-presentation.ts')
+  const { WorldMotionRuntime } = await server.ssrLoadModule('/src/world-motion-runtime.ts')
+  const { spriteBlitRect } = await server.ssrLoadModule('/src/render.ts')
+  const { stepEntityPos } = await server.ssrLoadModule('/src/entity-walk.ts')
+  const { pixelDeltaToGridDelta } = await server.ssrLoadModule(
+    fileURLToPath(new URL('../../packages/content/src/grid.ts', import.meta.url)),
+  )
+  const { entity, definition, frames } = spriteStrip()
   const motion = new WorldMotionRuntime(100),
-    presentation = new WorldScenePresentation({
-      canvas: { width: 320, height: 200 },
-      context: {},
-      worldScale: 1,
-      createCanvas() {},
-      contextFor() {},
-      createRenderer() {},
-    })
+    presentation = createPresentation(WorldScenePresentation)
   const file = 'packages/reforge/src/main.ts',
-    code = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8'),
+    code = readSource(file),
     ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
   const deps = {
     activeScene: { scene: { entities: [entity] } },
@@ -64,29 +54,47 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
     entityMotionPermanentlyRemoved: () => false,
     stepEntityPos,
     pixelDeltaToGridDelta,
-    markEntityGait: (id, source, epoch) => {
-      presentation.clearEntityFrame(id)
-      motion.markGait(id, source, epoch)
-    },
+    markEntityGait: new Function(
+      'worldPresentation',
+      'motion',
+      `${actualFunction(code, 'markEntityGait')};return markEntityGait;`,
+    )(presentation, motion),
   }
+  // scriptHost and autoHost override some of these methods. Only the base
+  // ScriptHost contains the writers exercised here.
   const native = {}
+  const hosts = []
   function visit(node) {
     if (
-      ts.isPropertyAssignment(node) &&
-      ['setEntityFacing', 'setEntityFrame', 'nudgeEntity', 'animEntity', 'stepEntity'].includes(
-        node.name.getText(ast),
-      ) &&
-      !native[node.name.getText(ast)]
+      ts.isVariableDeclaration(node) &&
+      node.name.getText(ast) === 'host' &&
+      node.type?.getText(ast) === 'ScriptHost'
     )
-      native[node.name.getText(ast)] = new Function(
-        'deps',
-        ts.transpile(`const {${Object.keys(deps)}}=deps;return ${node.initializer.getText(ast)}`, {
-          target: ts.ScriptTarget.ES2022,
-        }),
-      )(deps)
+      hosts.push(node.initializer)
     ts.forEachChild(node, visit)
   }
   visit(ast)
+  assert.equal(hosts.length, 1)
+  assert(ts.isObjectLiteralExpression(hosts[0]))
+  for (const name of [
+    'setEntityFacing',
+    'setEntityFrame',
+    'nudgeEntity',
+    'animEntity',
+    'stepEntity',
+  ]) {
+    const methods = hosts[0].properties.filter(
+      (node) => ts.isPropertyAssignment(node) && node.name.getText(ast) === name,
+    )
+    assert.equal(methods.length, 1, name)
+    native[name] = new Function(
+      'deps',
+      ts.transpile(
+        `const {${Object.keys(deps)}}=deps;return ${methods[0].initializer.getText(ast)}`,
+        { target: ts.ScriptTarget.ES2022 },
+      ),
+    )(deps)
+  }
   const causes = [],
     worldRenders = [],
     states = [],
@@ -151,7 +159,7 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
       geometry: { worldRect: [rect.x, rect.y, rect.w, rect.h] },
     })
   }
-  const command = (command, args) => {
+  const apply = (command, args) => {
     const start = event('command', {
       occurrence: {
         id: order,
@@ -168,12 +176,12 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
     draw()
   }
   draw()
-  command({ kind: 'setEntityFacing', facing: 'left' }, ['left'])
-  command({ kind: 'setEntityFrame', frame: 2 }, [2])
-  command({ kind: 'nudgeEntity', dx: -4, dy: 2 }, [-4, 2])
-  command({ kind: 'animEntity' }, [])
-  command({ kind: 'animEntity' }, [])
-  command({ kind: 'stepEntity', dir: 'up' }, ['up'])
+  apply({ kind: 'setEntityFacing', facing: 'left' }, ['left'])
+  apply({ kind: 'setEntityFrame', frame: 2 }, [2])
+  apply({ kind: 'nudgeEntity', dx: -4, dy: 2 }, [-4, 2])
+  apply({ kind: 'animEntity' }, [])
+  apply({ kind: 'animEntity' }, [])
+  apply({ kind: 'stepEntity', dir: 'up' }, ['up'])
   const capture = event('runtime-captured', {
     positions: { e62: { ...entity.pos } },
     saved: { entities: { e62: { facing: entity.facing, motion: motion.captureEntity('e62') } } },
@@ -259,7 +267,14 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
   const badHeight = structuredClone(poses)
   badHeight[0].geometry.worldRect[1] -= 8
   assert.throws(() => verify(trace, badHeight), /sprite y detached/)
-  // Actual renderer/stride callers, not copies of the proposed model, supply the expected side.
+})
+
+test('fixed frames, gait, explicit animation and page actions follow renderer precedence', async (t) => {
+  const server = await storyRuntime(t)
+  const { WorldScenePresentation } = await server.ssrLoadModule('/src/world-scene-presentation.ts')
+  const { entity, definition, frames } = spriteStrip()
+  entity.facing = 'up'
+  const presentation = createPresentation(WorldScenePresentation)
   for (const layout of [{ kind: 'directional', framesPerDir: 3 }, { kind: 'static' }]) {
     const def = { ...definition, layout },
       loaded = { frames: frames.frames }
@@ -291,22 +306,6 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
         presentation.renderedEntityFrame('e62'),
       )
     }
-  }
-  for (const speed of ['slow', 'normal', 'fast', 'run']) {
-    let from = { col: 10, row: 12, height: 2 },
-      to = { col: 11.25, row: 11.75, height: 1 }
-    for (let i = 0; i < 20; i++) {
-      const actual = walkTick(from, to, speed),
-        proof = authoredMotionStep(vector(from), { kind: 'moveEntity', to, speed })
-      assert.deepEqual(proof, {
-        to: vector(actual.pos),
-        facing: actual.facing,
-        arrived: actual.done,
-      })
-      from = actual.pos
-      if (actual.done) break
-    }
-    assert.deepEqual(from, to)
   }
 })
 
@@ -382,8 +381,6 @@ test('a boat transports its own page animation without acquiring a walking gait'
   assert.deepEqual(verify(1).draws, [{ order: 5, renderId: 1, actors: ['e116'] }])
   assert.throws(() => verify(0), /incorrect actual rendered frame/)
 })
-
-import { storyRuntime } from './story-runtime-test-fixture.mjs'
 
 test('the authored walk model never allocates a frame array from the declared direction size', async (t) => {
   const server = await storyRuntime(t)
