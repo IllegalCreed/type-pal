@@ -14,6 +14,7 @@ import { readWorld } from './game-observer.mjs'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { finalizeJourneyEvidence } from './journey-finalization.mjs'
 import { kitchenGrid, kitchenReady, kitchenScene } from './kitchen-contract.mjs'
 import {
   assertMealAttendantReturn,
@@ -134,24 +135,6 @@ export function mealRenderedConfirmation(dialog, trace, engine) {
       (key) => page[key] === dialog[key],
     )
   )
-}
-
-/** Diagnostics must not replace the error that made the actual case fail. */
-export async function finalizeMealEvidence(options) {
-  const { diagnose, verifySources, secondary } = options
-  // A rejected browser evaluation may carry null or undefined.
-  const failed = Object.hasOwn(options, 'failure')
-  for (const [label, operation] of [
-    ...(failed ? [['failure trace', diagnose]] : []),
-    ['source stability', verifySources],
-  ]) {
-    try {
-      await operation()
-    } catch (error) {
-      if (!failed) throw error
-      secondary({ label, error: error?.stack ?? String(error) })
-    }
-  }
 }
 
 export async function runMealJourney(engine, live) {
@@ -1090,7 +1073,7 @@ export async function runMealJourney(engine, live) {
       } finally {
         report.lastPhase = phase
         try {
-          await finalizeMealEvidence({
+          await finalizeJourneyEvidence({
             ...outcome,
             diagnose: async () => {
               if (!page || page.isClosed() || failedExports.has(page)) {
