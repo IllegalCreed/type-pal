@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { closeSync, lstatSync, openSync, readFileSync, realpathSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isDirectCommand } from './direct-command.mjs'
+import { isDirectCommand } from '../direct-command.mjs'
 import { mainSuccessorAdmission } from './main-successor-admission.mjs'
 import {
   inspectMainSuccessorPublication,

@@ -2910,7 +2910,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/docs/current-review-ledger-storage-admission.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 27 行。 |
 | `scripts/docs/current-review-ledger.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 35 行。 |
 | `scripts/docs/current-review-ledger.test.mjs` | test | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 02-ledger-and-native.md 第 39 行。 |
-| `scripts/docs/direct-command.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 93 行。 |
+| `scripts/direct-command.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 01-publication-entrypoints.md 第 93 行。 |
 | `scripts/docs/document-location-admission.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 25 行。 |
 | `scripts/docs/document-location.test-support.mjs` | tool | 保留 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 29 行。 |
 | `scripts/docs/document-model.mjs` | tool | 已验证 | [八维、裁定与原件](../cards/QUALITY-REVIEW-PUBLICATION-1.md#逐文件验收) | 对应归档 05-current-sources-and-writers.md 第 17 行。 |

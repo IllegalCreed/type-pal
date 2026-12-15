@@ -2,7 +2,7 @@
 import { execFileSync } from 'node:child_process'
 import { lstatSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { isDirectCommand } from './direct-command.mjs'
+import { isDirectCommand } from '../direct-command.mjs'
 import {
   inspectPublishedReviewSemanticDelta,
   prepareReviewSemanticDelta,

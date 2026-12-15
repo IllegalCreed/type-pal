@@ -3,6 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from '../direct-command.mjs'
 import {
   currentLedgerEntryHash,
   prepareCurrentLedgerCandidate,
@@ -14,7 +15,6 @@ import {
   writeCurrentLedgerCandidate,
   writeCurrentNativeControlCandidate,
 } from './current-review-ledger-candidate.mjs'
-import { isDirectCommand } from './direct-command.mjs'
 import { parseTerminalJson } from './terminal-json.mjs'
 
 export function runCurrentLedgerCandidate(argv) {

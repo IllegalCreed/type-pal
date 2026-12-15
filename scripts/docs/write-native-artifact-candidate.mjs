@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process'
 import { readFileSync, realpathSync } from 'node:fs'
 import { isAbsolute, resolve } from 'node:path'
-import { isDirectCommand } from './direct-command.mjs'
+import { isDirectCommand } from '../direct-command.mjs'
 import { nativeArtifactHash } from './historical-native-artifact.mjs'
 import { nativeArtifactBindings } from './historical-native-artifact-admission.mjs'
 import {
