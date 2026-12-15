@@ -60,7 +60,10 @@ test('live inn progress never clones causal or resource archives; the final expo
   assert.equal(resourceReads, 1)
   assert.equal(full.resources.length, 1)
   assert.deepEqual(full.resources[0].pixels, [7])
-  assert.equal(progress.eventCount, full.events.length)
+  assert.equal(
+    progress.order,
+    Math.max(...[...full.events, ...full.worldRenders, ...full.resources].map((e) => e.order)),
+  )
 })
 
 test('002 observes actual causal clocks and wait ownership without changing actor state', () => {

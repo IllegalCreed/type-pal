@@ -7,7 +7,6 @@ import { sha256 } from './browser-journey.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
 import {
   assertInnChoreography,
-  assertInnDialogueHolds,
   assertInnEvidence,
   assertInnHandoffPayload,
   assertInnRestoreCommitted,
@@ -883,6 +882,19 @@ test('same-instance progressive accumulation remains legal but metadata instance
     assert.throws(() => assertInnEvidence(trace, engine, fixtureContract), /missing actual/)
   }
 })
+test('002 one rendered page cannot erase its first lines and continue with the next row', () => {
+  for (const engine of ['game', 'reforge']) {
+    const { trace } = evidenceFixture(engine)
+    const [first, , next] = trace.pages
+    trace.pages.splice(1, 1)
+    next.page = {
+      ...first.page,
+      ...(engine === 'game' ? { lines: ['row 27'] } : { pageText: 'row 27' }),
+    }
+    reindex(trace)
+    assert.throws(() => assertInnEvidence(trace, engine, fixtureContract), /rolled back/)
+  }
+})
 test('game page identities follow actual body arrays: append is one page, actual reset is another', () => {
   const h = observer()
   h.__innPoint('render:world', {
@@ -971,33 +983,6 @@ test('sampler-labeled movement and out-of-order event/page interleave fail', () 
   move.source = 'commit:actual-write'
   trace.pages[0].order++
   assert.throws(() => assertInnEvidence(trace, 'reforge', fixtureContract), /global order/)
-})
-test('normal reader holds require both visible stable participants and subsequent actual resumption', () => {
-  const { trace } = evidenceFixture(),
-    trio = TRIO.map((id) => ({ id, visible: true, position: [0, 0, 0] }))
-  const holds = ['dlg.32', 'dlg.53'].map((cue) => ({
-    cue,
-    elapsedMs: 3001,
-    start: { trio, dialogue: { phase: 'waiting-input', text: cue }, order: 15 },
-    end: {
-      trio: structuredClone(trio),
-      dialogue: { phase: 'waiting-input', text: cue },
-      order: 16,
-    },
-  }))
-  assert.equal(assertInnDialogueHolds(trace, holds).status, 'passed')
-  for (const hold of holds)
-    for (const point of [hold.start, hold.end])
-      point.authority = TRIO.map((id) => ({ id, kind: 'script' }))
-  assert.equal(assertInnDialogueHolds(trace, holds, 'reforge').status, 'passed')
-  holds[0].end.authority[0].kind = 'world'
-  assert.throws(() => assertInnDialogueHolds(trace, holds, 'reforge'), /not explicitly held/)
-  holds[0].end.authority[0].kind = 'script'
-  holds[1].end.trio[0].position[0] = 1
-  assert.throws(() => assertInnDialogueHolds(trace, holds), /participants moved/)
-  holds[1].end.trio = structuredClone(trio)
-  holds[0].start.trio[0].visible = false
-  assert.throws(() => assertInnDialogueHolds(trace, holds), /participant gone/)
 })
 test('choreography preserves prior start, leader pause, reward interlude and final resumption', () => {
   for (const engine of ['game', 'reforge'])

@@ -444,7 +444,7 @@ export function assertInnEvidence(trace, engine, contract) {
     })
     const ids = rows.map((r) => r.id)
     assert.equal(new Set(ids).size, ids.length, 'duplicate line within rendered page')
-    if (shown.has(ids[0]))
+    if (previousLines.length)
       assert.deepEqual(
         ids.slice(0, previousLines.length),
         previousLines,
@@ -550,14 +550,58 @@ export function assertInnEvidence(trace, engine, contract) {
   }
 }
 
+export function innReaderCue(text) {
+  if (text?.includes('这间客栈')) return 'dlg.32'
+  if (text?.includes('财神爷')) return 'dlg.53'
+}
+
+// Both samples record the last global order already observed. Pages, draws, causes
+// and actors share this clock. The events seen during the wait are in (start, end].
+function heldInnPage(pages, hold, engine) {
+  const { start, end, cue } = hold
+  assert(
+    Number.isSafeInteger(start.order) &&
+      Number.isSafeInteger(end.order) &&
+      start.order >= 0 &&
+      start.order < end.order,
+    `invalid hold boundary for ${cue}`,
+  )
+  const page = pages.findLast((p) => p.order <= start.order)
+  const next = pages.find((p) => p.order > start.order)
+  const text = engine === 'game' ? page?.page?.lines.join('\n') : page?.page?.pageText
+  const waiting = engine === 'game' ? ['waiting-page-key', 'waiting-end-key'] : ['waiting-input']
+  assert(
+    page?.scene === 's003' &&
+      page.engine === engine &&
+      innReaderCue(text) === cue &&
+      text === start.dialogue.text &&
+      waiting.includes(start.dialogue.phase) &&
+      next &&
+      next.order > end.order,
+    `hold window does not match rendered ${cue}`,
+  )
+  return page
+}
+
 /** A normal reader may stay on these pages. Only the three participants must remain in place. */
 export function assertInnDialogueHolds(trace, holds, engine) {
   assert.deepEqual(
     holds.map((h) => h.cue),
     ['dlg.32', 'dlg.53'],
   )
+  let last
   for (const hold of holds) {
-    assert(hold.elapsedMs >= 3000, 'dialogue hold shorter than reader profile')
+    const page = heldInnPage(trace.pages, hold, engine)
+    if (last)
+      assert(
+        hold.start.order > last.end && page.sceneVisit === last.visit,
+        'out of order inn hold windows',
+      )
+    last = { end: hold.end.order, visit: page.sceneVisit }
+    assert(
+      Number.isFinite(hold.elapsedMs) && hold.elapsedMs >= 3000,
+      'dialogue hold shorter than reader profile',
+    )
     assert.equal(hold.start.dialogue.phase, hold.end.dialogue.phase)
     assert.equal(hold.start.dialogue.text, hold.end.dialogue.text)
     assert.deepEqual(
@@ -580,8 +624,8 @@ export function assertInnDialogueHolds(trace, holds, engine) {
       (e) =>
         e.kind === 'actor' &&
         TRIO.includes(e.id) &&
-        e.order >= hold.start.order &&
-        e.order < hold.end.order,
+        e.order > hold.start.order &&
+        e.order <= hold.end.order,
     )
     assert.equal(movements.length, 0, `participant commit during ${hold.cue}`)
   }
@@ -591,7 +635,10 @@ export function assertInnDialogueHolds(trace, holds, engine) {
         (e) =>
           e.kind === 'actor' &&
           e.id === id &&
-          e.order >= holds[1].end.order &&
+          e.scene === 's003' &&
+          e.sceneVisit === last.visit &&
+          e.order > last.end &&
+          e.source.startsWith('commit:') &&
           e.before &&
           JSON.stringify(e.before.position) !== JSON.stringify(e.state.position),
       ),

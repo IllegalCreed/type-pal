@@ -234,7 +234,6 @@ export function installInnObserver(createCausalObserver, createRecorder) {
     structuredClone({
       final,
       pages,
-      eventCount: events.length,
       order: recorder.nextOrder - 1,
       errors,
       overflow,

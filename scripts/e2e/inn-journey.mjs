@@ -23,6 +23,7 @@ import {
   assertInnStoryHandoff,
   innArguments,
   innEndPresented,
+  innReaderCue,
   readInnContract,
   readPredecessor,
 } from './inn-contract.mjs'
@@ -338,11 +339,7 @@ export async function runInnJourney(engine, live) {
               }
           }
           if (confirm) {
-            const heldCue = text?.includes('这间客栈')
-              ? 'dlg.32'
-              : text?.includes('财神爷')
-                ? 'dlg.53'
-                : null
+            const heldCue = innReaderCue(text)
             if (
               options.holdLeader &&
               heldCue &&
@@ -351,7 +348,7 @@ export async function runInnJourney(engine, live) {
               const start = {
                 trio: s.trio.map(({ id, visible, position }) => ({ id, visible, position })),
                 dialogue: { phase: dialog.phase, text },
-                order: evidence.eventCount + evidence.pages.length,
+                order: evidence.order,
               }
               const authority = () =>
                 page.evaluate(() =>
@@ -385,7 +382,7 @@ export async function runInnJourney(engine, live) {
                       ? after.pages.at(-1)?.page?.lines.join('\n')
                       : after.pages.at(-1)?.page?.pageText,
                 },
-                order: after.eventCount + after.pages.length,
+                order: after.order,
               }
               if (engine === 'reforge') hold.end.authority = await authority()
               report.dialogueHolds.push(hold)
