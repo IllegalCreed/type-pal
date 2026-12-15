@@ -36,7 +36,7 @@ function recordedReportBinding({ report, originals }) {
 }
 
 /** Rebuild evidence/provenance from raw, not the receipt's self-declared file inventory. */
-export async function verifyRecordedAcceptance(reference) {
+async function verifyRecordedAcceptance(reference) {
   const bytes = await readFile(reference.path)
   assert.equal(
     createHash('sha256').update(bytes).digest('hex'),
@@ -70,16 +70,11 @@ export async function verifyRecordedAcceptance(reference) {
     reports: loaded.map(({ value }) => value),
     paths,
     reportBindings,
-    receipt: {
-      fragment: reference.fragment,
-      comparison: reference.sha256,
-      ...(current.verifier && { verifier: current.verifier.sha256 }),
-    },
   }
 }
 
 /** Get the two pinned --from inputs only after the standalone story clears its dual gate. */
-export async function resolveRecordedPredecessors(reference, saveProviders = {}) {
+async function resolveRecordedPredecessors(reference, saveProviders = {}) {
   assert.match(reference.fragment, /^\d{3}$/u, 'handoff requires a main-story fragment')
   const { fragment, reports, paths, reportBindings } = await verifyRecordedAcceptance(reference)
   const predecessors = await Promise.all(
@@ -173,13 +168,6 @@ export function assertContinuousTapeBinding(tape, validated, handoffs) {
       )
     }
   }
-}
-
-/** Mandatory at both publication and direct replay, before any browser starts. */
-export async function assertContinuousAcceptance(tape) {
-  const { validated, handoffs } = await prepareContinuousAcceptance(tape.acceptance)
-  assertContinuousTapeBinding(tape, validated, handoffs)
-  return { status: 'passed', receipts: validated.map((v) => v.receipt), handoffs }
 }
 
 /** Derive save providers from accepted next-fragment inputs, without a second manual chain. */

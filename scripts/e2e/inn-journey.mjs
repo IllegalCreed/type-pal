@@ -9,7 +9,7 @@ import {
   installCommittedRoutePlayback,
   replayCommittedRoute,
 } from './committed-route.mjs'
-import { assertContinuousCheckpoint } from './continuous-story.mjs'
+import { assertInnLiveHandoff } from './continuous-checkpoint.mjs'
 import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
@@ -427,7 +427,7 @@ export async function runInnJourney(engine, live) {
           (state) => {
             if (!ready(state, engine) || !hall(state, engine)) return false
             try {
-              assertContinuousCheckpoint('002', engine, state)
+              assertInnLiveHandoff(engine, state)
               return true
             } catch {
               // The independent 002 story predicate can become true one draw earlier.

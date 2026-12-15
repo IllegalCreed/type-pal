@@ -7,7 +7,7 @@ import { instrumentOpeningTrace } from './opening-trace-plugin.mjs'
 
 const reforgeMain = 'packages/reforge/src/main.ts'
 
-export function wireReadDiagnosticHandoff(code) {
+function wireReadDiagnosticHandoff(code) {
   const snapshot = 'function captureCurrentSavePayload(): StoredSavePayload {'
   return replaceOnce(
     code,
@@ -66,7 +66,7 @@ function projection(code) {
 }
 
 /** Reuse each driver's actual projection with one set of native source call sites. */
-export function wireContinuousChapterProbes(source, path, result) {
+function wireContinuousChapterProbes(source, path, result) {
   if (!result) return result
   let { code } = result
   for (const [tap, method] of nativePersistenceTaps[path] ?? [])
