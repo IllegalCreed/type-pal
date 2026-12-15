@@ -204,7 +204,10 @@ export async function continueLiveStory({
       events: [],
       startedAt: Date.now(),
     }
-    let receipt
+    const publish = () => {
+      report.finishedAt = Date.now()
+      return writeEvidenceArtifact(out, `continuous-${fragment}-live.json`, report)
+    }
     try {
       health()
       report.first = await census(page)
@@ -257,13 +260,16 @@ export async function continueLiveStory({
       report.status = 'passed'
     } catch (failure) {
       report.status = 'failed'
-      report.failure = failure.stack ?? String(failure)
-      await retainOpeningFailure(page, out, report)
+      try {
+        report.failure = failure?.stack ?? String(failure)
+        await retainOpeningFailure(page, out, report)
+        await publish()
+      } catch (diagnostic) {
+        console.error(`could not retain failed fragment ${fragment}`, diagnostic)
+      }
       throw failure
-    } finally {
-      report.finishedAt = Date.now()
-      receipt = await writeEvidenceArtifact(out, `continuous-${fragment}-live.json`, report)
     }
+    const receipt = await publish()
     previous = report
     await arrive(report, receipt)
   }

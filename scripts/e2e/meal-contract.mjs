@@ -3,10 +3,11 @@ import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { repoRoot, sha256 } from './browser-journey.mjs'
 import { encodeEvidenceArtifact } from './evidence-artifact.mjs'
+import { gameSaveWorld } from './game-save-world.mjs'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { readKitchenContract } from './kitchen-contract.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 // Both native engines have presented the complete kitchen exit on this legal idle phase.
 export const MEAL_KITCHEN_EXIT_STANDING_PHASE = 2
@@ -352,58 +353,9 @@ export function assertMealSuite(reports) {
 
 /** Same reviewed persistent game projection as readWorld, not transient animation clocks. */
 export function mealSaveView(payload, engine) {
-  if (engine === 'reforge') return openingSaveView(payload)
+  if (engine === 'reforge') return reforgeSaveWorld(payload)
   assert.equal(payload.format, 'type-pal-save')
-  const gs = payload.gs
-  for (const key of [
-    'party',
-    'partyMembers',
-    'PlayerRolesRuntime',
-    'inventory',
-    'rgScene',
-    'rgObject',
-    'rgEventObject',
-    'allEventObjects',
-  ])
-    assert(gs[key] !== undefined, `missing game save ${key}`)
-  return JSON.parse(
-    JSON.stringify({
-      scene: gs.wNumScene,
-      party: gs.party,
-      members: gs.partyMembers,
-      roles: gs.PlayerRolesRuntime,
-      cash: gs.dwCash,
-      inventory: gs.inventory,
-      scenes: gs.rgScene,
-      objects: gs.rgObject,
-      eventObjects: gs.rgEventObject,
-      actors: gs.allEventObjects.map(
-        ({
-          id,
-          x,
-          y,
-          sState,
-          facing,
-          triggerLabel,
-          triggerResume,
-          triggerMode,
-          spriteNum,
-          autoTriggerOnce,
-        }) => ({
-          id,
-          x,
-          y,
-          sState,
-          facing,
-          triggerLabel,
-          triggerResume,
-          triggerMode,
-          spriteNum,
-          autoTriggerOnce,
-        }),
-      ),
-    }),
-  )
+  return gameSaveWorld(payload.gs)
 }
 
 /** A restored world is observed at the successful load commit, before automatic work resumes. */

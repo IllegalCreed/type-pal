@@ -14,11 +14,21 @@ const leaf = (row) => row.occurrence?.command?.command
 const sameVisit = (a, b) => a.scene === b.scene && a.sceneVisit === b.sceneVisit
 
 function verifiedLeg(report, trace, phase) {
-  const leg = report.route.legs.find((row) => row.phase === phase)
-  assert(leg, `004 ${phase} has no recorded route`)
+  const { legs } = report.route
+  const id = legs.findIndex((row) => row.phase === phase)
+  assert(id >= 0, `004 ${phase} has no recorded route`)
+  assert.equal(
+    legs.findLastIndex((row) => row.phase === phase),
+    id,
+    `004 duplicate ${phase} route`,
+  )
+  const leg = legs[id]
   const { engine, case: variant } = report
   const plan = storyInputPlan('004', engine, phase, variant)
   assert.deepEqual(leg.inputPlan, plan)
+  // The meal journey allocates numeric receipt IDs in recording order, independently of the plan name.
+  assert.equal(leg.replay.id, id, `004 ${phase} route id differs from recording order`)
+  assert.equal(leg.scene, plan.steps[0].scene, `004 ${phase} route scene differs from plan`)
   const { startOrder, endOrder, replay } = leg
   assert(
     Number.isSafeInteger(startOrder) && Number.isSafeInteger(endOrder) && endOrder > startOrder,
@@ -26,7 +36,7 @@ function verifiedLeg(report, trace, phase) {
   const { scene, position } = plan.completion
   assert.deepEqual(
     committedRouteReceipt({
-      id: replay.id,
+      id,
       engine,
       trace,
       startOrder,

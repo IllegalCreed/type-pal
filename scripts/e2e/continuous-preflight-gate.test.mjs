@@ -1,12 +1,33 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
-import { once } from 'node:events'
+import { EventEmitter, once } from 'node:events'
 import test from 'node:test'
 import {
   continuousRunProgress,
   createContinuousFragmentGate,
   createContinuousPreflightGate,
+  waitContinuousPreflightRelease,
 } from './continuous-preflight-gate.mjs'
+
+test('a failed preflight send discards only its own listeners and preserves the cause', async () => {
+  const channel = new EventEmitter()
+  const unrelated = () => {}
+  for (const event of ['disconnect', 'message']) channel.on(event, unrelated)
+  const cause = new Error('unavailable IPC')
+  for (const mode of ['callback', 'disconnect', 'throw']) {
+    channel.send = (_message, callback) => {
+      if (mode === 'throw') throw cause
+      if (mode === 'disconnect') channel.emit('disconnect')
+      else callback(cause)
+    }
+    await assert.rejects(
+      waitContinuousPreflightRelease(channel),
+      mode === 'disconnect' ? /parent disconnected/ : (error) => error === cause,
+    )
+    for (const event of ['disconnect', 'message'])
+      assert.deepEqual(channel.listeners(event), [unrelated], mode)
+  }
+})
 
 const worker = `
 import {waitContinuousPreflightRelease} from ${JSON.stringify(new URL('./continuous-preflight-gate.mjs', import.meta.url).href)};
@@ -23,18 +44,25 @@ process.send({storyStarted:engine});
 `
 
 function observe(child) {
-  const messages = [],
-    waiters = []
+  const messages = []
+  const waiters = new Set()
   let stderr = ''
   child.stderr.on('data', (bytes) => {
     stderr += bytes
+  })
+  child.on('close', () => {
+    for (const waiter of waiters) {
+      clearTimeout(waiter.timer)
+      waiter.reject(new Error(`IPC fixture closed early: ${stderr}`))
+    }
+    waiters.clear()
   })
   child.on('message', (message) => {
     messages.push(message)
     for (const waiter of [...waiters]) {
       if (!waiter.predicate(message)) continue
       clearTimeout(waiter.timer)
-      waiters.splice(waiters.indexOf(waiter), 1)
+      waiters.delete(waiter)
       waiter.resolve(message)
     }
   })
@@ -46,12 +74,13 @@ function observe(child) {
         const waiter = {
           predicate,
           resolve,
-          timer: setTimeout(
-            () => reject(new Error(`IPC fixture did not settle: ${stderr}`)),
-            10000,
-          ),
+          reject,
+          timer: setTimeout(() => {
+            waiters.delete(waiter)
+            reject(new Error(`IPC fixture did not settle: ${stderr}`))
+          }, 10000),
         }
-        waiters.push(waiter)
+        waiters.add(waiter)
       })
     },
     errors: () => stderr,

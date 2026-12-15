@@ -31,10 +31,14 @@ const escapeProbe = enemyEscapeRoutePlugins(
   undefined,
 ).find((plugin) => plugin.name === `${engine}-native-enemy-escape`)
 assert(escapeProbe, 'continuous chapter lacks native escape instrumentation')
-const boss = innBattleObservers.filter((plugin) =>
-  ['scripted-defeat-observation', 'world-boss-frame-observation'].includes(plugin.name),
+const requiredBattleObservers = ['scripted-defeat-observation', 'world-boss-frame-observation']
+const boss = innBattleObservers.filter((plugin) => requiredBattleObservers.includes(plugin.name))
+// Preserve the configured transform order. Equal lengths alone can hide a duplicate.
+assert.deepEqual(
+  boss.map((plugin) => plugin.name).sort(),
+  [...requiredBattleObservers].sort(),
+  'continuous chapter lacks unique native battle observers',
 )
-assert.equal(boss.length, 2, 'continuous chapter lacks unique native battle observers')
 const palaceRecovery: Plugin = {
   name: 'continuous-water-moon-recovery',
   apply: 'serve',

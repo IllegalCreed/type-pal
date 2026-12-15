@@ -46,14 +46,14 @@ export function checkStoryExecutions(
             command.occurrence,
             end.occurrence,
           )
+          requireTrace(
+            typeof end.resolved === 'boolean',
+            'run-result-evidence',
+            'actual runFlow outcome',
+            end.resolved,
+            'unknown',
+          )
           if (spec.terminal === 'scene-transition') {
-            requireTrace(
-              typeof end.resolved === 'boolean',
-              'run-result-evidence',
-              'actual runFlow outcome',
-              end.resolved,
-              'unknown',
-            )
             requireTrace(
               end.resolved || end.aborted === true,
               'scene-transition-failed',
@@ -106,13 +106,6 @@ export function checkStoryExecutions(
               { materialized, ready },
             )
           } else {
-            requireTrace(
-              typeof end.resolved === 'boolean',
-              'run-result-evidence',
-              'actual runFlow outcome',
-              end.resolved,
-              'unknown',
-            )
             requireTrace(end.resolved && !end.aborted, 'successful-story-run', spec.name, {
               resolved: end.resolved,
               aborted: end.aborted,

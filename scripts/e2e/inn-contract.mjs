@@ -2,7 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { repoRoot, sha256 } from './browser-journey.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { authoredSpeaker, localizedSpeaker } from './dialogue-speaker.mjs'
+import { gameSaveWorld, summarizeGameWorld } from './game-save-world.mjs'
+import { openingFrameMatches } from './opening-frame.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 export const INN_ROWS = Object.freeze([
   25, 27, 29, 30, 32, 33, 34, 36, 37, 38, 40, 41, 43, 45, 46, 47, 49, 50, 51, 53,
@@ -65,13 +68,18 @@ export function innArguments(args, both = false) {
 }
 
 export function validatePredecessor(report, payload, engine, bytes) {
-  assert.notEqual(report.profile, 'capture', 'capture is not a verify predecessor')
+  assert.equal(report.profile, 'verify', 'report is not a verify predecessor')
   assert.equal(report.status, 'passed', 'predecessor report did not pass')
+  assert(['game', 'reforge'].includes(engine), 'unknown inn engine')
+  assert.equal(report.fragment, '001', 'wrong predecessor fragment')
+  assert.equal(report.name, `${engine}-001`, 'wrong predecessor name')
   assert.equal(
-    engine === 'game' ? report.fragment : report.name,
-    engine === 'game' ? '001' : 'reforge-001',
-    'wrong predecessor fragment/engine',
+    report.engine,
+    engine === 'game' ? 'phase1-game' : 'reforge',
+    'wrong predecessor engine',
   )
+  assert.equal(report.matrixVerdict?.status, 'passed', '001 presentation not verified')
+  assert.equal(report.timing?.status, 'passed', '001 timing not verified')
   assert.equal(
     report.checkpoint?.path,
     '001.end.save.json',
@@ -83,16 +91,26 @@ export function validatePredecessor(report, payload, engine, bytes) {
     sha256(bytes),
     'predecessor bytes differ from passed report',
   )
+  assert.deepEqual(payload, JSON.parse(bytes), '001 predecessor payload differs from bytes')
+  assert(
+    openingFrameMatches(report.endFrame) &&
+      openingFrameMatches(report.restoredFrame, report.endFrame),
+    '001 restored canvas differs or is missing',
+  )
   if (engine === 'game') {
     assert.equal(payload.format, 'type-pal-save')
     assert.equal(payload.gs.wNumScene, 2)
     assert.deepEqual(payload.gs.party, { x: 1344, y: 288, facing: 'down' })
     assert.equal(payload.gs.dwCash, 0)
     assert.deepEqual(payload.gs.partyMembers, [0])
+    assert.deepEqual(
+      summarizeGameWorld(gameSaveWorld(payload.gs)),
+      report.endWorld,
+      '001 checkpoint differs from actual end world',
+    )
+    assert.deepEqual(report.restoredWorld, report.endWorld, '001 restore differs')
   } else {
-    assert.equal(payload.version, 12)
-    assert.equal(payload.contentVersion, 23)
-    assert.equal(payload.projectId, 'pal')
+    const world = reforgeSaveWorld(payload)
     assert.deepEqual(payload.position, {
       sceneId: 's001',
       pos: { col: 60, height: 0, row: -24 },
@@ -103,6 +121,12 @@ export function validatePredecessor(report, payload, engine, bytes) {
       payload.world.party.map((a) => a.id),
       ['li-xiaoyao'],
     )
+    assert.equal(
+      sha256(JSON.stringify(world)),
+      report.endWorldHash,
+      '001 checkpoint differs from actual end world',
+    )
+    assert.equal(report.restoredWorldHash, report.endWorldHash, '001 restore differs')
   }
   return {
     revision: report.revision,
@@ -216,7 +240,7 @@ export function assertInnRestoreCommitted(trace, expected) {
   assert.equal(commit.seq, 0)
   assert(Number.isFinite(commit.atMs), 'missing restore commit clock')
   assert.equal(commit.source, 'commit:restorePayload')
-  const actual = openingSaveView(commit.payload)
+  const actual = reforgeSaveWorld(commit.payload)
   assert.deepEqual(actual, expected, 'restored committed persistent world differs')
   return actual
 }
@@ -246,7 +270,9 @@ export async function readInnContract(root = repoRoot) {
     'scripts/e2e/browser-journey.mjs',
     'scripts/e2e/game-observer.mjs',
     'scripts/e2e/opening-frame.mjs',
-    'scripts/e2e/reforge-opening-policy.mjs',
+    'scripts/e2e/reforge-save-world.mjs',
+    'scripts/e2e/game-save-world.mjs',
+    'scripts/e2e/dialogue-speaker.mjs',
     'scripts/e2e/inn-journey.mjs',
     'scripts/e2e/inn-input-plan.mjs',
     'scripts/e2e/fixed-route-plan.mjs',
@@ -265,7 +291,7 @@ export async function readInnContract(root = repoRoot) {
     'scripts/e2e/opening-trace-plugin.mjs',
     'scripts/e2e/scene-lifecycle-trace.mjs',
     'scripts/e2e/reforge-render-evidence.mjs',
-    'scripts/e2e/opening-policy.mjs',
+    'scripts/e2e/journey-log.mjs',
     'packages/game/src/core/event-system.ts',
     'packages/game/src/core/scene-system.ts',
     'packages/reforge/src/main.ts',
@@ -281,7 +307,6 @@ export async function readInnContract(root = repoRoot) {
     'packages/reforge/src/script-continuation.ts',
     'packages/reforge/src/save/types.ts',
     'packages/reforge/src/save/current-structure.ts',
-    'packages/reforge/src/save/current-codec.ts',
     'packages/content/src/author-script-core.ts',
     'packages/content/src/character.ts',
     'packages/reforge/src/script-project-core.ts',
@@ -293,7 +318,6 @@ export async function readInnContract(root = repoRoot) {
     'projects/pal/content/actors.json',
     'packages/content/src/author-dialogue.ts',
     'projects/pal/content/sprites.json',
-    'packages/reforge/src/world-scene-presentation.ts',
     'packages/reforge/src/entity-action-player.ts',
   ]
   const bytes = await Promise.all(files.map((f) => readFile(resolve(root, f))))
@@ -302,6 +326,11 @@ export async function readInnContract(root = repoRoot) {
   const start = original.findIndex((c) => c.label === 'L_285')
   assert(start >= 0)
   const end = original.findIndex((c, i) => i >= start && c.op === 'end')
+  // Ending L_285 advances to the separate reminder. A later "end" belongs to that script.
+  assert(
+    end > start && original[end].advance === true && original[end + 1]?.label === 'L_353',
+    'L_285 must finish at the first-day handoff to L_353',
+  )
   const script = original.slice(start, end)
   assert(script.some((c) => c.op === 'raw' && c.opcode === 30 && c.operands[0] === 500))
   const lines = script.filter((c) => c.op === 'showDialog' && INN_ROWS.includes(c.messageIndex))
@@ -312,39 +341,34 @@ export async function readInnContract(root = repoRoot) {
   const scene = JSON.parse(bytes[4]),
     locale = JSON.parse(bytes[5]),
     actors = JSON.parse(bytes[files.indexOf('projects/pal/content/actors.json')])
-  const flow = scene.entities.find((e) => e.id === 'e56').behaviors.trigger.default.flow
-  const dialogs = flow.stages
-    .find((s) => s.id === 'initial')
-    .body.filter((c) => c.kind === 'dialog')
+  const aunt = scene.entities.find((e) => e.id === 'e56')
+  const page = aunt.pages.find((p) => p.id === aunt.initialPage)
+  const behaviors = aunt.behaviors.trigger
+  assert(
+    page?.trigger && Object.hasOwn(behaviors, page.trigger),
+    'missing 002 initial dialogue behavior',
+  )
+  const { flow } = behaviors[page.trigger]
+  const stage = flow.stages.find((s) => s.id === flow.initial)
+  assert(stage, 'missing 002 initial dialogue stage')
+  const dialogs = stage.body.filter((c) => c.kind === 'dialog')
   assert.deepEqual(
-    dialogs.flatMap((c) => c.cue.rows.map((r) => Number(r.text.slice(4)))),
-    INN_ROWS,
+    dialogs.flatMap((c) => c.cue.rows.map((r) => r.text)),
+    INN_ROWS.map((id) => `dlg.${id}`),
+    '002 initial dialogue rows differ',
   )
   const rows = lines.map((line) => {
     const cue = dialogs.find((c) =>
       c.cue.rows.some((r) => r.text === `dlg.${line.messageIndex}`),
     ).cue
-    const speaker = innSpeaker(cue.identity, actors, locale)
+    const speaker = authoredSpeaker(cue.identity, actors, locale)
     assert.equal(locale[`dlg.${line.messageIndex}`], line.text)
     return { id: `dlg.${line.messageIndex}`, text: line.text, speaker }
   })
   return { hashes, rows, locale }
 }
 
-export function innSpeaker(identity, actors, locale) {
-  if (identity.kind === 'narration') return null
-  let speakerId = identity.speaker
-  if (identity.kind === 'actor') {
-    const actor = actors.find((a) => a.id === identity.actor)
-    assert(actor, `unknown inn actor identity ${identity.actor}`)
-    speakerId = identity.speakerOverride ?? actor.name
-  }
-  if (speakerId === undefined) return null
-  assert(typeof locale[speakerId] === 'string', `missing inn speaker locale ${speakerId}`)
-  return locale[speakerId]
-}
-
-export function assertInnEvidence(trace, engine, contract) {
+function assertInnTimeline(trace) {
   assert.equal(trace.overflow, false, 'inn collector overflow')
   assert.deepEqual(trace.errors, [], 'inn observer error')
   assert(trace.events.length > 0)
@@ -387,9 +411,12 @@ export function assertInnEvidence(trace, engine, contract) {
       'inn global sample inversion',
     )
   })
+}
+
+function assertInnCommits(events) {
   const priorActors = new Map(),
     priorRooms = new Map()
-  for (const e of trace.events) {
+  for (const e of events) {
     if (e.kind !== 'actor' && e.kind !== 'roomActor') continue
     const prior = e.kind === 'actor' ? priorActors : priorRooms,
       key = e.kind === 'actor' ? `${e.sceneVisit}/${e.scene}/${e.id}` : e.id
@@ -402,12 +429,16 @@ export function assertInnEvidence(trace, engine, contract) {
       assert(e.source.startsWith('commit:'), 'movement is not an actual commit')
     prior.set(key, e.state)
   }
+}
+
+function collectInnDialogue(pages, engine, contract) {
   const normalize = (s) => s.replace(/\s/g, '').replace(/[∶：:]$/u, '')
   const shown = new Map()
   let previousLines = [],
     maxRow = -1,
     previousInstance = null
-  for (const page of trace.pages) {
+  for (const page of pages) {
+    assert.equal(page.scene, 's003', '002 dialogue outside the inn hall')
     assert.equal(page.engine, engine)
     if (!page.page) {
       previousLines = []
@@ -436,7 +467,10 @@ export function assertInnEvidence(trace, engine, contract) {
     if (instance !== previousInstance) previousLines = []
     const lines = engine === 'game' ? page.page.lines : page.page.pageText.split('\n')
     const speakerId = engine === 'game' ? page.page.title : page.page.speaker
-    const speaker = contract.locale[speakerId] ?? speakerId
+    const speaker =
+      engine === 'game' || speakerId == null
+        ? speakerId
+        : localizedSpeaker(contract.locale, speakerId)
     const rows = lines.map((line) => {
       const row = contract.rows.find((r) => normalize(r.text) === normalize(line))
       assert(row, `unexpected displayed 002 line: ${line}`)
@@ -444,7 +478,7 @@ export function assertInnEvidence(trace, engine, contract) {
     })
     const ids = rows.map((r) => r.id)
     assert.equal(new Set(ids).size, ids.length, 'duplicate line within rendered page')
-    if (shown.has(ids[0]))
+    if (previousLines.length)
       assert.deepEqual(
         ids.slice(0, previousLines.length),
         previousLines,
@@ -471,16 +505,14 @@ export function assertInnEvidence(trace, engine, contract) {
     contract.rows.map((r) => r.id),
     'missing/reordered fully rendered dialogue',
   )
-  const cash = trace.events.filter((e) => e.kind === 'money')
-  assert.deepEqual(
-    cash.map((e) => e.value),
-    [0, 500],
-    'actual cash must change exactly once 0→500',
-  )
-  assert(
-    shown.get('dlg.50') < cash[1].order && cash[1].order < shown.get('dlg.51'),
-    'money not committed between thanks and reward display',
-  )
+  return shown
+}
+
+function assertRoomHandoff(trace, engine) {
+  const expected =
+    engine === 'game'
+      ? { e59: [1312, 1328], e60: [1456, 1416], e61: [1440, 1408] }
+      : { e59: [124, 42, 0], e60: [134, 43, 0], e61: [133, 43, 0] }
   for (const id of TRIO) {
     const changes = trace.events.filter(
       (e) => e.kind === 'actor' && e.id === id && e.scene === 's003',
@@ -496,10 +528,6 @@ export function assertInnEvidence(trace, engine, contract) {
       moves.length > 0 && moves.at(-1).seq <= hidden.seq,
       `${id} hidden without committed movement`,
     )
-    const expected =
-      engine === 'game'
-        ? { e59: [1312, 1328], e60: [1456, 1416], e61: [1440, 1408] }
-        : { e59: [124, 42, 0], e60: [134, 43, 0], e61: [133, 43, 0] }
     assert.deepEqual(
       hidden.state.position,
       expected[id],
@@ -541,6 +569,23 @@ export function assertInnEvidence(trace, engine, contract) {
     ],
     'room counterparts not present',
   )
+}
+
+export function assertInnEvidence(trace, engine, contract) {
+  assertInnTimeline(trace)
+  assertInnCommits(trace.events)
+  const shown = collectInnDialogue(trace.pages, engine, contract)
+  const cash = trace.events.filter((e) => e.kind === 'money')
+  assert.deepEqual(
+    cash.map((e) => e.value),
+    [0, 500],
+    'actual cash must change exactly once 0→500',
+  )
+  assert(
+    shown.get('dlg.50') < cash[1].order && cash[1].order < shown.get('dlg.51'),
+    'money not committed between thanks and reward display',
+  )
+  assertRoomHandoff(trace, engine)
   return {
     status: 'passed',
     rows: shown.size,
@@ -550,14 +595,58 @@ export function assertInnEvidence(trace, engine, contract) {
   }
 }
 
+export function innReaderCue(text) {
+  if (text?.includes('这间客栈')) return 'dlg.32'
+  if (text?.includes('财神爷')) return 'dlg.53'
+}
+
+// Both samples record the last global order already observed. Pages, draws, causes
+// and actors share this clock. The events seen during the wait are in (start, end].
+function heldInnPage(pages, hold, engine) {
+  const { start, end, cue } = hold
+  assert(
+    Number.isSafeInteger(start.order) &&
+      Number.isSafeInteger(end.order) &&
+      start.order >= 0 &&
+      start.order < end.order,
+    `invalid hold boundary for ${cue}`,
+  )
+  const page = pages.findLast((p) => p.order <= start.order)
+  const next = pages.find((p) => p.order > start.order)
+  const text = engine === 'game' ? page?.page?.lines.join('\n') : page?.page?.pageText
+  const waiting = engine === 'game' ? ['waiting-page-key', 'waiting-end-key'] : ['waiting-input']
+  assert(
+    page?.scene === 's003' &&
+      page.engine === engine &&
+      innReaderCue(text) === cue &&
+      text === start.dialogue.text &&
+      waiting.includes(start.dialogue.phase) &&
+      next &&
+      next.order > end.order,
+    `hold window does not match rendered ${cue}`,
+  )
+  return page
+}
+
 /** A normal reader may stay on these pages. Only the three participants must remain in place. */
 export function assertInnDialogueHolds(trace, holds, engine) {
   assert.deepEqual(
     holds.map((h) => h.cue),
     ['dlg.32', 'dlg.53'],
   )
+  let last
   for (const hold of holds) {
-    assert(hold.elapsedMs >= 3000, 'dialogue hold shorter than reader profile')
+    const page = heldInnPage(trace.pages, hold, engine)
+    if (last)
+      assert(
+        hold.start.order > last.end && page.sceneVisit === last.visit,
+        'out of order inn hold windows',
+      )
+    last = { end: hold.end.order, visit: page.sceneVisit }
+    assert(
+      Number.isFinite(hold.elapsedMs) && hold.elapsedMs >= 3000,
+      'dialogue hold shorter than reader profile',
+    )
     assert.equal(hold.start.dialogue.phase, hold.end.dialogue.phase)
     assert.equal(hold.start.dialogue.text, hold.end.dialogue.text)
     assert.deepEqual(
@@ -580,8 +669,8 @@ export function assertInnDialogueHolds(trace, holds, engine) {
       (e) =>
         e.kind === 'actor' &&
         TRIO.includes(e.id) &&
-        e.order >= hold.start.order &&
-        e.order < hold.end.order,
+        e.order > hold.start.order &&
+        e.order <= hold.end.order,
     )
     assert.equal(movements.length, 0, `participant commit during ${hold.cue}`)
   }
@@ -591,7 +680,10 @@ export function assertInnDialogueHolds(trace, holds, engine) {
         (e) =>
           e.kind === 'actor' &&
           e.id === id &&
-          e.order >= holds[1].end.order &&
+          e.scene === 's003' &&
+          e.sceneVisit === last.visit &&
+          e.order > last.end &&
+          e.source.startsWith('commit:') &&
           e.before &&
           JSON.stringify(e.before.position) !== JSON.stringify(e.state.position),
       ),

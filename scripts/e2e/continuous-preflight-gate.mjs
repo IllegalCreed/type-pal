@@ -72,11 +72,18 @@ export function waitContinuousPreflightRelease(channel = process, recording) {
     }
     channel.on('message', onMessage)
     channel.once('disconnect', onDisconnect)
-    channel.send({ preflightReady: true, ...(recording && { recording }) }, (error) => {
-      if (!error) return
+    const fail = (error) => {
       cleanup()
       reject(error)
-    })
+    }
+    try {
+      channel.send({ preflightReady: true, ...(recording && { recording }) }, (error) => {
+        if (error) fail(error)
+      })
+    } catch (error) {
+      // IPC serialization can fail before the completion callback is registered.
+      fail(error)
+    }
   })
 }
 

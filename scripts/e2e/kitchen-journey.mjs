@@ -11,11 +11,14 @@ import {
 } from './committed-route.mjs'
 import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
 import { readWorld } from './game-observer.mjs'
 import { assertInnRestoreCommitted, assertInnStoryHandoff } from './inn-contract.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { finalizeJourneyEvidence, recordJourneySnapshot } from './journey-finalization.mjs'
+import { appendBounded } from './journey-log.mjs'
 import {
   assertKitchenDialogue,
   assertKitchenEndPayload,
@@ -38,20 +41,11 @@ import {
 } from './kitchen-observer.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 import { runStoryJourney } from './story-journey.mjs'
 
-export async function restoreKitchenPredecessor({
-  engine,
-  page,
-  baseURL,
-  bytes,
-  snapshot,
-  press,
-  until,
-}) {
+async function restoreKitchenPredecessor({ engine, page, baseURL, bytes, snapshot, press, until }) {
   const ready = (state) => kitchenReady(state, engine)
   if (engine === 'reforge') {
     await page.route('**/__kitchen-checkpoint.json', (route) =>
@@ -124,8 +118,7 @@ export async function restoreKitchenPredecessor({
   }
 }
 
-export async function readRestoredKitchen(page, engine, expected) {
-  const trace = await readEvidenceArchive(page, '__readKitchenEvidence')
+async function readRestoredKitchen(page, engine, expected, trace) {
   const world =
     engine === 'game' ? await page.evaluate(readWorld) : assertInnRestoreCommitted(trace, expected)
   const sha = sha256(JSON.stringify(world))
@@ -208,7 +201,21 @@ export async function runKitchenJourney(engine, live) {
         lastKey = undefined
         await restoreKitchenPredecessor({ engine, page, baseURL, bytes, snapshot, press, until })
       }
-      const evidence = () => readEvidenceArchive(page, '__readKitchenEvidence')
+      report.secondaryDiagnostics = []
+      const reader = guardedEvidenceReader({
+        page: () => page,
+        read: (current) => readEvidenceArchive(current, '__readKitchenEvidence'),
+        diagnostics: report.secondaryDiagnostics,
+      })
+      const evidence = reader.read
+      const writeLatest = async () =>
+        writeFile(
+          resolve(
+            out,
+            phase === 'restore' ? '003-restore-latest-trace.json' : 'kitchen-latest-trace.json',
+          ),
+          JSON.stringify(await evidence(), null, 2),
+        )
       const progress = () => page.evaluate(() => window.__readKitchenProgress())
       const evidenceOrder = () => page.evaluate(() => window.__readKitchenProgress().order)
       const ready = (s) => kitchenReady(s, engine)
@@ -342,6 +349,7 @@ export async function runKitchenJourney(engine, live) {
         strategy: 'fixed-input-plan',
       }
       report.milestones = {}
+      let outcome = {}
       try {
         if (predecessor) await openSavedKitchen('002-real-predecessor', predecessor.bytes)
         const start = await snapshot()
@@ -434,6 +442,7 @@ export async function runKitchenJourney(engine, live) {
             worldHash: sha256(JSON.stringify(report.captureEndWorld)),
           })
           report.pending = ['004 pickup/serving excluded; full-series capture readiness']
+          await writeLatest()
           return
         }
         phase = 'save'
@@ -445,32 +454,20 @@ export async function runKitchenJourney(engine, live) {
         )
         await press('Escape', 'close actual menu', 'boundary')
         await until(snapshot, ready, 'menu closes')
-        const formalSnapshot = async (label) => {
-          const began = Date.now(),
-            before = await snapshot()
-          try {
-            const payload = await page.evaluate(() => window.__tpE2e.dumpSave())
-            report.saveBarriers ??= []
-            report.saveBarriers.push({
-              label,
-              elapsedMs: Date.now() - began,
-              before,
-              after: await snapshot(),
-            })
-            return payload
-          } catch (error) {
-            report.saveBarrierFailure = {
-              label,
-              elapsedMs: Date.now() - began,
-              diagnostic: await page.evaluate(() => ({
+        const formalSnapshot = (label) =>
+          recordJourneySnapshot({
+            page,
+            report,
+            label,
+            snapshot,
+            diagnose: async (failure) => {
+              failure.diagnostic = await page.evaluate(() => ({
                 coordinator: window.__kitchenReadSaveBarrier?.(),
                 runtime: window.__tpObserve?.readRuntime?.(),
                 motion: window.__tpE2e?.dumpMotionState?.(),
-              })),
-            }
-            throw error
-          }
-        }
+              }))
+            },
+          })
         let payload, bytes
         if (engine === 'game') {
           report.endWorld = await page.evaluate(readWorld)
@@ -490,7 +487,7 @@ export async function runKitchenJourney(engine, live) {
         } else {
           payload = await formalSnapshot('checkpoint')
           bytes = JSON.stringify(payload)
-          report.endWorld = openingSaveView(payload)
+          report.endWorld = reforgeSaveWorld(payload)
         }
         assertKitchenEndPayload(payload, engine, predecessor.payload, contract)
         report.endWorldHash = sha256(JSON.stringify(report.endWorld))
@@ -509,12 +506,12 @@ export async function runKitchenJourney(engine, live) {
           trace: restoredTrace,
           world,
           sha,
-        } = await readRestoredKitchen(page, engine, report.endWorld)
+        } = await readRestoredKitchen(page, engine, report.endWorld, await evidence())
         report.restoredWorld = world
         report.restoredWorldHash = sha
         if (engine === 'reforge') {
           report.restoreCommits = restoredTrace.restoreCommits
-          report.postResumeWorld = openingSaveView(await formalSnapshot('post-resume'))
+          report.postResumeWorld = reforgeSaveWorld(await formalSnapshot('post-resume'))
           report.postResumeWorldHash = sha256(JSON.stringify(report.postResumeWorld))
         }
         await writeFile(
@@ -529,19 +526,24 @@ export async function runKitchenJourney(engine, live) {
           predecessor.payload,
           contract,
         )
+        // This later trace includes the post-resume draw, after the restore equality sample.
+        await writeLatest()
+      } catch (error) {
+        outcome = { failure: error }
+        throw error
       } finally {
         report.lastPhase = phase
-        if (page && (!live || report.route.status !== 'passed' || !report.contextTraces))
-          await writeFile(
-            resolve(
-              out,
-              phase === 'restore' ? '003-restore-latest-trace.json' : 'kitchen-latest-trace.json',
-            ),
-            JSON.stringify(await evidence(), null, 2),
-          )
-        const after = await readKitchenContract()
-        report.sourceHashesStable = JSON.stringify(after.hashes) === JSON.stringify(contract.hashes)
-        assert.deepEqual(after.hashes, contract.hashes, 'sources changed during 003')
+        await finalizeJourneyEvidence({
+          ...outcome,
+          diagnose: () => reader.diagnose(writeLatest),
+          verifySources: async () => {
+            const after = await readKitchenContract()
+            report.sourceHashesStable =
+              JSON.stringify(after.hashes) === JSON.stringify(contract.hashes)
+            assert.deepEqual(after.hashes, contract.hashes, 'sources changed during 003')
+          },
+          secondary: (entry) => report.secondaryDiagnostics.push(entry),
+        })
       }
     },
   }

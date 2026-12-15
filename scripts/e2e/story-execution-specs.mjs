@@ -45,8 +45,8 @@ const hook = (scene, variant, name) => {
 }
 
 /** Required story executions come from the scenario, not from whatever was observed.
- * Transition endings and ambient bounded prefixes have different contracts; they are
- * deliberately named here rather than being silently treated as normal finite endings.
+ * A loadScene may cancel its own run. Mark those endings explicitly. Automatic
+ * cycles that outlive the fragment are verified by the presentation contracts.
  */
 function mainExecutions(fragment) {
   switch (fragment) {

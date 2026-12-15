@@ -4,9 +4,9 @@ import test from 'node:test'
 import ts from 'typescript'
 import { repoRoot } from './browser-journey.mjs'
 import { createLocalCapture } from './capture-local.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { assertMealDialogue } from './meal-contract.mjs'
-import { finalizeMealEvidence, mealRenderedConfirmation } from './meal-journey.mjs'
-import { appendBounded } from './opening-policy.mjs'
+import { mealRenderedConfirmation } from './meal-journey.mjs'
 
 const journeyArrow = (name) => {
   const source = readFileSync(new URL('./meal-journey.mjs', import.meta.url), 'utf8')
@@ -24,42 +24,8 @@ const journeyArrow = (name) => {
   assert(arrow, `missing ${name}`)
   return arrow.getText(ast)
 }
-test('004 finalization never repeats successful export or masks the primary failure with diagnostic errors', async () => {
-  const primary = new Error('final archive failed'),
-    secondary = [],
-    calls = []
-  const options = {
-    diagnose: async () => {
-      calls.push('trace')
-      throw new Error('diagnostic trace failed')
-    },
-    verifySources: async () => {
-      calls.push('sources')
-      throw new Error('sources changed')
-    },
-    secondary: (value) => secondary.push(value),
-  }
-  await assert.rejects(
-    async () => {
-      try {
-        throw primary
-      } finally {
-        await finalizeMealEvidence({ ...options, failure: primary })
-      }
-    },
-    (error) => error === primary,
-  )
-  assert.deepEqual(calls, ['trace', 'sources'])
-  assert.deepEqual(
-    secondary.map((value) => value.label),
-    ['failure trace', 'source stability'],
-  )
-  calls.length = 0
-  await assert.rejects(finalizeMealEvidence(options), /sources changed/)
-  assert.deepEqual(calls, ['sources'])
-  calls.length = 0
-  await finalizeMealEvidence({ ...options, verifySources: async () => calls.push('sources') })
-  assert.deepEqual(calls, ['sources'])
+test('004 keeps the core pending when the required story archive fails', async () => {
+  const primary = new Error('final archive failed')
   const unfinished = { core: { status: 'running' }, contextTraces: [] }
   const finish = new Function('saveTrace', 'report', `return ${journeyArrow('finishCase')}`)(
     async () => {
@@ -215,33 +181,4 @@ test('004 RPC timing records both successful and throwing reads without hiding t
       ['failed', 9, 'node-monotonic', 123],
     ],
   )
-})
-
-test('004 preserves a null rejection even if both the trace and source check fail', async () => {
-  const diagnostics = []
-  await assert.rejects(
-    async () => {
-      try {
-        throw null
-      } finally {
-        await finalizeMealEvidence({
-          failure: null,
-          diagnose: async () => {
-            throw null
-          },
-          verifySources: async () => {
-            throw new Error('sources changed')
-          },
-          secondary: (entry) => diagnostics.push(entry),
-        })
-      }
-    },
-    (error) => error === null,
-  )
-  assert.deepEqual(
-    diagnostics.map(({ label }) => label),
-    ['failure trace', 'source stability'],
-  )
-  assert.equal(diagnostics[0].error, 'null')
-  assert.match(diagnostics[1].error, /sources changed/)
 })

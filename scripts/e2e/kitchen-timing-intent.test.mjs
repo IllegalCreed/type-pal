@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import author from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
-import { verifyKitchenHolds } from './kitchen-presentation-intent.mjs'
+import { verifyKitchenAutomaticWaits, verifyKitchenHolds } from './kitchen-presentation-intent.mjs'
 import { verifyKitchenWaitPlan } from './kitchen-timing-intent.mjs'
 
 // Actual source instructions and canonical author waits, projected to the collector's receipt domain.
@@ -65,27 +65,34 @@ test('003 source one-frame zero operand and canonical greeting waits preserve th
       [618, 100],
     ],
   )
-  for (const corrupt of [
-    (_a, b) => b.splice(12, 1),
-    (_a, b) => {
-      b[13].ms = 240
-      b[13].occurrence.command.command.ms = 240
-    },
-    (a) => {
-      a[0].occurrence.ip++
-    },
-    (_a, b) => {
-      b[13].occurrence.self.entity = 'e62'
-    },
-    (_a, b) => {
-      b[13].occurrence.command.command.ms = 240
-    },
-  ]) {
-    const a = structuredClone(game),
-      b = structuredClone(reforge)
-    corrupt(a, b)
-    assert.throws(() => verifyKitchenWaitPlan(a, b))
+  assert.deepEqual(
+    receipt.slice(0, 12).map((row) => row.ms),
+    Array(12).fill(100),
+  )
+  assert.throws(
+    () => verifyKitchenWaitPlan(game, reforge.toSpliced(12, 1)),
+    /missing\/extra authored fixed wait/u,
+  )
+  const wrongSource = structuredClone(game)
+  wrongSource[0].occurrence.ip++
+  assert.throws(() => verifyKitchenWaitPlan(wrongSource, reforge), /source wait order changed/u)
+  const wrongUnits = structuredClone(game)
+  wrongUnits[0].frames = 0
+  assert.throws(() => verifyKitchenWaitPlan(wrongUnits, reforge), { actual: 0, expected: 1 })
+  const change = (mutate, reason) => {
+    const rows = structuredClone(reforge)
+    mutate(rows[13])
+    assert.throws(() => verifyKitchenWaitPlan(game, rows), reason)
   }
+  change((row) => {
+    row.occurrence.self.entity = 'e62'
+  }, /wait belongs to wrong actor/u)
+  change((row) => {
+    row.occurrence.command.command.ms = 240
+  }, /L364: wrong authored wait duration/u)
+  change((row) => {
+    row.ms = 240
+  }, /declared wait differs from actual timer/u)
 })
 
 test('003 attributes a source paint after timer expiry only through its verified exit gate', () => {
@@ -161,4 +168,75 @@ test('003 attributes post-deadline staircase paints only to the verified automat
   )
   for (const patch of [{ draws: [7] }, { order: 7 }, { ready: 9 }])
     assert.throws(() => inspect(patch), /outside real wait lifetime/u)
+})
+
+test('003 a timer from the inn survives a recorder change only in its original scene session', () => {
+  const scene = 's003'
+  const command = author.entities.find((entry) => entry.id === 'e62').behaviors.auto.default.flow
+    .stages[0].body[1].body[5]
+  assert.deepEqual(command, { kind: 'wait', ms: 1300 })
+  const activation = {
+    entity: 'e62',
+    activityId: 19,
+    sceneSession: 's003:3',
+    epoch: 3,
+    aborted: false,
+  }
+  const lifecycle = { scene, sceneSession: activation.sceneSession, activations: [activation] }
+  const owner = {
+    runId: 20,
+    activityId: 19,
+    occurrence: {
+      id: 88,
+      timing: 'auto',
+      self: { scene, entity: 'e62' },
+      command: { kind: 'leaf', command },
+    },
+  }
+  const event = (order, phase, now, detail = {}) => ({
+    engine: 'reforge',
+    scene,
+    sceneVisit: order < 0 ? 3 : 1,
+    lifecycle,
+    order,
+    chapterCauseOrder: 100 + order - (order > 0 ? 1 : 0),
+    phase,
+    now,
+    clock: { frameId: now === 0 ? 1 : now === 1200 ? 2 : 3, now },
+    ...detail,
+  })
+  const start = event(-1, 'wait-start', 0, { ...owner, waitId: 5, ms: 1300, deadline: 1300 })
+  const end = event(3, 'wait-end', 1300, { ...owner, waitId: 5, reason: 'deadline' })
+  const history = {
+    causes: [event(-2, 'command', 0, owner), start],
+    previous: { raw: { worldRenders: [{ scene, sceneVisit: 3 }] } },
+  }
+  const next = event(4, 'command', 1300, { runId: 20, activityId: 19 })
+  const inspect = (patch) =>
+    verifyKitchenAutomaticWaits(
+      {
+        initialCauses: [],
+        renderScope: { afterOrder: 0, throughOrder: 5 },
+        causes: [
+          event(0, 'clock', 1200, { frozen: false }),
+          event(2, 'clock', 1300, { frozen: false }),
+          { ...end, ...patch },
+          next,
+        ],
+        worldRenders: [1, 5].map((order) => ({ scene, sceneVisit: 1, order })),
+      },
+      history,
+    )
+  assert.deepEqual(inspect({}), [{ actor: 'e62', start: -1, end: 3, next: 4, ms: 1300 }])
+  assert.throws(() => inspect({ lifecycle: { ...lifecycle, sceneSession: 's003:4' } }), /session/)
+  assert.throws(
+    () => inspect({ lifecycle: { ...lifecycle, activations: [{ ...activation, epoch: 4 }] } }),
+    /activation/,
+  )
+  assert.throws(() => inspect({ sceneVisit: 2 }), /visit/)
+  assert.throws(
+    () => inspect({ chapterCauseOrder: end.chapterCauseOrder + 1 }),
+    /discontinuous timer history/,
+  )
+  assert.equal(start.sceneVisit, 3)
 })

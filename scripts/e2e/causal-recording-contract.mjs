@@ -21,6 +21,16 @@ export function checkOccurrenceLineage(trace) {
         cause: (s, e) => {
           requireTrace(e.order > s.order, 'causal-order', `>${s.order}`, e.order)
           s.order = e.order
+          // An unowned clock may have no run. Validate every supplied owner
+          // before looking it up, even on a receipt missing its occurrence.
+          if (e.runId != null || e.occurrence)
+            requireTrace(
+              Number.isSafeInteger(e.runId) && e.runId > 0,
+              'dispatch-owner',
+              'positive run identity',
+              e.runId,
+              'unknown',
+            )
           if (!e.occurrence) {
             requireTrace(
               e.phase !== 'command',
@@ -37,7 +47,6 @@ export function checkOccurrenceLineage(trace) {
             )
             return s
           }
-          requireTrace(e.runId != null, 'dispatch-owner', 'run identity', e.runId, 'unknown')
           if (e.phase === 'command') {
             requireTrace(
               Number.isSafeInteger(e.occurrence.id) && e.occurrence.id > s.lastId,
@@ -440,7 +449,7 @@ export function checkDialogueCorrespondence(gameProof, reforge) {
           const ids = e.page.pageTextIds
           const sourceRow = /^dlg\.(\d+)(?:\.v-[a-f0-9]{8})?$/u
           requireTrace(
-            Array.isArray(ids) && ids.every((id) => sourceRow.test(id)),
+            Array.isArray(ids) && ids.every((id) => typeof id === 'string' && sourceRow.test(id)),
             'dialogue-row-identity',
             'source row IDs or current authored text variants',
             ids,

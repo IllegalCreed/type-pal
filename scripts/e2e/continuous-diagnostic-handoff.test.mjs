@@ -22,9 +22,19 @@ const census = {
   saveCaptures: 0,
   saveCompletions: 0,
 }
-const scene = 's001'
-const point = [89, 46]
 const facing = 'up'
+const room = { scene: 's001', point: [89, 46], pixels: [688, 1080], sceneNumber: 2, facing }
+const endpoints = {
+  '005': { scene: 's004', point: [140, 31], pixels: [1744, 1368], sceneNumber: 5, facing: 'down' },
+  '006': { scene: 's014', point: [74, 27], pixels: [752, 808], sceneNumber: 15, facing: 'down' },
+}
+
+function observation(engine, fragment) {
+  const { scene, sceneNumber, pixels, point, facing } = endpoints[fragment] ?? room
+  return engine === 'game'
+    ? { scene: sceneNumber, position: pixels, facing }
+    : { scene, position: [...point, 0], runtime: { facing } }
+}
 
 async function fixture(
   t,
@@ -32,6 +42,7 @@ async function fixture(
   to,
   { badVerdict, badInput, badBridge, badVerdictFile, gameSave } = {},
 ) {
+  const bridgesWorld = to === '015' || to === '018'
   const working = await mkdtemp(resolve(tmpdir(), 'pal-continuous-diagnostic-'))
   t.after(() => rm(working, { recursive: true, force: true }))
   const opened = {
@@ -48,6 +59,7 @@ async function fixture(
     })
   }
   for (const [index, fragment] of [from, to].entries()) {
+    const { scene, sceneNumber, point, facing } = endpoints[fragment] ?? room
     const recordings = []
     const inputs = {}
     for (const [side, engine] of engines.entries()) {
@@ -62,12 +74,12 @@ async function fixture(
         saveCaptures: [],
         saveCompletions: [],
       })
-      const position = engine === 'game' ? [688, 1080] : [...point, 0]
-      let endPosition = position
+      const state = observation(engine, fragment)
+      const { position } = state
+      let endPosition = endpoints[fragment] ? [...point, 0] : position
       if (fragment === '017') endPosition = point
       if (fragment === '001' && engine === 'reforge')
         endPosition = { col: point[0], row: point[1], height: 0 }
-      const state = { scene: engine === 'game' ? 2 : scene, position, facing }
       const report = {
         engine,
         fragment,
@@ -80,20 +92,20 @@ async function fixture(
         startedAt: index * 10,
         finishedAt: index * 10 + 1,
         state,
-        startState: state,
+        startState: observation(engine, from),
         world:
           engine === 'game'
             ? (gameSave ?? {
-                gs: { wNumScene: 2, party: { x: position[0], y: position[1], facing } },
+                gs: { wNumScene: sceneNumber, party: { x: position[0], y: position[1], facing } },
               })
             : { position: { sceneId: scene, col: point[0], row: point[1], height: 0, facing } },
         endWorld: { scene, position: endPosition, facing, controlReturned: true },
         actions: [],
         contextTraces: [trace],
       }
-      if (fragment === from) report.nativeWorldThrough = order
+      if (bridgesWorld && fragment === from) report.nativeWorldThrough = order
       const files = [trace]
-      if (fragment === to) {
+      if (bridgesWorld && fragment === to) {
         const afterOrder = badBridge && engine === 'reforge' ? 40 : 41
         const bridge = await writeEvidenceArtifact(
           directory,
@@ -143,6 +155,24 @@ async function fixture(
   }
   return opened
 }
+
+test('006 verifies both 005 originals even for a pair without a media pause or a world bridge', async (t) => {
+  const opened = await fixture(t, '005', '006')
+  const proof = await readReleasedDiagnosticPair(opened, '006')
+  assert.deepEqual(
+    proof.upstream?.pair.map(({ report }) => report.fragment),
+    ['005', '005'],
+  )
+  assert.deepEqual(
+    proof.pair.map(({ report }) => report.endWorld.position),
+    [
+      [74, 27, 0],
+      [74, 27, 0],
+    ],
+  )
+  opened.batch.comparisons[0].inputs.reforge = opened.batch.comparisons[0].inputs.game
+  await assert.rejects(readReleasedDiagnosticPair(opened, '006'), /published stage differs/u)
+})
 
 test('restored diagnostics bind 015 and 018 to the recorded world cut of their own earlier segment', async (t) => {
   for (const [upstream, target] of [

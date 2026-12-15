@@ -1,6 +1,4 @@
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { runBrowserJourney } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import {
@@ -11,9 +9,7 @@ import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
 import { writeLongEvidenceArtifact } from './long-evidence.mjs'
 
-export function directStoryCommand(moduleURL) {
-  return process.argv[1] && pathToFileURL(resolve(process.argv[1])).href === moduleURL
-}
+export { isDirectCommand as directStoryCommand } from '../direct-command.mjs'
 
 /** Count real persistence requests and commits across every observer replacement. */
 export function installContinuousPersistence({ recordRestore = false } = {}) {
@@ -118,7 +114,8 @@ export function liveStoryObservation(
     ${liveCausalObserverEntry(fragment, prior, diagnosticStart)}
     (${installStoryRouteObservation})(${installCommittedRoutePlayback});
     globalThis.__continuousObservation?.abort();
-    const signal = (globalThis.__continuousObservation = new AbortController()).signal;
+    const observation = new AbortController();
+    globalThis.__continuousObservation = observation;
     for (const key of [
       '__defeat', '__enemyEscape', '__battleEvidence', '__innVictory', '__teachingFilm',
       '__bossForeground', '__bossMusicFade', '__bossDrop', '__bossSettlement',
@@ -132,10 +129,13 @@ export function liveStoryObservation(
     const subscribe = globalThis.addEventListener;
     globalThis.addEventListener = (name, listener, options) => subscribe.call(
       globalThis, name, listener,
-      { ...(typeof options === 'boolean' ? { capture: options } : options), signal }
+      { ...(typeof options === 'boolean' ? { capture: options } : options), signal: observation.signal }
     );
     try {
       ${init}
+    } catch (error) {
+      observation.abort();
+      throw error;
     } finally { globalThis.addEventListener = subscribe; }
     globalThis.__chapterObservationHook = (hook) => globalThis[${prefix} + hook];
     const presentation = globalThis.__palacePresentation;

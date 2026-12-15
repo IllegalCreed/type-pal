@@ -22,13 +22,12 @@ export function instrumentMealTrace(source, file) {
     result.code = instrumentGameRestore(result.code, file, '__mealGameRestored')
     result.anchors.actualGameRestore = 1
   }
-  result.code = result.code
-    .replaceAll("['e19','e20','e24','e25','e26']", "['e15','e16','e19','e20','e24','e25','e26']")
-    .replaceAll("['e19','e20']", "['e15','e16','e19','e20','e24','e25','e26']")
-    .replace(
-      'sprite:e.sprite??e.actor??null',
-      'sprite:e.sprite??e.actor??null,frame:worldPresentation.renderedEntityFrame?.(id)??worldPresentation.entityFrame(id)??entityActions.frame(id)??0',
-    )
+  if (file.endsWith('/reforge/src/main.ts')) {
+    // Meal service also needs the two dining-room actors outside the kitchen route.
+    const room = "['e19','e20','e24','e25','e26']"
+    assert.equal(result.code.split(room).length, 2, 'kitchen room observation anchor changed')
+    result.code = result.code.replace(room, "['e15','e16','e19','e20','e24','e25','e26']")
+  }
   const ast = ts.createSourceFile(file, result.code, ts.ScriptTarget.Latest, true)
   const edits = [],
     anchors = []

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import { readdir, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from '../direct-command.mjs'
 import {
   AUTOMATIC_LANGUAGE_BINDINGS,
   automaticLanguageGraphs,
@@ -158,7 +159,7 @@ export async function infrastructurePreflight(root) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const [output, ...extra] = process.argv.slice(2)
   assert(output && !extra.length, 'usage: infrastructure-preflight.mjs NEW_OUTPUT_JSON')
   const result = await infrastructurePreflight(fileURLToPath(new URL('../../', import.meta.url)))

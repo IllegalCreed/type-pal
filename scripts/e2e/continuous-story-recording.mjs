@@ -95,22 +95,51 @@ function captureCheckpoint() {
   }
 }
 
+async function exportVideo(page, path, size, healthy) {
+  const hash = createHash('sha256')
+  const handle = await open(path, 'wx')
+  try {
+    for (let offset = 0; offset < size; offset += chunkBytes) {
+      healthy()
+      const encoded = await page.evaluate(
+        ({ offset, length }) => window.__localCapture.chunk(offset, length),
+        { offset, length: chunkBytes },
+      )
+      const bytes = Buffer.from(encoded, 'base64')
+      assert.equal(bytes.length, Math.min(chunkBytes, size - offset))
+      await handle.writeFile(bytes)
+      hash.update(bytes)
+    }
+  } finally {
+    await handle.close()
+  }
+  return hash.digest('hex')
+}
+
 export function createContinuousRecording({ page, out, engine, health }) {
   const marks = []
   const audioFailures = []
   let armed = false
   let stopped = false
-  page.on('console', (message) => {
+  const onConsole = (message) => {
     if (isAudioFailureMessage(message.type(), message.text())) audioFailures.push(message.text())
-  })
-  page.on('response', (response) => {
+  }
+  const onResponse = (response) => {
     if (response.status() >= 400 && isAudioResource(response.url()))
       audioFailures.push(`HTTP ${response.status()}: ${response.url()}`)
-  })
-  page.on('requestfailed', (request) => {
+  }
+  const onRequestFailed = (request) => {
     if (isAudioResource(request.url()))
       audioFailures.push(`${request.url()}: ${request.failure()?.errorText}`)
-  })
+  }
+  page.on('console', onConsole)
+  page.on('response', onResponse)
+  page.on('requestfailed', onRequestFailed)
+  const detach = () => {
+    page.off('console', onConsole)
+    page.off('response', onResponse)
+    page.off('requestfailed', onRequestFailed)
+  }
   const healthy = () => {
     health()
     assert.deepEqual(audioFailures, [], 'continuous recording audio pipeline')
@@ -118,7 +147,7 @@ export function createContinuousRecording({ page, out, engine, health }) {
 
   return {
     async arm(videoPath) {
-      assert(!armed)
+      assert(!armed && !stopped)
       armed = true
       await page.evaluate(
         (videoPath) => window.__localCapture.arm({ videoPath, startOnVideo: true }),
@@ -163,47 +192,38 @@ export function createContinuousRecording({ page, out, engine, health }) {
       return timing
     },
     async finish() {
-      healthy()
-      assert(armed && marks.length > 0)
-      // Keep the final actual scene long enough to seek to it in the published video.
-      await page.evaluate(() => new Promise((done) => setTimeout(done, 450)))
-      const stats = await page.evaluate(() => window.__localCapture.finish())
-      stopped = true
-      assert.equal(stats.phase, 'stopped', stats.failures.join('\n'))
-      assert(captureCleanupComplete(stats.cleanup), 'continuous recorder cleanup incomplete')
-      assert(stats.canvasFrames > 0 && stats.videoFrames > 0 && stats.audioContexts > 0)
-      const startSeconds = (stats.intro.inputAt - stats.startedAt) / 1000
-      assert(startSeconds >= assertIntroCapture(stats.intro))
-      const path = resolve(out, 'continuous-story.webm')
-      const hash = createHash('sha256')
-      const handle = await open(path, 'wx')
       try {
-        for (let offset = 0; offset < stats.bytes; offset += chunkBytes) {
-          healthy()
-          const encoded = await page.evaluate(
-            ({ offset, length }) => window.__localCapture.chunk(offset, length),
-            { offset, length: chunkBytes },
-          )
-          const bytes = Buffer.from(encoded, 'base64')
-          assert.equal(bytes.length, Math.min(chunkBytes, stats.bytes - offset))
-          await handle.writeFile(bytes)
-          hash.update(bytes)
-        }
+        healthy()
+        assert(armed && !stopped && marks.length > 0)
+        // Keep the final actual scene long enough to seek to it in the published video.
+        await page.evaluate(() => new Promise((done) => setTimeout(done, 450)))
+        const stats = await page.evaluate(() => window.__localCapture.finish())
+        stopped = true
+        assert.equal(stats.phase, 'stopped', stats.failures.join('\n'))
+        assert(captureCleanupComplete(stats.cleanup), 'continuous recorder cleanup incomplete')
+        assert(stats.canvasFrames > 0 && stats.videoFrames > 0 && stats.audioContexts > 0)
+        const startSeconds = (stats.intro.inputAt - stats.startedAt) / 1000
+        assert(startSeconds >= assertIntroCapture(stats.intro))
+        const path = resolve(out, 'continuous-story.webm')
+        const sha256 = await exportVideo(page, path, stats.bytes, healthy)
+        healthy()
+        const recording = { engine, path, sha256, startSeconds, stats, marks }
+        await writeFile(
+          resolve(out, 'continuous-recording.json'),
+          `${JSON.stringify(recording, null, 2)}\n`,
+          {
+            flag: 'wx',
+          },
+        )
       } finally {
-        await handle.close()
+        detach()
       }
-      const recording = { engine, path, sha256: hash.digest('hex'), startSeconds, stats, marks }
-      await writeFile(
-        resolve(out, 'continuous-recording.json'),
-        `${JSON.stringify(recording, null, 2)}\n`,
-        {
-          flag: 'wx',
-        },
-      )
     },
     async abort() {
-      if (armed && !stopped && !page.isClosed())
-        await page.evaluate(() => window.__localCapture.finish(true))
+      detach()
+      if (stopped) return
+      stopped = true
+      if (armed && !page.isClosed()) await page.evaluate(() => window.__localCapture.finish(true))
     },
   }
 }

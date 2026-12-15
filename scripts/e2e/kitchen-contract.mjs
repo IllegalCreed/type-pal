@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { repoRoot, sha256 } from './browser-journey.mjs'
+import { gameSaveWorld } from './game-save-world.mjs'
 import { assertInnHandoffPayload, readInnContract } from './inn-contract.mjs'
 import { openingFrameMatches } from './opening-frame.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 
 export const KITCHEN_ROWS = Object.freeze([
   56, 57, 58, 145, 146, 148, 149, 150, 152, 153, 155, 156, 126, 127,
@@ -32,59 +33,9 @@ export const kitchenHandoffReady = (trace) =>
   trace.final.persistent.e19?.state === 2 &&
   trace.final.persistent.e56?.state === 0
 
-/** Same persistent projection as the reviewed first-stage readWorld observer. */
 function predecessorView(payload, engine) {
-  if (engine === 'reforge') return openingSaveView(payload)
-  const gs = payload.gs
-  for (const key of [
-    'party',
-    'partyMembers',
-    'PlayerRolesRuntime',
-    'inventory',
-    'rgScene',
-    'rgObject',
-    'rgEventObject',
-    'allEventObjects',
-  ])
-    assert(gs[key] !== undefined, `missing predecessor world field: ${key}`)
-  return JSON.parse(
-    JSON.stringify({
-      scene: gs.wNumScene,
-      party: gs.party,
-      members: gs.partyMembers,
-      roles: gs.PlayerRolesRuntime,
-      cash: gs.dwCash,
-      inventory: gs.inventory,
-      scenes: gs.rgScene,
-      objects: gs.rgObject,
-      eventObjects: gs.rgEventObject,
-      actors: gs.allEventObjects.map(
-        ({
-          id,
-          x,
-          y,
-          sState,
-          facing,
-          triggerLabel,
-          triggerResume,
-          triggerMode,
-          spriteNum,
-          autoTriggerOnce,
-        }) => ({
-          id,
-          x,
-          y,
-          sState,
-          facing,
-          triggerLabel,
-          triggerResume,
-          triggerMode,
-          spriteNum,
-          autoTriggerOnce,
-        }),
-      ),
-    }),
-  )
+  if (engine === 'reforge') return reforgeSaveWorld(payload)
+  return gameSaveWorld(payload.gs)
 }
 
 export function kitchenArguments(args, both = false) {
@@ -253,8 +204,7 @@ export async function readKitchenContract(root = repoRoot) {
   const original = JSON.parse(
     await readFile(resolve(root, 'data/extracted/events/all.json'), 'utf8'),
   ).segments[0].commands
-  const rows = [],
-    speakers = new Map()
+  const rows = []
   for (const [start, end] of [
     [355, 370],
     [604, 626],
@@ -267,7 +217,6 @@ export async function readKitchenContract(root = repoRoot) {
         else if (KITCHEN_ROWS.includes(c.messageIndex)) {
           assert.equal(inn.locale[`dlg.${c.messageIndex}`], c.text)
           rows.push({ id: `dlg.${c.messageIndex}`, text: c.text, speaker })
-          speakers.set(c.messageIndex, speaker)
         }
       }
   }
@@ -325,13 +274,15 @@ export function assertKitchenDialogue(trace, engine, contract, complete = true) 
     })
     const ids = rows.map((r) => r.id)
     assert.equal(new Set(ids).size, ids.length, 'duplicate rendered line')
-    if (shown.has(ids[0]))
+    if (previousLines.length)
       assert.deepEqual(
         ids.slice(0, previousLines.length),
         previousLines,
         'rendered page rolled back',
       )
     for (const row of rows) {
+      const scene = row.id === 'dlg.126' || row.id === 'dlg.127' ? 's001' : 's003'
+      assert.equal(event.scene, scene, `wrong scene for ${row.id}`)
       assert.equal(normalize(speaker), normalize(row.speaker), `wrong speaker for ${row.id}`)
       const index = contract.rows.indexOf(row)
       assert(index > maxRow || previousLines.includes(row.id), 'replayed rendered cue')
@@ -353,39 +304,33 @@ export function assertKitchenDialogue(trace, engine, contract, complete = true) 
   return shown
 }
 
-function commandsOf(flow) {
-  const result = []
-  const walk = (v) => {
-    if (!v || typeof v !== 'object') return
-    if (v.kind && v.kind !== 'dialog' && v.cue === undefined) result.push(v)
-    for (const c of Object.values(v))
-      if (Array.isArray(c)) c.forEach(walk)
-      else if (typeof c === 'object') walk(c)
+// PAL's two handoff behaviors put their evidence directly in one stage body.
+// Like resolveEntityBehavior, use the saved cursor only for its selected behavior.
+// Other stages and commands inside optional branches cannot prove the entry action.
+function selectedKitchenBody(payload, contract, id) {
+  const trigger = payload.world.script.behaviors?.entities?.s001?.[id]?.trigger
+  const selection = trigger?.selection
+  assert.equal(selection?.kind, 'use', `missing explicit s001/${id} trigger selection`)
+  const choices = contract.scenes.s001.entities.find((e) => e.id === id)?.behaviors?.trigger
+  const name = selection.value
+  assert(choices && Object.hasOwn(choices, name), `selected s001/${id} behavior is missing`)
+  const flow = choices[name].flow
+  assert.equal(flow.kind, 'stages')
+  const cursor = trigger.cursor
+  let entry = flow.initial
+  if (cursor?.behavior === name) {
+    assert.equal(cursor.at.kind, 'stage', `selected s001/${id} behavior already complete`)
+    entry = cursor.at.stage
   }
-  walk(flow)
-  return result
+  const stage = flow.stages.find((stage) => stage.id === entry)
+  assert(stage, `selected s001/${id} stage ${entry} is missing`)
+  return stage.body
 }
-export function selectedKitchenFlow(payload, contract, scene, id) {
-  const value = payload.world.script.behaviors?.entities?.[scene]?.[id]?.trigger?.selection
-  assert.equal(value?.kind, 'use', `missing explicit ${scene}/${id} trigger selection`)
-  const flow = contract.scenes[scene].entities.find((e) => e.id === id)?.behaviors?.trigger?.[
-    value.value
-  ]?.flow
-  assert(flow, `selected ${scene}/${id} flow is missing`)
-  return flow
+
+function dialogueRows(commands) {
+  return commands.flatMap((c) => (c.kind === 'dialog' ? c.cue.rows.map((r) => r.text) : []))
 }
-function flowRows(flow) {
-  const rows = []
-  const walk = (v) => {
-    if (!v || typeof v !== 'object') return
-    if (v.kind === 'dialog') rows.push(...v.cue.rows.map((r) => r.text))
-    for (const c of Object.values(v))
-      if (Array.isArray(c)) c.forEach(walk)
-      else if (typeof c === 'object') walk(c)
-  }
-  walk(flow)
-  return rows
-}
+
 export function assertKitchenEndPayload(payload, engine, predecessor, contract) {
   if (engine !== 'game') {
     assert.equal(payload.version, 12)
@@ -440,16 +385,19 @@ export function assertKitchenStoryEnd(payload, engine, predecessor, contract) {
     assert.equal(world.script.entityState.s003.e56, 0)
     assert.equal(world.script.entityState.s001.e19, 2)
     assert.equal(world.script.entityState.s001.e20, 1)
-    assert.deepEqual(flowRows(selectedKitchenFlow(payload, contract, 's001', 'e19')), [
-      'dlg.126',
-      'dlg.127',
-    ])
-    const ready = selectedKitchenFlow(payload, contract, 's001', 'e20'),
-      commands = commandsOf(ready)
-    assert(
-      flowRows(ready).includes('dlg.141') && flowRows(ready).includes('dlg.142'),
-      'fake carry-ready placeholder',
+    assert.deepEqual(
+      dialogueRows(selectedKitchenBody(payload, contract, 'e19')),
+      ['dlg.126', 'dlg.127'],
+      'missing aunt serving instruction',
     )
+    assert.equal(
+      world.script.behaviors?.entities?.s001?.e20?.trigger?.cursor,
+      undefined,
+      'food ready behavior already activated',
+    )
+    const commands = selectedKitchenBody(payload, contract, 'e20')
+    const rows = dialogueRows(commands)
+    assert(rows.includes('dlg.141') && rows.includes('dlg.142'), 'fake carry-ready placeholder')
     assert(
       commands.some(
         (c) =>
@@ -467,11 +415,7 @@ export function assertKitchenStoryEnd(payload, engine, predecessor, contract) {
           c.target.entity === 'e20' &&
           c.state === 0,
       ),
-    )
-    assert.equal(
-      world.script.behaviors.entities.s001.e20.trigger.cursor,
-      undefined,
-      'food ready behavior already activated',
+      'pickup must hide the dish',
     )
     for (const id of ['e59', 'e60', 'e61']) assert.equal(world.script.entityState.s003[id], 0)
     for (const id of ['e24', 'e25', 'e26']) assert.equal(world.script.entityState.s001[id], 2)
@@ -481,6 +425,7 @@ export function assertKitchenStoryEnd(payload, engine, predecessor, contract) {
 export function kitchenEndPresented(trace) {
   const f = trace.final
   const p = trace.presented
+  const drawn = p?.renderEvidence?.actors
   return (
     f?.scene === 's001' &&
     f.control === true &&
@@ -492,45 +437,14 @@ export function kitchenEndPresented(trace) {
     p.control === true &&
     f.actors.e19?.facing === 'up' &&
     p.actors.e19?.facing === 'up' &&
-    p.renderEvidence?.actors?.e19?.frame === 6
+    drawn?.e19?.frame === 6 &&
+    [drawn.e19, drawn.e20].every(
+      (actor) => actor?.drawStatus === 'drawn' && actor.frameSource === 'drawn',
+    )
   )
 }
 
-export function assertKitchenTrace(trace, engine, contract, stairs) {
-  assert.equal(trace.overflow, false, 'kitchen collector overflow')
-  assert.deepEqual(trace.errors, [], 'kitchen collector error')
-  assert(Array.isArray(trace.worldRenders), 'missing current world render observations')
-  assert(Array.isArray(trace.causes), 'missing current causal observations')
-  const lists = [
-    trace.events,
-    trace.pages,
-    trace.frames,
-    trace.worldRenders,
-    trace.causes,
-    trace.restoreCommits ?? [],
-    trace.resources ?? [],
-  ]
-  const timeline = lists.flat().sort((a, b) => a.order - b.order)
-  for (const list of lists)
-    list.forEach((e, i) => {
-      assert.equal(e.seq, i, 'kitchen sequence gap')
-    })
-  timeline.forEach((e, i) => {
-    assert.equal(e.order, i, 'kitchen global order gap')
-    assert(Number.isFinite(e.atMs) && (!i || e.atMs >= timeline[i - 1].atMs))
-  })
-  const prior = new Map()
-  for (const e of trace.events)
-    if (e.kind === 'actor') {
-      const key = `${e.sceneVisit}/${e.scene}/${e.id}`
-      assert.deepEqual(e.before, prior.get(key) ?? null, 'lost kitchen actor continuity')
-      prior.set(key, e.state)
-    }
-  const shown = assertKitchenDialogue(trace, engine, contract)
-  assert(
-    trace.events.filter((e) => e.kind === 'progress').every((e) => e.state.money === 500),
-    '003 changed reward money',
-  )
+function assertStairFrames(trace, engine, stairs) {
   const movements = trace.events.filter(
     (e) =>
       e.kind === 'actor' &&
@@ -544,7 +458,6 @@ export function assertKitchenTrace(trace, engine, contract, stairs) {
   assert.equal(movements.length, 12, 'stairs must commit all twelve authored fragments')
   const drawnIndices = new Set()
   movements.forEach((e, i) => {
-    assert(e.source.startsWith('commit:'), 'stairs movement lacks actual commit')
     const a = kitchenGrid(e.before.position, engine),
       b = kitchenGrid(e.state.position, engine)
     const dx = 16 * (b[0] - b[1] - (a[0] - a[1])),
@@ -557,6 +470,13 @@ export function assertKitchenTrace(trace, engine, contract, stairs) {
         JSON.stringify(f.frame.position) === JSON.stringify(e.state.position),
     )
     assert(frame, 'authored stair fragment never drawn')
+    assert(
+      e.scene === 's003' &&
+        frame.engine === engine &&
+        frame.source === 'render:party-frame' &&
+        frame.frame.scene === e.scene,
+      'stair draw provenance differs from the engine or hall movement',
+    )
     assert.equal(frame.frame.facing, 'right')
     assert.equal(frame.frame.walking, true, 'stairs slid in standing pose')
     assert.equal(e.state.walking, true, 'committed stair fragment is not walking')
@@ -590,12 +510,51 @@ export function assertKitchenTrace(trace, engine, contract, stairs) {
     )
   })
   assert(drawnIndices.size >= 3, 'stairs did not present all three walking frames')
+  return movements
+}
+
+export function assertKitchenTrace(trace, engine, contract, stairs) {
+  assert.equal(trace.overflow, false, 'kitchen collector overflow')
+  assert.deepEqual(trace.errors, [], 'kitchen collector error')
+  assert(Array.isArray(trace.worldRenders), 'missing current world render observations')
+  assert(Array.isArray(trace.causes), 'missing current causal observations')
+  const lists = [
+    trace.events,
+    trace.pages,
+    trace.frames,
+    trace.worldRenders,
+    trace.causes,
+    trace.restoreCommits ?? [],
+    trace.resources ?? [],
+  ]
+  const timeline = lists.flat().sort((a, b) => a.order - b.order)
+  for (const list of lists)
+    list.forEach((e, i) => {
+      assert.equal(e.seq, i, 'kitchen sequence gap')
+    })
+  timeline.forEach((e, i) => {
+    assert.equal(e.order, i, 'kitchen global order gap')
+    assert(Number.isFinite(e.atMs) && (!i || e.atMs >= timeline[i - 1].atMs))
+  })
+  const prior = new Map()
+  for (const e of trace.events)
+    if (e.kind === 'actor') {
+      const key = `${e.sceneVisit}/${e.scene}/${e.id}`
+      assert.deepEqual(e.before, prior.get(key) ?? null, 'lost kitchen actor continuity')
+      prior.set(key, e.state)
+    }
+  const shown = assertKitchenDialogue(trace, engine, contract)
+  const progress = trace.events.filter((e) => e.kind === 'progress')
+  assert(
+    progress.every((e) => e.state.money === 500),
+    '003 changed reward money',
+  )
+  const movements = assertStairFrames(trace, engine, stairs)
   assert(
     trace.frames.every((f) => ![208, 'sprite-208'].includes(f.frame.sprite)),
     '004 food sprite entered 003',
   )
   assert(kitchenEndPresented(trace), 'kitchen end presentation not complete')
-  const progress = trace.events.filter((e) => e.kind === 'progress')
   const visibleFood = progress.find((e) => e.state.persistent.e20?.state === 1)
   assert(
     visibleFood &&

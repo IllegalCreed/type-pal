@@ -14,11 +14,8 @@ import {
 } from './continuous-causal-window.mjs'
 import { assertContinuousWorldCheckpoint } from './continuous-checkpoint.mjs'
 import {
-  assertContinuousEvidenceUnchanged,
   assertContinuousStoryBoundary,
   continuousEvidencePin as bind,
-  continuousStageInputs,
-  openContinuousStoryEvidence,
   readContinuousStoryStage,
 } from './continuous-story-evidence.mjs'
 import { assertErrandEndWorld } from './errand-contract.mjs'
@@ -43,7 +40,6 @@ import { checkSpriteResources } from './sprite-resource-contract.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 const engines = ['game', 'reforge']
-const fragments = ['001', '002', '003', '004', '005', '006', '007']
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex')
 
 function openingTrace(raw) {
@@ -83,7 +79,7 @@ async function readStage(input, fragment, engine, prior) {
   return { ...stage, trace }
 }
 
-async function special(stage, contract, prior, precedingRuntime) {
+async function checkEarlyStoryWindow(stage, contract, prior, precedingRuntime) {
   const { report, raw } = stage
   const { engine, fragment } = report
   let nativeEnd = report.endWorld
@@ -273,7 +269,7 @@ async function inspectFragment(fragment, inputs, boundary, history, sourceReview
       pair.map((stage, i) =>
         check(
           'specialized-native-fragment',
-          () => special(stage, contract, prior?.[i], continuousHistory?.[engines[i]]),
+          () => checkEarlyStoryWindow(stage, contract, prior?.[i], continuousHistory?.[engines[i]]),
           engines[i],
         ),
       ),
@@ -379,38 +375,5 @@ export function createEarlyContinuousComparison() {
       priorComparison: next.comparison,
     }
     return next
-  }
-}
-
-/** Recompare the completed native prefix without replaying any input. */
-export async function compareEarlyContinuousStory(controllerPath) {
-  const { controller, batch, runs, revision } = await openContinuousStoryEvidence(controllerPath)
-  const inspect = createEarlyContinuousComparison()
-  const results = []
-  for (const fragment of fragments) {
-    if (fragment > batch.terminal) break
-    const { detail } = await inspect(
-      fragment,
-      continuousStageInputs(runs, batch, fragment),
-      batch.boundaries?.find((item) => item.fragment === fragment),
-    )
-    results.push(detail)
-  }
-  await assertContinuousEvidenceUnchanged([
-    controller,
-    ...runs.flatMap(({ browser, run }) => [browser, run]),
-  ])
-  return {
-    kind: 'continuous-early-story-parity',
-    status:
-      batch.status === 'passed' && results.every(({ status }) => status === 'passed')
-        ? 'passed'
-        : 'needs-review',
-    controller: bind(controller),
-    revision,
-    runtime: Object.fromEntries(
-      runs.map(({ browser, run }, i) => [engines[i], { browser: bind(browser), run: bind(run) }]),
-    ),
-    fragments: results,
   }
 }

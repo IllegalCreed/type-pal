@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { fork, spawnSync } from 'node:child_process'
-import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseArgs } from 'node:util'
@@ -9,6 +10,7 @@ import {
   createContinuousChapterComparison,
   recompareContinuousStory,
 } from './continuous-chapter-parity.mjs'
+import { createContinuousEnginePair } from './continuous-engine-pair.mjs'
 import { chapterStoryPlan } from './continuous-live-story.mjs'
 import {
   continuousRunProgress,
@@ -16,6 +18,7 @@ import {
   createContinuousPreflightGate,
 } from './continuous-preflight-gate.mjs'
 import { replayStepSamples } from './continuous-step-preflight.mjs'
+import { continuousRecordingSources } from './continuous-story-evidence.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { hashRepositoryFiles, localDependencyGraph } from './evidence-dependencies.mjs'
 
@@ -90,18 +93,29 @@ async function checkRuntimeTiming() {
   const manifest = fileURLToPath(import.meta.resolve('vitest/package.json'))
   const { bin } = JSON.parse(await readFile(manifest, 'utf8'))
   const files = timingTests.map((path) => resolve(repoRoot, path)).sort()
-  const result = spawnSync(
-    process.execPath,
-    [resolve(dirname(manifest), bin.vitest), 'run', '--reporter=json', '--silent=true', ...files],
-    { cwd: resolve(repoRoot, 'packages/reforge'), encoding: 'utf8', maxBuffer: 8 * 1024 * 1024 },
-  )
-  if (result.error) throw result.error
-  if (result.stderr) process.stderr.write(result.stderr)
-  if (result.status !== 0) {
-    process.stderr.write(result.stdout)
-    throw new Error('chapter runtime timing regression before browser startup')
+  const directory = await mkdtemp(resolve(tmpdir(), 'chapter-runtime-'))
+  const outputFile = resolve(directory, 'timing.json')
+  let report
+  try {
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(dirname(manifest), bin.vitest),
+        'run',
+        '--reporter=default',
+        '--reporter=json',
+        `--outputFile.json=${outputFile}`,
+        ...files,
+      ],
+      { cwd: resolve(repoRoot, 'packages/reforge'), stdio: ['ignore', 'inherit', 'inherit'] },
+    )
+    if (result.error) throw result.error
+    if (result.status !== 0)
+      throw new Error('chapter runtime timing regression before browser startup')
+    report = JSON.parse(await readFile(outputFile, 'utf8'))
+  } finally {
+    await rm(directory, { recursive: true, force: true })
   }
-  const report = JSON.parse(result.stdout)
   assert.deepEqual(report.testResults.map(({ name }) => name).sort(), files)
   assert(report.success && report.testResults.every((suite) => suite.assertionResults.length > 0))
   assert.equal(report.numPassedTests, report.numTotalTests, 'incomplete runtime timing tests')
@@ -112,6 +126,7 @@ const verifierPaths = [
   ...verifierGraph.files,
   'scripts/e2e/continuous-story-replay-both.mjs',
   'scripts/e2e/continuous-preflight-gate.mjs',
+  'scripts/e2e/continuous-engine-pair.mjs',
   ...tests,
   ...(tests.length
     ? [
@@ -132,13 +147,13 @@ if (plan.at(-1) === '024') {
   })
   if (result.error) throw result.error
   if (result.stderr) process.stderr.write(result.stderr)
+  process.stdout.write(result.stdout)
   const totals = Object.fromEntries(
     [...result.stdout.matchAll(/^# (tests|pass|fail|cancelled|skipped|todo) (\d+)\s*$/gmu)].map(
       ([, name, count]) => [name, Number(count)],
     ),
   )
   if (result.status !== 0 || !totals.tests || totals.pass !== totals.tests) {
-    process.stderr.write(result.stdout)
     throw new Error('chapter preflight incomplete or failed before browser startup')
   }
   const runtime = await checkRuntimeTiming()
@@ -164,139 +179,79 @@ if (plan.at(-1) === '024') {
 }
 if (values.preflight) process.exit(0)
 await mkdir(output, { recursive: true })
-const children = new Map(),
-  engineReports = new Map(),
-  recordings = new Map()
-let comparisonFailure, controllerFailure, interrupted
-function stopChildren() {
-  // A rejected pair starts both shutdowns. The first nonzero exit calls us
-  // again while its peer may still be saving the browser's failure report.
-  for (const child of children.values())
-    if (!child.killed && child.exitCode === null && child.signalCode === null) child.kill('SIGTERM')
-}
-function send(child, message) {
-  if (!child?.connected || child.exitCode !== null) return
-  child.send(message, (error) => {
-    if (error && child.exitCode === null && child.signalCode === null) {
-      controllerFailure ??= error.message
-      stopChildren()
-    }
-  })
-}
-const preflight = createContinuousPreflightGate((engine, message) => {
-  send(children.get(engine), message)
-})
+const engineReports = new Map()
+const recordings = new Map()
+let comparisonFailure
+const pair = createContinuousEnginePair()
+const preflight = createContinuousPreflightGate(pair.send)
 const fragments = createContinuousFragmentGate({
   plan,
   compare: createContinuousChapterComparison(),
   persist: (detail) => writeEvidenceArtifact(output, `${detail.fragment}-comparison.json`, detail),
   release(engine, fragment) {
-    if (!(hold && fragment === terminal)) send(children.get(engine), { release: fragment })
+    if (!(hold && fragment === terminal)) pair.send(engine, { release: fragment })
   },
 })
 
 function registerRecording(engine, recording) {
   assert(!recordings.has(engine), `duplicate engine recording ${engine}`)
-  assert.match(recording.revision, /^[0-9a-f]{40}$/u)
   assert.equal(dirname(recording.directory), resolve(repoRoot, 'build/e2e'))
   assert(basename(recording.directory).startsWith(`continuous-${engine}-`))
-  assert(Object.keys(recording.hashes).length, 'recording sources are missing')
-  assert.deepEqual(
-    recording.hashes,
-    recording.dependencies.hashes,
-    'recording source receipt differs',
-  )
-  const peer = recordings.values().next().value
-  if (peer) {
-    assert.equal(peer.revision, recording.revision, 'continuous story revision differs')
-    for (const [path, hash] of Object.entries(peer.hashes))
-      if (Object.hasOwn(recording.hashes, path))
-        assert.equal(hash, recording.hashes[path], `chapter input changed between engines: ${path}`)
-  }
+  continuousRecordingSources([...recordings.values(), recording])
   recordings.set(engine, recording)
   preflight.ready(engine)
 }
 
-const start = (engine) => {
-  let child
-  try {
-    child = fork(
-      fileURLToPath(new URL('./continuous-story-replay-engine.mjs', import.meta.url)),
-      [
-        engine === 'game' ? '--game' : '--reforge',
-        headless ? '--headless' : '--headed',
-        ...(record ? ['--record'] : []),
-        '--stop-at',
-        terminal,
-        ...(hold ? ['--hold'] : []),
-      ],
-      { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] },
-    )
-  } catch (error) {
-    stopChildren()
-    return Promise.resolve({ engine, code: null, signal: null, error: String(error) })
-  }
-  children.set(engine, child)
-  const receive = async (message) => {
-    if (message.preflightReady === true) {
-      registerRecording(engine, message.recording)
-      return
-    }
-    if (message.report) {
-      engineReports.set(engine, message.report)
-      return
-    }
-    if (!message.checkpoint) return
-    const recording = recordings.get(engine)
-    assert(recording && preflight.receipt().released, 'fragment arrived before recording preflight')
-    console.log(`[${engine}] raw receipt ready for ${message.checkpoint}`)
-    const result = await fragments.arrive(engine, message.checkpoint, {
-      ...recording,
-      receipt: message.receipt,
-    })
-    if (result) {
-      const progress = continuousRunProgress(plan, fragments.receipt())
-      console.log(
-        `[same-page paired] ${progress.passed}/${progress.planned} passed; last ${progress.lastPassed ?? 'none'}; next ${progress.next ?? 'none'}`,
-      )
-      if (result.passed) console.log(`[comparison] ${message.checkpoint} PASS`)
-      else {
-        comparisonFailure = { fragment: message.checkpoint, ...result.verdict }
-        stopChildren()
-      }
-    }
-  }
-  child.on('message', (message) => {
-    void receive(message).catch((error) => {
-      controllerFailure ??= error.message
-      stopChildren()
-    })
-  })
-  let childError
-  child.on('error', (error) => {
-    childError = error.message
-    stopChildren()
-  })
-  return new Promise((resolveChild) =>
-    child.once('close', (code, signal) => {
-      if (code !== 0) stopChildren()
-      resolveChild({ engine, code, signal, ...(childError ? { error: childError } : {}) })
-    }),
+const launch = (engine) =>
+  fork(
+    fileURLToPath(new URL('./continuous-story-replay-engine.mjs', import.meta.url)),
+    [
+      engine === 'game' ? '--game' : '--reforge',
+      headless ? '--headless' : '--headed',
+      ...(record ? ['--record'] : []),
+      '--stop-at',
+      terminal,
+      ...(hold ? ['--hold'] : []),
+    ],
+    { stdio: ['ignore', 'inherit', 'inherit', 'ipc'] },
   )
+
+async function receive(engine, message) {
+  if (message.preflightReady === true) {
+    registerRecording(engine, message.recording)
+    return
+  }
+  if (message.report) {
+    engineReports.set(engine, message.report)
+    return
+  }
+  if (!message.checkpoint) return
+  const recording = recordings.get(engine)
+  assert(recording && preflight.receipt().released, 'fragment arrived before recording preflight')
+  console.log(`[${engine}] raw receipt ready for ${message.checkpoint}`)
+  const result = await fragments.arrive(engine, message.checkpoint, {
+    ...recording,
+    receipt: message.receipt,
+  })
+  if (result) {
+    const progress = continuousRunProgress(plan, fragments.receipt())
+    console.log(
+      `[same-page paired] ${progress.passed}/${progress.planned} passed; last ${progress.lastPassed ?? 'none'}; next ${progress.next ?? 'none'}`,
+    )
+    if (result.passed) console.log(`[comparison] ${message.checkpoint} PASS`)
+    else {
+      comparisonFailure = { fragment: message.checkpoint, ...result.verdict }
+      pair.stop()
+    }
+  }
 }
-const stop = () => {
-  interrupted = true
-  stopChildren()
-}
-process.once('SIGINT', stop)
-process.once('SIGTERM', stop)
-let results
-try {
-  results = await Promise.all(engines.map(start))
-} finally {
-  process.removeListener('SIGINT', stop)
-  process.removeListener('SIGTERM', stop)
-}
+
+const {
+  results,
+  interrupted,
+  controllerFailure: failure,
+} = await pair.run(engines, launch, receive)
+let controllerFailure = failure
 const receipt = {
   kind: 'continuous-story-replay',
   mode: 'story-only',

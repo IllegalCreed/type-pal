@@ -32,9 +32,13 @@ export function projectAuthoredFrame(layout, facing, inputs, totalFrames) {
     inputs.gait !== null && !(inputs.gaitSource === 'auto' && inputs.held) ? inputs.gait : null
   const walk = (phase) => {
     if (layout.kind === 'static') return 0
-    const n = layout.framesPerDir,
-      cycle = n === 3 ? [0, 1, 0, 2] : Array.from({ length: n }, (_, i) => i)
-    return bounded(base + cycle[((phase % cycle.length) + cycle.length) % cycle.length])
+    // The declared stride can exceed the decoded capacity. Only the three-frame
+    // gait needs a non-sequential cycle, never allocate by the declared count.
+    const n = layout.framesPerDir
+    const cycleLength = n === 3 ? 4 : n
+    const remainder = phase % cycleLength
+    const offset = remainder < 0 ? remainder + cycleLength : remainder
+    return bounded(base + (n === 3 ? [0, 1, 0, 2][offset] : offset))
   }
   if (inputs.fixed !== null) return bounded(bounded(base) + inputs.fixed)
   if (gait !== null) return walk(gait)
@@ -68,26 +72,6 @@ export function verifyStoryPoses(
   const wanted = (scene, id) =>
     participants.some((actor) => actor.scene === scene && actor.entity === id)
   const allDraws = trace.worldRenders.filter((draw) => draw.order <= trace.renderScope.throughOrder)
-  const actorTimelines = new Map()
-  for (const event of trace.events ?? []) {
-    if (event.kind !== 'actor' || !wanted(event.scene, event.id)) continue
-    const timelineKey = key(event.scene, event.sceneVisit, event.id)
-    const timeline = actorTimelines.get(timelineKey) ?? []
-    timeline.push(event)
-    actorTimelines.set(timelineKey, timeline)
-  }
-  for (const timeline of actorTimelines.values()) timeline.sort((a, b) => a.order - b.order)
-  const latestActorBefore = (scene, sceneVisit, entity, order) => {
-    const timeline = actorTimelines.get(key(scene, sceneVisit, entity)) ?? []
-    let low = 0,
-      high = timeline.length
-    while (low < high) {
-      const middle = Math.floor((low + high) / 2)
-      if (timeline[middle].order < order) low = middle + 1
-      else high = middle
-    }
-    return timeline[low - 1]
-  }
   const poseByDraw = new Map(
     participants.flatMap(({ entity, scene }) =>
       renders(trace, entity, scene).map((pose) => [`${pose.renderId}/${entity}`, pose]),
@@ -99,7 +83,7 @@ export function verifyStoryPoses(
   const motions = motion.flatMap((route) =>
     route.commits.map((commit) => ({
       ...commit,
-      phase: 'proof:motion',
+      phase: leaf(route.registration)?.kind === 'ride' ? 'proof:ride' : 'proof:motion',
       scene: route.scene,
       sceneVisit: route.sceneVisit,
       entity: route.actor,
@@ -120,9 +104,6 @@ export function verifyStoryPoses(
     ...trace.causes,
     ...motions,
     ...noOps,
-    ...(trace.events ?? []).filter(
-      (event) => event.kind === 'actor' && event.source === 'before:render',
-    ),
     ...allDraws.map((draw) => ({ ...draw, phase: 'proof:draw' })),
   ].sort((a, b) => a.order - b.order)
   const current = (event, id) => models.get(key(event.scene, event.sceneVisit, id))
@@ -228,12 +209,15 @@ export function verifyStoryPoses(
       const model = current(event, event.actor)
       if (model && model.gaitSource !== 'auto') clearGait(model)
     }
-    if (event.kind === 'actor' && ['before:render', 'observe:causal'].includes(event.source)) {
-      const model = current(event, event.id)
-      // stopAutoRunners can settle between the scene-ready snapshot and the first draw without
-      // producing a resolved run-ended event. A real before-render actor observation that has
-      // lost its automatic gait is the causal state change, not a guessed draw-time correction.
-      if (model && model.gait !== null && event.state.frameDebug?.gait === null) clearGait(model)
+    if (event.phase === 'proof:ride') {
+      // The carrier translates without walking. Its action, fixed frame and facing
+      // survive even the arrival step (Reforge main's transporting branch).
+      const carrier = current(event, event.entity)
+      assert(carrier, 'ride lacks proven carrier pose seed')
+      assert.deepEqual(carrier.position.slice(0, 2), event.from, 'carrier motion origin differs')
+      assert.equal(event.facing, carrier.facing, 'ride changed carrier facing')
+      carrier.position = event.to
+      deriveRiders(event)
     }
     if (event.phase === 'proof:motion') {
       const model = current(event, event.entity)
@@ -396,8 +380,6 @@ export function verifyStoryPoses(
         const model = current(event, entity),
           pose = poseByDraw.get(`${event.renderId}/${entity}`)
         assert(model && pose, `${entity}: full draw lacks pose model or actual draw`)
-        const latestActor = latestActorBefore(scene, event.sceneVisit, entity, event.order)
-        if (model.gait !== null && latestActor?.state?.frameDebug?.gait === null) clearGait(model)
         // Interactive one-shots stand after the next world step; automatic steps keep gait
         // through their authored waits until that automatic invocation ends.
         deriveRiders(event)

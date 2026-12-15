@@ -14,6 +14,8 @@ import { readWorld } from './game-observer.mjs'
 import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { finalizeJourneyEvidence } from './journey-finalization.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { kitchenGrid, kitchenReady, kitchenScene } from './kitchen-contract.mjs'
 import {
   assertMealAttendantReturn,
@@ -45,7 +47,6 @@ import {
   readMealReforgeEndWorld,
 } from './meal-observer.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
 import { runStoryJourney } from './story-journey.mjs'
@@ -134,24 +135,6 @@ export function mealRenderedConfirmation(dialog, trace, engine) {
       (key) => page[key] === dialog[key],
     )
   )
-}
-
-/** Diagnostics must not replace the error that made the actual case fail. */
-export async function finalizeMealEvidence(options) {
-  const { diagnose, verifySources, secondary } = options
-  // A rejected browser evaluation may carry null or undefined.
-  const failed = Object.hasOwn(options, 'failure')
-  for (const [label, operation] of [
-    ...(failed ? [['failure trace', diagnose]] : []),
-    ['source stability', verifySources],
-  ]) {
-    try {
-      await operation()
-    } catch (error) {
-      if (!failed) throw error
-      secondary({ label, error: error?.stack ?? String(error) })
-    }
-  }
 }
 
 export async function runMealJourney(engine, live) {
@@ -560,12 +543,9 @@ export async function runMealJourney(engine, live) {
           key = { right: 'ArrowRight', left: 'ArrowLeft', down: 'ArrowDown', up: 'ArrowUp' }[facing]
         await recordFacingInput({
           id: `face:${report.actions.length}`,
-          engine: engine,
           page,
-          read: snapshot,
-          until,
           key,
-          facing: facing,
+          facing,
           onInput: (input) => report.actions.push(canonicalInput({ phase, ...input })),
         })
       }
@@ -1093,7 +1073,7 @@ export async function runMealJourney(engine, live) {
       } finally {
         report.lastPhase = phase
         try {
-          await finalizeMealEvidence({
+          await finalizeJourneyEvidence({
             ...outcome,
             diagnose: async () => {
               if (!page || page.isClosed() || failedExports.has(page)) {

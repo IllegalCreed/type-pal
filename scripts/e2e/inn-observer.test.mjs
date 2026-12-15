@@ -1,11 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import vm from 'node:vm'
-import { errandCausalObserverScript, installErrandObserver } from './errand-observer.mjs'
-import { createEvidenceRecorder, evidenceObserverScript } from './evidence-recorder.mjs'
-import { gameRouteActors, innCausalObserverScript, installInnObserver } from './inn-observer.mjs'
-import { installMealObserver } from './meal-observer.mjs'
-import { movementFrameEvidence } from './npc-transition-contract.mjs'
+import { createEvidenceRecorder } from './evidence-recorder.mjs'
+import { innCausalObserverScript, installInnObserver, readInnGame } from './inn-observer.mjs'
 import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 test('live inn progress never clones causal or resource archives; the final export still includes them', () => {
@@ -63,7 +60,10 @@ test('live inn progress never clones causal or resource archives; the final expo
   assert.equal(resourceReads, 1)
   assert.equal(full.resources.length, 1)
   assert.deepEqual(full.resources[0].pixels, [7])
-  assert.equal(progress.eventCount, full.events.length)
+  assert.equal(
+    progress.order,
+    Math.max(...[...full.events, ...full.worldRenders, ...full.resources].map((e) => e.order)),
+  )
 })
 
 test('002 observes actual causal clocks and wait ownership without changing actor state', () => {
@@ -112,67 +112,106 @@ test('002 observes actual causal clocks and wait ownership without changing acto
   assert(start.order < trace.worldRenders[0].order && trace.worldRenders[0].order < end.order)
 })
 
-test('game route actor projection excludes hidden and vanishing blockers, including stale scene copies', () => {
-  const actors = gameRouteActors(
-    [
-      { id: 59, x: 2192, y: 584, sState: 2, sVanishTime: 800 },
-      { id: 60, x: 2208, y: 592, sState: 2, sVanishTime: 0 },
-      { id: 61, x: 2224, y: 600, sState: 2, sVanishTime: 0 },
-      { id: 62, x: 2240, y: 608, sState: 1, sVanishTime: 0 },
-    ],
-    [{ id: 60, sState: 0, sVanishTime: 0 }],
-  )
-  assert.deepEqual(actors, [
-    { col: (2224 / 16 + 600 / 8) / 2, row: (600 / 8 - 2224 / 16) / 2, collide: true },
-  ])
+test('the Game route read excludes hidden IDs, stale trio tiles and vanishing actors', () => {
+  const npcs = [
+    { id: 59, x: 2192, y: 584, sState: 2, sVanishTime: 800 },
+    { id: 60, x: 2208, y: 592, sState: 2, sVanishTime: 0 },
+    { id: 61, x: 2224, y: 600, sState: 2, sVanishTime: 0 },
+    { id: 62, x: 2240, y: 608, sState: 1, sVanishTime: 0 },
+    { id: 63, x: 2240, y: 624, sState: 2, sVanishTime: 0 },
+  ]
+  const allEventObjects = [{ id: 60, x: 2240, y: 624, sState: 0, sVanishTime: 0 }]
+  const gs = { wNumScene: 3, party: { x: 2192, y: 600 }, npcs, allEventObjects }
+  const state = vm.runInNewContext(`(${readInnGame})()`, { window: { __tpgs: gs } })
+  assert.deepEqual(structuredClone(state.routeActors), [{ col: 107, row: -32, collide: true }])
 })
 
-test('all NPC collectors retain a real render after a move even when the displayed frame is unchanged', () => {
-  for (const [install, prefix] of [
-    [installInnObserver, 'inn'],
-    [installMealObserver, 'meal'],
-    [installErrandObserver, 'errand'],
-  ]) {
-    const context = vm.createContext({
-      structuredClone,
-      performance,
-      TextEncoder,
-      addEventListener() {},
-    })
-    vm.runInContext(
-      install === installErrandObserver
-        ? errandCausalObserverScript()
-        : evidenceObserverScript(install),
-      context,
-    )
-    const point = context[`__${prefix}Point`],
-      read = context[`__read${prefix[0].toUpperCase()}${prefix.slice(1)}Evidence`]
-    const state = (col, frame) => ({
-      scene: 's003',
-      renderEvidence: completedWorldDraw({
-        actors: { e59: { position: [col, 0, 0], facing: 'down', frame } },
-      }),
-      actors: {
-        e59: { position: [col, 0, 0], facing: 'down', visible: true, frame, frameRendered: frame },
-      },
-      roomActors: [],
-      money: 0,
-      control: true,
-    })
-    point('render:world', state(0, 0))
-    point('commit:meta.entity.pos', state(0.25, 0))
-    assert.equal(movementFrameEvidence(read(), 'e59', 's003')[0].frame, null)
-    point('render:world', state(0.25, 0))
-    point('render:world', state(0.25, 0))
-    point('commit:meta.entity.pos', state(0.5, 0))
-    point('render:world', state(0.5, 2))
-    const trace = read()
-    assert.deepEqual(trace.errors, [])
-    assert.equal(trace.overflow, false)
-    assert.equal(trace.events.filter((e) => e.kind === 'actor-render').length, 3)
-    assert.deepEqual(
-      movementFrameEvidence(trace, 'e59', 's003').map((e) => e.frame),
-      [0, 2],
-    )
+function observer() {
+  const host = {}
+  new Function('globalThis', 'performance', innCausalObserverScript())(host, { now: () => 1 })
+  return host
+}
+const state = (position = [0, 0, 0]) => ({
+  scene: 's003',
+  actors: { e59: { position, visible: true, facing: 'up' } },
+  money: 0,
+  control: false,
+  roomActors: [],
+})
+test('collector copies a restore before recording the next scene event and rejects a third restore', () => {
+  const h = observer(),
+    payload = { world: { money: 500 } }
+  h.__innRestoreCommitted(payload)
+  payload.world.money = 9
+  h.__innPoint('commit:move', state())
+  const dto = h.__readInnEvidence()
+  assert.equal(dto.restoreCommits[0].payload.world.money, 500)
+  assert.equal(dto.restoreCommits[0].source, 'commit:restorePayload')
+  assert.equal(dto.restoreCommits[0].order, 0)
+  assert.equal(dto.events[0].order, 1)
+  dto.restoreCommits[0].payload.world.money = 11
+  assert.equal(h.__readInnEvidence().restoreCommits[0].payload.world.money, 500)
+  h.__innRestoreCommitted(payload)
+  h.__innRestoreCommitted(payload)
+  assert.equal(h.__readInnEvidence().restoreCommits.length, 2)
+  assert.equal(h.__readInnEvidence().overflow, true)
+})
+
+test('game page identities follow actual body arrays: append is one page, actual reset is another', () => {
+  const h = observer()
+  h.__innPoint('render:world', {
+    ...state(),
+    renderEvidence: completedWorldDraw({ engine: 'game' }),
+  })
+  const d = {
+    shownLines: [],
+    currentLineText: 'row 25',
+    charsRevealed: 6,
+    titleText: '苗人头领',
+    style: 'bottom',
   }
+  h.__innGameRendered({ wNumScene: 4, dialogBox: d })
+  d.shownLines.push('row 25')
+  d.currentLineText = 'row 27'
+  h.__innGameRendered({ wNumScene: 4, dialogBox: d })
+  d.shownLines = []
+  h.__innGameRendered({ wNumScene: 4, dialogBox: d })
+  const pages = h.__readInnEvidence().pages
+  assert.equal(pages[0].page.instance, pages[1].page.instance)
+  assert.notEqual(pages[1].page.instance, pages[2].page.instance)
+})
+test('sampling cannot pass as actual committed movement, and mid-sample round trips remain two writes', () => {
+  const h = observer()
+  h.__innPoint('before:move', state())
+  h.__innPoint('commit:move', state([1, 0, 0]))
+  h.__innPoint('commit:move', state())
+  assert.deepEqual(
+    h
+      .__readInnEvidence()
+      .events.filter((e) => e.kind === 'actor')
+      .map((e) => [e.source, e.state.position]),
+    [
+      ['before:move', [0, 0, 0]],
+      ['commit:move', [1, 0, 0]],
+      ['commit:move', [0, 0, 0]],
+    ],
+  )
+  h.__innPoint('render:world', { ...state([7, 0, 0]), renderEvidence: completedWorldDraw() })
+  assert.match(h.__readInnEvidence().errors[0], /unobserved committed move/)
+})
+test('inn DTOs detach source state and collector output; overflow rejects rather than truncates silently', () => {
+  const h = observer(),
+    s = state()
+  h.__innPoint('commit:move', s)
+  s.actors.e59.position[0] = 9
+  const dto = h.__readInnEvidence()
+  const actorEvent = dto.events.find((event) => event.kind === 'actor' && event.id === 'e59')
+  assert(actorEvent)
+  actorEvent.state.position[0] = 11
+  const storedActorEvent = h
+    .__readInnEvidence()
+    .events.find((event) => event.kind === 'actor' && event.id === 'e59')
+  assert.equal(storedActorEvent.state.position[0], 0)
+  for (let i = 0; i < 6002; i++) h.__innPoint('commit:move', state([i, 0, 0]))
+  assert.equal(h.__readInnEvidence().overflow, true)
 })

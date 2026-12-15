@@ -7,8 +7,8 @@ import {
   gameNpcDrawEligible,
   spriteResource,
 } from './game-pose-semantics.mjs'
-import { initialPresentationGait } from './initial-presentation-source.mjs'
-import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
+import { replayHallActor } from './hall-pose-replay.mjs'
+import { initialPresentationSource } from './initial-presentation-source.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const actors = ['e54', 'e55', 'e56', 'e59', 'e60', 'e61', 'e73', 'e74']
@@ -21,12 +21,6 @@ export const innDepartureTargets = [
   [137, 52],
   [137, 66],
 ]
-const facingTo = (from, to) => {
-  const dx = 16 * (to[0] - from[0] - (to[1] - from[1]))
-  const dy = 8 * (to[0] - from[0] + (to[1] - from[1]))
-  return dy < 0 ? (dx < 0 ? 'left' : 'up') : dx < 0 ? 'down' : 'right'
-}
-
 /** No ready command may add an un-authored presentation beat between its neighbours. */
 export function verifyInnReadyContinuations(trace, moves, touchTurn) {
   const commands = trace.causes.filter(
@@ -77,45 +71,49 @@ export function verifyInnReadyContinuations(trace, moves, touchTurn) {
   return results
 }
 
-function initialCulledInnFrame(trace, id, draw, pose) {
-  const seed = trace.events.findLast(
-    (event) =>
-      event.kind === 'actor' &&
-      event.id === id &&
-      event.scene === draw.scene &&
-      event.sceneVisit === draw.sceneVisit &&
-      event.order < draw.order,
-  )?.state
-  assert(
-    seed?.frameDebug &&
-      ['override', 'gait', 'explicit', 'action'].every((key) => seed.frameDebug[key] === null),
-    `${id}: culled first pose does not have a standing seed`,
-  )
-  assert.deepEqual(
-    [pose.position, pose.facing, pose.visible],
-    [canonicalPosition(seed.position), seed.facing, seed.visible],
-    `${id}: culled first pose differs from its same-visit seed`,
-  )
+// A visible first draw can already be wrong (for example, an open door before its
+// page switch). Derive both drawn and culled frames from pre-render inputs.
+function initialInnPose(id, seed, pose) {
   const resource = spriteResource(seed.sprite)
   const layout = sprites.find((sprite) => sprite.asset === resource)?.layout
-  assert.equal(pose.viewportCull.resourceAssetId, resource, `${id}: wrong initial sprite`)
-  if (layout?.kind === 'static') return 0
+  const observed = pose.viewportCull ?? pose
+  assert(resource && observed.resourceAssetId === resource, `${id}: wrong initial sprite`)
+  const { override, gait, explicit, action } = seed.frameDebug
+  assert(explicit === null && action === null, `${id}: unsupported initial animation`)
+  const initial = {
+    position: canonicalPosition(seed.position),
+    facing: seed.facing,
+    visible: seed.visible,
+    frame: 0,
+  }
+  if (layout?.kind === 'static') {
+    assert(override === null && gait === null, `${id}: expected a closed standing door`)
+    return initial
+  }
   assert(
     layout?.kind === 'directional' && layout.framesPerDir === 3 && Object.hasOwn(base, seed.facing),
-    `${id}: unsupported culled initial pose layout`,
+    `${id}: unsupported initial pose layout`,
   )
-  return base[seed.facing]
+  assert(
+    override === null || (Number.isInteger(override) && override >= 0 && override < 3),
+    `${id}: invalid initial frame offset`,
+  )
+  assert(gait === null || (Number.isSafeInteger(gait) && gait >= 0), `${id}: invalid initial step`)
+  initial.frame = base[seed.facing] + (override ?? [0, 1, 0, 2][(gait ?? 0) % 4])
+  return initial
 }
 
 /** Replay only authored pose effects and already independently checked motion commits.
  * Every actual draw, including stationary waits and hidden tails, must match. Raw evidence is untouched.
  */
 export function verifyInnPresentation(trace, renders, moves, motion, touchTurn) {
-  assert.deepEqual(
-    sprites.find((sprite) => sprite.id === 'sprite-54')?.poses?.open?.steps,
-    [{ frame: 1, durationMs: 100 }],
-    'door open pose changed; re-evaluate presentation intent',
-  )
+  for (const spriteId of ['sprite-53', 'sprite-54']) {
+    assert.deepEqual(
+      sprites.find((sprite) => sprite.id === spriteId)?.poses?.open?.steps,
+      [{ frame: 1, durationMs: 100 }],
+      `${spriteId}: door open pose changed; re-evaluate presentation intent`,
+    )
+  }
   const commands = trace.causes.filter(
     (event) => event.scene === 's003' && event.phase === 'command',
   )
@@ -132,16 +130,8 @@ export function verifyInnPresentation(trace, renders, moves, motion, touchTurn) 
     assert.equal(poses.length, draws.length, `${id}: incomplete full-scene draw coverage`)
     const initial = poses[0]
     assert(initial, `${id}: initial draw absent`)
-    const expected = {
-      position: initial.position,
-      facing: initial.facing,
-      frame: proveReforgeEventCull(initial, draws[0])
-        ? initialCulledInnFrame(trace, id, draws[0], initial)
-        : initial.frame,
-      visible: initial.visible,
-    }
-    let heldFrame = null,
-      gait = initialPresentationGait(trace, id, 's003', draws[0])
+    const source = initialPresentationSource(trace, id, 's003', draws[0])
+    const expected = initialInnPose(id, source.state, initial)
     const changes = commands
       .filter((event) => leaf(event)?.target?.scene === 's003' && leaf(event).target.entity === id)
       .map((event) => ({
@@ -149,140 +139,17 @@ export function verifyInnPresentation(trace, renders, moves, motion, touchTurn) 
         kind: 'command',
         order: touchTurn?.command === event.order ? touchTurn.settled : event.order,
       }))
-    for (const route of motion.filter((event) => event.actor === id)) {
-      const commits = moves(trace, id, 's003').filter(
-        (event) => event.order > route.command && event.order < route.continuation,
-      )
-      for (const [index, commit] of commits.entries()) {
-        const facing = facingTo(commit.from, route.to)
-        changes.push({
-          order: commit.order,
-          kind: 'move',
-          position: commit.to,
-          facing,
-          frame: base[facing] + (index === commits.length - 1 ? 0 : [1, 0, 2, 0][index % 4]),
-        })
-      }
-    }
-    changes.sort((a, b) => a.order - b.order)
-    let cursor = 0
-    for (const [index, draw] of draws.entries()) {
-      const pose = poses[index]
-      assert.equal(pose.renderId, draw.renderId, `${id}: missing/duplicate actor draw`)
-      assert.equal(pose.sceneVisit, draw.sceneVisit, `${id}: draw from another visit`)
-      while (cursor < changes.length && changes[cursor].order < draw.order) {
-        const event = changes[cursor++]
-        if (event.kind === 'move') {
-          assert.equal(heldFrame, null, `${id}: displacement during explicit take`)
-          Object.assign(expected, {
-            position: event.position,
-            facing: event.facing,
-            frame: event.frame,
-          })
-          gait = true
-          continue
-        }
-        const command = leaf(event)
-        switch (command.kind) {
-          case 'setEntityFacing':
-            expected.frame += base[command.facing] - base[expected.facing]
-            expected.facing = command.facing
-            break
-          case 'faceEntityToParty': {
-            const from = event.poses[id].state.position.slice(0, 2)
-            const to = event.poses.party.state.position.slice(0, 2)
-            const dx = 16 * (to[0] - from[0] - (to[1] - from[1]))
-            const dy = 8 * (to[0] - from[0] + (to[1] - from[1]))
-            const facing =
-              dx === 0 && dy === 0
-                ? expected.facing
-                : dx > 0
-                  ? dy > 0
-                    ? 'right'
-                    : 'up'
-                  : dy > 0
-                    ? 'down'
-                    : 'left'
-            expected.frame += base[facing] - base[expected.facing]
-            expected.facing = facing
-            break
-          }
-          case 'setEntityFrame':
-            expected.frame = base[expected.facing] + command.frame
-            gait = false
-            break
-          case 'setEntityState':
-            expected.visible = command.state > 0
-            break
-          case 'takeEntity':
-            assert.equal(heldFrame, null, `${id}: duplicate take`)
-            heldFrame = expected.frame
-            if (gait) expected.frame = base[expected.facing]
-            break
-          case 'releaseEntity':
-            assert.notEqual(heldFrame, null, `${id}: release without take`)
-            if (gait) expected.frame = heldFrame
-            heldFrame = null
-            break
-          case 'selectEntityPage':
-            assert(
-              ['e73', 'e74'].includes(id) &&
-                command.selection.kind === 'use' &&
-                command.selection.value === 'open',
-              'unclassified page animation',
-            )
-            expected.frame = 1 // sprite-54 open action is one explicit frame, not a looping gait.
-            gait = false
-            break
-        }
-      }
-      assert.deepEqual(pose.position, expected.position, `${id}: unexplained drawn displacement`)
-      assert.equal(pose.facing, expected.facing, `${id}: unexplained drawn facing`)
-      assert.equal(pose.visible, expected.visible, `${id}: unexplained drawn visibility`)
-      const cull = expected.visible && proveReforgeEventCull(pose, draw, expected.frame)
-      const drawn = expected.visible && !cull
-      assert(!pose.viewportCull || cull, `${id}: invalid event viewport rejection`)
-      assert.equal(
-        pose.frame,
-        drawn ? expected.frame : null,
-        `${id}: unexplained actual pose at render ${pose.renderId}`,
-      )
-      assert.equal(pose.frameSource, drawn ? 'drawn' : 'none', `${id}: missing actual draw source`)
-      assert.equal(
-        pose.drawStatus,
-        drawn ? 'drawn' : 'not-drawn',
-        `${id}: actual draw status differs`,
-      )
-      if (expected.visible) {
-        const rect = pose.geometry?.worldRect
-        assert(
-          Array.isArray(rect) &&
-            rect.length === 4 &&
-            rect.every(Number.isFinite) &&
-            rect[2] > 0 &&
-            rect[3] > 0,
-          `${id}: actual draw lacks valid sprite bounds`,
-        )
-        const [col, row] = expected.position
-        assert.equal(
-          rect[0],
-          16 * (col - row) - Math.floor(rect[2] / 2),
-          `${id}: sprite x detached from actor`,
-        )
-        assert.equal(rect[1], 8 * (col + row) + 7 - rect[3], `${id}: sprite y detached from actor`)
-      }
-      if (drawn && heldFrame !== null && gait && heldFrame !== expected.frame)
-        standingOverlays.push({
-          id,
-          order: pose.order,
-          renderId: pose.renderId,
-          position: pose.position,
-          facing: pose.facing,
-          frame: pose.frame,
-          suspendedFrame: heldFrame,
-        })
-    }
-    assert.equal(heldFrame, null, `${id}: authority never released`)
+    const overlays = replayHallActor({
+      id,
+      initial: expected,
+      automaticGait: source.automaticGait,
+      commands: changes,
+      routes: motion,
+      commits: moves(trace, id, 's003'),
+      draws,
+      poses,
+    })
+    for (const overlay of overlays) standingOverlays.push(overlay)
     results.push({ id, draws: poses.length, first: poses[0].order, last: poses.at(-1).order })
   }
   return { actors: results, standingOverlays }

@@ -3,6 +3,8 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 
+import { authoredSpeaker, localizedSpeaker } from './dialogue-speaker.mjs'
+
 const ids = [
   0, 2, 3, 4, 1318, 1319, 1321, 1323, 1324, 1325, 1327, 1328, 1329, 1330, 1331, 1332, 1334, 1335,
   1336, 1337, 1338, 1339, 1340, 1342, 1344, 1345, 1346, 1348, 1349, 1351, 1352, 1353, 1354, 1355,
@@ -32,14 +34,9 @@ export async function readOpeningContract(root) {
     assert.equal(flow.kind, 'stages')
     const stage = flow.stages.find((s) => s.id === flow.initial)
     for (const c of stage.body.filter((c) => c.kind === 'dialog')) {
-      const identity = c.cue.identity
-      const speaker =
-        identity.kind === 'actor'
-          ? actors.find((a) => a.id === identity.actor)?.name
-          : identity.speaker
       cues.push({
         scene,
-        speaker: speaker ? (locale[speaker] ?? speaker) : null,
+        speaker: authoredSpeaker(c.cue.identity, actors, locale),
         ids: c.cue.rows.map((r) => r.text),
         texts: c.cue.rows.map((r) => locale[r.text]),
       })
@@ -73,7 +70,7 @@ export async function readOpeningContract(root) {
   return { hashes, rows, cues, locale }
 }
 
-export function assertOpeningMatrix(matrix, engine, contract) {
+function assertOpeningTimeline(matrix, engine) {
   assert(matrix && !matrix.overflow, 'missing/overflow opening matrix')
   assert.deepEqual(matrix.errors, [], 'opening matrix is incomplete')
   assert(matrix.actors.length > 0 && matrix.actors.length <= 2400)
@@ -118,96 +115,99 @@ export function assertOpeningMatrix(matrix, engine, contract) {
   for (const [seq, e] of matrix.pages.entries()) {
     assert.equal(e.seq, seq, 'page event sequence gap')
     assert.equal(e.engine, engine, 'wrong rendered-page engine')
+    if (seq) assert(e.order > matrix.pages[seq - 1].order, 'page/global order inversion')
+    assert(
+      Number.isSafeInteger(e.page.instance) && e.page.instance > 0,
+      'missing rendered page instance',
+    )
   }
-  let pageCount
-  if (engine === 'game') {
-    const actual = [],
-      seen = new Set()
-    for (const e of matrix.pages)
-      for (const line of e.page.lines) {
-        const normalized = text(line)
-        if (!normalized) continue
-        const key = `${e.scene}/${normalized}`
-        const expected = contract.rows.find(
-          (r) => r.scene === e.scene && text(r.text) === normalized,
-        )
-        assert(expected, `unexpected rendered line ${key}`)
-        assert.equal(
-          speakerName(e.page.title),
-          speakerName(expected.speaker),
-          'rendered speaker differs',
-        )
-        if (!seen.has(key)) {
-          seen.add(key)
-          actual.push(key)
-        }
-      }
-    assert.deepEqual(
-      actual,
-      contract.rows.map((r) => `${r.scene}/${text(r.text)}`),
-      '001 rendered dialogue rows differ',
+}
+
+function assertGamePages(pages, rows) {
+  let displayed = 0
+  let previous
+  for (const { scene, page } of pages) {
+    const lines = page.lines.map(text)
+    const samePage = previous?.instance === page.instance
+    const prefix = samePage ? previous.lines : []
+    assert.deepEqual(lines.slice(0, prefix.length), prefix, 'accumulated dialogue prefix lost')
+    assert(lines.length > prefix.length, 'replayed Game page')
+    const start = displayed - prefix.length
+    for (const [i, line] of lines.entries()) {
+      const row = rows[start + i]
+      assert(
+        row && row.scene === scene && text(row.text) === line,
+        '001 rendered dialogue rows differ',
+      )
+      assert.equal(speakerName(page.title), speakerName(row.speaker), 'rendered speaker differs')
+    }
+    displayed = start + lines.length
+    previous = { instance: page.instance, lines }
+  }
+  assert.equal(displayed, rows.length, '001 rendered dialogue rows differ')
+}
+
+// Reforge may wrap a source row across two pages. A page owns exactly the rows
+// whose non-whitespace content intersects its displayed text span.
+function assertReforgePages(pages, contract) {
+  let cursor = 0
+  for (const cue of contract.cues) {
+    const first = pages[cursor]?.page
+    assert(
+      Number.isSafeInteger(first?.pageCount) && first.pageCount > 0,
+      'missing rendered page count',
     )
-    pageCount = matrix.pages.length // Fully drawn row/page changes, not the engine's page count.
-  } else {
+    const body = cue.texts.map(text)
+    const expected = body.join('')
+    let offset = 0
+    for (let index = 0; index < first.pageCount; index++) {
+      const event = pages[cursor++]
+      assert(event, 'missing rendered page')
+      const { page } = event
+      assert.equal(event.scene, cue.scene, 'wrong cue scene')
+      assert.deepEqual(page.rowTextIds, cue.ids, '001 cue order differs')
+      assert.equal(page.dialogueInstance, first.dialogueInstance, 'cue restarted before final page')
+      assert.equal(page.pageIndex, index, 'rendered page sequence')
+      assert.equal(page.pageCount, first.pageCount, 'inconsistent page count')
+      assert(['waiting-input', 'auto-advance'].includes(page.phase), 'unrendered dialogue phase')
+      const speaker = page.speaker == null ? null : localizedSpeaker(contract.locale, page.speaker)
+      assert.equal(speakerName(speaker), speakerName(cue.speaker), 'rendered speaker differs')
+      const shown = text(page.pageText)
+      const end = offset + shown.length
+      assert(shown && expected.slice(offset, end) === shown, 'rendered page text differs')
+      let start = 0
+      const ids = cue.ids.filter((_, i) => {
+        const rowStart = start
+        start += body[i].length
+        return rowStart < end && start > offset
+      })
+      assert.deepEqual(page.pageTextIds, ids, 'page text IDs differ')
+      offset = end
+    }
+    assert.equal(offset, expected.length, 'rendered page text differs')
+  }
+  assert.equal(cursor, pages.length, 'extra rendered page')
+}
+
+export function assertOpeningMatrix(matrix, engine, contract) {
+  assertOpeningTimeline(matrix, engine)
+  if (engine === 'game') assertGamePages(matrix.pages, contract.rows)
+  else {
     assert.equal(engine, 'reforge')
-    const groups = new Map()
-    for (const e of matrix.pages) {
-      assert.notEqual(e.page.phase, 'typing', 'unrendered page cannot prove dialogue')
-      const key = `${e.scene}/${e.page.rowTextIds.join(',')}`
-      let group = groups.get(key)
-      if (!group) {
-        group = new Map()
-        groups.set(key, group)
-      }
-      const old = group.get(e.page.pageIndex)
-      if (old)
-        assert.equal(text(old.pageText), text(e.page.pageText), 'page text changed after display')
-      group.set(e.page.pageIndex, e.page)
-    }
-    assert.deepEqual(
-      [...groups.keys()],
-      contract.cues.map((c) => `${c.scene}/${c.ids.join(',')}`),
-      '001 cue order differs',
-    )
-    pageCount = 0
-    for (const cue of contract.cues) {
-      const pages = [...groups.get(`${cue.scene}/${cue.ids.join(',')}`).values()]
-      for (const p of pages)
-        assert.equal(
-          speakerName(contract.locale[p.speaker] ?? p.speaker),
-          speakerName(cue.speaker),
-          'rendered speaker differs',
-        )
-      assert.deepEqual(
-        pages.map((p) => p.pageIndex),
-        Array.from({ length: pages[0].pageCount }, (_, i) => i),
-        'missing rendered page',
-      )
-      assert.deepEqual(
-        [...new Set(pages.flatMap((p) => p.pageTextIds))],
-        cue.ids,
-        'missing displayed text IDs',
-      )
-      assert.equal(
-        text(pages.map((p) => p.pageText).join('')),
-        text(cue.texts.join('')),
-        'rendered page text differs',
-      )
-      pageCount += pages.length
-    }
+    assertReforgePages(matrix.pages, contract)
   }
   const actors = assertOpeningActors(matrix, engine)
   return {
     status: 'passed',
     rows: contract.rows.length,
     cues: contract.cues.length,
-    renderedPageChanges: pageCount,
+    renderedPageChanges: matrix.pages.length,
     sourceHashes: contract.hashes,
     actors,
   }
 }
 
-export function assertOpeningActors(matrix, engine) {
+function assertOpeningActors(matrix, engine) {
   const events = matrix.actors.filter((e) => e.kind === 'actor' && e.scene === 's001')
   const rows = (id) => events.filter((e) => e.id === id)
   for (const id of ['party', 'e3', 'e8', 'e10', 'e11']) assert(rows(id).length > 0, `missing ${id}`)

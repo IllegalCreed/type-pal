@@ -1,14 +1,15 @@
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile, writeFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
+import { isDirectCommand } from '../direct-command.mjs'
 import {
   compareNpcStateTraces,
   readNpcTrace,
   renderedPoseEvidence,
 } from './npc-transition-contract.mjs'
 import { recompareRecording } from './recompare-recording.mjs'
+import { STORY_PRODUCERS } from './recorded-story-contract.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -21,6 +22,10 @@ const hash = async (path) =>
  * semantic identity, never yesterday's order numbers. Raw artifacts remain immutable.
  * The result certifies these bounded counterexamples, not arbitrary-story equivalence. */
 export async function checkTracePrototype(fragment, gamePath, reforgePath) {
+  assert(
+    Object.hasOwn(STORY_PRODUCERS, fragment),
+    `unsupported trace counter fragment: ${fragment}`,
+  )
   const archived = await recompareRecording(fragment, gamePath, reforgePath)
   assert.equal(
     archived.status,
@@ -167,7 +172,7 @@ export async function checkTracePrototype(fragment, gamePath, reforgePath) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const [fragment, game, reforge, output, ...extra] = process.argv.slice(2)
   assert(
     fragment && game && reforge && output && !extra.length,

@@ -7,12 +7,6 @@ export function mealCausalObserverScript() {
 
 /** Read-only, bounded observations of actual commits and rendered frames. */
 export function installMealObserver(createCausalObserver, createRecorder) {
-  const sceneLifecyclePhases = {
-    'commit:scene-materialized': 'materialized',
-    'before:scene-projection': 'projecting',
-    'commit:scene-ready': 'ready',
-    'failed:scene-projection': 'failed',
-  }
   let reportedVisit = 0
   const events = [],
     pages = [],
@@ -108,7 +102,6 @@ export function installMealObserver(createCausalObserver, createRecorder) {
   let armedSave = null,
     saveArmId = 0,
     latestMenu = { active: false },
-    order = 0,
     sample = 0,
     overflow = false,
     final = null,
@@ -132,7 +125,6 @@ export function installMealObserver(createCausalObserver, createRecorder) {
   const fail = recorder.fail
   const append = (list, value, limit) => {
     const event = recorder.append(list, value, limit)
-    order = recorder.nextOrder
     if (event?.kind === 'cause' && event.engine === 'reforge') {
       if (event.phase === 'run-started' && event.author?.channel === 'auto')
         automaticRuns.set(event.runId, {
@@ -210,22 +202,7 @@ export function installMealObserver(createCausalObserver, createRecorder) {
         }
         if (source === 'render:world') retainRender(source, state, id, actor)
       }
-      const phase = Object.hasOwn(sceneLifecyclePhases, source)
-        ? sceneLifecyclePhases[source]
-        : null
-      if (phase)
-        append(
-          events,
-          {
-            kind: 'scene-lifecycle',
-            phase,
-            source,
-            scene: state.scene,
-            sceneVisit: draws.sceneVisit,
-            tick: draws.tick,
-          },
-          8000,
-        )
+      draws.retainSceneLifecycle(source)
       if (control !== state.control) {
         append(
           events,
@@ -274,15 +251,7 @@ export function installMealObserver(createCausalObserver, createRecorder) {
   const rendered = (engine, page) => {
     try {
       if (!final || !['s001', 's003'].includes(final.scene)) return
-      if (
-        pages.at(-1)?.sceneVisit !== draws.sceneVisit ||
-        JSON.stringify(pages.at(-1)?.page) !== JSON.stringify(page)
-      )
-        append(
-          pages,
-          { kind: 'page', engine, scene: final.scene, sceneVisit: draws.sceneVisit, page },
-          800,
-        )
+      draws.retainPage(pages, 800, engine, final.scene, page)
     } catch (error) {
       fail(error)
     }
@@ -516,16 +485,6 @@ export function installMealObserver(createCausalObserver, createRecorder) {
     try {
       if (!gs || ![2, 4].includes(gs.wNumScene)) return
       const scene = gs.wNumScene === 2 ? 's001' : 's003'
-      const facingDir = { down: 0, left: 1, up: 2, right: 3 }
-      const renderedNpcFrame = (e) => {
-        let local = e.scriptedFrame ?? 0
-        const framesPerDir = e.nSpriteFrames
-        if (framesPerDir === 3) {
-          if (local === 2) local = 0
-          else if (local === 3) local = 2
-        }
-        return framesPerDir > 0 ? (facingDir[e.facing] ?? 0) * framesPerDir + local : local
-      }
       const actor = (id) => {
         const e = gs.allEventObjects.find((e) => e.id === id)
         if (!e) throw new Error(`missing meal actor ${id}`)
@@ -536,7 +495,7 @@ export function installMealObserver(createCausalObserver, createRecorder) {
           state: e.sState,
           sprite: e.spriteNum,
           scriptedFrame: e.scriptedFrame ?? 0,
-          frame: renderedNpcFrame(e),
+          frame: recorder.gameNpcFrame(e),
           trigger: e.triggerLabel ?? null,
           resume: e.triggerResume ?? null,
           auto: e.autoLabel ?? null,
@@ -585,28 +544,7 @@ export function installMealObserver(createCausalObserver, createRecorder) {
         phase: top?.state?.phase ?? null,
         itemIds: top?.state?.inventory?.map((i) => String(i.itemId)) ?? [],
       })
-      const d = gs.dialogBox
-      if (!d) {
-        rendered('game', null)
-        return
-      }
-      const lines = [...d.shownLines]
-      if (
-        d.currentLineText !== null &&
-        (d.style === 'narration' || d.charsRevealed >= d.currentLineText.length)
-      )
-        lines.push(d.currentLineText)
-      rendered(
-        'game',
-        lines.length
-          ? {
-              instance: causal.gamePageId(d),
-              lines,
-              title: d.titleText ?? null,
-              slot: d.style,
-            }
-          : null,
-      )
+      rendered('game', gs.dialogBox ? causal.completedGamePage(gs.dialogBox) : null)
     } catch (error) {
       fail(error)
     }
@@ -687,20 +625,28 @@ export function installMealObserver(createCausalObserver, createRecorder) {
     })
   globalThis.__readMealStatus = () =>
     structuredClone({
-      order: order - 1,
+      order: recorder.nextOrder - 1,
       taoist: final?.persistent.e62 ?? null,
       dispatches,
       errors,
       overflow,
     })
   globalThis.__readMealPhaseEvidence = () =>
-    structuredClone({ order: order - 1, events, pages, frames, phases, errors, overflow })
+    structuredClone({
+      order: recorder.nextOrder - 1,
+      events,
+      pages,
+      frames,
+      phases,
+      errors,
+      overflow,
+    })
   // Only the rendered pages needed to decide a confirmation cross the hot-path RPC.
   // Phase checks read their exact event/page/frame projection; final acceptance still
   // requires the complete archive, including causal evidence and resource bindings.
-  globalThis.__readMealDrive = (afterOrder = order - 1) =>
+  globalThis.__readMealDrive = (afterOrder = recorder.nextOrder - 1) =>
     structuredClone({
-      order: order - 1,
+      order: recorder.nextOrder - 1,
       pages: pages.filter((page) => page.order > afterOrder),
       latestMenu,
       latestFrame: frames.at(-1) ?? null,

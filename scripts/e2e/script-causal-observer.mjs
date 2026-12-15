@@ -94,6 +94,17 @@ export function createScriptCausalObserver({
     if (!gamePages.has(dialogue.shownLines)) gamePages.set(dialogue.shownLines, ++pageId)
     return gamePages.get(dialogue.shownLines)
   }
+  // Page progression sees complete lines only. Dialogue draw receipts below also record partial text.
+  const completedGamePage = (box) => {
+    const lines = [...box.shownLines]
+    if (
+      box.currentLineText !== null &&
+      (box.style === 'narration' || box.charsRevealed >= box.currentLineText.length)
+    )
+      lines.push(box.currentLineText)
+    if (!lines.length) return null
+    return { instance: gamePageId(box), lines, title: box.titleText ?? null, slot: box.style }
+  }
   const reforgePage = (page) => {
     if (!page) return null
     if (!dialogueInstance) throw new Error('dialogue page without observed open')
@@ -189,11 +200,14 @@ export function createScriptCausalObserver({
     const lifetime = autoLifetimes.get(signal)
     if (!lifetime) throw new Error('automatic lifecycle without activation start')
     if (phase === 'auto-error') lifetime.receipt.error = data
-    snapshotReforge()
-    cause('reforge', phase, lifetime.receipt)
-    if (phase === 'auto-ended') {
-      signal.removeEventListener('abort', lifetime.abort)
-      autoLifetimes.delete(signal)
+    try {
+      snapshotReforge()
+      cause('reforge', phase, lifetime.receipt)
+    } finally {
+      if (phase === 'auto-ended') {
+        signal.removeEventListener('abort', lifetime.abort)
+        autoLifetimes.delete(signal)
+      }
     }
   }
   globalThis.__openingCauseGate = (phase, check, signal, data = {}) => {
@@ -456,7 +470,7 @@ export function createScriptCausalObserver({
         prior = restored && restoredWaitOrigins.get(restored)
       if (handle && !live) throw new Error('capture uses unknown wait handle')
       if (restored && !prior) throw new Error('capture uses unknown restored wait')
-      if (!capturedWaitOrigins.has(saved)) capturedWaitOrigins.set(saved, {})
+      if (!capturedWaitOrigins.has(saved)) capturedWaitOrigins.set(saved, Object.create(null))
       capturedWaitOrigins.get(saved)[entity] = {
         value: value ?? null,
         origin: handle
@@ -1065,5 +1079,12 @@ export function createScriptCausalObserver({
       }
     }
   }
-  return { clock: () => causalClock, read: () => causes, gamePageId, reforgePage }
+  return {
+    clock: () => causalClock,
+    read: () => causes,
+    gamePageId,
+    completedGamePage,
+    ownerOf: (runner) => runners.get(runner)?.identity,
+    reforgePage,
+  }
 }

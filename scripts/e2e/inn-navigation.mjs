@@ -2,11 +2,16 @@ import assert from 'node:assert/strict'
 
 /** Actual observer commits, never interpolate missing cells from progress samples. */
 export function committedInnMoves(trace, afterOrder) {
-  assert(Number.isInteger(afterOrder) && afterOrder >= -1, 'invalid route start order')
+  assert(Number.isSafeInteger(afterOrder) && afterOrder >= -1, 'invalid route start order')
   assert.equal(trace.overflow, false, 'inn movement collector overflow')
   assert.deepEqual(trace.errors, [], 'inn movement collector error')
-  return trace.events.filter((event) => {
-    assert(Number.isInteger(event.order), 'invalid movement evidence order')
+  return trace.events.filter((event, index, events) => {
+    // Resources and cause records share this counter, so gaps are legal.
+    const previous = index === 0 ? -1 : events[index - 1].order
+    assert(
+      Number.isSafeInteger(event.order) && event.order > previous,
+      'invalid movement evidence order',
+    )
     if (event.order <= afterOrder) return false
     if (event.kind !== 'actor' || event.id !== 'party' || !event.before) return false
     if (JSON.stringify(event.before.position) === JSON.stringify(event.state.position)) return false

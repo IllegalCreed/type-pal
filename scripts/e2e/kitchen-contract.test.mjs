@@ -1,40 +1,15 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
 import test from 'node:test'
-import ts from 'typescript'
-import { sha256 } from './browser-journey.mjs'
-import { evidenceObserverScript } from './evidence-recorder.mjs'
-import { validatePredecessor } from './inn-contract.mjs'
 import {
   assertKitchenDialogue,
-  assertKitchenEndPayload,
   assertKitchenTrace,
-  KITCHEN_ROWS,
-  kitchenArguments,
   kitchenEndPresented,
   kitchenHandoffReady,
-  validateKitchenPredecessor,
 } from './kitchen-contract.mjs'
-import { installKitchenObserver, kitchenCausalObserverScript } from './kitchen-observer.mjs'
-import { instrumentKitchenTrace, KITCHEN_TRACE_TARGETS } from './kitchen-trace-plugin.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
-import { createScriptCausalObserver } from './script-causal-observer.mjs'
-import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
-const observer = () => {
-  const host = {}
-  new Function(
-    'globalThis',
-    'performance',
-    evidenceObserverScript(installKitchenObserver, createScriptCausalObserver),
-  )(host, {
-    now: () => 1,
-  })
-  return host
-}
 const fixture = ({ bootstrapPlacement = false, earlyAuntChange } = {}) => {
   const contract = {
-    rows: KITCHEN_ROWS.map((n) => ({
+    rows: [56, 57, 58, 145, 146, 148, 149, 150, 152, 153, 155, 156, 126, 127].map((n) => ({
       id: `dlg.${n}`,
       text: `line${n}`,
       speaker: n < 100 || n === 126 || n === 127 ? 'aunt' : 'taoist',
@@ -102,7 +77,9 @@ const fixture = ({ bootstrapPlacement = false, earlyAuntChange } = {}) => {
     })
     append(trace.frames, {
       engine: 'game',
+      source: 'render:party-frame',
       frame: {
+        scene: 's003',
         position,
         facing: 'right',
         walking: true,
@@ -134,6 +111,7 @@ const fixture = ({ bootstrapPlacement = false, earlyAuntChange } = {}) => {
   for (const row of contract.rows) {
     append(trace.pages, {
       engine: 'game',
+      scene: ['dlg.126', 'dlg.127'].includes(row.id) ? 's001' : 's003',
       page: { instance: order, lines: [row.text], title: row.speaker },
     })
     if (row.id === 'dlg.58') {
@@ -181,373 +159,16 @@ const fixture = ({ bootstrapPlacement = false, earlyAuntChange } = {}) => {
   }
   trace.presented = {
     ...structuredClone(trace.final),
-    renderEvidence: { actors: { e19: { frame: 6 } } },
-  }
-  return { trace, contract, stairs }
-}
-test('003 CLI requires a real 002 report and rejects scene/position controls', () => {
-  assert.throws(() => kitchenArguments([]), /required --from/)
-  assert.throws(
-    () => kitchenArguments(['--from', 'x', '--headed', '--headless']),
-    /one browser mode/,
-  )
-  assert.throws(() => kitchenArguments(['--scene', 's001']), /unknown argument/)
-  assert.throws(() => kitchenArguments(['--game-report', 'x'], true), /required --reforge-report/)
-})
-test('002 predecessor admission rejects fake bytes, wrong story, missing restore and old versions; 001 admission stays strict', () => {
-  const payload = {
-    version: 12,
-    contentVersion: 23,
-    projectId: 'pal',
-    position: { sceneId: 's003' },
-    world: {
-      money: 500,
-      party: [{ id: 'li-xiaoyao' }],
-      script: {
-        flags: {},
-        vars: {},
-        entityState: { s003: { e59: 0, e60: 0, e61: 0 }, s001: { e24: 2, e25: 2, e26: 2 } },
-        behaviors: {
-          entities: {
-            s003: {
-              e56: {
-                trigger: { selection: { kind: 'use', value: 'greet-after-guests' } },
-                triggerActivation: { kind: 'use', value: { on: 'touch', range: 2 } },
-                auto: { selection: { kind: 'use', value: 'legacy-006' } },
-              },
-            },
-          },
-        },
+    renderEvidence: {
+      actors: {
+        e19: { frame: 6, frameSource: 'drawn', drawStatus: 'drawn' },
+        e20: { frame: 0, frameSource: 'drawn', drawStatus: 'drawn' },
       },
     },
   }
-  const bytes = JSON.stringify(payload),
-    report = {
-      status: 'passed',
-      name: 'reforge-002',
-      fragment: '002',
-      engine: 'reforge',
-      revision: 'a'.repeat(40),
-      core: { status: 'passed' },
-      route: { status: 'passed' },
-      choreography: { status: 'passed' },
-      endWorld: openingSaveView(payload),
-      restoredWorld: openingSaveView(payload),
-      endWorldHash: sha256(JSON.stringify(openingSaveView(payload))),
-      restoredWorldHash: sha256(JSON.stringify(openingSaveView(payload))),
-      endFrame: { width: 320, height: 200, nonBlack: 50000, sha256: 'b'.repeat(64) },
-      restoredFrame: { width: 320, height: 200, nonBlack: 50000, sha256: 'b'.repeat(64) },
-      checkpoint: { path: '002.end.save.json', sha256: sha256(bytes) },
-    }
-  assert.equal(validateKitchenPredecessor(report, payload, 'reforge', bytes).sha256, sha256(bytes))
-  for (const change of [
-    { status: 'failed' },
-    { fragment: '001' },
-    { engine: 'game' },
-    { restoredWorldHash: 'c'.repeat(64) },
-  ])
-    assert.throws(() =>
-      validateKitchenPredecessor({ ...report, ...change }, payload, 'reforge', bytes),
-    )
-  assert.throws(
-    () => validateKitchenPredecessor(report, payload, 'reforge', `${bytes} `),
-    /bytes differ/,
-  )
-  for (const change of [{ version: 8 }, { contentVersion: 22 }])
-    assert.throws(() =>
-      validateKitchenPredecessor(report, { ...payload, ...change }, 'reforge', bytes),
-    )
-  assert.throws(() => validatePredecessor(report, payload, 'reforge', bytes), /wrong predecessor/)
-  const altered = structuredClone(payload)
-  altered.world.script.vars.extra = 1
-  const alteredBytes = JSON.stringify(altered)
-  assert.throws(
-    () =>
-      validateKitchenPredecessor(
-        {
-          ...report,
-          checkpoint: { ...report.checkpoint, sha256: sha256(alteredBytes) },
-        },
-        altered,
-        'reforge',
-        alteredBytes,
-      ),
-    /checkpoint differs from actual end world/,
-  )
-  for (const patch of [
-    { restoredFrame: undefined },
-    { restoredFrame: { ...report.restoredFrame, sha256: 'c'.repeat(64) } },
-    { endFrame: { ...report.endFrame, nonBlack: 0 } },
-    { endWorld: { ...report.endWorld, position: { sceneId: 's001' } } },
-  ])
-    assert.throws(() =>
-      validateKitchenPredecessor({ ...report, ...patch }, payload, 'reforge', bytes),
-    )
-  const late = structuredClone(payload)
-  late.world.script.behaviors.entities.s003.e56.trigger.selection.value = 'legacy-001'
-  const lateBytes = JSON.stringify(late),
-    lateWorld = openingSaveView(late)
-  assert.throws(
-    () =>
-      validateKitchenPredecessor(
-        {
-          ...report,
-          endWorld: lateWorld,
-          restoredWorld: structuredClone(lateWorld),
-          endWorldHash: sha256(JSON.stringify(lateWorld)),
-          restoredWorldHash: sha256(JSON.stringify(lateWorld)),
-          checkpoint: { ...report.checkpoint, sha256: sha256(lateBytes) },
-        },
-        late,
-        'reforge',
-        lateBytes,
-      ),
-    /must select first-day/,
-  )
-})
-test('002 game admission binds the persistent save fields to actual end/restore, not only updated SHA', () => {
-  const gs = {
-    wNumScene: 4,
-    dwCash: 500,
-    party: { x: 1000, y: 1000, facing: 'down' },
-    partyMembers: [0],
-    PlayerRolesRuntime: { rgwSpriteNum: [2] },
-    inventory: [],
-    rgScene: [],
-    rgObject: [],
-    rgEventObject: [],
-    allEventObjects: [19, 20, 24, 25, 26, 56, 59, 60, 61, 62].map((id) => ({
-      id,
-      x: 1,
-      y: 1,
-      sState: [24, 25, 26, 56, 62].includes(id) ? 2 : 0,
-      triggerLabel: { 19: 'L_557', 20: 'L_579', 56: 'L_355', 62: 'L_601' }[id] ?? `L_${id}`,
-      triggerMode: id === 56 ? 6 : 1,
-    })),
-  }
-  const payload = { format: 'type-pal-save', gs },
-    bytes = JSON.stringify(payload)
-  const endWorld = {
-    scene: gs.wNumScene,
-    party: gs.party,
-    members: gs.partyMembers,
-    roles: gs.PlayerRolesRuntime,
-    cash: gs.dwCash,
-    inventory: gs.inventory,
-    scenes: gs.rgScene,
-    objects: gs.rgObject,
-    eventObjects: gs.rgEventObject,
-    actors: gs.allEventObjects,
-  }
-  const frame = { width: 320, height: 200, nonBlack: 50000, sha256: 'b'.repeat(64) }
-  const report = {
-    status: 'passed',
-    fragment: '002',
-    engine: 'game',
-    name: 'game-002',
-    revision: 'a'.repeat(40),
-    core: { status: 'passed' },
-    route: { status: 'passed' },
-    choreography: { status: 'passed' },
-    endWorld,
-    restoredWorld: structuredClone(endWorld),
-    endWorldHash: sha256(JSON.stringify(endWorld)),
-    restoredWorldHash: sha256(JSON.stringify(endWorld)),
-    endFrame: frame,
-    restoredFrame: frame,
-    checkpoint: { path: '002.end.save.json', sha256: sha256(bytes) },
-  }
-  validateKitchenPredecessor(report, payload, 'game', bytes)
-  const altered = structuredClone(payload)
-  altered.gs.allEventObjects[0].triggerResume = { ip: 19 }
-  const alteredBytes = JSON.stringify(altered)
-  assert.throws(
-    () =>
-      validateKitchenPredecessor(
-        {
-          ...report,
-          checkpoint: { ...report.checkpoint, sha256: sha256(alteredBytes) },
-        },
-        altered,
-        'game',
-        alteredBytes,
-      ),
-    /checkpoint differs from actual end world/,
-  )
-})
-test('003 actual AST retains reviewed commit/save hooks and observes selected rendered frames', () => {
-  for (const file of KITCHEN_TRACE_TARGETS) {
-    const source = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'),
-      result = instrumentKitchenTrace(source, file)
-    assert.equal(
-      ts.createSourceFile(file, result.code, ts.ScriptTarget.Latest, true).parseDiagnostics.length,
-      0,
-    )
-    if (file.endsWith('/reforge/src/main.ts')) {
-      assert.equal(result.anchors.commitNudgeParty, 1)
-      assert.equal(result.anchors.restorePayloadCommitted, 1)
-      assert(
-        result.code.includes(
-          '__kitchenRestoreCommitted?.(captureCurrentSavePayload(),payload,globalThis.__openingCauseRuntimeLoadId?.(payload))',
-        ),
-      )
-    }
-    if (file.endsWith('/present/present.ts')) assert.equal(result.anchors.actualGamePartyFrame, 1)
-    if (file.endsWith('/world-scene-presentation.ts'))
-      assert.equal(result.anchors.actualReforgePartyFrame, 1)
-  }
-})
-test('003 actual synchronous nudge commit observes post-body gait even on thrown camera update', () => {
-  const file = 'packages/reforge/src/main.ts'
-  const source = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
-  const code = instrumentKitchenTrace(source, file).code
-  const ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
-  const matches = []
-  const walk = (node) => {
-    if (ts.isPropertyAssignment(node) && node.name.getText(ast) === 'nudgeParty')
-      matches.push(node.initializer.getText(ast))
-    ts.forEachChild(node, walk)
-  }
-  walk(ast)
-  assert.equal(matches.length, 1)
-  for (const failCamera of [false, true]) {
-    const points = new Function(
-      'failCamera',
-      `
-      'use strict';
-      const points=[], player={pos:{col:0,row:0}}, trail=[], facing='right';
-      const canonicalScript={vars:{'sys:partyLayer':8}};
-      let walking=false, stepFrame=1;
-      let authoredPartyFacing={owner:{running:true},facing:'left'};
-      const takeByScript=()=>{}, pixelDeltaToGridDelta=(dx,dy)=>({dcol:dx,drow:dy}),
-        pushTrail=()=>{}, displacementFacing=()=>facing, worldPresentation={clearPartyPoses:()=>{}},
-        updateCamera=()=>{if(failCamera)throw new Error('camera failed')},
-        __openingPoint=(source)=>points.push({
-          source,pos:{...player.pos},partyLayer:canonicalScript.vars['sys:partyLayer']??0,walking,stepFrame,
-          authoredFacing:authoredPartyFacing?.facing??null,
-        });
-      const nudge=${matches[0]};
-      try {nudge(10,10,0)} catch(error) {if(!failCamera)throw error}
-      return points;
-    `,
-    )(failCamera)
-    assert.deepEqual(
-      points.map((p) => p.source),
-      ['before:nudgeParty', 'commit:nudgeParty'],
-    )
-    assert.equal(points[0].stepFrame, 1)
-    assert.equal(points[0].authoredFacing, 'left')
-    assert.deepEqual(points[1], {
-      source: 'commit:nudgeParty',
-      pos: { col: 10, row: 10 },
-      partyLayer: 0,
-      walking: true,
-      stepFrame: 2,
-      authoredFacing: null,
-    })
-  }
-})
-test('003 frame anchors fail closed when actual selected leader draw is removed', () => {
-  for (const file of [
-    'packages/game/src/present/present.ts',
-    'packages/reforge/src/world-scene-presentation.ts',
-  ]) {
-    const source = readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8')
-    assert.throws(
-      () =>
-        instrumentKitchenTrace(
-          source.replace(
-            file.includes('/game/') ? 'if (partyFrame)' : 'sprites.push(partySprite(leaderFrame,',
-            file.includes('/game/')
-              ? 'if (partyFrame && true)'
-              : 'sprites.push(partySprite(otherFrame,',
-          ),
-          file,
-        ),
-      /census changed|render evidence anchors changed/,
-    )
-  }
-})
-test('003 observer detached copies and captures kitchen-scene pages without altering world', () => {
-  const host = observer(),
-    state = {
-      scene: 's001',
-      actors: { party: { position: [0, 0], visible: true } },
-      persistent: {},
-      money: 500,
-      inventory: [],
-      control: true,
-    }
-  const original = structuredClone(state)
-  host.__kitchenPoint('render:world', { ...state, renderEvidence: completedWorldDraw() })
-  host.__openingCauseDialog('open', null, { phase: 'typing' })
-  host.__kitchenRendered({ phase: 'waiting-input', pageText: 'hello' })
-  assert.deepEqual(state, original)
-  const trace = host.__readKitchenEvidence()
-  trace.final.money = 1
-  assert.equal(host.__readKitchenEvidence().final.money, 500)
-  assert.equal(host.__readKitchenEvidence().pages.length, 1)
-})
-test('003 NPC renders have a separate baseline from commits and record control handoff', () => {
-  const host = observer(),
-    state = {
-      scene: 's001',
-      actors: { e19: { position: [89, 45, 0], visible: true, facing: 'down', frameRendered: 1 } },
-      persistent: {},
-      money: 500,
-      inventory: [],
-      control: false,
-    }
-  const render = () =>
-    host.__kitchenPoint('render:world', {
-      ...state,
-      renderEvidence: completedWorldDraw({ actors: { e19: { ...state.actors.e19, frame: 1 } } }),
-    })
-  host.__kitchenPoint('commit:entity.pos', state)
-  render()
-  state.actors.e19.position = [89, 46, 0]
-  host.__kitchenPoint('commit:entity.pos', state)
-  state.control = true
-  render()
-  render()
-  const trace = host.__readKitchenEvidence()
-  assert.deepEqual(trace.errors, [])
-  assert.deepEqual(
-    trace.events
-      .filter((e) => e.kind === 'actor-render')
-      .map((e) => [e.state.position, e.state.frame]),
-    [
-      [[89, 45, 0], 1],
-      [[89, 46, 0], 1],
-    ],
-  )
-  assert.deepEqual(
-    trace.events.filter((e) => e.kind === 'control').map((e) => e.state),
-    [false, true],
-  )
-})
-test('003 observer reports movement missing a commit, overflow and multiple restore evidence', () => {
-  const host = observer(),
-    state = {
-      scene: 's003',
-      actors: { party: { position: [0, 0], visible: true } },
-      persistent: {},
-      money: 500,
-      inventory: [],
-    }
-  host.__kitchenPoint('render:world', { ...state, renderEvidence: completedWorldDraw() })
-  host.__kitchenPoint('render:world', {
-    ...state,
-    actors: { party: { position: [1, 0], visible: true } },
-    renderEvidence: completedWorldDraw(),
-  })
-  assert(host.__readKitchenEvidence().errors.some((e) => e.includes('unobserved committed move')))
-  for (let i = 0; i < 4001; i++) host.__kitchenPartyFrame('game', { position: [i, 0] })
-  assert.equal(host.__readKitchenEvidence().overflow, true)
-  for (let i = 0; i < 3; i++) host.__kitchenRestoreCommitted({ money: i })
-  assert.equal(host.__readKitchenEvidence().restoreCommits.length, 0, 'overflow seals all streams')
-})
-test('003 full actual timeline validates fourteen rows, twelve committed/drawn fragments and strict end', () => {
+  return { trace, contract, stairs }
+}
+test('003 synthetic Game timeline validates fourteen rows, twelve committed/drawn fragments and strict end', () => {
   const { trace, contract, stairs } = fixture()
   assert.equal(assertKitchenTrace(trace, 'game', contract, stairs).status, 'passed')
 })
@@ -562,43 +183,6 @@ test('003 causal receipts share the actual order; dropping a receipt cannot pass
   trace.causes.shift()
   trace.causes[0].seq = 0
   assert.throws(() => assertKitchenTrace(trace, 'game', contract, stairs), /global order gap/)
-})
-test('003 browser init installs causal hooks and retains detached scene poses', () => {
-  const host = {}
-  new Function('globalThis', 'performance', kitchenCausalObserverScript())(host, { now: () => 1 })
-  const state = {
-    scene: 's003',
-    tick: 1,
-    actors: { e56: { position: [137, 66], frame: 0 } },
-    control: true,
-  }
-  host.__kitchenPoint('commit:test', state)
-  host.__openingCauseFrame({ now: 100, realNow: 100, frozen: false, stepping: false })
-  host.__kitchenPoint('render:world', { ...state, renderEvidence: completedWorldDraw() })
-  state.actors.e56.position[0] = 999
-  const trace = host.__readKitchenEvidence()
-  assert.deepEqual(trace.errors, [])
-  assert.deepEqual(trace.causes[0].poses.e56.state.position, [137, 66])
-  assert.equal(
-    trace.causes[0].poses.e56.commitOrder,
-    trace.events.find((e) => e.id === 'e56').order,
-  )
-  assert.deepEqual(trace.worldRenders[0].causalFrame, trace.causes[0].clock)
-  const raw = JSON.stringify(trace)
-  const progress = host.__readKitchenProgress()
-  assert.equal(
-    progress.order,
-    Math.max(
-      ...[...trace.events, ...trace.causes, ...trace.worldRenders].map((event) => event.order),
-    ),
-  )
-  progress.final.actors.e56.position[0] = 888
-  host.__readKitchenRouteEvidence().events.length = 0
-  assert.equal(
-    JSON.stringify(host.__readKitchenEvidence()),
-    raw,
-    'compact queries mutated the full trace',
-  )
 })
 test('003 bootstrap aunt placement remains in full continuity but is outside the admitted story phase', () => {
   const { trace, contract, stairs } = fixture({ bootstrapPlacement: true })
@@ -616,30 +200,52 @@ test('003 still rejects real aunt motion or hiding after admission but before th
     const { trace, contract, stairs } = fixture({ bootstrapPlacement: true, earlyAuntChange })
     assert.throws(
       () => assertKitchenTrace(trace, 'game', contract, stairs),
-      /aunt moved before finishing|aunt hidden before real kitchen route/,
+      earlyAuntChange === 'move'
+        ? /aunt moved before finishing/
+        : /aunt hidden before real kitchen route/,
     )
   }
 })
-test('003 rejects dropped movement even after global sequence re-numbering', () => {
-  const { trace, contract, stairs } = fixture()
-  const removed = trace.events[2].order
-  trace.events.splice(2, 1)
-  for (const list of [trace.events, trace.pages, trace.frames])
+function removeEntry(trace, stairs, stream, index) {
+  const [removed] = stream.splice(index, 1)
+  for (const list of [trace.events, trace.pages, trace.frames]) {
     list.forEach((e, i) => {
       e.seq = i
-      if (e.order > removed) e.order--
+      if (e.order > removed.order) e.order--
     })
-  assert.throws(() => assertKitchenTrace(trace, 'game', contract, stairs), /continuity|twelve/)
+  }
+  if (stairs.endOrder > removed.order) stairs.endOrder--
+}
+test('003 rejects a dropped movement after renumbering and reconnecting the actor history', () => {
+  const { trace, contract, stairs } = fixture()
+  trace.events[3].before = trace.events[2].before
+  removeEntry(trace, stairs, trace.events, 2)
+  assert.throws(
+    () => assertKitchenTrace(trace, 'game', contract, stairs),
+    /twelve authored fragments/,
+  )
 })
-test('003 rejects idle sliding, fake walking flag with idle frame, missing frame and wrong layer', () => {
-  for (const patch of [{ walking: false }, { frameIndex: 9 }, { layer: 8 }]) {
+test('003 rejects broken actor continuity even with every movement present', () => {
+  const { trace, contract, stairs } = fixture()
+  trace.events[3].before = trace.events[2].before
+  assert.throws(
+    () => assertKitchenTrace(trace, 'game', contract, stairs),
+    /lost kitchen actor continuity/,
+  )
+})
+test('003 rejects idle sliding, the wrong frame or layer, and a missing draw after renumbering', () => {
+  for (const [patch, reason] of [
+    [{ walking: false }, /slid in standing pose/],
+    [{ frameIndex: 9 }, /not the walking cycle/],
+    [{ layer: 8 }, { actual: 8, expected: 0 }],
+  ]) {
     const { trace, contract, stairs } = fixture()
     Object.assign(trace.frames[1].frame, patch)
-    assert.throws(() => assertKitchenTrace(trace, 'game', contract, stairs))
+    assert.throws(() => assertKitchenTrace(trace, 'game', contract, stairs), reason)
   }
   const { trace, contract, stairs } = fixture()
-  trace.frames.splice(1, 1)
-  assert.throws(() => assertKitchenTrace(trace, 'game', contract, stairs))
+  removeEntry(trace, stairs, trace.frames, 1)
+  assert.throws(() => assertKitchenTrace(trace, 'game', contract, stairs), /fragment never drawn/)
 })
 test('003 rejects constant legal phase/idle index and drawn phase unrelated to committed gait', () => {
   for (const allConstant of [true, false]) {
@@ -655,7 +261,7 @@ test('003 rejects constant legal phase/idle index and drawn phase unrelated to c
     }
     assert.throws(
       () => assertKitchenTrace(trace, 'game', contract, stairs),
-      /phases did not rotate|drawn stair phase differs/,
+      allConstant ? /phases did not rotate/ : /drawn stair phase differs/,
     )
   }
 })
@@ -686,20 +292,28 @@ test('003 waits for actual hall-to-kitchen handoff; arrival/control alone is ins
     assert.equal(kitchenHandoffReady({ final: s }), false)
 })
 test('003 rejects replay, missing/reordered row, wrong speaker and premature late shout207', () => {
-  for (const corrupt of [
-    (trace) =>
-      trace.pages.push({ ...trace.pages[0], page: { ...trace.pages[0].page, instance: 999 } }),
-    (trace) => trace.pages.splice(1, 1),
-    (trace) => {
-      trace.pages[0].page.title = 'wrong'
-    },
-    (trace) => {
-      trace.pages[0].page.lines = ['late shout207']
-    },
+  for (const [corrupt, reason] of [
+    [
+      (pages) => pages.push({ ...pages[0], page: { ...pages[0].page, instance: 999 } }),
+      /replayed rendered cue/,
+    ],
+    [(pages) => pages.splice(1, 1), /missing.*rendered row/],
+    [
+      (pages) => {
+        pages[0].page.title = 'wrong'
+      },
+      /wrong speaker for dlg.56/,
+    ],
+    [
+      (pages) => {
+        pages[0].page.lines = ['late shout207']
+      },
+      /unexpected displayed 003 line/,
+    ],
   ]) {
     const { trace, contract } = fixture()
-    corrupt(trace)
-    assert.throws(() => assertKitchenDialogue(trace, 'game', contract))
+    corrupt(trace.pages)
+    assert.throws(() => assertKitchenDialogue(trace, 'game', contract), reason)
   }
 })
 test('003 controls alone do not finish before both kitchen actors and aunt handoff are painted', () => {
@@ -730,123 +344,47 @@ test('003 controls alone do not finish before both kitchen actors and aunt hando
   }
   assert.equal(kitchenEndPresented({ final: trace.final, presented: null }), false)
 })
-test('003 actual save contract refuses fake ready placeholder, any pickup, inventory or reward changes', () => {
-  const ready = {
-    kind: 'stages',
-    stages: [
-      {
-        body: [
-          { kind: 'dialog', cue: { rows: [{ text: 'dlg.141' }, { text: 'dlg.142' }] } },
-          { kind: 'setActorAppearance', actor: 'li-xiaoyao', spriteId: 'sprite-208' },
-          { kind: 'setEntityState', target: { scene: 's001', entity: 'e20' }, state: 0 },
-        ],
-      },
-    ],
-  }
-  const contract = {
-    scenes: {
-      s001: {
-        entities: [
-          {
-            id: 'e19',
-            behaviors: {
-              trigger: {
-                serve: {
-                  flow: {
-                    kind: 'stages',
-                    stages: [
-                      {
-                        body: [
-                          {
-                            kind: 'dialog',
-                            cue: { rows: [{ text: 'dlg.126' }, { text: 'dlg.127' }] },
-                          },
-                        ],
-                      },
-                    ],
-                  },
-                },
-              },
-            },
-          },
-          { id: 'e20', behaviors: { trigger: { ready: { flow: ready } } } },
-        ],
-      },
-    },
-  }
-  const payload = {
-    version: 12,
-    contentVersion: 23,
-    position: { sceneId: 's001' },
-    world: {
-      money: 500,
-      inventory: [],
-      party: [{ id: 'li-xiaoyao', template: 'li-xiaoyao' }],
-      script: {
-        flags: {},
-        vars: {},
-        entityState: {
-          s001: { e19: 2, e20: 1, e24: 2, e25: 2, e26: 2 },
-          s003: { e56: 0, e59: 0, e60: 0, e61: 0 },
-        },
-        behaviors: {
-          entities: {
-            s001: {
-              e19: { trigger: { selection: { kind: 'use', value: 'serve' } } },
-              e20: { trigger: { selection: { kind: 'use', value: 'ready' } } },
-            },
-          },
-        },
-      },
-    },
-  }
-  const predecessor = {
-    world: {
-      party: structuredClone(payload.world.party),
-      inventory: [],
-      script: { flags: {}, vars: {} },
-    },
-  }
-  assertKitchenEndPayload(payload, 'reforge', predecessor, contract)
-  const materialized = structuredClone(payload)
-  materialized.world.party[0].extraPoisonRes = undefined
-  materialized.world.party[0].extraStatuses = undefined
-  assertKitchenEndPayload(materialized, 'reforge', predecessor, contract)
-  const transientPickup = structuredClone(contract)
-  transientPickup.scenes.s001.entities[1].behaviors.trigger.ready.flow.stages[0].body[1] = {
-    kind: 'setActorSprite',
-    actor: 'li-xiaoyao',
-    sprite: 'sprite-208',
-  }
-  assert.throws(
-    () => assertKitchenEndPayload(payload, 'reforge', predecessor, transientPickup),
-    /persistent pickup/,
-  )
-  for (const corrupt of [
-    (p) => {
-      p.world.party[0].portrait = 'different persistent portrait'
-    },
-    (p) => {
-      p.world.party[0].appearance = { spriteId: 'sprite-208' }
-    },
-    (p) => {
-      p.world.money = 499
-    },
-    (p) => {
-      p.world.inventory = [272]
-    },
-    (p) => {
-      p.world.script.entityState.s001.e20 = 0
-    },
-    (p) => {
-      p.world.script.behaviors.entities.s001.e20.trigger.cursor = { at: { kind: 'completed' } }
-    },
+test('003 only accepts the current engine’s stair draws in the inn hall', () => {
+  for (const [key, value] of [
+    ['engine', 'reforge'],
+    ['source', 'commit:applyRawOpcode'],
+    ['scene', 's001'],
   ]) {
-    const p = structuredClone(payload)
-    corrupt(p)
-    assert.throws(() => assertKitchenEndPayload(p, 'reforge', predecessor, contract))
+    const { trace, stairs, contract } = fixture()
+    const row = trace.frames[1]
+    if (key === 'scene') row.frame.scene = value
+    else row[key] = value
+    assert.throws(
+      () => assertKitchenTrace(trace, 'game', contract, stairs),
+      /stair draw provenance/,
+    )
   }
-  const fake = structuredClone(contract)
-  fake.scenes.s001.entities[1].behaviors.trigger.ready.flow.stages[0].body = []
-  assert.throws(() => assertKitchenEndPayload(payload, 'reforge', predecessor, fake), /placeholder/)
+})
+
+test('003 requires a rendered aunt and dish even when their game state is visible', () => {
+  const { trace } = fixture()
+  for (const id of ['e20', 'e19']) {
+    const { presented } = structuredClone(trace)
+    const frame = presented.renderEvidence.actors[id]
+    frame.drawStatus = 'culled'
+    assert.equal(kitchenEndPresented({ ...trace, presented }), false)
+    delete presented.renderEvidence.actors[id]
+    assert.equal(kitchenEndPresented({ ...trace, presented }), false)
+  }
+})
+
+test('003 growing text keeps the previous lines on the same rendered page', () => {
+  const { trace, contract } = fixture()
+  const [first, second] = trace.pages
+  second.page.instance = first.page.instance
+  const line = second.page.lines[0]
+  second.page.lines.unshift(...first.page.lines)
+  assert.equal(assertKitchenDialogue(trace, 'game', contract).get('dlg.57'), second.order)
+  second.page.lines = [line]
+  assert.throws(() => assertKitchenDialogue(trace, 'game', contract), /rendered page rolled back/)
+})
+test('003 requires the serving instruction on the kitchen page, not in the hall', () => {
+  const { trace, contract } = fixture()
+  trace.pages.at(-1).scene = 's003'
+  assert.throws(() => assertKitchenDialogue(trace, 'game', contract), /wrong scene for dlg.127/)
 })

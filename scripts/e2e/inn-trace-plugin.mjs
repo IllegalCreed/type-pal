@@ -4,11 +4,7 @@ import ts from 'typescript'
 import { instrumentOpeningTrace, TRACE_TARGETS } from './opening-trace-plugin.mjs'
 import { reforgeActorObservation } from './reforge-actor-observation.mjs'
 
-export const INN_TRACE_TARGETS = [
-  ...TRACE_TARGETS,
-  'packages/game/src/core/scene-system.ts',
-  'packages/reforge/src/script-world.ts',
-]
+export const INN_TRACE_TARGETS = [...TRACE_TARGETS, 'packages/reforge/src/script-world.ts']
 
 /** Reuse the reviewed source-write census, but wire a distinct 002 collector. 001 defaults stay untouched. */
 export function instrumentInnTrace(code, file) {
@@ -125,10 +121,11 @@ export function instrumentInnTrace(code, file) {
         try { tick=motion.worldTick; instance=currentMotionSceneSessionId(); } catch {}
         globalThis.__e2eSceneBoundary?.({scene:activeScene.scene.id,tick,instance});
         if (!['s001','s002','s003','s004','s005','s014'].includes(activeScene.scene.id)) return;
-        const actors={party:{position:[player.pos.col,player.pos.row,player.pos.height],facing,visible:true,sprite:world.party[0]?partySpriteDef(world.party[0]).id:null}};
+        const behaviors=world.script.behaviors?.entities?.[activeScene.scene.id]??{};
+        const actors={__proto__:null,party:{position:[player.pos.col,player.pos.row,player.pos.height],facing,visible:true,sprite:world.party[0]?partySpriteDef(world.party[0]).id:null}};
         for(const e of activeScene.scene.entities) {
           const id=e.id;
-          actors[id]=${reforgeActorObservation('e', 'world.script.behaviors?.entities?.[activeScene.scene.id]?.[id]??null')};
+          actors[id]=${reforgeActorObservation()};
         }
         globalThis.__innPoint?.(source,{tick,renderEvidence:source==='render:world'?{engine:'reforge',...renderEvidence}:null,scene:activeScene.scene.id,actors,money:world.money,
           ...(globalThis.__routeObserve ? {routeReady:!runner&&!dialogBox.active&&!presentation.busy()&&!menus.active&&!battleHost.active&&fadeDriver.value===0&&ditherTransition.active===null,routeDialogue:dialogBox.active} : {}),

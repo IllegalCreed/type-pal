@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import { dirname, isAbsolute, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isDirectCommand } from './direct-command.mjs'
+import { isDirectCommand } from '../direct-command.mjs'
 import {
   assertRollforwardManifest,
   assertRollforwardOwnerPilot,

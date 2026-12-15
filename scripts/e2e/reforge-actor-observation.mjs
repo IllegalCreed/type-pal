@@ -1,9 +1,9 @@
-/** The same read-only projection is inserted into all later-fragment collectors.
+/** Inn, kitchen and errand hooks insert this read-only projection.
  * It records independent frame-selection inputs, not another computed display index.
  */
 export function reforgeActorObservation(
   entity = 'e',
-  behavior = `world.script.behaviors?.entities?.[sid]?.[${entity}.id]??null`,
+  behavior = `(Object.hasOwn(behaviors, ${entity}.id) ? behaviors[${entity}.id] ?? null : null)`,
 ) {
   return `({position:[${entity}.pos.col,${entity}.pos.row,${entity}.pos.height],facing:${entity}.facing??'down',visible:!${entity}.hidden,
     state:host.getEntityState(${entity}.id),behavior:${behavior},

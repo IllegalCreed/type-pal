@@ -24,7 +24,6 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
   const previous = new Map()
   const commitOrders = new Map()
   let overflow = false
-  let lastScene = null
   let sample = 0
   let control
   const recorder = createRecorder({
@@ -57,7 +56,6 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
       if (reportedVisit !== draws.sceneVisit) {
         reportedVisit = draws.sceneVisit
         append(actors, { kind: 'scene', source, scene: state.scene, sample }, 2400)
-        lastScene = state.scene
       }
       for (const [id, value] of Object.entries(state.actors)) {
         if (!value?.position.every(Number.isFinite)) throw new Error(`missing actor ${id}`)
@@ -204,19 +202,11 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
     try {
       const d = gs.dialogBox
       if (!d || ![1, 2].includes(gs.wNumScene)) return
-      const lines = [...d.shownLines]
-      if (
-        d.currentLineText !== null &&
-        (d.style === 'narration' || d.charsRevealed >= d.currentLineText.length)
+      globalThis.__openingMatrixPage(
+        'game',
+        gs.wNumScene === 1 ? 's000' : 's001',
+        causal.completedGamePage(d),
       )
-        lines.push(d.currentLineText)
-      if (lines.length)
-        globalThis.__openingMatrixPage('game', gs.wNumScene === 1 ? 's000' : 's001', {
-          lines,
-          title: d.titleText ?? null,
-          slot: d.style,
-          instance: causal.gamePageId(d),
-        })
     } catch (error) {
       fail(error)
     }
@@ -224,7 +214,7 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
   globalThis.__openingMatrixRendered = (page) => {
     try {
       if (page && page.phase !== 'typing')
-        globalThis.__openingMatrixPage('reforge', lastScene, causal.reforgePage(page))
+        globalThis.__openingMatrixPage('reforge', draws.scene, causal.reforgePage(page))
     } catch (error) {
       fail(error)
     }
@@ -249,6 +239,9 @@ export function installOpeningMatrix(createCausalObserver, createRecorder) {
       ),
     }),
   })
+  // Capture only needs text while waiting. Do not clone the entire causal
+  // history and sprite pixels on every Confirm.
+  globalThis.__openingMatrixGameText = () => pages.at(-1)?.page.lines.join('\n')
   globalThis.__readOpeningMatrix = () =>
     structuredClone({
       actors,

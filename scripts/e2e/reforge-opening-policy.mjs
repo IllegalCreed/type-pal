@@ -62,30 +62,11 @@ export function assertReforgeOpening(report, introPath) {
       report.events.some(
         (e) =>
           e.state.runtime?.sceneId === sceneId &&
-          e.state.runtime.dialogue?.phase !== 'typing' &&
+          ['waiting-input', 'auto-advance'].includes(e.state.runtime.dialogue?.phase) &&
           e.state.runtime.dialogue?.pageTextIds.includes(textId) &&
           e.state.runtime.dialogue.pageText.replace(/\s/g, '').includes(text),
       ),
       `missing ${sceneId}/${textId}`,
     )
   }
-}
-
-/** SAVE12 explicitly defaults the use-count container and clears transient actor conditions on load. */
-export function openingSaveView(payload) {
-  assert.equal(payload.version, 12)
-  assert.equal(payload.contentVersion, 23)
-  assert.equal(payload.projectId, 'pal')
-  const value = structuredClone(payload)
-  value.world.skillUseCounts ??= {}
-  for (const actor of [...value.world.party, ...(value.world.reserve ?? [])]) {
-    assert(
-      !actor.poisons?.length && !actor.extraStatuses?.length && actor.extraPoisonRes === undefined,
-      '001 unexpectedly carries actor conditions; do not silently erase them from comparison',
-    )
-    delete actor.poisons
-    delete actor.extraStatuses
-    delete actor.extraPoisonRes
-  }
-  return value
 }

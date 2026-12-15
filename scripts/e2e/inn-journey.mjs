@@ -9,7 +9,7 @@ import {
   installCommittedRoutePlayback,
   replayCommittedRoute,
 } from './committed-route.mjs'
-import { assertContinuousCheckpoint } from './continuous-story.mjs'
+import { assertInnLiveHandoff } from './continuous-checkpoint.mjs'
 import { recordEarlyLiveStory } from './early-live-story.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
@@ -23,6 +23,7 @@ import {
   assertInnStoryHandoff,
   innArguments,
   innEndPresented,
+  innReaderCue,
   readInnContract,
   readPredecessor,
 } from './inn-contract.mjs'
@@ -30,11 +31,12 @@ import { innInputPlan } from './inn-input-plan.mjs'
 import { committedInnMoves, partitionInnMoves } from './inn-navigation.mjs'
 import { innCausalObserverScript, readInnGame, readInnReforge } from './inn-observer.mjs'
 import { assertInputLedger, canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { recordJourneySnapshot } from './journey-finalization.mjs'
+import { appendBounded } from './journey-log.mjs'
 import { npcStoryBoundary } from './npc-story-scope.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
-import { appendBounded } from './opening-policy.mjs'
 import { producerExtraInputs } from './producer-inputs.mjs'
-import { openingSaveView } from './reforge-opening-policy.mjs'
+import { reforgeSaveWorld } from './reforge-save-world.mjs'
 import { runStoryJourney } from './story-journey.mjs'
 
 const ready = (s, engine) =>
@@ -337,11 +339,7 @@ export async function runInnJourney(engine, live) {
               }
           }
           if (confirm) {
-            const heldCue = text?.includes('这间客栈')
-              ? 'dlg.32'
-              : text?.includes('财神爷')
-                ? 'dlg.53'
-                : null
+            const heldCue = innReaderCue(text)
             if (
               options.holdLeader &&
               heldCue &&
@@ -350,7 +348,7 @@ export async function runInnJourney(engine, live) {
               const start = {
                 trio: s.trio.map(({ id, visible, position }) => ({ id, visible, position })),
                 dialogue: { phase: dialog.phase, text },
-                order: evidence.eventCount + evidence.pages.length,
+                order: evidence.order,
               }
               const authority = () =>
                 page.evaluate(() =>
@@ -384,7 +382,7 @@ export async function runInnJourney(engine, live) {
                       ? after.pages.at(-1)?.page?.lines.join('\n')
                       : after.pages.at(-1)?.page?.pageText,
                 },
-                order: after.eventCount + after.pages.length,
+                order: after.order,
               }
               if (engine === 'reforge') hold.end.authority = await authority()
               report.dialogueHolds.push(hold)
@@ -427,7 +425,7 @@ export async function runInnJourney(engine, live) {
           (state) => {
             if (!ready(state, engine) || !hall(state, engine)) return false
             try {
-              assertContinuousCheckpoint('002', engine, state)
+              assertInnLiveHandoff(engine, state)
               return true
             } catch {
               // The independent 002 story predicate can become true one draw earlier.
@@ -520,48 +518,36 @@ export async function runInnJourney(engine, live) {
       )
       await press('Escape', 'close actual menu', 'boundary')
       await until(snapshot, (s) => ready(s, engine), 'menu closes')
-      const formalReforgeSnapshot = async (label) => {
-        const started = Date.now(),
-          before = await snapshot()
-        try {
-          const value = await page.evaluate(() => window.__tpE2e.dumpSave())
-          const after = await snapshot()
-          report.saveBarriers ??= []
-          appendBounded(
-            report.saveBarriers,
-            { label, elapsedMs: Date.now() - started, before, after },
-            4,
-          )
-          return value
-        } catch (error) {
-          const diagnostic = await page.evaluate(() => ({
-            coordinator: window.__innReadSaveBarrier?.(),
-            runtime: window.__tpObserve?.readRuntime?.(),
-            motion: window.__tpE2e?.dumpMotionState?.(),
-          }))
-          report.saveBarrierFailure = {
-            label,
-            elapsedMs: Date.now() - started,
-            coordinator: diagnostic.coordinator,
-          }
-          await writeFile(
-            resolve(out, '002-save-barrier-failure.json'),
-            JSON.stringify(
-              { ...diagnostic, trace: await readEvidenceArchive(page, '__readInnEvidence') },
-              null,
-              2,
-            ),
-          )
-          throw error
-        }
-      }
+      const formalReforgeSnapshot = (label) =>
+        recordJourneySnapshot({
+          label,
+          page,
+          report,
+          snapshot,
+          diagnose: async (failure) => {
+            const diagnostic = await page.evaluate(() => ({
+              coordinator: window.__innReadSaveBarrier?.(),
+              runtime: window.__tpObserve?.readRuntime?.(),
+              motion: window.__tpE2e?.dumpMotionState?.(),
+            }))
+            failure.coordinator = diagnostic.coordinator
+            await writeFile(
+              resolve(out, '002-save-barrier-failure.json'),
+              JSON.stringify(
+                { ...diagnostic, trace: await readEvidenceArchive(page, '__readInnEvidence') },
+                null,
+                2,
+              ),
+            )
+          },
+        })
       let reforgeCheckpoint
       if (engine === 'game') report.endWorld = await page.evaluate(readWorld)
       else {
         // One real barrier supplies both the persisted reference and the checkpoint bytes.
         // A second capture after screenshots could legally advance background cursors.
         reforgeCheckpoint = await formalReforgeSnapshot('checkpoint')
-        report.endWorld = openingSaveView(reforgeCheckpoint)
+        report.endWorld = reforgeSaveWorld(reforgeCheckpoint)
       }
       report.endWorldHash = sha256(JSON.stringify(report.endWorld))
       report.endFrame = await waitForOpeningFrame(page, until)
@@ -621,7 +607,7 @@ export async function runInnJourney(engine, live) {
       if (engine === 'reforge') {
         // This second real barrier can settle an already resumed background stage. Preserve its
         // complete result and before/after evidence, but do not use it as the load equality oracle.
-        report.postResumeWorld = openingSaveView(await formalReforgeSnapshot('post-resume'))
+        report.postResumeWorld = reforgeSaveWorld(await formalReforgeSnapshot('post-resume'))
         report.postResumeWorldHash = sha256(JSON.stringify(report.postResumeWorld))
       }
       report.restoredFrame = await waitForOpeningFrame(page, until, report.endFrame)

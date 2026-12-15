@@ -43,9 +43,9 @@ assert.deepEqual(
 const parity = await compareContinuousChapterStory(receiptPath)
 if (parity.status !== 'passed') {
   await writeFile(outputReceipt, `${JSON.stringify(parity, null, 2)}\n`, { flag: 'wx' })
-  assert.fail(
-    `chapter story comparison failed at ${parity.fragments.find(({ status }) => status !== 'passed').fragment}`,
-  )
+  const rejected = parity.fragments.find(({ status }) => status !== 'passed')
+  if (rejected) assert.fail(`chapter story comparison failed at ${rejected.fragment}`)
+  assert.fail(`missing paired barrier for ${fragments[parity.fragments.length]}`)
 }
 
 async function sha256(path) {

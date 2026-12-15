@@ -2,18 +2,18 @@ import assert from 'node:assert/strict'
 import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import kitchen from '../../projects/pal/content/scenes/s001.json' with { type: 'json' }
 import hall from '../../projects/pal/content/scenes/s003.json' with { type: 'json' }
-import { initialPresentationGait } from './initial-presentation-source.mjs'
+import { replayHallActor } from './hall-pose-replay.mjs'
+import { initialPresentationSource } from './initial-presentation-source.mjs'
 import { verifyLandingNudgePaints } from './landing-nudge-paint.mjs'
-import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
 import { firstReforgeTimerEpoch, verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { verifyScriptTerminalReceipt } from './script-terminal-intent.mjs'
+import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 import { verifySourceExitAutoWait } from './source-exit-wait.mjs'
 import { touchTurnCompletion, verifyVisibleTouchTurn } from './visible-touch-turn.mjs'
 
 const leaf = (e) => e.occurrence?.command?.command
-const base = { down: 0, left: 3, up: 6, right: 9 }
 const actors = [
   ['e56', 's003'],
   ['e62', 's003'],
@@ -293,6 +293,54 @@ export function verifyKitchenSourceCycle(
   return { calls: events.length, changes }
 }
 
+// Each recorder numbers visits locally. Only the continuous causal window supplies
+// negative orders, and only a live activation in one scene session may span the cut.
+function kitchenWaitStart(start, end, events, history, firstDraw) {
+  if (start.order >= 0) return start
+  const previous = history?.previous.raw.worldRenders.at(-1)
+  assert(
+    previous?.scene === start.scene &&
+      previous.sceneVisit === start.sceneVisit &&
+      firstDraw?.scene === start.scene &&
+      firstDraw.sceneVisit === 1,
+    '003 automatic wait lacks adjacent visits',
+  )
+  const entity = start.occurrence.self.entity
+  const session = start.lifecycle?.sceneSession
+  const activation = start.lifecycle?.activations.find((row) => row.entity === entity)
+  assert(
+    session &&
+      Number.isSafeInteger(start.activityId) &&
+      activation?.activityId === start.activityId &&
+      activation.sceneSession === session &&
+      activation.aborted === false &&
+      Number.isSafeInteger(activation.epoch),
+    '003 automatic wait lacks its live activation',
+  )
+  let ordinal = start.chapterCauseOrder
+  for (const event of events) {
+    if (event.order < start.order || event.order > end.order) continue
+    assert.equal(event.chapterCauseOrder, ordinal++, '003 discontinuous timer history')
+    assert.equal(
+      event.sceneVisit,
+      event.order < 0 ? start.sceneVisit : firstDraw.sceneVisit,
+      '003 automatic wait crossed a visit',
+    )
+    assert(
+      event.scene === start.scene &&
+        event.lifecycle?.sceneSession === session &&
+        event.lifecycle.scene === start.scene,
+      '003 automatic wait changed scene session',
+    )
+    assert.deepEqual(
+      event.lifecycle.activations.filter((row) => row.entity === entity),
+      [activation],
+      '003 automatic wait changed activation',
+    )
+  }
+  return { ...start, sceneVisit: firstDraw.sceneVisit }
+}
+
 /** Check complete timers plus the real restore/scene-exit partial cycles, without dropping either. */
 export function verifyKitchenAutomaticWaits(trace, history) {
   const events = [...(history?.causes ?? []), ...(trace.initialCauses ?? []), ...trace.causes]
@@ -321,8 +369,9 @@ export function verifyKitchenAutomaticWaits(trace, history) {
     if (end && end.order <= trace.renderScope.afterOrder) continue
     assert(end, '003 auto wait lacks settlement or scene-exit receipt')
     if (end.reason === 'deadline') {
+      const localStart = kitchenWaitStart(start, end, events, history, trace.worldRenders[0])
       const receipt = verifyOpeningWaitReceipt(
-        start,
+        localStart,
         events,
         trace.worldRenders,
         undefined,
@@ -355,7 +404,7 @@ export function verifyKitchenAutomaticWaits(trace, history) {
               .filter(
                 (draw) =>
                   draw.scene === start.scene &&
-                  draw.sceneVisit === start.sceneVisit &&
+                  draw.sceneVisit === localStart.sceneVisit &&
                   draw.order > sourceExit.gate.order &&
                   draw.order < sourceExit.rejected.order,
               )
@@ -477,6 +526,12 @@ export function verifyContinuousKitchenGameOwner(trace, history) {
   return { runId: first.runId, previous: previous.order, first: first.order }
 }
 
+function matchesTaoistFrame(pose, draw, frame) {
+  return pose.drawStatus === 'drawn'
+    ? pose.frame === frame && pose.frameSource === 'drawn'
+    : proveReforgeEventCull(pose, draw, frame)
+}
+
 function continuousTaoistFrame(trace, draw, history, renders) {
   const prior = history.previous
   const lastDraw = prior.raw.worldRenders.findLast(
@@ -530,9 +585,7 @@ function continuousTaoistFrame(trace, draw, history, renders) {
   }
   const previousFrame = deriveFrame((event) => event.chapterCauseOrder <= priorOrdinal)
   assert(
-    priorFrame.drawStatus === 'drawn'
-      ? priorFrame.frame === previousFrame && priorFrame.frameSource === 'drawn'
-      : proveReforgeEventCull(priorFrame, lastDraw, previousFrame),
+    matchesTaoistFrame(priorFrame, lastDraw, previousFrame),
     '003 preceding Taoist frame differs from native setter',
   )
   const frame = deriveFrame((event) => event.order < draw.order)
@@ -545,7 +598,31 @@ function continuousTaoistFrame(trace, draw, history, renders) {
       event.order < draw.order,
   )
   assert.equal(seed?.state.frameDebug.override, frame, '003 actual actor lost live fixed frame')
-  assert.equal(seed.state.frame, frame, '003 live actor materialized a different frame')
+  // A setter changes the override immediately. renderedEntityFrame still belongs to the
+  // preceding sprites() pass until the next draw, which replayHallActor checks separately.
+  const cached = seed.state.frameRendered
+  assert.equal(seed.state.frame, cached ?? frame, '003 actor sample lost its rendered frame')
+  if (cached != null && cached !== frame) {
+    const warmup = trace.worldRenders.findLast((event) => event.order < draw.order)
+    assert(
+      warmup &&
+        warmup.scene === 's003' &&
+        warmup.sceneVisit === draw.sceneVisit &&
+        warmup.order < seed.order,
+      '003 cached Taoist frame lacks a preceding draw in this visit',
+    )
+    const seen = renders(
+      { events: trace.initialEvents, worldRenders: trace.worldRenders },
+      'e62',
+      's003',
+    ).filter((pose) => pose.renderId === warmup.renderId && pose.sceneVisit === warmup.sceneVisit)
+    assert(
+      seen.length === 1 &&
+        cached === deriveFrame((event) => event.order < warmup.order) &&
+        matchesTaoistFrame(seen[0], warmup, cached),
+      '003 cached Taoist frame differs from the preceding draw or its setter',
+    )
+  }
   return frame
 }
 
@@ -655,128 +732,23 @@ export function verifyKitchenPresentation(trace, renders, moves, states, motion,
       )
       .map((e) => ({
         ...e,
-        type: 'command',
+        kind: 'command',
         order:
           leaf(e)?.kind === 'faceEntityToParty'
             ? touchTurnCompletion(trace.causes, e).order
             : e.order,
       }))
-    for (const route of motion.filter((r) => r.actor === id)) {
-      const commits = moves(trace, id, scene).filter(
-        (e) => e.order > route.command && e.order < route.continuation,
-      )
-      for (const [index, e] of commits.entries()) {
-        const dx = route.to[0] - e.from[0] - (route.to[1] - e.from[1]),
-          dy = route.to[0] - e.from[0] + route.to[1] - e.from[1]
-        const facing = dy < 0 ? (dx < 0 ? 'left' : 'up') : dx < 0 ? 'down' : 'right'
-        changes.push({
-          order: e.order,
-          type: 'move',
-          position: e.to,
-          facing,
-          frame: base[facing] + (index === commits.length - 1 ? 0 : [1, 0, 2, 0][index % 4]),
-        })
-      }
-    }
-    changes.sort((a, b) => a.order - b.order)
-    let cursor = 0,
-      held = null,
-      gait = initialPresentationGait(trace, id, scene, draws[0])
-    for (const [index, draw] of draws.entries()) {
-      while (cursor < changes.length && changes[cursor].order < draw.order) {
-        const e = changes[cursor++],
-          command = leaf(e)
-        if (e.type === 'move') {
-          assert.equal(held, null, `${id}: movement while taken`)
-          Object.assign(expected, { position: e.position, facing: e.facing, frame: e.frame })
-          gait = true
-          continue
-        }
-        switch (command.kind) {
-          case 'setEntityFacing':
-            expected.frame += base[command.facing] - base[expected.facing]
-            expected.facing = command.facing
-            break
-          case 'faceEntityToParty': {
-            const a = e.poses[id].state.position,
-              b = e.poses.party.state.position
-            const dx = b[0] - a[0] - (b[1] - a[1]),
-              dy = b[0] - a[0] + b[1] - a[1]
-            const facing =
-              dx === 0 && dy === 0
-                ? expected.facing
-                : dx > 0
-                  ? dy > 0
-                    ? 'right'
-                    : 'up'
-                  : dy > 0
-                    ? 'down'
-                    : 'left'
-            expected.frame += base[facing] - base[expected.facing]
-            expected.facing = facing
-            break
-          }
-          case 'setEntityFrame':
-            expected.frame = base[expected.facing] + command.frame
-            gait = false
-            break
-          case 'setEntityState':
-            expected.visible = command.state > 0
-            break
-          case 'takeEntity':
-            assert.equal(held, null, `${id}: duplicate take`)
-            held = expected.frame
-            if (gait) expected.frame = base[expected.facing]
-            break
-          case 'releaseEntity':
-            assert.notEqual(held, null, `${id}: release without take`)
-            if (gait) expected.frame = held
-            held = null
-            break
-        }
-      }
-      const pose = poses[index]
-      assert.equal(pose.renderId, draw.renderId, `${id}: lost actual draw identity`)
-      assert.equal(pose.sceneVisit, draw.sceneVisit, `${id}: wrong draw scene visit`)
-      assert.deepEqual(pose.position, expected.position, `${id}: unexplained drawn position`)
-      assert.equal(pose.facing, expected.facing, `${id}: unexplained drawn facing`)
-      assert.equal(pose.visible, expected.visible, `${id}: unexplained drawn visibility`)
-      const cull = expected.visible && proveReforgeEventCull(pose, draw, expected.frame)
-      const drawn = expected.visible && !cull
-      assert(
-        !pose.viewportCull || cull,
-        `${id}: invalid event viewport rejection at render ${draw.renderId}, expected frame ${expected.frame}, selected ${pose.viewportCull?.frame}`,
-      )
-      assert.equal(
-        pose.frame,
-        drawn ? expected.frame : null,
-        `${id}: unexplained actual animation frame at ${draw.order}`,
-      )
-      assert.equal(pose.frameSource, drawn ? 'drawn' : 'none', `${id}: actual draw source missing`)
-      assert.equal(
-        pose.drawStatus,
-        drawn ? 'drawn' : 'not-drawn',
-        `${id}: actual draw status missing`,
-      )
-      if (expected.visible) {
-        const rect = pose.geometry?.worldRect
-        assert(
-          rect?.length === 4 && rect.every(Number.isFinite) && rect[2] > 0 && rect[3] > 0,
-          `${id}: invalid sprite bounds`,
-        )
-        assert.equal(
-          rect[0],
-          16 * (expected.position[0] - expected.position[1]) - Math.floor(rect[2] / 2),
-          `${id}: detached sprite x`,
-        )
-        assert.equal(
-          rect[1],
-          8 * (expected.position[0] + expected.position[1]) + 7 - rect[3],
-          `${id}: detached sprite y`,
-        )
-      }
-    }
-    assert.equal(held, null, `${id}: missing release`)
+    const source = initialPresentationSource(trace, id, scene, draws[0])
+    replayHallActor({
+      id,
+      initial: expected,
+      automaticGait: source.automaticGait,
+      commands: changes,
+      routes: motion,
+      commits: moves(trace, id, scene),
+      draws,
+      poses,
+    })
     result.push({ id, draws: poses.length, first: poses[0].order, last: poses.at(-1).order })
   }
   return result

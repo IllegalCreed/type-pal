@@ -45,45 +45,60 @@ test('reception wait plan preserves source units, order and every presentation b
 test('every executed reception wait has one registration with the same occurrence and actual clock', () => {
   const flow = authorInn.entities.find((entity) => entity.id === 'e60').behaviors.auto['legacy-003']
     .flow
+  let now = 500
   const events = flow.stages[0].body.flatMap((command, index) => {
     const occurrence = {
-      id: index,
+      id: index + 1,
       self: { scene: 's003', entity: 'e60' },
       timing: 'auto',
       path: [flow.initial, index],
       command: command.kind === 'finishStep' ? command : { kind: 'leaf', command },
     }
-    const commandEvent = { phase: 'command', runId: 1, occurrence }
-    return command.kind === 'wait'
-      ? [commandEvent, { phase: 'wait-start', runId: 1, occurrence, now: 500, clock: { now: 500 } }]
-      : [commandEvent]
+    const commandEvent = { phase: 'command', order: index * 2, runId: 1, occurrence }
+    if (command.kind !== 'wait') return [commandEvent]
+    const timer = {
+      phase: 'wait-start',
+      waitId: index + 1,
+      order: index * 2 + 1,
+      runId: 1,
+      occurrence: structuredClone(occurrence),
+      now,
+      clock: { now },
+      ms: command.ms,
+      deadline: now + command.ms,
+    }
+    now = timer.deadline
+    return [commandEvent, timer]
   })
   const verify = (copy) =>
     verifyInnWaitRegistrations(
       copy,
       copy.filter((e) => e.phase === 'command'),
     )
+  const first = events.findIndex((e) => e.phase === 'wait-start')
+  assert(first > 0)
   verify(events)
-  for (const mutate of [
-    (copy) => {
-      copy.splice(
-        copy.findIndex((event) => event.phase === 'wait-start'),
-        1,
-      )
-    },
-    (copy) => {
-      copy.find((event) => event.phase === 'wait-start').now = -500
-    },
-    (copy) => {
-      copy.push(structuredClone(copy.find((e) => e.phase === 'wait-start')))
-    },
-    (copy) => {
-      const start = copy.find((e) => e.phase === 'wait-start')
-      start.occurrence = { ...start.occurrence, id: 9999 }
-    },
-  ]) {
+  assert.throws(() => verify(events.toSpliced(first, 1)), /missing\/extra actual wait receipt/u)
+  assert.throws(
+    () => verify([...events, structuredClone(events[first])]),
+    /missing\/extra actual wait receipt/u,
+  )
+  function change(fields, failure) {
     const copy = structuredClone(events)
-    mutate(copy)
-    assert.throws(() => verify(copy))
+    Object.assign(copy[first], fields)
+    assert.throws(() => verify(copy), failure)
   }
+  change({ now: -500 }, /not its actual gameplay clock/u)
+  change({ occurrence: { ...events[first].occurrence, id: 9999 } }, /unique timer registration/u)
+  change(
+    { occurrence: { ...events[first].occurrence, timing: 'interactive' } },
+    /timer command identity/u,
+  )
+  change({ clock: null, now: undefined }, /active gameplay clock/u)
+  change({ ms: events[first].ms + 1, deadline: events[first].deadline + 1 }, /authored duration/u)
+  change({ deadline: events[first].deadline + 1 }, /timer deadline/u)
+  change({ order: events[first - 1].order }, /precede its timer/u)
+  const second = events.findIndex((e, i) => i > first && e.phase === 'wait-start')
+  assert(second > first)
+  change({ waitId: events[second].waitId }, /wait identifier/u)
 })
