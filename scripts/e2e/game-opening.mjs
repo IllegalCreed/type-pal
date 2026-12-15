@@ -205,9 +205,7 @@ const opening = {
       }
       if (action === 'confirm') {
         const text = capture.enabled
-          ? await page.evaluate(() =>
-              window.__readOpeningMatrix().pages.at(-1)?.page.lines.join('\n'),
-            )
+          ? await page.evaluate(() => window.__openingMatrixGameText())
           : s.dialog.text
         if (
           !(await capture.readable(text, JSON.stringify(s.dialog), async () =>

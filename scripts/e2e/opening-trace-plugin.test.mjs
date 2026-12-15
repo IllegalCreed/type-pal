@@ -1,0 +1,234 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import ts from 'typescript'
+import {
+  instrumentOpeningTrace,
+  openingTracePlugin,
+  TRACE_TARGETS,
+} from './opening-trace-plugin.mjs'
+import { actualFunction, gameFile, source } from './trace-source-fixture.mjs'
+
+test('all real source modules match exact trace anchors, source drift fails closed', () => {
+  for (const file of TRACE_TARGETS) {
+    const code = source(file)
+    const result = instrumentOpeningTrace(code, file)
+    assert.notEqual(result.code, code, file)
+    assert(Object.keys(result.anchors).length > 0, file)
+    assert.equal(
+      ts.createSourceFile(file, result.code, ts.ScriptTarget.Latest).parseDiagnostics.length,
+      0,
+      file,
+    )
+  }
+  assert.throws(
+    () =>
+      instrumentOpeningTrace(
+        source(gameFile).replace('function npcWalkTo(', 'function renamedWalk('),
+        gameFile,
+      ),
+    /NPC write census changed/,
+  )
+  assert.throws(() => instrumentOpeningTrace('', 'unknown.ts'), /unexpected trace source/)
+  assert.equal(openingTracePlugin().transform('', '/other/main.ts'), null)
+})
+
+// Keep the reviewed sites intact. An additional writer must not slip past the census.
+for (const [file, site, extra] of [
+  [gameFile, 'npc.x = tx', 'npc.x++'],
+  ['packages/reforge/src/main.ts', 'player.pos = plan.spawn.pos', 'player.pos ??= plan.spawn.pos'],
+  [
+    'packages/reforge/src/main.ts',
+    'player.pos = plan.spawn.pos',
+    "void (player['pos'] = plan.spawn.pos)",
+  ],
+]) {
+  test(`opening trace refuses a new position write: ${extra}`, () => {
+    const raw = source(file)
+    assert.equal(raw.split(site).length, 2)
+    assert.throws(
+      () => instrumentOpeningTrace(raw.replace(site, `${site}; ${extra}`), file),
+      /unreviewed position writer/,
+    )
+  })
+}
+
+test('real render early returns and failed draws never claim a freshly rendered world', () => {
+  const file = 'packages/reforge/src/main.ts'
+  const code = instrumentOpeningTrace(source(file), file).code
+  const points = []
+  const completed = []
+  const emptyPages = []
+  let continueAfterWorld = false
+  let showingDefeat = false
+  let presentedPartyFacing
+  const stop = new Error('stop after world pass')
+  const scope = {
+    globalThis: { __openingMatrixRendered: (page) => emptyPages.push(page) },
+    __openingPoint: (point, evidence) => {
+      points.push(point)
+      if (evidence) completed.push(evidence)
+    },
+    scriptConfirmModal: { view: null },
+    gameOverPresentation: { draw: () => showingDefeat },
+    screenHold: { active: null },
+    worldOutputComposed: false,
+    preserveClosedDialogFrame: false,
+    sceneEntrySession: { heldFrame: null },
+    fadingSourceFrame: undefined,
+    presentedBattleFrame: true,
+    victoryFrame: undefined,
+    ctx: { putImageData() {}, save() {}, scale() {}, restore() {} },
+    drawFadeCurtain() {},
+    syncDitherDebugDataset() {},
+    updateCamera() {},
+    deriveFollowers() {},
+    worldPresentation: {
+      sprites: ({ player }) => {
+        presentedPartyFacing = player.facing
+        return []
+      },
+      renderWorld() {},
+    },
+    activeScene: { scene: { entities: [] } },
+    runtimeScript: {},
+    canonicalScript: { vars: {} },
+    world: { party: [] },
+    partyVisual() {},
+    player: { pos: { col: 3, row: 2, height: 0 } },
+    authority: new Map(),
+    authoredPartyFacing: null,
+    visibleTouchTurn: undefined,
+    runner: null,
+    facing: 'down',
+    walking: false,
+    stepFrame: 0,
+    followerPos: [],
+    camera: {},
+    frames: { now: 1000 },
+    WORLD_SCALE: 4,
+    shop: null,
+    drawCinematicLayer: () => false,
+    dialogBox: {
+      active: false,
+      get visible() {
+        return this.active
+      },
+      get needsRender() {
+        return this.visible
+      },
+      render() {
+        this.active = false
+      },
+    },
+    motion: { worldTicksThisFrame: 0, worldTick: 31 },
+    get debugLayers() {
+      if (continueAfterWorld) return {}
+      throw stop
+    },
+    get menus() {
+      throw stop
+    },
+  }
+  const renderSource = actualFunction(code, 'render')
+  const drawDialogueSource = actualFunction(code, 'drawDialogue')
+  const blackMatteSource = actualFunction(code, 'ownedBlackMatte')
+  scope.drawDialogue = new Function(
+    'scope',
+    `with(scope) { ${drawDialogueSource}; return drawDialogue; }`,
+  )(scope)
+  const render = new Function(
+    'scope',
+    `with(scope) { ${blackMatteSource}; ${renderSource}; return render; }`,
+  )(scope)
+  scope.sceneEntrySession.heldFrame = {}
+  render()
+  assert.deepEqual(points, ['before:render'])
+  points.length = 0
+  scope.sceneEntrySession.heldFrame = null
+  scope.fadingSourceFrame = {}
+  render()
+  assert.deepEqual(points, ['before:render'], 'the composited farewell is held during fade')
+  points.length = 0
+  scope.fadingSourceFrame = undefined
+  showingDefeat = true
+  scope.dialogBox.active = true
+  continueAfterWorld = true
+  render()
+  assert.deepEqual(points, ['before:render'], 'the held defeat frame produces no world receipt')
+  assert.equal(scope.dialogBox.active, false, 'the defeat frame still draws its dialogue')
+  points.length = 0
+  continueAfterWorld = false
+  showingDefeat = false
+  scope.victoryFrame = { frame: {}, signal: new AbortController().signal }
+  scope.dialogBox.active = true
+  render()
+  assert.deepEqual(points, ['before:render'], 'the held victory frame produces no world receipt')
+  assert.equal(scope.dialogBox.active, false, 'the victory frame still draws its dialogue')
+  assert.equal(scope.presentedBattleFrame, true)
+  points.length = 0
+  scope.victoryFrame = undefined
+  scope.worldPresentation.renderWorld = () => {
+    throw stop
+  }
+  assert.throws(render, (error) => error === stop)
+  assert.deepEqual(points, ['before:render'])
+  points.length = 0
+  scope.worldPresentation.renderWorld = () => {}
+  assert.throws(render, (error) => error === stop)
+  assert.deepEqual(points, ['before:render', 'render:world'])
+  assert.equal(scope.presentedBattleFrame, false)
+  assert.equal(completed.length, 1)
+  assert.equal(presentedPartyFacing, 'down')
+  assert.equal(completed[0].tick, 31)
+  assert(Number.isFinite(completed[0].atMs))
+  assert.deepEqual(emptyPages, [], 'early returns and failed world paths cannot clear dialogue')
+  continueAfterWorld = true
+  scope.preserveClosedDialogFrame = true
+  assert.throws(render, (error) => error === stop)
+  assert.equal(scope.preserveClosedDialogFrame, false, 'a new draw supersedes the confirmed box')
+  assert.deepEqual(emptyPages, [null], 'successful world pass with inactive dialogue clears it')
+  emptyPages.length = 0
+  scope.dialogBox.active = true
+  assert.throws(render, (error) => error === stop)
+  assert.equal(scope.dialogBox.active, false)
+  assert.deepEqual(emptyPages, [], 'auto-advance closure retains the page already drawn this frame')
+  assert.throws(render, (error) => error === stop)
+  assert.deepEqual(emptyPages, [null], 'only the following successful world pass clears that page')
+
+  scope.activeScene.scene.entities.push({ id: 'carrier', pos: scope.player.pos, facing: 'down' })
+  scope.authority.set('party', { kind: 'mount', parent: 'carrier', dx: 0, dy: 0 })
+  scope.runner = { running: true }
+  scope.authoredPartyFacing = { owner: scope.runner, facing: 'left' }
+  scope.facing = 'up'
+  assert.throws(render, (error) => error === stop)
+  assert.equal(presentedPartyFacing, 'left')
+})
+
+test('opening matrix observes bootstrap placement before the story runner is initialized', () => {
+  const file = 'packages/reforge/src/main.ts',
+    hook = actualFunction(instrumentOpeningTrace(source(file), file).code, '__openingPoint'),
+    errors = [],
+    points = [],
+    worlds = []
+  const host = {
+    __openingMatrixPoint: (_source, state) => points.push(state),
+    __openingTraceError: (error) => errors.push(error),
+    __openingCauseWorld: (world) => worlds.push(structuredClone(world)),
+  }
+  new Function(
+    'globalThis',
+    `
+    const activeScene = {scene:{id:'s000'}}, player = {pos:{col:0,row:0,height:0}},
+      facing = 'down', world = {party:[]}, worldPresentation = {partyGesture:null};
+    ${hook}
+    __openingPoint('commit:player.pos');
+    __openingPoint('observe:causal');
+    world.party.push('changed-after-snapshot');
+    let runner = null;
+  `,
+  )(host)
+  assert.deepEqual(errors, [])
+  assert.equal(points.length, 2)
+  assert.equal(points[0].control, false)
+  assert.deepEqual(worlds, [{ party: [] }])
+})

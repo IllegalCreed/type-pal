@@ -6,8 +6,9 @@ const anchors = [
 ]
 const text = (event) => (event.dialogue?.text ?? event.dialogue?.pageText ?? '').replace(/\s/g, '')
 
-/** Content/partial-order contract, never equality of coordinates, ticks, speeds or page counts. */
-export function openingTiming(trace, engine) {
+// Only the aunt's own walk is evidence of movement. Player and prop commits
+// also use the commit prefix and are counted during the same trip.
+function readAuntEvents(trace, engine) {
   assert(['game', 'reforge'].includes(engine), 'unknown timing engine')
   assert(trace && !trace.overflow, 'commit trace overflow or absent')
   assert.deepEqual(trace.errors, [], 'incomplete commit observation')
@@ -15,6 +16,8 @@ export function openingTiming(trace, engine) {
   assert(events.length > 0 && events.length <= 1600, 'empty/oversize trace')
   assert.equal(events[0].kind, 'initial')
   const instance = events[0].instance
+  assert(typeof instance === 'string' && instance.length > 0, 'missing bedroom instance')
+  const walk = engine === 'game' ? 'commit:npcWalkTo' : 'commit:meta.entity.pos'
   for (const [seq, e] of events.entries()) {
     assert.equal(e.seq, seq, 'event gap/reorder')
     assert.equal(e.engine, engine, 'wrong engine')
@@ -26,12 +29,14 @@ export function openingTiming(trace, engine) {
       Number.isFinite(e.atMs) && (seq === 0 || e.atMs >= events[seq - 1].atMs),
       'invalid event clock',
     )
-    assert(['initial', 'move', 'dialogue', 'actor', 'control'].includes(e.kind), 'unknown event')
+    if (!seq) continue
+    assert(e.kind !== 'initial', 'unexpected second initial point')
+    assert(['move', 'dialogue', 'actor', 'control'].includes(e.kind), 'unknown event')
     if (e.kind === 'move') {
-      assert(e.source.startsWith('commit:'), 'plan/sample is not a committed move')
+      assert.equal(e.source, walk, 'not a committed move of the aunt')
       assert.notDeepEqual(e.from, e.position, 'no-op is not a move')
       assert.deepEqual(e.from, events[seq - 1].position, 'discontinuous move')
-    } else if (seq > 0)
+    } else
       assert.deepEqual(
         e.position,
         events[seq - 1].position,
@@ -39,37 +44,44 @@ export function openingTiming(trace, engine) {
       )
   }
   for (const key of engine === 'game'
-    ? ['commit:npcWalkTo', 'tick:tickEventSystem', 'render:world']
-    : ['commit:meta.entity.pos', 'render:dialogue', 'render:world']) {
+    ? [walk, 'tick:tickEventSystem', 'render:world']
+    : [walk, 'render:dialogue', 'render:world']) {
     assert(trace.sources[key] > 0, `missing actual source ${key}`)
   }
+  return events
+}
+
+function dialogueInterval(events, [id, needle], waits) {
+  const start = events.findIndex((e) => text(e).includes(needle))
+  assert(start >= 0, `missing dialogue ${id}`)
+  const end = events.findIndex((e, i) => i > start && !text(e).includes(needle))
+  assert(end > start, `unclosed dialogue ${id}`)
+  const slice = events.slice(start, end)
+  assert(
+    slice.some((e) => waits.includes(e.dialogue?.phase)),
+    `dialogue never reached actual key wait: ${id}`,
+  )
+  assert(
+    slice.every((e) => e.visible),
+    `speaker absent during ${id}`,
+  )
+  const violations = slice.filter((e) => e.kind === 'move')
+  return {
+    id,
+    start,
+    end,
+    waitingObserved: true,
+    stationary: violations.length === 0,
+    moveSequences: violations.map((e) => e.seq),
+  }
+}
+
+/** Content/partial-order contract, independent of coordinates, ticks, speeds and page counts. */
+export function openingTiming(trace, engine) {
+  const events = readAuntEvents(trace, engine)
   const moves = events.filter((e) => e.kind === 'move')
-  const intervals = anchors.map(([id, needle]) => {
-    const start = events.findIndex((e) => text(e).includes(needle))
-    assert(start >= 0, `missing dialogue ${id}`)
-    const end = events.findIndex((e, i) => i > start && !text(e).includes(needle))
-    assert(end > start, `unclosed dialogue ${id}`)
-    const slice = events.slice(start, end)
-    assert(
-      slice.some((e) =>
-        ['waiting-input', 'waiting-page-key', 'waiting-end-key'].includes(e.dialogue?.phase),
-      ),
-      `dialogue never reached actual key wait: ${id}`,
-    )
-    assert(
-      slice.every((e) => e.visible),
-      `speaker absent during ${id}`,
-    )
-    const violations = slice.filter((e) => e.kind === 'move')
-    return {
-      id,
-      start,
-      end,
-      waitingObserved: true,
-      stationary: violations.length === 0,
-      moveSequences: violations.map((e) => e.seq),
-    }
-  })
+  const waits = engine === 'game' ? ['waiting-page-key', 'waiting-end-key'] : ['waiting-input']
+  const intervals = anchors.map((anchor) => dialogueInterval(events, anchor, waits))
   assert(intervals[0].end < intervals[1].start, 'dialogue order')
   const [first, second] = intervals
   const turned = events.find(

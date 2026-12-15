@@ -7,6 +7,7 @@ import { assertInnRestoreCommitted } from './inn-contract.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { INN_TRACE_TARGETS, instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { reforgeSaveWorld } from './reforge-save-world.mjs'
+import { actualFunction } from './trace-source-fixture.mjs'
 
 function observer() {
   const host = {}
@@ -220,20 +221,6 @@ test('restore oracle keeps every cursor, reward and completed field; late normal
     assert.throws(() => assertInnRestoreCommitted(trace, expected), reason)
   }
 })
-
-function actualFunction(code, name) {
-  const ast = ts.createSourceFile('real.ts', code, ts.ScriptTarget.Latest, true)
-  const declarations = []
-  const walk = (node) => {
-    if (ts.isFunctionDeclaration(node) && node.name?.text === name) declarations.push(node)
-    ts.forEachChild(node, walk)
-  }
-  walk(ast)
-  assert.equal(declarations.length, 1)
-  return ts.transpile(declarations[0].getText(ast).replace(/^export /, ''), {
-    target: ts.ScriptTarget.ES2022,
-  })
-}
 
 test('inn door observation reads persistent page base frames without hiding transient override priority', () => {
   const file = 'packages/reforge/src/main.ts',

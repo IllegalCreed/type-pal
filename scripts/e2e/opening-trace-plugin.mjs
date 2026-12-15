@@ -23,6 +23,30 @@ export const TRACE_TARGETS = [
   ),
 ]
 
+// Check direct, statically named writes even when the operator or surrounding
+// statement changes. Aliases and computed keys still require a source review.
+function writtenProperty(node) {
+  let target
+  if (
+    ts.isBinaryExpression(node) &&
+    node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment &&
+    node.operatorToken.kind <= ts.SyntaxKind.LastAssignment
+  ) {
+    target = node.left
+  } else if (
+    (ts.isPrefixUnaryExpression(node) || ts.isPostfixUnaryExpression(node)) &&
+    (node.operator === ts.SyntaxKind.PlusPlusToken ||
+      node.operator === ts.SyntaxKind.MinusMinusToken)
+  ) {
+    target = node.operand
+  } else return null
+  while (ts.isParenthesizedExpression(target)) target = target.expression
+  if (ts.isPropertyAccessExpression(target)) return { target, name: target.name.text }
+  if (ts.isElementAccessExpression(target) && ts.isStringLiteralLike(target.argumentExpression))
+    return { target, name: target.argumentExpression.text }
+  return null
+}
+
 /** Insert hooks; never reprint/rewrite the original AST or change an engine expression. */
 export function instrumentOpeningTrace(code, file) {
   assert(TRACE_TARGETS.includes(file), `unexpected trace source ${file}`)
@@ -50,19 +74,26 @@ export function instrumentOpeningTrace(code, file) {
   }
   const gamePoint = (source, gs = 'gs', evidence = 'undefined') =>
     `globalThis.__openingTraceGame?.(${gs}, ${JSON.stringify(source)}); globalThis.__openingMatrixGame?.(${gs}, ${JSON.stringify(source)}, ${evidence});`
-  function walk(node) {
+  function visitEventSystem(node) {
+    const write = writtenProperty(node)
     if (
-      file.endsWith('/event-system.ts') &&
-      ts.isBinaryExpression(node) &&
-      /^[+-]?=$/.test(node.operatorToken.getText(ast)) &&
-      /^npc\.[xy]$/.test(node.left.getText(ast))
+      write &&
+      (write.name === 'x' || write.name === 'y') &&
+      write.target.expression.getText(ast) === 'npc'
     ) {
+      assert(
+        ts.isBinaryExpression(node) &&
+          /^[+-]?=$/.test(node.operatorToken.getText(ast)) &&
+          node.left.getText(ast) === `npc.${write.name}` &&
+          ts.isExpressionStatement(node.parent),
+        `unreviewed position writer: ${node.getText(ast)}`,
+      )
       let owner = node.parent
-      while (owner && !ts.isFunctionDeclaration(owner)) owner = owner.parent
+      while (owner && !ts.isFunctionLike(owner)) owner = owner.parent
       const name = owner?.name?.text ?? 'unowned'
       gameWrites[name] = (gameWrites[name] ?? 0) + 1
     }
-    if (file.endsWith('/event-system.ts') && ts.isFunctionDeclaration(node)) {
+    if (ts.isFunctionDeclaration(node)) {
       const name = node.name?.text
       if (
         [
@@ -83,11 +114,10 @@ export function instrumentOpeningTrace(code, file) {
         )
       }
     }
-    if (
-      file.endsWith('/present/present.ts') &&
-      ts.isFunctionDeclaration(node) &&
-      node.name?.text === 'presentFrame'
-    ) {
+  }
+
+  function visitGamePresentation(node) {
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'presentFrame') {
       count('presentFrame')
       insert(
         node.body.getStart(ast) + 1,
@@ -95,7 +125,6 @@ export function instrumentOpeningTrace(code, file) {
       )
     }
     if (
-      file.endsWith('/present/present.ts') &&
       ts.isExpressionStatement(node) &&
       node.expression.getText(ast) === 'sprite = frames[idx] ?? frames[0]'
     ) {
@@ -106,7 +135,6 @@ export function instrumentOpeningTrace(code, file) {
       )
     }
     if (
-      file.endsWith('/present/present.ts') &&
       ts.isExpressionStatement(node) &&
       node.expression.getText(ast) === 'sprite = ctx.npcSprites.get(npc.spriteNum)'
     ) {
@@ -116,11 +144,7 @@ export function instrumentOpeningTrace(code, file) {
         ';\n__npcSelections.set(npc.id,{assetId:npc.spriteNum,frame:null,spriteSource:"npcSprites",fallback:true});\n',
       )
     }
-    if (
-      file.endsWith('/present/present.ts') &&
-      ts.isVariableDeclaration(node) &&
-      node.name.getText(ast) === 'cullLeft'
-    ) {
+    if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'cullLeft') {
       count('npcBlitGeometry')
       insert(
         node.parent.parent.getStart(ast),
@@ -128,7 +152,6 @@ export function instrumentOpeningTrace(code, file) {
       )
     }
     if (
-      file.endsWith('/present/present.ts') &&
       ts.isArrowFunction(node) &&
       node.body.getText(ast) === 'drawSprite(f, capturedSprite, capturedSX, capturedSY + 7)'
     ) {
@@ -140,7 +163,6 @@ export function instrumentOpeningTrace(code, file) {
       )
     }
     if (
-      file.endsWith('/present/present.ts') &&
       ts.isArrowFunction(node) &&
       node.body.getText(ast) === 'drawSprite(f, capturedFrame, capturedSX, capturedSY + 4)' &&
       node.parent.parent.properties.some(
@@ -156,7 +178,6 @@ export function instrumentOpeningTrace(code, file) {
       )
     }
     if (
-      file.endsWith('/present/present.ts') &&
       ts.isForOfStatement(node) &&
       node.expression.getText(ast) === 'entries' &&
       node.statement.getText(ast) === 'e.draw(fb)'
@@ -170,11 +191,7 @@ export function instrumentOpeningTrace(code, file) {
         `; __worldDrawOrder++; }\n${gamePoint('render:world', 'gs', '{engine:"game",tick:gs.frameNum??null,atMs:performance.now(),actors:__npcDraws,candidates:__npcCandidates,view:{camera:{...gs.camera},canvasSize:[fb.width,fb.height],transform:[1,0,0,1,0,0],pixelRounding:"unrounded"}}')}\n`,
       )
     }
-    if (
-      file.endsWith('/present/present.ts') &&
-      ts.isFunctionDeclaration(node) &&
-      node.name?.text === 'drawDialogOverlay'
-    ) {
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'drawDialogOverlay') {
       count('drawDialogOverlay')
       const assertSuccessfulTail = (child) => {
         if (child !== node.body && ts.isFunctionLike(child)) return
@@ -187,79 +204,78 @@ export function instrumentOpeningTrace(code, file) {
         '\n globalThis.__openingMatrixGameRendered?.(gs); globalThis.__openingCauseDialogueDraw?.("game",gs,dialogCtx);\n',
       )
     }
-    if (file.endsWith('/reforge/src/main.ts')) {
-      if (
-        ts.isIfStatement(node) &&
-        node.expression.getText(ast) === 'dialogBox.visible' &&
-        node.thenStatement.getText(ast).includes('dialogBox.render(performance.now())')
-      ) {
-        let owner = node.parent
-        while (owner && !ts.isFunctionLike(owner)) owner = owner.parent
-        assert(
-          ts.isFunctionDeclaration(owner) && owner.name?.text === 'render' && !node.elseStatement,
-          `trace anchors changed: ${file}: inactive dialogue draw branch`,
-        )
-        count('inactiveDialogueDraw')
-        // This branch is reached only after the actual world pass. Do not clear in
-        // finally or after the active branch: autoAdvance closes AFTER drawing its page.
-        insert(
-          node.end,
-          ' else { globalThis.__openingCauseDialogueDraw?.("reforge",[]); globalThis.__openingMatrixRendered?.(null); }\n',
-        )
+  }
+
+  function visitReforgeMain(node) {
+    if (
+      ts.isIfStatement(node) &&
+      node.expression.getText(ast) === 'dialogBox.visible' &&
+      node.thenStatement.getText(ast).includes('dialogBox.render(performance.now())')
+    ) {
+      let owner = node.parent
+      while (owner && !ts.isFunctionLike(owner)) owner = owner.parent
+      assert(
+        ts.isFunctionDeclaration(owner) && owner.name?.text === 'render' && !node.elseStatement,
+        `trace anchors changed: ${file}: inactive dialogue draw branch`,
+      )
+      count('inactiveDialogueDraw')
+      // This branch is reached only after the actual world pass. Do not clear in
+      // finally or after the active branch: autoAdvance closes AFTER drawing its page.
+      insert(
+        node.end,
+        ' else { globalThis.__openingCauseDialogueDraw?.("reforge",[]); globalThis.__openingMatrixRendered?.(null); }\n',
+      )
+    }
+    if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'refreshRuntimeProjection') {
+      assert(
+        ts.isArrowFunction(node.initializer) && ts.isBlock(node.initializer.body),
+        'runtime projection commit shape changed',
+      )
+      const synchronous = (child) => {
+        assert(!ts.isAwaitExpression(child), 'runtime projection became asynchronous')
+        ts.forEachChild(child, synchronous)
       }
-      if (ts.isVariableDeclaration(node) && node.name.getText(ast) === 'refreshRuntimeProjection') {
-        assert(
-          ts.isArrowFunction(node.initializer) && ts.isBlock(node.initializer.body),
-          'runtime projection commit shape changed',
-        )
-        const synchronous = (child) => {
-          assert(!ts.isAwaitExpression(child), 'runtime projection became asynchronous')
-          ts.forEachChild(child, synchronous)
-        }
-        synchronous(node.initializer.body)
-        count('actualRuntimeProjection')
-        wrap(node.initializer, '', '__openingPoint("commit:refreshRuntimeProjection");')
-      }
-      if (
-        ts.isExpressionStatement(node) &&
-        ts.isBinaryExpression(node.expression) &&
-        node.expression.operatorToken.kind === ts.SyntaxKind.EqualsToken
-      ) {
-        const left = node.expression.left.getText(ast)
-        if (left.endsWith('.pos'))
-          assert(
-            ['entity.pos', 'e.pos', 'meta.entity.pos', 'player.pos'].includes(left),
-            `unreviewed position writer: ${left}`,
-          )
-        if (['entity.pos', 'e.pos', 'meta.entity.pos', 'player.pos'].includes(left)) {
-          count(left)
-          // Block keeps a formerly unbraced `if (e) e.pos = pos` conditional.
-          insert(node.getStart(ast), `{ __openingPoint(${JSON.stringify(`before:${left}`)}); `)
-          insert(node.end, `; __openingPoint(${JSON.stringify(`commit:${left}`)}); }\n`)
-        }
-      }
-      if (ts.isFunctionDeclaration(node) && node.name?.text === 'render') {
-        count('render')
-        insert(node.body.getStart(ast) + 1, '\n__openingPoint("before:render");\n')
-      }
-      if (
-        ts.isExpressionStatement(node) &&
-        ts.isCallExpression(node.expression) &&
-        node.expression.expression.getText(ast) === 'worldPresentation.renderWorld'
-      ) {
-        // Publish only after the complete world call, including its context restoration.
-        // The pass is keyed by this exact sprite batch; absent instrumentation is not success.
-        count('worldDrawCompleted')
-        insert(
-          node.end,
-          ';\n__openingPoint("render:world", {atMs:performance.now(),tick:motion.worldTick,gameplayNow:frames.now,actors:globalThis.__e2eNpcDrawPasses?.get(sprites)??null,view:globalThis.__e2eNpcDrawViews?.get(sprites)??null});\n',
-        )
-      }
-      if (ts.isFunctionDeclaration(node) && node.name?.text === 'bootGame') {
-        count('bootGame')
-        insert(
-          node.body.end - 1,
-          `\nfunction __openingPoint(source, renderEvidence) {
+      synchronous(node.initializer.body)
+      count('actualRuntimeProjection')
+      wrap(node.initializer, '', '__openingPoint("commit:refreshRuntimeProjection");')
+    }
+    if (writtenProperty(node)?.name === 'pos') {
+      const statement = node.parent
+      const left = ts.isBinaryExpression(node) && node.left.getText(ast)
+      assert(
+        ts.isExpressionStatement(statement) &&
+          ts.isBinaryExpression(node) &&
+          node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+          ['entity.pos', 'e.pos', 'meta.entity.pos', 'player.pos'].includes(left),
+        `unreviewed position writer: ${node.getText(ast)}`,
+      )
+      count(left)
+      // Block keeps a formerly unbraced `if (e) e.pos = pos` conditional.
+      insert(statement.getStart(ast), `{ __openingPoint(${JSON.stringify(`before:${left}`)}); `)
+      insert(statement.end, `; __openingPoint(${JSON.stringify(`commit:${left}`)}); }\n`)
+    }
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'render') {
+      count('render')
+      insert(node.body.getStart(ast) + 1, '\n__openingPoint("before:render");\n')
+    }
+    if (
+      ts.isExpressionStatement(node) &&
+      ts.isCallExpression(node.expression) &&
+      node.expression.expression.getText(ast) === 'worldPresentation.renderWorld'
+    ) {
+      // Publish only after the complete world call, including its context restoration.
+      // The pass is keyed by this exact sprite batch; absent instrumentation is not success.
+      count('worldDrawCompleted')
+      insert(
+        node.end,
+        ';\n__openingPoint("render:world", {atMs:performance.now(),tick:motion.worldTick,gameplayNow:frames.now,actors:globalThis.__e2eNpcDrawPasses?.get(sprites)??null,view:globalThis.__e2eNpcDrawViews?.get(sprites)??null});\n',
+      )
+    }
+    if (ts.isFunctionDeclaration(node) && node.name?.text === 'bootGame') {
+      count('bootGame')
+      insert(
+        node.body.end - 1,
+        `\nfunction __openingPoint(source, renderEvidence) {
           try {
             if(source==='observe:causal') globalThis.__openingCauseWorld?.(world);
             let tick = null, instance = null;
@@ -294,73 +310,83 @@ export function instrumentOpeningTrace(code, file) {
             globalThis.__openingTraceError?.(String(error));
           }
         }\n`,
-        )
-      }
-      if (
-        ts.isVariableDeclaration(node) &&
-        node.name.getText(ast) === 'currentMotionSceneSessionId'
-      ) {
-        count('causalSnapshotInstalled')
-        insert(
-          node.parent.parent.end,
-          '\nglobalThis.__openingCauseSnapshot = () => __openingPoint("observe:causal");\n',
-        )
-      }
+      )
     }
     if (
-      file.endsWith('/dialog/dialog-box.ts') &&
-      ts.isExpressionStatement(node) &&
-      node.expression.getText(ast) === 'this.update(nowMs)'
+      ts.isVariableDeclaration(node) &&
+      node.name.getText(ast) === 'currentMotionSceneSessionId'
     ) {
+      count('causalSnapshotInstalled')
+      insert(
+        node.parent.parent.end,
+        '\nglobalThis.__openingCauseSnapshot = () => __openingPoint("observe:causal");\n',
+      )
+    }
+  }
+
+  function visitDialogBox(node) {
+    if (ts.isExpressionStatement(node) && node.expression.getText(ast) === 'this.update(nowMs)') {
       count('beforeAutoAdvance')
       insert(
         node.getStart(ast),
         'globalThis.__openingCauseDialogueDraw?.("reforge",this.observeSlots(),null,nowMs); globalThis.__openingRendered?.(this.observe()); globalThis.__openingMatrixRendered?.(this.observe());\n',
       )
     }
+  }
+
+  const visit = file.endsWith('/event-system.ts')
+    ? visitEventSystem
+    : file.endsWith('/present/present.ts')
+      ? visitGamePresentation
+      : file.endsWith('/reforge/src/main.ts')
+        ? visitReforgeMain
+        : visitDialogBox
+  function walk(node) {
+    visit(node)
     ts.forEachChild(node, walk)
   }
   walk(ast)
-  if (file.endsWith('/event-system.ts'))
+  if (visit === visitEventSystem)
     assert.deepEqual(
       gameWrites,
       { applyRawOpcode: 10, npcWalkTo: 4, partyRideEventObject: 2, monsterChasePlayer: 14 },
       'NPC write census changed',
     )
-  const expected = file.endsWith('/event-system.ts')
-    ? {
-        applyRawOpcode: 1,
-        npcWalkTo: 1,
-        partyWalkTo: 1,
-        partyRideEventObject: 1,
-        monsterChasePlayer: 1,
-        tickEventSystem: 1,
-      }
-    : file.endsWith('/present/present.ts')
+  const expected =
+    visit === visitEventSystem
       ? {
-          presentFrame: 1,
-          npcSelectedFrame: 1,
-          npcFallbackSprite: 1,
-          npcBlitGeometry: 1,
-          npcDraw: 1,
-          partyDraw: 1,
-          worldDrawCompleted: 1,
-          drawDialogOverlay: 1,
+          applyRawOpcode: 1,
+          npcWalkTo: 1,
+          partyWalkTo: 1,
+          partyRideEventObject: 1,
+          monsterChasePlayer: 1,
+          tickEventSystem: 1,
         }
-      : file.endsWith('/reforge/src/main.ts')
+      : visit === visitGamePresentation
         ? {
-            'entity.pos': 1,
-            'e.pos': 3,
-            'meta.entity.pos': 1,
-            'player.pos': 7,
-            render: 1,
+            presentFrame: 1,
+            npcSelectedFrame: 1,
+            npcFallbackSprite: 1,
+            npcBlitGeometry: 1,
+            npcDraw: 1,
+            partyDraw: 1,
             worldDrawCompleted: 1,
-            bootGame: 1,
-            causalSnapshotInstalled: 1,
-            actualRuntimeProjection: 1,
-            inactiveDialogueDraw: 1,
+            drawDialogOverlay: 1,
           }
-        : { beforeAutoAdvance: 1 }
+        : visit === visitReforgeMain
+          ? {
+              'entity.pos': 1,
+              'e.pos': 3,
+              'meta.entity.pos': 1,
+              'player.pos': 7,
+              render: 1,
+              worldDrawCompleted: 1,
+              bootGame: 1,
+              causalSnapshotInstalled: 1,
+              actualRuntimeProjection: 1,
+              inactiveDialogueDraw: 1,
+            }
+          : { beforeAutoAdvance: 1 }
   assert.deepEqual(seen, expected, `trace anchors changed: ${file}`)
   for (const edit of edits.sort((a, b) => b.at - a.at))
     code = code.slice(0, edit.at) + edit.text + code.slice(edit.at)
@@ -368,7 +394,7 @@ export function instrumentOpeningTrace(code, file) {
     ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true).parseDiagnostics.length,
     0,
   )
-  if (file.endsWith('/reforge/src/main.ts')) {
+  if (visit === visitReforgeMain) {
     const lifecycle = instrumentSceneLifecycle(code, file)
     const causal = instrumentOpeningCausalTrace(lifecycle.code, file)
     return { code: causal.code, anchors: { ...seen, ...lifecycle.anchors, ...causal.anchors } }

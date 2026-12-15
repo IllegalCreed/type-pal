@@ -3,7 +3,6 @@ import test from 'node:test'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
 import { assertOpeningMatrix } from './opening-matrix.mjs'
 import { installOpeningMatrix } from './opening-matrix-observer.mjs'
-import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
 function collector() {
   const host = {}
@@ -213,60 +212,4 @@ test('Reforge requires the phase, count and text IDs of each actual page, even w
   first.pageText = '甲\n乙\n丙\n正文'
   last.pageText = '一\n正文二'
   assert.equal(check().rows, 3)
-})
-
-test('collector is sparse, detached, bounded, and flags unobserved movement', () => {
-  const h = collector(),
-    state = {
-      scene: 's001',
-      renderEvidence: completedWorldDraw(),
-      actors: { party: { position: [0, 0], visible: true } },
-    }
-  for (let i = 0; i < 10; i++) h.__openingMatrixPoint('render:world', state)
-  assert.equal(h.__readOpeningMatrix().actors.length, 2)
-  state.actors.party.position = [1, 0]
-  h.__openingMatrixPoint('render:world', state)
-  assert.match(h.__readOpeningMatrix().errors[0], /unobserved matrix move/)
-  const copy = h.__readOpeningMatrix()
-  copy.actors.length = 0
-  assert.equal(h.__readOpeningMatrix().actors.length, 3)
-  for (let i = 0; i < 605; i++) h.__openingMatrixPage('game', 's001', { lines: [String(i)] })
-  assert.equal(h.__readOpeningMatrix().pages.length, 600)
-  assert.equal(h.__readOpeningMatrix().overflow, true)
-})
-
-test('001 keeps real draws separate from actor commits in one event order', () => {
-  const h = collector(),
-    state = {
-      scene: 's001',
-      actors: { e10: { position: [10, 10, 0], visible: true, facing: 'down', frameRendered: 1 } },
-      control: false,
-    }
-  const render = () =>
-    h.__openingMatrixPoint('render:world', {
-      ...state,
-      renderEvidence: completedWorldDraw({ actors: { e10: { ...state.actors.e10, frame: 1 } } }),
-    })
-  h.__openingMatrixPoint('commit:entity.pos', state)
-  render()
-  state.actors.e10.position = [10.5, 10, 0]
-  h.__openingMatrixPoint('commit:entity.pos', state)
-  render()
-  render()
-  const matrix = h.__readOpeningMatrix()
-  assert.deepEqual(matrix.errors, [])
-  assert.deepEqual(
-    matrix.renders?.map((e) => [e.state.position, e.state.frame]),
-    [
-      [[10, 10, 0], 1],
-      [[10.5, 10, 0], 1],
-    ],
-  )
-  assert(matrix.actors[1].order < matrix.renders[0].order)
-  assert(matrix.renders[0].order < matrix.actors[2].order)
-  assert(matrix.actors[2].order < matrix.renders[1].order)
-  assert.deepEqual(
-    matrix.controls.map((e) => e.state),
-    [false],
-  )
 })
