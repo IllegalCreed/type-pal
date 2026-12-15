@@ -65,27 +65,34 @@ test('003 source one-frame zero operand and canonical greeting waits preserve th
       [618, 100],
     ],
   )
-  for (const corrupt of [
-    (_a, b) => b.splice(12, 1),
-    (_a, b) => {
-      b[13].ms = 240
-      b[13].occurrence.command.command.ms = 240
-    },
-    (a) => {
-      a[0].occurrence.ip++
-    },
-    (_a, b) => {
-      b[13].occurrence.self.entity = 'e62'
-    },
-    (_a, b) => {
-      b[13].occurrence.command.command.ms = 240
-    },
-  ]) {
-    const a = structuredClone(game),
-      b = structuredClone(reforge)
-    corrupt(a, b)
-    assert.throws(() => verifyKitchenWaitPlan(a, b))
+  assert.deepEqual(
+    receipt.slice(0, 12).map((row) => row.ms),
+    Array(12).fill(100),
+  )
+  assert.throws(
+    () => verifyKitchenWaitPlan(game, reforge.toSpliced(12, 1)),
+    /missing\/extra authored fixed wait/u,
+  )
+  const wrongSource = structuredClone(game)
+  wrongSource[0].occurrence.ip++
+  assert.throws(() => verifyKitchenWaitPlan(wrongSource, reforge), /source wait order changed/u)
+  const wrongUnits = structuredClone(game)
+  wrongUnits[0].frames = 0
+  assert.throws(() => verifyKitchenWaitPlan(wrongUnits, reforge), { actual: 0, expected: 1 })
+  const change = (mutate, reason) => {
+    const rows = structuredClone(reforge)
+    mutate(rows[13])
+    assert.throws(() => verifyKitchenWaitPlan(game, rows), reason)
   }
+  change((row) => {
+    row.occurrence.self.entity = 'e62'
+  }, /wait belongs to wrong actor/u)
+  change((row) => {
+    row.occurrence.command.command.ms = 240
+  }, /L364: wrong authored wait duration/u)
+  change((row) => {
+    row.ms = 240
+  }, /declared wait differs from actual timer/u)
 })
 
 test('003 attributes a source paint after timer expiry only through its verified exit gate', () => {

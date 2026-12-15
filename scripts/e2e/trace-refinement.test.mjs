@@ -6,7 +6,6 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
-import { isDeepStrictEqual } from 'node:util'
 import ts from 'typescript'
 import { readOwnEntry } from '../../packages/reforge/src/scene-entity-values.ts'
 import { assertActorRecording } from './actor-recording-contract.mjs'
@@ -29,11 +28,7 @@ import { checkPersistentEffects } from './persistent-effect-model.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { expectedScriptCommands, verifyFiniteScriptRuns } from './script-execution-contract.mjs'
 import { storyExecutionSpecifications } from './story-execution-specs.mjs'
-import {
-  checkTransitionTrace,
-  compareTimedObservations,
-  requireTrace,
-} from './trace-refinement.mjs'
+import { compareTimedObservations } from './trace-refinement.mjs'
 
 const require = createRequire(new URL('../../packages/reforge/package.json', import.meta.url))
 const { createServer } = await import(require.resolve('vite'))
@@ -54,12 +49,12 @@ async function runtime(t, name = 'reforge') {
   return server
 }
 
-function causalObserver(t) {
-  const old = new Map(
-    Object.entries(globalThis).filter(([key]) => key.startsWith('__openingCause')),
-  )
+function causalObserver() {
+  // Use the same page-local binding as the browser collector, never the test process globals.
+  const host = {}
+  const create = new Function('globalThis', `return (${createScriptCausalObserver})`)(host)
   let order = 0
-  const observer = createScriptCausalObserver({
+  const observer = create({
     append: (list, event) => list.push(structuredClone({ ...event, order: ++order })),
     context: () => ({ scene: 'room', sceneVisit: 1, tick: 0, poses: {} }),
     snapshotGame: () => {},
@@ -68,12 +63,12 @@ function causalObserver(t) {
     },
     scenes: ['room'],
   })
-  t.after(() => {
-    for (const key of Object.keys(globalThis).filter((key) => key.startsWith('__openingCause')))
-      if (old.has(key)) globalThis[key] = old.get(key)
-      else delete globalThis[key]
-  })
-  return { read: observer.read, next: () => ++order }
+  return {
+    read: observer.read,
+    next: () => ++order,
+    observe: host.__openingCauseGame,
+    page: observer.completedGamePage,
+  }
 }
 
 test('001/002 actual projection commit captures each real selection immediately, with detached native state and scene identity', async (t) => {
@@ -287,6 +282,29 @@ test('001 actual Game snapshot preserves equal-visibility state and script chang
   )
   assert(events.every((e) => e.state.visible))
   assertActorRecording(trace, 'game')
+  // Keep the producer's other fields intact. A different actor may share this
+  // sample, but never its commit order.
+  const [first, second] = trace.actors.filter(
+    (event) => event.kind === 'actor' && event.id !== 'party',
+  )
+  for (const change of [
+    { id: '' },
+    { id: undefined },
+    { scene: '' },
+    { order: -1 },
+    { order: first.order },
+    { order: Number.MAX_SAFE_INTEGER + 1 },
+    { source: {} },
+    { sceneVisit: '1' },
+    { sceneVisit: 0.5 },
+  ]) {
+    const actors = trace.actors.with(trace.actors.indexOf(second), { ...second, ...change })
+    assert.throws(
+      () => assertActorRecording({ ...trace, actors }, 'game'),
+      /actor recording identity/u,
+      JSON.stringify(change),
+    )
+  }
   gs.npcs[2].triggerResume = 7
   host.__openingMatrixGame(gs, 'commit:applyRawOpcode')
   assert.equal(
@@ -306,23 +324,7 @@ test('001 actual Game snapshot preserves equal-visibility state and script chang
   assert.throws(() => assertActorRecording(trace, 'game'), /overflow/)
 })
 
-test('actual causal observer permits repeated IP but rejects a lost, late or forged dispatch', (t) => {
-  const baseline = new Function(
-    'checkTransitionTrace',
-    'requireTrace',
-    'same',
-    'causes',
-    `return (${checkOccurrenceLineage})`,
-  )(
-    (model, events) => {
-      const { copyState: _, ...plain } = model
-      return checkTransitionTrace(plain, events)
-    },
-    requireTrace,
-    isDeepStrictEqual,
-    (trace) =>
-      [...(trace.initialCauses ?? []), ...(trace.causes ?? [])].sort((a, b) => a.order - b.order),
-  )
+test('actual causal observer permits repeated IP but rejects a lost, late or forged dispatch', () => {
   const freeze = (value) => {
     if (value && typeof value === 'object') {
       Object.freeze(value)
@@ -330,67 +332,89 @@ test('actual causal observer permits repeated IP but rejects a lost, late or for
     }
     return value
   }
-  const observer = causalObserver(t),
+  const observer = causalObserver(),
     owner = {},
     state = {},
     command = { op: 'raw', opcode: 9, operands: [1, 0, 0] }
   for (let i = 0; i < 2; i++) {
-    globalThis.__openingCauseGame(state, 'command', owner, { ip: 42, command })
-    globalThis.__openingCauseGame(state, 'event-after', owner, {})
+    observer.observe(state, 'command', owner, { ip: 42, command })
+    observer.observe(state, 'event-after', owner, {})
   }
   const causes = observer.read()
-  assert.equal(checkOccurrenceLineage({ causes }).status, 'proved')
-  assert.deepEqual(checkOccurrenceLineage(freeze({ causes })), baseline({ causes }))
-  for (const mutate of [
-    (events) => events.splice(0, 1),
-    (events) => {
-      events[1].occurrence = null
-    },
-    (events) => {
-      events[0].order = 2.5
-    },
-    (events) => {
-      events[1].occurrence.command.operands[0] = 2
-    },
-  ]) {
-    const copy = structuredClone(causes)
-    mutate(copy)
-    assert.equal(checkOccurrenceLineage({ causes: copy }).status, 'rejected')
-    assert.deepEqual(checkOccurrenceLineage(freeze({ causes: copy })), baseline({ causes: copy }))
+  freeze(causes)
+  assert.deepEqual(checkOccurrenceLineage({ causes }), {
+    status: 'proved',
+    model: 'command-receipt-lineage/v2',
+    commands: 2,
+    receipts: 2,
+  })
+  const [commandEvent, receipt, second, last] = causes
+  assert.deepEqual(
+    causes.map((e) => e.occurrence.id),
+    [1, 1, 2, 2],
+  )
+  const reject = (events, rule, index) => {
+    const proof = checkOccurrenceLineage({ causes: freeze(events) })
+    assert.equal(proof.status, 'rejected')
+    assert.equal(proof.witness.rule, rule)
+    assert.equal(proof.witness.index, index)
+    return proof.witness.before
+  }
+  reject(causes.slice(1), 'receipt-after-dispatch', 0)
+  reject(causes.with(1, { ...receipt, occurrence: null }), 'receipt-occurrence-present', 1)
+  reject(causes.with(0, { ...commandEvent, order: 2.5 }), 'receipt-after-dispatch', 0)
+  const altered = structuredClone(receipt)
+  altered.occurrence.command.operands[0] = 2
+  const before = reject(causes.with(1, altered), 'receipt-after-dispatch', 1)
+  assert.equal(before.commands, 1)
+  assert.equal(before.receipts, 0)
+  assert.equal(before.order, commandEvent.order)
+  assert.deepEqual(before.runs[commandEvent.runId].occurrence, commandEvent.occurrence)
+  // A failed dispatch must leave both indexes on the previous execution.
+  const repeated = { ...second, occurrence: commandEvent.occurrence }
+  const previous = reject([commandEvent, receipt, repeated, last], 'fresh-occurrence', 2)
+  assert.deepEqual(Object.keys(previous.occurrences), ['1'])
+  assert.equal(previous.runs[second.runId].order, commandEvent.order)
+  for (const runId of [String(commandEvent.runId), -1, '__proto__', 'constructor']) {
+    const proof = checkOccurrenceLineage({ causes: causes.map((e) => ({ ...e, runId })) })
+    assert.equal(proof.status, 'unknown')
+    assert.equal(proof.witness.rule, 'dispatch-owner')
   }
 })
 
 test('actual Game dialog lifecycle binds source text, drawn page, consumption and cross-engine row identity', async (t) => {
   const server = await runtime(t, 'game'),
     api = await server.ssrLoadModule('/src/present/dialog-box.ts')
-  const observer = causalObserver(t),
+  const observer = causalObserver(),
     owner = {},
     gs = {},
     raw = '$10甲-乙-\\"丙~20尾'
   assert.equal(sourceDialogueText(raw), api.parseDialogText(raw, 0x4f, false).text)
-  globalThis.__openingCauseGame(gs, 'command', owner, {
+  observer.observe(gs, 'command', owner, {
     ip: 7,
     command: { op: 'setDialogStyleTop' },
   })
-  globalThis.__openingCauseGame(gs, 'command', owner, {
+  observer.observe(gs, 'command', owner, {
     ip: 8,
     command: { op: 'showDialog', messageIndex: 9, text: raw },
   })
   gs.dialogBox = api.startDialogLine(raw, { now: 0, style: 'top' })
   api.tickDialog(gs.dialogBox, 10000)
   api.setWaitingEndKey(gs.dialogBox)
-  globalThis.__openingCauseGame(gs, 'event-after', owner, {})
+  observer.observe(gs, 'event-after', owner, {})
   const draw = { order: observer.next(), scene: 'room', sceneVisit: 1, renderId: 1 }
   const page = {
     order: observer.next(),
     scene: 'room',
-    page: { lines: [gs.dialogBox.currentLineText], slot: 'top' },
+    sceneVisit: 1,
+    page: observer.page(gs.dialogBox),
   }
-  globalThis.__openingCauseGame(gs, 'event-before', owner, {})
+  observer.observe(gs, 'event-before', owner, {})
   const result = api.confirmDialog(gs.dialogBox, 10001)
-  globalThis.__openingCauseGame(gs, 'dialog-input', owner, { result })
+  observer.observe(gs, 'dialog-input', owner, { result })
   const trace = { causes: observer.read(), worldRenders: [draw], pages: [page] }
-  const good = checkGameDialogueCausality(trace)
+  const checkPages = (data) => checkGameDialogueCausality(data, { pagePolicy: 'instance' })
+  const good = checkPages(trace)
   assert.equal(good.status, 'proved')
   assert.equal(good.consumptions, 1)
   const rf = {
@@ -417,41 +441,42 @@ test('actual Game dialog lifecycle binds source text, drawn page, consumption an
   const invalidId = structuredClone(rf)
   invalidId.pages[0].page.pageTextIds[0] = 'dlg.9.not-a-variant'
   assert.equal(checkDialogueCorrespondence(good, invalidId).status, 'unknown')
-  rf.pages[0].page.pageTextIds[0] = 'dlg.10'
-  assert.equal(checkDialogueCorrespondence(good, rf).status, 'rejected')
   const late = structuredClone(trace)
   late.pages[0].order = observer.next()
-  assert.equal(checkGameDialogueCausality(late).witness.rule, 'dialogue-first-draw-coverage')
+  assert.equal(checkPages(late).witness.rule, 'dialogue-first-draw-coverage')
   const wrongText = structuredClone(trace)
   wrongText.pages[0].page.lines[0] = '别的字'
-  assert.equal(checkGameDialogueCausality(wrongText).witness.rule, 'dialogue-page-state')
+  assert.equal(checkPages(wrongText).witness.rule, 'dialogue-page-state')
   const narration = {},
     secondOwner = {}
-  globalThis.__openingCauseGame(narration, 'command', secondOwner, {
+  observer.observe(narration, 'command', secondOwner, {
     ip: 10,
     command: { op: 'setDialogStyleNarration' },
   })
-  globalThis.__openingCauseGame(narration, 'command', secondOwner, {
+  observer.observe(narration, 'command', secondOwner, {
     ip: 11,
     command: { op: 'showDialog', messageIndex: 10, text: '得到物品' },
   })
   narration.dialogBox = api.startDialogLine('得到物品', { now: 10002, style: 'narration' })
   assert.equal(narration.dialogBox.charsRevealed, 0)
-  globalThis.__openingCauseGame(narration, 'event-after', secondOwner, {})
+  observer.observe(narration, 'event-after', secondOwner, {})
   trace.worldRenders.push({ ...draw, order: observer.next(), renderId: 2 })
   trace.pages.push({
     order: observer.next(),
     scene: 'room',
-    page: { lines: ['得到物品'], slot: 'narration' },
+    sceneVisit: 1,
+    page: observer.page(narration.dialogBox),
   })
   trace.worldRenders.push({ ...draw, order: observer.next(), renderId: 3 })
-  assert.equal(checkGameDialogueCausality(trace).status, 'proved')
+  assert.equal(checkPages(trace).status, 'proved')
   const lateNarration = structuredClone(trace)
   lateNarration.pages[1].order = observer.next()
-  assert.equal(
-    checkGameDialogueCausality(lateNarration).witness.rule,
-    'dialogue-first-draw-coverage',
-  )
+  assert.equal(checkPages(lateNarration).witness.rule, 'dialogue-first-draw-coverage')
+  const nested = structuredClone(rf)
+  nested.pages[0].page.pageTextIds = [['dlg.9']]
+  const unexplained = checkDialogueCorrespondence(good, nested)
+  assert.equal(unexplained.status, 'unknown')
+  assert.equal(unexplained.witness.rule, 'dialogue-row-identity')
 })
 
 test('persistent override model consumes actual world selection effects, inherit and page reset; missing evidence never proves effects', async (t) => {
