@@ -180,7 +180,7 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
   })
   causes.push(capture)
   const trace = { causes, worldRenders, renderScope: { afterOrder: -1, throughOrder: order } }
-  const verify = (trace, draws = poses) =>
+  const verify = (trace, draws = poses, observations = states) =>
     verifyStoryPoses(
       trace,
       [{ scene: 's003', entity: 'e62' }],
@@ -189,9 +189,27 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
       { frames: [] },
       { [definition.asset]: 12 },
       () => draws,
-      () => states,
+      () => observations,
     )
   assert.equal(verify(trace).actors[0].draws, 7)
+  // e62 is static. Erasing the gait changes neither the printed frame nor its geometry.
+  // The step is still owed on this very tick, even if every recorded debug field agrees.
+  const lost = structuredClone(states.at(-1))
+  assert.equal(lost.state.frameDebug.gaitOwner.source, 'script')
+  lost.state.frameDebug.gait = null
+  lost.state.frameDebug.gaitOwner = null
+  for (const source of ['before:render', 'commit:meta.entity.pos']) {
+    const missingGait = {
+      ...trace,
+      causes: causes.slice(0, -1),
+      events: [{ ...lost, kind: 'actor', id: 'e62', source }],
+    }
+    assert.throws(
+      () => verify(missingGait, poses, states.with(-1, lost)),
+      /unauthored animation state/,
+      source,
+    )
+  }
   const cullTrace = structuredClone(trace)
   const cullPoses = structuredClone(poses)
   const cullPose = cullPoses[0]
@@ -289,5 +307,101 @@ test('common pose algebra checks real host setters, rendered frame priority, geo
       if (actual.done) break
     }
     assert.deepEqual(from, to)
+  }
+})
+
+test('a boat transports its own page animation without acquiring a walking gait', () => {
+  // The sprite-196 action changes independently of movement. Supply an animation frame
+  // from the action checker, never from the observed debug fields.
+  const scene = 's005',
+    entity = 'e116'
+  const visit = { scene, sceneVisit: 1 }
+  const pose = {
+    position: [126.375, 52],
+    facing: 'down',
+    visible: true,
+    frame: 1,
+    frameSource: 'drawn',
+    drawStatus: 'drawn',
+    geometry: { worldRect: [(126.375 - 52) * 16 - 10, (126.375 + 52) * 8 + 7 - 20, 20, 20] },
+  }
+  const draw = { ...visit, order: 5, renderId: 1, tick: 14 }
+  const trace = {
+    causes: [
+      {
+        ...visit,
+        order: 1,
+        phase: 'runtime-projection-start',
+        worldSource: 'observe:causal',
+        world: { script: {} },
+      },
+    ],
+    worldRenders: [draw],
+    renderScope: { afterOrder: 0, throughOrder: 5 },
+  }
+  const state = {
+    ...visit,
+    order: 4,
+    state: {
+      frameDebug: { override: null, gait: null, explicit: null, gaitOwner: null, action: 1 },
+    },
+  }
+  const route = {
+    ...visit,
+    actor: entity,
+    command: 2,
+    end: 8,
+    noOps: [],
+    registration: {
+      slot: { preserveFacing: true },
+      occurrence: { command: { kind: 'leaf', command: { kind: 'ride' } } },
+    },
+    commits: [
+      {
+        order: 3,
+        tick: 14,
+        from: [126, 52],
+        to: [126.375, 52, 0],
+        source: 'script',
+        facing: 'down',
+        arrived: false,
+      },
+    ],
+  }
+  const verify = (frame) =>
+    verifyStoryPoses(
+      trace,
+      [{ scene, entity }],
+      [route],
+      {},
+      { frames: [{ order: 5, frames: { e116: 1 } }] },
+      { 'sprite.pal.196': 2 },
+      () => [{ ...pose, ...draw, frame }],
+      () => [state],
+    )
+  assert.deepEqual(verify(1).draws, [{ order: 5, renderId: 1, actors: ['e116'] }])
+  assert.throws(() => verify(0), /incorrect actual rendered frame/)
+})
+
+import { storyRuntime } from './story-runtime-test-fixture.mjs'
+
+test('the authored walk model never allocates a frame array from the declared direction size', async (t) => {
+  const server = await storyRuntime(t)
+  const { walkFrameIndex } = await server.ssrLoadModule('/src/sprite-anim.ts')
+  const layout = { kind: 'directional', framesPerDir: 2 ** 32 }
+  const input = {
+    fixed: null,
+    gait: 2,
+    gaitSource: 'script',
+    held: false,
+    explicit: null,
+    action: null,
+  }
+  for (const [facing, expected] of [
+    ['down', 2],
+    ['left', 0],
+  ]) {
+    assert.equal(walkFrameIndex(layout, facing, 2, 12), expected)
+    assert.equal(projectAuthoredFrame(layout, facing, input, 12), expected)
   }
 })

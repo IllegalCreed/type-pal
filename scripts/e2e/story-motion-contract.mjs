@@ -4,19 +4,21 @@ import { isDeepStrictEqual as same } from 'node:util'
 const leaf = (event) => event.occurrence?.command?.command
 const point = (value) => [value.col, value.row, value.height]
 const steps = { down: [0, 0.25], left: [-0.25, 0], up: [0, -0.25], right: [0.25, 0] }
+const speeds = { slow: 0.25, normal: 0.375, fast: 0.5, run: 1 }
+
 export function authoredMotionStep(from, command) {
   if (command.kind === 'stepEntity') {
+    assert(Object.hasOwn(steps, command.dir), 'unclassified step direction')
     const delta = steps[command.dir]
-    assert(delta, 'unclassified step direction')
     return {
       to: [from[0] + delta[0], from[1] + delta[1], from[2]],
       facing: command.dir,
       arrived: false,
     }
   }
+  assert(Object.hasOwn(speeds, command.speed), 'unclassified authored motion speed')
   const to = point(command.to),
-    speed = { slow: 0.25, normal: 0.375, fast: 0.5, run: 1 }[command.speed]
-  assert(speed, 'unclassified authored motion speed')
+    speed = speeds[command.speed]
   const dx = 16 * (to[0] - to[1]) - 16 * (from[0] - from[1])
   const dy = 8 * (to[0] + to[1]) - 8 * (from[0] + from[1])
   const facing = dy < 0 ? (dx < 0 ? 'left' : 'up') : dx < 0 ? 'down' : 'right'
@@ -70,6 +72,11 @@ export function verifyStoryMotion(
     const clockIndex = clocks.findIndex((event) => event.clock.frameId === cadence.clock?.frameId)
     const previous = (clocks[clockIndex - 1] ?? precedingClock)?.clock
     assert(clockIndex >= 0 && !cadence.clock.stepping, 'motion lacks normal frame clock')
+    assert.deepEqual(
+      cadence.clock,
+      clocks[clockIndex].clock,
+      'motion cadence clock differs from frame',
+    )
     assert.equal(
       cadence.dt,
       previous ? Math.min(Math.max(0, cadence.clock.realNow - previous.realNow), 100) : 0,
