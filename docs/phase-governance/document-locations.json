@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "15d501da4f1810fb5cf33cc6f0ecc6137d7ca3d4e276341d3663018622cd4a35",
+      "afterSha256": "2f01a5e24f394498040b93e3c3ef8cfa9a22e7a4028e6f2307deedb3dbc95d88",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -683,8 +683,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-15",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 3193,
-        "acceptanceScope": "核脚本直执行入口的等字节迁移与新增、移除路径计数，待核不提前关闭。"
+        "reviewedLines": 3353,
+        "acceptanceScope": "核基点 102 个原待核路径、两项旧留审、58 个新路径和五处相邻增量。原测试两路合并拆分，工具等字节迁移，两个自动移动调用另留审。"
       }
     },
     {
@@ -7480,14 +7480,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-CHAPTER-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "0a973bdc9d783587aabb9bc1cd0490bbdf2e2758f9e0041216e1bff28fde2f2c",
+      "afterSha256": "2a127c1a86c1681f255b35ac125716bd5f1a983d57d456d7ef017f20228acdbb",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-15",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 66,
-        "acceptanceScope": "核本提交的实施进度与范围，整批原件及验收另记。"
+        "reviewedLines": 75,
+        "acceptanceScope": "核章节工具范围、同页与存档边界、逐文件判断、定向试验与反控。集中质量门和最终归档另核。"
       }
     }
   ],

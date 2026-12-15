@@ -293,6 +293,54 @@ export function verifyKitchenSourceCycle(
   return { calls: events.length, changes }
 }
 
+// Each recorder numbers visits locally. Only the continuous causal window supplies
+// negative orders, and only a live activation in one scene session may span the cut.
+function kitchenWaitStart(start, end, events, history, firstDraw) {
+  if (start.order >= 0) return start
+  const previous = history?.previous.raw.worldRenders.at(-1)
+  assert(
+    previous?.scene === start.scene &&
+      previous.sceneVisit === start.sceneVisit &&
+      firstDraw?.scene === start.scene &&
+      firstDraw.sceneVisit === 1,
+    '003 automatic wait lacks adjacent visits',
+  )
+  const entity = start.occurrence.self.entity
+  const session = start.lifecycle?.sceneSession
+  const activation = start.lifecycle?.activations.find((row) => row.entity === entity)
+  assert(
+    session &&
+      Number.isSafeInteger(start.activityId) &&
+      activation?.activityId === start.activityId &&
+      activation.sceneSession === session &&
+      activation.aborted === false &&
+      Number.isSafeInteger(activation.epoch),
+    '003 automatic wait lacks its live activation',
+  )
+  let ordinal = start.chapterCauseOrder
+  for (const event of events) {
+    if (event.order < start.order || event.order > end.order) continue
+    assert.equal(event.chapterCauseOrder, ordinal++, '003 discontinuous timer history')
+    assert.equal(
+      event.sceneVisit,
+      event.order < 0 ? start.sceneVisit : firstDraw.sceneVisit,
+      '003 automatic wait crossed a visit',
+    )
+    assert(
+      event.scene === start.scene &&
+        event.lifecycle?.sceneSession === session &&
+        event.lifecycle.scene === start.scene,
+      '003 automatic wait changed scene session',
+    )
+    assert.deepEqual(
+      event.lifecycle.activations.filter((row) => row.entity === entity),
+      [activation],
+      '003 automatic wait changed activation',
+    )
+  }
+  return { ...start, sceneVisit: firstDraw.sceneVisit }
+}
+
 /** Check complete timers plus the real restore/scene-exit partial cycles, without dropping either. */
 export function verifyKitchenAutomaticWaits(trace, history) {
   const events = [...(history?.causes ?? []), ...(trace.initialCauses ?? []), ...trace.causes]
@@ -321,8 +369,9 @@ export function verifyKitchenAutomaticWaits(trace, history) {
     if (end && end.order <= trace.renderScope.afterOrder) continue
     assert(end, '003 auto wait lacks settlement or scene-exit receipt')
     if (end.reason === 'deadline') {
+      const localStart = kitchenWaitStart(start, end, events, history, trace.worldRenders[0])
       const receipt = verifyOpeningWaitReceipt(
-        start,
+        localStart,
         events,
         trace.worldRenders,
         undefined,
@@ -355,7 +404,7 @@ export function verifyKitchenAutomaticWaits(trace, history) {
               .filter(
                 (draw) =>
                   draw.scene === start.scene &&
-                  draw.sceneVisit === start.sceneVisit &&
+                  draw.sceneVisit === localStart.sceneVisit &&
                   draw.order > sourceExit.gate.order &&
                   draw.order < sourceExit.rejected.order,
               )
