@@ -62,10 +62,13 @@ function resolvedCue(cue) {
     if (identity.portrait) {
       const portrait = identity.portrait
       assert(['default', 'expression'].includes(portrait.kind), 'unsupported portrait selection')
+      const expressions = actor.portraits?.expressions
       const asset =
         portrait.kind === 'default'
           ? actor.portraits?.default
-          : actor.portraits?.expressions?.[portrait.expression]
+          : expressions && Object.hasOwn(expressions, portrait.expression)
+            ? expressions[portrait.expression]
+            : undefined
       assert(asset, 'execution contract: missing authored portrait')
       resolved.portrait = { asset, ...(portrait.side === undefined ? {} : { side: portrait.side }) }
     }
@@ -78,10 +81,10 @@ export function expectedScriptCommands(specification) {
   const { flow, stage: stageId = flow.initial, branches = {}, name } = specification
   const stage = flow.stages.find((s) => s.id === stageId)
   assert(stage, `${name}: execution contract lacks initial author stage`)
-  return [
-    ...expectedSequence(stage.entry?.prepare ?? [], [stage.id, 'entry', 'prepare'], branches),
-    ...expectedSequence(stage.body, [stage.id], branches),
-  ]
+  const steps = []
+  appendSequence(stage.entry?.prepare ?? [], [stage.id, 'entry', 'prepare'], branches, steps)
+  appendSequence(stage.body, [stage.id], branches, steps)
+  return steps
 }
 
 /** Independently project author data to the observed executable representation. */
@@ -107,44 +110,55 @@ export function executable(command) {
   }
 }
 
-function expectedSequence(body, prefix, branches) {
-  return body.flatMap((command, i) => {
+// The opening observer can record at most 200,000 causal receipts. Each
+// dispatched command needs at least one. This bounds the proof, not the game.
+const maxRecordedCommands = 200_000
+
+function appendSequence(body, prefix, branches, steps) {
+  for (const [i, command] of body.entries()) {
     const path = [...prefix, i]
-    const entry = { path, command: executable(command) }
+    assert(steps.length < maxRecordedCommands, 'execution contract: recording budget exceeded')
+    steps.push({ path, command: executable(command) })
     if (command.kind === 'branch') {
       const arm = branches[JSON.stringify(path)]
       assert(
         ['then', 'else'].includes(arm),
         `execution contract: branch ${JSON.stringify(path)} requires an explicit path`,
       )
-      return [entry, ...expectedSequence(command[arm] ?? [], [...path, 'branch'], branches)]
-    }
-    if (command.kind !== 'repeat') {
-      assert(
-        !['loop', 'breakLoop', 'continueLoop'].includes(command.kind),
-        'execution contract: loop control requires its prefix contract',
-      )
-      assert(
-        command.kind !== 'finishStep' || i === body.length - 1,
-        'execution contract: early finish requires a path contract',
-      )
-      return [entry]
+      appendSequence(command[arm] ?? [], [...path, 'branch'], branches, steps)
+      continue
     }
     assert(
-      Number.isSafeInteger(command.count) && command.count >= 0,
+      !['loop', 'breakLoop', 'continueLoop'].includes(command.kind),
+      'execution contract: loop control requires its prefix contract',
+    )
+    // Only direct terminal instructions have an independently modelled exit.
+    // A nested exit skips the rest of the outer sequence or repeat.
+    if (command.kind === 'finishStep' || command.kind === 'returnScript') {
+      const exit = command.kind === 'finishStep' ? 'finish' : 'return'
+      assert(
+        prefix.length === 1 && i === body.length - 1,
+        `execution contract: early ${exit} requires a path contract`,
+      )
+    }
+    if (command.kind !== 'repeat') continue
+    assert(
+      Number.isSafeInteger(command.count) && command.count > 0,
       'execution contract: invalid repeat count',
     )
+    if (!command.body.length) continue
+    // The comparison only reads this body. The selected branch at a given
+    // path stays the same on each iteration, so its size is known up front.
+    const iteration = []
+    appendSequence(command.body, [...path, 'body'], branches, iteration)
     assert(
-      !command.body.some((c) => c.kind === 'finishStep'),
-      'execution contract: repeat with early finish requires a path contract',
+      command.count <= Math.floor((maxRecordedCommands - steps.length) / iteration.length),
+      'execution contract: repeat exceeds recording budget',
     )
-    return [
-      entry,
-      ...Array.from({ length: command.count }, () =>
-        expectedSequence(command.body, [...path, 'body'], branches),
-      ).flat(),
-    ]
-  })
+    for (let n = 0; n < command.count; n++) {
+      for (const entry of iteration) steps.push(entry)
+    }
+  }
 }
 
 /** An interactive runner can register a background behavior in the source scene
@@ -258,6 +272,10 @@ function verifySceneContinuation(events, sceneEvents, run, expected, destination
         isDeepStrictEqual(e.occurrence?.command?.command, choice),
     ),
     'execution-arrival-selection: source auto behavior was already registered during the voyage',
+  )
+  assert(
+    select.worldSource === 'observe:causal' && selectEnd.worldSource === 'observe:causal',
+    'execution-arrival-selection-source: require both observed world snapshots',
   )
   const selection = (e) =>
     e.world?.script?.behaviors?.entities?.[choice.target.scene]?.[choice.target.entity]?.auto

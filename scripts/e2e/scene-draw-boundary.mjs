@@ -9,15 +9,21 @@ function identifiedDraw(draw) {
   )
 }
 
-// Visits can advance through an intermediate scene without a paint.
-// Render IDs advance exactly once per recorded world draw.
-export function isSceneDrawBoundary(before, after) {
+// Each recorded world draw increments the ID, even while the world is frozen.
+export function isNextWorldDraw(before, after) {
   return (
     identifiedDraw(before) &&
     identifiedDraw(after) &&
-    after.scene !== before.scene &&
-    after.sceneVisit > before.sceneVisit &&
     after.previousRenderId === before.renderId &&
     after.renderId === before.renderId + 1
+  )
+}
+
+// A visit can advance through an intermediate scene without a paint.
+export function isSceneDrawBoundary(before, after) {
+  return (
+    isNextWorldDraw(before, after) &&
+    after.scene !== before.scene &&
+    after.sceneVisit > before.sceneVisit
   )
 }

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
-import { isSceneDrawBoundary } from './scene-draw-boundary.mjs'
+import { isNextWorldDraw, isSceneDrawBoundary } from './scene-draw-boundary.mjs'
 import { verifyCommandOrigin } from './script-command-origin.mjs'
 import { oneExitReceipt, sameExitCommand } from './source-exit-preparation.mjs'
 import { verifyExitPreparation } from './source-exit-touch.mjs'
@@ -128,10 +128,6 @@ export function verifySourceExitAutoWait(start, boundary, exit, events, draws, a
     'automatic exit wait lacks the complete outgoing world paints',
   )
   const preceding = draws.findLast((draw) => draw.order < begin.order)
-  assert(
-    preceding && outgoing[0].previousRenderId === preceding.renderId,
-    'source preparation detached from the first outgoing fade paint',
-  )
   const firstFrame = outgoing[0].causalFrame.frameId
   assert(
     [begin.clock.frameId, begin.clock.frameId + 1].includes(firstFrame),
@@ -140,6 +136,10 @@ export function verifySourceExitAutoWait(start, boundary, exit, events, draws, a
   for (const [index, draw] of outgoing.entries()) {
     const overlay = overlays[index]
     assert(inSource(draw) && inSource(overlay), 'automatic exit fade borrowed another visit')
+    assert(
+      isNextWorldDraw(outgoing[index - 1] ?? preceding, draw),
+      'automatic exit fade lost the preceding world draw',
+    )
     // Reforge paints the world, then the curtain, before the next frame.
     assert(
       draw.order < overlay.order && overlay.order < (outgoing[index + 1] ?? finish).order,

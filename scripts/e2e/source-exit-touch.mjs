@@ -13,7 +13,7 @@ import { verifyTouchStart } from './touch-trigger.mjs'
 
 // The recorder can compress repeated paints into one render span.
 // A span must cover the requested render exactly once in this visit.
-function heldPartyPaints(states, sourceDraws, inSource, missing) {
+function heldPartyPaints(states, sourceDraws, inSource, label) {
   const painted = states.filter(
     (row) =>
       row.kind === 'actor-render' &&
@@ -27,9 +27,26 @@ function heldPartyPaints(states, sourceDraws, inSource, missing) {
         painted.filter(
           (row) => row.renderId <= renderId && renderId <= (row.throughRenderId ?? row.renderId),
         ),
-        missing(renderId),
+        `${label}: expected one actor paint at render ${renderId}`,
       ).state,
   )
+}
+
+function authoredDoor(sourceScene, claim, label) {
+  const door = sourceScene?.entities.find(({ id }) => id === claim.author.entity)
+  const { behavior } = claim.author
+  const activation = door?.pages?.find(
+    ({ trigger, triggerActivation }) => trigger === behavior && triggerActivation?.on === 'touch',
+  )?.triggerActivation
+  const flow = door?.behaviors.trigger?.[behavior]?.flow
+  const stage = flow?.stages.find(({ id }) => id === flow.initial)
+  assert(
+    door?.zone && activation && stage && claim.stage === stage.id,
+    `${label}: trigger is not the authored touch entry`,
+  )
+  const inRange = ([col, row]) =>
+    Math.max(Math.abs(col - door.pos.col), Math.abs(row - door.pos.row)) <= (activation.range ?? 0)
+  return { stage, inRange }
 }
 
 function verifyLandingReceipts(party, landing, firstPaint, until, receipts) {
@@ -88,7 +105,7 @@ function submittedLanding(events, firstPaint, claim, touchdown, landing, inSourc
   return presented
 }
 
-function verifyReservedPaints(landing, sourceDraws, heldPaints) {
+function verifyReservedPaints(landing, sourceDraws, heldPaints, label) {
   const paintedParty = heldPaints[0]
   assert(
     paintedParty?.drawStatus === 'drawn' &&
@@ -99,7 +116,7 @@ function verifyReservedPaints(landing, sourceDraws, heldPaints) {
       paintedParty.assetId === landing.state.sprite &&
       Number.isSafeInteger(paintedParty.frame) &&
       Number.isSafeInteger(paintedParty.frameResourceId),
-    'settled source exit lacks its actual landed source paint',
+    `${label}: missing actual landed actor paint`,
   )
   const heldPixels = (pose) => [
     pose.position,
@@ -113,11 +130,10 @@ function verifyReservedPaints(landing, sourceDraws, heldPaints) {
     pose.frameResourceId,
   ]
   const firstPixels = heldPixels(paintedParty)
-  for (const [i, pose] of heldPaints.entries())
-    assert.deepEqual(
-      heldPixels(pose),
-      firstPixels,
-      `settled source exit changed its landed actor paint at render ${sourceDraws[i].renderId}`,
+  for (let i = 1; i < heldPaints.length; i++)
+    assert(
+      equal(heldPixels(heldPaints[i]), firstPixels),
+      `${label}: changed landed actor paint at render ${sourceDraws[i].renderId}`,
     )
 }
 
@@ -202,18 +218,9 @@ export function verifyExitPreparation(
       events.filter((event) => event.phase === 'run-started' && event.runId === command.runId),
       'source exit lost the actual touch claim',
     )
+    verifyTouchStart(claim, command)
     assert(
-      claim.author?.kind === 'entity-behavior' &&
-        claim.author.channel === 'trigger' &&
-        equal(claim.self, command.occurrence.self) &&
-        claim.author.scene === gate.scene &&
-        claim.author.entity === command.occurrence.self.entity &&
-        claim.activityId === command.activityId &&
-        claim.runnerId === command.runnerId &&
-        claim.parentRunId === null &&
-        inSource(claim) &&
-        gate.order < claim.order &&
-        claim.order < command.order,
+      claim.parentRunId === null && inSource(claim) && gate.order < claim.order,
       'settled source exit lost its actual trigger owner',
     )
     assert.deepEqual(
@@ -221,14 +228,12 @@ export function verifyExitPreparation(
       io.clock,
       'settled source exit trigger missed its own resource frame',
     )
-    const door = canonicalScenes[claim.scene]?.entities.find(({ id }) => id === claim.author.entity)
+    const label = 'settled source exit'
+    const { inRange } = authoredDoor(canonicalScenes[claim.scene], claim, label)
+    const previous = party.findLast((row) => row.order < landing.order)
     assert(
-      door?.zone &&
-        door.pages?.some(
-          ({ trigger, triggerActivation }) =>
-            trigger === claim.author.behavior && triggerActivation?.on === 'touch',
-        ),
-      'settled source exit is not an authored field touch',
+      inRange(landing.state.position) && previous && equal(previous.state, landing.before),
+      'settled source exit is not the recorded step onto the door',
     )
     const sourceDraws = draws.filter((row) => landing.order < row.order && row.order < claim.order)
     assert(
@@ -243,20 +248,15 @@ export function verifyExitPreparation(
       ...beats.slice(1, ioIndex + 1),
       presented,
     ])
-    const heldPaints = heldPartyPaints(
-      actorEvents,
-      sourceDraws,
-      inSource,
-      (renderId) => `settled source exit lacks one actor paint at render ${renderId}`,
-    )
-    verifyReservedPaints(landing, sourceDraws, heldPaints)
+    const heldPaints = heldPartyPaints(actorEvents, sourceDraws, inSource, label)
+    verifyReservedPaints(landing, sourceDraws, heldPaints, label)
     verifyNativeTouchCadence({
       landing,
       delay: 2,
       dispatch: claim,
       effects: [command, io],
       sourceDraws,
-      label: 'settled source exit',
+      label,
     })
     const reserved = beats.slice(0, ioIndex + 1)
     verifyClaimBeat(gate, claim, reserved)
@@ -304,19 +304,10 @@ export function verifyStaticSourceExitTouch(
     ({ order, state, before }) =>
       order < claim.order && before?.position && !equal(before.position, state.position),
   )
-  const door = sourceScene?.entities.find(({ id }) => id === entity)
-  const { behavior } = claim.author
-  const activation = door?.pages.find(
-    ({ trigger, triggerActivation }) => trigger === behavior && triggerActivation?.on === 'touch',
-  )?.triggerActivation
-  const flow = door?.behaviors.trigger[behavior]?.flow
-  const stage = flow?.stages.find(({ id }) => id === flow.initial)
-  const [authored] = stage?.body ?? []
+  const { stage, inRange } = authoredDoor(sourceScene, claim, label)
+  const [authored] = stage.body
   assert(
-    door?.zone &&
-      activation &&
-      stage?.body.length === 1 &&
-      claim.stage === stage.id &&
+    stage.body.length === 1 &&
       authored?.kind === 'loadScene' &&
       authored.scene === destination &&
       authored.transition?.kind === 'source' &&
@@ -326,8 +317,6 @@ export function verifyStaticSourceExitTouch(
       equal(claim.self, { scene, entity }),
     `${label}: source claim is not this authored field transition`,
   )
-  const distance = ([col, row]) =>
-    Math.max(Math.abs(col - door.pos.col), Math.abs(row - door.pos.row))
   assert(
     landing &&
       inSource(landing) &&
@@ -336,8 +325,8 @@ export function verifyStaticSourceExitTouch(
       landing.before?.position &&
       landing.state.walking &&
       landing.state.visible &&
-      distance(landing.before.position) > activation.range &&
-      distance(landing.state.position) <= activation.range,
+      !inRange(landing.before.position) &&
+      inRange(landing.state.position),
     `${label}: missing a walked touchdown into the authored range`,
   )
   const sameRun = (row) =>
@@ -406,37 +395,13 @@ export function verifyStaticSourceExitTouch(
     sourceDraws,
     label,
   })
-  const samples = heldPartyPaints(
-    states,
-    sourceDraws,
-    inSource,
-    () => `${label}: missing the held player paint`,
-  )
+  const samples = heldPartyPaints(states, sourceDraws, inSource, label)
+  verifyReservedPaints(landing, sourceDraws, samples, label)
   assert(
-    Number.isSafeInteger(samples[0]?.frame) &&
-      Number.isSafeInteger(samples[0].frameResourceId) &&
-      samples.every(
-        (pose) =>
-          pose.drawStatus === 'drawn' &&
-          pose.frameSource === 'drawn' &&
-          pose.visible &&
-          pose.assetId === landing.state.sprite &&
-          equal(
-            [pose.position, pose.facing, pose.frame, pose.frameResourceId],
-            [
-              landing.state.position,
-              landing.state.facing,
-              samples[0].frame,
-              samples[0].frameResourceId,
-            ],
-          ),
-      ) &&
-      party.every(
-        ({ order, state }) =>
-          order < landing.order ||
-          order >= io.order ||
-          equal(state.position, landing.state.position),
-      ),
+    party.every(
+      ({ order, state }) =>
+        order < landing.order || order >= io.order || equal(state.position, landing.state.position),
+    ),
     `${label}: reserved paint detached from the actual landed player pose`,
   )
   const arrivalIndex = worldRenders.findIndex(

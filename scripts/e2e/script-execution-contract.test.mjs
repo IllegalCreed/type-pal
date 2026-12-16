@@ -147,6 +147,7 @@ test('a scene continuation must select a source automatic behavior after the sam
     ...cause(7, 'command', 'island', 2),
     occurrence: occurrence(1, select),
     world: observedSelection({ kind: 'disabled' }),
+    worldSource: 'observe:causal',
   }
   const causes = [
     { ...cause(1, 'run-started', 'dock', 1), author },
@@ -179,6 +180,14 @@ test('a scene continuation must select a source automatic behavior after the sam
     command: 7,
     completed: 8,
   })
+  for (const receipt of [pending, causes.at(-1)]) {
+    const detached = causes.map((row) => (row === receipt ? { ...row, worldSource: null } : row))
+    assert.throws(
+      () => verifyFiniteScriptRuns(detached, [spec], boundaries),
+      /arrival-selection-source/,
+      receipt.phase,
+    )
+  }
   assert.throws(
     () => verifyFiniteScriptRuns(causes, [spec], boundaries.slice(0, 1)),
     /arrival-lifecycle/,
@@ -232,4 +241,45 @@ test('all six independent author paths are supported before any matching recordi
   )
   spec.flow.stages.find((s) => s.id === spec.flow.initial).body.unshift({ kind: 'futureEffect' })
   assert.throws(() => expectedScriptCommands(spec), /unsupported command/)
+})
+
+function finitePath(body, branches = {}) {
+  return expectedScriptCommands({
+    name: 'finite path',
+    flow: { kind: 'stages', initial: 'first', stages: [{ id: 'first', body }] },
+    branches,
+  })
+}
+
+test('finite preflight excludes paths that would execute past a nested exit', () => {
+  const stop = { kind: 'finishStep', next: { kind: 'complete' } }
+  const turn = { kind: 'setEntityFacing', target: { scene: 'room', entity: 'cat' }, facing: 'left' }
+  const branch = { kind: 'branch', cond: { kind: 'flag', flag: 'leave', is: true }, then: [stop] }
+  const body = [{ kind: 'repeat', count: 2, body: [branch] }, turn]
+  const path = JSON.stringify(['first', 0, 'body', 0])
+  assert.deepEqual(
+    finitePath(body, { [path]: 'else' }).map((step) => step.path),
+    [
+      ['first', 0],
+      ['first', 0, 'body', 0],
+      ['first', 0, 'body', 0],
+      ['first', 1],
+    ],
+  )
+  assert.throws(() => finitePath(body, { [path]: 'then' }), /early finish/)
+  const script = {
+    name: 'private script',
+    scope: 'script',
+    flow: {
+      initial: '__script',
+      stages: [{ id: '__script', body: [{ kind: 'returnScript' }, turn] }],
+    },
+  }
+  assert.throws(() => expectedScriptCommands(script), /early return/)
+})
+
+test('finite preflight requires positive repeats that fit the recorder', () => {
+  const repeat = (count) => ({ kind: 'repeat', count, body: [{ kind: 'wait', ms: 100 }] })
+  assert.throws(() => finitePath([repeat(2 ** 32)]), /recording budget/)
+  assert.throws(() => finitePath([repeat(0)]), /invalid repeat count/)
 })

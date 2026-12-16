@@ -4,6 +4,7 @@ import test from 'node:test'
 import { runInNewContext } from 'node:vm'
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
+import { checkScriptInvocations } from './script-invocation-contract.mjs'
 
 function sceneObserver() {
   const errors = []
@@ -65,4 +66,57 @@ test('capturing a restored wait retains its literal entity ID and source snapsho
     value: wait,
     origin: { kind: 'restored', snapshotId: restored.snapshotId, entity: '__proto__' },
   })
+})
+
+test('entity calls keep a positive numeric bridge ID across dispatch, child and return', () => {
+  const { host, errors, read } = sceneObserver()
+  const signal = new AbortController().signal
+  const parent = {},
+    child = {}
+  const context = { timing: 'interactive', scope: 'flow', stage: 'first' }
+  const self = { scene: 's003', entity: 'e56' }
+  const target = { scene: 's003', entity: 'e59' }
+  const end = { aborted: false, resolved: true }
+  host.__openingCauseRun(parent, signal, { ...context, self })
+  host.__openingCauseStep(parent, {
+    self,
+    timing: context.timing,
+    scope: context.scope,
+    path: [context.stage, 0],
+    command: { kind: 'leaf', command: { kind: 'runEntityTrigger', target } },
+  })
+  const call = host.__openingCauseCallStart(signal, target)
+  host.__openingCauseRun(child, signal, { ...context, self: target })
+  host.__openingCauseEnded(child, end)
+  host.__openingCauseCallEnd(signal, call)
+  host.__openingCauseLeafCompleted(parent)
+  host.__openingCauseEnded(parent, end)
+  assert.deepEqual(errors, [])
+  const causes = structuredClone(read())
+  assert.equal(checkScriptInvocations({ causes }).status, 'proved')
+  function expectInvalidBridge(changed, phase) {
+    const proof = checkScriptInvocations({ causes: changed })
+    assert.equal(proof.status, 'unknown', phase)
+    assert.equal(proof.witness.rule, 'invocation-call-id')
+    assert.equal(proof.witness.event.phase, phase)
+  }
+
+  // A consistent zero would otherwise pass even if all three receipts agreed.
+  const zero = structuredClone(causes)
+  for (const event of zero) {
+    if (event.bridgeId != null) event.bridgeId = 0
+    if (event.callId != null) event.callId = 0
+  }
+  expectInvalidBridge(zero, 'call-started')
+
+  const childCopy = structuredClone(causes)
+  for (const event of childCopy) {
+    if (event.callId != null) event.callId = String(event.callId)
+  }
+  expectInvalidBridge(childCopy, 'run-started')
+
+  const returnCopy = structuredClone(causes)
+  const returned = returnCopy.find((event) => event.phase === 'call-ended')
+  returned.bridgeId = String(returned.bridgeId)
+  expectInvalidBridge(returnCopy, 'call-ended')
 })

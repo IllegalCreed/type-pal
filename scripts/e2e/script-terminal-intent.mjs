@@ -8,6 +8,8 @@ export function authoredTerminalCursor(stage) {
 }
 
 /** Same-scene finite execution. Callers supply independently verified author/ready evidence.
+ * checkScriptInvocations binds each run to its activity and runner. Here the
+ * ready event can be the release of a wait before a final synchronous branch.
  * Cross-scene loadScene and cancelled/infinite runs have separate lifecycle contracts.
  */
 export function verifyScriptTerminalReceipt(command, events, draws, expected) {

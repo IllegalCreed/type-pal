@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
+import { isNextWorldDraw } from './scene-draw-boundary.mjs'
 
 export function oneExitReceipt(rows, message) {
   assert.equal(rows.length, 1, message)
@@ -59,9 +60,8 @@ export function sourceFrameCadence(from, through, events, draws, inSource) {
         'source preparation draw used a different world beat',
       )
       if (i)
-        assert.equal(
-          paint.previousRenderId,
-          paints[i - 1].renderId,
+        assert(
+          isNextWorldDraw(paints[i - 1], paint),
           'source preparation lost an intervening paint',
         )
     }
