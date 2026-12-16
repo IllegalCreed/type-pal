@@ -1,5 +1,27 @@
 import assert from 'node:assert/strict'
-import { compareNpcStateTraces } from './npc-transition-contract.mjs'
+import { compareNpcStateTraces, readNpcTrace } from './npc-transition-contract.mjs'
+
+// Bind the report bytes used by the comparison. A second read after the
+// counterexamples finish could describe a replacement file.
+export async function readCounterRecordings(fragment, gamePath, reforgePath) {
+  const paths = [gamePath, reforgePath]
+  const recordings = await Promise.all(paths.map(readNpcTrace))
+  const inputs = recordings.map(({ report, reportSha256, artifactBinding }, index) => {
+    const engine = ['game', 'reforge'][index]
+    // The standalone 001 Game recording embeds its matrix under phase1-game.
+    const producer = fragment === '001' && engine === 'game' ? 'phase1-game' : engine
+    assert.equal(report.engine, producer, `${fragment} counterexample engine order changed`)
+    assert.equal(report.fragment, fragment, `expected fragment ${fragment}`)
+    assert.equal(report.status, 'passed', `${fragment} requires a passed ${engine} report`)
+    assert.equal(
+      artifactBinding.status,
+      'verified',
+      'counterexample trace requires a digest and size',
+    )
+    return { path: paths[index], sha256: reportSha256 }
+  })
+  return { game: recordings[0].trace, reforge: recordings[1].trace, inputs }
+}
 
 /** A known incomplete recording can still falsify an independently proved obligation.
  * Never call it a passing baseline, and never count its pre-existing unknown as a rejection.

@@ -1,6 +1,19 @@
 import { checkTransitionTrace, requireTrace } from './trace-refinement.mjs'
 
-/** Finite domain ownership, not a list of exempt commands. Each named checker also runs in total admission. */
+// ScriptRunner emits these control instructions directly. Even lifecycle
+// effects such as wait and loadScene arrive wrapped in a leaf.
+const controls = [
+  'branch',
+  'repeat',
+  'loop',
+  'breakLoop',
+  'continueLoop',
+  'finishStep',
+  'returnScript',
+]
+
+// Coverage assigns each observed instruction to a domain. The surrounding
+// NPC comparison checks individual effects and the required story runs.
 const groups = {
   persistent: [
     'giveItem',
@@ -38,18 +51,7 @@ const groups = {
   authority: ['takeEntity', 'releaseEntity'],
   dialogue: ['dialog', 'clearDialog'],
   presentation: ['fade', 'ditherScreen'],
-  lifecycle: [
-    'wait',
-    'loadScene',
-    'runEntityTrigger',
-    'branch',
-    'repeat',
-    'loop',
-    'breakLoop',
-    'continueLoop',
-    'finishStep',
-    'returnScript',
-  ],
+  lifecycle: ['wait', 'loadScene', 'runEntityTrigger', ...controls],
   // Only authored request identity/order: neither hardware audio output nor audible equivalence is claimed.
   'sound-request': ['playSound'],
 }
@@ -59,9 +61,12 @@ export const COMMAND_DOMAINS = Object.freeze(
   ),
 )
 export function commandDomain(command) {
-  const kind = command?.kind === 'leaf' ? command.command?.kind : command?.kind
+  const leaf = command?.kind === 'leaf'
+  const kind = leaf ? command.command?.kind : command?.kind
   requireTrace(
-    Object.hasOwn(COMMAND_DOMAINS, kind),
+    typeof kind === 'string' &&
+      Object.hasOwn(COMMAND_DOMAINS, kind) &&
+      (leaf ? !controls.includes(kind) : controls.includes(kind)),
     'unclassified-effect-domain',
     'audited command domain',
     kind,
@@ -72,6 +77,11 @@ export function commandDomain(command) {
 
 /** Actual extra effects cannot disappear just because no finite expected run mentions them. */
 export function checkCommandCoverage(trace) {
+  const commands = Array.isArray(trace?.causes)
+    ? trace.causes
+        .filter((event) => event.phase === 'command')
+        .map((event) => ({ type: 'command', event }))
+    : undefined
   return checkTransitionTrace(
     {
       id: 'actual-command-domain-coverage/v1',
@@ -86,8 +96,6 @@ export function checkCommandCoverage(trace) {
       },
       accept: () => {},
     },
-    (trace.causes ?? [])
-      .filter((e) => e.phase === 'command')
-      .map((event) => ({ type: 'command', event })),
+    commands,
   )
 }

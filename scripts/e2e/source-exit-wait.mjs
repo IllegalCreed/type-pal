@@ -2,6 +2,9 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { canonicalScenes } from './entity-action-contract.mjs'
 import { verifyNativeTouchCadence } from './native-touch-cadence.mjs'
+import { isSceneDrawBoundary } from './scene-draw-boundary.mjs'
+import { verifyCommandOrigin } from './script-command-origin.mjs'
+import { verifyTouchStart } from './touch-trigger.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 
@@ -387,7 +390,8 @@ export function verifyStaticSourceExitTouch(
   assert(
     door?.zone &&
       activation &&
-      stage.body.length === 1 &&
+      stage?.body.length === 1 &&
+      claim.stage === stage.id &&
       authored?.kind === 'loadScene' &&
       authored.scene === destination &&
       authored.transition?.kind === 'source' &&
@@ -436,6 +440,14 @@ export function verifyStaticSourceExitTouch(
       equal(command.clock, claim.clock),
     `${label}: source touch load changed`,
   )
+  verifyTouchStart(claim, command)
+  assert(
+    begin.presentation?.kind === 'fade' &&
+      begin.presentation.to === 1 &&
+      begin.presentation.ms === authored.transition.outMs &&
+      begin.presentation.start === begin.clock.now,
+    `${label}: missing authored source fade`,
+  )
   const { io, loaded } = sourceIO(command, begin, causes, inSource)
   const touchdown = causes.findLast(
     (row) => row.phase === 'cadence' && row.order < landing.order && inSource(row),
@@ -470,7 +482,11 @@ export function verifyStaticSourceExitTouch(
     label,
   })
   const painted = states.filter(
-    (row) => row.kind === 'actor-render' && row.id === 'party' && inSource(row),
+    (row) =>
+      row.kind === 'actor-render' &&
+      row.source === 'render:world' &&
+      row.id === 'party' &&
+      inSource(row),
   )
   const samples = sourceDraws.map(
     ({ renderId }) =>
@@ -482,20 +498,23 @@ export function verifyStaticSourceExitTouch(
       ).state,
   )
   assert(
-    samples[0]?.drawStatus === 'drawn' &&
-      samples[0].assetId === landing.state.sprite &&
-      samples[0].visible &&
+    Number.isSafeInteger(samples[0]?.frame) &&
       Number.isSafeInteger(samples[0].frameResourceId) &&
-      samples.every((pose) =>
-        equal(
-          [pose.position, pose.facing, pose.frame, pose.frameResourceId],
-          [
-            landing.state.position,
-            landing.state.facing,
-            samples[0].frame,
-            samples[0].frameResourceId,
-          ],
-        ),
+      samples.every(
+        (pose) =>
+          pose.drawStatus === 'drawn' &&
+          pose.frameSource === 'drawn' &&
+          pose.visible &&
+          pose.assetId === landing.state.sprite &&
+          equal(
+            [pose.position, pose.facing, pose.frame, pose.frameResourceId],
+            [
+              landing.state.position,
+              landing.state.facing,
+              samples[0].frame,
+              samples[0].frameResourceId,
+            ],
+          ),
       ) &&
       party.every(
         ({ order, state }) =>
@@ -511,11 +530,7 @@ export function verifyStaticSourceExitTouch(
   const exit = worldRenders[arrivalIndex - 1],
     arrival = worldRenders[arrivalIndex]
   assert(
-    exit &&
-      inSource(exit) &&
-      arrival?.scene === destination &&
-      arrival.sceneVisit !== claim.sceneVisit &&
-      arrival.previousRenderId === exit.renderId,
+    isSceneDrawBoundary(exit, arrival) && inSource(exit) && arrival.scene === destination,
     `${label}: missing its actual destination scene draw`,
   )
   assert(
@@ -670,6 +685,11 @@ export function verifySourceExitAutoWait(start, boundary, exit, events, draws, a
   for (const [index, draw] of outgoing.entries()) {
     const overlay = overlays[index]
     assert(inSource(draw) && inSource(overlay), 'automatic exit fade borrowed another visit')
+    // Reforge paints the world, then the curtain, before the next frame.
+    assert(
+      draw.order < overlay.order && overlay.order < (outgoing[index + 1] ?? finish).order,
+      'source fade overlay is outside its world draw',
+    )
     assert.equal(draw.tick, begin.tick, 'old world moved during the automatic exit freeze')
     assert.equal(
       draw.causalFrame.frameId,
@@ -696,10 +716,9 @@ export function verifySourceExitAutoWait(start, boundary, exit, events, draws, a
   )
   const after = draws.find((draw) => draw.order > finish.order)
   assert(
-    after &&
+    isSceneDrawBoundary(outgoing.at(-1), after) &&
       after.order > exit.order &&
-      after.scene === transition.scene &&
-      after.sceneVisit !== start.sceneVisit,
+      after.scene === transition.scene,
     'automatic exit wait lacked committed destination draw',
   )
   return { begin, finish, abort, after, frames: outgoing.length, preparation, gate }
@@ -745,9 +764,13 @@ export function verifySourceExitGateCancellation(start, end, exit, events, proof
   )
   const completions = events.filter((event) => event.phase === 'leaf-completed' && sameWait(event))
   assert.equal(completions.length, 1, 'settled source exit wait lacks unique leaf completion')
+  const [completed] = completions
+  verifyCommandOrigin(start, completed)
+  assert.equal(completed.source, 'script-runner-core', 'source exit wait completion source')
+  assert.deepEqual(completed.clock, end.clock, 'source exit wait completion clock')
   assert(
-    completions[0].order > end.order &&
-      completions[0].order < gate.order &&
+    completed.order > end.order &&
+      completed.order < gate.order &&
       events.every(
         (event) =>
           event.runId !== start.runId ||
@@ -761,7 +784,7 @@ export function verifySourceExitGateCancellation(start, end, exit, events, proof
     exit.scene === proof.after.scene && exit.sceneVisit === proof.after.sceneVisit,
     'settled source exit wait cancelled in a different destination',
   )
-  return { rejected, completed: completions[0] }
+  return { rejected, completed }
 }
 
 export function verifySourceExitWakeGate(start, end, exit, events, draws, actorEvents) {
