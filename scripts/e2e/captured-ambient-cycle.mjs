@@ -7,14 +7,13 @@ import {
   sourceAutomaticLanguage,
 } from './automatic-language-contract.mjs'
 import { verifyAutomaticBindings } from './automatic-language-receipts.mjs'
+import { verifyAmbientGift } from './captured-ambient-gift.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
-import { verifyKitchenSourceCycle } from './kitchen-presentation-intent.mjs'
 import { readMealPredecessor } from './meal-contract.mjs'
 import {
   actorTransitions,
   canonicalPosition,
   compareNpcStateTraces,
-  renderedPoseEvidence,
 } from './npc-transition-contract.mjs'
 import { storyProofPrefix } from './story-presentation-intent.mjs'
 
@@ -52,7 +51,7 @@ export async function readCapturedAmbientAncestors(reports, readTrace, frameCoun
   return { predecessors, evidence }
 }
 
-function graphs() {
+function ambientLanguage() {
   const stage = canonicalScenes.s003.entities
       .find((entity) => entity.id === 'e62')
       .behaviors.auto.default.flow.stages.find((stage) => stage.id === 'initial'),
@@ -321,21 +320,8 @@ function proveUntimedAmbientRevisit(causes, timer, resumed, projection, origin, 
   }
 }
 
-/** A stationary cycle and its real antecedent before the verified gift trigger. */
-export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
-  assert(ancestors, 'ambient cycle lacks real predecessor evidence')
-  if (ancestors.continuousHistory) {
-    assert.equal(
-      ancestors.comparison?.kitchenTiming?.status,
-      'passed',
-      'ambient 003 timing unproved',
-    )
-    assert.deepEqual(ancestors.comparison.findings, [], 'ambient 003 comparison unresolved')
-  }
-  const inherited = ancestors.continuousHistory
-      ? continuousAmbientOrigin(ancestors, reforge, receipts.handoffs)
-      : savedAmbientOrigin(ancestors, reforge),
-    { cached, snapshotId } = inherited,
+function verifyAncestorPose(inherited) {
+  const { cached } = inherited,
     [g, r] = inherited.previous,
     npc = inherited.gameWorld.gs.allEventObjects.find((e) => e.id === 62),
     previousGame = actorTransitions(g, 'e62', 's003').at(-1).state,
@@ -368,13 +354,12 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
     'ambient saved explicit frame loses its actual ancestor',
   )
   assert.equal(cached.entities.e62.facing, previousReforge.facing)
-  const graph = graphs()
-  const actual = verifyAutomaticBindings(game, reforge, [binding], receipts, () => graph)
-    .bindings[0]
-  assert(actual?.runs.length, 'ambient lacks actual restored automatic runs')
-  const start = reforge.causes.find(
-    (e) => e.phase === 'run-started' && e.runId === actual.runs[0].runId,
-  )
+
+  return npc
+}
+
+function verifyAmbientEntry(reforge, inherited, history, start, graph) {
+  const { cached, snapshotId } = inherited
   if (inherited.projection)
     assert(
       inherited.projection.sceneVisit === start.sceneVisit &&
@@ -395,7 +380,7 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
     assert.equal(consumed.length, 0, 'untimed ambient entry consumed a borrowed wait')
     assert(inherited.settled, 'untimed ambient entry lacks the verified 003 source gate')
     untimedEntry = proveUntimedAmbientRevisit(
-      [...ancestors.continuousHistory.reforge.causes, ...reforge.causes],
+      [...history.reforge.causes, ...reforge.causes],
       inherited.settled,
       start,
       inherited.projection,
@@ -412,14 +397,19 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
     for (const field of ['kind', 'durationMs', 'remainingMs'])
       assert.equal(consumed[0][field], capturedWait[field], `ambient saved wait ${field} differs`)
   }
+
+  return { restoredWait: consumed[0]?.order ?? null, ...(untimedEntry ? { untimedEntry } : {}) }
+}
+
+function verifyAmbientRevisits(reforge, { handoffs, waits }, runs, start, graph) {
   const visits = []
-  for (const [index, run] of actual.runs.slice(1).entries()) {
-    const previous = actual.runs[index]
+  for (const [index, run] of runs.slice(1).entries()) {
+    const previous = runs[index]
     const resumed = reforge.causes.find((e) => e.phase === 'run-started' && e.runId === run.runId),
-      projection = receipts.handoffs.projections.find(
+      projection = handoffs.projections.find(
         (e) => e.scene === 's003' && e.sceneVisit === run.sceneVisit && e.endOrder < resumed.order,
       ),
-      origin = receipts.handoffs.snapshots.find((e) => e.snapshotId === projection?.snapshotId)
+      origin = handoffs.snapshots.find((e) => e.snapshotId === projection?.snapshotId)
     assert(
       origin?.phase === 'runtime-captured' &&
         origin.scene === binding.scene &&
@@ -454,7 +444,7 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
         'untimed ambient revisit consumed a borrowed wait',
       )
       const prior = previous.leaves.at(-1)
-      const timer = receipts.waits.find(
+      const timer = waits.find(
         (row) =>
           row.runId === previous.runId &&
           row.occurrence === prior?.occurrence &&
@@ -480,6 +470,11 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
       assert.equal(actualWait[field], wait[field], 'ambient revisit loses its own captured wait')
     visits.push({ captured: origin.order, resumed: resumed.order, restoredWait: actualWait.order })
   }
+
+  return visits
+}
+
+function verifyActivationSeeds(game, start, npc, { gameRunId, cached }) {
   const firstGame = game.causes.find(
       (e) => e.phase === 'auto-before' && e.actor === 62 && e.scene === 's003',
     ),
@@ -497,8 +492,8 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
     },
     'ambient actual Game seed differs from saved ancestor',
   )
-  if (inherited.gameRunId)
-    assert.equal(firstGame.runId, inherited.gameRunId, 'ambient Game changed active cursor owner')
+  if (gameRunId)
+    assert.equal(firstGame.runId, gameRunId, 'ambient Game changed active cursor owner')
   for (const event of game.causes.filter((e) => e.phase === 'auto-before' && e.actor === 62))
     assert.equal(
       event.runId,
@@ -518,160 +513,48 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
     canonicalPosition(firstGame.before.position),
     canonicalPosition(firstReforge.position),
   )
-  const sourceSetter = game.causes.find(
-      (e) =>
-        e.phase === 'command' &&
-        e.channel === 'trigger' &&
-        e.currentEventObjectId === 62 &&
-        e.command?.op === 'raw' &&
-        e.command.opcode === 20 &&
-        e.command.operands[0] === 2,
-    ),
-    authoredSetter = reforge.causes.find(
-      (e) =>
-        e.phase === 'command' &&
-        leaf(e)?.kind === 'setEntityFrame' &&
-        leaf(e).target.scene === 's003' &&
-        leaf(e).target.entity === 'e62' &&
-        leaf(e).frame === 2,
+}
+/** A stationary cycle and its real antecedent before the verified gift trigger. */
+export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
+  assert(ancestors, 'ambient cycle lacks real predecessor evidence')
+  if (ancestors.continuousHistory) {
+    assert.equal(
+      ancestors.comparison?.kitchenTiming?.status,
+      'passed',
+      'ambient 003 timing unproved',
     )
-  assert(sourceSetter && authoredSetter, 'ambient lacks actual common foreground pose setter')
-  assert.deepEqual(sourceSetter.command, original.segments[0].commands[sourceSetter.ip])
-  const take = reforge.causes.find(
-    (e) =>
-      e.phase === 'command' &&
-      e.runId === authoredSetter.runId &&
-      leaf(e)?.kind === 'takeEntity' &&
-      leaf(e).target.entity === 'e62' &&
-      e.order < authoredSetter.order,
-  )
-  assert(take, 'ambient foreground setter lacks its own real take')
-  const disabled = reforge.causes.find(
-    (e) =>
-      e.phase === 'command' &&
-      e.runId === authoredSetter.runId &&
-      leaf(e)?.kind === 'selectEntityBehavior' &&
-      leaf(e).target.entity === 'e62' &&
-      leaf(e).channel === 'auto' &&
-      leaf(e).selection.kind === 'disabled' &&
-      e.order < authoredSetter.order &&
-      e.order > take.order,
-  )
-  assert(disabled, 'ambient foreground pose did not stop its automatic owner')
-  const sourceDisabled = game.causes.find(
-    (e) =>
-      e.phase === 'command' &&
-      e.runId === sourceSetter.runId &&
-      e.command?.op === 'raw' &&
-      e.command.opcode === 36 &&
-      e.command.operands[0] === 65535 &&
-      e.command.operands[1] === 0 &&
-      e.order > sourceSetter.order,
-  )
-  assert(sourceDisabled, 'ambient source foreground pose did not stop its automatic owner')
-  assert.equal(
-    sourceDisabled.currentEventObjectId,
-    62,
-    'ambient source disable targets another owner',
-  )
-  assert.deepEqual(sourceDisabled.command, original.segments[0].commands[sourceDisabled.ip])
-  const nextCommand = game.causes.find(
-      (e) => e.phase === 'command' && e.order > sourceDisabled.order,
-    ),
-    committedDisable = game.causes.filter(
-      (e) =>
-        e.phase === 'auto-selection-committed' &&
-        e.entity === 62 &&
-        e.order > sourceDisabled.order &&
-        e.order < nextCommand.order,
-    )
-  assert.equal(
-    committedDisable.length,
-    1,
-    'ambient source disable lacks its own committed selection',
-  )
-  assert.equal(committedDisable[0].operand, 65535)
-  assert.equal(committedDisable[0].label, null)
-  assert.equal(committedDisable[0].cursor, null)
-  const automaticRuns = new Set(actual.runs.map((run) => run.runId))
-  assert(
-    !reforge.causes.some(
-      (e) => e.phase === 'command' && automaticRuns.has(e.runId) && e.order > disabled.order,
-    ),
-    'ambient automatic owner continued after disable',
-  )
-  const sourceCycle = verifyKitchenSourceCycle(
-    { ...game, causes: game.causes.filter((e) => e.order < sourceSetter.order) },
-    (trace, id, scene) =>
-      renderedPoseEvidence(trace, id, scene).filter((e) => e.order < sourceSetter.order),
-    (state) => state.frame,
-  )
-  const setters = reforge.causes.filter(
-    (e) =>
-      e.phase === 'leaf-completed' &&
-      automaticRuns.has(e.runId) &&
-      leaf(e)?.kind === 'setEntityFrame',
-  )
-  assert(setters.length, 'ambient restored cycle has no actual setters')
-  for (const setter of setters)
-    assert([0, 1].includes(leaf(setter).frame), 'ambient cycle frame escaped')
-  for (const draw of renderedPoseEvidence(reforge, 'e62', 's003').filter(
-    (e) => e.order < authoredSetter.order,
-  )) {
-    const setter = setters.findLast((e) => e.order < draw.order),
-      expected = setter ? leaf(setter).frame : cached.entities.e62.fixedFrame
-    if (draw.drawStatus === 'drawn')
-      assert.equal(draw.frame, expected, 'ambient actual draw loses its saved/cyclic phase')
+    assert.deepEqual(ancestors.comparison.findings, [], 'ambient 003 comparison unresolved')
   }
-  const completed = reforge.causes.find(
-    (e) =>
-      e.phase === 'leaf-completed' &&
-      e.runId === authoredSetter.runId &&
-      e.occurrence?.id === authoredSetter.occurrence.id,
+  const inherited = ancestors.continuousHistory
+    ? continuousAmbientOrigin(ancestors, reforge, receipts.handoffs)
+    : savedAmbientOrigin(ancestors, reforge)
+  const npc = verifyAncestorPose(inherited)
+  const graph = ambientLanguage()
+  const actual = verifyAutomaticBindings(game, reforge, [binding], receipts, () => graph)
+    .bindings[0]
+  assert(actual?.runs.length, 'ambient lacks actual restored automatic runs')
+  const start = reforge.causes.find(
+    (e) => e.phase === 'run-started' && e.runId === actual.runs[0].runId,
   )
-  assert.equal(
-    completed?.poses.e62.state.frameDebug.override,
-    2,
-    'ambient common pose never committed',
+
+  const entry = verifyAmbientEntry(reforge, inherited, ancestors.continuousHistory, start, graph)
+  const visits = verifyAmbientRevisits(reforge, receipts, actual.runs, start, graph)
+  verifyActivationSeeds(game, start, npc, inherited)
+  const gift = verifyAmbientGift(
+    game,
+    reforge,
+    actual.runs,
+    inherited.cached.entities.e62.fixedFrame,
   )
-  const ended = reforge.causes.find(
-    (e) => e.phase === 'run-ended' && e.runId === actual.runs.at(-1).runId,
-  )
-  assert(
-    ended?.aborted && ended.order > disabled.order && ended.order < completed.order,
-    'ambient disabled automatic owner was not actually terminated',
-  )
-  for (const [trace, order] of [
-    [game, sourceSetter.order],
-    [reforge, completed.order],
-  ])
-    for (const draw of renderedPoseEvidence(trace, 'e62', 's003').filter((e) => e.order > order))
-      if (draw.drawStatus === 'drawn')
-        assert.equal(draw.frame, 2, 'ambient draw escaped its common terminal pose')
-  for (const trace of [game, reforge]) {
-    const terminal = actorTransitions(trace, 'e62', 's003').at(-1).state
-    assert.equal(terminal.visible, false)
-    assert.equal(terminal.state, 0)
-    assert.equal(trace === game ? terminal.frame : terminal.frameDebug.override, 2)
-    if (trace === game)
-      assert.equal(terminal.auto, null, 'ambient source automatic owner remains selected')
-    else
-      assert.equal(
-        terminal.behavior.auto.selection.kind,
-        'disabled',
-        'ambient authored automatic owner remains selected',
-      )
-  }
   return {
     scene: 's003',
     entity: 'e62',
-    sourceCycle,
+    sourceCycle: gift.sourceCycle,
     ancestral: inherited.receipts,
-    restoredWait: consumed[0]?.order ?? null,
-    ...(untimedEntry ? { untimedEntry } : {}),
+    ...entry,
     revisitReceipts: visits,
-    sourceSetter: sourceSetter.order,
-    authoredSetter: authoredSetter.order,
+    sourceSetter: gift.sourceSetter,
+    authoredSetter: gift.authoredSetter,
     gameDraws: actual.gameDraws.length,
     reforgeDraws: actual.draws.length,
   }

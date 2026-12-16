@@ -1,6 +1,18 @@
 import { isDeepStrictEqual as same } from 'node:util'
 import { checkTransitionTrace, requireTrace } from './trace-refinement.mjs'
 
+// The observer allocates IDs with ++nextCall. Validate before indexing the
+// call table because object keys would silently equate a number with its text.
+function requireCallId(id) {
+  requireTrace(
+    Number.isSafeInteger(id) && id > 0,
+    'invocation-call-id',
+    'positive numeric bridge ID',
+    id,
+    'unknown',
+  )
+}
+
 /** Identity and call order only: a finite story contract separately requires its author runs
  * and their terminal outcomes. An ambient invocation may still be live at the story boundary.
  */
@@ -57,6 +69,7 @@ export function checkScriptInvocations(trace) {
             )
             const stack = s.activities[e.activityId] ?? []
             if (e.parentRunId != null) {
+              requireCallId(e.callId)
               const parent = s.runs[e.parentRunId],
                 call = s.calls[e.callId]
               requireTrace(
@@ -168,9 +181,9 @@ export function checkScriptInvocations(trace) {
             run.completedLeaves.push(run.occurrence)
           }
           if (e.phase === 'call-started') {
+            requireCallId(e.bridgeId)
             requireTrace(
-              Number.isSafeInteger(e.bridgeId) &&
-                !s.calls[e.bridgeId] &&
+              !s.calls[e.bridgeId] &&
                 run.occurrence === e.occurrence?.id &&
                 run.command?.kind === 'leaf' &&
                 run.command.command.kind === 'runEntityTrigger' &&
@@ -182,6 +195,7 @@ export function checkScriptInvocations(trace) {
             s.calls[e.bridgeId] = { runId: e.runId, occurrence: e.occurrence.id, target: e.target }
           }
           if (e.phase === 'call-ended') {
+            requireCallId(e.bridgeId)
             const call = s.calls[e.bridgeId]
             requireTrace(
               call &&

@@ -69,12 +69,78 @@ export async function captureItemGuardSeed(page, out, report, entity) {
   })
 }
 
+function successfulTriggerEnd(causes, start, label) {
+  assert(Number.isSafeInteger(start.runId) && start.runId > 0, `${label} lacks a trigger identity`)
+  const ends = causes.filter((e) => e.phase === 'run-ended' && e.runId === start.runId)
+  assert.equal(ends.length, 1, `${label} lacks its unique completion`)
+  const [end] = ends
+  assert(end.order > start.order, `${label} ended before its trigger`)
+  assert.equal(end.aborted, false, `${label} aborted`)
+  assert.equal(end.resolved, true, `${label} did not resolve`)
+  return end
+}
+
+// Establish the original acquisition before launching either independent restore.
+export function verifyCollectedSeed(trace, seed, payload) {
+  const sample = assertItemGuardSeed(payload, seed.entity)
+  const starts = trace.causes.filter(
+    (event) =>
+      event.phase === 'run-started' &&
+      event.author?.entity === seed.entity &&
+      event.author?.scene === sample.scene &&
+      event.author?.channel === 'trigger' &&
+      event.order < seed.captureOrder,
+  )
+  assert.equal(starts.length, 1, 'guard seed lacks its unique actual acquisition trigger')
+  const [start] = starts
+  const end = successfulTriggerEnd(trace.causes, start, 'acquisition')
+  assert(end.order <= seed.captureOrder, 'guard seed was captured before acquisition finished')
+  const party = trace.events.findLast(
+    (event) =>
+      event.kind === 'actor' &&
+      event.id === 'party' &&
+      event.scene === sample.scene &&
+      event.order <= seed.captureOrder,
+  )
+  assert.deepEqual(party?.state.position, sample.position, 'seed moved away from native route')
+  return sample
+}
+
 const leaf = (event) => event.occurrence?.command?.command
 const rewardKinds = new Set(['giveItem', 'giveMoney'])
 const openingKinds = new Set(['playSound', 'setEntityFrame', 'setEntityFacing'])
 
+function emptyPromptPaints(causes, pages, { start, end, owned, emptyText, text, confirmOrder }) {
+  assert(
+    pages.some(({ page }) => page.pageTextIds?.includes(emptyText)),
+    'empty search did not show the original empty prompt',
+  )
+  assert(
+    pages.every(({ page }) => page.pageTextIds?.every((id) => id === emptyText)),
+    'empty search displayed an acquisition or unexpected prompt',
+  )
+  assert(typeof text === 'string' && text.length > 0, 'empty prompt lacks source text')
+  const painted = causes.filter(
+    (event) =>
+      event.phase === 'dialogue-presentation' &&
+      event.source === 'draw' &&
+      event.order > start.order &&
+      event.order < end.order &&
+      event.slots?.some(
+        (slot) =>
+          owned.has(slot.owner?.runId) &&
+          slot.visibleText === text &&
+          slot.pageTextIds?.length === 1 &&
+          slot.pageTextIds[0] === emptyText,
+      ),
+  )
+  assert(painted.length > 0, 'empty prompt never reached the actual renderer')
+  assert(painted[0].order < confirmOrder, 'empty prompt must be drawn before confirmation')
+  return painted.map(({ order }) => order)
+}
+
 /** Audit native effects and actual presentation as well as the unchanged final inventory.
- * Each range is a separate ordinary Enter interaction in a fresh restored browser.
+ * Each restored context records two separate searches. Only empty prompts need confirmation.
  */
 export function assertItemGuardRepeats({ trace, entity, ranges, before, after, locale }) {
   const sample = assertItemGuardSeed(before, entity)
@@ -89,12 +155,12 @@ export function assertItemGuardRepeats({ trace, entity, ranges, before, after, l
     if (index) assert(ranges[index - 1].endOrder <= range.startOrder)
     const within = ({ order }) => range.startOrder < order && order <= range.endOrder
     const keys = trace.inputs.filter(within)
-    assert(keys.length >= 2, 'repeat has no actual native key pair')
-    assert(keys.every(({ key, repeat }) => key === 'Enter' && !repeat))
+    // The host presses Enter once to search and once more only for an empty prompt.
+    assert(keys.every(({ key, repeat }) => key === 'Enter' && repeat === false))
     assert.deepEqual(
       keys.map(({ type }) => type),
-      Array.from({ length: keys.length / 2 }, () => ['keydown', 'keyup']).flat(),
-      'repeat native keys are unpaired',
+      sample.emptyText ? ['keydown', 'keyup', 'keydown', 'keyup'] : ['keydown', 'keyup'],
+      'repeat native keys do not match the search and confirmation',
     )
     assert(trace.worldRenders.some(within), 'repeat attempt did not reach an actual world render')
     const triggers = starts.filter((event) => within(event) && event.author?.channel === 'trigger')
@@ -137,28 +203,20 @@ export function assertItemGuardRepeats({ trace, entity, ranges, before, after, l
         .every((event) => !openingKinds.has(leaf(event)?.kind)),
       'empty search reopened the object',
     )
-    const ended = trace.causes.filter(
-      (event) => within(event) && event.phase === 'run-ended' && event.runId === start.runId,
-    )
-    assert.equal(ended.length, 1, 'empty search did not complete its actual trigger')
-    assert.equal(ended[0].aborted, false)
+    const end = successfulTriggerEnd(trace.causes, start, 'empty search')
+    assert(within(end), 'empty search did not complete within this attempt')
     assert(
-      pages.some(({ page }) => page.pageTextIds?.includes(sample.emptyText)),
-      'empty search did not show the original empty prompt',
+      keys[0].order < start.order && keys[2].order < end.order,
+      'empty search did not bracket its prompt',
     )
-    assert(
-      pages.every(({ page }) => page.pageTextIds?.every((id) => id === sample.emptyText)),
-      'empty search displayed an acquisition or unexpected prompt',
-    )
-    const text = locale[sample.emptyText]
-    assert(typeof text === 'string' && text.length > 0, 'empty prompt lacks source text')
-    const painted = trace.causes.filter(
-      (event) =>
-        within(event) &&
-        event.phase === 'dialogue-presentation' &&
-        event.slots?.some((slot) => owned.has(slot.owner?.runId) && slot.visibleText === text),
-    )
-    assert(painted.length > 0, 'empty prompt never reached the actual renderer')
+    const painted = emptyPromptPaints(trace.causes, pages, {
+      start,
+      end,
+      owned,
+      emptyText: sample.emptyText,
+      text: locale[sample.emptyText],
+      confirmOrder: keys[2].order,
+    })
     if (entity === 'e263') {
       assert(draws.length > 0, 'opened chest lacks actual renderer evidence')
       assert(
@@ -177,7 +235,7 @@ export function assertItemGuardRepeats({ trace, entity, ranges, before, after, l
       runId: start.runId,
       nativeKeys: keys.length,
       emptyText: sample.emptyText,
-      painted: painted.map(({ order }) => order),
+      painted,
     })
   }
   return proofs

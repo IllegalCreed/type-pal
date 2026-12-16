@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict'
-import { canonicalScenes } from './entity-action-contract.mjs'
-import { verifyNativeTouchCadence } from './native-touch-cadence.mjs'
-import { expectedScriptCommands } from './script-execution-contract.mjs'
+import { verifyCommandOrigin } from './script-command-origin.mjs'
 import { projectAuthoredFrame, spriteDefinition } from './story-pose-contract.mjs'
+import { verifyTouchStart } from './touch-trigger.mjs'
 
 /** Bind a visible touch landing to its next native load or party-facing commit. */
 export function verifyTouchLandingPaint(trace, command, draw, frameCounts) {
@@ -16,8 +15,8 @@ export function verifyTouchLandingPaint(trace, command, draw, frameCounts) {
   else assert(action.kind === 'setPartyFacing' && !action.member)
   assert.equal(occurrence.timing, 'interactive')
   const start = trace.causes.find((row) => row.phase === 'run-started' && row.runId === runId)
-  assert(start && sameFrame(start) && start.author?.channel === 'trigger')
-  assert.deepEqual(occurrence.self, { scene: start.author.scene, entity: start.author.entity })
+  verifyTouchStart(start, command)
+  assert(sameFrame(start))
   const landing = trace.events.findLast(
     (row) =>
       row.id === 'party' &&
@@ -43,12 +42,13 @@ export function verifyTouchLandingPaint(trace, command, draw, frameCounts) {
   )
   const [settled] = after
   assert(after.length === 1 && sameFrame(settled))
-  assert.deepEqual(settled.occurrence, occurrence)
+  verifyCommandOrigin(command, settled)
   assert(command.order < draw.order && draw.order < settled.order)
   if (loading) {
     assert.equal(settled.aborted, false)
     assert.deepEqual(settled.poses.party, command.poses.party)
   } else {
+    assert.equal(settled.source, 'script-runner-core', 'touch turn completion source')
     const turn = trace.events.find((row) => row.order === settled.poses?.party?.commitOrder)
     assert(turn?.id === 'party' && turn.source === 'commit:refreshRuntimeProjection')
     assert(
@@ -116,12 +116,13 @@ export function verifyLandingNudgePaints(trace, events, command) {
   const start = events.find(
     (event) => event.phase === 'run-started' && event.runId === command.runId,
   )
+  verifyTouchStart(start, command)
   const landing = trace.events.findLast(
     (event) =>
       event.id === 'party' &&
       event.source === 'commit:player.input' &&
       visit(event) &&
-      event.order < start?.order,
+      event.order < start.order,
   )
   assert(
     landing && start.clock?.frameId === command.clock?.frameId,
@@ -141,6 +142,8 @@ export function verifyLandingNudgePaints(trace, events, command) {
       event.order > command.order,
   )
   assert.equal(completed.length, 1, 'landing nudge lacks its actual completion')
+  verifyCommandOrigin(command, completed[0])
+  assert.equal(completed[0].source, 'script-runner-core', 'nudge completion source')
   const commits = trace.events.filter(
     (event) =>
       event.id === 'party' &&
@@ -169,9 +172,6 @@ export function verifyLandingNudgePaints(trace, events, command) {
   let before = draws[0]
   const after = draws.at(-1)
   if (released) {
-    assert(
-      start.author?.channel === 'trigger' && start.author.entity === command.occurrence.self.entity,
-    )
     assert.equal(start.tick, command.tick)
     assert(
       !events.some(
@@ -228,215 +228,4 @@ export function verifyLandingNudgePaints(trace, events, command) {
       )
   }
   return draws.map((draw) => draw.order)
-}
-
-// The first displacement may be preceded by a turn. Check the whole
-// authored prefix even on frames when no ambient timer happens to expire.
-export function verifyStairEntry(claim, events, actorEvents) {
-  const { scene, entity, behavior } = claim.author
-  const actor = canonicalScenes[scene]?.entities.find((row) => row.id === entity)
-  const flow = actor?.behaviors.trigger?.[behavior]?.flow
-  assert(
-    flow && claim.stage === flow.initial && claim.author.channel === 'trigger',
-    'stair entry lacks the original trigger stage',
-  )
-  const expected = expectedScriptCommands({ flow, name: entity })
-  const index = expected.findIndex(({ command }) => command.command?.kind === 'nudgeParty')
-  assert(index >= 0, 'stair trigger lacks an authored displacement')
-  const run = events.filter((row) => row.runId === claim.runId && row.order > claim.order)
-  const prefix = run.filter((row) => row.phase === 'command').slice(0, index + 1)
-  assert.equal(prefix.length, index + 1, 'missing command before first stair displacement')
-  for (const [i, row] of prefix.entries()) {
-    const { occurrence } = row
-    assert(
-      row.activityId === claim.activityId &&
-        row.runnerId === claim.runnerId &&
-        row.scene === scene &&
-        row.sceneVisit === claim.sceneVisit &&
-        row.clock?.frameId === claim.clock.frameId &&
-        occurrence.timing === 'interactive' &&
-        row.order > (prefix[i - 1] ?? claim).order,
-      'stair entry changed owner, frame or order',
-    )
-    assert.deepEqual(occurrence.self, { scene, entity })
-    assert.deepEqual(
-      { path: occurrence.path, command: occurrence.command },
-      expected[i],
-      'stair entry differs from the authored command order',
-    )
-    if (i === index || occurrence.command.kind === 'repeat') continue
-    const action = occurrence.command.command
-    assert(action?.kind === 'setPartyFacing' && !action.member, 'unverified stair preparation')
-    const completions = run.filter(
-      (event) => event.phase === 'leaf-completed' && event.occurrence?.id === occurrence.id,
-    )
-    assert.equal(completions.length, 1, 'stair turn lacks unique completion')
-    const [done] = completions
-    assert.deepEqual(done.occurrence, occurrence)
-    assert(
-      done.order > row.order &&
-        done.order < prefix[i + 1].order &&
-        done.clock.frameId === claim.clock.frameId &&
-        done.activityId === claim.activityId &&
-        done.runnerId === claim.runnerId &&
-        done.sceneVisit === claim.sceneVisit &&
-        done.scene === scene,
-      'stair turn did not complete before the next command',
-    )
-    // The compact collector records the commit once in the actor stream.
-    const changes = actorEvents.filter(
-      (event) =>
-        event.scene === scene &&
-        event.sceneVisit === claim.sceneVisit &&
-        event.id === 'party' &&
-        event.kind === 'actor' &&
-        event.order > row.order &&
-        event.order < prefix[index].order,
-    )
-    const written = changes.findLast(
-      (event) => event.order < done.order && event.source === 'commit:refreshRuntimeProjection',
-    )
-    assert(written?.before, 'stair turn lacks a native pose commit')
-    for (const change of changes) {
-      assert.deepEqual(change.before.position, written.before.position)
-      assert.deepEqual(change.state.position, written.before.position, 'stair turn moved the party')
-      if (change.order >= written.order)
-        assert.equal(change.state.facing, action.facing, 'stair turn lost its actual facing')
-    }
-    for (const event of [done, prefix[index]]) {
-      if (!event.poses) continue
-      assert.equal(event.poses.party?.state.facing, action.facing)
-      assert.deepEqual(event.poses.party.state.position, written.state.position)
-    }
-  }
-  return prefix[index]
-}
-
-/** Attribute an elapsed automatic wait to a foreground staircase contact on its native beat. */
-export function verifySettledTouchNudge({ gate, ready, events, worldRenders, actorEvents }) {
-  const sameVisit = (row) => row.scene === gate.scene && row.sceneVisit === gate.sceneVisit
-  const inHold = (row) => row.order >= gate.order && row.order <= ready.order
-  const owner = gate.occurrence.self.entity
-  const ownerActivation = (row) =>
-    row.lifecycle?.activations.find((entry) => entry.activityId === gate.activityId)
-  const active = ownerActivation(gate)
-  assert(active?.entity === owner && !active.aborted, 'touch wake lacks its live automatic owner')
-  assert(
-    events
-      .filter(inHold)
-      .every(
-        (row) =>
-          sameVisit(row) &&
-          row.lifecycle?.sceneSession === active.sceneSession &&
-          row.lifecycle.authority[owner] === undefined &&
-          row.lifecycle.epochs[owner] === gate.lifecycle.epochs[owner] &&
-          ownerActivation(row)?.epoch === active.epoch &&
-          ownerActivation(row)?.aborted === false,
-      ),
-    'touch wake changed automatic owner, authority or scene visit',
-  )
-  const window = events.filter((row) => sameVisit(row) && inHold(row))
-  const claims = window.filter(
-    (row) =>
-      row.phase === 'run-started' &&
-      row.author?.kind === 'entity-behavior' &&
-      row.author.channel === 'trigger' &&
-      row.parentRunId === null,
-  )
-  assert.equal(claims.length, 1, 'touch wake lacks a unique foreground claim')
-  const [claim] = claims
-  const { entity, behavior, scene } = claim.author
-  const zone = canonicalScenes[scene]?.entities.find((row) => row.id === entity)
-  const activation = zone?.pages.find(
-    (page) => page.trigger === behavior && page.triggerActivation?.on === 'touch',
-  )?.triggerActivation
-  assert(
-    zone?.zone &&
-      activation &&
-      scene === gate.scene &&
-      entity !== owner &&
-      claim.author.sceneSession === active.sceneSession,
-    'touch wake was not reserved by a static scene trigger',
-  )
-  const nudge = verifyStairEntry(claim, window, actorEvents)
-  assert(
-    claim.order > gate.order &&
-      nudge.order < ready.order &&
-      claim.clock?.frameId === ready.clock.frameId &&
-      nudge.tick === claim.tick,
-    'touch wake did not follow its first actual staircase effect',
-  )
-  const landing = actorEvents.findLast(
-    (row) =>
-      row.kind === 'actor' &&
-      row.id === 'party' &&
-      row.source === 'commit:player.input' &&
-      sameVisit(row) &&
-      row.order < gate.order &&
-      row.before?.position,
-  )
-  const distance = ([col, row]) =>
-    Math.max(Math.abs(col - zone.pos.col), Math.abs(row - zone.pos.row))
-  assert(
-    landing?.state.walking &&
-      landing.state.visible &&
-      distance(landing.before.position) > activation.range &&
-      distance(landing.state.position) <= activation.range &&
-      landing.tick <= gate.tick &&
-      gate.tick < claim.tick,
-    'touch wake lacks the walked entry into its actual zone',
-  )
-  const sourceDraws = worldRenders.filter(
-    (row) => row.order > landing.order && row.order < claim.order,
-  )
-  verifyNativeTouchCadence({
-    landing,
-    delay: 2,
-    dispatch: claim,
-    effects: [nudge],
-    sourceDraws,
-    label: 'staircase wake',
-  })
-  const firstFrame = gate.clock.frameId
-  const lastFrame = ready.clock.frameId
-  const held = sourceDraws.filter((row) => row.order > gate.order)
-  const cadence = window.filter((row) => row.phase === 'cadence')
-  assert.equal(held.length, lastFrame - firstFrame, 'touch wake lost a held world paint')
-  assert.equal(cadence.length, held.length, 'touch wake lost its actual world cadence')
-  const partyPaints = actorEvents.filter(
-    (row) => row.kind === 'actor-render' && row.id === 'party' && sameVisit(row),
-  )
-  const contact = (draw) => {
-    const rows = partyPaints.filter(
-      (row) => row.renderId <= draw.renderId && draw.renderId <= row.throughRenderId,
-    )
-    assert.equal(rows.length, 1, 'touch wake is missing its actual party paint')
-    const pose = rows[0].state
-    assert(
-      pose.drawStatus === 'drawn' &&
-        pose.frameSource === 'drawn' &&
-        pose.visible &&
-        Number.isSafeInteger(pose.frameResourceId),
-      'touch wake did not draw the landed party',
-    )
-    assert.deepEqual([pose.position, pose.facing], [landing.state.position, landing.state.facing])
-    return [pose.assetId, pose.frame, pose.frameResourceId]
-  }
-  const firstPaint = contact(sourceDraws[0])
-  let tick = gate.tick
-  for (const [index, draw] of held.entries()) {
-    assert.equal(draw.causalFrame?.frameId, firstFrame + index, 'touch wake skipped a paint frame')
-    assert.equal(draw.tick, tick, 'touch wake paint missed its native world beat')
-    assert.deepEqual(contact(draw), firstPaint, 'touch wake changed the reserved party pose')
-    const next = cadence[index]
-    assert.equal(next.clock?.frameId, draw.causalFrame.frameId + 1)
-    assert.equal(next.frozen, false, 'touch wake waited through a frozen frame')
-    assert.equal(next.before?.tick, tick, 'touch wake lost native cadence continuity')
-    assert([tick, tick + 1].includes(next.after?.tick), 'touch wake skipped a native world beat')
-    tick = next.after.tick
-    if (index < held.length - 1) assert(tick < claim.tick, 'touch wake missed its reserved beat')
-  }
-  assert.equal(tick, claim.tick, 'touch wake did not resume on the reserved beat')
-  const paints = verifyLandingNudgePaints({ events: actorEvents, worldRenders }, events, nudge)
-  return { landing, claim, nudge, held: held.map(({ order }) => order), paints }
 }

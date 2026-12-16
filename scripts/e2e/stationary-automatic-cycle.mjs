@@ -7,6 +7,8 @@ import {
 } from './automatic-language-receipts.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 
+import { verifyCycleEvidence } from './stationary-cycle-evidence.mjs'
+
 // Actual executed domain only. Unknown operations decline certification. These
 // categories follow event-system.ts pEvtObj/pCurrent, not operand-number guesses.
 const globalOperations = new Set([5, 6, 8, 9, 30, 67, 70, 80, 109, 119, 142])
@@ -55,7 +57,6 @@ export function stationarySourceWriter(event) {
   return operand === 0 || operand === 65535 ? self : operand - 1
 }
 
-const stable = JSON.stringify
 function pose(state) {
   return {
     position: canonicalPosition(state.position),
@@ -65,6 +66,16 @@ function pose(state) {
     sprite: state.sprite,
   }
 }
+function primaryPose(root) {
+  return pose({
+    position: [root.x, root.y],
+    facing: ['down', 'left', 'up', 'right'][root.direction],
+    visible: root.sState > 0,
+    state: root.sState,
+    sprite: root.spriteNum,
+  })
+}
+
 function initialFrame(state) {
   const debug = state.frameDebug
   assert(debug && debug.gait === null && debug.authority === 'world', 'stationary seed authority')
@@ -191,13 +202,7 @@ export function verifySelfAutomaticCycle(game, reforge, binding, { moving = fals
       'stationary cycle lacks actual materialization',
     )
   const root = objects.eventObjects.find((object) => object.id === id),
-    primary = pose({
-      position: [root.x, root.y],
-      facing: ['down', 'left', 'up', 'right'][root.direction],
-      visible: root.sState > 0,
-      state: root.sState,
-      sprite: root.spriteNum,
-    }),
+    primary = primaryPose(root),
     seed = sourceCalls[0]
   assert.equal(
     seed.before.ip,
@@ -223,79 +228,18 @@ export function verifySelfAutomaticCycle(game, reforge, binding, { moving = fals
     seed.poses[binding.entity].state,
     runs[0].poses[binding.entity].state,
   ])
-    assert.equal(stable(pose(state)), stable(primary), 'autonomous initial actor state differs')
+    assert.deepEqual(pose(state), primary, 'autonomous initial actor state differs')
   const invariant = moving ? ({ visible, state, sprite }) => ({ visible, state, sprite }) : pose,
     expectedInvariant = moving ? invariant(primary) : primary
   for (const event of [...left, ...right])
-    assert.equal(
-      stable(invariant(event.state)),
-      stable(expectedInvariant),
-      'stationary actor state changed',
-    )
-  assert.equal(
-    stable(pose(seed.poses[binding.entity].state)),
-    stable(primary),
-    'stationary invocation seed differs',
+    assert.deepEqual(invariant(event.state), expectedInvariant, 'stationary actor state changed')
+  verifyCycleEvidence(game, reforge, binding, sourceCalls, runs, graphs.label)
+  assert(
+    sourceVisits.has(seed.sceneVisit) && authoredVisits.has(runs[0].sceneVisit),
+    'stationary draw observations belong to a different activation',
   )
-  assert.equal(binding.sourceCalls.length, sourceCalls.length, 'stationary source call omitted')
-  assert(binding.gameDraws.length && binding.draws.length, 'stationary actual draw proof missing')
-  const sourceOrders = new Set(binding.sourceCalls.map((call) => call.from)),
-    domains = new Set(graphs.source.nodes.map((node) => node.ip).filter(Number.isInteger)),
+  const domains = new Set(graphs.source.nodes.map((node) => node.ip).filter(Number.isInteger)),
     leafOrders = new Set(binding.runs[0].leaves.map((leaf) => leaf.command))
-  assert.equal(
-    sourceOrders.size,
-    binding.sourceCalls.length,
-    'stationary source proof repeats a call',
-  )
-  assert.equal(
-    leafOrders.size,
-    binding.runs[0].leaves.length,
-    'stationary authored proof repeats a leaf',
-  )
-  for (const [trace, proofs, visit] of [
-    [game, binding.gameDraws, left[0].sceneVisit],
-    [reforge, binding.draws, right[0].sceneVisit],
-  ]) {
-    const actual = trace.worldRenders.filter(
-      (draw) =>
-        draw.scene === binding.scene &&
-        draw.order > trace.renderScope.afterOrder &&
-        draw.order <= trace.renderScope.throughOrder,
-    )
-    assert.equal(
-      new Set(proofs.map((proof) => proof.order)).size,
-      proofs.length,
-      'stationary draw proof repeats a frame',
-    )
-    assert.equal(proofs.length, actual.length, 'stationary draw proof omits a frame')
-    for (const [index, draw] of actual.entries())
-      assert(
-        draw.sceneVisit === visit &&
-          ['order', 'renderId', 'sceneVisit'].every((key) => proofs[index][key] === draw[key]),
-        'stationary draw proof detached from actual frame',
-      )
-  }
-  const actualLeaves = reforge.causes.filter(
-    (event) =>
-      event.phase === 'command' &&
-      event.runId === runs[0].runId &&
-      event.occurrence?.command?.kind === 'leaf',
-  )
-  assert.equal(actualLeaves.length, leafOrders.size, 'stationary authored proof omits a leaf')
-  for (const event of actualLeaves) {
-    const proof = binding.runs[0].leaves.find((leaf) => leaf.command === event.order)
-    assert(
-      proof?.occurrence === event.occurrence.id && event.sceneVisit === right[0].sceneVisit,
-      'stationary authored proof detached from actual leaf',
-    )
-  }
-  for (const call of sourceCalls)
-    assert(
-      sourceOrders.has(call.order) &&
-        call.sceneVisit === left[0].sceneVisit &&
-        call.poses[binding.entity].state.auto === graphs.label,
-      'stationary source call detached',
-    )
   let sourceWriters = 0,
     authoredWriters = 0
   for (const event of game.causes.filter((e) => e.phase === 'command')) {
@@ -355,12 +299,8 @@ export function verifyStationaryAutomaticCycle(game, reforge, binding) {
   return verifySelfAutomaticCycle(game, reforge, binding)
 }
 
-/** Multiple scene visits may start the same stationary language afresh. This certificate keeps
- * each visit's seed/run/draw domain separate; it does not accept a carried continuation or any
- * movement/selector effect. */
-export function verifyMultiVisitStationaryCycle(game, reforge, binding) {
-  const graphs = automaticLanguageGraphs(binding)
-  const restartEffects = graphs.authored.nodes
+function verifyStationaryRestarts(game, reforge, binding, authored) {
+  const restartEffects = authored.nodes
     .filter((node) => node.kind === 'effect' && node.value.kind === 'restart')
     .map((node) => node.value)
   const sourceSelectors = game.causes.filter(
@@ -392,46 +332,40 @@ export function verifyMultiVisitStationaryCycle(game, reforge, binding) {
     )
   }
   assert(
-    graphs.authored.nodes.every(
+    authored.nodes.every(
       (node) =>
         ['done', 'epsilon', 'delay', 'choice'].includes(node.kind) ||
         (node.kind === 'effect' &&
-          ['frame', 'facing', 'animate', ...(restartEffects.length ? ['restart'] : [])].includes(
-            node.value.kind,
-          )),
+          ['frame', 'facing', 'animate', 'restart'].includes(node.value.kind)),
     ),
     'multi-visit stationary graph has non-pose effects',
   )
-  verifyBoundAutomaticRuns(reforge, [{ ...binding, stage: graphs.stage }])
+  return restartEffects
+}
+
+/** A stationary actor can restart or resume from its own projection.
+ * The only admitted selector effects are proved language restarts. */
+export function verifyMultiVisitStationaryCycle(game, reforge, binding) {
+  const graphs = automaticLanguageGraphs(binding)
+  const restartEffects = verifyStationaryRestarts(game, reforge, binding, graphs.authored)
+  const { starts: runs } = verifyBoundAutomaticRuns(reforge, [{ ...binding, stage: graphs.stage }])
   const id = Number(binding.entity.slice(1)),
     sourceCalls = game.causes.filter(
       (event) =>
         event.phase === 'auto-before' && event.actor === id && event.scene === binding.scene,
-    ),
-    runs = reforge.causes.filter(
-      (event) =>
-        event.phase === 'run-started' &&
-        event.author?.entity === binding.entity &&
-        event.author.scene === binding.scene &&
-        event.author.channel === binding.channel &&
-        event.author.behavior === binding.behavior,
     )
   assert(
-    sourceCalls.length && runs.length >= 2,
-    'multi-visit stationary cycle needs repeated activations',
+    sourceCalls.length && new Set(runs.map((run) => run.sceneVisit)).size >= 2,
+    'multi-visit stationary cycle needs repeated visits',
   )
-  const root = objects.eventObjects.find((object) => object.id === id),
-    expected = pose({
-      position: [root.x, root.y],
-      facing: ['down', 'left', 'up', 'right'][root.direction],
-      visible: root.sState > 0,
-      state: root.sState,
-      sprite: root.spriteNum,
-    })
+  verifyCycleEvidence(game, reforge, binding, sourceCalls, runs, graphs.label)
+  const root = objects.eventObjects.find((object) => object.id === id)
+  const expected = primaryPose(root)
   for (const run of runs) {
     const actors = reforge.events.filter(
       (event) =>
         event.kind === 'actor' &&
+        event.scene === binding.scene &&
         event.id === binding.entity &&
         event.sceneVisit === run.sceneVisit,
     )
@@ -443,6 +377,11 @@ export function verifyMultiVisitStationaryCycle(game, reforge, binding) {
       runPose.commitOrder,
       before.order,
       'multi-visit stationary activation borrowed a pose',
+    )
+    assert.deepEqual(
+      runPose.state,
+      before.state,
+      'multi-visit stationary activation changed its observed seed',
     )
     if (run.resume) {
       const projection = reforge.causes.find(
@@ -467,6 +406,7 @@ export function verifyMultiVisitStationaryCycle(game, reforge, binding) {
       assert.deepEqual(pose(runPose.state), expected, 'multi-visit stationary run seed differs')
     }
     const invariant = {
+      position: expected.position,
       visible: runPose.state.visible,
       state: runPose.state.state,
       sprite: runPose.state.sprite,
@@ -474,7 +414,12 @@ export function verifyMultiVisitStationaryCycle(game, reforge, binding) {
     for (const event of actors) {
       const value = pose(event.state)
       assert.deepEqual(
-        { visible: value.visible, state: value.state, sprite: value.sprite },
+        {
+          position: value.position,
+          visible: value.visible,
+          state: value.state,
+          sprite: value.sprite,
+        },
         invariant,
         'multi-visit stationary actor changed',
       )
@@ -501,35 +446,13 @@ export function verifyMultiVisitStationaryCycle(game, reforge, binding) {
       )
     }
   }
-  const gameDraws = game.worldRenders.filter(
-      (draw) =>
-        draw.scene === binding.scene &&
-        draw.order > game.renderScope.afterOrder &&
-        draw.order <= game.renderScope.throughOrder,
-    ),
-    reforgeDraws = reforge.worldRenders.filter(
-      (draw) =>
-        draw.scene === binding.scene &&
-        draw.order > reforge.renderScope.afterOrder &&
-        draw.order <= reforge.renderScope.throughOrder,
-    )
-  assert.equal(
-    binding.gameDraws.length,
-    gameDraws.length,
-    'multi-visit stationary source draws incomplete',
-  )
-  assert.equal(
-    binding.draws.length,
-    reforgeDraws.length,
-    'multi-visit stationary authored draws incomplete',
-  )
   return {
     scene: binding.scene,
     entity: binding.entity,
     visits: runs.map((run) => run.sceneVisit),
     sourceCalls: sourceCalls.length,
-    gameDraws: gameDraws.length,
-    reforgeDraws: reforgeDraws.length,
+    gameDraws: binding.gameDraws.length,
+    reforgeDraws: binding.draws.length,
   }
 }
 

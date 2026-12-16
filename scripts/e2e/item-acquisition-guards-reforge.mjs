@@ -3,7 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { readBoundStoryRecording } from './bound-story-recording.mjs'
-import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
+import { repoRoot, runBrowserJourney, sha256 } from './browser-journey.mjs'
 import { assertErrandCollector, errandSaveView } from './errand-contract.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -17,8 +17,8 @@ import { fairyIslandPoolObserverScript } from './fairy-island-pool-reforge-trace
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import {
   assertItemGuardRepeats,
-  assertItemGuardSeed,
   ITEM_GUARD_SAMPLES,
+  verifyCollectedSeed,
 } from './item-acquisition-guard-contract.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import {
@@ -63,40 +63,21 @@ assert.deepEqual(
 const dependencies = await recordingDependencies(repoRoot, source.report.dependencies.definition)
 assertDependencyClosure(source.report.dependencies, dependencies)
 assert.deepEqual(dependencies.hashes, source.report.hashes, 'guard source candidate changed')
+// Both browser contexts must serve the exact bytes bound to their own checkpoint.
+async function loadGuardCheckpoint(root, checkpoint) {
+  const artifact = await readEvidenceArtifact(root, checkpoint)
+  assert.equal(artifact.binding.status, 'verified')
+  const bytes = await readFile(artifact.path)
+  assert.equal(sha256(bytes), artifact.sha256, 'checkpoint bytes differ before restore')
+  return { bytes, payload: artifact.value }
+}
+
 const seeds = []
 for (const seed of source.report.itemGuardSeeds) {
   assert.equal(seed.source, 'normal-route:dumpSave')
-  const artifact = await readEvidenceArtifact(directory, seed.checkpoint)
-  assert.equal(artifact.binding.status, 'verified')
-  const sample = assertItemGuardSeed(artifact.value, seed.entity)
-  const completed = source.trace.causes.filter(
-    (event) =>
-      event.phase === 'run-started' &&
-      event.author?.entity === seed.entity &&
-      event.author?.scene === sample.scene &&
-      event.author?.channel === 'trigger' &&
-      event.order < seed.captureOrder,
-  )
-  assert.equal(completed.length, 1, 'guard seed lacks its unique actual acquisition trigger')
-  assert(
-    source.trace.causes.some(
-      (event) =>
-        event.phase === 'run-ended' &&
-        event.runId === completed[0].runId &&
-        !event.aborted &&
-        event.order <= seed.captureOrder,
-    ),
-    'guard seed was captured before acquisition finished',
-  )
-  const party = source.trace.events.findLast(
-    (event) =>
-      event.kind === 'actor' &&
-      event.id === 'party' &&
-      event.scene === sample.scene &&
-      event.order <= seed.captureOrder,
-  )
-  assert.deepEqual(party?.state.position, sample.position, 'seed moved away from native route')
-  seeds.push({ ...seed, artifact, sample })
+  const initial = await loadGuardCheckpoint(directory, seed.checkpoint)
+  const sample = verifyCollectedSeed(source.trace, seed, initial.payload)
+  seeds.push({ ...seed, initial, sample })
 }
 const locale = JSON.parse(await readFile(resolve(repoRoot, 'projects/pal/content/locale.json')))
 const ready = (state) => kitchenReady(state, 'reforge') && !state.runtime.dialogueSlots?.length
@@ -128,13 +109,15 @@ await runBrowserJourney({
       contextTraces: [],
     })
     for (const seed of seeds) {
-      let bytes = await readFile(seed.artifact.path)
-      let payload = seed.artifact.value
       const result = { entity: seed.entity, seed: seed.checkpoint, contexts: [] }
       report.samples.push(result)
       // The second browser starts from the first browser's real native post-repeat save.
       for (const lifecycle of ['collected-restore', 'repeated-fresh-restore']) {
         const label = `${seed.entity}-${lifecycle}`
+        const { bytes, payload } =
+          lifecycle === 'collected-restore'
+            ? seed.initial
+            : await loadGuardCheckpoint(out, result.contexts[0].checkpoint)
         const page = await newPage(label)
         const snapshot = () => page.evaluate(readErrandReforge)
         const drive = () => page.evaluate(() => window.__readErrandDrive(Number.MAX_SAFE_INTEGER))
@@ -217,8 +200,6 @@ await runBrowserJourney({
           report.contextTraces.push(raw)
           await page.screenshot({ path: resolve(out, `${label}-ready.png`) })
           result.contexts.push({ label, proof, assertions, checkpoint, trace: raw })
-          bytes = await readFile(resolve(out, checkpoint.path))
-          payload = JSON.parse(bytes)
         } catch (error) {
           await page.screenshot({ path: resolve(out, `${label}-failed.png`) }).catch(() => {})
           try {

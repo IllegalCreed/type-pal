@@ -1,23 +1,26 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { gameNpcRequestedFrame } from './game-pose-semantics.mjs'
-import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
+import { verifyCommandOrigin } from './script-command-origin.mjs'
+import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 
 const leaf = (row) => row.occurrence?.command?.command
 const turnTarget = (command) => {
   const { target } = leaf(command) ?? {}
   return target === 'self' ? command.occurrence.self : target
 }
-const nativeLanding = (trace, visit, before, origin) =>
+const nativeLanding = (trace, turn, origin) =>
   trace.events.findLast(
     (event) =>
       event.kind === 'actor' &&
       event.id === 'party' &&
-      event.sceneVisit === visit &&
-      event.order < before &&
+      event.scene === turn.scene &&
+      event.sceneVisit === turn.sceneVisit &&
+      event.order < turn.order &&
       event.source === origin &&
       event.before &&
-      JSON.stringify(event.before.position) !== JSON.stringify(event.state.position),
+      !isDeepStrictEqual(event.before.position, event.state.position),
   )
 
 export function touchTurnCompletion(events, command) {
@@ -29,14 +32,9 @@ export function touchTurnCompletion(events, command) {
   )
   assert.equal(matches.length, 1, 'interaction turn lacks unique actual completion')
   const [settled] = matches
-  assert(
-    settled.order > command.order &&
-      settled.scene === command.scene &&
-      settled.sceneVisit === command.sceneVisit &&
-      settled.activityId === command.activityId,
-    'interaction turn completed under another native owner',
-  )
-  assert.deepEqual(settled.occurrence, command.occurrence, 'interaction turn changed command')
+  verifyCommandOrigin(command, settled)
+  assert.equal(settled.source, 'script-runner-core', 'interaction turn completion source')
+  assert(settled.order > command.order, 'interaction turn completed before its command')
   return settled
 }
 
@@ -53,15 +51,8 @@ export function verifyTouchTurnWait(
   assert.equal(command.occurrence.timing, 'interactive', 'touch turn wait is not interactive')
   const target = turnTarget(command)
   assert(target?.entity && target.scene === command.scene, 'interaction turn target changed scene')
-  assert(
-    timer.engine === 'reforge' &&
-      timer.runId === command.runId &&
-      timer.activityId === command.activityId &&
-      timer.scene === command.scene &&
-      timer.sceneVisit === command.sceneVisit,
-    'interaction timer is detached from its native owner',
-  )
-  assert.deepEqual(timer.occurrence, command.occurrence, 'interaction timer changed command')
+  assert.equal(timer.engine, 'reforge')
+  verifyCommandOrigin(command, timer)
   assert.equal(timer.ms, 100, 'interaction held for a different source beat')
   const completed = touchTurnCompletion(events, command)
   const paints = worldRenders.filter(
@@ -80,6 +71,7 @@ export function verifyTouchTurnWait(
     allowTouchTurnGate: true,
     waitIndex,
   })
+  verifyCommandOrigin(command, receipt.end)
   assert(
     receipt.end.order < completed.order && completed.order < receipt.resumed.order,
     'interaction turn was not committed between timer and continuation',
@@ -88,7 +80,7 @@ export function verifyTouchTurnWait(
   assert.equal(completed.tick, command.tick + 1, 'interaction passed a different gameplay beat')
   assert.equal(receipt.after.causalFrame?.frameId, completed.clock.frameId)
 
-  const landing = nativeLanding(trace, command.sceneVisit, command.order, 'commit:player.input')
+  const landing = nativeLanding(trace, command, 'commit:player.input')
   assert.equal(landing?.tick, command.tick, 'interaction lacks same-tick native input landing')
   assert.deepEqual(command.poses.party.state.position, landing.state.position)
   assert.deepEqual(completed.poses.party.state.position, landing.state.position)
@@ -174,21 +166,22 @@ export function verifyVisibleTouchTurn(
       e.order < sourceCall.order,
   )
   assert(sourceTurn, 'source lacks its actual interaction-facing commit')
-  const sourceLanding = nativeLanding(
-    game,
-    sourceTurn.sceneVisit,
-    sourceTurn.order,
-    'commit:tickSceneInput',
-  )
+  const sourceLanding = nativeLanding(game, sourceTurn, 'commit:tickSceneInput')
   assert(sourceLanding, 'source lacks native interaction landing')
-  assert.equal(sourceTurn.tick, sourceLanding.tick + 1)
+  assert.equal(
+    sourceTurn.tick,
+    sourceLanding.tick + 1,
+    'source turn missed the first beat after landing',
+  )
   assert.deepEqual(position(actualLanding.state.position), position(sourceLanding.state.position))
 
   const verifyPaint = (pose, facing, frame) => {
     assert(pose?.drawStatus === 'drawn', 'interaction paint is not visible')
     assert.deepEqual([pose.facing, pose.frame], [facing, frame], 'interaction used wrong pose')
   }
-  const sourcePoses = renders(game, actor, sourceCall.scene)
+  const sourcePoses = renders(game, actor, sourceCall.scene).filter(
+    (pose) => pose.sceneVisit === sourceCall.sceneVisit,
+  )
   const before = sourcePoses.find(
     (e) =>
       e.order > sourceLanding.order && e.order < sourceTurn.order && e.tick === sourceLanding.tick,

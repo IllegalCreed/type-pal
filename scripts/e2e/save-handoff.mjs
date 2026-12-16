@@ -37,6 +37,42 @@ export function assertSaveProvider(provider, story) {
   assert.deepEqual(provider.core?.sourceHashes, story.core?.sourceHashes)
 }
 
+// Each checkpoint runs in a fresh browser context, with one armed quick save.
+// Staging the input slot has no arm and cannot prove that the player pressed F5.
+const mealQuickSaves = [
+  { label: '004.carry', phase: 'carry-save' },
+  { label: '004.end', phase: 'end-save' },
+]
+
+function checkMealQuickSave(trace, receipt, payload, { label, phase }) {
+  assert.equal(receipt.label, label)
+  const arm = { id: 0, phase: label, slot: 1 }
+  assert.deepEqual(receipt.captured.arm, arm, 'meal save arm differs from the planned quick save')
+  const keys = trace.inputs.filter((event) => event.key === 'F5')
+  assert.deepEqual(
+    keys.map((event) => [event.source, event.type, event.phase, event.repeat]),
+    ['keydown', 'keyup'].map((type) => ['actual:dom-key', type, phase, false]),
+    'meal save needs F5 in its own phase',
+  )
+  const capturedIndex = receipt.captured.seq
+  const completionIndex = trace.saveCompletions.findIndex((e) => e.captureSeq === capturedIndex)
+  assert(completionIndex >= 0, 'meal save lacks its completion')
+  assert(
+    trace.saveCaptures.slice(0, capturedIndex).every((e) => e.arm === null),
+    'extra armed save before checkpoint',
+  )
+  assert(
+    trace.saveCompletions.slice(0, completionIndex).every((e) => e.arm === null),
+    'extra completed save before checkpoint',
+  )
+  const captured = assertMealGameSaveInput(trace, capturedIndex, completionIndex, arm, payload)
+  assert.deepEqual(captured, receipt.captured, 'save provider input receipt differs from raw')
+  assert(
+    keys[0].order < captured.order && captured.order < keys[1].order,
+    'meal save did not follow F5 synchronously',
+  )
+}
+
 async function checkMealSaveReceipt(report, traces, saves) {
   assertMealCaseReport(report)
   const contract = await readMealContract()
@@ -83,6 +119,12 @@ async function checkMealSaveReceipt(report, traces, saves) {
   assert.equal(dispatches[0].request.itemId, '272')
   assert.equal(traces[1].final?.control, true)
   assert.equal(traces[1].pages.at(-1)?.page, null)
+  if (report.engine === 'game')
+    assert.equal(
+      report.saveInputCaptures?.length,
+      mealQuickSaves.length,
+      'meal save receipt count differs',
+    )
   for (const [index, checkpoint] of [report.carryCheckpoint, report].entries()) {
     const world = mealSaveView(saves[index].value, report.engine)
     assert.deepEqual(world, checkpoint.endWorld, 'save provider payload differs from end world')
@@ -90,37 +132,17 @@ async function checkMealSaveReceipt(report, traces, saves) {
     if (report.engine === 'reforge')
       assertReforgeRestoreInput(traces[index + 1], saves[index].value)
     if (report.engine === 'game') {
-      const receipt = report.saveInputCaptures?.[index]
-      assert.equal(receipt?.label, index ? '004.end' : '004.carry')
+      const receipt = report.saveInputCaptures[index]
       assert.equal(receipt.context, report.contextTraces[index].context)
-      const trace = traces[index],
-        capturedIndex = receipt.captured.seq
-      const completionIndex = trace.saveCompletions.findIndex((e) => e.captureSeq === capturedIndex)
-      assert(
-        trace.saveCaptures.slice(0, capturedIndex).every((e) => e.arm === null),
-        'extra armed save before checkpoint',
-      )
-      assert(
-        trace.saveCompletions.slice(0, completionIndex).every((e) => e.arm === null),
-        'extra completed save before checkpoint',
-      )
-      const captured = assertMealGameSaveInput(
-        trace,
-        capturedIndex,
-        completionIndex,
-        receipt.captured.arm,
-        saves[index].value,
-      )
-      assert.deepEqual(captured, receipt.captured, 'save provider input receipt differs from raw')
+      checkMealQuickSave(traces[index], receipt, saves[index].value, mealQuickSaves[index])
     }
   }
 }
 
 /** Pin and recheck every input; validation cannot borrow a story's PASS for a saves run. */
 export async function readSaveHandoff(path, story) {
-  const directory = dirname(resolve(path)),
-    references = [{ path: basename(path) }]
-  const reportArtifact = await readEvidenceArtifact(directory, references[0])
+  const directory = dirname(resolve(path))
+  const reportArtifact = await readEvidenceArtifact(directory, { path: basename(path) })
   const report = reportArtifact.value
   assertSaveProvider(report, story)
   const artifacts = [reportArtifact],
@@ -134,7 +156,6 @@ export async function readSaveHandoff(path, story) {
   for (const reference of report.contextTraces) {
     const artifact = await readEvidenceArtifact(directory, reference)
     assert.equal(artifact.binding.status, 'verified', 'handoff trace is not fully bound')
-    references.push(reference)
     artifacts.push(artifact)
     traces.push(artifact.value)
   }
@@ -143,7 +164,6 @@ export async function readSaveHandoff(path, story) {
     : [report.checkpoint]) {
     assert.match(reference.sha256, /^[a-f0-9]{64}$/)
     const artifact = await readEvidenceArtifact(directory, reference)
-    references.push(reference)
     artifacts.push(artifact)
     saves.push(artifact)
   }

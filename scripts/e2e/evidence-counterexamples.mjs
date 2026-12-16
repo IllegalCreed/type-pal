@@ -1,10 +1,51 @@
 import assert from 'node:assert/strict'
-import { compareNpcStateTraces } from './npc-transition-contract.mjs'
+import { compareNpcStateTraces, readNpcTrace } from './npc-transition-contract.mjs'
+
+// Bind the report bytes used by the comparison. A second read after the
+// counterexamples finish could describe a replacement file.
+export async function readCounterPair(paths) {
+  assert.equal(paths.length, 2, 'expected Game and Reforge report paths')
+  const recordings = await Promise.all(paths.map(readNpcTrace))
+  const fragment = recordings[0].report.fragment
+  assert(typeof fragment === 'string' && fragment.length > 0, 'counterexample fragment missing')
+  recordings.forEach(({ report, artifactBinding }, index) => {
+    const engine = ['game', 'reforge'][index]
+    // The standalone 001 Game recording embeds its matrix under phase1-game.
+    const producer = fragment === '001' && engine === 'game' ? 'phase1-game' : engine
+    assert.equal(report.engine, producer, `${fragment} counterexample engine order changed`)
+    assert.equal(report.fragment, fragment, `expected fragment ${fragment}`)
+    assert.equal(report.status, 'passed', `${fragment} requires a passed ${engine} report`)
+    assert.equal(
+      artifactBinding.status,
+      'verified',
+      'counterexample trace requires a digest and size',
+    )
+  })
+  return recordings
+}
+
+export async function readCounterReports(fragment, paths) {
+  const recordings = await readCounterPair(paths)
+  assert.equal(recordings[0].report.fragment, fragment, `expected fragment ${fragment}`)
+  return recordings
+}
+
+export async function readCounterRecordings(fragment, gamePath, reforgePath) {
+  const paths = [gamePath, reforgePath]
+  const recordings = await readCounterReports(fragment, paths)
+  const inputs = recordings.map(({ reportSha256 }, index) => ({
+    path: paths[index],
+    sha256: reportSha256,
+  }))
+  return { game: recordings[0].trace, reforge: recordings[1].trace, inputs }
+}
 
 /** A known incomplete recording can still falsify an independently proved obligation.
  * Never call it a passing baseline, and never count its pre-existing unknown as a rejection.
  */
-export function assertCounterBaseline(comparison) {
+function assertCounterBaseline(comparison, fragment) {
+  if (fragment === '003')
+    assert.deepEqual(comparison.findings, [], 'counterexamples require a passing real baseline')
   assert(
     comparison.findings.every((e) => e.proof?.status === 'unknown'),
     'counter baseline contains an actual failed obligation',
@@ -18,7 +59,7 @@ export function assertCounterBaseline(comparison) {
 /** Shared evidence contract, exercised through the full comparator on captured callers. */
 export function evidenceCounterexamples(game, reforge, fragment) {
   const baseline = compareNpcStateTraces(game, reforge, fragment)
-  assertCounterBaseline(baseline)
+  assertCounterBaseline(baseline, fragment)
   assert(!baseline.findings.some((e) => e.field === 'collector-integrity'))
   const variants = []
   for (const engine of ['game', 'reforge'])
@@ -65,7 +106,7 @@ export function evidenceCounterexamples(game, reforge, fragment) {
       },
       null,
     ])
-  return variants.map(([name, engine, change, field]) => {
+  const results = variants.map(([name, engine, change, field]) => {
     const traces = { game: structuredClone(game), reforge: structuredClone(reforge) }
     change(traces[engine])
     const result = compareNpcStateTraces(traces.game, traces.reforge, fragment)
@@ -79,4 +120,5 @@ export function evidenceCounterexamples(game, reforge, fragment) {
       )
     return { name, status: 'rejected' }
   })
+  return { baseline, results }
 }

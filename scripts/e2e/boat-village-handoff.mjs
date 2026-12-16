@@ -12,7 +12,7 @@ import {
   spriteResource,
 } from './game-pose-semantics.mjs'
 import { proveReforgeEventCull } from './reforge-viewport-evidence.mjs'
-import { verifyStaticSourceExitTouch } from './source-exit-wait.mjs'
+import { verifyStaticSourceExitTouch } from './source-exit-touch.mjs'
 
 const village = 's004'
 const market = 's005'

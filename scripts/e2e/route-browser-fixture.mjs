@@ -41,6 +41,12 @@ export const routeBrowser = () => {
   return { host, point, evaluate, target }
 }
 
+export function dispatchRouteKeyup(target, key) {
+  const event = new Event('keyup')
+  Object.defineProperties(event, { isTrusted: { value: true }, key: { value: key } })
+  target.dispatchEvent(event)
+}
+
 export function releaseContext(host, verifyIgnored = () => {}) {
   const session = new EventEmitter()
   session.send = async (method, options) => {

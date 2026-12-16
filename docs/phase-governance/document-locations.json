@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "2f01a5e24f394498040b93e3c3ef8cfa9a22e7a4028e6f2307deedb3dbc95d88",
+      "afterSha256": "5d061926a1421b71d2150cf7f154c8cfe65529e66153f463dae923f0e1a76899",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 3353,
-        "acceptanceScope": "核基点 102 个原待核路径、两项旧留审、58 个新路径和五处相邻增量。原测试两路合并拆分，工具等字节迁移，两个自动移动调用另留审。"
+        "reviewedLines": 3520,
+        "acceptanceScope": "核 101 个原待核路径、两个原留审、68 个新增路径和 15 个相邻增量，区分归并、退役及保留项。"
       }
     },
     {
@@ -736,7 +736,7 @@
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 201,
         "acceptanceScope": "核治理窗口从活动表退出，保留主线原有分工和旧 E2E 记录。"
@@ -2595,15 +2595,15 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "36cef65d40b5cb594c05423ec909c695b4f3d87a3f9843332d41cc543a1c7514",
+      "afterSha256": "26b580c09c3efdc9b668e8b74aaba76f9139b4fafcc2208553c3ef4f9f284ee8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 710,
+        "reviewedLines": 711,
         "acceptanceScope": "核本卡有限收口和生成索引。"
       }
     },
@@ -7489,6 +7489,19 @@
         "reviewedLines": 97,
         "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-E2E-STEP-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "e24e49b3a99256875e7d1f92e4660919e4be1fe8afbf54013e0e76e468c63aa5",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-16",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 129,
+        "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
+      }
     }
   ],
   "retired": [
@@ -9553,6 +9566,12 @@
       "sha256": "290495cdd87d0bc804aa19fdc8a272e25e0cfa992861f77b7969bcc4c23ee45b",
       "bytes": 1488154,
       "purpose": "章节工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-STEP-1.tar.gz",
+      "sha256": "61b13e05127751caf092c989e29763b227fa6d641c82062846315f9c50c09ec3",
+      "bytes": 2101159,
+      "purpose": "移动和演出取证工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
     }
   ],
   "artifactAliases": [],

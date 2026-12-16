@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 import actors from '../../projects/pal/content/actors.json' with { type: 'json' }
+import { verifySceneContinuation } from './scene-load-continuation.mjs'
 import { checkTransitionTrace, requireTrace } from './trace-refinement.mjs'
 
 // This is a bounded oracle for finite story runs, not a second script interpreter.
@@ -62,10 +63,13 @@ function resolvedCue(cue) {
     if (identity.portrait) {
       const portrait = identity.portrait
       assert(['default', 'expression'].includes(portrait.kind), 'unsupported portrait selection')
+      const expressions = actor.portraits?.expressions
       const asset =
         portrait.kind === 'default'
           ? actor.portraits?.default
-          : actor.portraits?.expressions?.[portrait.expression]
+          : expressions && Object.hasOwn(expressions, portrait.expression)
+            ? expressions[portrait.expression]
+            : undefined
       assert(asset, 'execution contract: missing authored portrait')
       resolved.portrait = { asset, ...(portrait.side === undefined ? {} : { side: portrait.side }) }
     }
@@ -78,10 +82,14 @@ export function expectedScriptCommands(specification) {
   const { flow, stage: stageId = flow.initial, branches = {}, name } = specification
   const stage = flow.stages.find((s) => s.id === stageId)
   assert(stage, `${name}: execution contract lacks initial author stage`)
-  return [
-    ...expectedSequence(stage.entry?.prepare ?? [], [stage.id, 'entry', 'prepare'], branches),
-    ...expectedSequence(stage.body, [stage.id], branches),
-  ]
+  return projectStage(stage, branches)
+}
+
+function projectStage(stage, branches) {
+  const steps = []
+  appendSequence(stage.entry?.prepare ?? [], [stage.id, 'entry', 'prepare'], branches, steps)
+  appendSequence(stage.body, [stage.id], branches, steps)
+  return steps
 }
 
 /** Independently project author data to the observed executable representation. */
@@ -107,176 +115,135 @@ export function executable(command) {
   }
 }
 
-function expectedSequence(body, prefix, branches) {
-  return body.flatMap((command, i) => {
+// The opening observer can record at most 200,000 causal receipts. Each
+// dispatched command needs at least one. This bounds the proof, not the game.
+const maxRecordedCommands = 200_000
+
+function appendSequence(body, prefix, branches, steps) {
+  for (const [i, command] of body.entries()) {
     const path = [...prefix, i]
-    const entry = { path, command: executable(command) }
+    assert(steps.length < maxRecordedCommands, 'execution contract: recording budget exceeded')
+    steps.push({ path, command: executable(command) })
     if (command.kind === 'branch') {
       const arm = branches[JSON.stringify(path)]
       assert(
         ['then', 'else'].includes(arm),
         `execution contract: branch ${JSON.stringify(path)} requires an explicit path`,
       )
-      return [entry, ...expectedSequence(command[arm] ?? [], [...path, 'branch'], branches)]
-    }
-    if (command.kind !== 'repeat') {
-      assert(
-        !['loop', 'breakLoop', 'continueLoop'].includes(command.kind),
-        'execution contract: loop control requires its prefix contract',
-      )
-      assert(
-        command.kind !== 'finishStep' || i === body.length - 1,
-        'execution contract: early finish requires a path contract',
-      )
-      return [entry]
+      appendSequence(command[arm] ?? [], [...path, 'branch'], branches, steps)
+      continue
     }
     assert(
-      Number.isSafeInteger(command.count) && command.count >= 0,
+      !['loop', 'breakLoop', 'continueLoop'].includes(command.kind),
+      'execution contract: loop control requires its prefix contract',
+    )
+    // Only direct terminal instructions have an independently modelled exit.
+    // A nested exit skips the rest of the outer sequence or repeat.
+    if (command.kind === 'finishStep' || command.kind === 'returnScript') {
+      const exit = command.kind === 'finishStep' ? 'finish' : 'return'
+      assert(
+        prefix.length === 1 && i === body.length - 1,
+        `execution contract: early ${exit} requires a path contract`,
+      )
+    }
+    if (command.kind !== 'repeat') continue
+    assert(
+      Number.isSafeInteger(command.count) && command.count > 0,
       'execution contract: invalid repeat count',
     )
+    if (!command.body.length) continue
+    // The comparison only reads this body. The selected branch at a given
+    // path stays the same on each iteration, so its size is known up front.
+    const iteration = []
+    appendSequence(command.body, [...path, 'body'], branches, iteration)
     assert(
-      !command.body.some((c) => c.kind === 'finishStep'),
-      'execution contract: repeat with early finish requires a path contract',
+      command.count <= Math.floor((maxRecordedCommands - steps.length) / iteration.length),
+      'execution contract: repeat exceeds recording budget',
     )
-    return [
-      entry,
-      ...Array.from({ length: command.count }, () =>
-        expectedSequence(command.body, [...path, 'body'], branches),
-      ).flat(),
-    ]
-  })
+    for (let n = 0; n < command.count; n++) {
+      for (const entry of iteration) steps.push(entry)
+    }
+  }
 }
 
-/** An interactive runner can register a background behavior in the source scene
- * after its own load commits. Only a spec requiring that final continuation may
- * cross visits. The load and the off-scene write both need native receipts. */
-function verifySceneContinuation(events, sceneEvents, run, expected, destination) {
-  const load = run.at(-2),
-    select = run.at(-1)
-  const triggers = expected.filter((step) => step.command.command?.kind === 'loadScene')
-  const choice = expected.at(-1)?.command.command
-  assert(
-    triggers.length === 1 &&
-      triggers[0] === expected.at(-2) &&
-      triggers[0].command.command.scene === destination &&
-      choice?.kind === 'selectEntityBehavior' &&
-      choice.channel === 'auto' &&
-      choice.target.scene === run[0].scene &&
-      choice.selection.kind === 'use',
-    'execution-arrival-author: expected a final source-scene automatic selector after the load',
+function verifyExecutionSequence(
+  run,
+  expected,
+  continuation,
+  { name, scene, self, timing, scope },
+) {
+  const proof = checkTransitionTrace(
+    {
+      id: 'finite-author-execution/v1',
+      initial: { pc: 0, order: -1, occurrences: new Set() },
+      // The set is local to one run. Only add an ID after all checks pass,
+      // preserving the full prefix for a failed transition without cloning it.
+      copyState: (state) => ({ ...state }),
+      transitions: {
+        execute: (s, { receipt: e }) => {
+          const o = e.occurrence
+          const context = {
+            engine: e.engine,
+            scene: e.scene,
+            visit: e.sceneVisit,
+            self: o.self,
+            timing: o.timing,
+            scope: o.scope,
+          }
+          const arrival = s.pc === expected.length - 1 ? continuation : null
+          const expectedContext = {
+            engine: 'reforge',
+            scene: arrival?.scene ?? scene,
+            visit: arrival?.sceneVisit ?? run[0].sceneVisit,
+            self,
+            timing,
+            scope,
+          }
+          requireTrace(
+            Number.isSafeInteger(e.sceneVisit) &&
+              e.sceneVisit > 0 &&
+              isDeepStrictEqual(context, expectedContext),
+            'execution-context',
+            expectedContext,
+            context,
+          )
+          requireTrace(
+            Number.isSafeInteger(e.order) && e.order > s.order,
+            'execution-order',
+            `> ${s.order}`,
+            e.order,
+          )
+          requireTrace(
+            Number.isSafeInteger(o.id) && o.id > 0 && !s.occurrences.has(o.id),
+            'execution-identity',
+            'fresh positive occurrence',
+            o.id,
+          )
+          const actual = { path: o.path, command: o.command }
+          requireTrace(
+            isDeepStrictEqual(actual, expected[s.pc]),
+            'execution-transition',
+            expected[s.pc],
+            actual,
+          )
+          s.occurrences.add(o.id)
+          return { pc: s.pc + 1, order: e.order, occurrences: s.occurrences }
+        },
+      },
+      accept: (s) =>
+        requireTrace(s.pc === expected.length, 'execution-complete', expected.length, s.pc),
+    },
+    run.map((receipt) => ({ type: 'execute', receipt })),
   )
-  assert(load && select, 'execution-arrival-continuation: missing last commands')
-  const starts = events.filter((e) => e.runId === load.runId && e.phase === 'run-started')
-  const [start] = starts
-  const inheritsRunner = (e) =>
-    e.engine === 'reforge' &&
-    e.runId === start.runId &&
-    e.activityId === start.activityId &&
-    e.runnerId === start.runnerId
-  assert(
-    starts.length === 1 &&
-      start.author?.kind === 'entity-behavior' &&
-      start.author.channel === 'trigger' &&
-      start.scene === load.scene &&
-      start.sceneVisit === load.sceneVisit &&
-      start.order < run[0].order &&
-      Number.isSafeInteger(start.activityId) &&
-      Number.isSafeInteger(start.runnerId) &&
-      run.every(inheritsRunner),
-    'execution-arrival-runner: load and selector need the same started runner',
-  )
-  const loads = events.filter(
-    (e) =>
-      e.phase === 'command' &&
-      e.runId !== load.runId &&
-      e.order < select.order &&
-      e.occurrence?.command?.command?.kind === 'loadScene',
-  )
-  assert(
-    loads.every((e) =>
-      events.some(
-        (end) =>
-          end.phase === 'run-ended' &&
-          end.runId === e.runId &&
-          end.order > e.order &&
-          end.order < load.order,
-      ),
-    ),
-    'execution-arrival-owner: another runner can own the scene switch',
-  )
-  const boundaries = sceneEvents.filter(
-    (e) =>
-      e.kind === 'scene-lifecycle' &&
-      ['materialized', 'ready'].includes(e.phase) &&
-      load.order < e.order &&
-      e.order < select.order,
-  )
-  const [materialized, ready] = boundaries
-  assert(
-    boundaries.length === 2 &&
-      materialized.phase === 'materialized' &&
-      materialized.source === 'commit:scene-materialized' &&
-      ready.phase === 'ready' &&
-      ready.source === 'commit:scene-ready' &&
-      materialized.scene === destination &&
-      ready.scene === destination &&
-      Number.isSafeInteger(ready.sceneVisit) &&
-      ready.sceneVisit > load.sceneVisit &&
-      materialized.sceneVisit === ready.sceneVisit &&
-      materialized.order < ready.order,
-    'execution-arrival-lifecycle: missing owned materialized and ready receipts',
-  )
-  const [loadEnd, selectEnd] = [load, select].map((command) => {
-    const ends = events.filter(
-      (e) =>
-        e.runId === command.runId &&
-        e.phase === 'leaf-completed' &&
-        e.occurrence?.id === command.occurrence?.id,
-    )
-    const [end] = ends
-    assert(
-      ends.length === 1 &&
-        inheritsRunner(end) &&
-        end.scene === ready.scene &&
-        end.sceneVisit === ready.sceneVisit &&
-        end.source === 'script-runner-core' &&
-        isDeepStrictEqual(end.occurrence, command.occurrence),
-      'execution-arrival-completion: missing the original leaf settlement in the destination',
-    )
-    return end
-  })
-  assert(
-    ready.order < loadEnd.order && loadEnd.order < select.order && select.order < selectEnd.order,
-    'execution-arrival-order: selector must run after the actual load completion',
-  )
-  assert(
-    !events.some(
-      (e) =>
-        e.phase === 'command' &&
-        start.order < e.order &&
-        e.order < select.order &&
-        isDeepStrictEqual(e.occurrence?.command?.command, choice),
-    ),
-    'execution-arrival-selection: source auto behavior was already registered during the voyage',
-  )
-  const selection = (e) =>
-    e.world?.script?.behaviors?.entities?.[choice.target.scene]?.[choice.target.entity]?.auto
-      ?.selection
-  assert(
-    selection(select)?.kind === 'disabled' &&
-      isDeepStrictEqual(selection(selectEnd), choice.selection),
-    'execution-arrival-selection: off-scene automatic selection must commit here',
-  )
-  return {
-    scene: ready.scene,
-    sceneVisit: ready.sceneVisit,
-    load: load.order,
-    materialized: materialized.order,
-    ready: ready.order,
-    loaded: loadEnd.order,
-    command: select.order,
-    completed: selectEnd.order,
+  if (proof.status !== 'proved') {
+    const { before } = proof.witness
+    const witness = {
+      ...proof.witness,
+      before: { ...before, occurrences: [...before.occurrences] },
+    }
+    assert.equal(proof.status, 'proved', `${name}: ${JSON.stringify(witness)}`)
   }
+  return { model: proof.model, checked: proof.checked }
 }
 
 /** Every specification is required exactly once, even if its whole run is absent from the trace. */
@@ -325,70 +292,17 @@ export function verifyFiniteScriptRuns(events, specifications, sceneEvents = [])
       claimed.add(runId)
       // Read ALL commands with this runId, so a changed owner cannot hide an interior command.
       const run = commands.filter((e) => e.runId === runId)
-      const expected = expectedScriptCommands({ flow, stage: stageId, branches, name })
+      const expected = projectStage(stage, branches)
       const continuation = continuationScene
         ? verifySceneContinuation(events, sceneEvents, run, expected, continuationScene)
         : null
-      const proof = checkTransitionTrace(
-        {
-          id: 'finite-author-execution/v1',
-          initial: { pc: 0, order: -1, occurrences: [] },
-          transitions: {
-            execute: (s, { receipt: e }) => {
-              const o = e.occurrence
-              const context = {
-                engine: e.engine,
-                scene: e.scene,
-                visit: e.sceneVisit,
-                self: o.self,
-                timing: o.timing,
-                scope: o.scope,
-              }
-              const arrival = s.pc === expected.length - 1 ? continuation : null
-              const expectedContext = {
-                engine: 'reforge',
-                scene: arrival?.scene ?? scene,
-                visit: arrival?.sceneVisit ?? run[0].sceneVisit,
-                self,
-                timing,
-                scope,
-              }
-              requireTrace(
-                Number.isSafeInteger(e.sceneVisit) &&
-                  e.sceneVisit > 0 &&
-                  isDeepStrictEqual(context, expectedContext),
-                'execution-context',
-                expectedContext,
-                context,
-              )
-              requireTrace(
-                Number.isSafeInteger(e.order) && e.order > s.order,
-                'execution-order',
-                `> ${s.order}`,
-                e.order,
-              )
-              requireTrace(
-                Number.isSafeInteger(o.id) && o.id > 0 && !s.occurrences.includes(o.id),
-                'execution-identity',
-                'fresh positive occurrence',
-                o.id,
-              )
-              const actual = { path: o.path, command: o.command }
-              requireTrace(
-                isDeepStrictEqual(actual, expected[s.pc]),
-                'execution-transition',
-                expected[s.pc],
-                actual,
-              )
-              return { pc: s.pc + 1, order: e.order, occurrences: [...s.occurrences, o.id] }
-            },
-          },
-          accept: (s) =>
-            requireTrace(s.pc === expected.length, 'execution-complete', expected.length, s.pc),
-        },
-        run.map((receipt) => ({ type: 'execute', receipt })),
-      )
-      assert.equal(proof.status, 'proved', `${name}: ${JSON.stringify(proof.witness)}`)
+      const proof = verifyExecutionSequence(run, expected, continuation, {
+        name,
+        scene,
+        self,
+        timing,
+        scope,
+      })
       return {
         name,
         runId,
@@ -400,7 +314,7 @@ export function verifyFiniteScriptRuns(events, specifications, sceneEvents = [])
         occurrences: run,
         ...(continuation ? { continuation } : {}),
         command: run.at(-1),
-        proof: { model: proof.model, checked: proof.checked },
+        proof,
       }
     },
   )

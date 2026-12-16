@@ -6,6 +6,7 @@ import {
   sourceBoatFrames,
   sourceRowerWord,
 } from './boat-terminal-contract.mjs'
+import { commandCompletion } from './script-command-origin.mjs'
 
 const rower = { scene: 's005', entity: 'e117' }
 const leaf = (event) => event.occurrence?.command?.command
@@ -13,7 +14,9 @@ const leaf = (event) => event.occurrence?.command?.command
 /** A resource-legal frame substitution still fails against the actual pose writer. */
 export function verifyMountedRowerDraws(reforge, renders) {
   const draws = renders(reforge, 'e117', 's005')
-  const actors = reforge.events.filter((event) => event.kind === 'actor' && event.id === 'e117')
+  const actors = reforge.events.filter(
+    (event) => event.kind === 'actor' && event.id === rower.entity && event.scene === rower.scene,
+  )
   for (const draw of draws) {
     if (draw.frame === null) continue
     const actor = actors.findLast(
@@ -155,6 +158,7 @@ export function verifyMountedRower(game, reforge, receipts, { renders, moves }) 
     boarding[0].sceneVisit,
     'mounted rower borrowed another terminal visit',
   )
+  assert.equal(terminal.runId, boarding[0].runId, 'mounted rower borrowed another boarding run')
   const ownRide = reforge.causes.filter(
     (event) =>
       event.runId === terminal.runId &&
@@ -187,16 +191,13 @@ export function verifyMountedRower(game, reforge, receipts, { renders, moves }) 
       step.order < setter.order && setter.order < step.draw.order,
       'mounted rower stroke missed its first actual draw',
     )
-    const completions = ownRide.filter(
-      (event) => event.phase === 'leaf-completed' && event.occurrence?.id === setter.occurrence.id,
-    )
-    assert.equal(completions.length, 1, 'mounted rower stroke lacks its actual completion')
+    const completed = commandCompletion(ownRide, setter, 'stroke completion')
     assert(
-      setter.order < completions[0].order && completions[0].order < step.draw.order,
+      setter.order < completed.order && completed.order < step.draw.order,
       'mounted rower frame write was late',
     )
     assert.deepEqual(
-      completions[0].lifecycle?.authority?.e117,
+      completed.lifecycle?.authority?.e117,
       { kind: 'mount', parent: 'e116', dx: -2, dy: 2.25 },
       'mounted rower frame write lacks actual carrier authority',
     )

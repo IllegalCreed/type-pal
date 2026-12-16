@@ -8,6 +8,7 @@ import { committedRouteReceipt, installCommittedRoutePlayback } from './committe
 import { continuousGrid, continuousScene } from './continuous-route.mjs'
 import { readErrandGame, readErrandReforge } from './errand-observer.mjs'
 import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import {
   INN_DOOR_RETURN_END,
@@ -147,7 +148,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
     const world = frame?.painted && worlds[frame.world]
     if (
       world?.scene !== scene ||
-      frame.atMs < after ||
+      (after !== undefined && frame.atMs <= after) ||
       frame.effects.held ||
       frame.effects.blackHold ||
       frame.effects.battle ||
@@ -254,6 +255,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
           pages: [],
           markers: {},
           encounters: [],
+          secondaryDiagnostics: [],
         })
 
         let page = live?.page
@@ -261,12 +263,20 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
         let scene = INN_DOOR_RETURN_START.scene
         let previousPage
         const snapshot = () => page.evaluate(game ? readErrandGame : readErrandReforge)
-        const archive = () => readLongEvidenceArchive(page)
+        const {
+          read: archive,
+          diagnose,
+          diagnoseStatus,
+        } = guardedEvidenceReader({
+          page: () => page,
+          read: readLongEvidenceArchive,
+          diagnostics: report.secondaryDiagnostics,
+        })
         const evidence = (afterOrder) =>
           page.evaluate((order) => window.__readErrandRouteInterval(order), afterOrder)
         const clock = () => page.evaluate(() => performance.now())
         const readPage = () => page.evaluate(game ? readGamePage : readReforgePage)
-        const standing = (point, after = 0) =>
+        const standing = (point, after) =>
           until(
             () => page.evaluate(readStandingFrame, { ...point, after }),
             Boolean,
@@ -568,7 +578,9 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
           }
           await dialogue('wang-warning', INN_DOOR_RETURN_END, 'up', 76, 7)
           await control(INN_DOOR_RETURN_END)
-          report.markers.end = await standing(INN_DOOR_RETURN_END, report.pages.at(-1).atMs)
+          // The first clear paint can precede Enter keyup. Keep it for the clearance check,
+          // but end the input window on a fresh paint after release and return of control.
+          report.markers.end = await standing(INN_DOOR_RETURN_END, await clock())
           report.storyBounds = {
             startAtMs: report.markers.start.atMs,
             endAtMs: report.markers.end.atMs,
@@ -646,32 +658,37 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            report.rejectedWorld = await snapshot().catch(() => null)
-            const battle = await battleTrace().catch(() => null)
-            if (battle?.events.length && !report.escapeTrace)
-              report.escapeTrace = await writeEvidenceArtifact(
-                out,
-                '021-rejected-escape.json',
-                battle,
-              )
-            const trace = await archive().catch(() => null)
-            if (trace && !report.contextTraces)
+          await diagnoseStatus(async () => {
+            report.rejectedWorld = await snapshot()
+          })
+          if (!report.escapeTrace)
+            await diagnoseStatus(async () => {
+              const battle = await battleTrace()
+              if (battle.events.length)
+                report.escapeTrace = await writeEvidenceArtifact(
+                  out,
+                  '021-rejected-escape.json',
+                  battle,
+                )
+            })
+          if (!report.contextTraces)
+            await diagnose(async () => {
               report.rejectedTrace = await writeLongEvidenceArtifact(
                 out,
                 '021-rejected-trace.json',
-                trace,
+                await archive(),
               )
-            const rendered = await page
-              .evaluate(() => window.__palacePresentation.read())
-              .catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '021-rejected-presentation.json',
-                rendered,
-              )
-          }
+            })
+          if (!report.presentation)
+            await diagnoseStatus(async () => {
+              const rendered = await page.evaluate(() => window.__palacePresentation.read())
+              if (rendered.frames.length)
+                report.rejectedPresentation = await writeEvidenceArtifact(
+                  out,
+                  '021-rejected-presentation.json',
+                  rendered,
+                )
+            })
           throw error
         }
       },

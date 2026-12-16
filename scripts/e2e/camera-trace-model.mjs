@@ -50,6 +50,17 @@ export function cameraProfile(scene, engine) {
   }
 }
 
+function visitKey({ scene, sceneVisit }) {
+  requireTrace(
+    Number.isSafeInteger(sceneVisit) && sceneVisit > 0,
+    'camera-scene-visit',
+    'positive visit number on party commits and draws',
+    sceneVisit,
+    'unknown',
+  )
+  return `${scene}/${sceneVisit}`
+}
+
 /** Declared follow-camera contract for stories without authored pans.
  * Compare every actual view against independently committed party coordinates. Computing a
  * cull rectangle from the same camera cannot validate that camera. This obligation can.
@@ -93,14 +104,14 @@ export function checkFollowCamera(trace, engine, profileFor = cameraProfile) {
             p,
             'unknown',
           )
-          s.party[`${e.scene}/${e.sceneVisit}`] = {
+          s.party[visitKey(e)] = {
             order: e.order,
             pixel: engine === 'game' ? p : [16 * (p[0] - p[1]), 8 * (p[0] + p[1])],
           }
           return s
         },
         draw: (s, e) => {
-          const party = s.party[`${e.scene}/${e.sceneVisit}`]
+          const party = s.party[visitKey(e)]
           requireTrace(
             party && party.order < e.order,
             'camera-party-commit',

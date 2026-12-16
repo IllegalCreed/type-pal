@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import { isDeepStrictEqual } from 'node:util'
 import {
   bindSceneHandoffVideo,
   compareSceneHandoff,
@@ -13,7 +14,7 @@ const target = {
   scene: 's001',
   map: 'map-012',
   camera: [1168, 136],
-  leader: { position: [1328, 248], sprite: 193, frame: 11 },
+  leader: { position: [1328, 248], sprite: 193, frame: 11, facing: 'down' },
 }
 const contract = { source: source.scene, sourceCue: 'parting', targetCue: 'wake', target }
 
@@ -54,20 +55,27 @@ test('every visible reveal frame needs the actual target camera and feet', () =>
   const valid = example()
   const baseline = compareSceneHandoff(valid, contract)
   assert.equal(baseline.status, 'passed')
-  const bad = structuredClone(valid)
-  const row = bad.find((row) => row.captureFrame === baseline.firstVisible.captureFrame)
-  row.world = {
-    ...row.world,
-    camera: [1040, 248],
-    leader: { ...row.world.leader, position: [1200, 360] },
+  // At 1/32 brightness the two bands are already 3 and 6, within the
+  // handoff's black threshold (7). The first fully zero sample is 32.
+  assert.equal(baseline.firstBlack.captureFrame, 31)
+  assert.equal(baseline.firstVisible.captureFrame, 33)
+  assert.equal(baseline.firstTargetDialogue.captureFrame, 46)
+  for (const [index, change] of [
+    [33, { camera: [1040, 248] }],
+    [39, { leader: { ...target.leader, position: [1200, 360] } }],
+  ]) {
+    const bad = valid.with(index, { ...valid[index], world: { ...target, ...change } })
+    assert.deepEqual(
+      bad.flatMap(({ world }, i) => (isDeepStrictEqual(world, valid[i].world) ? [] : [i])),
+      [index],
+    )
+    const proof = compareSceneHandoff(bad, contract)
+    assert.equal(proof.status, 'rejected')
+    assert.deepEqual(
+      proof.findings.map(({ issue, captureFrame }) => [issue, captureFrame]),
+      [['wrong-visible-scene-frame', index]],
+    )
   }
-  assert.equal(bad.filter((candidate) => candidate.world.camera[0] === 1040).length, 1)
-  const proof = compareSceneHandoff(bad, contract)
-  assert.equal(proof.status, 'rejected')
-  assert.deepEqual(
-    proof.findings.map(({ issue, captureFrame }) => [issue, captureFrame]),
-    [['wrong-visible-scene-frame', row.captureFrame]],
-  )
 })
 
 test('a retained portrait and text must fade with the background', () => {
@@ -88,7 +96,7 @@ test('a foreign frame in the encoded handoff fails despite a correct draw journa
     luma: Buffer.from(luma, 'base64'),
   }))
   assert.equal(bindSceneHandoffVideo(encoded, recording, proof, 0).status, 'passed')
-  const index = proof.firstVisible.captureFrame
+  const index = 33
   encoded[index].luma = luma(20, 240)
   const bad = bindSceneHandoffVideo(encoded, recording, proof, 0)
   assert.equal(bad.status, 'encoded-handoff-mismatch')
@@ -119,11 +127,8 @@ test('an encoded frame may retain its last actual sample through a long submissi
 test('an extra scene cannot bypass review by returning to the expected route', () => {
   const frames = example()
   assert.equal(requireSceneTransferCoverage(frames, ['s002', 's001']), null)
-  const altered = [
-    ...frames.slice(0, 18),
-    { ...frames[17], world: { ...frames[17].world, scene: 's017' } },
-    ...frames.slice(18),
-  ]
+  const altered = structuredClone(frames)
+  altered[18].world = { ...source, scene: 's017' }
   assert.deepEqual(requireSceneTransferCoverage(altered, ['s002', 's001']).route, [
     's002',
     's017',

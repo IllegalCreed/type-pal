@@ -7,23 +7,42 @@ const one = (items, message) => {
   return items[0]
 }
 
-function verifyEffectObservations(trace, binding, receipts, runIds, actors, leaves) {
+// Count an increment only after verifying the actual actor observation. A
+// cancelled step without a commit contributes no phase.
+function observedIncrements(trace, binding, motion, actors) {
+  const changes = []
+  // Occurrence ids are local to a run. Keep the activation that supplied
+  // each binding instead of searching a pooled list of all visits.
+  const runs = new Map(binding.runs.map((run) => [run.runId, run]))
+  const leaves = new Map()
+  for (const run of runs.values())
+    for (const leaf of run.leaves) {
+      assert(!leaves.has(leaf.command), 'capture phase observation leaf lacks unique binding')
+      leaves.set(leaf.command, { run, leaf })
+    }
   const entity = binding.entity,
     actorAt = (order, sceneVisit) =>
       actors.find((event) => event.order === order && event.sceneVisit === sceneVisit),
     latestBefore = (order, sceneVisit) =>
-      actors.filter((event) => event.sceneVisit === sceneVisit && event.order < order).at(-1)
+      actors.findLast((event) => event.sceneVisit === sceneVisit && event.order < order)
   for (const event of trace.causes.filter(
     (candidate) =>
       candidate.phase === 'command' &&
-      runIds.has(candidate.runId) &&
+      runs.has(candidate.runId) &&
       candidate.occurrence?.command?.kind === 'leaf',
   )) {
-    const proof = one(
-        leaves.filter((leaf) => leaf.command === event.order),
-        'capture phase observation leaf lacks unique binding',
-      ),
-      command = event.occurrence.command.command
+    const record = leaves.get(event.order)
+    assert(record, 'capture phase observation leaf lacks unique binding')
+    const { run, leaf: proof } = record
+    assert(
+      run.runId === event.runId &&
+        run.sceneVisit === event.sceneVisit &&
+        event.scene === binding.scene,
+      'capture phase leaf belongs to another activation',
+    )
+    leaves.delete(event.order)
+    const command = event.occurrence.command.command
+    assert.equal(proof.occurrence, event.occurrence.id, 'capture phase leaf has wrong occurrence')
     if (command.kind === 'wait') continue
     assert.deepEqual(
       command.target,
@@ -32,12 +51,18 @@ function verifyEffectObservations(trace, binding, receipts, runIds, actors, leav
     )
     if (command.kind === 'stepEntity') {
       const route = one(
-        receipts.motion.filter(
+        motion.filter(
           (candidate) =>
             candidate.registration.runId === event.runId &&
+            candidate.sceneVisit === event.sceneVisit &&
             candidate.registration.occurrence.id === event.occurrence.id,
         ),
         'capture phase observation step lacks unique actual route',
+      )
+      assert.equal(route.slotId, proof.slot, 'capture phase route uses another slot')
+      assert(
+        route.commits.length <= 1 && !route.noOps.length,
+        'capture phase step has extra displacement',
       )
       if (!route.commits.length) continue
       const acknowledgement = one(
@@ -49,6 +74,11 @@ function verifyEffectObservations(trace, binding, receipts, runIds, actors, leav
             receipt.sceneVisit === event.sceneVisit,
         ),
         'capture phase observation step lacks unique acknowledgement',
+      )
+      assert.equal(
+        acknowledgement.occurrence.id,
+        event.occurrence.id,
+        'capture phase commit belongs to another leaf',
       )
       const pose = acknowledgement.poses[entity],
         observed = actorAt(pose.commitOrder, event.sceneVisit),
@@ -68,6 +98,7 @@ function verifyEffectObservations(trace, binding, receipts, runIds, actors, leav
         observed.state,
         'capture phase step acknowledgement differs from its actor observation',
       )
+      changes.push({ order: observed.order, mode: 'gait' })
       continue
     }
     assert.equal(
@@ -104,7 +135,16 @@ function verifyEffectObservations(trace, binding, receipts, runIds, actors, leav
       observed.state,
       'capture phase animation completion differs from its actor observation',
     )
+    changes.push({ order: observed.order, mode: 'explicit' })
   }
+  assert.equal(leaves.size, 0, 'capture phase contains unexecuted leaf bindings')
+  changes.sort((a, b) => a.order - b.order)
+  assert.equal(
+    new Set(changes.map((change) => change.order)).size,
+    changes.length,
+    'capture phase counts an effect twice',
+  )
+  return changes
 }
 
 // A saved gait counter is cumulative, unlike the primary renderer's modulo
@@ -126,89 +166,32 @@ export function verifyAutomaticCapturePhase(trace, binding, receipts) {
     ),
     'capture phase word has another register writer',
   )
+  assert.equal(runIds.size, binding.runs.length, 'capture phase duplicates an activation')
   assert.equal(runs.length, binding.runs.length, 'capture phase lost an activation')
   assert(runs.length && runs[0].resume === null, 'capture phase lacks its initial activation')
+  for (const [index, run] of runs.entries()) {
+    const proof = binding.runs[index]
+    assert(
+      run.runId === proof.runId &&
+        run.sceneVisit === proof.sceneVisit &&
+        run.scene === binding.scene &&
+        run.author?.entity === entity &&
+        run.author.scene === binding.scene &&
+        run.author.channel === binding.channel &&
+        run.author.behavior === binding.behavior,
+      'capture phase activation differs from binding',
+    )
+  }
+  const latestActor = (event) =>
+    actors.findLast((row) => row.sceneVisit === event.sceneVisit && row.order < event.order)
   const seed = runs[0].poses[entity],
-    initial = actors.findLast((event) => event.order < runs[0].order)
-  assert.equal(seed.commitOrder, initial.order, 'capture phase borrowed its initial pose')
+    initial = latestActor(runs[0])
+  assert.equal(seed.commitOrder, initial?.order, 'capture phase borrowed its initial pose')
   assert.deepEqual(seed.state, initial.state, 'capture phase initial pose differs')
   assert.equal(root.currentFrameNum, 0, 'capture phase nonzero initial register unsupported')
   for (const field of ['override', 'gait', 'explicit', 'action'])
     assert.equal(seed.state.frameDebug[field], null, 'capture phase initial register is not empty')
-  const leaves = binding.runs.flatMap((run) => run.leaves),
-    changes = []
-  verifyEffectObservations(trace, binding, receipts, runIds, actors, leaves)
-  for (const event of trace.causes.filter(
-    (event) =>
-      event.phase === 'command' &&
-      runIds.has(event.runId) &&
-      event.occurrence?.command?.kind === 'leaf',
-  )) {
-    const proof = one(
-        leaves.filter((leaf) => leaf.command === event.order),
-        'capture phase leaf lacks unique binding',
-      ),
-      command = event.occurrence.command.command
-    assert.equal(proof.occurrence, event.occurrence.id, 'capture phase leaf has wrong occurrence')
-    if (command.kind === 'wait') continue
-    assert.deepEqual(
-      command.target,
-      { scene: binding.scene, entity },
-      'capture phase has another target',
-    )
-    if (command.kind === 'stepEntity') {
-      const route = one(
-        receipts.motion.filter(
-          (route) =>
-            route.registration.runId === event.runId &&
-            route.registration.occurrence.id === event.occurrence.id,
-        ),
-        'capture phase step lacks unique actual route',
-      )
-      assert.equal(route.slotId, proof.slot, 'capture phase route uses another slot')
-      assert(
-        route.commits.length <= 1 && !route.noOps.length,
-        'capture phase step has extra displacement',
-      )
-      if (!route.commits.length) continue
-      const commit = one(
-        trace.causes.filter(
-          (receipt) =>
-            receipt.phase === 'motion-slot-committed' &&
-            receipt.slotId === route.slotId &&
-            receipt.runId === event.runId &&
-            receipt.sceneVisit === event.sceneVisit,
-        ),
-        'capture phase step lacks unique commit acknowledgement',
-      )
-      assert.equal(
-        commit.occurrence.id,
-        event.occurrence.id,
-        'capture phase commit belongs to another leaf',
-      )
-      changes.push({ order: commit.poses[entity].commitOrder, mode: 'gait' })
-    } else {
-      assert.equal(command.kind, 'animEntity', 'capture phase leaf is not a register increment')
-      if (proof.completed === null) continue
-      const completed = one(
-        trace.causes.filter(
-          (receipt) =>
-            receipt.order === proof.completed &&
-            receipt.phase === 'leaf-completed' &&
-            receipt.runId === event.runId &&
-            receipt.occurrence.id === event.occurrence.id,
-        ),
-        'capture phase animation lacks actual completion',
-      )
-      changes.push({ order: completed.poses[entity].commitOrder, mode: 'explicit' })
-    }
-  }
-  changes.sort((a, b) => a.order - b.order)
-  assert.equal(
-    new Set(changes.map((change) => change.order)).size,
-    changes.length,
-    'capture phase counts an effect twice',
-  )
+  const changes = observedIncrements(trace, binding, receipts.motion, actors)
   const expectedAt = (order) => {
     const prefix = changes.filter((change) => change.order < order)
     return { counter: prefix.length, mode: prefix.at(-1)?.mode ?? null }
@@ -244,7 +227,7 @@ export function verifyAutomaticCapturePhase(trace, binding, receipts) {
   const result = []
   for (const capture of captures) {
     const own = capture.poses[entity],
-      observed = actors.findLast((event) => event.order < capture.order),
+      observed = latestActor(capture),
       expected = expectedAt(capture.order),
       motion =
         expected.mode === 'gait'
@@ -252,7 +235,7 @@ export function verifyAutomaticCapturePhase(trace, binding, receipts) {
           : expected.mode === 'explicit'
             ? { explicitAnimation: expected.counter }
             : {}
-    assert.equal(own.commitOrder, observed.order, 'capture phase borrowed an old observation')
+    assert.equal(own.commitOrder, observed?.order, 'capture phase borrowed an old observation')
     assert.deepEqual(own.state, observed.state, 'capture phase own observation differs')
     checkDebug(own.state, expected)
     assert.deepEqual(
@@ -286,9 +269,9 @@ export function verifyAutomaticCapturePhase(trace, binding, receipts) {
         'capture phase restore changed saved motion',
       )
       const pose = projection.poses[entity],
-        observed = actors.find((event) => event.order === pose.commitOrder)
+        observed = latestActor(projection)
       assert(
-        observed && observed.order < projection.order,
+        observed && observed.order === pose.commitOrder,
         'capture phase projection borrowed a pose',
       )
       assert.deepEqual(pose.state, observed.state, 'capture phase projected observation differs')

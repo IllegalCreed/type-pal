@@ -41,10 +41,12 @@ export function instrumentEntityActions(code, file) {
           ts.isCallExpression(fn.parent) &&
           fn.parent.expression.getText(ast) === 'entityActions.advance'
         )
+          // The host freezes page actions during the encounter and entry
+          // transition too. Sample the ownership inputs before the gate runs.
           add(
             'action-gate-input',
             node.getStart(ast),
-            "\nglobalThis.__openingCauseActionGateInputs?.({entity:id,source,owner:owner??null,battle:!!battleHost.active,present:!!entity,visible:!!entity&&entityLifecycleGates(entity).visible,fixed:worldPresentation.hasEntityFrame(id),gait:motion.hasGait(id),explicit:motion.hasExplicitAnimation(id),entryHeld,sourceExitHeld,held:authority.get(id)?.kind==='script'&&!transporting,ownerHeld:owner!==undefined&&authority.get(owner)?.kind==='script'});\n",
+            "\nglobalThis.__openingCauseActionGateInputs?.({entity:id,source,owner:owner??null,battle:hostileBusy||worldBattleEntry!==undefined||battleHost.active!==null,present:!!entity,visible:!!entity&&entityLifecycleGates(entity).visible,fixed:worldPresentation.hasEntityFrame(id),gait:motion.hasGait(id),explicit:motion.hasExplicitAnimation(id),entryHeld,sourceExitHeld,held:authority.get(id)?.kind==='script'&&!transporting,ownerHeld:owner!==undefined&&authority.get(owner)?.kind==='script'});\n",
           )
       }
       ts.forEachChild(node, visit)

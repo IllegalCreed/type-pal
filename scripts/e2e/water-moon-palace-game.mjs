@@ -287,6 +287,7 @@ export async function runWaterMoonPalaceGame(args = process.argv.slice(2), live)
             engine: 'game',
             plan,
             beforeFirstInput,
+            consecutiveSteps: plan.id === routes.linger.id,
             scene: plan.steps[0].scene,
             id: plan.id,
             phase,

@@ -19,7 +19,7 @@ import { verifyRestoredAutomaticActivations } from './restored-automatic-cycle.m
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { authoredTerminalCursor } from './script-terminal-intent.mjs'
 import { indexWaitReceipts, verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
-import { verifyStaticSourceExitTouch } from './source-exit-wait.mjs'
+import { verifyStaticSourceExitTouch } from './source-exit-touch.mjs'
 import { stationaryAutomaticCertificates } from './stationary-automatic-cycle.mjs'
 import { verifyStoryHolds, verifyStoryWorkIO } from './story-hold-schedule.mjs'
 import { verifyStoryMotion, verifyStoryPartyMotion } from './story-motion-contract.mjs'
@@ -240,6 +240,15 @@ export function verifyStoryWaits(trace, handoffs, renders, slots, frameCounts) {
   return results.sort((a, b) => a.start - b.start)
 }
 
+// The source exit holds gameplay motion even though the world tick advances.
+// Count only beats established by a timer receipt or a verified static touch.
+export function reservedMotionBeats(waits, sourceTouches) {
+  return [
+    ...waits.flatMap(({ sourceTouch }) => sourceTouch?.worldBeats ?? []),
+    ...sourceTouches.flatMap(({ hold }) => hold.map(({ order }) => order)),
+  ]
+}
+
 export function compareStoryPresentationIntent(
   game,
   reforge,
@@ -300,10 +309,15 @@ export function compareStoryPresentationIntent(
   check(
     'motion',
     () =>
-      verifyStoryMotion(reforge, result.slots, participants, moves, result.handoffs, history, [
-        ...(result.waits?.flatMap(({ sourceTouch }) => sourceTouch?.worldBeats ?? []) ?? []),
-        ...result.sourceTouches.flatMap(({ hold }) => hold.map(({ order }) => order)),
-      ]),
+      verifyStoryMotion(
+        reforge,
+        result.slots,
+        participants,
+        moves,
+        result.handoffs,
+        history,
+        reservedMotionBeats(result.waits ?? [], result.sourceTouches),
+      ),
     ['slots', 'handoffs', 'sourceTouches'],
   )
   check('dialogues', () =>

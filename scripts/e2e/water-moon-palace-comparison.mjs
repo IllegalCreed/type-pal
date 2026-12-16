@@ -7,6 +7,7 @@ import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
+import { assertConsecutiveRouteSteps } from './fixed-route-plan.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
@@ -69,7 +70,8 @@ function nativeReady(trace, engine, party, endOrder, nextMove) {
 export function measureWaterMoonPalaceRoute({ report, trace }) {
   const { engine } = report
   const game = engine === 'game'
-  const plans = Object.values(waterMoonPalaceRoutes(engine))
+  const routes = waterMoonPalaceRoutes(engine)
+  const plans = Object.values(routes)
   const { legs, inputs } = report.route
   assert.equal(legs.length, plans.length, '010 route leg count changed')
   assert.equal(new Set(legs.map(({ phase }) => phase)).size, legs.length)
@@ -153,6 +155,8 @@ export function measureWaterMoonPalaceRoute({ report, trace }) {
       plan.steps,
       `${plan.id} native route diverged`,
     )
+    // A pause on the approach to e342 resets the stride before the landing paint.
+    if (plan.id === routes.linger.id) assertConsecutiveRouteSteps(trace, replay.steps)
     for (const { key, order } of replay.steps) {
       const active = arrows.findLast((event) => event.order < order)
       assert(active?.type === 'keydown' && active.key === key, `unbound 010 walk at ${order}`)

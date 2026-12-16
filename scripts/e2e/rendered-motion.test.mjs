@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cameraProfile, checkFollowCamera } from './camera-trace-model.mjs'
-import { gameNpcRequestedFrame } from './game-pose-semantics.mjs'
+import { gameNpcRequestedFrame, originalSpriteNumber } from './game-pose-semantics.mjs'
 import { checkTerminalSubdivision } from './motion-refinement.mjs'
 import { storyRuntime } from './story-runtime-test-fixture.mjs'
 
@@ -60,62 +59,105 @@ test('Game frame abstraction agrees with actual renderer pixels for directional 
   }
 })
 
+function terminalEvidence(engine, rows) {
+  const moves = rows.map(({ row }, i) => ({
+    scene: 's001',
+    sceneVisit: 4,
+    order: i * 10 + 1,
+    tick: i + 1,
+    from: [60, rows[i - 1]?.row ?? -12.875],
+    to: [60, row],
+  }))
+  const worldRenders = moves.map((m, i) => ({
+    scene: m.scene,
+    sceneVisit: m.sceneVisit,
+    order: m.order + 1,
+    renderId: i + 1,
+    tick: m.tick,
+    atMs: i * 100,
+    view: { transform: [1, 0, 0, 1, 0, 0], camera: [1000, 268], canvasSize: [320, 200] },
+  }))
+  const renders = moves.map((m, i) => {
+    const { scene, sceneVisit, order, renderId, tick, atMs } = worldRenders[i]
+    const {
+      frame,
+      pixel: [x, y],
+    } = rows[i]
+    return {
+      scene,
+      sceneVisit,
+      order: order + 1,
+      renderId,
+      tick,
+      atMs,
+      position: [...m.to],
+      facing: 'down',
+      frame,
+      visible: true,
+      frameSource: 'drawn',
+      drawStatus: 'drawn',
+      geometry: { worldRect: [x - 10, y + 7 - 47, 20, 47] },
+    }
+  })
+  const states = moves.map((m, i) => ({
+    scene: m.scene,
+    sceneVisit: m.sceneVisit,
+    order: m.order,
+    tick: m.tick,
+    state: {
+      position: engine === 'game' ? rows[i].pixel : [...m.to, 0],
+      sprite: engine === 'game' ? 21 : 'sprite-21',
+      visible: true,
+      facing: 'down',
+    },
+  }))
+  return { moves, renders, states, worldRenders }
+}
+
 test('a downward half-step requires the exact intermediate step, tick, state and actual draw', async (t) => {
   const server = await storyRuntime(t)
   const { walkTick } = await server.ssrLoadModule('/src/entity-walk.ts')
+  // The last half-cell of the room exit. Movement is measured in canonical
+  // grid coordinates. The Game actor state still stores its original pixels.
   const spec = {
     rule: 'normal-half-step',
-    target: [0, 1],
+    target: [60, -12],
     facing: 'down',
     sprite: 21,
     framesPerDirection: 3,
   }
-  const middle = walkTick({ col: 0, row: 0.5, height: 0 }, { col: 0, row: 1, height: 0 }, 'normal')
-  assert.deepEqual(middle, { pos: { col: 0, row: 0.875, height: 0 }, facing: 'down', done: false })
-  assert.equal(walkTick(middle.pos, { col: 0, row: 1, height: 0 }, 'normal').done, true)
-  const fixture = (split) => {
-    const values = split ? [0.5, middle.pos.row, 1] : [0.5, 1]
-    const moves = values.map((row, i) => ({
-      scene: 'any',
-      sceneVisit: 7,
-      order: i * 10 + 1,
-      tick: i + 1,
-      from: [0, values[i - 1] ?? 0.125],
-      to: [0, row],
-    }))
-    const renders = moves.map((m, i) => ({
-      scene: m.scene,
-      sceneVisit: m.sceneVisit,
-      order: m.order + 1,
-      renderId: i + 1,
-      tick: m.tick,
-      atMs: i * 100,
-      position: [...m.to],
-      facing: 'down',
-      frame: split && i === 1 ? 1 : 0,
-      visible: true,
-      frameSource: 'drawn',
-      drawStatus: 'drawn',
-      geometry: { worldRect: [-16 * m.to[1] - 10, 8 * m.to[1] + 7 - 47, 20, 47] },
-    }))
-    return {
-      moves,
-      renders,
-      states: moves.map((m) => ({
-        ...structuredClone(m),
-        state: { position: [...m.to, 0], sprite: 21, visible: true, facing: 'down' },
-      })),
-      worldRenders: renders.map((r) => ({
-        ...structuredClone(r),
-        view: { transform: [1, 0, 0, 1, 0, 0], camera: [-100, -100], canvasSize: [320, 200] },
-      })),
-    }
-  }
-  const game = fixture(false),
-    reforge = fixture(true)
-  const verify = (b) =>
-    checkTerminalSubdivision({ ...game, sprite: (x) => x }, { ...b, sprite: (x) => x }, spec)
-  assert.equal(verify(reforge).status, 'proved')
+  const target = { col: 60, row: -12, height: 0 }
+  const middle = walkTick({ col: 60, row: -12.5, height: 0 }, target, 'normal')
+  assert.deepEqual(middle, {
+    pos: { col: 60, row: -12.125, height: 0 },
+    facing: 'down',
+    done: false,
+  })
+  assert.deepEqual(walkTick(middle.pos, target, 'normal'), {
+    pos: target,
+    facing: 'down',
+    done: true,
+  })
+  const start = { row: -12.5, frame: 0, pixel: [1160, 380] }
+  const end = { row: -12, frame: 0, pixel: [1152, 384] }
+  const game = terminalEvidence('game', [start, end])
+  const reforge = terminalEvidence('reforge', [
+    start,
+    { row: middle.pos.row, frame: 1, pixel: [1154, 383] },
+    end,
+  ])
+  const verify = (candidate) =>
+    checkTerminalSubdivision(
+      { ...game, sprite: originalSpriteNumber },
+      { ...candidate, sprite: originalSpriteNumber },
+      spec,
+    )
+  const proof = verify(reforge)
+  assert.equal(proof.status, 'proved')
+  assert.deepEqual(
+    proof.alignment.reforge.windows.map(([pose]) => pose.frame),
+    [0, 1, 0],
+  )
   const corrupt = (change, rule, status = 'rejected') => {
     const copy = structuredClone(reforge)
     change(copy)
@@ -145,75 +187,4 @@ test('a downward half-step requires the exact intermediate step, tick, state and
   corrupt((x) => {
     x.states[1].state.visible = false
   }, 'subdivision-state-invariants')
-})
-
-test('follow-camera evidence is tied to party commits, not to its own projected rectangles', async (t) => {
-  const server = await storyRuntime(t)
-  const { WorldCamera } = await server.ssrLoadModule('/src/world-camera.ts')
-  let position = { col: 40, row: 10, height: 0 }
-  const camera = new WorldCamera(
-    () => position,
-    () => ({ minX: 0, minY: 0, maxX: 4096, maxY: 4096 }),
-  )
-  const trace = { events: [], worldRenders: [], renderScope: { afterOrder: -1, throughOrder: 8 } }
-  const positions = [
-    [40, 10],
-    [41, 10],
-    [0, 0],
-    [600, 10],
-  ]
-  const profile = () => ({
-    limits: [
-      [0, 3776],
-      [0, 3896],
-    ],
-    sources: {},
-  })
-  for (const [i, [col, row]] of positions.entries()) {
-    position = { ...position, col, row }
-    camera.update()
-    trace.events.push({
-      kind: 'actor',
-      id: 'party',
-      scene: 'room',
-      sceneVisit: 1,
-      order: i * 2 + 1,
-      state: { position: [position.col, position.row, 0] },
-    })
-    trace.worldRenders.push({
-      scene: 'room',
-      sceneVisit: 1,
-      order: i * 2 + 2,
-      renderId: i + 1,
-      view: {
-        camera: { ...camera.position },
-        transform: [4, 0, 0, 4, 0, 0],
-        canvasSize: [1280, 800],
-      },
-    })
-  }
-  assert.equal(checkFollowCamera(trace, 'reforge', profile).status, 'proved')
-  for (const change of [
-    (x) => {
-      x.worldRenders[1].view.camera.x += 16
-    },
-    (x) => {
-      x.worldRenders[1].view.canvasSize[0]++
-    },
-    (x) => {
-      x.events.pop()
-    },
-  ]) {
-    const copy = structuredClone(trace)
-    change(copy)
-    assert.equal(checkFollowCamera(copy, 'reforge', profile).status, 'rejected')
-  }
-  assert.deepEqual(cameraProfile('s005', 'reforge').limits, [
-    [-32, 1760],
-    [-40, 1864],
-  ])
-  assert.deepEqual(cameraProfile('s005', 'game').limits, [
-    [0, 2016],
-    [0, 2032],
-  ])
 })

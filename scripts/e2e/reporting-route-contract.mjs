@@ -3,27 +3,11 @@ import { isDeepStrictEqual as same } from 'node:util'
 import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
+import { foregroundRouteSelection, latestRouteActor } from './route-event-proof.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const primary = source.segments[0].commands
 const target = { scene: 's004', entity: 'e83' }
-const own = (trace, event, id) => {
-  const actor = trace.events.findLast(
-    (value) =>
-      value.kind === 'actor' &&
-      value.id === id &&
-      value.scene === event.scene &&
-      value.sceneVisit === event.sceneVisit &&
-      value.order < event.order,
-  )
-  assert(
-    actor &&
-      event.poses?.[id]?.commitOrder === actor.order &&
-      same(event.poses[id].state, actor.state),
-    'report route lost latest same-visit actor provenance',
-  )
-  return actor.state
-}
 
 function verifyReportApproachSchedule(game, wait, end, batches, calls) {
   const inWait = (event) =>
@@ -123,20 +107,10 @@ function verifyReportApproachSchedule(game, wait, end, batches, calls) {
   return { eligibleTicks, fadeTicks }
 }
 
-/** Approved report stop is the native twelve-step prefix and actual nine lines,
- * not L886's unexecuted eventual target. This proves only reset + foreground
- * approach. Default patrol prefixes still require the separate authored-route
- * leg/stride proof; neither proof may borrow the other's endpoint or phase. */
-export function verifyReportingRoute(game, reforge, receipts, { moves, renders }) {
-  const setters = game.causes.filter(
-    (event) => event.phase === 'command' && event.ip === 903 && event.scene === 's004',
-  )
-  if (!setters.length) return null
-  assert.equal(setters.length, 1, 'report route mixes primary invocations')
-  const setter = setters[0]
+function reportSourceApproach(game, setter, { gameBatches, gameCycles }, moves) {
   assert.deepEqual(setter.command, primary[903], 'report reset differs from primary')
   assert.deepEqual(primary[903].operands, [84, 65408, 56])
-  const sourceParty = own(game, setter, 'party').position
+  const sourceParty = latestRouteActor(game, setter, 'party').position
   const resetPixel = [sourceParty[0] - 128, sourceParty[1] + 56]
   const origin = canonicalPosition(resetPixel)
   assert.deepEqual(origin, [139.5, 38.5], 'report reset is not the actual relative-party origin')
@@ -145,34 +119,25 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
       event.phase === 'command' && event.runId === setter.runId && event.order > setter.order,
   )
   assert.equal(next?.ip, 904, 'report source reset lacks its primary successor')
-  const sourceReset = moves(game, 'e83', 's004').filter(
+  const movements = moves(game, 'e83', 's004')
+  const sourceReset = movements.filter(
     (movement) =>
       movement.order > setter.order &&
       movement.order < next.order &&
       movement.sceneVisit === setter.sceneVisit,
   )
   assert.equal(sourceReset.length, 1, 'report source reset has no unique actual position effect')
-  assert.deepEqual(sourceReset[0].from, canonicalPosition(own(game, setter, 'e83').position))
+  assert.deepEqual(
+    sourceReset[0].from,
+    canonicalPosition(latestRouteActor(game, setter, 'e83').position),
+  )
   assert.deepEqual(sourceReset[0].to, origin, 'report source reset borrowed its target')
-  assert.deepEqual(own(game, next, 'e83').position, resetPixel)
-  const select = game.causes.find(
-    (event) => event.phase === 'command' && event.runId === setter.runId && event.ip === 905,
-  )
-  const installed = game.causes.find(
-    (event) =>
-      event.phase === 'auto-selection-committed' &&
-      event.entity === 83 &&
-      event.order > select?.order &&
-      event.sceneVisit === setter.sceneVisit,
-  )
-  assert(
-    select &&
-      same(select.command, primary[905]) &&
-      installed?.label === 'L_886' &&
-      installed.operand === 84 &&
-      installed.entry === 886 &&
-      same(installed.cursor, { ip: 886 }),
-    'report route lacks actual source selection/cursor',
+  assert.deepEqual(latestRouteActor(game, next, 'e83').position, resetPixel)
+  const installed = foregroundRouteSelection(game, next, 905)
+  assert.equal(installed.entity, 83, 'report selected another source actor')
+  assert.equal(installed.entry, 886, 'report selected another approach')
+  const command = game.causes.find(
+    (event) => event.phase === 'command' && event.runId === setter.runId && event.ip === 907,
   )
   const wait = game.causes.find(
     (event) =>
@@ -182,7 +147,22 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
     (event) => event.phase === 'wait-end' && event.waitId === wait?.waitId,
   )
   assert(
-    wait && end && wait.frames === 12 && wait.order > installed.order,
+    command &&
+      wait &&
+      end &&
+      command.order > installed.order &&
+      command.order < wait.order &&
+      command.scene === setter.scene &&
+      command.sceneVisit === setter.sceneVisit &&
+      wait.scene === setter.scene &&
+      wait.sceneVisit === setter.sceneVisit &&
+      same(command.command, primary[907]) &&
+      same(command.occurrence, wait.occurrence) &&
+      Number.isSafeInteger(wait.waitId) &&
+      wait.waitId > 0 &&
+      wait.frames === 12 &&
+      end.runId === setter.runId &&
+      same(end.occurrence, wait.occurrence),
     'report approach lacks actual twelve-frame primary wait',
   )
   const calls = game.causes.filter(
@@ -193,15 +173,13 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
       event.order > wait.order &&
       event.order < end.order,
   )
-  const sourceSchedule = verifyReportApproachSchedule(game, wait, end, receipts.gameBatches, calls)
+  const sourceSchedule = verifyReportApproachSchedule(game, wait, end, gameBatches, calls)
   const sourceMoveOrders = []
   for (const [index, call] of calls.entries()) {
     assert(
       call.before.ip === 886 &&
         call.after.ip === 886 &&
-        receipts.gameCycles.some(
-          (cycle) => cycle.to === call.order && cycle.commands.includes(886),
-        ),
+        gameCycles.some((cycle) => cycle.to === call.order && cycle.commands.includes(886)),
       'report approach escaped its proved primary call',
     )
     assert.deepEqual(call.before.position, [resetPixel[0] + index * 6, resetPixel[1] - index * 3])
@@ -210,16 +188,18 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
       [resetPixel[0] + (index + 1) * 6, resetPixel[1] - (index + 1) * 3],
       'report source approach changed exact stride',
     )
-    assert.deepEqual(own(game, call, 'e83').position, call.after.position)
-    const cycle = receipts.gameCycles.find((value) => value.to === call.order)
-    const movement = moves(game, 'e83', 's004').filter(
-      (value) => value.order > cycle.from && value.order < cycle.to,
-    )
+    assert.deepEqual(latestRouteActor(game, call, 'e83').position, call.after.position)
+    const cycle = gameCycles.find((value) => value.to === call.order)
+    const movement = movements.filter((value) => value.order > cycle.from && value.order < cycle.to)
     assert.equal(movement.length, 1, 'report source call lost its actual position transition')
     sourceMoveOrders.push(movement[0].order)
   }
   const stop = canonicalPosition(calls.at(-1).after.position)
   assert.deepEqual(stop, [139.5, 34], 'report stop differs from approved actual prefix')
+  return { origin, stop, sourceSchedule, sourceReset: sourceReset[0], sourceMoveOrders }
+}
+
+function authoredApproach(reforge, motion, moves, origin, stop) {
   const entity = canonicalScenes.s004.entities.find((actor) => actor.id === 'e83')
   const stage = entity.behaviors.trigger['report-aunt-illness'].flow.stages.find(
     (value) => value.id === 'report',
@@ -260,7 +240,7 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
     selection: { kind: 'disabled' },
   })
   assert.deepEqual(leaf(relative), { dcol: -0.5, drow: 7.5, kind: 'setEntityPosRelParty', target })
-  const party = canonicalPosition(own(reforge, relative, 'party').position)
+  const party = canonicalPosition(latestRouteActor(reforge, relative, 'party').position)
   assert.deepEqual(
     [party[0] - 0.5, party[1] + 7.5],
     origin,
@@ -280,14 +260,17 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
       movement.sceneVisit === run.sceneVisit,
   )
   assert.equal(authoredReset.length, 1, 'report author reset has no unique actual effect')
-  assert.deepEqual(authoredReset[0].from, canonicalPosition(own(reforge, relative, 'e83').position))
+  assert.deepEqual(
+    authoredReset[0].from,
+    canonicalPosition(latestRouteActor(reforge, relative, 'e83').position),
+  )
   assert.deepEqual(authoredReset[0].to, origin, 'report author reset borrowed its target')
   assert.deepEqual(
     leaf(walk),
     { kind: 'moveEntity', target, to: { col: stop[0], row: stop[1], height: 0 }, speed: 'normal' },
     'report author approach differs from approved source prefix',
   )
-  const routes = receipts.motion.filter(
+  const routes = motion.filter(
     (route) =>
       route.registration.runId === run.runId &&
       route.registration.occurrence.id === walk.occurrence.id,
@@ -305,24 +288,57 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
     )
     assert.equal(commit.arrived, index === 11, 'report author arrived at a different step')
   }
+  return { reset: authoredReset[0], visit: run.sceneVisit, route, stage }
+}
+
+/** Approved report stop is the native twelve-step prefix and actual nine lines,
+ * not L886's unexecuted eventual target. This proves only reset + foreground
+ * approach. Default patrol prefixes still require the separate authored-route
+ * leg/stride proof; neither proof may borrow the other's endpoint or phase. */
+export function verifyReportingRoute(game, reforge, receipts, { moves, renders }) {
+  const setters = game.causes.filter(
+    (event) => event.phase === 'command' && event.ip === 903 && event.scene === 's004',
+  )
+  if (!setters.length) return null
+  assert.equal(setters.length, 1, 'report route mixes primary invocations')
+  const setter = setters[0]
+  const { origin, stop, sourceSchedule, sourceReset, sourceMoveOrders } = reportSourceApproach(
+    game,
+    setter,
+    receipts,
+    moves,
+  )
+  const {
+    reset: authoredReset,
+    visit: authoredVisit,
+    route,
+    stage,
+  } = authoredApproach(reforge, receipts.motion, moves, origin, stop)
+  const rows = [282, 283, 284, 286, 288, 289, 290, 292, 293]
+  const sourcePages = stage.body
+    .filter((command) => command.kind === 'dialog')
+    .flatMap((command) => {
+      const texts = command.cue.rows.map((row) => {
+        const line = primary.find(
+          (value) => value.op === 'showDialog' && `dlg.${value.messageIndex}` === row.text,
+        )
+        assert(line, `report line ${row.text} is absent from primary dialogue`)
+        return line.text
+      })
+      return texts.map((_, index) => texts.slice(0, index + 1))
+    })
   const result = {
     status: 'proved',
     entity: 'e83',
     scene: 's004',
     stop,
     sourceSchedule,
-    resets: { game: sourceReset[0].order, reforge: authoredReset[0].order },
+    resets: { game: sourceReset.order, reforge: authoredReset.order },
     report: { game: [], reforge: [] },
   }
   for (const [engine, trace, reset, approach, visit] of [
-    ['game', game, sourceReset[0], sourceMoveOrders, setter.sceneVisit],
-    [
-      'reforge',
-      reforge,
-      authoredReset[0],
-      route.commits.map((commit) => commit.order),
-      run.sceneVisit,
-    ],
+    ['game', game, sourceReset, sourceMoveOrders, setter.sceneVisit],
+    ['reforge', reforge, authoredReset, route.commits.map((commit) => commit.order), authoredVisit],
   ]) {
     const movement = moves(trace, 'e83', 's004').filter((value) => value.order > reset.order)
     assert.deepEqual(
@@ -339,18 +355,6 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
         page.order <= trace.renderScope.throughOrder,
     )
     assert(pages.length, 'report lacks actual dialogue pages')
-    const rows = [282, 283, 284, 286, 288, 289, 290, 292, 293]
-    const sourcePages = stage.body
-      .filter((command) => command.kind === 'dialog')
-      .flatMap((command) => {
-        const texts = command.cue.rows.map(
-          (row) =>
-            primary.find(
-              (value) => value.op === 'showDialog' && `dlg.${value.messageIndex}` === row.text,
-            ).text,
-        )
-        return texts.map((_, index) => texts.slice(0, index + 1))
-      })
     assert.deepEqual(
       engine === 'game'
         ? pages.map((page) => page.page.lines)
@@ -363,11 +367,13 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
         (event) =>
           event.kind === 'actor' &&
           event.id === 'e83' &&
+          event.scene === page.scene &&
           event.sceneVisit === visit &&
           event.order < page.order,
       )
       assert(
-        actor &&
+        actor?.state.visible === true &&
+          page.actors?.e83?.visible === true &&
           same(canonicalPosition(actor.state.position), stop) &&
           same(page.actors.e83.position, actor.state.position) &&
           page.actors.e83.facing === actor.state.facing &&

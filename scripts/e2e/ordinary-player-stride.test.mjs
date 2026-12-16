@@ -9,10 +9,17 @@ import {
 const scene = 's003'
 const live = { scene, sceneVisit: 2 }
 const moving = [
-  { id: 'party', asset: 2, position: [0, 160], facing: 'up', frame: 7, rect: [-11, 117, 22, 50] },
+  {
+    id: 'party',
+    asset: 'sprite.pal.002',
+    position: [0, 160],
+    facing: 'up',
+    frame: 7,
+    rect: [-11, 117, 22, 50],
+  },
   {
     id: 'party-member-1',
-    asset: 3,
+    asset: 'sprite.pal.003',
     position: [-32, 144],
     facing: 'left',
     frame: 4,
@@ -35,6 +42,7 @@ function observe({
   releaseFrames = [7, 4],
   detachFollower = false,
   loseKeyup = false,
+  releaseTick = tick,
 } = {}) {
   const frames = [moving.map(({ frame }) => frame), releaseFrames]
   const worlds = frames.map((body, paint) => ({
@@ -60,7 +68,7 @@ function observe({
     causes: worldRenders.map(({ tick, causalFrame }) => ({
       phase: 'cadence',
       clock: causalFrame,
-      after: { tick },
+      after: { tick: causalFrame.frameId === 2 ? releaseTick : tick },
     })),
     resources: worlds
       .flatMap(({ cast }) =>
@@ -93,7 +101,8 @@ function observe({
           frameSource: 'drawn',
           position: [10, 10, 0],
           facing: leader.facing,
-          assetId: leader.asset,
+          assetId: 'li-xiaoyao',
+          resourceAssetId: leader.asset,
           frame: leader.frame,
           frameResourceId: leader.frameResourceId,
           geometry: { worldRect: leader.rect },
@@ -147,6 +156,9 @@ test('a physical release keeps both drawn strides until the native world tick ch
     ],
   )
   assert.deepEqual(observe({ tick: 4, releaseFrames: [6, 3] }).findings, [])
+})
+
+test('a turn needs both input edges and independently timed draws for the leader and follower', () => {
   const lost = observe({ loseKeyup: true })
   assert.equal(lost.findings[0]?.issue, 'unbound-player-stride-input-edges')
   assert.deepEqual(lost.findings[0].expected, [
@@ -154,6 +166,9 @@ test('a physical release keeps both drawn strides until the native world tick ch
     ['keydown', 'ArrowRight'],
   ])
   assert.equal(lost.findings[0].actual[0].key, 'ArrowRight')
+  const [unbound] = observe({ releaseTick: 4 }).findings
+  assert.equal(unbound.issue, 'unbound-player-stride-release-frame')
+  assert.deepEqual(unbound.paints, [{ frame: 1, draw: 12, reason: 'clock' }])
   assert.deepEqual(
     observe({ detachFollower: true }).findings[0]?.paints.map(({ actor, reason }) => [
       actor,
@@ -180,69 +195,114 @@ test('either free starting foot is valid and successive moving feet still altern
   })
 })
 
-test('a route ending in the same free scene must have a final painted move', () => {
-  const source = 'commit:player.input'
-  const step = { ...moves[0], scene, source }
-  const move = { ...live, order: step.order, id: 'party', kind: 'actor', source, tick: 3 }
-  const check = (resultScene, nativeMove) =>
-    inspectRouteLeaderPaints(
-      [
-        {
-          phase: 'route',
-          replay: { steps: [step] },
-          inputPlan: { completion: { scene: resultScene, mode: 'ready' } },
-        },
-      ],
-      { events: [nativeMove], worldRenders: [] },
-      { engine: 'reforge', frames: [] },
-    ).findings.map(({ issue }) => issue)
+// Reduced from the 019 conversation with e56. Order 3413 is the last
+// movement, 3414 starts the script, and paint 487 shows the party at rest.
+const landing = { ...live, tick: 12118 }
+const step = {
+  scene,
+  source: 'commit:player.input',
+  order: 3413,
+  key: 'ArrowRight',
+  from: [134, 67, 0],
+  to: [135, 67, 0],
+}
+const move = {
+  ...landing,
+  order: step.order,
+  atMs: 100,
+  id: 'party',
+  kind: 'actor',
+  source: step.source,
+  before: { position: step.from },
+  state: { position: step.to, facing: 'right' },
+}
+const ready = { scene, mode: 'ready', position: step.to }
 
-  assert.deepEqual(check(scene, move), ['committed-step-without-matching-leader-paint'])
-  assert.deepEqual(check('s004', move), [])
-  assert.deepEqual(check('s004', { ...move, tick: undefined }), ['unbound-committed-step-clock'])
+function lastLanding({ completion = ready, event = move, causes = [], paints = [] }) {
+  const leg = { phase: 'aunt-after-rescue', replay: { steps: [step] }, inputPlan: { completion } }
+  const worldPaints = paints.filter((p) => p.cast)
+  const worldRenders = worldPaints.map((paint, index) => ({
+    ...landing,
+    order: 3416 + index,
+    renderId: 1 + index,
+    atMs: paint.atMs - 1,
+  }))
+  return inspectRouteLeaderPaints(
+    [leg],
+    { events: [event], causes, worldRenders },
+    {
+      engine: 'reforge',
+      worlds: worldPaints.map(({ cast }) => ({ scene, cast })),
+      ink: [[]],
+      dialogues: [[]],
+      frames: paints.map((paint, index) => ({
+        id: 487 + index,
+        atMs: paint.atMs,
+        painted: paint.painted,
+        effects: paint.effects,
+        world: worldPaints.indexOf(paint),
+        ink: 0,
+        dialogue: 0,
+      })),
+    },
+    { threeFrameWalk: true },
+  )
+}
+
+function draw(atMs, frame) {
+  return {
+    atMs,
+    painted: true,
+    effects: { battle: false },
+    cast: [
+      { id: 'party', asset: 'sprite.pal.002', position: [1088, 1616], facing: 'right', frame },
+    ],
+  }
+}
+
+test('a route ending in the same free scene must have a final painted move', () => {
+  const completion = { scene: 's004', mode: 'ready', position: [141, 45, 0] }
+  assert.deepEqual(
+    lastLanding({}).findings.map((f) => f.issue),
+    ['committed-step-without-matching-leader-paint'],
+  )
+  assert.deepEqual(lastLanding({ completion }).findings, [])
+  assert.deepEqual(
+    lastLanding({ completion, event: { ...move, tick: undefined } }).findings.map((f) => f.issue),
+    ['unbound-committed-step-clock'],
+  )
 })
 
 test('a battle return cannot supply the missing first paint of the contact step', () => {
-  const source = 'commit:player.input'
-  const step = { ...moves[0], scene, source }
-  const check = (paintAt) =>
-    inspectRouteLeaderPaints(
-      [
-        {
-          phase: 'contact',
-          replay: { steps: [step] },
-          inputPlan: { completion: { scene, mode: 'ready' } },
-        },
-      ],
-      {
-        events: [
-          { ...live, order: step.order, atMs: 100, id: 'party', kind: 'actor', source, tick: 3 },
-        ],
-        worldRenders: [{ ...live, order: 6, renderId: 1, tick: 3, atMs: paintAt - 1 }],
-      },
-      {
-        engine: 'reforge',
-        worlds: [{ scene, cast: moving }],
-        ink: [[]],
-        dialogues: [[]],
-        frames: [
-          { id: 0, atMs: 120, effects: { battle: true } },
-          {
-            id: 1,
-            atMs: paintAt,
-            world: 0,
-            ink: 0,
-            dialogue: 0,
-            painted: true,
-            effects: { battle: false },
-          },
-        ].sort((a, b) => a.atMs - b.atMs),
-      },
-    )
-
-  assert.equal(check(110).route[0][0].frame, 7)
+  const battle = { atMs: 120, painted: true, effects: { battle: true } }
+  assert.equal(lastLanding({ paints: [draw(110, 10), battle] }).route[0][0].frame, 10)
   assert.deepEqual(
-    check(180).findings.map(({ issue }) => issue),
+    lastLanding({ paints: [battle, draw(180, 10)] }).findings.map((f) => f.issue),
     ['committed-step-without-matching-leader-paint'],
+  )
+})
+
+test('a dialogue trigger can claim only the standing frame for the direction just committed', () => {
+  const claim = {
+    ...landing,
+    order: 3414,
+    phase: 'run-started',
+    timing: 'interactive',
+    author: { channel: 'trigger', entity: 'e56', scene },
+  }
+  const check = (frame, cause = claim) =>
+    lastLanding({
+      completion: { ...ready, mode: 'dialogue' },
+      causes: [cause],
+      paints: [draw(112, frame)],
+    })
+  const right = check(9)
+  assert.deepEqual(right.findings, [])
+  assert.equal(right.route[0][0].triggerClaim, 3414)
+  assert.equal(check(9, { ...claim, order: 3417 }).route[0][0].triggerClaim, undefined)
+  const wrong = check(3)
+  assert.deepEqual(
+    wrong.findings.map(({ issue, paint }) => [issue, paint]),
+    [['walk-pose-outside-native-cycle', 487]],
   )
 })
