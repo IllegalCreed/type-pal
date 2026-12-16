@@ -30,30 +30,42 @@ const authorityIdentity = new Set([
   'setEntityTriggerActivation',
 ])
 
-/** Expected ownership is separate from the actual mutation fold above. Child runs and
+// Entity ids are authored keys. A released id can also name an Object property.
+function own(table, id) {
+  return Object.hasOwn(table, id) ? table[id] : undefined
+}
+
+function withAuthority(authority, actor, owner) {
+  if (owner !== null) return { ...authority, [actor]: owner }
+  const remaining = { ...authority }
+  delete remaining[actor]
+  return remaining
+}
+
+/** Expected ownership is separate from the actual mutation fold below. Child runs and
  * scene replacement are verified by their invocation/session contracts, not guessed releases. */
 export function authoredOwnership(command, start) {
   const before = start.lifecycle?.authority
   requireTrace(before, 'authority-command-input', 'actual authority snapshot', before, 'unknown')
-  const c = command,
-    expected = {}
+  const c = command
+  const expected = new Map()
   if (authorityIdentity.has(c.kind) || ['loadScene', 'runEntityTrigger'].includes(c.kind))
-    return expected
+    return Object.fromEntries(expected)
   const detach = (parent) => {
     for (const [id, owner] of Object.entries(before))
-      if (owner.kind === 'mount' && owner.parent === parent) expected[id] = null
+      if (owner.kind === 'mount' && owner.parent === parent) expected.set(id, null)
   }
   const partyTake = () => {
     if (before.party?.kind === 'mount') detach(before.party.parent)
-    expected.party = { kind: 'script' }
+    expected.set('party', { kind: 'script' })
   }
   if (['teleportParty', 'moveParty', 'nudgeParty'].includes(c.kind)) {
     partyTake()
-    return expected
+    return Object.fromEntries(expected)
   }
   if (c.kind === 'releaseEntity' && !c.target) {
-    for (const id of Object.keys(before)) expected[id] = null
-    return expected
+    for (const id of Object.keys(before)) expected.set(id, null)
+    return Object.fromEntries(expected)
   }
   const target = c.kind === 'chasePlayer' ? start.occurrence.self : c.target
   if (
@@ -76,9 +88,9 @@ export function authoredOwnership(command, start) {
       target,
       'unknown',
     )
-    if (target.scene !== start.scene) return expected
+    if (target.scene !== start.scene) return Object.fromEntries(expected)
     const id = target.entity
-    if (c.kind === 'releaseEntity') expected[id] = null
+    if (c.kind === 'releaseEntity') expected.set(id, null)
     else if (c.kind === 'setEntityState') {
       if (c.state <= 0) detach(id)
     } else if (c.kind === 'mountParty' || c.kind === 'ride') {
@@ -90,7 +102,7 @@ export function authoredOwnership(command, start) {
         'unknown',
       )
       if (c.kind === 'mountParty' || before.party?.kind !== 'mount' || before.party.parent !== id) {
-        expected.party = { kind: 'mount', parent: id, dx: c.dx ?? 0, dy: c.dy ?? 0 }
+        expected.set('party', { kind: 'mount', parent: id, dx: c.dx ?? 0, dy: c.dy ?? 0 })
         for (const rider of c.riders ?? []) {
           requireTrace(
             start.poses?.[rider.target.entity]?.state?.visible === true,
@@ -99,17 +111,17 @@ export function authoredOwnership(command, start) {
             rider,
             'unknown',
           )
-          expected[rider.target.entity] = {
+          expected.set(rider.target.entity, {
             kind: 'mount',
             parent: id,
             dx: rider.dx ?? 0,
             dy: rider.dy ?? 0,
-          }
+          })
         }
       }
-      if (c.kind === 'ride') expected[id] = { kind: 'script' }
-    } else expected[id] = { kind: 'script' }
-    return expected
+      if (c.kind === 'ride') expected.set(id, { kind: 'script' })
+    } else expected.set(id, { kind: 'script' })
+    return Object.fromEntries(expected)
   }
   requireTrace(false, 'unclassified-authority-command', 'audited authority effect', c, 'unknown')
 }
@@ -182,10 +194,10 @@ export function checkAuthoredOwnership(trace) {
               'unknown',
             )
             requireTrace(
-              same(end.lifecycle.authority[actor] ?? null, owner),
+              same(own(end.lifecycle.authority, actor) ?? null, owner),
               'authored-ownership-deadline',
               { actor, owner, command: start.order, deadline: end.order },
-              end.lifecycle.authority[actor] ?? null,
+              own(end.lifecycle.authority, actor) ?? null,
             )
             state.witnesses.push({ actor, owner, command: start.order, deadline: end.order })
           }
@@ -202,6 +214,19 @@ export function checkAuthoredOwnership(trace) {
         ),
     },
     commands.map((start) => ({ type: 'command', start })),
+  )
+}
+
+function sameLiveActivation(owner, actual) {
+  return (
+    owner &&
+    actual &&
+    !owner.aborted &&
+    !owner.ended &&
+    !actual.aborted &&
+    actual.entity === owner.entity &&
+    actual.epoch === owner.epoch &&
+    actual.sceneSession === owner.sceneSession
   )
 }
 
@@ -277,9 +302,8 @@ export function checkAutomaticLifecycle(trace) {
             s.authority = structuredClone(l.authority)
             s.epochs = structuredClone(l.epochs)
             if (e.phase === 'authority-changed') {
-              if (e.before === null) delete s.authority[e.actor]
-              else s.authority[e.actor] = e.before
-              s.epochs[e.actor] = e.epochBefore
+              s.authority = withAuthority(s.authority, e.actor, e.before)
+              s.epochs = { ...s.epochs, [e.actor]: e.epochBefore }
             }
             // A recording may start after an activation was created. It must retain an earlier
             // start receipt to prove that activation rather than synthesizing one from a snapshot.
@@ -293,20 +317,18 @@ export function checkAutomaticLifecycle(trace) {
               'unknown',
             )
             requireTrace(
-              same(s.authority[e.actor] ?? null, e.before),
+              same(own(s.authority, e.actor) ?? null, e.before),
               'authority-before',
-              s.authority[e.actor] ?? null,
+              own(s.authority, e.actor) ?? null,
               e.before,
             )
             requireTrace(
-              e.epochBefore === (s.epochs[e.actor] ?? 0) && e.epochAfter === e.epochBefore + 1,
+              e.epochBefore === (own(s.epochs, e.actor) ?? 0) && e.epochAfter === e.epochBefore + 1,
               'authority-epoch',
-              { before: s.epochs[e.actor] ?? 0, after: (s.epochs[e.actor] ?? 0) + 1 },
+              { before: own(s.epochs, e.actor) ?? 0, after: (own(s.epochs, e.actor) ?? 0) + 1 },
               { before: e.epochBefore, after: e.epochAfter },
             )
-            s.authority = { ...s.authority }
-            if (e.after === null) delete s.authority[e.actor]
-            else s.authority[e.actor] = e.after
+            s.authority = withAuthority(s.authority, e.actor, e.after)
             s.epochs = { ...s.epochs, [e.actor]: e.epochAfter }
             s.commits++
           }
@@ -418,15 +440,9 @@ export function checkAutomaticLifecycle(trace) {
               const a = s.activations[e.activityId],
                 actual = l.activations.find((x) => x.activityId === e.activityId)
               requireTrace(
-                a &&
-                  !a.aborted &&
-                  !a.ended &&
-                  actual &&
-                  !actual.aborted &&
+                sameLiveActivation(a, actual) &&
                   a.entity === o.self?.entity &&
-                  a.sceneSession === l.sceneSession &&
-                  actual.epoch === a.epoch &&
-                  actual.sceneSession === a.sceneSession,
+                  a.sceneSession === l.sceneSession,
                 'live-automatic-owner',
                 'live activation in current scene session',
                 { owner: a, actual, self: o.self, sceneSession: l.sceneSession },
@@ -439,10 +455,10 @@ export function checkAutomaticLifecycle(trace) {
                 { self: o.self, actual: l.scene },
               )
               requireTrace(
-                l.authority[o.self.entity]?.kind !== 'script',
+                own(l.authority, o.self.entity)?.kind !== 'script',
                 'taken-owner-cannot-dispatch',
                 'not script-owned',
-                l.authority[o.self.entity],
+                own(l.authority, o.self.entity),
               )
             }
             for (const gate of Object.values(s.gates))
@@ -467,7 +483,7 @@ export function checkAutomaticLifecycle(trace) {
         for (const [id, a] of Object.entries(s.activations)) {
           const actual = s.lastActivations.find((x) => x.activityId === Number(id))
           requireTrace(
-            a.ended ? !actual : actual && !a.aborted && !actual.aborted,
+            a.ended ? !actual : sameLiveActivation(a, actual),
             'activation-end-observed',
             'ended or still live at the boundary',
             { id, recorded: a, actual },

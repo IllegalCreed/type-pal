@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
+import { sourceAutomaticLanguage } from './automatic-language-contract.mjs'
+import { verifyBoundSourceCalls } from './automatic-language-receipts.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
 import { verifyGameAutoBatches, verifyGameAutoCycles } from './game-auto-contract.mjs'
 import { installOpeningMatrix } from './opening-matrix-observer.mjs'
@@ -36,7 +38,7 @@ test('the native Game batch cannot borrow a command or a return from a neighbour
       autoCursor: { ip: 0 },
     }),
   )
-  const commands = [{ op: 'raw', opcode: 0x87, operands: [0, 0, 0], label: 'L_0' }]
+  const commands = [{ op: 'raw', opcode: 0x87, operands: [0, 0, 0], label: 'L_0' }, { op: 'end' }]
   api.setGlobalEvents(commands)
   t.after(() => api.setGlobalEvents([]))
   api.tickAutoScripts(state)
@@ -58,8 +60,9 @@ test('the native Game batch cannot borrow a command or a return from a neighbour
       verifyGameAutoBatches(raw, commands, { requireCaller: false }),
       commands,
     )
+  const cycles = verify(trace)
   assert.deepEqual(
-    verify(trace).map((call) => call.actor),
+    cycles.map((call) => call.actor),
     ['e10', 'e11'],
   )
   for (const [phase, key] of [
@@ -79,4 +82,18 @@ test('the native Game batch cannot borrow a command or a return from a neighbour
       `${phase} ${key}`,
     )
   }
+
+  // Both actors run the same instruction. A correct graph alone cannot
+  // tell which actor actually produced a pair of boundary observations.
+  const [first, second] = cycles
+  const graphs = { label: 'L_0', source: sourceAutomaticLanguage(commands, 0) }
+  const prove = (call) =>
+    verifyBoundSourceCalls(trace, { scene: 's001', entity: 'e10' }, graphs, [call], commands)
+  assert.deepEqual(prove(first), [
+    { sceneVisit: first.sceneVisit, from: first.from, to: first.to, commands: [0] },
+  ])
+  assert.throws(
+    () => prove({ ...first, from: second.from, to: second.to }),
+    /detached from actual call/,
+  )
 })

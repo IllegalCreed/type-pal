@@ -224,6 +224,50 @@ test('actual coordinator mutations, repeated takes and release-all are independe
   assert.equal(checkAutomaticLifecycle(absent).status, 'unknown')
 })
 
+test('script takes and releases retain the exact actor keys from the coordinator', async () => {
+  const o = observer()
+  const code = await actual('motion-runtime-coordinator', 'MotionRuntimeCoordinator')
+  const Coordinator = new Function('globalThis', `${code};return MotionRuntimeCoordinator`)(o.host)
+  const coordinator = new Coordinator()
+  o.host.__openingCauseLifecycleSnapshot = () => ({
+    scene: 's003',
+    sceneSession: coordinator.currentSceneSessionId('s003'),
+    authority: Object.fromEntries(coordinator.authority),
+    epochs: Object.fromEntries(coordinator.authorityEpoch),
+    activations: [],
+    restored: [],
+  })
+  const runner = {}
+  o.host.__openingCauseRun(runner, new AbortController().signal, {})
+  const dispatch = (command) =>
+    o.host.__openingCauseStep(runner, { timing: 'interactive', command: { kind: 'leaf', command } })
+  for (const entity of ['constructor', '__proto__']) {
+    const target = { scene: 's003', entity }
+    dispatch({ kind: 'takeEntity', target })
+    coordinator.setAuthority(entity, { kind: 'script' })
+    dispatch({ kind: 'releaseEntity', target })
+    assert.equal(coordinator.releaseAuthority(entity), true)
+  }
+  o.host.__openingCauseEnded(runner, { resolved: true, aborted: false })
+  assert.deepEqual(o.errors, [])
+  const trace = o.read()
+  const ownership = checkAuthoredOwnership(trace)
+  assert.equal(ownership.status, 'proved', ownership.witness?.rule)
+  assert.deepEqual(
+    ownership.final.witnesses.map((w) => [w.actor, w.owner]),
+    [
+      ['constructor', { kind: 'script' }],
+      ['constructor', null],
+      ['__proto__', { kind: 'script' }],
+      ['__proto__', null],
+    ],
+  )
+  const lifetime = checkAutomaticLifecycle(trace)
+  assert.equal(lifetime.status, 'proved')
+  assert.equal(lifetime.final.commits, 4)
+  assert.deepEqual(lifetime.final.epochs, { constructor: 2, ['__proto__']: 2 })
+})
+
 test('ownership cannot borrow a real gated take that started before the story window', async () => {
   const code = await actual('motion-runtime-coordinator', 'MotionRuntimeCoordinator')
   for (const overlaps of [false, true]) {
@@ -475,7 +519,7 @@ test('real startAutoRunner records activation, observed abort and actual finally
     currentMotionSceneSessionId: () => 's003:1',
     scriptWork: { begin: () => () => workFinished++ },
     entityActions: { attachRestoredOwner() {} },
-    motion: { gaitActivationOwner: () => null },
+    motion: { worldTick: 0, gaitActivationOwner: () => null },
     clearEntityGait() {},
     isAbortError: (e) => e.name === 'AbortError',
     scriptRuntime: {
@@ -516,6 +560,8 @@ test('real startAutoRunner records activation, observed abort and actual finally
   start(entity)
   start(entity)
   const activation = scope.autoActivations.get('e59')
+  o.host.__openingCauseFrame({ now: 10 })
+  const active = structuredClone(o.read())
   activation.controller.abort()
   resolveRun()
   await Promise.resolve()
@@ -524,6 +570,14 @@ test('real startAutoRunner records activation, observed abort and actual finally
   assert.deepEqual(o.errors, [])
   const raw = o.read()
   assert.equal(checkAutomaticLifecycle(raw).status, 'proved')
+  assert.equal(checkAutomaticLifecycle(active).status, 'proved')
+  const boundary = structuredClone(active)
+  boundary.causes.at(-1).lifecycle.activations[0].epoch++
+  assert.equal(checkAutomaticLifecycle(boundary).witness?.rule, 'activation-end-observed')
+  const reassigned = structuredClone(raw)
+  const dispatch = reassigned.causes.find((e) => e.phase === 'command')
+  dispatch.lifecycle.activations[0].entity = 'e60'
+  assert.equal(checkAutomaticLifecycle(reassigned).witness?.rule, 'live-automatic-owner')
   const missing = structuredClone(raw)
   missing.causes = missing.causes.filter((e) => e.phase !== 'auto-started')
   assert.equal(checkAutomaticLifecycle(missing).status, 'unknown')

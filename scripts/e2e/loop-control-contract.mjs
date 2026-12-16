@@ -274,12 +274,13 @@ function proveRun(start, events, all, flow, stage, finalLifecycle, checkpoint) {
     end = null,
     commands = 0
   let checkpointProved = false
+  let lastDispatch = 0
   const cache = new WeakMap()
   const project = (command) => {
     if (!cache.has(command)) cache.set(command, executable(command))
     return cache.get(command)
   }
-  for (const event of events) {
+  for (const [index, event] of events.entries()) {
     if (event.order === checkpoint?.order) {
       assert(
         event.phase === 'gate-wait' && !pending && !terminal && !end,
@@ -310,7 +311,22 @@ function proveRun(start, events, all, flow, stage, finalLifecycle, checkpoint) {
           ),
         'loop control receipt changed invocation identity',
       )
-    if (event.phase === 'command') {
+    if (event.phase === 'run-started') {
+      assert(index === 0 && event.order === start.order, 'loop start repeated or out of order')
+    } else if (event.phase === 'command') {
+      const occurrence = event.occurrence
+      // The recorder allocates ids across runners. Gaps are legal, reuse is not.
+      assert(
+        Number.isSafeInteger(occurrence?.id) && occurrence.id > lastDispatch,
+        'loop command lacks a fresh occurrence',
+      )
+      lastDispatch = occurrence.id
+      assert(
+        same(occurrence.self, start.self) &&
+          occurrence.scope === start.scope &&
+          occurrence.timing === start.timing,
+        'loop command changed owner context',
+      )
       assert(
         !terminal && !end && !pending,
         'loop dispatched before previous leaf completion or after end',
@@ -318,10 +334,13 @@ function proveRun(start, events, all, flow, stage, finalLifecycle, checkpoint) {
       states = frontier(states).flatMap((state) => dispatch(state, event, project))
       assert(states.length, `illegal canonical loop successor at ${event.order}`)
       assert(states.length <= 256, 'loop candidate budget exceeded')
-      if (event.occurrence.command.kind === 'leaf') pending = event.occurrence.id
+      if (occurrence.command.kind === 'leaf') pending = occurrence
       commands++
     } else if (event.phase === 'leaf-completed') {
-      assert(pending === event.occurrence?.id, 'loop leaf completion lacks pending occurrence')
+      assert(
+        pending && same(pending, event.occurrence) && event.source === 'script-runner-core',
+        'loop leaf completion lacks pending occurrence',
+      )
       pending = null
     } else if (event.phase === 'stage-settled') {
       assert(!pending && !terminal && !end, 'loop terminal preceded leaf completion or repeated')
@@ -420,7 +439,7 @@ export function checkLoopControl(trace, scenes = canonicalScenes, { requiredAuth
   for (const start of starts) {
     const author = start.author
     const { flow, stage } = authoredStage(start, scenes)
-    const actual = runs.get(start.runId)
+    const actual = runs.get(start.runId) ?? []
     if (
       requiredAuthors.some(
         (binding) =>
@@ -436,6 +455,7 @@ export function checkLoopControl(trace, scenes = canonicalScenes, { requiredAuth
     )
       selected.push({ start, flow, stage, events: actual })
   }
+  const byRun = new Map(selected.map((input) => [input.start.runId, input]))
   const finalLifecycle = all.findLast((event) => event.lifecycle)?.lifecycle
   return checkTransitionTrace(
     {
@@ -443,7 +463,14 @@ export function checkLoopControl(trace, scenes = canonicalScenes, { requiredAuth
       initial: { runs: [] },
       transitions: {
         run: (state, { runId }) => {
-          const input = selected.find((input) => input.start.runId === runId)
+          requireTrace(
+            Number.isSafeInteger(runId) && runId > 0,
+            'loop-invocation',
+            'positive run ID',
+            runId,
+            'unknown',
+          )
+          const input = byRun.get(runId)
           requireTrace(
             input.stage,
             'loop-canonical-owner',

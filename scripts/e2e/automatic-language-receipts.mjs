@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual as same } from 'node:util'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import {
@@ -108,8 +109,17 @@ export function verifyBoundSourceCalls(
     assert(
       before?.phase === 'auto-before' &&
         after?.phase === 'auto-step' &&
+        before.order < after.order &&
         before.autoCallId === after.autoCallId &&
-        before.sceneVisit === call.sceneVisit,
+        [before, after].every(
+          (event) =>
+            event.engine === 'game' &&
+            event.scene === call.scene &&
+            event.sceneVisit === call.sceneVisit &&
+            `e${event.actor}` === call.actor,
+        ) &&
+        same(before.before, call.before) &&
+        same(after.after, call.after),
       'automatic language source proof is detached from actual call',
     )
     const label = before.poses?.[binding.entity]?.state?.auto
@@ -162,9 +172,11 @@ export function verifyBoundSourceCalls(
  * remain mandatory in the enclosing acceptance, including disabled->use restart.
  */
 export function verifyAutomaticWaitReceipt(event, trace, receipts) {
-  const wait = receipts.waits.find(
+  const matches = receipts.waits.filter(
     (receipt) => receipt.runId === event.runId && receipt.occurrence === event.occurrence.id,
   )
+  assert(matches.length <= 1, 'automatic language wait has multiple receipts')
+  const [wait] = matches
   if (!wait) {
     const matches = (receipts.handoffs?.consumed ?? []).filter(
       (receipt) =>
@@ -209,11 +221,21 @@ export function verifyAutomaticWaitReceipt(event, trace, receipts) {
     )
     return consumed.order
   }
+  // A restored timer can be shorter than the authored command. Compare
+  // the verified remainder with the actual registration, not the script.
+  const start = trace.causes.find((receipt) => receipt.order === wait.start)
   assert(
-    wait &&
-      trace.causes.some(
-        (receipt) => receipt.order === wait.start && receipt.sceneVisit === event.sceneVisit,
-      ),
+    start?.phase === 'wait-start' &&
+      start.engine === 'reforge' &&
+      start.order > event.order &&
+      start.scene === event.scene &&
+      start.sceneVisit === event.sceneVisit &&
+      start.runId === event.runId &&
+      same(start.occurrence, event.occurrence) &&
+      Number.isSafeInteger(start.waitId) &&
+      start.waitId > 0 &&
+      start.waitId === wait.waitId &&
+      start.ms === wait.ms,
     'automatic language wait lacks own receipt',
   )
   return wait.start

@@ -70,7 +70,10 @@ function observedField(world, target, field) {
       : undefined
   if (field.startsWith('appearance:')) {
     const [actor, property] = JSON.parse(field.slice(11))
-    return world.party?.find((member) => member.template === actor)?.appearance?.[property]
+    // The host can change a reserve actor's appearance before they rejoin.
+    const matches = (member) => member.template === actor
+    const member = world.party?.find(matches) ?? world.reserve?.find(matches)
+    return member?.appearance?.[property]
   }
   const script = world.script
   if (field === 'state') return script.entityState?.[target.scene]?.[target.entity]

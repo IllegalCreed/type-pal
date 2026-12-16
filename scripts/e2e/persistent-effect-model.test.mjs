@@ -180,6 +180,11 @@ test('persistent override model consumes actual world selection effects, inherit
 test('persistent own-deadline proof checks real host money, inventory, music and appearance effects before the next command', async (t) => {
   const server = await storyRuntime(t)
   const { executeScriptHostEffect } = await server.ssrLoadModule('/src/script-host-adapter.ts')
+  const { instantiate } = await server.ssrLoadModule('/../content/src/character.ts')
+  const templates = JSON.parse(
+    readFileSync(new URL('../../projects/pal/content/actors.json', import.meta.url)),
+  )
+  const actor = (id) => instantiate(templates.find((a) => a.id === id))
   const { SceneEntrySession } = await server.ssrLoadModule('/src/scene-entry-session.ts')
   const { removeOwnedItems } = await server.ssrLoadModule('/../content/src/item.ts')
   const source = readFileSync(
@@ -204,7 +209,8 @@ test('persistent own-deadline proof checks real host money, inventory, music and
     script: {},
     money: 500,
     inventory: [],
-    party: [{ template: 'li-xiaoyao', equipment: {} }],
+    party: [actor('li-xiaoyao')],
+    reserve: [actor('zhao-linger')],
   }
   const intent = { capture: () => 1, begin: () => 1, assertCurrent: () => {} }
   const deps = {
@@ -250,6 +256,7 @@ test('persistent own-deadline proof checks real host money, inventory, music and
     { kind: 'playMusic', asset: 'music-005' },
     { kind: 'stopMusic' },
     { kind: 'setActorAppearance', actor: 'li-xiaoyao', spriteId: 'sprite-208' },
+    { kind: 'setActorAppearance', actor: 'zhao-linger', spriteId: 'sprite-208' },
   ]
   const trace = { causes: [], events: [] }
   const observe = (phase, command) =>
@@ -279,9 +286,10 @@ test('persistent own-deadline proof checks real host money, inventory, music and
     )
   }
   observe('stage-settled')
+  assert.deepEqual(world.reserve[0].appearance, { spriteId: 'sprite-208' })
   const result = checkPersistentEffects(trace, [])
   assert.equal(result.status, 'proved')
-  assert.equal(result.checked, 6)
+  assert.equal(result.checked, 7)
   for (const index of commands.keys()) {
     const changed = structuredClone(trace)
     changed.causes[index + 1].world = structuredClone(trace.causes[index].world)
