@@ -147,7 +147,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
     const world = frame?.painted && worlds[frame.world]
     if (
       world?.scene !== scene ||
-      frame.atMs < after ||
+      (after !== undefined && frame.atMs <= after) ||
       frame.effects.held ||
       frame.effects.blackHold ||
       frame.effects.battle ||
@@ -266,7 +266,7 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
           page.evaluate((order) => window.__readErrandRouteInterval(order), afterOrder)
         const clock = () => page.evaluate(() => performance.now())
         const readPage = () => page.evaluate(game ? readGamePage : readReforgePage)
-        const standing = (point, after = 0) =>
+        const standing = (point, after) =>
           until(
             () => page.evaluate(readStandingFrame, { ...point, after }),
             Boolean,
@@ -568,7 +568,9 @@ export async function runInnDoorReturn(args = process.argv.slice(2), live) {
           }
           await dialogue('wang-warning', INN_DOOR_RETURN_END, 'up', 76, 7)
           await control(INN_DOOR_RETURN_END)
-          report.markers.end = await standing(INN_DOOR_RETURN_END, report.pages.at(-1).atMs)
+          // The first clear paint can precede Enter keyup. Keep it for the clearance check,
+          // but end the input window on a fresh paint after release and return of control.
+          report.markers.end = await standing(INN_DOOR_RETURN_END, await clock())
           report.storyBounds = {
             startAtMs: report.markers.start.atMs,
             endAtMs: report.markers.end.atMs,
