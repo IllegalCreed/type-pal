@@ -50,10 +50,19 @@ export function checkPresentationEffects(trace) {
             end = endings[0],
             spec = begin.presentation
           requireTrace(
+            owned.every((e) => Number.isSafeInteger(e.effectId) && e.effectId > 0),
+            'presentation-effect-identity',
+            'effect id recorded at start, output and settlement',
+            owned.map((e) => e.effectId),
+            'unknown',
+          )
+          const draws = owned.filter((e) => e.phase === 'presentation-draw')
+          requireTrace(
             start.order < begin.order &&
               begin.order < end.order &&
               end.order < deadline.order &&
-              owned.every((e) => e.effectId === begin.effectId),
+              owned.every((e) => e.effectId === begin.effectId) &&
+              draws.every((e) => e.order > begin.order && e.order < end.order),
             'presentation-occurrence-order',
             'own effect before continuation',
             owned,
@@ -69,9 +78,6 @@ export function checkPresentationEffects(trace) {
             'presentation-success',
             'successful effect settlement',
             end.presentation,
-          )
-          const draws = owned.filter(
-            (e) => e.phase === 'presentation-draw' && e.order > begin.order && e.order < end.order,
           )
           requireTrace(
             draws.length > 0,

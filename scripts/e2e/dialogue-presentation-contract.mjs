@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
+import { identifiedDraw } from './scene-draw-boundary.mjs'
 
-const ids = (slots) => slots.map((slot) => slot.presentationId).sort((a, b) => a - b)
+function slotId({ presentationId }) {
+  assert(
+    Number.isSafeInteger(presentationId) && presentationId > 0,
+    'missing dialogue slot identity',
+  )
+  return presentationId
+}
+const ids = (slots) => slots.map(slotId).sort((a, b) => a - b)
 const ordinary = (slot) => slot === 'top' || slot === 'bottom'
 const context = (event) => [event.scene, event.sceneVisit]
 
@@ -55,6 +63,7 @@ export function verifyDialoguePresentation(events, worldRenders, engine = 'refor
   for (const draw of draws) {
     assert.equal(draw.source, 'draw', 'dialogue presentation is not an actual draw')
     assert(Array.isArray(draw.slots), 'missing dialogue slot set')
+    assert(identifiedDraw(draw), 'missing dialogue world draw identity')
     const world = worlds.get(draw.renderId)
     assert(world, 'dialogue draw has no world render witness')
     assert.deepEqual(context(draw), context(world), 'dialogue draw belongs to another scene visit')
@@ -109,7 +118,7 @@ export function verifyDialoguePresentation(events, worldRenders, engine = 'refor
               ids([...event.beforeSlots.filter((slot) => slot.slot !== cueSlot), next]),
               'opening another slot cleared retained dialogue',
             )
-          opened.set(next.presentationId, { runId: event.runId, occurrence: event.occurrence })
+          opened.set(slotId(next), { runId: event.runId, occurrence: event.occurrence })
         }
         if (
           scriptSlots &&

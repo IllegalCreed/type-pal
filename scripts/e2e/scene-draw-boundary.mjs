@@ -1,4 +1,4 @@
-function identifiedDraw(draw) {
+export function identifiedDraw(draw) {
   return (
     typeof draw?.scene === 'string' &&
     draw.scene.length > 0 &&

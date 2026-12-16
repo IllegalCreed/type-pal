@@ -163,53 +163,84 @@ test('actual fade/dither drivers and successful output callers prove explicit ef
   hooks.__openingCauseEnded(runner, { resolved: true, aborted: false })
   const trace = { causes: observer.read() }
   assert.equal(pixels, 3)
-  assert.equal(checkPresentationEffects(trace).status, 'proved')
-  assert.equal(checkPresentationEffects(trace).final.commands, 5)
-  for (const change of [
-    (t) => {
-      t.causes.find((e) => e.phase === 'presentation-draw' && e.presentation.ramp).presentation.ramp
-        .distance++
-    },
+  const proof = checkPresentationEffects(trace)
+  assert.equal(proof.status, 'proved')
+  assert.deepEqual(proof.final, { commands: 5, draws: 11 })
+  const counter = (rule, change, status = 'rejected') => {
+    const broken = structuredClone(trace)
+    change(broken)
+    const result = checkPresentationEffects(broken)
+    assert.equal(result.status, status, rule)
+    assert.equal(result.witness.rule, rule)
+  }
+  counter('fade-ramp-output', (t) => {
+    t.causes.find((e) => e.phase === 'presentation-draw' && e.presentation.ramp).presentation.ramp
+      .distance++
+  })
+  counter(
+    'presentation-actual-output',
     (t) => {
       t.causes = t.causes.filter((e) => e.phase !== 'presentation-draw')
     },
-    (t) => {
-      t.causes.find((e) => e.phase === 'presentation-draw').effectId++
-    },
-    (t) => {
-      t.causes.find(
-        (e) => e.phase === 'presentation-draw' && e.presentation.step === 72,
-      ).presentation.step = 36
-    },
-    (t) => {
-      t.causes.find(
-        (e) => e.phase === 'presentation-draw' && e.presentation.value === 0.5,
-      ).presentation.value = 0
-    },
+    'unknown',
+  )
+  counter('presentation-occurrence-order', (t) => {
+    t.causes.find((e) => e.phase === 'presentation-draw').effectId++
+  })
+  counter('dither-output-trajectory', (t) => {
+    t.causes.find(
+      (e) => e.phase === 'presentation-draw' && e.presentation.step === 72,
+    ).presentation.step = 36
+  })
+  counter('fade-output-trajectory', (t) => {
+    t.causes.find(
+      (e) => e.phase === 'presentation-draw' && e.presentation.value === 0.5,
+    ).presentation.value = 0
+  })
+  counter(
+    'presentation-lifetime-evidence',
     (t) => {
       t.causes = t.causes.filter((e) => e.phase !== 'presentation-end')
     },
-    (t) => {
-      t.causes.find((e) => e.phase === 'presentation-end').presentation.error = 'cancelled'
+    'unknown',
+  )
+  counter('presentation-success', (t) => {
+    t.causes.find((e) => e.phase === 'presentation-end').presentation.error = 'cancelled'
+  })
+  counter('dither-elapsed-time', (t) => {
+    t.causes.find(
+      (e) => e.phase === 'presentation-draw' && e.presentation.step === 72,
+    ).presentation.sampledAt = 360
+  })
+
+  counter(
+    'presentation-effect-identity',
+    ({ causes }) => {
+      const first = causes.find((e) => e.phase === 'presentation-start').effectId
+      for (const e of causes) if (e.effectId === first) delete e.effectId
     },
+    'unknown',
+  )
+  counter(
+    'fade-progress-output',
     (t) => {
-      t.causes.find(
-        (e) => e.phase === 'presentation-draw' && e.presentation.step === 72,
-      ).presentation.sampledAt = 360
+      const mid = t.causes.find(
+        (e) => e.phase === 'presentation-draw' && e.presentation.value === 0.5,
+      )
+      t.causes = t.causes.filter((e) => e !== mid)
     },
-    (t) => {
-      const first = t.causes.find((e) => e.phase === 'presentation-start').effectId
-      const end = t.causes.find((e) => e.phase === 'presentation-end' && e.effectId === first)
-      t.causes.find(
-        (e) =>
-          e.phase === 'presentation-draw' && e.effectId === first && e.presentation.value === 0.5,
-      ).order = end.order + 0.1
-    },
-  ]) {
-    const broken = structuredClone(trace)
-    change(broken)
-    assert.notEqual(checkPresentationEffects(broken).status, 'proved')
-  }
+    'unknown',
+  )
+  // Keep a valid intermediate frame: rejecting a late receipt must not rely on missing progress.
+  counter('presentation-occurrence-order', ({ causes }) => {
+    const first = causes.find((e) => e.phase === 'presentation-start').effectId
+    const end = causes.findIndex((e) => e.phase === 'presentation-end' && e.effectId === first)
+    const draw = causes.find((e) => e.phase === 'presentation-draw' && e.effectId === first)
+    causes.splice(end + 1, 0, { ...draw })
+    causes.forEach((e, i) => {
+      e.order = i + 1
+    })
+  })
   const before = causes.length
   assert.throws(
     () =>
