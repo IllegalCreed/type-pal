@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { applyCachedPose, cachedPoseCommands } from './runtime-cached-pose.mjs'
 
 const normalized = (input) => ({
   ...input,
@@ -9,14 +10,21 @@ const normalized = (input) => ({
 // While a scene is cached, scripts may change other entities before the
 // next installation. A command on one actor does not authorize another.
 function verifySceneMutationScope(sources, saved, preparing, afterOrder) {
-  const mutations = sources.filter((candidate) => {
-    const command = candidate.occurrence?.command?.command,
-      target = command?.target
-    return (
-      candidate.phase === 'command' &&
-      candidate.order > afterOrder &&
-      candidate.order < preparing.order &&
-      target?.scene === preparing.scene &&
+  const poses = cachedPoseCommands()
+  const targets = new Set()
+  let expected = saved
+  for (const event of sources) {
+    const command = event.occurrence?.command?.command
+    if (
+      event.order <= afterOrder ||
+      event.order >= preparing.order ||
+      command?.target?.scene !== preparing.scene
+    )
+      continue
+    const edit = poses.observe(event)
+    if (edit) expected = applyCachedPose(expected, edit.command)
+    if (
+      event.phase === 'command' &&
       [
         'setEntityPos',
         'selectEntityBehavior',
@@ -25,31 +33,37 @@ function verifySceneMutationScope(sources, saved, preparing, afterOrder) {
         'removeEntity',
       ].includes(command.kind)
     )
-  })
-  assert(mutations.length, 'action preparation changed source snapshot without a scene mutation')
-  const targets = new Set(
-    mutations.map((mutation) => mutation.occurrence.command.command.target.entity),
-  )
+      targets.add(command.target.entity)
+  }
+  poses.verifyComplete()
+  if (!targets.size) {
+    assert(
+      expected !== saved,
+      'action preparation changed source snapshot without a scene mutation',
+    )
+    assert.deepEqual(preparing.saved, expected, 'action preparation differs from completed pose')
+    return
+  }
   const changed = new Set(
     [
       ...new Set([
         ...Object.keys(preparing.saved.automatic ?? {}),
-        ...Object.keys(saved.automatic ?? {}),
+        ...Object.keys(expected.automatic ?? {}),
       ]),
       ...(preparing.saved.actions ?? []).map((entry) => entry.entity),
-      ...(saved.actions ?? []).map((entry) => entry.entity),
+      ...(expected.actions ?? []).map((entry) => entry.entity),
       ...new Set([
         ...Object.keys(preparing.saved.entities ?? {}),
-        ...Object.keys(saved.entities ?? {}),
+        ...Object.keys(expected.entities ?? {}),
       ]),
     ].filter(
       (entity) =>
         JSON.stringify(preparing.saved.automatic?.[entity]) !==
-          JSON.stringify(saved.automatic?.[entity]) ||
+          JSON.stringify(expected.automatic?.[entity]) ||
         JSON.stringify(preparing.saved.entities?.[entity]) !==
-          JSON.stringify(saved.entities?.[entity]) ||
+          JSON.stringify(expected.entities?.[entity]) ||
         JSON.stringify(preparing.saved.actions?.find((entry) => entry.entity === entity)) !==
-          JSON.stringify(saved.actions?.find((entry) => entry.entity === entity)),
+          JSON.stringify(expected.actions?.find((entry) => entry.entity === entity)),
     ),
   )
   for (const entity of changed)

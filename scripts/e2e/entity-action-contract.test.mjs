@@ -375,6 +375,42 @@ test('the recorded page action preserves declaration, pause, clock and restored 
       ),
     /missing page-action installation/,
   )
+  await t.test(
+    'a completed remote turn updates the cached facing without replacing the page action',
+    () => {
+      const changed = structuredClone(trace)
+      const load = changed.causes.find((e) => e.phase === 'runtime-loaded')
+      const revisit = changed.causes.find(
+        (e) => e.phase === 'action-preparing' && e.snapshotId === load.snapshotId,
+      )
+      const target = { scene: 's009', entity: 'e203' }
+      const turn = {
+        engine: 'reforge',
+        scene: 's000',
+        sceneVisit: 1,
+        runId: 27,
+        runnerId: 15,
+        occurrence: {
+          id: 12,
+          timing: 'interactive',
+          command: { kind: 'leaf', command: { kind: 'setEntityFacing', target, facing: 'left' } },
+        },
+      }
+      const start = { ...turn, phase: 'command', order: revisit.order - 0.8 }
+      const end = { ...structuredClone(turn), phase: 'leaf-completed', order: revisit.order - 0.5 }
+      assert(start.order > load.order)
+      changed.causes.splice(changed.causes.indexOf(revisit), 0, start, end)
+      const pose = { motion: {}, facing: 'left' }
+      revisit.saved.entities.e203 = pose
+      const check = () => verifyEntityActionTimelines(changed, definitions, scenes)
+      assert.deepEqual(check().outputs, proof.outputs)
+      pose.facing = 'right'
+      assert.throws(check, /action preparation differs from completed pose/)
+      pose.facing = 'left'
+      changed.causes.splice(changed.causes.indexOf(end), 1)
+      assert.throws(check, /cached pose command lacks its actual completion/)
+    },
+  )
   await t.test('a cached relocation may clear gait only for its target after the load', () => {
     const changed = structuredClone(trace)
     // Use the real load and cached re-entry snapshots. setEntityPos clears a

@@ -1,0 +1,273 @@
+import assert from 'node:assert/strict'
+
+export function verifyReforgeTimerRegistration(start, firstFrame) {
+  const beforeFirstFrame = start.clock === null
+  if (beforeFirstFrame) {
+    assert(
+      !firstFrame || start.order < firstFrame.order,
+      'timer dropped an existing gameplay clock',
+    )
+    assert.equal(start.tick, 0, 'pre-frame timer registered after world progression')
+    // The timer hook records the unset private clock. The runtime's `now` getter
+    // uses zero until its first frame establishes the absolute deadline epoch.
+    assert(
+      start.now === undefined || start.now === 0,
+      'pre-frame timer must use initial gameplay time zero',
+    )
+  } else {
+    assert(Number.isFinite(start.now), 'timer lacks its actual gameplay time')
+    assert.equal(start.now, start.clock?.now, 'timer start is not its actual gameplay clock')
+  }
+  assert(Number.isFinite(start.ms) && start.ms >= 0, 'timer duration is invalid')
+  assert.equal(
+    start.deadline,
+    (beforeFirstFrame ? 0 : start.now) + start.ms,
+    'runtime timer deadline differs',
+  )
+  return beforeFirstFrame
+}
+
+export function firstReforgeTimerEpoch(first, causes) {
+  assert(first?.clock?.frameId === 1, 'pre-frame timer lacks the first actual gameplay frame')
+  assert(Number.isFinite(first.now), 'first gameplay time is missing')
+  assert.equal(first.now, first.clock.now, 'first gameplay time differs from its clock')
+  assert.equal(first.now, first.clock.realNow, 'first gameplay clock did not anchor to real time')
+  if (!first.clock.requested) return first.now
+  const cadence = causes.filter(
+    (event) => event.phase === 'cadence' && event.clock?.frameId === first.clock.frameId,
+  )
+  assert.equal(cadence.length, 1, 'first requested frame lacks its actual step')
+  assert(cadence[0].dt > 0 && cadence[0].dt === cadence[0].stepMs, 'first requested step differs')
+  return first.now - cadence[0].dt
+}
+
+// Only an actual self-step from this frame can account for a partial first beat.
+// Derive the elapsed part from the two cadence samples, independently of the timer.
+function remainingStepBeat(event, cadence, step, timer) {
+  const command = event.occurrence?.command?.command
+  assert(
+    !event.origin &&
+      event.kind === 'command' &&
+      command?.kind === 'wait' &&
+      event.occurrence.timing === 'auto' &&
+      event.occurrence.self?.entity === event.entity &&
+      event.durationMs === command.ms &&
+      command.ms === cadence?.stepMs &&
+      step?.entity === event.entity &&
+      step.slot.kind === 'step' &&
+      step.slot.source === 'auto' &&
+      step.slot.activationOwnerId === event.entity &&
+      step.worldTick === cadence.after.tick &&
+      step.worldTick === event.tick &&
+      cadence.after.tick === cadence.before.tick + 1 &&
+      !cadence.frozen &&
+      cadence.order < step.order &&
+      step.order < timer?.order &&
+      timer.order < event.order &&
+      [cadence, step, timer].every(
+        (row) =>
+          row.scene === event.scene &&
+          row.sceneVisit === event.sceneVisit &&
+          row.clock?.frameId === event.clock?.frameId,
+      ),
+    'automatic step wait lacks same-frame commit and cadence',
+  )
+  const elapsed = cadence.before.accumulator + cadence.dt - cadence.stepMs
+  assert(elapsed > 0 && elapsed < cadence.stepMs, 'invalid elapsed world step')
+  assert.equal(cadence.after.accumulator, elapsed, 'world step carry differs')
+  assert.equal(event.stepElapsedMs, elapsed, 'automatic step wait carry differs')
+  return command.ms - elapsed
+}
+
+// Keep timer settlement distinct from capture. A settled handle can still be
+// read before the script's checkpoint closes, and a zero wait has no timer.
+export function runtimeWaitHistory(causes) {
+  const waits = new Map(),
+    remainingReads = new Map(),
+    restored = new Map()
+  const timerOwners = new Map(),
+    immediateOwners = new Map()
+  const consumed = []
+  const firstFrame = causes.find((event) => event.engine === 'reforge' && event.phase === 'clock')
+  const preFrameTimers = []
+  const steps = new Map()
+  let cadence
+  const key = (snapshotId, entity) => `${snapshotId}/${entity}`
+
+  function observe(event) {
+    if (event.phase === 'cadence') {
+      cadence = event
+      steps.clear()
+    }
+    if (event.phase === 'motion-slot-committed') steps.set(event.runId, event)
+    if (event.phase === 'wait-start') {
+      assert(!waits.has(event.waitId), 'runtime timer identity repeated')
+      const beforeFirstFrame = verifyReforgeTimerRegistration(event, firstFrame)
+      const timer = { ...event, settled: false, pausedRemaining: null }
+      waits.set(event.waitId, timer)
+      if (beforeFirstFrame) preFrameTimers.push(timer)
+    }
+    if (event === firstFrame && preFrameTimers.length) {
+      const epoch = firstReforgeTimerEpoch(firstFrame, causes)
+      for (const timer of preFrameTimers) if (!timer.settled) timer.deadline += epoch
+    }
+    if (['wait-pause', 'wait-resume', 'wait-end', 'wait-remaining'].includes(event.phase)) {
+      const timer = waits.get(event.waitId)
+      assert(timer, 'runtime timer source missing')
+      if (event.phase === 'wait-pause') {
+        assert.deepEqual(
+          event.remainingMs,
+          Math.max(0, timer.deadline - event.now),
+          'runtime pause lost remaining time',
+        )
+        timer.pausedRemaining = event.remainingMs
+      } else if (event.phase === 'wait-resume') {
+        assert(timer.pausedRemaining !== null, 'runtime wait resumed without pause')
+        assert.deepEqual(
+          event.deadline,
+          event.now + timer.pausedRemaining,
+          'runtime resume lost remaining time',
+        )
+        timer.deadline = event.deadline
+        timer.pausedRemaining = null
+      } else if (event.phase === 'wait-end') timer.settled = true
+      else {
+        assert.deepEqual(
+          event.runId,
+          timer.runId,
+          'runtime remaining read belongs to another invocation',
+        )
+        assert.deepEqual(
+          event.deadline,
+          timer.deadline,
+          'runtime remaining read uses wrong deadline',
+        )
+        assert.deepEqual(
+          event.pausedRemaining,
+          timer.pausedRemaining,
+          'runtime remaining read uses wrong pause',
+        )
+        assert.deepEqual(
+          event.settled,
+          timer.settled,
+          'runtime remaining read uses wrong settled state',
+        )
+        assert.deepEqual(
+          event.remainingMs,
+          timer.settled ? 0 : (timer.pausedRemaining ?? Math.max(0, timer.deadline - event.now)),
+          'runtime remaining read is not exact',
+        )
+        remainingReads.set(event.waitId, event)
+      }
+    }
+
+    if (event.phase === 'runtime-loaded') restored.clear()
+    if (event.phase === 'runtime-wait-consumed') consume(event)
+  }
+  function restore(event) {
+    const id = key(event.snapshotId, event.entity)
+    assert(!restored.has(id), 'same snapshot wait restored twice')
+    restored.set(id, { ...event, consumed: false })
+  }
+  function consume(event) {
+    let expected = event.durationMs
+    if (Object.hasOwn(event, 'stepElapsedMs'))
+      expected = remainingStepBeat(event, cadence, steps.get(event.runId), waits.get(event.waitId))
+    steps.delete(event.runId)
+    if (event.origin) {
+      const prior = restored.get(key(event.origin.snapshotId, event.origin.entity))
+      assert(prior && !prior.consumed, 'runtime wait missing or consumed twice')
+      assert.deepEqual(event.scene, prior.scene, 'runtime wait consumed in wrong scene')
+      assert.deepEqual(event.sceneVisit, prior.sceneVisit, 'runtime wait consumed in another visit')
+      assert.deepEqual(event.entity, event.origin.entity, 'runtime wait consumed by wrong entity')
+      assert.deepEqual(event.resumed, prior.value, 'runtime consumption changed restored value')
+      assert.deepEqual(event.kind, prior.value.kind, 'runtime consumption changed kind')
+      assert.deepEqual(
+        event.durationMs,
+        prior.value.durationMs,
+        'runtime consumption changed duration',
+      )
+      expected = prior.value.remainingMs
+      prior.consumed = true
+    } else assert.deepEqual(event.resumed, null, 'runtime resumed value lacks origin')
+    assert.deepEqual(event.remainingMs, expected, 'runtime consumed wrong remaining time')
+    if (expected === 0) {
+      assert.deepEqual(event.waitId, null, 'zero runtime remainder must not start a timer')
+      assert(Number.isSafeInteger(event.immediateId), 'zero runtime remainder lacks identity')
+      assert(!immediateOwners.has(event.immediateId), 'immediate wait consumed twice')
+      immediateOwners.set(event.immediateId, event)
+    } else {
+      const timer = waits.get(event.waitId)
+      assert(timer && !timer.settled, 'runtime consumption lacks live actual timer')
+      assert.deepEqual(timer.ms, expected, 'runtime scheduled wrong remaining time')
+      assert.deepEqual(timer.runId, event.runId, 'runtime timer belongs to another invocation')
+      assert.deepEqual(
+        timer.occurrence?.id,
+        event.occurrence?.id,
+        'runtime timer belongs to another instruction',
+      )
+      assert(!timerOwners.has(event.waitId), 'runtime timer consumed twice')
+      timerOwners.set(event.waitId, event)
+    }
+    consumed.push(event)
+  }
+  function verifyCapture(event) {
+    for (const [entity, automatic] of Object.entries(event.saved.automatic)) {
+      assert.deepEqual(
+        automatic.cursor,
+        event.cursors[entity]?.auto?.cursor,
+        'runtime captured cursor differs',
+      )
+      const witness = event.waits[entity]
+      assert(witness, 'runtime captured wait provenance missing')
+      assert.deepEqual(automatic.wait ?? null, witness.value, 'runtime captured wait value differs')
+      if (automatic.wait) {
+        assert(witness.origin, 'runtime captured wait origin missing')
+        if (witness.origin.kind === 'timer') {
+          const read = remainingReads.get(witness.origin.waitId)
+          assert(read, 'runtime capture lacks actual remaining read')
+          for (const field of ['remainingMs', 'now', 'deadline', 'pausedRemaining', 'settled'])
+            assert.deepEqual(
+              witness.origin.remaining[field],
+              read[field],
+              `runtime capture stale ${field}`,
+            )
+          assert.deepEqual(
+            automatic.wait.remainingMs,
+            read.remainingMs,
+            'runtime capture changed remaining time',
+          )
+          const registration = timerOwners.get(read.waitId)
+          assert(registration, 'captured automatic timer lacks actual consumer')
+          assert.deepEqual(
+            automatic.wait.kind,
+            registration.kind,
+            'runtime capture changed wait kind',
+          )
+          assert.deepEqual(
+            automatic.wait.durationMs,
+            registration.durationMs,
+            'runtime capture changed original duration',
+          )
+        } else if (witness.origin.kind === 'restored') {
+          const prior = restored.get(key(witness.origin.snapshotId, witness.origin.entity))
+          assert(prior && !prior.consumed, 'runtime recapture lacks unconsumed restored wait')
+          assert.deepEqual(automatic.wait, prior.value, 'runtime recapture changed restored wait')
+        } else {
+          assert.deepEqual(witness.origin.kind, 'immediate', 'unknown runtime capture origin')
+          const immediate = immediateOwners.get(witness.origin.immediateId)
+          assert(
+            immediate && immediate.remainingMs === 0,
+            'runtime immediate capture lacks consumption',
+          )
+          assert.deepEqual(
+            automatic.wait,
+            { kind: immediate.kind, durationMs: immediate.durationMs, remainingMs: 0 },
+            'runtime immediate capture changed wait',
+          )
+        }
+      }
+    }
+  }
+  return { observe, restore, verifyCapture, consumed }
+}

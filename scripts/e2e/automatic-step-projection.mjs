@@ -1,16 +1,10 @@
 import assert from 'node:assert/strict'
 import { verifyStepAtExit } from './automatic-step-retirement.mjs'
+import { verifyCommandOrigin } from './script-command-origin.mjs'
 import { authoredMotionStep } from './story-motion-contract.mjs'
 
-function verifyInvocation(commit, event) {
-  for (const field of ['runId', 'runnerId', 'activityId', 'scene', 'sceneVisit']) {
-    assert.equal(event[field], commit[field], `${event.phase} changed ${field}`)
-  }
-  assert.deepEqual(event.occurrence, commit.occurrence, `${event.phase} changed occurrence`)
-}
-
 function verifySlot(commit, event) {
-  verifyInvocation(commit, event)
+  verifyCommandOrigin(commit, event)
   assert.equal(event.entity, commit.entity, `${event.phase} changed entity`)
   assert.equal(event.slotId, commit.slotId, `${event.phase} changed slotId`)
   assert.deepEqual(event.slot, commit.slot, `${event.phase} changed slot`)
@@ -20,7 +14,7 @@ function verifySlot(commit, event) {
 // dispatch, the registration must precede the position write in this trace.
 function verifyDispatch(commit, move, command, registration) {
   if (command) {
-    verifyInvocation(commit, command)
+    verifyCommandOrigin(commit, command)
     assert(registration, 'dispatched step lacks registration')
     assert(command.order < registration.order, 'step registered before dispatch')
   }
@@ -47,7 +41,7 @@ export function automaticStepProjection(changes, committed, settled, completed) 
   assert.deepEqual(settled.clock, committed.clock, 'motion-slot-settled changed clock')
   // Continuation can wait for a touch reservation. Completion still belongs
   // to the same invocation, but need not share the slot's clock.
-  verifyInvocation(committed, completed)
+  verifyCommandOrigin(committed, completed)
   assert(completed.clock.frameId >= settled.clock.frameId)
   const final = changes.find((row) => row.order > settled.order)
   assert(final && final.order < completed.order, 'missing pose after slot settlement')
