@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { verifySettledTouchNudge } from './landing-nudge-paint.mjs'
 import { checkPresentationEffects } from './presentation-contract.mjs'
+import { verifySettledTouchNudge } from './settled-touch-nudge.mjs'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const leaf = (event) => event.occurrence?.command?.command

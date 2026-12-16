@@ -2,11 +2,11 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { originalSpriteNumber, spriteResource } from './game-pose-semantics.mjs'
-import { verifyStairEntry } from './landing-nudge-paint.mjs'
 import { verifyNativeTouchCadence } from './native-touch-cadence.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { isDrawnSpriteFrame } from './ordinary-player-stride.mjs'
 import { projectAuthoredFrame, spriteDefinition } from './story-pose-contract.mjs'
+import { verifyStairEntry } from './touch-trigger.mjs'
 import { verifyOpeningDrawClocks } from './world-paint-clock.mjs'
 
 // Contacts accepted by each real route. The exit has a radius of one and its route lands at [101,58].

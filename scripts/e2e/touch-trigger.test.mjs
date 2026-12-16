@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { canonicalScenes } from './entity-action-contract.mjs'
-import { verifyStairEntry } from './landing-nudge-paint.mjs'
+import { verifyStairEntry } from './touch-trigger.mjs'
 
 // All four stair repeats contain only native leaves. Keep the producer's
 // observed shape independent of the verifier's author-flow expansion.
@@ -106,7 +106,7 @@ test('each inn staircase turns before, within or as part of its first displaceme
     late.at(-1).clock = { frameId: 6268 }
     assert.throws(
       () => verifyStairEntry(claim, late, commits),
-      /stair entry changed owner, frame or order/,
+      /stair entry changed frame or order/,
     )
     if (commits.length) {
       assert.throws(
