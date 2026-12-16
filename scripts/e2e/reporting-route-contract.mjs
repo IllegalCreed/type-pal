@@ -3,7 +3,7 @@ import { isDeepStrictEqual as same } from 'node:util'
 import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
-import { latestRouteActor } from './route-event-proof.mjs'
+import { foregroundRouteSelection, latestRouteActor } from './route-event-proof.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const primary = source.segments[0].commands
@@ -133,24 +133,11 @@ function reportSourceApproach(game, setter, { gameBatches, gameCycles }, moves) 
   )
   assert.deepEqual(sourceReset[0].to, origin, 'report source reset borrowed its target')
   assert.deepEqual(latestRouteActor(game, next, 'e83').position, resetPixel)
-  const select = game.causes.find(
-    (event) => event.phase === 'command' && event.runId === setter.runId && event.ip === 905,
-  )
-  const installed = game.causes.find(
-    (event) =>
-      event.phase === 'auto-selection-committed' &&
-      event.entity === 83 &&
-      event.order > select?.order &&
-      event.sceneVisit === setter.sceneVisit,
-  )
-  assert(
-    select &&
-      same(select.command, primary[905]) &&
-      installed?.label === 'L_886' &&
-      installed.operand === 84 &&
-      installed.entry === 886 &&
-      same(installed.cursor, { ip: 886 }),
-    'report route lacks actual source selection/cursor',
+  const installed = foregroundRouteSelection(game, next, 905)
+  assert.equal(installed.entity, 83, 'report selected another source actor')
+  assert.equal(installed.entry, 886, 'report selected another approach')
+  const command = game.causes.find(
+    (event) => event.phase === 'command' && event.runId === setter.runId && event.ip === 907,
   )
   const wait = game.causes.find(
     (event) =>
@@ -160,7 +147,22 @@ function reportSourceApproach(game, setter, { gameBatches, gameCycles }, moves) 
     (event) => event.phase === 'wait-end' && event.waitId === wait?.waitId,
   )
   assert(
-    wait && end && wait.frames === 12 && wait.order > installed.order,
+    command &&
+      wait &&
+      end &&
+      command.order > installed.order &&
+      command.order < wait.order &&
+      command.scene === setter.scene &&
+      command.sceneVisit === setter.sceneVisit &&
+      wait.scene === setter.scene &&
+      wait.sceneVisit === setter.sceneVisit &&
+      same(command.command, primary[907]) &&
+      same(command.occurrence, wait.occurrence) &&
+      Number.isSafeInteger(wait.waitId) &&
+      wait.waitId > 0 &&
+      wait.frames === 12 &&
+      end.runId === setter.runId &&
+      same(end.occurrence, wait.occurrence),
     'report approach lacks actual twelve-frame primary wait',
   )
   const calls = game.causes.filter(
@@ -316,12 +318,13 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
   const sourcePages = stage.body
     .filter((command) => command.kind === 'dialog')
     .flatMap((command) => {
-      const texts = command.cue.rows.map(
-        (row) =>
-          primary.find(
-            (value) => value.op === 'showDialog' && `dlg.${value.messageIndex}` === row.text,
-          ).text,
-      )
+      const texts = command.cue.rows.map((row) => {
+        const line = primary.find(
+          (value) => value.op === 'showDialog' && `dlg.${value.messageIndex}` === row.text,
+        )
+        assert(line, `report line ${row.text} is absent from primary dialogue`)
+        return line.text
+      })
       return texts.map((_, index) => texts.slice(0, index + 1))
     })
   const result = {
@@ -364,11 +367,13 @@ export function verifyReportingRoute(game, reforge, receipts, { moves, renders }
         (event) =>
           event.kind === 'actor' &&
           event.id === 'e83' &&
+          event.scene === page.scene &&
           event.sceneVisit === visit &&
           event.order < page.order,
       )
       assert(
-        actor &&
+        actor?.state.visible === true &&
+          page.actors?.e83?.visible === true &&
           same(canonicalPosition(actor.state.position), stop) &&
           same(page.actors.e83.position, actor.state.position) &&
           page.actors.e83.facing === actor.state.facing &&

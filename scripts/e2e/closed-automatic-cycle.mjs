@@ -3,7 +3,7 @@ import objects from '../../data/extracted/data/event-objects.json' with { type: 
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
 import { automaticLanguageGraphs } from './automatic-language-receipts.mjs'
 import { canonicalPosition } from './coordinate-evidence.mjs'
-import { gameNpcRequestedFrame } from './game-pose-semantics.mjs'
+import { gameNpcDrawEligible, gameNpcRequestedFrame } from './game-pose-semantics.mjs'
 import { actorTransitions, renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { verifySelfAutomaticCycle } from './stationary-automatic-cycle.mjs'
 
@@ -65,6 +65,62 @@ const effect = (command) =>
         : command.kind === 'animEntity'
           ? { kind: 'animate' }
           : null
+
+// The language binding counts world passes. A missing actor observation
+// must not disappear from that census even when its sprite is off screen.
+function cyclePoses(trace, binding, passes) {
+  const poses = renderedPoseEvidence(trace, binding.entity, binding.scene)
+  assert.equal(poses.length, passes.length, 'closed cycle lacks a pose for every world pass')
+  for (const [index, pose] of poses.entries()) {
+    const pass = passes[index]
+    assert(
+      pose.renderId === pass.renderId && pose.sceneVisit === pass.sceneVisit,
+      'closed cycle pose belongs to another world pass',
+    )
+  }
+  return poses
+}
+
+function verifySourceFrame(draw, view, expected) {
+  const [col, row] = draw.position
+  const painted = gameNpcDrawEligible([16 * (col - row), 8 * (col + row)], draw.geometry, view)
+  assert.equal(
+    draw.frame,
+    painted ? expected : null,
+    'closed source draw loses causal current frame',
+  )
+  assert.equal(
+    draw.drawStatus,
+    painted ? 'drawn' : 'not-drawn',
+    'closed source changed viewport eligibility',
+  )
+  assert.equal(draw.frameSource, painted ? 'drawn' : 'none', 'closed source draw source differs')
+}
+
+function verifyAuthoredFrame(draw, asset, expected) {
+  // renderedPoseEvidence proves the submitted geometry against this exact
+  // camera. Culling removes the blit, but still owes the selected sprite/frame.
+  if (draw.viewportCull) {
+    assert.equal(draw.provedViewportCull, true, 'closed authored viewport rejection is unproved')
+    assert.equal(
+      draw.viewportCull.resourceAssetId,
+      asset,
+      'closed authored selection changed sprite',
+    )
+    assert.equal(
+      draw.viewportCull.frame,
+      expected,
+      'closed authored draw loses primary current frame',
+    )
+    return
+  }
+  assert(
+    draw.drawStatus === 'drawn' && draw.frameSource === 'drawn',
+    'closed authored draw lacks visibility evidence',
+  )
+  assert.equal(draw.resourceAssetId, asset, 'closed authored selection changed sprite')
+  assert.equal(draw.frame, expected, 'closed authored draw loses primary current frame')
+}
 
 export function verifyClosedAutomaticCycle(game, reforge, binding, receipts) {
   const base = verifySelfAutomaticCycle(game, reforge, binding, { moving: true }),
@@ -269,7 +325,8 @@ export function verifyClosedAutomaticCycle(game, reforge, binding, receipts) {
 
   // Both actual render streams are interpreted from primary current-frame
   // semantics and their own legal word, not compared at unrelated wall times.
-  const gamePoses = renderedPoseEvidence(game, binding.entity, binding.scene)
+  const gamePoses = cyclePoses(game, binding, binding.gameDraws)
+  const sourceViews = new Map(game.worldRenders.map((clock) => [clock.renderId, clock.view]))
   let cursor = 0,
     phase = root.currentFrameNum,
     facing = ['down', 'left', 'up', 'right'][root.direction],
@@ -283,12 +340,11 @@ export function verifyClosedAutomaticCycle(game, reforge, binding, receipts) {
     }
     assert.deepEqual(draw.position, sourcePosition, 'closed source draw loses causal position')
     assert.equal(draw.facing, facing, 'closed source draw loses causal facing')
-    if (draw.drawStatus === 'drawn')
-      assert.equal(
-        draw.frame,
-        gameNpcRequestedFrame(root.nSpriteFrames, phase, facing),
-        'closed source draw loses causal current frame',
-      )
+    verifySourceFrame(
+      draw,
+      sourceViews.get(draw.renderId),
+      gameNpcRequestedFrame(root.nSpriteFrames, phase, facing),
+    )
   }
   const poseEffects = reforge.causes.filter(
       (event) =>
@@ -307,7 +363,7 @@ export function verifyClosedAutomaticCycle(game, reforge, binding, receipts) {
         })),
       ),
     ].sort((a, b) => a.order - b.order),
-    reforgePoses = renderedPoseEvidence(reforge, binding.entity, binding.scene)
+    reforgePoses = cyclePoses(reforge, binding, binding.draws)
   cursor = 0
   phase = root.currentFrameNum
   facing = ['down', 'left', 'up', 'right'][root.direction]
@@ -341,10 +397,10 @@ export function verifyClosedAutomaticCycle(game, reforge, binding, receipts) {
       'closed authored draw advances uncommitted position',
     )
     assert.equal(draw.facing, facing, 'closed authored draw loses primary facing')
-    assert.equal(
-      draw.frame,
+    verifyAuthoredFrame(
+      draw,
+      definition.asset,
       gameNpcRequestedFrame(root.nSpriteFrames, phase, facing),
-      'closed authored draw loses primary current frame',
     )
   }
   const terminal = actorTransitions(reforge, binding.entity, binding.scene)

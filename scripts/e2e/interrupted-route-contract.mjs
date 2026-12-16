@@ -3,7 +3,7 @@ import { isDeepStrictEqual as same } from 'node:util'
 import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
-import { latestRouteActor } from './route-event-proof.mjs'
+import { foregroundRouteSelection, latestRouteActor } from './route-event-proof.mjs'
 
 const primary = source.segments[0].commands
 const leaf = (event) => event.occurrence?.command?.command
@@ -295,16 +295,23 @@ function authoredPrefix(reforge, motion, sourceLegs) {
   const aborted = reforge.causes.find(
     (event) =>
       event.phase === 'auto-aborted' &&
+      event.scene === 's003' &&
+      event.order > routes[1].registration.order &&
+      event.order < cancellation.order &&
+      event.activationId === routes[1].registration.activityId &&
+      event.tick === cancellation.tick &&
       event.entity === 'e59' &&
       event.sceneVisit === visit &&
       event.epoch === routes[1].registration.slot.activationEpoch &&
       event.clock?.frameId === cancellation.clock?.frameId,
   )
+  // A session change can be observed while the previous scene is still
+  // displayed. The first different scene must be the street outside the inn.
   const exit = reforge.events.find(
-    (event) => event.kind === 'scene' && event.order > cancellation.order,
+    (event) => event.kind === 'scene' && event.order > cancellation.order && event.scene !== 's003',
   )
   assert(
-    aborted && exit?.sceneVisit !== visit && exit?.tick === cancellation.tick,
+    aborted && exit?.scene === 's004' && exit.sceneVisit > visit && exit.tick === cancellation.tick,
     'interrupted route lacks its actual scene boundary cancellation',
   )
   return { authoredLegs, visit }
@@ -325,25 +332,11 @@ export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
   if (!triggers.length) return null
   assert.equal(triggers.length, 1, 'interrupted route mixes trigger invocations')
   const trigger = triggers[0]
+  assert.equal(trigger.scene, 's003', 'interrupted route began outside the inn')
   assert.deepEqual(trigger.command, primary[1070], 'interrupted route trigger differs from primary')
-  const installed = game.causes.find(
-    (event) =>
-      event.phase === 'auto-selection-committed' &&
-      event.entity === 59 &&
-      event.sceneVisit === trigger.sceneVisit &&
-      event.order > trigger.order,
-  )
-  const selection = game.causes.find(
-    (event) => event.phase === 'command' && event.runId === trigger.runId && event.ip === 1076,
-  )
-  assert(
-    selection &&
-      same(selection.command, primary[1076]) &&
-      installed?.label === 'L_1168' &&
-      installed.entry === 1168 &&
-      same(installed.cursor, { ip: 1168 }),
-    'interrupted route lacks its actual primary selector',
-  )
+  const installed = foregroundRouteSelection(game, trigger, 1076)
+  assert.equal(installed.entity, 59, 'interrupted route selected another source actor')
+  assert.equal(installed.entry, 1168, 'interrupted route did not select its second leg')
   const sourceLegs = sourcePrefix(game, trigger, installed, receipts.gameBatches)
   const { authoredLegs, visit } = authoredPrefix(reforge, receipts.motion, sourceLegs)
   const sourceExit = game.events.find(

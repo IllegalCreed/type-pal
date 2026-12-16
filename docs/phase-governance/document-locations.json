@@ -7493,13 +7493,13 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-STEP-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "90a9b189cfade85963b693d7dbec2c28bb62bdc5276e696b80e7abe95f250935",
+      "afterSha256": "ebc1ea53f9c6e36ebe9206ef0d4f5021e405a332d382dce76635e9c071aa8c7e",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 52,
+        "reviewedLines": 53,
         "acceptanceScope": "核本提交的实施进度与范围，整批原件及验收另记。"
       }
     }
