@@ -40,3 +40,13 @@ export function verifyNativeTouchCadence({
   }
   assert(previous.tick >= due - 1, missingBeat)
 }
+
+/** Older collectors may only have the rendered stride sequence. */
+export function recordedTouchGait(land, label) {
+  assert(land.state.walking === true, `${label}: ordinary touchdown is already standing`)
+  const recorded = land.before.stepFrame
+  if (Number.isInteger(recorded)) {
+    assert(recorded >= 0 && recorded < 4, `${label}: invalid recorded directional gait`)
+    return (recorded + 1) % 4
+  }
+}

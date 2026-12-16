@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { originalSpriteNumber, spriteResource } from './game-pose-semantics.mjs'
-import { verifyNativeTouchCadence } from './native-touch-cadence.mjs'
+import { recordedTouchGait, verifyNativeTouchCadence } from './native-touch-cadence.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { isDrawnSpriteFrame } from './ordinary-player-stride.mjs'
 import { projectAuthoredFrame, spriteDefinition } from './story-pose-contract.mjs'
@@ -86,12 +86,8 @@ function expectPose(draw, state, proof, label) {
 
 /** Older native field collectors expose the actual drawing of earlier strides without stepFrame. */
 function landingGait(trace, land, proof, label) {
-  assert(land.state.walking === true, `${label}: ordinary touchdown is already standing`)
-  const recorded = land.before.stepFrame
-  if (Number.isInteger(recorded)) {
-    assert(recorded >= 0 && recorded < 4, `${label}: invalid recorded directional gait`)
-    return (recorded + 1) % 4
-  }
+  const gait = recordedTouchGait(land, label)
+  if (gait !== undefined) return gait
   let next = land
   let phases = [0, 1, 2, 3]
   let distance = 1
