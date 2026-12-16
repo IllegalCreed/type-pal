@@ -9,7 +9,7 @@ import {
   sceneLoadSource,
 } from './scene-runtime-source-fixture.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
-import { tracedReforgeRuntime } from './story-runtime-test-fixture.mjs'
+import { tracedStoryRuntime } from './story-runtime-test-fixture.mjs'
 import { source } from './trace-source-fixture.mjs'
 
 const fixtureFile = 'packages/reforge/src/save/current-save.current-characterization.test.ts'
@@ -45,7 +45,7 @@ export async function currentSaveFixture(server) {
 // Each scenario owns a clock, observer, script and cache. Only the scene data and
 // host ports are synthetic. Execute the observed main.ts projection and save paths.
 export async function handoffSession(t, digest) {
-  const server = await tracedReforgeRuntime(t)
+  const server = await tracedStoryRuntime(t)
   const { RuntimeFrameSession } = await server.ssrLoadModule('/src/runtime-frame-session.ts')
   const { WorldMotionRuntime } = await server.ssrLoadModule('/src/world-motion-runtime.ts')
   const { ScriptRunnerCore } = await server.ssrLoadModule('/src/script-runner-core.ts')

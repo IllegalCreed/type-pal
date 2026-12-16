@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
-import { tracedReforgeRuntime } from './story-runtime-test-fixture.mjs'
+import { tracedStoryRuntime } from './story-runtime-test-fixture.mjs'
 
 // Each test drives its own instrumented queue. World cadence and drawing
 // belong to the caller, so these receipts can also represent an unfinished run.
 export async function motionSession(t) {
-  const server = await tracedReforgeRuntime(t)
+  const server = await tracedStoryRuntime(t)
   const { WorldMotionRuntime } = await server.ssrLoadModule('/src/world-motion-runtime.ts')
   const { ScriptRunnerCore } = await server.ssrLoadModule('/src/script-runner-core.ts')
   const { compileBaseScriptFlow } = await server.ssrLoadModule('/src/script-compiler-core.ts')

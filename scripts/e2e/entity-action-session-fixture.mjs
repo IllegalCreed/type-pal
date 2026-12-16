@@ -5,12 +5,12 @@ import {
   sceneLoadSource,
 } from './scene-runtime-source-fixture.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
-import { tracedReforgeRuntime } from './story-runtime-test-fixture.mjs'
+import { tracedStoryRuntime } from './story-runtime-test-fixture.mjs'
 
 // Bind the real scene callback and save preparation. No recording is
 // replayed here. Each call owns one observer, player and gameplay clock.
 export async function pageSession(t) {
-  const server = await tracedReforgeRuntime(t)
+  const server = await tracedStoryRuntime(t)
   const { EntityActionPlayer, resolveSpriteActionBinding } = await server.ssrLoadModule(
     '/src/entity-action-player.ts',
   )

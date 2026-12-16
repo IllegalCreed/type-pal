@@ -11,16 +11,16 @@ export function storyRuntime(t, name = 'reforge') {
   return startRuntime(t, name, [])
 }
 
-// Only traced Reforge tests install the global causal observer. Preserve
+// Only traced tests install the global causal observer. Preserve
 // existing host hooks as well as removing hooks introduced by this test.
-export async function tracedReforgeRuntime(t) {
+export async function tracedStoryRuntime(t, name = 'reforge') {
   const { openingTracePlugin } = await import('./opening-trace-plugin.mjs')
   const hooks = () =>
     Object.getOwnPropertyNames(globalThis).filter((key) => key.startsWith('__openingCause'))
   const previous = new Map(
     hooks().map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]),
   )
-  return startRuntime(t, 'reforge', [openingTracePlugin()], () => {
+  return startRuntime(t, name, [openingTracePlugin()], () => {
     for (const key of hooks()) if (!previous.has(key)) delete globalThis[key]
     for (const [key, descriptor] of previous) Object.defineProperty(globalThis, key, descriptor)
   })

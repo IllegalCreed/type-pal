@@ -5,14 +5,13 @@ import { evidenceObserverScript } from './evidence-recorder.mjs'
 import { verifyGameAutoBatches, verifyGameAutoCycles } from './game-auto-contract.mjs'
 import { installOpeningMatrix } from './opening-matrix-observer.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
-import { tracedReforgeRuntime } from './story-runtime-test-fixture.mjs'
+import { tracedStoryRuntime } from './story-runtime-test-fixture.mjs'
 
 test('the native Game batch cannot borrow a command or a return from a neighbouring NPC or visit', async (t) => {
-  const server = await tracedReforgeRuntime(t)
-  const { createInitialGameState, npcFromEventObject } = await server.ssrLoadModule(
-    '/../game/src/core/game-state.ts',
-  )
-  const api = await server.ssrLoadModule('/../game/src/core/event-system.ts')
+  const server = await tracedStoryRuntime(t, 'game')
+  const { createInitialGameState, npcFromEventObject } =
+    await server.ssrLoadModule('/src/core/game-state.ts')
+  const api = await server.ssrLoadModule('/src/core/event-system.ts')
   const host = { __e2eGameLeaderSprite: () => 2 }
   new Function(
     'globalThis',
