@@ -51,10 +51,10 @@ export function verifyRestoredPosition(
   return { kind: 'unchanged-factory-position', order: null }
 }
 
-function verifyRestoredSuccessor(trace, binding, previous, oldRun, capture, ended, firstLeaf) {
+function verifyRestoredSuccessor(trace, binding, previous, oldRun, capture) {
   const { entity, scene } = binding
   const { causes } = trace
-  const { sourceCommand, sourceCompletion } = previous
+  const { sourceCommand, sourceCompletion, ended, firstLeaf } = previous
   assert.deepEqual(
     capture.waits?.[entity],
     { value: null, origin: null },
@@ -123,38 +123,25 @@ function verifyRestoredSuccessor(trace, binding, previous, oldRun, capture, ende
   }
 }
 
-/** Bind a restored automatic cursor to its verified wait, pending step or blocked loop successor. */
-export function verifyRestoredAutomaticActivations(game, reforge, binding, receipts) {
-  const phase = verifyAutomaticCapturePhase(reforge, binding, receipts),
-    entity = binding.entity,
-    root = objects.eventObjects.find((object) => `e${object.id}` === entity),
-    rootPosition = [...canonicalPosition([root.x, root.y]), 0],
-    rootFacing = ['down', 'left', 'up', 'right'][root.direction],
-    runs = binding.runs.map((proof) =>
-      one(
-        reforge.causes.filter(
-          (event) => event.phase === 'run-started' && event.runId === proof.runId,
-        ),
-        'restored cycle lost its actual run',
-      ),
-    ),
-    calls = binding.sourceCalls.map((proof) => ({
-      before: one(
-        game.causes.filter((event) => event.order === proof.from),
-        'restored cycle source call missing',
-      ),
-      after: one(
-        game.causes.filter((event) => event.order === proof.to),
-        'restored cycle source return missing',
-      ),
-    })),
-    sourceRun = calls[0]?.before.runId,
-    results = []
-  assert(runs.length > 1 && calls.length, 'restored cycle needs actual return activation')
-  for (const [index, { before, after }] of calls.entries()) {
+function verifySourceContinuity(game, binding) {
+  // Only index the two endpoints of each bound call. Retain collisions
+  // so a duplicate order cannot silently replace the original observation.
+  const endpoints = new Map()
+  for (const { from, to } of binding.sourceCalls) {
+    endpoints.set(from, [])
+    endpoints.set(to, [])
+  }
+  for (const event of game.causes) endpoints.get(event.order)?.push(event)
+  const calls = binding.sourceCalls.map(({ from, to, sceneVisit }) => ({
+    before: one(endpoints.get(from), 'restored cycle source call missing'),
+    after: one(endpoints.get(to), 'restored cycle source return missing'),
+    sceneVisit,
+  }))
+  const sourceRun = calls[0]?.before.runId
+  assert(calls.length, 'restored cycle needs actual source calls')
+  for (const [index, { before, after, sceneVisit }] of calls.entries()) {
     assert.equal(before.phase, 'auto-before', 'restored source invocation phase differs')
     assert.equal(after.phase, 'auto-step', 'restored source return phase differs')
-    const { sceneVisit } = binding.sourceCalls[index]
     assert(
       [before, after].every(
         (row) =>
@@ -180,6 +167,336 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
         'restored source lost its carried phase',
       )
   }
+}
+
+function readRestoration(reforge, binding, receipts, phase, oldRun, run) {
+  const { entity } = binding
+  const projection = one(
+      receipts.handoffs.projections.filter(
+        (projection) =>
+          projection.scene === binding.scene &&
+          projection.sceneVisit === run.sceneVisit &&
+          projection.endOrder < run.order &&
+          projection.poseReceipts.some((pose) => pose.entity === entity),
+      ),
+      'restored cycle lacks unique completed projection',
+    ),
+    capture = one(
+      reforge.causes.filter(
+        (event) => event.phase === 'runtime-captured' && event.snapshotId === projection.snapshotId,
+      ),
+      'restored cycle lacks actual capture',
+    ),
+    saved = capture.saved.automatic[entity],
+    poseReceipt = one(
+      reforge.causes.filter(
+        (event) =>
+          event.phase === 'runtime-projection-pose' &&
+          event.snapshotId === projection.snapshotId &&
+          event.entity === entity &&
+          event.sceneVisit === run.sceneVisit,
+      ),
+      'restored cycle lacks own projection pose',
+    )
+  assert(
+    capture.order > oldRun.order && capture.order < projection.order,
+    'restored cycle captured another activation',
+  )
+  assert(
+    phase.captures.some(
+      (proof) => proof.order === capture.order && proof.projections.includes(poseReceipt.order),
+    ),
+    'restored cycle lacks independent cumulative phase proof',
+  )
+  assert.deepEqual(
+    run.resume,
+    saved.cursor.resume,
+    'restored cycle uses another saved continuation',
+  )
+  assert.deepEqual(
+    run.world.script.behaviors.entities[binding.scene][entity].auto.cursor,
+    saved.cursor,
+    'restored cycle installed another cursor',
+  )
+  assert.deepEqual(
+    projection.cursors[entity].auto.cursor,
+    saved.cursor,
+    'restored cycle projected another cursor',
+  )
+  assert.deepEqual(
+    run.poses[entity],
+    poseReceipt.poses[entity],
+    'restored cycle seed lost its own projected pose',
+  )
+  const frames = run.resume.frames
+  assert(
+    frames.length >= 2 &&
+      frames.length <= 16 &&
+      frames.every(
+        (frame, frameIndex) =>
+          Number.isSafeInteger(frame.index) &&
+          frame.index >= 0 &&
+          (frameIndex === frames.length - 1
+            ? !Object.hasOwn(frame, 'control')
+            : frame.control?.kind === 'loop' && frame.control.phase === 'body'),
+      ) &&
+      saved.cursor.at.kind === 'stage',
+    'restored cycle continuation shape unsupported',
+  )
+  const path = [saved.cursor.at.stage]
+  for (const [index, frame] of frames.entries()) {
+    path.push(frame.index)
+    if (index < frames.length - 1) path.push('body')
+  }
+  return { projection, capture, saved, poseReceipt, path }
+}
+
+function readCursorOrigin(reforge, actorEvents, oldRun, run, { capture, projection, saved, path }) {
+  const sourceActor = actorEvents.findLast(
+      (event) => event.order < capture.order && event.sceneVisit === oldRun.sceneVisit,
+    ),
+    sourceCommand = reforge.causes.findLast(
+      (event) =>
+        event.phase === 'command' &&
+        event.runId === oldRun.runId &&
+        event.order < capture.order &&
+        event.occurrence?.path,
+    )
+
+  assert(sourceActor, 'restored cycle lacks source cursor observation')
+  assert.deepEqual(
+    sourceActor.state.behavior?.auto?.cursor,
+    saved.cursor,
+    'restored cycle saved cursor differs from its latest source actor observation',
+  )
+  assert(sourceCommand, 'restored cycle lacks source cursor command')
+  const sameSource = same(sourceCommand.occurrence.path, path)
+  const sourceCompletion = reforge.causes.find(
+    (event) =>
+      event.phase === 'leaf-completed' &&
+      event.runId === oldRun.runId &&
+      event.sceneVisit === oldRun.sceneVisit &&
+      sourceCommand.order < event.order &&
+      event.order < capture.order &&
+      same(event.occurrence, sourceCommand.occurrence),
+  )
+  const firstLeaf = reforge.causes.find(
+    (event) =>
+      event.phase === 'command' &&
+      event.runId === run.runId &&
+      event.occurrence?.command?.kind === 'leaf',
+  )
+  assert(firstLeaf, 'restored cycle lacks actual resumed leaf')
+  assert.deepEqual(firstLeaf.occurrence.path, path, 'restored cycle resumed another leaf')
+  const ended = one(
+    reforge.causes.filter((event) => event.phase === 'run-ended' && event.runId === oldRun.runId),
+    'restored cycle old activation lacks unique end',
+  )
+  assert(
+    ended.order > capture.order &&
+      ended.order < projection.order &&
+      ended.aborted &&
+      !ended.resolved,
+    'restored cycle old activation did not cancel after capture',
+  )
+  return { sourceCommand, sourceCompletion, firstLeaf, ended, sameSource }
+}
+
+function verifySavedWait(handoffs, entity, run, restoration, origin) {
+  const { capture, saved } = restoration
+  const { sameSource, firstLeaf } = origin
+  assert(sameSource, 'restored wait cursor is detached from its source occurrence path')
+  assert.equal(
+    firstLeaf.occurrence.command.command.kind,
+    'wait',
+    'restored cycle saved wait resumed another effect',
+  )
+  const consumed = one(
+    handoffs.consumed.filter(
+      (receipt) =>
+        receipt.runId === run.runId &&
+        receipt.origin?.snapshotId === capture.snapshotId &&
+        receipt.origin.entity === entity,
+    ),
+    'restored cycle lacks own saved wait consumption',
+  )
+  assert.equal(
+    consumed.occurrence.id,
+    firstLeaf.occurrence.id,
+    'restored cycle wait belongs to another leaf',
+  )
+  assert.deepEqual(consumed.resumed, saved.wait, 'restored cycle changed saved wait')
+}
+
+function verifyPendingRetry(motion, usedSlots, entity, oldRun, run, restoration, firstLeaf) {
+  const { capture, projection, path, saved } = restoration
+  assert.equal(
+    firstLeaf.occurrence.command.command.kind,
+    'stepEntity',
+    'restored cycle unsaved leaf unsupported',
+  )
+  const old = one(
+      motion.filter(
+        (route) =>
+          route.registration.runId === oldRun.runId &&
+          route.registration.order < capture.order &&
+          route.terminal === 'motion-slot-cancelled' &&
+          route.end > capture.order,
+      ),
+      'restored cycle lacks unique captured pending step',
+    ),
+    next = one(
+      motion.filter(
+        (route) =>
+          route.registration.runId === run.runId &&
+          route.registration.occurrence.id === firstLeaf.occurrence.id,
+      ),
+      'restored cycle retry lacks unique new slot',
+    )
+  assert.equal(old.commits.length, 0, 'restored cycle committed continuation needs separate proof')
+  assert.equal(old.noOps.length, 0, 'restored cycle captured a no-op')
+  assert(
+    old.end < projection.order && old.slotId !== next.slotId && !usedSlots.has(old.slotId),
+    'restored cycle reused a pending step',
+  )
+  assert.deepEqual(
+    old.registration.occurrence.path,
+    path,
+    'restored cycle pending step has another path',
+  )
+  assert.deepEqual(
+    old.registration.occurrence.command,
+    firstLeaf.occurrence.command,
+    'restored cycle retried another command',
+  )
+  assert.deepEqual(
+    old.registration.poses[entity].state.behavior.auto.cursor,
+    saved.cursor,
+    'restored cycle pending slot belongs to another cursor',
+  )
+  assert.deepEqual(
+    next.registration.poses[entity].state.position,
+    capture.poses[entity].state.position,
+    'restored cycle retry advances the uncommitted position',
+  )
+  assert(next.commits.length <= 1 && !next.noOps.length, 'restored cycle retry commits twice')
+  for (const route of [old, next]) {
+    assert.equal(route.registration.slot.source, 'auto', 'restored cycle slot has another channel')
+    assert.equal(
+      route.registration.slot.activationOwnerId,
+      entity,
+      'restored cycle slot has another owner',
+    )
+  }
+  usedSlots.add(old.slotId)
+  return { oldSlot: old.slotId, newSlot: next.slotId, command: firstLeaf.order }
+}
+
+function verifyStaging(reforge, actorEvents, binding, run, { capture, projection, poseReceipt }) {
+  const { entity } = binding
+  const root = objects.eventObjects.find((object) => `e${object.id}` === entity),
+    rootPosition = [...canonicalPosition([root.x, root.y]), 0],
+    rootFacing = ['down', 'left', 'up', 'right'][root.direction]
+  const staging = actorEvents.filter(
+      (event) => event.sceneVisit === run.sceneVisit && event.order < run.order,
+    ),
+    scene = one(
+      reforge.events.filter(
+        (event) =>
+          event.kind === 'scene' &&
+          event.scene === binding.scene &&
+          event.sceneVisit === run.sceneVisit,
+      ),
+      'restored cycle lacks actual scene entry',
+    ),
+    projecting = one(
+      reforge.events.filter(
+        (event) =>
+          event.kind === 'scene-lifecycle' &&
+          event.phase === 'projecting' &&
+          event.scene === binding.scene &&
+          event.sceneVisit === run.sceneVisit,
+      ),
+      'restored cycle lacks native projecting boundary',
+    ),
+    ownOrder = poseReceipt.poses[entity].commitOrder,
+    positionRestoration = verifyRestoredPosition(staging, {
+      entity,
+      scene: binding.scene,
+      rootPosition,
+      capturedPosition: capture.poses[entity].state.position,
+      projecting,
+      projection,
+      ownOrder,
+    })
+  assert(
+    scene.order < staging[0].order &&
+      projecting.order < projection.order &&
+      (positionRestoration.order === null || projecting.order < positionRestoration.order) &&
+      projecting.order < ownOrder &&
+      ownOrder < poseReceipt.order &&
+      poseReceipt.order < projection.endOrder,
+    'restored cycle native projection order differs',
+  )
+  for (const draw of reforge.causes.filter(
+    (event) =>
+      event.phase === 'presentation-draw' &&
+      event.scene === binding.scene &&
+      event.sceneVisit === run.sceneVisit &&
+      event.order >= projection.endOrder &&
+      event.order < run.order,
+  ))
+    assert.deepEqual(
+      draw.poses[entity],
+      poseReceipt.poses[entity],
+      'restored cycle mutated its projected pose before auto start',
+    )
+  for (const observed of staging) {
+    const restoredPosition =
+        positionRestoration.order !== null && observed.order >= positionRestoration.order,
+      restoredPose = observed.order >= ownOrder
+    assert.deepEqual(
+      observed.state.position,
+      restoredPosition ? capture.poses[entity].state.position : rootPosition,
+      'restored cycle staging loses causal position',
+    )
+    assert.equal(
+      observed.state.facing,
+      restoredPose ? capture.poses[entity].state.facing : rootFacing,
+      'restored cycle staging loses causal facing',
+    )
+    if (!restoredPose)
+      for (const field of ['override', 'gait', 'explicit', 'action'])
+        assert.equal(
+          observed.state.frameDebug[field],
+          null,
+          'restored cycle factory has an unexplained frame input',
+        )
+    else
+      assert.deepEqual(
+        observed.state.frameDebug,
+        poseReceipt.poses[entity].state.frameDebug,
+        'restored cycle staging changes its projected motion',
+      )
+  }
+  return { staging: staging.map((event) => event.order), positionRestoration }
+}
+
+/** Bind a restored automatic cursor to its verified wait, pending step or blocked loop successor. */
+export function verifyRestoredAutomaticActivations(game, reforge, binding, receipts) {
+  const phase = verifyAutomaticCapturePhase(reforge, binding, receipts),
+    entity = binding.entity,
+    runs = binding.runs.map((proof) =>
+      one(
+        reforge.causes.filter(
+          (event) => event.phase === 'run-started' && event.runId === proof.runId,
+        ),
+        'restored cycle lost its actual run',
+      ),
+    ),
+    results = []
+  assert(runs.length > 1, 'restored cycle needs actual return activation')
+  verifySourceContinuity(game, binding)
   const usedSlots = new Set(),
     actorEvents = reforge.events.filter(
       (event) => event.kind === 'actor' && event.scene === binding.scene && event.id === entity,
@@ -190,318 +507,26 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
       continue
     }
     assert(run.resume, 'restored cycle returned without native continuation')
-    const projection = one(
-        receipts.handoffs.projections.filter(
-          (projection) =>
-            projection.scene === binding.scene &&
-            projection.sceneVisit === run.sceneVisit &&
-            projection.endOrder < run.order &&
-            projection.poseReceipts.some((pose) => pose.entity === entity),
-        ),
-        'restored cycle lacks unique completed projection',
-      ),
-      capture = one(
-        reforge.causes.filter(
-          (event) =>
-            event.phase === 'runtime-captured' && event.snapshotId === projection.snapshotId,
-        ),
-        'restored cycle lacks actual capture',
-      ),
-      saved = capture.saved.automatic[entity],
-      poseReceipt = one(
-        reforge.causes.filter(
-          (event) =>
-            event.phase === 'runtime-projection-pose' &&
-            event.snapshotId === projection.snapshotId &&
-            event.entity === entity &&
-            event.sceneVisit === run.sceneVisit,
-        ),
-        'restored cycle lacks own projection pose',
-      ),
-      oldRun = runs[index - 1]
-    assert(
-      capture.order > oldRun.order && capture.order < projection.order,
-      'restored cycle captured another activation',
-    )
-    assert(
-      phase.captures.some(
-        (proof) => proof.order === capture.order && proof.projections.includes(poseReceipt.order),
-      ),
-      'restored cycle lacks independent cumulative phase proof',
-    )
-    assert.deepEqual(
-      run.resume,
-      saved.cursor.resume,
-      'restored cycle uses another saved continuation',
-    )
-    assert.deepEqual(
-      run.world.script.behaviors.entities[binding.scene][entity].auto.cursor,
-      saved.cursor,
-      'restored cycle installed another cursor',
-    )
-    assert.deepEqual(
-      projection.cursors[entity].auto.cursor,
-      saved.cursor,
-      'restored cycle projected another cursor',
-    )
-    assert.deepEqual(
-      run.poses[entity],
-      poseReceipt.poses[entity],
-      'restored cycle seed lost its own projected pose',
-    )
-    const frames = run.resume.frames
-    assert(
-      frames.length >= 2 &&
-        frames.length <= 16 &&
-        frames.every(
-          (frame, frameIndex) =>
-            Number.isSafeInteger(frame.index) &&
-            frame.index >= 0 &&
-            (frameIndex === frames.length - 1
-              ? !Object.hasOwn(frame, 'control')
-              : frame.control?.kind === 'loop' && frame.control.phase === 'body'),
-        ) &&
-        saved.cursor.at.kind === 'stage',
-      'restored cycle continuation shape unsupported',
-    )
-    const path = [saved.cursor.at.stage]
-    for (const [index, frame] of frames.entries()) {
-      path.push(frame.index)
-      if (index < frames.length - 1) path.push('body')
-    }
-    const sourceActor = actorEvents
-        .filter((event) => event.order < capture.order && event.sceneVisit === oldRun.sceneVisit)
-        .at(-1),
-      sourceCommand = reforge.causes
-        .filter(
-          (event) =>
-            event.phase === 'command' &&
-            event.runId === oldRun.runId &&
-            event.order < capture.order &&
-            event.occurrence?.path,
-        )
-        .at(-1)
-    assert(sourceActor, 'restored cycle lacks source cursor observation')
-    assert.deepEqual(
-      sourceActor.state.behavior?.auto?.cursor,
-      saved.cursor,
-      'restored cycle saved cursor differs from its latest source actor observation',
-    )
-    assert(sourceCommand, 'restored cycle lacks source cursor command')
-    const sameSource = same(sourceCommand.occurrence.path, path)
-    const sourceCompletion = reforge.causes.find(
-      (event) =>
-        event.phase === 'leaf-completed' &&
-        event.runId === oldRun.runId &&
-        event.sceneVisit === oldRun.sceneVisit &&
-        sourceCommand.order < event.order &&
-        event.order < capture.order &&
-        same(event.occurrence, sourceCommand.occurrence),
-    )
-    const firstLeaf = reforge.causes.find(
-      (event) =>
-        event.phase === 'command' &&
-        event.runId === run.runId &&
-        event.occurrence?.command?.kind === 'leaf',
-    )
-    assert(firstLeaf, 'restored cycle lacks actual resumed leaf')
-    assert.deepEqual(firstLeaf.occurrence.path, path, 'restored cycle resumed another leaf')
-    const ended = one(
-      reforge.causes.filter((event) => event.phase === 'run-ended' && event.runId === oldRun.runId),
-      'restored cycle old activation lacks unique end',
-    )
-    assert(
-      ended.order > capture.order &&
-        ended.order < projection.order &&
-        ended.aborted &&
-        !ended.resolved,
-      'restored cycle old activation did not cancel after capture',
-    )
+    const oldRun = runs[index - 1]
+    const restoration = readRestoration(reforge, binding, receipts, phase, oldRun, run)
+    const origin = readCursorOrigin(reforge, actorEvents, oldRun, run, restoration)
+    const { capture, poseReceipt, saved } = restoration
     let pending = null
     let successor = null
     if (saved.wait) {
-      assert(sameSource, 'restored wait cursor is detached from its source occurrence path')
-      assert.equal(
-        firstLeaf.occurrence.command.command.kind,
-        'wait',
-        'restored cycle saved wait resumed another effect',
-      )
-      const consumed = one(
-        receipts.handoffs.consumed.filter(
-          (receipt) =>
-            receipt.runId === run.runId &&
-            receipt.origin?.snapshotId === capture.snapshotId &&
-            receipt.origin.entity === entity,
-        ),
-        'restored cycle lacks own saved wait consumption',
-      )
-      assert.equal(
-        consumed.occurrence.id,
-        firstLeaf.occurrence.id,
-        'restored cycle wait belongs to another leaf',
-      )
-      assert.deepEqual(consumed.resumed, saved.wait, 'restored cycle changed saved wait')
-    } else if (!sameSource || sourceCompletion) {
-      successor = verifyRestoredSuccessor(
-        reforge,
-        binding,
-        { sourceCommand, sourceCompletion },
-        oldRun,
-        capture,
-        ended,
-        firstLeaf,
-      )
+      verifySavedWait(receipts.handoffs, entity, run, restoration, origin)
+    } else if (!origin.sameSource || origin.sourceCompletion) {
+      successor = verifyRestoredSuccessor(reforge, binding, origin, oldRun, capture)
     } else {
-      assert.equal(
-        firstLeaf.occurrence.command.command.kind,
-        'stepEntity',
-        'restored cycle unsaved leaf unsupported',
-      )
-      const old = one(
-          receipts.motion.filter(
-            (route) =>
-              route.registration.runId === oldRun.runId &&
-              route.registration.order < capture.order &&
-              route.terminal === 'motion-slot-cancelled' &&
-              route.end > capture.order,
-          ),
-          'restored cycle lacks unique captured pending step',
-        ),
-        next = one(
-          receipts.motion.filter(
-            (route) =>
-              route.registration.runId === run.runId &&
-              route.registration.occurrence.id === firstLeaf.occurrence.id,
-          ),
-          'restored cycle retry lacks unique new slot',
-        )
-      assert.equal(
-        old.commits.length,
-        0,
-        'restored cycle committed continuation needs separate proof',
-      )
-      assert.equal(old.noOps.length, 0, 'restored cycle captured a no-op')
-      assert(
-        old.end < projection.order && old.slotId !== next.slotId && !usedSlots.has(old.slotId),
-        'restored cycle reused a pending step',
-      )
-      assert.deepEqual(
-        old.registration.occurrence.path,
-        path,
-        'restored cycle pending step has another path',
-      )
-      assert.deepEqual(
-        old.registration.occurrence.command,
-        firstLeaf.occurrence.command,
-        'restored cycle retried another command',
-      )
-      assert.deepEqual(
-        old.registration.poses[entity].state.behavior.auto.cursor,
-        saved.cursor,
-        'restored cycle pending slot belongs to another cursor',
-      )
-      assert.deepEqual(
-        next.registration.poses[entity].state.position,
-        capture.poses[entity].state.position,
-        'restored cycle retry advances the uncommitted position',
-      )
-      assert(next.commits.length <= 1 && !next.noOps.length, 'restored cycle retry commits twice')
-      for (const route of [old, next]) {
-        assert.equal(
-          route.registration.slot.source,
-          'auto',
-          'restored cycle slot has another channel',
-        )
-        assert.equal(
-          route.registration.slot.activationOwnerId,
-          entity,
-          'restored cycle slot has another owner',
-        )
-      }
-      usedSlots.add(old.slotId)
-      pending = { oldSlot: old.slotId, newSlot: next.slotId, command: firstLeaf.order }
-    }
-    const staging = actorEvents.filter(
-        (event) => event.sceneVisit === run.sceneVisit && event.order < run.order,
-      ),
-      scene = one(
-        reforge.events.filter(
-          (event) =>
-            event.kind === 'scene' &&
-            event.scene === binding.scene &&
-            event.sceneVisit === run.sceneVisit,
-        ),
-        'restored cycle lacks actual scene entry',
-      ),
-      projecting = one(
-        reforge.events.filter(
-          (event) =>
-            event.kind === 'scene-lifecycle' &&
-            event.phase === 'projecting' &&
-            event.scene === binding.scene &&
-            event.sceneVisit === run.sceneVisit,
-        ),
-        'restored cycle lacks native projecting boundary',
-      ),
-      ownOrder = poseReceipt.poses[entity].commitOrder,
-      positionRestoration = verifyRestoredPosition(staging, {
+      pending = verifyPendingRetry(
+        receipts.motion,
+        usedSlots,
         entity,
-        scene: binding.scene,
-        rootPosition,
-        capturedPosition: capture.poses[entity].state.position,
-        projecting,
-        projection,
-        ownOrder,
-      })
-    assert(
-      scene.order < staging[0].order &&
-        projecting.order < projection.order &&
-        (positionRestoration.order === null || projecting.order < positionRestoration.order) &&
-        projecting.order < ownOrder &&
-        ownOrder < poseReceipt.order &&
-        poseReceipt.order < projection.endOrder,
-      'restored cycle native projection order differs',
-    )
-    for (const draw of reforge.causes.filter(
-      (event) =>
-        event.phase === 'presentation-draw' &&
-        event.scene === binding.scene &&
-        event.sceneVisit === run.sceneVisit &&
-        event.order >= projection.endOrder &&
-        event.order < run.order,
-    ))
-      assert.deepEqual(
-        draw.poses[entity],
-        poseReceipt.poses[entity],
-        'restored cycle mutated its projected pose before auto start',
+        oldRun,
+        run,
+        restoration,
+        origin.firstLeaf,
       )
-    for (const observed of staging) {
-      const restoredPosition =
-          positionRestoration.order !== null && observed.order >= positionRestoration.order,
-        restoredPose = observed.order >= ownOrder
-      assert.deepEqual(
-        observed.state.position,
-        restoredPosition ? capture.poses[entity].state.position : rootPosition,
-        'restored cycle staging loses causal position',
-      )
-      assert.equal(
-        observed.state.facing,
-        restoredPose ? capture.poses[entity].state.facing : rootFacing,
-        'restored cycle staging loses causal facing',
-      )
-      if (!restoredPose)
-        for (const field of ['override', 'gait', 'explicit', 'action'])
-          assert.equal(
-            observed.state.frameDebug[field],
-            null,
-            'restored cycle factory has an unexplained frame input',
-          )
-      else
-        assert.deepEqual(
-          observed.state.frameDebug,
-          poseReceipt.poses[entity].state.frameDebug,
-          'restored cycle staging changes its projected motion',
-        )
     }
     results.push({
       runId: run.runId,
@@ -511,8 +536,7 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
       projection: poseReceipt.order,
       pending,
       ...(successor ? { successor } : {}),
-      staging: staging.map((event) => event.order),
-      positionRestoration,
+      ...verifyStaging(reforge, actorEvents, binding, run, restoration),
     })
   }
   return { scene: binding.scene, entity, phase, restorations: results }

@@ -5,6 +5,7 @@ import objects from '../../data/extracted/data/event-objects.json' with { type: 
 import { automaticLanguageGraphs } from './automatic-language-receipts.mjs'
 import { verifyClosedAutomaticCycle } from './closed-automatic-cycle.mjs'
 import { patrolMotionReceipts, readPatrolCycles } from './patrol-counter-input.mjs'
+import { firstPatrolVisit } from './patrol-counter-window.mjs'
 import { verifyRestoredAutomaticActivations } from './restored-automatic-cycle.mjs'
 
 // Opt-in experiment on an actual first-visit prefix. Does not publish acceptance.
@@ -27,40 +28,6 @@ const mutated = current
     ),
   wrong = await import(`data:text/javascript;base64,${Buffer.from(mutated).toString('base64')}`)
 
-function firstVisit(trace, binding, draws) {
-  const visit = draws[0].sceneVisit,
-    last = trace.worldRenders
-      .filter((e) => e.scene === binding.scene && e.sceneVisit === visit)
-      .at(-1)
-  assert(last, 'actual first visit world draw missing')
-  const clocks = trace.worldRenders.filter((e) => e.order <= last.order)
-  return {
-    ...trace,
-    renderScope: { ...trace.renderScope, throughOrder: last.order },
-    worldRenders: clocks,
-    causes: trace.causes.filter((e) => e.order <= last.order),
-    events: trace.events
-      .filter((e) => e.order <= last.order)
-      .map((e) => {
-        if (
-          e.kind !== 'actor-render' ||
-          e.throughRenderId === undefined ||
-          e.throughOrder <= last.order
-        )
-          return e
-        const end = clocks
-          .filter((c) => c.renderId >= e.renderId && c.renderId <= e.throughRenderId)
-          .at(-1)
-        assert(end, 'real span prefix lacks retained clock')
-        return {
-          ...e,
-          throughRenderId: end.renderId,
-          throughOrder: end.order,
-          throughAtMs: end.atMs,
-        }
-      }),
-  }
-}
 function checkCulledFrame(game, reforge, binding, receipts) {
   const actual = reforge.events.find(
     (event) =>
@@ -106,27 +73,7 @@ for (const original of bindings.filter((b) => {
     graph.nodes.every((node) => node.value?.kind !== 'frame' || node.value.value < 4)
   )
 })) {
-  const g = firstVisit(game, original, original.gameDraws),
-    r = firstVisit(reforge, original, original.draws),
-    through = r.renderScope.throughOrder,
-    binding = {
-      ...original,
-      sourceCalls: original.sourceCalls.filter((c) => c.to <= g.renderScope.throughOrder),
-      gameDraws: original.gameDraws.filter((d) => d.order <= g.renderScope.throughOrder),
-      draws: original.draws.filter((d) => d.order <= through),
-      runs: original.runs
-        .filter((run) => r.causes.some((e) => e.phase === 'run-started' && e.runId === run.runId))
-        .map((run) => ({
-          ...run,
-          outcome: 'proved-prefix',
-          leaves: run.leaves
-            .filter((leaf) => leaf.command <= through)
-            .map((leaf) => ({
-              ...leaf,
-              completed: leaf.completed > through ? null : leaf.completed,
-            })),
-        })),
-    },
+  const { game: g, reforge: r, binding } = firstPatrolVisit(game, reforge, original),
     receipts = patrolMotionReceipts(r, binding)
   let restored = null
   if (values.restored) {
@@ -163,7 +110,7 @@ for (const original of bindings.filter((b) => {
       entity: binding.entity,
       base: 'proved',
       sourceCutoff: g.renderScope.throughOrder,
-      authoredCutoff: through,
+      authoredCutoff: r.renderScope.throughOrder,
       sourceCalls: base.sourceCalls,
       gameDraws: base.gameDraws,
       reforgeDraws: base.reforgeDraws,
