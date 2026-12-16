@@ -67,6 +67,13 @@ const evidence = await Promise.all([values.game, values.reforge].map(readNpcTrac
   loaded = reforge.causes.find((e) => e.phase === 'runtime-loaded' && e.scene === 's003'),
   firstConsumed = reforge.causes.find((e) => e.order === baseline.restoredWait),
   revisit = baseline.revisitReceipts[0],
+  foreground = reforge.causes.find((e) => e.order === baseline.authoredSetter),
+  commit = reforge.causes.find(
+    (e) =>
+      e.phase === 'leaf-completed' &&
+      e.runId === foreground.runId &&
+      e.occurrence.id === foreground.occurrence.id,
+  ),
   otherFrame = (frame) => (frame === 0 ? 1 : 0),
   change = (trace, at, mutate) => {
     const value = trace.causes.find((e) => e.order === at),
@@ -169,6 +176,22 @@ const evidence = await Promise.all([values.game, values.reforge].map(readNpcTrac
         change(r, baseline.authoredSetter, (e) => {
           leaf(e).frame = 3
         }),
+    ],
+    [
+      'foreground pose committed by another runner',
+      (_g, r) =>
+        change(r, commit.order, (e) => {
+          e.runnerId += 1
+        }),
+      /leaf-completed changed runnerId/,
+    ],
+    [
+      'foreground pose without a script completion',
+      (_g, r) =>
+        change(r, commit.order, (e) => {
+          e.source = 'render:world'
+        }),
+      /ambient foreground completion lacks its caller/,
     ],
     [
       'missing authored disable',
@@ -274,12 +297,16 @@ const evidence = await Promise.all([values.game, values.reforge].map(readNpcTrac
   ]
 assert.equal(resources.status, 'proved')
 assert.equal(starts.length, 2, 'actual experiment expects both recorded visits')
-for (const [name, mutate] of cases) {
+for (const [name, mutate, rejection] of cases) {
   const g = { ...game },
     r = { ...reforge },
     a = { ...ancestors, predecessors: ancestors.predecessors.map((p) => ({ ...p })) }
   mutate(g, r, a)
-  assert.throws(() => verifyCapturedAmbientCycle(g, r, receipts, a), assert.AssertionError, name)
+  assert.throws(
+    () => verifyCapturedAmbientCycle(g, r, receipts, a),
+    rejection ? { code: 'ERR_ASSERTION', message: rejection } : assert.AssertionError,
+    name,
+  )
   console.log(`rejected: ${name}`)
 }
 for (const [engine, trace, before, frame] of [

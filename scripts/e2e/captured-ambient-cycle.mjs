@@ -16,6 +16,7 @@ import {
   compareNpcStateTraces,
   renderedPoseEvidence,
 } from './npc-transition-contract.mjs'
+import { commandCompletion } from './script-command-origin.mjs'
 import { storyProofPrefix } from './story-presentation-intent.mjs'
 
 const binding = { scene: 's003', entity: 'e62', channel: 'auto', behavior: 'default' },
@@ -623,14 +624,13 @@ export function verifyCapturedAmbientCycle(game, reforge, receipts, ancestors) {
     if (draw.drawStatus === 'drawn')
       assert.equal(draw.frame, expected, 'ambient actual draw loses its saved/cyclic phase')
   }
-  const completed = reforge.causes.find(
-    (e) =>
-      e.phase === 'leaf-completed' &&
-      e.runId === authoredSetter.runId &&
-      e.occurrence?.id === authoredSetter.occurrence.id,
+  const completed = commandCompletion(
+    reforge.causes,
+    authoredSetter,
+    'ambient foreground completion',
   )
   assert.equal(
-    completed?.poses.e62.state.frameDebug.override,
+    completed.poses.e62.state.frameDebug.override,
     2,
     'ambient common pose never committed',
   )

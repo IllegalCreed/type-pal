@@ -28,11 +28,25 @@ const [game, reforge] = await Promise.all(paths.map(readNpcTrace)),
   fullGame = storyProofPrefix(game.trace, game.rawTrace),
   fullReforge = storyProofPrefix(reforge.trace, reforge.rawTrace),
   actions = verifyEntityActionTimelines(fullReforge),
+  // The story receipt keeps verified calls in routeEvidence. coverage.gameCycles is only a count.
+  gameCycles = timing.routeEvidence.source,
   access = { renders: renderedPoseEvidence, states: actorTransitions },
   participants = [{ scene: 's014', entity: 'e203' }],
   certificate = (trace) =>
-    pageCycleProgressCertificates(fullGame, trace, participants, { ...timing, actions }, access)
-assert.equal(certificate(fullReforge).proved.length, 1)
+    pageCycleProgressCertificates(
+      fullGame,
+      trace,
+      participants,
+      {
+        gamePresentation: timing.gamePresentation,
+        presentation: timing.presentation,
+        gameCycles,
+        actions,
+      },
+      access,
+    )
+assert.equal(gameCycles.length, timing.coverage.gameCycles)
+assert.deepEqual(certificate(fullReforge).proved, [receipt.evidence])
 const raw = reforge.rawTrace,
   drawn = raw.events.find(
     (event) =>
@@ -72,7 +86,9 @@ const wrongRaw = {
   wrong = scopeNpcStoryTrace(wrongRaw, reforge.report.storyScope),
   resources = await checkSpriteResources(wrong, 'reforge', process.cwd())
 assert.equal(resources.status, 'proved', JSON.stringify(resources.witness))
-assert.equal(certificate(storyProofPrefix(wrong, wrongRaw)).proved.length, 0)
+const rejectedDraw = certificate(storyProofPrefix(wrong, wrongRaw))
+assert.equal(rejectedDraw.proved.length, 0)
+assert.match(rejectedDraw.declined[0].reason, /page cycle has the wrong actual drawn frame/)
 const counter = compareNpcStateTraces(game.trace, wrong, '006', {
   rawGame: game.rawTrace,
   rawReforge: wrongRaw,
@@ -95,32 +111,58 @@ console.log(
     rejected: true,
   }),
 )
-const installation = fullReforge.causes.find(
-    (event) => event.order === receipt.evidence.installation,
+// replaceScene and syncBases may both register the same track before the first draw.
+// Removing only the last receipt still leaves evidence for the installation.
+const installations = new Set(
+  fullReforge.causes.filter(
+    (event) =>
+      event.phase === 'action-installed' &&
+      event.installed.some(
+        (entry) => entry.entity === receipt.id && entry.base?.trackId === receipt.evidence.trackId,
+      ),
   ),
-  gate = fullReforge.causes.find(
-    (event) => event.phase === 'action-gate' && event.trackId === receipt.evidence.trackId,
-  )
-assert(installation && gate)
+)
+assert([...installations].some((event) => event.order === receipt.evidence.installation))
+const gate = fullReforge.causes.find(
+  (event) =>
+    event.phase === 'action-gate' && event.trackId === receipt.evidence.trackId && !event.paused,
+)
+assert(gate, 'expected a gate that actually advanced this track')
 const mutations = [
-  ['missing-installation', fullReforge.causes.filter((event) => event !== installation)],
+  [
+    'missing-installation',
+    fullReforge.causes.filter((event) => !installations.has(event)),
+    /page cycle lacks actual install\/selection/,
+    /selected action is not installed on this entity/,
+  ],
   [
     'borrowed-installation-visit',
     fullReforge.causes.map((event) =>
-      event === installation ? { ...event, sceneVisit: event.sceneVisit + 1 } : event,
+      installations.has(event) ? { ...event, sceneVisit: event.sceneVisit + 1 } : event,
     ),
+    /page cycle lacks actual install\/selection/,
+    /rendered scene missing page-action installation evidence/,
   ],
   [
     'unrelated-cycle-held',
     fullReforge.causes.map((event) =>
       event === gate ? { ...event, paused: true, inputs: { ...event.inputs, held: true } } : event,
     ),
+    /page cycle advance coverage missing/,
+    /action advanced without unpaused gate/,
   ],
 ]
-for (const [name, causes] of mutations) {
+for (const [name, causes, pageFailure, timelineFailure] of mutations) {
   const trace = { ...fullReforge, causes }
-  assert.equal(certificate(trace).proved.length, 0, name)
-  assert.throws(() => verifyEntityActionTimelines(trace), undefined, name)
+  const { proved, declined } = certificate(trace)
+  assert.equal(proved.length, 0, name)
+  assert.equal(declined.length, 1, name)
+  assert.match(declined[0].reason, pageFailure)
+  assert.throws(
+    () => verifyEntityActionTimelines(trace),
+    { code: 'ERR_ASSERTION', message: timelineFailure },
+    name,
+  )
 }
 console.log(
   JSON.stringify({
