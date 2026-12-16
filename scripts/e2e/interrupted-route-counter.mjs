@@ -122,6 +122,25 @@ const wrongStride = {
   ),
 }
 assert.throws(() => prove(g, wrongStride), /motion differs from exact authored stride/)
+const installed = g.causes.find(
+  (event) =>
+    event.phase === 'auto-selection-committed' && event.entity === 59 && event.entry === 1168,
+)
+assert(installed)
+const wrongEntity = g.causes.with(g.causes.indexOf(installed), {
+  ...installed,
+  operand: installed.operand + 1,
+})
+assert.throws(() => prove({ ...g, causes: wrongEntity }, r), /actual source selection\/cursor/)
+const abort = r.causes.find(
+  (event) => event.phase === 'auto-aborted' && event.activationId === second.activityId,
+)
+assert(abort)
+const otherRunner = r.causes.with(r.causes.indexOf(abort), {
+  ...abort,
+  activationId: abort.activationId + 1,
+})
+assert.throws(() => prove(g, { ...r, causes: otherRunner }), /scene boundary cancellation/)
 console.log(
   JSON.stringify({
     kind: 'interrupted-route-counter',
@@ -134,6 +153,8 @@ console.log(
       'wrong native current phase',
       'missing source actor provenance',
       'wrong authored stride',
+      'installation operand names another actor',
+      'scene abort names another activation',
     ],
     result: 'rejected',
   }),

@@ -97,6 +97,15 @@ assert.throws(
   () => prove(g, { ...r, pages: r.pages.filter((event) => event !== page) }),
   /complete approved dialogue/,
 )
+const end = g.causes.find((event) => event.phase === 'wait-end' && event.occurrence?.ip === 907)
+assert(end)
+const wrongOwner = g.causes.with(g.causes.indexOf(end), { ...end, runId: end.runId + 1 })
+assert.throws(() => prove({ ...g, causes: wrongOwner }, r), /twelve-frame primary wait/)
+const hidden = r.pages.with(r.pages.indexOf(page), {
+  ...page,
+  actors: { ...page.actors, e83: { ...page.actors.e83, visible: false } },
+})
+assert.throws(() => prove(g, { ...r, pages: hidden }), /report page borrowed its standing actor/)
 console.log(
   JSON.stringify({
     kind: 'reporting-route-counter',
@@ -109,6 +118,8 @@ console.log(
       'wrong actual reset target',
       'borrowed quarter-tile page position',
       'missing real dialogue page',
+      'wait ended by another command runner',
+      'invisible speaker at the correct position',
     ],
     result: 'rejected',
   }),

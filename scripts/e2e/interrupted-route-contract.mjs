@@ -3,26 +3,10 @@ import { isDeepStrictEqual as same } from 'node:util'
 import source from '../../data/extracted/events/all.json' with { type: 'json' }
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
+import { latestRouteActor } from './route-event-proof.mjs'
 
 const primary = source.segments[0].commands
 const leaf = (event) => event.occurrence?.command?.command
-const own = (trace, event) => {
-  const latest = trace.events.findLast(
-    (actor) =>
-      actor.kind === 'actor' &&
-      actor.id === 'e59' &&
-      actor.scene === event.scene &&
-      actor.sceneVisit === event.sceneVisit &&
-      actor.order < event.order,
-  )
-  assert(
-    latest &&
-      event.poses?.e59?.commitOrder === latest.order &&
-      same(event.poses.e59.state, latest.state),
-    'interrupted route lost latest same-visit source actor',
-  )
-  return latest.state
-}
 
 /** A selected first leg may finish before the player reaches the trigger. This
  * proves that exact endpoint, not a positional tolerance. The departing second
@@ -97,40 +81,7 @@ export function verifySelectedRouteHandoff(take, select, release, first, second)
   assert(release.order < second.from, 'second route began before release')
 }
 
-/** This is one installed two-leg source prefix, not an endpoint tolerance or a
- * certificate for arbitrary selections. Enclosing motion/pose proofs still owe
- * every eligible RF step and every actual draw. Unexecuted later legs are excluded.
- */
-export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
-  const triggers = game.causes.filter(
-    (event) =>
-      event.phase === 'command' &&
-      event.actor === 59 &&
-      event.channel === 'trigger' &&
-      event.ip === 1070,
-  )
-  if (!triggers.length) return null
-  assert.equal(triggers.length, 1, 'interrupted route mixes trigger invocations')
-  const trigger = triggers[0]
-  assert.deepEqual(trigger.command, primary[1070], 'interrupted route trigger differs from primary')
-  const installed = game.causes.find(
-    (event) =>
-      event.phase === 'auto-selection-committed' &&
-      event.entity === 59 &&
-      event.sceneVisit === trigger.sceneVisit &&
-      event.order > trigger.order,
-  )
-  const selection = game.causes.find(
-    (event) => event.phase === 'command' && event.runId === trigger.runId && event.ip === 1076,
-  )
-  assert(
-    selection &&
-      same(selection.command, primary[1076]) &&
-      installed?.label === 'L_1168' &&
-      installed.entry === 1168 &&
-      same(installed.cursor, { ip: 1168 }),
-    'interrupted route lacks its actual primary selector',
-  )
+function sourcePrefix(game, trigger, installed, batches) {
   const sourceLegs = [1166, 1168].map((ip) => {
     const calls = game.causes.filter(
       (event) =>
@@ -166,12 +117,12 @@ export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
         'interrupted source call lost its actual instruction',
       )
       assert.deepEqual(
-        own(game, before).position,
+        latestRouteActor(game, before, 'e59').position,
         call.before.position,
         'source route origin differs from actor',
       )
       assert.deepEqual(
-        own(game, call).position,
+        latestRouteActor(game, call, 'e59').position,
         call.after.position,
         'source route commit differs from actor',
       )
@@ -181,7 +132,7 @@ export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
       }
       assert.equal(call.clock.frameId, call.tick, 'source route lost its native frame clock')
       assert(
-        receipts.gameBatches.some((batch) =>
+        batches.some((batch) =>
           batch.calls.some(
             (receipt) => receipt.end.order === call.order && receipt.start.order === before.order,
           ),
@@ -226,8 +177,12 @@ export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
     sourceLegs[0].to < trigger.order && sourceLegs[1].from > installed.order,
     'source selection does not divide the actual route',
   )
+  return sourceLegs
+}
+
+function authoredPrefix(reforge, motion, sourceLegs) {
   const entity = canonicalScenes.s003.entities.find((actor) => actor.id === 'e59')
-  const routes = receipts.motion.filter(
+  const routes = motion.filter(
     (route) =>
       route.actor === 'e59' &&
       route.scene === 's003' &&
@@ -280,13 +235,13 @@ export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
     assert.equal(route.sceneVisit, visit, 'interrupted route mixes authored visits')
     assert.equal(registration.slot.slowCadence, true, 'route lacks native slow cadence')
     const settled = verifySelectedRouteTerminal(route, index, sourceLegs[index].target)
-    const origin = canonicalPosition(own(reforge, registration).position)
+    const origin = canonicalPosition(latestRouteActor(reforge, registration, 'e59').position)
     const cancellation = reforge.causes.find((event) => event.order === route.end)
     assert(
       cancellation?.phase === route.terminal && cancellation.slotId === route.slotId,
       'route lost its actual terminal event',
     )
-    const terminal = canonicalPosition(own(reforge, cancellation).position)
+    const terminal = canonicalPosition(latestRouteActor(reforge, cancellation, 'e59').position)
     assert.deepEqual(origin, route.commits[0].from, 'route commits lost registration origin')
     assert.deepEqual(
       terminal,
@@ -352,6 +307,45 @@ export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
     aborted && exit?.sceneVisit !== visit && exit?.tick === cancellation.tick,
     'interrupted route lacks its actual scene boundary cancellation',
   )
+  return { authoredLegs, visit }
+}
+
+/** This is one installed two-leg source prefix, not an endpoint tolerance or a
+ * certificate for arbitrary selections. Enclosing motion/pose proofs still owe
+ * every eligible RF step and every actual draw. Unexecuted later legs are excluded.
+ */
+export function verifyInterruptedMiaoRoute(game, reforge, receipts, adapters) {
+  const triggers = game.causes.filter(
+    (event) =>
+      event.phase === 'command' &&
+      event.actor === 59 &&
+      event.channel === 'trigger' &&
+      event.ip === 1070,
+  )
+  if (!triggers.length) return null
+  assert.equal(triggers.length, 1, 'interrupted route mixes trigger invocations')
+  const trigger = triggers[0]
+  assert.deepEqual(trigger.command, primary[1070], 'interrupted route trigger differs from primary')
+  const installed = game.causes.find(
+    (event) =>
+      event.phase === 'auto-selection-committed' &&
+      event.entity === 59 &&
+      event.sceneVisit === trigger.sceneVisit &&
+      event.order > trigger.order,
+  )
+  const selection = game.causes.find(
+    (event) => event.phase === 'command' && event.runId === trigger.runId && event.ip === 1076,
+  )
+  assert(
+    selection &&
+      same(selection.command, primary[1076]) &&
+      installed?.label === 'L_1168' &&
+      installed.entry === 1168 &&
+      same(installed.cursor, { ip: 1168 }),
+    'interrupted route lacks its actual primary selector',
+  )
+  const sourceLegs = sourcePrefix(game, trigger, installed, receipts.gameBatches)
+  const { authoredLegs, visit } = authoredPrefix(reforge, receipts.motion, sourceLegs)
   const sourceExit = game.events.find(
     (event) => event.kind === 'scene' && event.order > sourceLegs[1].to,
   )
