@@ -71,6 +71,7 @@ export function verifyEntityActionTimelines(
   scenes = canonicalScenes,
 ) {
   const tracks = new Map(),
+    restored = new Map(),
     gates = new Map(),
     advances = new Map(),
     selections = new Map(),
@@ -152,7 +153,7 @@ export function verifyEntityActionTimelines(
         firstClock.sceneVisit === draw.sceneVisit &&
         firstClock.order < draw.order)
   let previousNow = 0,
-    previousReal = 0,
+    previousReal,
     frameDt = null,
     frameId = null,
     sourceExit = null,
@@ -221,7 +222,7 @@ export function verifyEntityActionTimelines(
       closeFrame()
       assert.equal(event.requested, false, 'debug-requested action clock is outside story playback')
       assert(Number.isFinite(event.realNow), 'action clock lacks real timestamp')
-      const first = previousReal === 0,
+      const first = previousReal === undefined,
         realDt = first ? 0 : Math.min(Math.max(0, event.realNow - previousReal), 100)
       frameDt = event.frozen || event.stepping ? 0 : realDt
       assert.equal(
@@ -276,7 +277,11 @@ export function verifyEntityActionTimelines(
           'action restore changed input phase',
         )
         const preparation = event.origin.preparation
-        assert(preparation, 'action restoration has no actual preparation identity')
+        assert(
+          Number.isSafeInteger(preparation?.snapshotId) && preparation.snapshotId > 0,
+          'action restoration has no actual preparation identity',
+        )
+        restored.set(event.trackId, event.origin)
         const preparing = sources.find(
           (e) =>
             e.phase === 'action-preparing' &&
@@ -374,6 +379,19 @@ export function verifyEntityActionTimelines(
       for (const entry of next.values()) {
         assert.equal(entry.override, null, 'this story contract admits page/base actions only')
         assert(entry.base && tracks.has(entry.base.trackId), 'installed base lacks actual creation')
+        if (event.reason === 'restored') {
+          // Load preflight and later revisits can have byte-identical actions.
+          // The closure commits tracks from its own snapshot, never the other clone.
+          const origin = restored.get(entry.base.trackId)
+          assert(
+            origin?.slot === 'base' &&
+              origin.entity === entry.entity &&
+              origin.preparation.scene === event.scene &&
+              event.preparation?.scene === event.scene &&
+              origin.preparation.snapshotId === event.preparation.snapshotId,
+            'action installation does not match prepared track',
+          )
+        }
         assert.equal(entry.base.state.source, 'automatic', 'page base must use automatic ownership')
         assert.equal(entry.base.state.awaited, false, 'page base cannot be awaited by a runner')
         assert.equal(
@@ -431,6 +449,12 @@ export function verifyEntityActionTimelines(
     }
     if (event.phase === 'action-frame-start') {
       assert(!actualFrame && !completedFrame, 'duplicate action advance for gameplay frame')
+      assert(
+        Number.isSafeInteger(event.playerId) &&
+          event.playerId > 0 &&
+          event.playerId === installation?.playerId,
+        'action frame lacks installed player',
+      )
       assert.equal(event.dtMs, frameDt, 'action frame input does not match gameplay dt')
       checkInstalledState(event.installed)
       actualFrame = {
@@ -449,6 +473,7 @@ export function verifyEntityActionTimelines(
         actualFrame && actualFrame.event.actionFrameId === event.actionFrameId,
         'action frame end identity differs',
       )
+      assert.equal(event.playerId, actualFrame.event.playerId, 'action frame changed player')
       assert.equal(event.failed, false, 'action frame failed')
       assert.equal(actualFrame.required.size, 0, 'action frame lost eligible/paused base')
       checkInstalledState(event.installed)
@@ -462,6 +487,11 @@ export function verifyEntityActionTimelines(
       assert(
         actualFrame?.required.has(event.trackId),
         'action gate outside installed frame obligations',
+      )
+      assert.equal(
+        installed.get(event.entity)?.base?.trackId,
+        event.trackId,
+        'action gate does not belong to installed entity',
       )
       actualFrame.required.delete(event.trackId)
       assert.equal(input.entity, event.entity, 'action gate targets wrong entity')
@@ -516,6 +546,7 @@ export function verifyEntityActionTimelines(
       const receipt = advances.get(event.advanceId)
       assert(receipt && !receipt.ended, 'action advance completion missing/duplicated')
       assert.equal(event.trackId, receipt.event.trackId, 'action advance completed another track')
+      assert.equal(event.entity, receipt.event.entity, 'action completion changed entity')
       assert.equal(event.dtMs, receipt.event.dtMs, 'action advance changed duration')
       assert.equal(event.failed, false, 'action advancement threw')
       assert.deepEqual(
@@ -546,9 +577,10 @@ export function verifyEntityActionTimelines(
         installed.get(event.entity)?.base?.trackId ?? null,
         'selected action is not installed on this entity',
       )
-      assert(
-        event.trackId === null ? event.slot === null : ['base', 'override'].includes(event.slot),
-        'unknown action selection slot',
+      assert.equal(
+        event.slot,
+        event.trackId === null ? null : 'base',
+        'action selected slot differs',
       )
       if (event.order >= firstOrder) {
         selections.set(`${event.sceneVisit}/${event.scene}/${event.entity}`, event)

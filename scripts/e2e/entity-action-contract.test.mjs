@@ -3,12 +3,13 @@ import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import ts from 'typescript'
 import { verifyEntityActionTimelines } from './entity-action-contract.mjs'
-import { instrumentEntityActions } from './entity-action-trace.mjs'
-import { instrumentRuntimeHandoff } from './runtime-handoff-trace.mjs'
+import { instrumentOpeningTrace } from './opening-trace-plugin.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { tracedReforgeRuntime } from './story-runtime-test-fixture.mjs'
 
-test('real page action player proves every installed frame, canonical binding, pause and identity-bound restored phase', async (t) => {
+// Bind the real scene callback and save preparation. No recording is
+// replayed here: each call owns one observer, player and gameplay clock.
+async function pageSession(t) {
   const server = await tracedReforgeRuntime(t)
   const { EntityActionPlayer, resolveSpriteActionBinding } = await server.ssrLoadModule(
     '/src/entity-action-player.ts',
@@ -43,6 +44,7 @@ test('real page action player proves every installed frame, canonical binding, p
   const definitions = [
     {
       id: 'sprite-test',
+      label: '向导',
       asset: 'sprite.test',
       layout: { kind: 'static' },
       poses: { cycle: action, other: action },
@@ -61,42 +63,54 @@ test('real page action player proves every installed frame, canonical binding, p
     authority = new Map()
   const file = 'packages/reforge/src/main.ts',
     source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
-  const code = instrumentRuntimeHandoff(instrumentEntityActions(source, file).code, file).code,
+  const code = instrumentOpeningTrace(source, file).code,
     ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
-  let callback, prepare, load
-  const battleOwnership = []
+  assert.equal(ast.parseDiagnostics.length, 0)
+  const sources = new Map()
+  function register(key, text) {
+    assert(!sources.has(key), `duplicate scene action source: ${key}`)
+    sources.set(key, text)
+  }
   const find = (node) => {
     if (ts.isPropertyAssignment(node) && node.name.getText(ast) === 'advanceEntityActions')
-      callback = node.initializer.getText(ast)
+      register('advance', node.initializer.getText(ast))
     if (
       ts.isFunctionDeclaration(node) &&
       ['battleOwnsScene', 'battlePresentationOwnsScene'].includes(node.name?.text)
     )
-      battleOwnership.push(node.getText(ast))
+      register(node.name.text, node.getText(ast))
     if (ts.isFunctionDeclaration(node) && node.name?.text === 'prepareSceneActions')
-      prepare = node.getText(ast)
+      register('prepare', node.getText(ast))
     if (
       ts.isExpressionStatement(node) &&
       node.expression.getText(ast) === 'sceneRuntimeStates = structuredClone(payload.sceneRuntime)'
     ) {
       const statements = node.parent.statements,
         index = statements.indexOf(node)
-      load = statements
-        .slice(index, index + 2)
-        .map((e) => e.getText(ast))
-        .join('\n')
+      register(
+        'load',
+        statements
+          .slice(index, index + 2)
+          .map((e) => e.getText(ast))
+          .join('\n'),
+      )
     }
     ts.forEachChild(node, find)
   }
   find(ast)
-  assert(callback && battleOwnership.length === 2)
+  assert.deepEqual([...sources.keys()].sort(), [
+    'advance',
+    'battleOwnsScene',
+    'battlePresentationOwnsScene',
+    'load',
+    'prepare',
+  ])
   const sceneEntrySession = { active: null }
   const sourceExit = { owner: undefined }
   const deps = {
     entityActions: player,
     battleHost: { active: null },
-    hostileBusy: false,
-    worldBattleEntry: undefined,
+    battle: { hostileBusy: false, worldBattleEntry: undefined },
     activeScene: { scene: { id: 's009', entities: [entity] } },
     sceneEntrySession,
     sourceExit,
@@ -113,9 +127,15 @@ test('real page action player proves every installed frame, canonical binding, p
   const advance = new Function(
     'deps',
     ts.transpile(
-      `const {${Object.keys(deps).join(',')}}=deps; ${battleOwnership.join('\n')}; let sourceExitFadeOwner;
-       const advance=${callback};
-       return (dt)=>{sourceExitFadeOwner=sourceExit.owner; return advance(dt)}`,
+      `const {${Object.keys(deps)}}=deps
+       return (dt)=>{
+         const sourceExitFadeOwner=sourceExit.owner
+         const {hostileBusy,worldBattleEntry}=battle
+         ${sources.get('battleOwnsScene')}
+         ${sources.get('battlePresentationOwnsScene')}
+         const advance=${sources.get('advance')}
+         return advance(dt)
+       }`,
       {
         target: ts.ScriptTarget.ES2022,
       },
@@ -124,7 +144,7 @@ test('real page action player proves every installed frame, canonical binding, p
   const restoreNative = new Function(
     'deps',
     ts.transpile(
-      `const {${Object.keys(deps).join(',')}}=deps; let sceneRuntimeStates={};${prepare};return {prepareSceneActions,load(payload){${load}},cached:()=>sceneRuntimeStates};`,
+      `const {${Object.keys(deps).join(',')}}=deps; let sceneRuntimeStates={};${sources.get('prepare')};return {prepareSceneActions,load(payload){${sources.get('load')}},cached:()=>sceneRuntimeStates};`,
       { target: ts.ScriptTarget.ES2022 },
     ),
   )(deps)
@@ -147,6 +167,78 @@ test('real page action player proves every installed frame, canonical binding, p
     presentWorld: () => player.frame('e203'),
   }
   player.replaceScene([{ entity: 'e203', binding, action }])
+  return {
+    causes,
+    errors,
+    player,
+    frames,
+    ports,
+    fixed,
+    sceneEntrySession,
+    sourceExit,
+    scenes,
+    definitions,
+    binding,
+    battle: deps.battle,
+    restoreNative,
+    setScene: (scene) => {
+      observedScene = scene
+    },
+    draw: () => ({ scene: observedScene, sceneVisit: 1, order: order + 0.5 }),
+  }
+}
+
+test('scene ownership pauses the page action before the battle host becomes active', async (t) => {
+  const { battle, player, frames, ports, causes, errors, definitions, scenes } =
+    await pageSession(t)
+  await frames.tick(1000, ports)
+  battle.hostileBusy = true
+  await frames.tick(1020, ports)
+  battle.hostileBusy = false
+  battle.worldBattleEntry = {}
+  await frames.tick(1040, ports)
+  assert.equal(player.capture()[0].base.elapsedInStepMs, 0)
+  battle.worldBattleEntry = undefined
+  await frames.tick(1060, ports)
+  assert.equal(player.capture()[0].base.elapsedInStepMs, 20)
+  assert.deepEqual(errors, [])
+  assert.deepEqual(
+    causes.filter((e) => e.phase === 'action-gate').map((e) => [e.inputs.battle, e.paused]),
+    [
+      [true, true],
+      [true, true],
+      [false, false],
+    ],
+  )
+  verifyEntityActionTimelines({ causes }, definitions, scenes)
+})
+
+test('a clock starting at zero still spends the next frame on the active page', async (t) => {
+  const { player, frames, ports, causes, errors, definitions, scenes } = await pageSession(t)
+  await frames.tick(0, ports)
+  await frames.tick(60, ports)
+  assert.equal(player.capture()[0].base.elapsedInStepMs, 60)
+  assert.deepEqual(errors, [])
+  verifyEntityActionTimelines({ causes }, definitions, scenes)
+})
+
+test('the recorded page action preserves declaration, pause, clock and restored phase', async (t) => {
+  const {
+    causes,
+    errors,
+    player,
+    frames,
+    ports,
+    fixed,
+    sceneEntrySession,
+    sourceExit,
+    scenes,
+    definitions,
+    binding,
+    restoreNative,
+    setScene,
+    draw,
+  } = await pageSession(t)
   await frames.tick(1000, ports)
   await frames.tick(1060, ports)
   assert.equal(player.frame('e203'), 0)
@@ -212,14 +304,14 @@ test('real page action player proves every installed frame, canonical binding, p
   const inputPayload = {
     sceneRuntime: { s009: { entities: {}, automatic: {}, chaseClaims: [], actions: input } },
   }
-  observedScene = 's000'
+  setScene('s000')
   const commitRestore = restoreNative.prepareSceneActions(
-    deps.activeScene.scene,
+    scenes.s009,
     new Map([['e203', definitions[0]]]),
     inputPayload.sceneRuntime.s009,
   )
   restoreNative.load(inputPayload)
-  observedScene = 's009'
+  setScene('s009')
   commitRestore()
   await frames.tick(1440, ports)
   assert.equal(player.capture()[0].base.elapsedInStepMs, 100)
@@ -227,11 +319,7 @@ test('real page action player proves every installed frame, canonical binding, p
   // not the payload object used by preflight preparation.
   const cached = restoreNative.cached().s009
   assert.notEqual(cached, inputPayload.sceneRuntime.s009)
-  restoreNative.prepareSceneActions(
-    deps.activeScene.scene,
-    new Map([['e203', definitions[0]]]),
-    cached,
-  )()
+  restoreNative.prepareSceneActions(scenes.s009, new Map([['e203', definitions[0]]]), cached)()
   await frames.tick(1540, ports)
   assert.equal(player.capture()[0].base.elapsedInStepMs, 100)
   // Exercise fractional clock inputs after a clamped frame. Subtracting the
@@ -245,7 +333,7 @@ test('real page action player proves every installed frame, canonical binding, p
   const trace = {
     causes,
     restoreCommits,
-    worldRenders: [{ scene: 's009', sceneVisit: 1, order: order + 1 }],
+    worldRenders: [draw()],
   }
   const proof = verifyEntityActionTimelines(trace, definitions, scenes)
   assert.equal(proof.tracks.size, 3)
@@ -266,7 +354,13 @@ test('real page action player proves every installed frame, canonical binding, p
   }
   const inherited = verifyEntityActionTimelines(continuous, definitions, scenes)
   assert.equal(inherited.frames[0].frames.e203, 0)
-  assert(inherited.outputs.every((row) => row.order >= causes[cut].order))
+  assert(
+    inherited.outputs.some((row) => row.entity === 'e203' && row.state?.elapsedInStepMs === 60),
+  )
+  assert.deepEqual(
+    inherited.outputs,
+    proof.outputs.filter((row) => row.order >= causes[cut].order),
+  )
   assert.throws(
     () =>
       verifyEntityActionTimelines(
@@ -290,70 +384,158 @@ test('real page action player proves every installed frame, canonical binding, p
     () => verifyEntityActionTimelines({ ...trace, causes: withoutSourceFade }, definitions, scenes),
     /page action pause has no same-visit native source fade/,
   )
-  const fractionalStart = causes.length,
-    fractionalFrames = new RuntimeFrameSession(100)
-  player.replaceScene([{ entity: 'e203', binding, action }])
-  await fractionalFrames.tick(8175.7, ports)
-  await fractionalFrames.tick(8225.8, { ...ports, gameplayFrozen: () => true })
-  await fractionalFrames.tick(8242.5, ports)
-  const fractional = { causes: causes.slice(fractionalStart) }
-  verifyEntityActionTimelines(fractional, definitions, scenes)
-  const fractionalClocks = fractional.causes.filter((event) => event.phase === 'clock'),
-    inverseDt = fractionalClocks[2].now - fractionalClocks[1].now,
-    corruptedClock = structuredClone(fractional),
-    lastActionFrame = corruptedClock.causes
-      .filter((event) => event.phase === 'action-frame-start')
-      .at(-1)
-  assert.notEqual(
-    inverseDt,
-    lastActionFrame.dtMs,
-    'native example must expose non-invertible clock addition',
-  )
-  lastActionFrame.dtMs = inverseDt
-  assert.throws(
-    () => verifyEntityActionTimelines(corruptedClock, definitions, scenes),
-    /gameplay dt/,
-  )
-  // Keep the earlier restore trace isolated from the separate native clock run.
-  causes.length = fractionalStart
-  for (const corrupt of [
-    (events) => {
-      events.filter((e) => e.phase === 'clock').at(-1).now += 0.001
-    },
-    (events) => {
-      events.filter((e) => e.phase === 'action-frame-start').at(-1).dtMs += 0.001
-    },
-    (events) => {
-      events.find((e) => e.phase === 'action-advance-end').state.elapsedInStepMs++
-    },
-    (events) => {
-      events.find((e) => e.phase === 'action-gate' && e.inputs.fixed).paused = false
-    },
-    (events) => {
-      delete events.find((e) => e.phase === 'action-gate' && e.inputs.entryHeld).inputs.entryHeld
-    },
-    (events) => {
-      const at = events.findIndex((e) => e.phase === 'action-advance-end')
-      events.splice(at, 1)
-    },
-    (events) => {
-      events.find((e) => e.phase === 'action-track' && e.origin.kind === 'restored').state
-        .elapsedInStepMs++
-    },
-    (events) => {
-      for (let i = events.length - 1; i >= 0; i--)
-        if (events[i].phase.startsWith('action-') && events[i].clock?.frameId === 2)
-          events.splice(i, 1)
-    },
-    (events) => {
-      events.find((e) => e.phase === 'action-selected' && e.trackId).trackId = 999
-    },
+  for (const [name, corrupt, reason] of [
+    [
+      'game clock drift',
+      (events) => {
+        events.filter((e) => e.phase === 'clock').at(-1).now += 0.001
+      },
+      /gameplay clock differs/,
+    ],
+    [
+      'wrong frame delta',
+      (events) => {
+        events.filter((e) => e.phase === 'action-frame-start').at(-1).dtMs += 0.001
+      },
+      /frame input does not match gameplay dt/,
+    ],
+    [
+      'wrong step time',
+      (events) => {
+        events.find((e) => e.phase === 'action-advance-end').state.elapsedInStepMs++
+      },
+      /phase does not follow exact elapsed time/,
+    ],
+    [
+      'ignored fixed frame',
+      (events) => {
+        events.find((e) => e.phase === 'action-gate' && e.inputs.fixed).paused = false
+      },
+      /pause differs/,
+    ],
+    [
+      'missing entry hold',
+      (events) => {
+        delete events.find((e) => e.phase === 'action-gate' && e.inputs.entryHeld).inputs.entryHeld
+      },
+      /pause differs/,
+    ],
+    [
+      'missing advance end',
+      (events) => {
+        const at = events.findIndex((e) => e.phase === 'action-advance-end')
+        events.splice(at, 1)
+      },
+      /installed phase differs/,
+    ],
+    [
+      'restored phase drift',
+      (events) => {
+        events.find((e) => e.phase === 'action-track' && e.origin.kind === 'restored').state
+          .elapsedInStepMs++
+      },
+      /restore changed input phase/,
+    ],
+    [
+      'missing frame',
+      (events) => {
+        for (let i = events.length - 1; i >= 0; i--)
+          if (events[i].phase.startsWith('action-') && events[i].clock?.frameId === 2)
+            events.splice(i, 1)
+      },
+      /lost entire gameplay frame/,
+    ],
+    [
+      'unknown selected track',
+      (events) => {
+        events.find((e) => e.phase === 'action-selected' && e.trackId).trackId = 999
+      },
+      /selected before observed origin/,
+    ],
+    [
+      'the preflight install borrows the equal cached clone',
+      (events) => {
+        const [input, cached] = events.filter(
+          (e) => e.phase === 'action-installed' && e.reason === 'restored',
+        )
+        assert.notEqual(input.preparation.snapshotId, cached.preparation.snapshotId)
+        assert.deepEqual(input.installed[0].base.state, cached.installed[0].base.state)
+        input.preparation = cached.preparation
+      },
+      /installation does not match prepared track/,
+    ],
+    [
+      'missing snapshot identities agree only by absence',
+      (events) => {
+        const initial = events.find((e) => e.phase === 'action-preparing')
+        const savedId = initial.snapshotId
+        assert(Number.isSafeInteger(savedId))
+        for (const row of events) {
+          if (row.phase === 'runtime-loaded' && row.inputSnapshotId === savedId)
+            delete row.inputSnapshotId
+          if (row.phase === 'action-track' && row.origin.preparation?.snapshotId === savedId)
+            delete row.origin.preparation.snapshotId
+          if (row.phase === 'action-installed' && row.preparation?.snapshotId === savedId)
+            delete row.preparation.snapshotId
+        }
+        delete initial.snapshotId
+      },
+      /action restoration has no actual preparation identity/,
+    ],
+    [
+      'completion for another entity',
+      (events) => {
+        events.find((e) => e.phase === 'action-advance-end').entity = 'e204'
+      },
+      /completion changed entity/,
+    ],
+    [
+      'gate moved together with the advance',
+      (events) => {
+        const gate = events.find((e) => e.phase === 'action-gate' && !e.paused)
+        gate.inputs.entity = 'e204'
+        for (const row of events.filter(
+          (e) =>
+            e.clock?.frameId === gate.clock.frameId &&
+            ['action-gate', 'action-advance-start', 'action-advance-end'].includes(e.phase),
+        ))
+          row.entity = 'e204'
+      },
+      /gate does not belong to installed entity/,
+    ],
+    [
+      'base selected as override',
+      (events) => {
+        events.find((e) => e.phase === 'action-selected' && e.trackId).slot = 'override'
+      },
+      /selected slot differs/,
+    ],
+    [
+      'another player completes the frame',
+      (events) => {
+        events.find((e) => e.phase === 'action-frame-end').playerId++
+      },
+      /frame changed player/,
+    ],
+    [
+      'unbound frame player',
+      (events) => {
+        for (const e of events.filter(
+          (e) => e.phase === 'action-frame-start' || e.phase === 'action-frame-end',
+        ))
+          e.playerId++
+      },
+      /frame lacks installed player/,
+    ],
   ]) {
-    const events = structuredClone(causes)
-    corrupt(events)
-    assert.throws(() =>
-      verifyEntityActionTimelines({ ...trace, causes: events }, definitions, scenes),
-    )
+    await t.test(name, () => {
+      const events = structuredClone(causes)
+      corrupt(events)
+      assert.throws(
+        () => verifyEntityActionTimelines({ ...trace, causes: events }, definitions, scenes),
+        reason,
+      )
+    })
   }
   assert.throws(
     () =>
@@ -383,7 +565,7 @@ test('real page action player proves every installed frame, canonical binding, p
   future.causes.push({
     engine: 'reforge',
     phase: 'runtime-captured',
-    order: order + 100,
+    order: draw().order + 100,
     snapshotId: restored.origin.preparation.snapshotId,
     saved: inputPayload.sceneRuntime.s009,
   })
@@ -403,18 +585,45 @@ test('real page action player proves every installed frame, canonical binding, p
     /page base must use automatic/,
   )
   player.clearScene()
-  await frames.tick(1540, ports)
+  await frames.tick(8260, ports)
+  assert.deepEqual(errors, [])
   assert.throws(
     () =>
       verifyEntityActionTimelines(
         {
           causes,
           restoreCommits,
-          worldRenders: [...trace.worldRenders, { scene: 's009', sceneVisit: 1, order: order + 1 }],
+          worldRenders: [...trace.worldRenders, draw()],
         },
         definitions,
         scenes,
       ),
     /world draw lost canonical page actions/,
+  )
+})
+
+test('fractional elapsed time survives a frozen frame without subtracting accumulated gameplay times', async (t) => {
+  const { frames, ports, causes, errors, definitions, scenes } = await pageSession(t)
+  await frames.tick(8175.7, ports)
+  await frames.tick(8225.8, { ...ports, gameplayFrozen: () => true })
+  await frames.tick(8242.5, ports)
+  assert.deepEqual(errors, [])
+  const fractional = { causes }
+  verifyEntityActionTimelines(fractional, definitions, scenes)
+  const fractionalClocks = fractional.causes.filter((event) => event.phase === 'clock'),
+    inverseDt = fractionalClocks[2].now - fractionalClocks[1].now,
+    corruptedClock = structuredClone(fractional),
+    lastActionFrame = corruptedClock.causes
+      .filter((event) => event.phase === 'action-frame-start')
+      .at(-1)
+  assert.notEqual(
+    inverseDt,
+    lastActionFrame.dtMs,
+    'native example must expose non-invertible clock addition',
+  )
+  lastActionFrame.dtMs = inverseDt
+  assert.throws(
+    () => verifyEntityActionTimelines(corruptedClock, definitions, scenes),
+    /gameplay dt/,
   )
 })
