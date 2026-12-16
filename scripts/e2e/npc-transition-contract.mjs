@@ -1385,17 +1385,18 @@ function compareObservedState(
         game: path(movement),
         reforge: path(otherMovement),
       })
+    // Automatic progress can explain a different turn. It never grants
+    // permission to drop visibility, native state or sprite changes.
+    const facingExplained =
+      initialFacingProjection ||
+      closedCycle ||
+      sameRouteTiming ||
+      restoredAutomaticCycle ||
+      automaticLanguageProgress
     for (const field of id === 'party' ? [] : ['visible', 'facing', 'state', 'sprite']) {
+      if (field === 'facing' && facingExplained) continue
       const difference = fieldDifference(game, reforge, id, field)
-      if (
-        difference &&
-        !(
-          (field === 'facing' && (initialFacingProjection || closedCycle || sameRouteTiming)) ||
-          restoredAutomaticCycle ||
-          automaticLanguageProgress
-        )
-      )
-        findings.push(difference)
+      if (difference) findings.push(difference)
     }
     if (id !== 'party') {
       for (const [boundary, index] of [
