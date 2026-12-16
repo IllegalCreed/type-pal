@@ -18,7 +18,9 @@ Template: governance-index-v1 / 1.0.0
 ## 当前状态
 
 起始基点机器清单：2,962。当前 tracked 清单：4,189。
-当前已闭合核验：3,151；已读但待审：2；尚未逐文件核验：1,036；合计未闭合：1,038。
+当前已闭合核验：3,318；已读但待审：0；尚未逐文件核验：871；合计未闭合：871。
+
+2026-12-16，[自动行走与演出取证](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)核 101 个原待核文件，保留 97 个原路径，归并三个专测，退役一处无调用的采样器。复核两个原留审入口，核 68 个新增路径和 15 个相邻文件的改动。未改章节验收。
 
 2026-12-15，[章节回放和演出取证](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验)复核 102 个原待核文件。100 个路径仍在，两个原测试路径已合并或按职责拆分。另核 58 个新增路径，补齐上批两个留审命令的链接启动证据，五个相邻路径只记录增量。仍有 2 项留审，见下表。公共直执行判断原样移位，计数不变。
 
@@ -3154,7 +3156,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/boat-delivery.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 正常双端终档实际生成，非法媒体参数显式拒绝。 |
 | `scripts/e2e/boat-delivery.test.mjs` | test | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 缺省关，字符串1开，空串、0、true、数字等按错误名拒绝。 |
 | `scripts/e2e/boat-both.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 老 006 缺 trace 拒绝，首轮仅离村不符，再录后通过。 |
-| `scripts/e2e/boat-village-handoff.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 首轮多走一步，联合比较拒绝。复录两端终点150.75,44，右向帧11。 |
+| `scripts/e2e/boat-village-handoff.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 首轮多走一步，联合比较拒绝。复录两端终点150.75,44，右向帧11。 增量见[八维表第 54 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/boat-game.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 85、80 步按原计划执行，位置、对白和存读原件经比较器验证。 |
 | `scripts/e2e/boat-journey.mjs` | tool | 已验证 | [原路径八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 已从两份不同 005 终档跑过相同路线，首轮位置不同仍失败。 |
 | `scripts/e2e/boat-dialogue-plan.mjs` | tool | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 拼入到岛对白后同独立95行序列及真实录制核对。 |
@@ -3192,7 +3194,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/meal-actor-return.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 丢步、错帧、提前离开、异场次、控制未返和错误游标各核错误原因。错命令、错调用者和迟到绘制均不能完成。 |
 | `scripts/e2e/meal-observer.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 缺菜、缺持菜帧、错误阶段、溢出和内部错误现在逐原因核拒绝。故意令完整归档读取抛错。 本次增量见[八维表第 165 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验)。 |
 | `scripts/e2e/meal-journey.test.mjs` | test | 已验证 | [新承接八维与反例](../cards/QUALITY-E2E-EVIDENCE-1.md#逐文件复验) | 确认时读取整份归档即失败，首错同一性及双重次因另测。RPC 成功失败均观察时间。 本次增量见[八维表第 97 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验)。 |
-| `scripts/e2e/receipt-entries.test.mjs` | test | 已验证 | [八维表第 2 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 退回词法入口会静默退出 0，导入错跑会污染唯一 loaded 输出，007 必须在读不存在的文件前报领域错。 |
+| `scripts/e2e/receipt-entries.test.mjs` | test | 已验证 | [八维表第 2 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 退回词法入口会静默退出 0，导入错跑会污染唯一 loaded 输出，007 必须在读不存在的文件前报领域错。 增量见[八维表第 61 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/continuous-diagnostic-handoff.mjs` | tool | 已验证 | [八维表第 3 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 真实两端修前缺前序，修后 19 个引用稳定，错配、撤放、缺前序均拒。 |
 | `scripts/e2e/continuous-diagnostic-handoff.test.mjs` | test | 已验证 | [八维表第 4 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 明确两端上游身份与世界落点，替换前序 Reforge 引用只因 published stage 不符而拒；非空浏览器标签不足。 |
 | `scripts/e2e/continuous-frame-parking.mjs` | tool | 已验证 | [八维表第 5 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 75ms 冻结，旧 compositor 帧不放行，16ms 后 91ms，早按和未完成帧拒绝。 |
@@ -3217,7 +3219,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/meal-observer.mjs` | tool | 已验证 | [八维表第 24 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 资源先到时三个末序从 -1 纠正为 0，冷归档 getter 和终态义务仍验证。 |
 | `scripts/e2e/story-observer-draws.test.mjs` | test | 已验证 | [八维表第 25 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 头值 -1、资源末序 0、三种 004 投影和同帧坐标变化形成独立反证。 |
 | `scripts/e2e/script-causal-observer.mjs` | tool | 已验证 | [八维表第 26 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 故意让生命周期快照抛错，外部监听留存且无迟到取消，恢复等待的原实体和原快照都可追溯。 |
-| `scripts/e2e/script-causal-observer.test.mjs` | test | 已验证 | [八维表第 27 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 旧代码残留第二个监听或遗漏字面键，各自唯一失败，保留因果相位与来源身份断言。 |
+| `scripts/e2e/script-causal-observer.test.mjs` | test | 已验证 | [八维表第 27 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 旧代码残留第二个监听或遗漏字面键，各自唯一失败，保留因果相位与来源身份断言。 增量见[八维表第 63 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/actor-recording-contract.mjs` | tool | 已验证 | [八维表第 28 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 两端 002 各单改九项，原均放行现均拒绝。001–006 共 46877 行含重复出现的 NPC 原件通过。 |
 | `scripts/e2e/inn-input-plan.mjs` | tool | 已验证 | [八维表第 29 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 双端核每步、独立端点、变更来源及单次传送；固定 Game 1344,288 至 1168,376。 |
 | `scripts/e2e/inn-navigation.mjs` | tool | 已验证 | [八维表第 30 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 越界序号、重复、倒序不能在过滤时隐藏，六份轨迹 28/82/107 步和 1/13/43 次非步行不变。 |
@@ -3238,10 +3240,10 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/trace-refinement.test.mjs` | test | 已验证 | [八维表第 46 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 独立写死 count、两表与失败下标，另测继承键与异常身份。 |
 | `scripts/e2e/actor-recording-contract.test.mjs` | test | 已验证 | [八维表第 48 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 锚必须唯一，改后继状态不得回改快照，只改状态也能触发采集上限。 |
 | `scripts/e2e/causal-recording-contract.test.mjs` | test | 已验证 | [八维表第 49 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 核首个失败指令之前的命令数、顺序和接收数，错行拒绝，数组 ID 和伪 owner 必须 unknown。 |
-| `scripts/e2e/persistent-effect-model.test.mjs` | test | 已验证 | [八维表第 50 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 改写每个宿主效果、借另一 run 的写入、丢终态、改绝对坐标分别检查拒绝或未知。 |
-| `scripts/e2e/rendered-motion.test.mjs` | test | 已验证 | [八维表第 51 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 每次只改一步、时钟、状态或画面，命中对应规则；相机按队伍提交反推。 |
-| `scripts/e2e/script-execution-contract.test.mjs` | test | 已验证 | [八维表第 52 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 逐条丢命令、空运行、未就绪就续接、越访或不支持的叶子不能成功。 |
-| `scripts/e2e/story-runtime-test-fixture.mjs` | tool | 已验证 | [八维表第 53 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 拆分后两种渲染入口和原始宿主模型都由真实模块执行，模块缺失直接冒泡。 |
+| `scripts/e2e/persistent-effect-model.test.mjs` | test | 已验证 | [八维表第 50 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 改写每个宿主效果、借另一 run 的写入、丢终态、改绝对坐标分别检查拒绝或未知。 增量见[八维表第 116 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
+| `scripts/e2e/rendered-motion.test.mjs` | test | 已验证 | [八维表第 51 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 每次只改一步、时钟、状态或画面，命中对应规则；相机按队伍提交反推。 增量见[八维表第 130 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
+| `scripts/e2e/script-execution-contract.test.mjs` | test | 已验证 | [八维表第 52 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 逐条丢命令、空运行、未就绪就续接、越访或不支持的叶子不能成功。 增量见[八维表第 67 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
+| `scripts/e2e/story-runtime-test-fixture.mjs` | tool | 已验证 | [八维表第 53 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 拆分后两种渲染入口和原始宿主模型都由真实模块执行，模块缺失直接冒泡。 增量见[八维表第 11 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/continuous-action-origin.mjs` | tool | 已验证 | [八维表第 54 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 从 003 和 005 实录取出 8 条成立记录，去掉三侧编号原误认 8 条，现 0；另拒绝覆盖层冒名、输入相位和后来缓存。 |
 | `scripts/e2e/continuous-action-origin.test.mjs` | test | 已验证 | [八维表第 55 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 同场新缓存必须遮住旧值，改准备帧和只改使用帧各自失效；三条承认错误的反控逐条先失败。 |
 | `scripts/e2e/continuous-action-policy.mjs` | tool | 已验证 | [八维表第 56 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 1、6、24 段及 hold 各自有固定毫秒期望，0、小数和 25 不放行。 |
@@ -3251,10 +3253,10 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/continuous-checkpoint.mjs` | tool | 已验证 | [八维表第 60 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 实际双端 12 份坐标全部成立，缺朝向 12 份和客人重复两份不再放行，缺场景由单元隔离。 |
 | `scripts/e2e/continuous-checkpoint.test.mjs` | test | 已验证 | [八维表第 61 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 003 小步漂移和转向、018 形状错、002 客人重号或大娘未至、001 缺朝向及 002 缺场景均须命中各自原因。 |
 | `scripts/e2e/continuous-causal-window.mjs` | tool | 已验证 | [八维表第 62 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 12 份实录的 10 处边界分别换文档、编号、前驱对象；有尾段时再倒拨时钟，全部拒绝。 |
-| `scripts/e2e/continuous-step-preflight.mjs` | tool | review | [八维表第 63 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 017 实录副本只改第 23345 条的实体、执行者或访场，重算摘要后预检仍各报 56 步。应由共同判据核移动归属，保留跨段合法起点。 |
+| `scripts/e2e/continuous-step-preflight.mjs` | tool | 已验证 | [八维表第 7 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 017 原摘要 00458155… 仍核 56，三份重新绑定摘要的错归属副本均被拒。上批末次 24 个原件共 4342 步、177 次等待，没有缺片。 [原留审](../cards/QUALITY-E2E-CHAPTER-1.md#自动步归属留审) |
 | `scripts/e2e/continuous-acceptance.test.mjs` | test | 已验证 | [八维表第 64 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 同步篡改报告及计划才检前驱，错端 checkpoint、借 story 代 saves、边界读档或改菜单动作各命中目标；手写线上对象。 |
 | `scripts/e2e/save-handoff.test.mjs` | test | 已验证 | [八维表第 65 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 旧错源因三处同引用会先在依赖失败；现在九种错误各核具体层，包括仅 core 变化。 |
-| `scripts/e2e/kitchen-counterexamples.mjs` | tool | 已验证 | [八维表第 66 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 真实失败头原先也报 56/56。现在拒绝，原两份通过输入上 55 个变异逐项命中 kitchenTiming.errors 与顶层发现。 |
+| `scripts/e2e/kitchen-counterexamples.mjs` | tool | 已验证 | [八维表第 66 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 真实失败头原先也报 56/56。现在拒绝，原两份通过输入上 55 个变异逐项命中 kitchenTiming.errors 与顶层发现。 增量见[八维表第 60 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/story-journey.mjs` | tool | 已验证 | [八维表第 67 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 已有脚本继承、筏子切段与迟归档时序，新增后续安装抛错必保留原错且无漏监听。 |
 | `scripts/e2e/story-journey.test.mjs` | test | 已验证 | [八维表第 68 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 初始化第二步抛错时只旧版遗留监听。已有首输入先于归档、禁止带未完动作换段断言保留。 |
 | `scripts/e2e/continuous-causal-observation.mjs` | tool | 已验证 | [八维表第 69 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 原观察器重排触发五处挂点断裂，接口化后恢复。双端各六段原件和篡改顺序、来源、时钟复验。 |
@@ -3264,10 +3266,10 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/input-ledger.test.mjs` | test | 已验证 | [八维表第 73 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 旧版吞 null、双错丢一，去掉 fragment 所有权仅跨段断言失败。未知作用域、释放缺失分别核拒因。 |
 | `scripts/e2e/committed-route.mjs` | tool | 已验证 | [八维表第 74 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 首输入和松键读拒绝 null、同帧断连、缺 actor 正反例，错误聚合与精确非重试序列可观测。 |
 | `scripts/e2e/committed-route.test.mjs` | test | 已验证 | [八维表第 75 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 校验真实一次 down/up、目标朝向与两端同一 holdId，换位、重访、回转均拒。额外提交后退回原位也拒。 |
-| `scripts/e2e/route-browser-fixture.mjs` | tool | 已验证 | [八维表第 76 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 先投子帧与过期 id 都不得释放，再投同主帧正确载荷。变异去掉场景目标时真实交接失败。 |
+| `scripts/e2e/route-browser-fixture.mjs` | tool | 已验证 | [八维表第 76 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 先投子帧与过期 id 都不得释放，再投同主帧正确载荷。变异去掉场景目标时真实交接失败。 增量见[八维表第 183 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/committed-route-receipt.test.mjs` | test | 已验证 | [八维表第 77 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 去掉上界过滤即多入一格，零输入改成有输入必须报缺提交。同号重复回执不得覆盖第一条。 |
 | `scripts/e2e/standing-party-input.test.mjs` | test | 已验证 | [八维表第 78 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 放行泄漏的 keyup 后指定断言失败。剥去拒收证据、失败重试及晚松键都核到具体 issue。 |
-| `scripts/e2e/fixed-route-handoff.test.mjs` | test | 已验证 | [八维表第 79 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 提前提交、已就绪及缺出口均禁止发布腿；移除出口条件只击中缺出口子例。 |
+| `scripts/e2e/fixed-route-handoff.test.mjs` | test | 已验证 | [八维表第 79 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 提前提交、已就绪及缺出口均禁止发布腿；移除出口条件只击中缺出口子例。 增量见[八维表第 182 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/route-keyup-handoff.test.mjs` | test | 已验证 | [八维表第 80 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 恢复真值判错或漏等队列分别只击中 lost receipt 和 queued keydown also fails，核原始错误身份与顺序。 |
 | `scripts/e2e/continuous-story.mjs` | tool | 已验证 | [八维表第 81 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 重复复制一条合法路线原先通过，改后拒绝。六段实录上下键和 006 两次相同方案不同编号仍通过。 |
 | `scripts/e2e/continuous-story.test.mjs` | test | 已验证 | [八维表第 82 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 对调引擎、改厨房屏障文字分别在对应断言失败，乱序、失败和专测模式按拒因核。 |
@@ -3294,7 +3296,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/game-save-world.mjs` | tool | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 真实两端校验中 Game 只改 HP 即拒，即便重算文件哈希。 |
 | `scripts/e2e/inn-dialogue-review.mjs` | tool | 已验证 | [八维表第 107 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 历史真源插入倒序错姿原会出片，修后无片无回执。当前译文漂移拒绝，冻结原文两端各 14 段且哈希、音轨通过。 |
 | `scripts/e2e/inn-dialogue-review.test.mjs` | test | 已验证 | [八维表第 108 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 同一错姿时间正常报错帧，倒退或交叠报时钟；移除前置校验指定例失败。 |
-| `scripts/e2e/inn-touch-lead.mjs` | tool | 已验证 | [八维表第 109 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 四份同页轨迹分别改到达 tick 与首阶朝向，共八项指定拒因。前两次删图先撞上游，不计作节拍证据。 |
+| `scripts/e2e/inn-touch-lead.mjs` | tool | 已验证 | [八维表第 109 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 四份同页轨迹分别改到达 tick 与首阶朝向，共八项指定拒因。前两次删图先撞上游，不计作节拍证据。 增量见[八维表第 46 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/inn-standing-counter.mjs` | tool | 已验证 | [八维表第 110 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 实录绘制 9466 站姿 9 及两次屏外提交。换为原资源 11 和 10 均因 e60 步态拒绝，只有 10 另触发移动差异。 |
 | `scripts/e2e/dialogue-speaker.mjs` | tool | 已验证 | [八维表第 111 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 实际 s001 的 dlg.1318 隔离改成已有李逍遥称谓，修前仍给李大娘，修后正确；移除 override 指定例失败。 |
 | `scripts/e2e/dialogue-speaker.test.mjs` | test | 已验证 | [八维表第 112 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 未知人、缺词与内置属性缺项拒绝，登记同名仍取值。删覆盖行为确红。 |
@@ -3315,8 +3317,8 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/opening-trace-plugin.mjs` | tool | 已验证 | [八维表第 127 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 新增自增、合并赋值、下标内嵌写入原会漏过，三红后逐一拒绝。真实输出和 anchors 与基点逐项相同。 |
 | `scripts/e2e/opening-trace.test.mjs` | test | 已验证 | [八维表第 128 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 删钩后第二次进入明确报未观察移动；坏值不抛进游戏，溢出有标志，原错不被替换。 |
 | `scripts/e2e/game-field-sprite-trace.test.mjs` | test | 已验证 | [八维表第 129 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 1513/1516 真指令和 2.rle 正反帧像素必异。第二个绘制失败不留完整观测，挂起为零。 |
-| `scripts/e2e/scene-lifecycle-trace.test.mjs` | test | 已验证 | [八维表第 130 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 原错身份、失败无 ready，承诺兑现前不得早报就绪；成功后核顺序。 |
-| `scripts/e2e/opening-trace-plugin.test.mjs` | test | 已验证 | [八维表第 131 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 丢函数名、加写点、绘制失败均有专属原因或状态。成功清页与自动关闭次帧才清形成对照。 |
+| `scripts/e2e/scene-lifecycle-trace.test.mjs` | test | 已验证 | [八维表第 130 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 原错身份、失败无 ready，承诺兑现前不得早报就绪；成功后核顺序。 增量见[八维表第 26 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
+| `scripts/e2e/opening-trace-plugin.test.mjs` | test | 已验证 | [八维表第 131 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 丢函数名、加写点、绘制失败均有专属原因或状态。成功清页与自动关闭次帧才清形成对照。 增量见[八维表第 23 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/trace-source-fixture.mjs` | tool | 已验证 | [八维表第 132 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 跨实函数验证正常、早退和原有异常；缺或重名不选第一个。 |
 | `scripts/e2e/opening-terminal-motion.mjs` | tool | 已验证 | [八维表第 133 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 九组路径破坏、镜头偏移、错帧、缺隐藏绘制和拿错裁剪帧均不获原结论；首绘后的闪变单独报错。 |
 | `scripts/e2e/opening-hold-intent.mjs` | tool | 已验证 | [八维表第 134 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 真实 001 录制上篡改结束时刻和移动时钟均从误过转为留审；修复前后保留原件。 |
@@ -3324,7 +3326,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/world-paint-clock.test.mjs` | test | 已验证 | [八维表第 136 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 首次检查严格核 activeMs、drawMs、帧数或应走步数，单改一个字段再锁拒因。 |
 | `scripts/e2e/script-wait-receipt.mjs` | tool | 已验证 | [八维表第 137 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 把 RF 第 1713 条结束时刻调早 200ms 仍有相同帧号，旧过新拒；真实 Game 60ms 重绘继续通过。 |
 | `scripts/e2e/script-wait-receipt.test.mjs` | test | 已验证 | [八维表第 138 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 原等待后第一张图必须与原件同对象。结束自报与其 clock 同时伪造，仅外部时钟可驳回。 |
-| `scripts/e2e/script-wait-gates.mjs` | tool | 已验证 | [八维表第 139 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 实运行等待恢复、重复释放、错 owner、错 gate 与首帧漏绘由开场因果专测覆盖。 |
+| `scripts/e2e/script-wait-gates.mjs` | tool | 已验证 | [八维表第 139 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 实运行等待恢复、重复释放、错 owner、错 gate 与首帧漏绘由开场因果专测覆盖。 增量见[八维表第 47 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/dialogue-execution.mjs` | tool | 已验证 | [八维表第 140 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 原生渲染先绘制后关闭；错资源、未展示整页和漏消费分别被拒。 |
 | `scripts/e2e/story-execution-specs.mjs` | tool | 已验证 | [八维表第 141 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 逐段核必选项数和真实 runId，一次删一条结束共 49 次不再能证明。 |
 | `scripts/e2e/story-execution-contract.mjs` | tool | 已验证 | [八维表第 142 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 六段 49 个末行删除均命中 required-run-ended，缺证返回 unknown；错脚本或目标属拒绝。 |
@@ -3332,7 +3334,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/story-motion-contract.test.mjs` | test | 已验证 | [八维表第 144 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 正轨迹先验零运动；只改冻结位必须报时钟错，方向与速度分别报领域错，20 步防不终止。 |
 | `scripts/e2e/story-pose-contract.mjs` | tool | 已验证 | [八维表第 145 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 006 追到 59 处 s005/e116，错船帧、错清步态与超宽声明均有对照。 |
 | `scripts/e2e/story-pose-contract.test.mjs` | test | 已验证 | [八维表第 147 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 错 y、错帧、清步态和船动画替换逐个可判；方向宽度 2 的 32 次方原来抛 RangeError。 |
-| `scripts/e2e/story-presentation-intent.mjs` | tool | 已验证 | [八维表第 148 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 006 同一个计时器加第二次结束或换 runId 均拒绝；未结束前缀仍可识别。 |
+| `scripts/e2e/story-presentation-intent.mjs` | tool | 已验证 | [八维表第 148 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 006 同一个计时器加第二次结束或换 runId 均拒绝；未结束前缀仍可识别。 增量见[八维表第 55 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)。 |
 | `scripts/e2e/story-hold-schedule.mjs` | tool | 已验证 | [八维表第 149 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 同为缺失 ID 的首尾曾配对成功，工作号和指令号分别留反例；丢结算后前进仍失败。 |
 | `scripts/e2e/story-hold-schedule.test.mjs` | test | 已验证 | [八维表第 150 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 缺工作号、空指令、错 run、双结束在修前分别缺异常；修后匹配具体原因。 |
 | `scripts/e2e/coordinate-evidence.mjs` | tool | 已验证 | [八维表第 151 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 独立正投影核 ［1264,1096］、船行 75.75、负轴、原点及八分之一格；舍入对照确实区分。 |
@@ -3340,7 +3342,7 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/game-opening.mjs` | tool | 已验证 | [八维表第 153 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 本轮 36 次输入，经正式旧的回忆加载槽 1；首绘、里程碑顺序及投影均有改坏验证。 |
 | `scripts/e2e/reforge-opening.mjs` | tool | 已验证 | [八维表第 154 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 实跑可复读，投影加入额外状态会失败；姿态和演员比较另有实录错帧。 |
 | `scripts/e2e/trace-prototype-check.mjs` | tool | 已验证 | [八维表第 155 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 用新录 001 获得 6 个真实错证；第二次同路径 EEXIST，原文件 SHA-256 不变。 |
-| `scripts/e2e/continuous-chapter-parity.mjs` | tool | review | [八维表第 156 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 缺首闸、单端摘要冲突和空来源均拒。自动步校验接受了执行者不匹配的结算记录，已另核实录，尚未证明整章会放行此类错误。 |
+| `scripts/e2e/continuous-chapter-parity.mjs` | tool | 已验证 | [八维表第 8 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原 24 对重算全通过。只改 004 第 8951 条 runnerId 105→106 并重绑副本，001–003 过、004 出专项诊断且已有其他拒绝、005 被阻止。 [原留审](../cards/QUALITY-E2E-CHAPTER-1.md#自动步归属留审) |
 | `scripts/e2e/continuous-story-evidence.mjs` | tool | 已验证 | [八维表第 157 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 只替首端的同名依赖原会被覆盖，另测无输入；006 无录制暂停也仍需 005。 |
 | `scripts/e2e/continuous-story-replay-both.mjs` | tool | 已验证 | [八维表第 158 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 启动失败与异步比较分别验。018 中断只放行前 17 段，023 实拍时序越界只放行前 22 段。新执行逐段双端核至 024。 |
 | `scripts/e2e/continuous-chapter.config.mts` | tool | 已验证 | [八维表第 159 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 两端真实装配验证正常；将第二插件替为首项副本，旧配置错误放行，修后准确拒绝。 |
@@ -3350,3 +3352,168 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/continuous-acceptance.mjs` | tool | 已验证 | [八维表第 166 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 六段真实动作带通过，逐项变顺序、按键、路径、检查点和动作边界均拒绝，001 还核链接入口。 |
 | `scripts/e2e/continuous-story-report.mjs` | tool | 已验证 | [八维表第 167 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 正式命令先以 111152207 字节覆盖 34 字节；修后 EEXIST 保留原哈希，新路径内容与原成功结果逐字节相同。 |
 | `scripts/e2e/continuous-story-split.mjs` | tool | 已验证 | [八维表第 168 行](../cards/QUALITY-E2E-CHAPTER-1.md#逐文件复验) | 未过首闸的控制器原报空引用，修后独占写拒绝报告并明确缺 001。全章重比 24 段，再逐端核 24 个实拍标记、画面和双侧后半程音轨。 |
+| `scripts/e2e/automatic-step-projection.mjs` | tool | 已验证 | [八维表第 2 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 017 原 56 步通过，三个副本分别换实体、runner、访次均拒；024 批 4342 步中 17 步没有本窗命令及登记，窗内有命令缺登记另拒。 |
+| `scripts/e2e/automatic-step-projection.test.mjs` | test | 已验证 | [八维表第 3 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 首轮 11 个反例、补齐后 15 个均因未拒错误而红；缺目的地原先触发读空对象错误，现断言具体缺口，检查缓存游标、旧实例余姿和下场首画。 |
+| `scripts/e2e/automatic-step-retirement.mjs` | tool | 已验证 | [八维表第 4 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 反转续点、删目标场景或首画、插原场画、改旧实例位置分别拒绝；两种正常退出正例均留。 |
+| `scripts/e2e/automatic-step-continuation.mjs` | tool | 已验证 | [八维表第 5 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 正式姿态投影后改高度并连同矩形一起改仍被旧逻辑接受；换精灵定义保留资源名也漏检，现均拒。 |
+| `scripts/e2e/automatic-step-continuation.test.mjs` | test | 已验证 | [八维表第 6 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 边缘六个反例分别限定错误的 actual 和 expected。最初高度探针先被底层挡下，修正为原始姿态和选帧同步后两个反例均为未抛错，再验修复。 |
+| `scripts/e2e/motion-slot-contract.mjs` | tool | 已验证 | [八维表第 9 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 真实队列 9 个漏拒反例，另有 4 个已拒；从 005 的第 11 访到 006 第 1 访仍合法。017 原件 61 槽，变更实体、runner 或访次均拒。 |
+| `scripts/e2e/motion-slot-trace.mjs` | tool | 已验证 | [八维表第 10 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 正式插件重复调用与双写先漏拒后拦截；真实 TS 的九处输出前后同摘要 d17736d2，取证不变。 |
+| `scripts/e2e/motion-slot-contract.test.mjs` | test | 已验证 | [八维表第 12 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 撤销精确要求 AbortError，另验五槽、两次取消、一次即时丢弃及续点。逐个换 runner、命令、访次、节拍均按指定原因失败。 |
+| `scripts/e2e/motion-session-fixture.mjs` | tool | 已验证 | [八维表第 13 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 传入合法但非移动的 wait，原为属性异常，现拒绝并指明指令，且两个队列均空；真实三种移动能入队。 |
+| `scripts/e2e/motion-cadence.test.mjs` | test | 已验证 | [八维表第 14 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 独立固定横坐标 0.5→0.875→1.25，验到达才入续点；少首步、缺末步、改目标均被拒。慢行另核错拍、漏接管与三次有效保持。 |
+| `scripts/e2e/entity-action-trace.mjs` | tool | 已验证 | [八维表第 15 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 正式插桩后的主回调依次设遇敌、进场、退出，游戏实耗时 0、0、20；前两次旧记录均为 false，现与暂停一致。 |
+| `scripts/e2e/entity-action-contract.mjs` | tool | 已验证 | [八维表第 16 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实测 0→60ms 曾误拒；错换播放器、实体、选择槽位以及装入另一份同值副本原漏拒，现分原因拒绝。旧录制含压缩的宫殿循环，不将其视为原始逐步事件。 |
+| `scripts/e2e/entity-action-restoration.mjs` | tool | 已验证 | [八维表第 17 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 缺快照号、读档前旧改动、错实体、未来捕获均拒；本次加载后定位同一角色清 gait 仍通过。首次提取误用了局部变量，静态和实测均留失败记录。 |
+| `scripts/e2e/scene-runtime-source-fixture.mjs` | tool | 已验证 | [八维表第 18 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 对同一命名制造缺失、重复两次均拒，正常源码可取；合用全插件初次暴露缺少投影记录口，补接后核提交前后姿态。取消后不允许残留登记。 |
+| `scripts/e2e/entity-action-contract.test.mjs` | test | 已验证 | [八维表第 19 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 先采实错。要求继承输出非空且与相同原运行后缀一致；变动单一来源、推进者、时长、页绑定等均由指定断言拒绝。正常清步态与另一人及过早命令对照。补入异地转向及定位时夹带额外朝向的对照。 |
+| `scripts/e2e/entity-action-session-fixture.mjs` | tool | 已验证 | [八维表第 20 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 不同宿主状态可独立触发暂停。预检复用输入而重访使用另一个对象，选择保留显式绘制边界。 |
+| `scripts/e2e/runtime-handoff-fixture.mjs` | tool | 已验证 | [八维表第 21 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 拆分时旧 readMotion 残留报错，删后暴露提前播发初始帧，首帧交回具体场景；真实等待与续点分开通过。 |
+| `scripts/e2e/runtime-resumed-step.test.mjs` | test | 已验证 | [八维表第 22 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 9 个单点篡改分别绑定提交、续点下标、摘要、阶段、快照、演员、两端场次与完成原因；重复位移另拒。手写终点、槽归零、无宿主错误同时成立。 |
+| `scripts/e2e/runtime-handoff-trace.mjs` | tool | 已验证 | [八维表第 24 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实际插件一行有分号曾拒、两次写曾收，修正后符合单次；此步四项正常转换哈希不变。后续 constructor 早退反例实得 Object，改为携带原读取值后 88 项绿。 |
+| `scripts/e2e/scene-lifecycle-trace.mjs` | tool | 已验证 | [八维表第 25 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 改为吞错后原入口未拒；首版打印有父链的 AST 时进程 SIGKILL，具体系统原因未定。改只断言 catch 缺席后独测、限并发和原并发均过。两版 Game 三条成功尾以及两端场景插桩输出逐字节相等；002 的源码指纹变化仍如实保留。 |
+| `scripts/e2e/runtime-handoff.test.mjs` | test | 已验证 | [八维表第 27 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 最初跨场拼入无效存档遭正式校验拒绝。改按真实载入输入。对逐字段损坏、错场次、跨执行者计时、缺快照分别断言原因，暂停 1 秒后余量仍为 100ms，耗尽后不新建等待。 运行者被替换的副本原可通过，现拒绝。 |
+| `scripts/e2e/runtime-handoff-contract.mjs` | tool | 已验证 | [八维表第 28 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 六处身份或时序错配原未拒绝，合法空缺场景原误拒。按真实出现的加载更新基准，起止、提交及剩余量各有针对性反例。 |
+| `scripts/e2e/runtime-wait-history.mjs` | tool | 已验证 | [八维表第 29 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 异场次投影、错读前次已结束的计时器、同运行错指令等分别拒绝。两份旧轨迹实际有 28 和 27 次恢复，结合受控等待检查暂停与归零。 |
+| `scripts/e2e/runtime-cached-pose.mjs` | tool | 已验证 | [八维表第 30 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 合法转向原遭误拒，访次或执行者错配原放行。实取 s003 至 s009 的 e203 连续转向、定帧、定位和恢复，异常改向仍须拒。 |
+| `scripts/e2e/runtime-cached-pose.test.mjs` | test | 已验证 | [八维表第 31 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 正常目标旁有 constructor，目标本身也可同名；另测错误来源场景、执行者、旧载入和不应删除的显式动画。 |
+| `scripts/e2e/cancelled-auto-wait.mjs` | tool | 已验证 | [八维表第 32 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 七项篡改原放行。修正后旧等待须先完成，再拒绝唤醒，替换指令与新激活分别证明执行与目标。实跑执行器在第 18 项启动继任，第 19 项选择完成。 |
+| `scripts/e2e/cancelled-auto-wait.test.mjs` | test | 已验证 | [八维表第 33 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 首轮两条预期原因误写，改为实际源淡出和原始运行唯一性。随后恰七个子项未抛，其中等待指令完成缺失、执行者不符、正常结束冒充取消均可独立检出。 |
+| `scripts/e2e/script-command-origin.mjs` | tool | 已验证 | [八维表第 34 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原步进 22 项通过，误配执行者、访次、活动或指令能触发对应原因，真实运行器同号配对通过。 运行者被替换的副本原可通过，现拒绝。 |
+| `scripts/e2e/party-pose-timing.mjs` | tool | 已验证 | [八维表第 35 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 五条身份篡改旧检查误放，现已拒绝。定时器证据只涉及 Reforge 帧时钟，原章复用 24 段 177 次和 4342 步的预检输出与此前字节一致。 |
+| `scripts/e2e/party-pose-timing.test.mjs` | test | 已验证 | [八维表第 36 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原九种破坏改具名及指定原因；首轮个别原因需明确、第二步访次变化被短计时兜底。缩为完整首拍后五种错配恰均未拒，修后全拒。保留错误清拍与忽略遮挡反控。 |
+| `scripts/e2e/movement-draw-opportunity.mjs` | tool | 已验证 | [八维表第 37 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 006 真记录第 53246 项，访次 11→13 合法，副本 11→10 原误认。五种坏输入修后均被拒。两轮双端现有世界绘制流的 148 个判据结果摘要逐字节相同，缺独立世界绘制表的段未推断。 |
+| `scripts/e2e/movement-draw-opportunity.test.mjs` | test | 已验证 | [八维表第 38 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原七项损坏保留，同场和同访拆验。残缺编号、倒退、失败和空绘制号的五个子项原未拒绝。59 项相邻通过，原始副本回验已改判。 |
+| `scripts/e2e/native-touch-cadence.mjs` | tool | 已验证 | [八维表第 39 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两组 003/004 的六处绘制倒排原漏检，现全拒。004 停步后起步原误拒；同拍走姿实录现通过。分别改变访次、顺序、时间、前态、落点、行走、脚步、归属及实绘均被拒。 |
+| `scripts/e2e/native-touch-cadence.test.mjs` | test | 已验证 | [八维表第 40 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原逆序漏检和站立起步误判均先红。旧方法在缺新步相时仅凭上次 walking 就通过。新方法确认新步相和提交记录，收到迟到、缺失、错访次和错脚均拒。 |
+| `scripts/e2e/landing-nudge-paint.mjs` | tool | 已验证 | [八维表第 41 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 六次 003/004 首移原接受别人的开始执行者和执行结束活动，修后十二个副本都在对应字段拒绝。两拍分支有实录，未将即时分支计为同一实测。 |
+| `scripts/e2e/touch-trigger.mjs` | tool | 已验证 | [八维表第 43 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两轮实录六个 self 被换、两个转向来源被换原均接受，修后逐项拒绝。错场次原在上层已拒，未冒称修复。 |
+| `scripts/e2e/touch-trigger.test.mjs` | test | 已验证 | [八维表第 44 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 正向及原反例在修改前保持有效，另两个负例修前均缺预期异常；修后要求错对象或来源各自的消息。 |
+| `scripts/e2e/settled-touch-nudge.mjs` | tool | 已验证 | [八维表第 45 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两次 003/004 共十三个窗口换持有者原漏报，修后全拒。十二个只验分支。004 的 e62 有完整计时到唤醒链。实录 e47 停步起步原被误拒，修后重算全段无报项。 |
+| `scripts/e2e/visible-touch-turn.mjs` | tool | 已验证 | [八维表第 48 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两轮四组原记录均通过，各改单一计时或完成执行者、完成来源及两端落脚场景，共 24 处原均接受，修后分别拒绝。 补实旧专测的 leaf-completed 来源并反控错误来源。 |
+| `scripts/e2e/scene-draw-boundary.mjs` | tool | 已验证 | [八维表第 49 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 006 编号与下帧回链一起改的 4 个副本、淡出中途断链 29 次原放行，现均拒绝。合法跨两访次未误拒。 |
+| `scripts/e2e/source-exit-wait.mjs` | tool | 已验证 | [八维表第 50 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 004 真实 e25 回归先四红。三段两轮的 31 组等待与 4 个直接出口正例不变，倒置幕帘、倒退场次和错误完成等 205 次错配从接受改拒绝。 |
+| `scripts/e2e/source-exit-wait.test.mjs` | test | 已验证 | [八维表第 51 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 正例同时绑定完成和拒绝的原对象。四例分别换执行者、场次、来源、帧，未修时均因没抛错而红，修后各验对应原因。 |
+| `scripts/e2e/source-exit-preparation.mjs` | tool | 已验证 | [八维表第 52 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 006 保持下一张的前驱指向伪编号仍会漏过跳号，四次原放行，修后指定前驱错误。原有单改编号反例继续拒绝。 |
+| `scripts/e2e/source-exit-touch.mjs` | tool | 已验证 | [八维表第 53 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 004/006 五个门的 24 次等待分别改时机、起点阶段、上次位置，四次直接出口换后续资源，均拒。004 三个偶数步相副本将上一步改为静止，旧逻辑误拒，现要求真实迈步。312 个相邻变体全拒。 |
+| `scripts/e2e/command-obligations.mjs` | tool | 已验证 | [八维表第 56 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两轮 001 至 006 共 39131 条实际指令归类成功。每段首个等待三种损坏共 36 项均在原位置拒绝。 |
+| `scripts/e2e/command-obligations.test.mjs` | test | 已验证 | [八维表第 57 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 缺字段、数组强制成名称、叶未包装、控制指令伪装成叶原均误判 proved。修后逐例 unknown，原先未知命令仍按末尾位置定位。 |
+| `scripts/e2e/evidence-counterexamples.mjs` | tool | 已验证 | [八维表第 58 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 有错引擎和失败报告被旧命令接受。读后替换曾记新文件摘要。改后错引擎、失败、侧件缺指纹均在写结果前拒绝，换件记实际读到的 aba64cbf。 |
+| `scripts/e2e/script-terminal-counterexamples.mjs` | tool | 已验证 | [八维表第 59 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实录 continue 与人为构造 stop 均由原判据识别，交错后都命中 aunt-replacement-safe-point-order。stop 未声称实机出现。错写入者须命中 execution-transition。 |
+| `scripts/e2e/script-invocation-contract.mjs` | tool | 已验证 | [八维表第 62 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两次录制的 004 至 006 重叠前缀，首桥结束编号改文本、子调用改文本、全桥归零旧均误判 proved。修后 18 次均准确报 invocation-call-id 缺证。 |
+| `scripts/e2e/script-terminal-intent.mjs` | tool | 已验证 | [八维表第 64 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 001 和 002 七次结尾的结算及结束各改 runnerId 或 activityId，局部时间判据均不负责拒绝，组合中的调用模型 28 次均在目标记录拒绝。 |
+| `scripts/e2e/script-execution-contract.mjs` | tool | 已验证 | [八维表第 65 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 合法带 rows 和 side 的独立样本证实，缺 constructor 表情曾返回函数，已对照正式解析器拒绝，真实同名保留。提前退出和超量重复原 2 红，修后通过。 |
+| `scripts/e2e/scene-load-continuation.mjs` | tool | 已验证 | [八维表第 66 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两个 006 的开始与完成各抹一次快照来源，旧专用验收四次误判，修后均指向 arrival-selection-source。未外推整章会放行。 |
+| `scripts/e2e/interrupted-route-contract.test.mjs` | test | 已验证 | [八维表第 70 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原两份增补后合计五例。重组前后同名全绿，红例分别命中到达后仍标取消和归还后才取消。 |
+| `scripts/e2e/route-counter-motion.mjs` | tool | 已验证 | [八维表第 71 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两命令初跑均报漏步。005 有六个待机拍，006 有四个待机和两个独立门口拍。抽掉后两拍中任一即失败。 |
+| `scripts/e2e/interrupted-route-counter.mjs` | tool | 已验证 | [八维表第 72 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 先前漏算拍次，再有同点反控不抛。现正例 Game 312、Reforge 1209 次绘制，原五项及安装对象、离场中止错绑七项分因拒绝。 |
+| `scripts/e2e/reporting-route-counter.mjs` | tool | 已验证 | [八维表第 73 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 补齐等待后暴露原 CLI 缺 gameBatches。修复后 Game 201 和 Reforge 818 次绘制，合法错偏移、选择缺失、错重置、借位、少页、冒名结束与隐身逐因拒绝。 |
+| `scripts/e2e/route-event-proof.mjs` | tool | 已验证 | [八维表第 74 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两安装命令在原件分别处于 30895–30899、22133–22137。改安装执行者、实体操作数、提前登记都拒；删来源提交仍拒。 |
+| `scripts/e2e/interrupted-route-contract.mjs` | tool | 已验证 | [八维表第 75 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 首腿最后一步必须在接管前，中断必须在选中后归还前。006 先见 s003 新访次再到 s004，改首个不同场景或中止活动号都不再放行。 |
+| `scripts/e2e/reporting-route-contract.mjs` | tool | 已验证 | [八维表第 76 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 核 9 个 Game 页面、4 个 Reforge 页组的实际状态。等候在 2409 和 2416 至 2426 执行，2410 至 2415 被渐变挡住。末端错 run、逐页隐身、缺绘制证明均拒。 |
+| `scripts/e2e/authored-route-counter.mjs` | tool | 已验证 | [八维表第 77 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧输入第三份冗余录制被接受。修后只接受两端。第 10789 条实有位移，改为 0.375、0.125，两步衔接、每步方向、起终点及绘制不变，因步幅拒。 |
+| `scripts/e2e/automatic-draw-counter.mjs` | tool | 已验证 | [八维表第 78 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原脚本假定 10 和 13，本次真实画面为 6、7，根本未进入反证。修后 990 号绘制 7→6，资源仍 proved，明确报 e93 绘制帧错误且撤证。 |
+| `scripts/e2e/closed-automatic-cycle.mjs` | tool | 已验证 | [八维表第 79 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 真图任一方向漂移反控与双帧误取模拒绝。005 独立首访前缀原因画外帧为 null 误拒，修后两名演员均证明；不会给多访次直接授信。 |
+| `scripts/e2e/closed-automatic-cycle.test.mjs` | test | 已验证 | [八维表第 80 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 任一真图若无移动或误接受漂移则失败；每次只改一处方向，须报非零位移。 |
+| `scripts/e2e/closed-cycle-observations.mjs` | tool | 已验证 | [八维表第 81 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 画外的原帧 null 不是已画。选错帧、错资源、错视口、无裁剪证明、整条漏画及两端实绘变异分别拒绝。 |
+| `scripts/e2e/closed-layout-counter.mjs` | tool | 已验证 | [八维表第 82 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧命令正控因裁剪误拒。修后 e91、e92 双端错画必须命中当前帧错误，另核四相错取模、合法裁剪的错误帧与资源、错视口、无凭证、漏样及暂存错坐标。 |
+| `scripts/e2e/patrol-counter-input.mjs` | tool | 已验证 | [八维表第 83 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原读法接受第三份录制或走错角色；额外条目、伪标签、调序、错摘要现各自被拒。真输入的 e84 步长、e93 帧、恢复前缀都能独立到达。 |
+| `scripts/e2e/automatic-capture-phase.mjs` | tool | 已验证 | [八维表第 84 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧实现接受跨访初始和投影、错绑指令。现逐项拒绝，真实 e91/e92 累加 90/85，末次快照 89/84。 |
+| `scripts/e2e/automatic-capture-phase-counter.mjs` | tool | 已验证 | [八维表第 85 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 快照 12 为 explicit 56/54，非旧记录 gait。两人增一、增二、漏计、错序及跨访等共 20 项拒绝，额外两类有接受错误副本的前态。 |
+| `scripts/e2e/restored-automatic-cycle.mjs` | tool | 已验证 | [八维表第 86 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 跨访 Game 六处原先漏拒；e91 gate 22422 取消后 62953 接续，e92 同验。真位置 writer 另证未改变情形；该 005 未走保存等待或未提交重试。 |
+| `scripts/e2e/restored-cursor-provenance-counter.mjs` | tool | 已验证 | [八维表第 87 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 先看到六种假调用通过；两种结束归属已被 loop control 拒绝，按实际原因纠正反控。游标 15 改 14 保持摘要，必须在最新角色观察失败。 |
+| `scripts/e2e/stationary-automatic-cycle.test.mjs` | test | 已验证 | [八维表第 88 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 先证明 e88 原值不同。将 0x24 强制改自己报 87 对 88，将 0x6f 写入读取对象报 102 对 101，两次均为业务断言唯一红。 |
+| `scripts/e2e/stationary-automatic-cycle.mjs` | tool | 已验证 | [八维表第 89 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 改动前 e85 同长度错绘制、删运行和跨场景种子等九类副本仍被接受。现 e85 至 e90 六人真记录通过，e88 同次两次启动保留。 |
+| `scripts/e2e/stationary-cycle-evidence.mjs` | tool | 已验证 | [八维表第 90 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 移除和重复调用、重排绘制、替换返回及叶子身份分开判错；真的 e88 四次启动与两次访问可区分。 |
+| `scripts/e2e/stationary-visit-counter.mjs` | tool | 已验证 | [八维表第 91 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 首个运行换号在旧实现未抛错；其余十个分别核错访、漏调用、错返回、指令错配、绘制错配及角色错位。 |
+| `scripts/e2e/stationary-cycle-counter.mjs` | tool | 已验证 | [八维表第 92 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 移除吞掉所有异常的候选搜索及泛断言。首访 80 次调用、119 与 568 次绘制，18 拒；巡逻 64 次提交、230 与 1134 次绘制，36 拒。 |
+| `scripts/e2e/patrol-counter-window.mjs` | tool | 已验证 | [八维表第 93 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 首访旧正控和四相取模错误仍能区分，槽登记截窗证明一次步进零提交，提前移动必拒绝。 |
+| `scripts/e2e/patrol-motion-counterexamples.mjs` | tool | 已验证 | [八维表第 94 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 对四次源步变体、未提交端点及控制丢弃分别检查指定原因，正控 64 步全部提交。 |
+| `scripts/e2e/game-auto-trace.mjs` | tool | 已验证 | [八维表第 95 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧工具容许拿另一个函数的调用补数、无括号改变分支、二次插入；现在分别拒绝，探索和事件真调度相邻回归。 |
+| `scripts/e2e/async-work-trace.mjs` | tool | 已验证 | [八维表第 96 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 只改注释就产生两条 cancelled、带分号的二次登记漏拒均已修；真实 I/O 失败、取消后迟到、队伍替换、旧槽完成不影响新槽均核。 |
+| `scripts/e2e/game-auto-contract.mjs` | tool | 已验证 | [八维表第 97 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧版接受 004–006 三段每段七种身份替换。改后 21 个拒绝，时钟决策减一、加一共 18 个拒绝，原 939 批 9926 次调用摘要相同。 |
+| `scripts/e2e/game-auto-transition.mjs` | tool | 已验证 | [八维表第 98 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原生递归、动画、状态同步和相邻角色定向四例通过。三个原片展开 10713 条指令，逐片与抽取前的调用内容摘要相同。 |
+| `scripts/e2e/game-auto-contract.test.mjs` | test | 已验证 | [八维表第 99 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 初版漏填 allEventObjects 导致观察器错误，不计反控。修好真实夹具后原版在 batchId 漏拒红。先核两人帧为 1 和实际两次调用，再分别改批次、命令角色、返回角色、访次和批号，逐一查业务错误。 |
+| `scripts/e2e/auto-entry-gate-counter.mjs` | tool | 已验证 | [八维表第 100 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 替换 005 游戏报告引擎、删除 Reforge e76 调用时刻并重算侧件摘要，旧版仍给结果或 null，新版分别拒绝。正常三人输出逐字节不变。 |
+| `scripts/e2e/automatic-initial-facing.mjs` | tool | 已验证 | [八维表第 101 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 最初按旧差异断言失败。校准副本中改写等待号或把自动命令换成触发通道仍能取得区间，改后均拒；改缓存帧或状态帧各自也拒。两端分别有 53、124 次转向前绘制记录。 |
+| `scripts/e2e/automatic-initial-facing-counter.mjs` | tool | 已验证 | [八维表第 102 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 前缀错误朝向仍通过像素资源检查但取不到区间。10828 处由 1 换 0 资源仍合法，区间不变，独立画面判据指名 e84。另拒缺指令、跨访次和错误首转。 |
+| `scripts/e2e/patrol-draw-counterexample.mjs` | tool | 已验证 | [八维表第 103 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两份实录副本分别换 e93 第 7445 条、e84 第 10828 条，资源均有效，同角色实际绘制判据报错。 |
+| `scripts/e2e/automatic-language-contract.mjs` | tool | 已验证 | [八维表第 104 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 阈值 2 后接 3 拍等待曾错收 300ms，真机芯轨迹证明只需 200ms。修复前后 33 人实图和配对摘要一致、32 个旧稿仍拒绝。 |
+| `scripts/e2e/automatic-language-contract.test.mjs` | test | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 17 个图差异和 15 个非法等待限定 AssertionError 及原因，独立检查回边、重复动画、原子姿态、跨场景、重置与具名跳转。 |
+| `scripts/e2e/automatic-route-timing.test.mjs` | test | 已验证 | [八维表第 106 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 三份错误副本旧例全绿，现各恰一红，区分帧 1/0、e84/e83 和 300/200ms；保留转向点 139.5/43.5、首落点 140/44、两圈及 99/30 至 98/30 慢走尾拍。 |
+| `scripts/e2e/landed-grain.test.mjs` | test | 已验证 | [八维表第 107 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原盘逐项序列含目标、100ms 后七次 200ms。首帧改成 1 的副本原来通过，现恰一红；静止 7、覆盖 0 和解除绑定 0 均精确比较。 |
+| `scripts/e2e/automatic-step-timing.test.mjs` | test | 已验证 | [八维表第 108 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 普通推进 100/200/300，双倍间隔 100/300/400；末帧断言同时查当拍存在且仅一次。 |
+| `scripts/e2e/automatic-timing-fixture.mjs` | tool | 已验证 | [八维表第 109 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 超限长等和步中异常均中止、槽位清零，原异常不被覆盖；其后仍能播放。四份坏输入各拒绝一次。 |
+| `scripts/e2e/loop-control-contract.mjs` | tool | 已验证 | [八维表第 110 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 005 第 69 次运行中完成记录改路径、对象、时序及编号置零在原独立校验和调用校验均漏过，现拒绝；重复编号原调用校验已拦。真实循环覆盖恢复、撤销和完成。 |
+| `scripts/e2e/automatic-language-receipts.mjs` | tool | 已验证 | [八维表第 111 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 005 两人同为 36675，借用 6759–6762 替代 6754–6757 原来放行，现拒绝。换计时编号、时间与次序均拒绝。完整比较前后 11 人 1000 次调用和 22 次运行与留存逐项相等。 运行者被替换的副本原可通过，现拒绝。 |
+| `scripts/e2e/automatic-language-receipts.test.mjs` | test | 已验证 | [八维表第 112 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 先得到地址错配仍 proved、等待借用分派记录仍通过两项失败，再逐一核错误地址、重复和零编号、错误时序、重复起点、缺运行号、错误计时事件/编号/毫秒。 运行者被替换的副本原可通过，现拒绝。 |
+| `scripts/e2e/automatic-lifecycle-contract.mjs` | tool | 已验证 | [八维表第 113 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 真实协调器接管并释放 constructor、__proto__ 原来误拒绝；运行中改实体、结束前改版本曾漏过。三条反例已纠正，004–006 的九组摘要不漂移。 |
+| `scripts/e2e/automatic-lifecycle-contract.test.mjs` | test | 已验证 | [八维表第 114 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧字符串漏掉三参数 doLoad，启动前插读档的副本先绿后红。另核删除真实起止、冒用实体、错版本、门信号和未完成归属的具体拒绝。 |
+| `scripts/e2e/persistent-effect-model.mjs` | tool | 已验证 | [八维表第 115 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实写队外赵灵儿成功旧比较器仍拒绝，修复后 7 条真实效果均能校验，去任一写入均失败。004–006 分别核 27、38、39 项。 |
+| `scripts/e2e/authored-ownership.test.mjs` | test | 已验证 | [八维表第 117 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 同名内置键四个预期见证和四次提交，跨窗重叠 unknown、无重叠通过。改队伍、父或乘客归属分别拒绝；异场目标无变更。 |
+| `scripts/e2e/script-lifecycle-fixture.mjs` | tool | 已验证 | [八维表第 118 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 协调器会话失效和错误前态分辨快照是否滞后；主机取消诊断进入当前错误列表。 |
+| `scripts/e2e/script-host-source-fixture.mjs` | tool | 已验证 | [八维表第 119 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实际宿主七项写入、三种骑乘归属反控，替换高度为常量 0 精确导致单红。 |
+| `scripts/e2e/game-observer.mjs` | tool | 已验证 | [八维表第 120 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | Chrome 实播片 3 至 34.534014 秒，8 次增节点只记一次 attached/playing/ended。第二页全新，80 未溢出、81 报满。首轮第二页在空白文档未配 src，不能作为有效样本。 |
+| `scripts/e2e/game-observer.test.mjs` | test | 已验证 | [八维表第 121 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 删续点或忽略淡入各只红指定一例。真实 003 终态有 L_355、ip 370。缺整张事件表直接拒绝，动画字段不带出。 |
+| `scripts/e2e/fixed-route-plan.mjs` | tool | 已验证 | [八维表第 122 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 村道第 13 步改成未动，旧 assertBoatVillageDeparture 单项漏拒。两端原件各 13 段计划重算，004、006、015 双端 826 个连续步均通过。 迟回执时多走到 102、38，原断言拒绝，修后按原计划转弯。Game 实跑从 1568、1440 多走到 1584、1448。延后普通路线位置回执，旧代码走过终点，修后仍只按放一次。同版录像 005 恢复既有转向，006 回客栈的按键执行仍发生一次额外移动，原生监听拒绝放行。 |
+| `scripts/e2e/fixed-route-plan.test.mjs` | test | 已验证 | [八维表第 123 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 缺中途提交和错误停止分别命中，函数代替输入计划也拒。错位、空访次先后单红，跨访次和多一拍另验。交接已有专测覆盖抢先移动与缺出口。旧实现仅两步正例出现第三步，修后明确核对延时已发生、只有一次按放、完整计划与独立业务终点。 |
+| `scripts/e2e/standing-input-comparison.mjs` | tool | 已验证 | [八维表第 124 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 004、009、010、011、014、017 的三处及 024 共双端 18 次起步均通过，逐起点翻转 ready 相各拒。原件无被拦对，另由 standing-party-input 实驱两端适配器覆盖漏抬、超次和失控，未声称录制中有拦截。 |
+| `scripts/e2e/ordinary-player-stride.mjs` | tool | 已验证 | [八维表第 125 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 019 第 3413 次序落地、3414 e56 开始、487 画面原为右 9；换同资源左 3 后单项旧漏拒，现只报该帧。原 3 组步态与 3 组转向双端重构前后输出一致。 |
+| `scripts/e2e/ordinary-player-stride.test.mjs` | test | 已验证 | [八维表第 126 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 反控恢复余数判断时仅新对话例失败。时钟不一致精确报 frame 1 draw 12，换拍正常、同拍丢跟随资源与换脚区分。 |
+| `scripts/e2e/camera-trace-model.mjs` | tool | 已验证 | [八维表第 127 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 首探参数顺序错误被 readCounterReports 拦下。修正后取 001–006 双端，去第一访次标记每份旧都 proved，现 12 份均 unknown，18,328 次原绘制的完整 proof 摘要未变。 |
+| `scripts/e2e/camera-trace-model.test.mjs` | test | 已验证 | [八维表第 128 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 偏置、错画布与末提交删除均核具体拒绝规则，双缺访次由假阳性变 unknown。 |
+| `scripts/e2e/motion-refinement.mjs` | tool | 已验证 | [八维表第 129 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 重构前后 001 整份授权与 003 源 386/387/388 三段判据输出相同，改 001 中间绘制 tick 不再授予。 |
+| `scripts/e2e/presentation-contract.mjs` | tool | 已验证 | [八维表第 131 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两套 001–006 原件均通过，004/006 实有 10 次指令 347 次输出。空指令片段仅计零次。两类篡改逐一复验。 |
+| `scripts/e2e/presentation-evidence.mjs` | tool | 已验证 | [八维表第 132 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 真实驱动 5 个命令得到 11 次回执。把实际输出和记录顺序反转，写入失败多登记一次，专测在 25 对 24 精确失败。 |
+| `scripts/e2e/presentation-contract.test.mjs` | test | 已验证 | [八维表第 133 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 换掉笼统非成功，逐项断言原因和状态。删除进度、迟到回执和缺编号各自可判别。反序探针先原样绿，再在业务断言失败。 |
+| `scripts/e2e/dialogue-presentation-contract.mjs` | tool | 已验证 | [八维表第 134 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两套 001–006 Reforge 共 29,799 次世界输出，修改前后每段计数一致。原生脚本双框并存、丢中间画面和换调用者另有实测。 |
+| `scripts/e2e/dialogue-presentation-contract.test.mjs` | test | 已验证 | [八维表第 135 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两条正式反例原均漏报。分别抹除槽标识或两侧场景、访次、渲染编号，按具体诊断拒绝。 |
+| `scripts/e2e/opening-causal.test.mjs` | test | 已验证 | [八维表第 136 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 拆分前后 25 处测试定义、234 处断言表达式 AST 一致，后按轴加强。真实 99/100、101 跳字、102 翻页、112 自然结束、113 关闭。最后等待和撤销按原因失败。 |
+| `scripts/e2e/opening-runtime-fixture.mjs` | tool | 已验证 | [八维表第 137 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 拆分前后 36 例均绿，原生 Game 绘制失败、Reforge 无上游打开者和输入回执时序反控仍命中。 |
+| `scripts/e2e/game-dialogue-trace.test.mjs` | test | 已验证 | [八维表第 138 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 双框保留甲乙及各自调用者，清空后空集。漏首次绘制与借用实例/访次逐一断 witness，另测画笔失败、重复确认和 end 后恢复上框。 |
+| `scripts/e2e/reforge-dialogue-trace.test.mjs` | test | 已验证 | [八维表第 139 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 同刻二次开启不同页。改 IO 资源、帧、来源、遗漏更新、结束顺序，均按各自理由拒绝；末句与下一条清框不可互代。 |
+| `scripts/e2e/script-execution-trace.test.mjs` | test | 已验证 | [八维表第 140 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 删调用与借归属分别断 unknown/rejected 及具体规则；两个作者入口都要完成。用旧调用号借用等待必须 unexplained draw，保留缺等待、循环深度、词法跳转和取消反控。 |
+| `scripts/e2e/script-wake-trace.test.mjs` | test | 已验证 | [八维表第 141 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 暂停、恢复和交权 13 个单因素反控分别核剩余、归属、epoch、时钟或首绘原因。宿主失败不增加成功完成数。 |
+| `scripts/e2e/game-auto-dispatch.test.mjs` | test | 已验证 | [八维表第 142 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 按独立数值 108/96、64/48 和调用号核真。缺指令、整批、单次和递归遗漏原都泛断异常，现逐一指定业务拒绝规则。 |
+| `scripts/e2e/story-presentation-intent.test.mjs` | test | 已验证 | [八维表第 143 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 旧夹具补发 runnerId 和完成 source，换为 draw 必须失败；另核 101ms、缺画、旧姿态、漏步和累积器。 |
+| `scripts/e2e/item-acquisition-guard-contract.mjs` | tool | 已验证 | [八维表第 144 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 历史双次恢复共 12 次，改页、未确认、先确认、未成功的副本曾被接受。修后专测针对性拒绝。 |
+| `scripts/e2e/item-acquisition-guard-contract.test.mjs` | test | 已验证 | [八维表第 145 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 8 例含库存不变仍有发放的记录、错误绘制、缺确认或过早、错页及未成功；另核快照早于完成。 |
+| `scripts/e2e/item-acquisition-guards-reforge.mjs` | tool | 已验证 | [八维表第 146 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 同长度 56447 字节文件把末尾换行改空格，旧版仍接受，修后拒绝；两段新实跑及 4+2 个恢复上下文均通过。 |
+| `scripts/e2e/boat-terminal-contract.mjs` | tool | 已验证 | [八维表第 147 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两端原输出在拆分及修复前后一致。只改搭载 run/source/path、乘船 runner/source 或重复回执，旧版七项放行，新版全拒。 |
+| `scripts/e2e/boat-terminal-counter.mjs` | tool | 已验证 | [八维表第 148 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 删除后继原先只核抛错，改为分别要求 Game 的 1517 或 Reforge 的完成指令报错。后两例核最新姿态和自洽伪终点，绘制记录不变。 |
+| `scripts/e2e/boat-recording-contract.test.mjs` | test | 已验证 | [八维表第 149 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 新三子例只替换完成来源、运行或执行者，旧代码三项均未拒绝，修后全绿。原首段路线、缺完成、黑幕泄露、未绘制、同页往返和跨页压缩负例保留。 |
+| `scripts/e2e/boat-rider-pose.mjs` | tool | 已验证 | [八维表第 150 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | Game 71 次、Reforge 474 次均为 0 帧，错姿、缺绘制和借姿态均拒。 |
+| `scripts/e2e/boat-rider-counter.mjs` | tool | 已验证 | [八维表第 151 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 同资产换 6 帧仍能通过资源检查，另把图置为未画或定姿指令挪到前次，精确拒绝。 |
+| `scripts/e2e/mounted-rower-contract.mjs` | tool | 已验证 | [八维表第 152 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原件行程 245，改登船运行或挂载后 77270 的来源、活动、指令位置，旧版均放行，现四项均拒。76793 位于挂载前，不作后三项依据。 |
+| `scripts/e2e/mounted-rower-counter.mjs` | tool | 已验证 | [八维表第 153 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两端 71 个首帧均一致。只把 4248 次绘制替换成 1 帧，资源仍合法，局部判据拒绝，整体撤销差异并产生 e117 movement-frame。 |
+| `scripts/e2e/save-handoff.mjs` | tool | 已验证 | [八维表第 154 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两端原件四份各自重定位前档路径后通过。单改阶段、槽、按键、输入晚于采集、多余回执，重建附属哈希，旧工具全放行，修后逐因拒绝。 |
+| `scripts/e2e/meal-contract.test.mjs` | test | 已验证 | [八维表第 155 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 拆分前后 23 个身份、111 个断言调用按用例比打印摘要。后续准确核缺行、重放、错说话人、CLI 拒因，保留两次扣减与提前退场反例。 |
+| `scripts/e2e/meal-trace-plugin.test.mjs` | test | 已验证 | [八维表第 156 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 只取消吞错先暴露 worldPresentation 未定义。新断言核 ［1,1］→［2,3］、朝向、队伍层、步态与原异常对象，移除入口按 census 拒绝。 |
+| `scripts/e2e/meal-save.test.mjs` | test | 已验证 | [八维表第 157 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 核克隆前观察，另断言有无真实指定异常、成功写入内容、失败不产生确认，非法槽在元数据前拒绝。前档错项、读侧及终态反例分别指定原因。 |
+| `scripts/e2e/meal-actor-trace.test.mjs` | test | 已验证 | [八维表第 158 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 错写入人对照保留所有事件及次序，采集器仍通过但送餐判据必须拒绝；重复恢复改独立一例，单次不溢出。 |
+| `scripts/e2e/meal-observer-fixture.mjs` | tool | 已验证 | [八维表第 159 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 通过存档、跨场、错误序与自动脚本用例，11 项实测。 |
+| `scripts/e2e/scene-handoff.test.mjs` | test | 已验证 | [八维表第 161 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原例同时改首帧镜头与落脚，改为 33 帧错镜头、39 帧错落脚分别拒绝。把比较器副本限于第一张时精确一红；五例正式通过。 |
+| `scripts/e2e/page-cycle-progress-counter.mjs` | tool | 已验证 | [八维表第 162 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原版取不存在的 gameCycles 报错。改后旧例只删 94140，仍有 94086；首 gate 原本可暂停。现针对轨道 22 的全部登记及实际未暂停 gate，四例逐项核原因。 |
+| `scripts/e2e/page-cycle-progress.mjs` | tool | 已验证 | [八维表第 163 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 实际 e203 第 95194 条改为同几何的已解码零帧，资源仍合法而错帧被拒。62/117 绘制和四个拒绝结果拆前后逐字节一致。 |
+| `scripts/e2e/page-cycle-source.mjs` | tool | 已验证 | [八维表第 164 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 006 第 36140 条起算，三步 1300、1000、100 毫秒，存档来源 57，终端 idle=1；四反例验证比较链，未冒称逐个注入上访损坏。 |
+| `scripts/e2e/captured-ambient-cycle.mjs` | tool | 已验证 | [八维表第 165 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原 004 恢复第 2268 条、再次进入第 10680 条已无余时，实际 421/1459 个绘制。拆前后 27 个反例输出一致。 |
+| `scripts/e2e/captured-ambient-gift.mjs` | tool | 已验证 | [八维表第 166 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 004 完成号 14978，替换 runnerId 或来源时整体原已有各 1 项差异，局部时序却通过。正式反例先在执行者错配处失败，修后两项各有 capturedAmbient 拒绝，未改原件。 |
+| `scripts/e2e/captured-ambient-counter.mjs` | tool | 已验证 | [八维表第 167 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 25 条原反例补两种提交错配，拒绝均指定断言类别和消息。绘制区分两端循环零帧和接管后第 2 帧。 |
+| `scripts/e2e/npc-transition-contract.test.mjs` | test | 已验证 | [八维表第 168 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 校验第一项朝向差的双方值及完整缺证次序，并查 violations 同步。路过和隐身不能误记触碰。 |
+| `scripts/e2e/npc-transition-fixture.mjs` | tool | 已验证 | [八维表第 169 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 移动提交不变、只改显示帧，正式比较仍报画面不同。 |
+| `scripts/e2e/npc-initial-facing.test.mjs` | test | 已验证 | [八维表第 170 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 移除色值比较只命中色值反例，另移除透明度比较命中透明度反例，均为业务断言失败。 |
+| `scripts/e2e/npc-rendered-poses.test.mjs` | test | 已验证 | [八维表第 171 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 矩形起点从屏幕外移至只露一个像素仍可见。相同 tick 下 117ms 仍应报告停留缺证。 |
+| `scripts/e2e/npc-movement-frames.test.mjs` | test | 已验证 | [八维表第 172 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 像素 1264、1096 和格点 108、29 都应落在 108、29。三次提交间隔各 1ms，突发率为 1。 |
+| `scripts/e2e/opening-terminal-motion.test.mjs` | test | 已验证 | [八维表第 173 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 错访场、精灵、高度或中间姿态改变都要撤销豁免。 |
+| `scripts/e2e/automatic-state-counter.mjs` | tool | 已验证 | [八维表第 174 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 修前收到空数组。修后只拒 e85.state、e86.sprite、e89.visible 三项，故事计时仍通过。 |
+| `scripts/e2e/npc-observation.mjs` | tool | 已验证 | [八维表第 175 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 同批三步与反复接触的次数可见，005 变体中每个字段均产生三态。 |
+| `scripts/e2e/npc-initial-facing.mjs` | tool | 已验证 | [八维表第 176 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 解码颜色或遮罩只变一个元素都撤销，分别去掉检查后测试准确失败。 |
+| `scripts/e2e/npc-rendered-poses.mjs` | tool | 已验证 | [八维表第 177 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 静止中段错帧、无时钟跨度、缺失提交绘制和一像素裁剪分别有反例。 |
+| `scripts/e2e/npc-route-progress.mjs` | tool | 已验证 | [八维表第 178 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 原录制的接受项顺序及摘要不变，巡逻进度不能消除状态反例。 |
+| `scripts/e2e/npc-actor-comparison.mjs` | tool | 已验证 | [八维表第 179 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 005 原始 58 个观察对象、83 项有据差异，零问题。三处人工扰动均命中准确对象和字段。 |
+| `scripts/e2e/npc-draw-comparison.mjs` | tool | 已验证 | [八维表第 180 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 006 划船和页面动画分别保留原准入，005 的额外错态由字段层独立拒绝。 |
+| `scripts/e2e/npc-transition-contract.mjs` | tool | 已验证 | [八维表第 181 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 001 至 006 真实双端原件经拆分后六段完整 SHA 一致，坏 005 仍拒三项。 |
+| `scripts/e2e/water-moon-palace-game.mjs` | tool | 已验证 | [八维表第 184 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 12 月 13 日实录与 11 月独立回执的六段路线均匹配。两份旧同页副本各延迟七个转向和移除一次松键都被拒。终档确认关联原生捕获，新会话错帧在当时版本被拒。 |
+| `scripts/e2e/water-moon-palace-reforge.mjs` | tool | 已验证 | [八维表第 185 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | Chrome 实际旅程入口注入起点失败，分别让导出报错、写盘遇到已有文件、关页和正常取证。修后四种都保留首错、既有字节不变。另核 009 前驱与取药按放。 |
+| `scripts/e2e/water-moon-palace-comparison.mjs` | tool | 已验证 | [八维表第 186 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 12 月两版比较器和本批修补前都拒绝 010 原失败画面。新版在 61→62 步直接拒绝。两组双端副本共 28 个停步、4 个缺抬键、2 个引路帧变体均拒绝，复原后恢复通过。 |
+| `scripts/e2e/inn-door-return.mjs` | tool | 已验证 | [八维表第 187 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两版驱动对同一份末句记录都选早了。新窗口仍拒绝漏松、重复和同刻截断，保留首张清屏及实际后续帧。Chrome 注入写入冲突后首错、原文件和独立画面都保留。 |

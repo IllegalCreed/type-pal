@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "81de9c494ade6d28624ab9c23394ee6e017e5094f904ce29317458c51532daa1",
+      "afterSha256": "5d061926a1421b71d2150cf7f154c8cfe65529e66153f463dae923f0e1a76899",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -683,8 +683,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 3353,
-        "acceptanceScope": "核自动步取证工具和专测各片的新增、移除路径计数，待核不提前关闭。"
+        "reviewedLines": 3520,
+        "acceptanceScope": "核 101 个原待核路径、两个原留审、68 个新增路径和 15 个相邻增量，区分归并、退役及保留项。"
       }
     },
     {
@@ -7493,14 +7493,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-STEP-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "24d302a3b37131e820b30369b482f23ee2600a41173ab6001629aed109cbd657",
+      "afterSha256": "e4295874e9711591d804ed95d9ec46342badb3102a0ab411c31ad175e5dc41a4",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 81,
-        "acceptanceScope": "核本提交的实施进度与范围，整批原件及验收另记。"
+        "reviewedLines": 106,
+        "acceptanceScope": "核动作和行走取证工具、既有章节验收边界、逐文件判断、定向试验与反控。集中质量门和最终归档另核。"
       }
     }
   ],
