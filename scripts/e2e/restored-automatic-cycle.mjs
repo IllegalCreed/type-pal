@@ -154,6 +154,18 @@ export function verifyRestoredAutomaticActivations(game, reforge, binding, recei
   for (const [index, { before, after }] of calls.entries()) {
     assert.equal(before.phase, 'auto-before', 'restored source invocation phase differs')
     assert.equal(after.phase, 'auto-step', 'restored source return phase differs')
+    const { sceneVisit } = binding.sourceCalls[index]
+    assert(
+      [before, after].every(
+        (row) =>
+          row.scene === binding.scene &&
+          row.sceneVisit === sceneVisit &&
+          `e${row.actor}` === binding.entity,
+      ) &&
+        Number.isSafeInteger(before.batchId) &&
+        before.batchId === after.batchId,
+      'restored source pair differs from its actor, visit or batch',
+    )
     assert.equal(before.runId, sourceRun, 'restored source replaced its native cursor owner')
     assert.equal(after.runId, sourceRun, 'restored source return replaced its native cursor owner')
     assert.equal(

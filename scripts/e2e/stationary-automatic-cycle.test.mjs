@@ -1,30 +1,12 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, rm } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import { stationarySourceWriter } from './stationary-automatic-cycle.mjs'
+import { storyRuntime } from './story-runtime-test-fixture.mjs'
 
 test('stationary incoming census follows real Game self and selected-object effects', async (t) => {
-  const require = createRequire(new URL('../../packages/game/package.json', import.meta.url)),
-    { createServer } = await import(require.resolve('vite')),
-    cacheDir = await mkdtemp(join(tmpdir(), 'pal-stationary-writers-')),
-    server = await createServer({
-      configFile: false,
-      cacheDir,
-      root: fileURLToPath(new URL('../../', import.meta.url)),
-      optimizeDeps: { noDiscovery: true, include: [] },
-      server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-      appType: 'custom',
-    })
-  t.after(async () => {
-    await server.close()
-    await rm(cacheDir, { recursive: true, force: true })
-  })
+  const server = await storyRuntime(t, 'workspace')
   const { createInitialGameState, npcFromEventObject } = await server.ssrLoadModule(
       '/packages/game/src/core/game-state.ts',
     ),
@@ -46,6 +28,8 @@ test('stationary incoming census follows real Game self and selected-object effe
     gs = state(),
     owner = gs.allEventObjects[87],
     target = gs.allEventObjects[88]
+  assert.notEqual(target.autoLabel, 'L_840', 'selection must change the target')
+  assert.equal(owner.autoLabel, 'L_824')
   gs.npcs = [owner, target]
   owner.autoCursor = { ip: selection }
   setGlobalEvents(commands)
