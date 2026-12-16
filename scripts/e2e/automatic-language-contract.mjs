@@ -18,6 +18,40 @@ function graphBuilder() {
   }
 }
 
+// The continuation is already built. Prepend writes in reverse execution
+// order so a facing/frame pair and a nudge/animation each share one tick.
+function sourceEffect(g, command, ip, bindings, next) {
+  const [a, b, c] = command.operands
+  const op = command.opcode
+  if (op === 0x14 || op === 0x0f) {
+    const facing = op === 0x14 ? 0 : a,
+      frame = op === 0x14 ? a : b
+    if (frame !== 65535) next = g.effect({ kind: 'frame', value: frame }, next)
+    if (facing !== 65535) next = g.effect({ kind: 'facing', value: directions[facing] }, next)
+  } else if (op === 0x87) {
+    assert([0, 65535, bindings.self].includes(a), 'cross-target source animation unbound')
+    next = g.effect({ kind: 'animate' }, next)
+  } else if (op === 0x6c || op === 0x7d) {
+    assert([0, 65535, bindings.self].includes(a), 'cross-target source nudge unbound')
+    const signed = (value) => (value >= 32768 ? value - 65536 : value)
+    if (op === 0x6c) next = g.effect({ kind: 'animate' }, next)
+    next = g.effect({ kind: 'nudge', dx: signed(b), dy: signed(c) }, next)
+  } else if (op >= 0x0b && op <= 0x0e) {
+    next = g.effect({ kind: 'step', direction: directions[op - 0x0b] }, next)
+  } else if (op === 0x24) {
+    const selected = bindings.selections?.find(
+      (value) => value.actor === a - 1 && value.label === b,
+    )
+    assert(selected, 'source automatic selection lacks explicit canonical binding')
+    assert(
+      selected.target?.scene && selected.target.entity === `e${a - 1}`,
+      'source automatic selection address missing',
+    )
+    next = g.effect({ kind: 'restart', target: selected.target, behavior: selected.behavior }, next)
+  } else assert.fail(`unsupported source automatic opcode ${op} at ${ip}`)
+  return next
+}
+
 /** Source automatic calls have a 100ms eligible tick, not trigger-script 40ms frames.
  * This is a language model, not a runtime replacement. Unsupported opcodes fail closed.
  * Movement-slot/native timing and actual draws must be proved separately before acceptance. */
@@ -55,7 +89,7 @@ export function sourceAutomaticLanguage(commands, entry, bindings = {}) {
         : build(target(Number(command.to.slice(2))), count ? idle + 1 : idle)
     } else {
       assert.equal(command.op, 'raw', 'unsupported source automatic instruction')
-      const [a, b, c] = command.operands,
+      const [a, b] = command.operands,
         op = command.opcode
       if (op === 6) {
         assert(a >= 1 && a <= 101 && b, 'unsupported parked/degenerate random source gate')
@@ -70,42 +104,52 @@ export function sourceAutomaticLanguage(commands, entry, bindings = {}) {
         // the threshold is already met, this wait still uses one tick.
         next = g.delay(Math.max(1, a - idle) * 100, build(ip + 1, 0))
       } else {
-        next = g.delay(100, build(ip + 1, idle))
-        if (op === 0x14 || op === 0x0f) {
-          const facing = op === 0x14 ? 0 : a,
-            frame = op === 0x14 ? a : b
-          if (frame !== 65535) next = g.effect({ kind: 'frame', value: frame }, next)
-          if (facing !== 65535) next = g.effect({ kind: 'facing', value: directions[facing] }, next)
-        } else if (op === 0x87) {
-          assert([0, 65535, bindings.self].includes(a), 'cross-target source animation unbound')
-          next = g.effect({ kind: 'animate' }, next)
-        } else if (op === 0x6c || op === 0x7d) {
-          assert([0, 65535, bindings.self].includes(a), 'cross-target source nudge unbound')
-          const signed = (value) => (value >= 32768 ? value - 65536 : value)
-          if (op === 0x6c) next = g.effect({ kind: 'animate' }, next)
-          next = g.effect({ kind: 'nudge', dx: signed(b), dy: signed(c) }, next)
-        } else if (op >= 0x0b && op <= 0x0e) {
-          next = g.effect({ kind: 'step', direction: directions[op - 0x0b] }, next)
-        } else if (op === 0x24) {
-          const selected = bindings.selections?.find(
-            (value) => value.actor === a - 1 && value.label === b,
-          )
-          assert(selected, 'source automatic selection lacks explicit canonical binding')
-          assert(
-            selected.target?.scene && selected.target.entity === `e${a - 1}`,
-            'source automatic selection address missing',
-          )
-          next = g.effect(
-            { kind: 'restart', target: selected.target, behavior: selected.behavior },
-            next,
-          )
-        } else assert.fail(`unsupported source automatic opcode ${op} at ${ip}`)
+        const afterTick = g.delay(100, build(ip + 1, idle))
+        next = sourceEffect(g, command, ip, bindings, afterTick)
       }
     }
     g.nodes[node] = { kind: 'epsilon', next, ip }
     return node
   }
   return { nodes: g.nodes, entry: build(entry) }
+}
+
+function authoredPoseOrMotion(command) {
+  switch (command.kind) {
+    case 'setEntityFacing':
+      return { kind: 'facing', value: command.facing }
+    case 'setEntityFrame':
+      return { kind: 'frame', value: command.frame }
+    case 'animEntity':
+      return { kind: 'animate' }
+    case 'nudgeEntity':
+      return { kind: 'nudge', dx: command.dx, dy: command.dy }
+    case 'stepEntity':
+      return { kind: 'step', direction: command.dir }
+    default:
+      assert.fail(`unsupported authored automatic command ${command.kind}`)
+  }
+}
+
+function selectionEffect(c, previous, bindings) {
+  assert.equal(c.channel, 'auto')
+  assert.equal(c.selection.kind, 'use')
+  const selected = bindings.selections?.find(
+    (value) =>
+      value.actor === Number(c.target.entity.slice(1)) && value.behavior === c.selection.value,
+  )
+  assert(selected, 'canonical automatic selection lacks source binding')
+  assert.deepEqual(c.target, selected.target, 'canonical automatic selection target differs')
+  const reset =
+    previous?.kind === 'selectEntityBehavior' &&
+    previous.channel === c.channel &&
+    previous.selection.kind === 'disabled' &&
+    isDeepStrictEqual(previous.target, c.target)
+  return {
+    kind: reset ? 'restart' : 'select',
+    target: selected.target,
+    behavior: selected.behavior,
+  }
 }
 
 /** Slot-based steps wait for the NEXT eligible world tick before their effect. In
@@ -123,24 +167,6 @@ export function authoredAutomaticLanguage(body, self, bindings = {}) {
           'automatic wait is not an integral eligible tick',
         )
         next = g.delay(c.ms, next)
-      } else if (
-        ['setEntityFacing', 'setEntityFrame', 'animEntity', 'stepEntity', 'nudgeEntity'].includes(
-          c.kind,
-        )
-      ) {
-        assert.deepEqual(c.target, self, 'automatic language writes a different entity')
-        const effect =
-          c.kind === 'setEntityFacing'
-            ? { kind: 'facing', value: c.facing }
-            : c.kind === 'setEntityFrame'
-              ? { kind: 'frame', value: c.frame }
-              : c.kind === 'animEntity'
-                ? { kind: 'animate' }
-                : c.kind === 'nudgeEntity'
-                  ? { kind: 'nudge', dx: c.dx, dy: c.dy }
-                  : { kind: 'step', direction: c.dir }
-        next = g.effect(effect, next)
-        if (c.kind === 'stepEntity') next = g.delay(100, next)
       } else if (c.kind === 'branch') {
         const inverted = c.cond.kind === 'not',
           cond = inverted ? c.cond.cond : c.cond
@@ -176,31 +202,15 @@ export function authoredAutomaticLanguage(body, self, bindings = {}) {
         assert.equal(c.next.kind, 'complete', 'cross-stage automatic continuation unbound')
         next = 0
       } else if (c.kind === 'selectEntityBehavior') {
-        assert.equal(c.channel, 'auto')
-        assert.equal(c.selection.kind, 'use')
-        const selected = bindings.selections?.find(
-          (value) =>
-            value.actor === Number(c.target.entity.slice(1)) &&
-            value.behavior === c.selection.value,
-        )
-        assert(selected, 'canonical automatic selection lacks source binding')
-        assert.deepEqual(c.target, selected.target, 'canonical automatic selection target differs')
-        const previous = commands[i - 1]
-        const reset =
-          previous?.kind === 'selectEntityBehavior' &&
-          previous.channel === c.channel &&
-          previous.selection.kind === 'disabled' &&
-          isDeepStrictEqual(previous.target, c.target)
-        if (reset) i--
-        next = g.effect(
-          {
-            kind: reset ? 'restart' : 'select',
-            target: selected.target,
-            behavior: selected.behavior,
-          },
-          next,
-        )
-      } else assert.fail(`unsupported authored automatic command ${c.kind}`)
+        const effect = selectionEffect(c, commands[i - 1], bindings)
+        if (effect.kind === 'restart') i--
+        next = g.effect(effect, next)
+      } else {
+        const effect = authoredPoseOrMotion(c)
+        assert.deepEqual(c.target, self, 'automatic language writes a different entity')
+        next = g.effect(effect, next)
+        if (effect.kind === 'step') next = g.delay(100, next)
+      }
     }
     return next
   }
@@ -234,33 +244,33 @@ function head(graph, start) {
   }
 }
 
+function observable({ node, ms }) {
+  const shape = { ms, kind: node.kind }
+  if (node.kind === 'choice') return { ...shape, percent: node.percent }
+  if (node.kind === 'effect') return { ...shape, value: node.value }
+  return shape
+}
+
 /** Finite-state strong bisimulation after epsilon/adjacent-delay normalization. Keeps
  * probability gates, repeated equal poses and each effect; no cycle-count whitelist. */
 export function compareAutomaticLanguages(source, authored) {
   const pending = [[source.entry, authored.entry]],
     visited = new Set(),
     witness = []
-  while (pending.length) {
-    const pair = pending.shift(),
-      identity = key(pair)
+  for (let i = 0; i < pending.length; i++) {
+    const pair = pending[i]
+    const identity = key(pair)
     if (visited.has(identity)) continue
     visited.add(identity)
-    const left = head(source, pair[0]),
-      right = head(authored, pair[1]),
-      shape = ({ node, ms }) => ({
-        ms,
-        kind: node.kind,
-        ...(node.kind === 'choice'
-          ? { percent: node.percent }
-          : node.kind === 'effect'
-            ? { value: node.value }
-            : {}),
-      })
+    const left = head(source, pair[0])
+    const right = head(authored, pair[1])
+    const expected = observable(left)
+    const actual = observable(right)
     assert(
-      isDeepStrictEqual(shape(left), shape(right)),
-      `automatic language mismatch: ${key({ source: shape(left), authored: shape(right), pair })}`,
+      isDeepStrictEqual(expected, actual),
+      `automatic language mismatch: ${key({ source: expected, authored: actual, pair })}`,
     )
-    witness.push({ source: left.at, authored: right.at, ...shape(left) })
+    witness.push({ source: left.at, authored: right.at, ...expected })
     if (left.node.kind === 'choice') {
       pending.push([left.node.then, right.node.then], [left.node.else, right.node.else])
     } else if (left.node.kind === 'effect') pending.push([left.node.next, right.node.next])
