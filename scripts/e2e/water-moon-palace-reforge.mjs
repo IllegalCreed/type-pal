@@ -9,6 +9,7 @@ import { assertErrandCollector, errandSaveView } from './errand-contract.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
 import { readCheckpointInput } from './evidence-artifact.mjs'
+import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
@@ -129,6 +130,7 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
               }),
           route: { status: 'running', legs: [], inputs: [] },
           checks: {},
+          secondaryDiagnostics: [],
           traceScope:
             'Actual scene paints, visible slots, committed input and the palace story actors. Decorative entity action tracks are outside this comparison.',
         })
@@ -143,6 +145,11 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
         }
         let page = live?.page
         let phase = 'predecessor-restore'
+        const archive = guardedEvidenceReader({
+          page: () => page,
+          read: readLongEvidenceArchive,
+          diagnostics: report.secondaryDiagnostics,
+        })
         const snapshot = () => page.evaluate(readErrandReforge)
         const inventory = () => page.evaluate(() => window.__rfWorld.inventory)
         const press = (scene, reason) =>
@@ -172,7 +179,7 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           )
           assert.equal(current.facing, facing)
           await waitForOpeningFrame(page, until)
-          const trace = await readLongEvidenceArchive(page)
+          const trace = await archive.read()
           assertErrandCollector(trace, label)
           const proof = assertReforgeRestoreInput(trace, expected)
           const [commit] = trace.restoreCommits
@@ -353,7 +360,7 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           await page.screenshot({ path: resolve(out, '010-palace-end.png') })
 
           if (live) {
-            const trace = await readLongEvidenceArchive(page)
+            const trace = await archive.read()
             report.checks.causality = verifyWaterMoonPalaceReforgeTrace(trace)
             let diagnosticRestore
             if (live.diagnosticStart) {
@@ -379,7 +386,7 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           assert.deepEqual(inventoryCounts(save.world.inventory), rewards)
           assert.equal(save.world.script.entityState[exterior].e270, 0)
           assert.equal(save.world.script.entityState[interior].e348, 2)
-          const trace = await readLongEvidenceArchive(page)
+          const trace = await archive.read()
           report.contextTraces = [await writeLongEvidenceArtifact(out, '010-trace.json', trace)]
           assertErrandCollector(trace, '010 story and save')
           report.checks.causality = verifyWaterMoonPalaceReforgeTrace(trace)
@@ -416,12 +423,13 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
           report.sourceHashesStable = true
         } catch (error) {
           report.failurePhase = phase
-          if (page && !page.isClosed() && !report.contextTraces?.length) {
-            const trace = await readLongEvidenceArchive(page).catch(() => null)
-            if (trace)
+          if (!report.contextTraces?.length) {
+            await archive.diagnose(async () => {
+              const trace = await archive.read()
               report.contextTraces = [
                 await writeLongEvidenceArtifact(out, '010-partial-trace.json', trace),
               ]
+            })
           }
           throw error
         }
