@@ -5,12 +5,14 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
+import objects from '../../data/extracted/data/event-objects.json' with { type: 'json' }
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 import {
   authoredAutomaticLanguage,
   compareAutomaticLanguages,
   sourceAutomaticLanguage,
 } from './automatic-language-contract.mjs'
+import { storyRuntime } from './story-runtime-test-fixture.mjs'
 
 const commands = original.segments[0].commands
 const cases = [
@@ -467,4 +469,63 @@ test('native compiler, slot acknowledgements and frame timer distinguish consecu
     [...first, ...first],
     'reset must execute a second complete authored action, not just clear a cursor',
   )
+})
+
+test('a counted auto jump and its following wait share the Game idle counter', async (t) => {
+  const server = await storyRuntime(t, 'game')
+  const { createInitialGameState, npcFromEventObject } =
+    await server.ssrLoadModule('/src/core/game-state.ts')
+  const { setGlobalEvents, tickAutoScripts } = await server.ssrLoadModule(
+    '/src/core/event-system.ts',
+  )
+  const program = [
+    { op: 'goto', to: 'L_2', frameDelay: 2 },
+    { op: 'end' },
+    { op: 'raw', label: 'L_2', opcode: 9, operands: [3, 0, 0] },
+    { op: 'raw', opcode: 0x87, operands: [0, 0, 0] },
+    { op: 'end' },
+  ]
+  const state = createInitialGameState({ x: 160, y: 112, facing: 'down' })
+  state.wNumScene = 2
+  state.allEventObjects = objects.eventObjects.map((o) => npcFromEventObject(o))
+  const npc = Object.assign(state.allEventObjects[10], {
+    id: 10,
+    sState: 1,
+    sVanishTime: 0,
+    spriteNum: 1,
+    nSpriteFrames: 3,
+    autoCursor: { ip: 0 },
+    scriptedFrame: 0,
+  })
+  state.npcs = [npc]
+  setGlobalEvents(program)
+  t.after(() => setGlobalEvents([]))
+  // The jump consumes no tick. Both it and the first wait increment on tick one.
+  const samples = []
+  for (let tick = 0; tick < 3; tick++) {
+    state.frameNum = tick
+    tickAutoScripts(state)
+    samples.push([npc.autoCursor.ip, npc.autoCursor.idleFrameCount, npc.scriptedFrame])
+  }
+  assert.deepEqual(samples, [
+    [2, 2, 0],
+    [3, 0, 0],
+    [4, 0, 1],
+  ])
+  const source = sourceAutomaticLanguage(program, 0)
+  const self = { scene: 's001', entity: 'e10' }
+  const prove = (ms) =>
+    compareAutomaticLanguages(
+      source,
+      authoredAutomaticLanguage(
+        [
+          { kind: 'wait', ms },
+          { kind: 'animEntity', target: self },
+          { kind: 'wait', ms: 100 },
+        ],
+        self,
+      ),
+    )
+  assert.throws(() => prove(300), /automatic language mismatch/)
+  assert.equal(prove(200).status, 'proved-nominal-language')
 })

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
-import { scopeNpcStoryTrace } from './npc-story-scope.mjs'
 import { comparePatrol, readPatrolPair } from './patrol-counter-input.mjs'
+import { substitutePatrolFrame } from './patrol-draw-counterexample.mjs'
 
 // A legal resource frame is not evidence of the effect that selected it.
 // This opt-in raw mutation never writes a recording or publishes acceptance.
@@ -19,53 +19,12 @@ assert(
   ),
   'baseline never exercised the causal automatic language certificate',
 )
-// Borrow a different, already drawn frame from the same sprite and visit.
-// Keep the actual dimensions so that resource validation alone cannot reject it.
-function sameSizeFramePair(trace, scope) {
-  const previous = new Map()
-  for (const event of trace.events) {
-    if (
-      event.kind !== 'actor-render' ||
-      event.id !== 'e93' ||
-      event.scene !== 's004' ||
-      event.source !== 'render:world' ||
-      event.state.drawStatus !== 'drawn' ||
-      event.order <= scope.afterOrder ||
-      event.order > scope.throughOrder
-    )
-      continue
-    const { resourceAssetId, geometry, frame, frameResourceId } = event.state
-    if (!Number.isSafeInteger(frameResourceId) || !Number.isSafeInteger(frame)) continue
-    const key = JSON.stringify([event.sceneVisit, resourceAssetId, geometry.worldRect.slice(2)])
-    const earlier = previous.get(key)
-    if (
-      earlier &&
-      earlier.state.frame !== frame &&
-      earlier.order < event.order &&
-      earlier.state.frameResourceId < event.order
-    )
-      return { draw: event, replacement: earlier }
-    previous.set(key, event)
-  }
-  assert.fail('need two differently indexed, equally sized e93 draws in one visit')
-}
-const { draw, replacement } = sameSizeFramePair(reforge.rawTrace, reforge.trace.renderScope)
-const variant = {
-  ...reforge.rawTrace,
-  events: reforge.rawTrace.events.map((event) =>
-    event === draw
-      ? {
-          ...event,
-          state: {
-            ...event.state,
-            frame: replacement.state.frame,
-            frameResourceId: replacement.state.frameResourceId,
-          },
-        }
-      : event,
-  ),
-}
-const scoped = scopeNpcStoryTrace(variant, reforge.report.storyScope)
+const {
+  draw,
+  replacement,
+  trace: scoped,
+  rawTrace: variant,
+} = substitutePatrolFrame(reforge, 'e93')
 const { comparison: rejected, resourceProof } = await comparePatrol(game, scoped, variant)
 assert(
   rejected.storyTiming.errors.some((error) =>

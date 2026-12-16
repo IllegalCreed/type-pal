@@ -66,7 +66,9 @@ export function sourceAutomaticLanguage(commands, entry, bindings = {}) {
           else: g.delay(100, build(ip + 1, idle)),
         })
       } else if (op === 9) {
-        next = g.delay(Math.max(1, a) * 100, build(ip + 1, 0))
+        // Counted jumps and wait share the NPC's idle counter. Even if
+        // the threshold is already met, this wait still uses one tick.
+        next = g.delay(Math.max(1, a - idle) * 100, build(ip + 1, 0))
       } else {
         next = g.delay(100, build(ip + 1, idle))
         if (op === 0x14 || op === 0x0f) {

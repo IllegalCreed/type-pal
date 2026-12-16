@@ -1,51 +1,48 @@
 import assert from 'node:assert/strict'
-import { approvedAutomaticInitialFacing } from './automatic-initial-facing.mjs'
-import { scopeNpcStoryTrace } from './npc-story-scope.mjs'
-import {
-  compareNpcStateTraces,
-  observeNpcState,
-  readNpcTrace,
-  renderedPoseEvidence,
-} from './npc-transition-contract.mjs'
+import { initialFacingInterval } from './automatic-initial-facing.mjs'
+import { readCounterReports } from './evidence-counterexamples.mjs'
+import { actorTransitions, renderedPoseEvidence } from './npc-transition-contract.mjs'
+import { comparePatrol } from './patrol-counter-input.mjs'
+import { substitutePatrolFrame } from './patrol-draw-counterexample.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 
 const paths = process.argv.slice(2)
 assert.equal(paths.length, 2, 'usage: automatic-initial-facing-counter.mjs GAME_005 RF_005')
-const [game, reforge] = await Promise.all(paths.map(readNpcTrace))
-for (const recording of [game, reforge]) assert.equal(recording.report.fragment, '005')
-const resources = await checkSpriteResources(reforge.trace, 'reforge', process.cwd())
-assert.equal(resources.status, 'proved')
-const compare = (trace, rawTrace = reforge.rawTrace) =>
-  compareNpcStateTraces(game.trace, trace, '005', {
-    rawGame: game.rawTrace,
-    rawReforge: rawTrace,
-    frameCounts: resources.frameCounts,
-  })
-const positive = compare(reforge.trace)
+const [game, reforge] = await readCounterReports('005', paths)
+const { comparison: positive } = await comparePatrol(game, reforge.trace, reforge.rawTrace)
 assert.equal(positive.storyTiming.status, 'passed')
 assert.deepEqual(positive.findings, [])
-const receipt = positive.acceptedDifferences.find(
+const difference = positive.acceptedDifferences.find(
   (event) => event.id === 'e84' && event.type === 'approved-automatic-initial-facing',
 )
-assert(receipt, 'full comparison did not exercise the approved initial interval')
-console.log(JSON.stringify({ phase: 'baseline', findings: 0, receipt }))
+const gameTransitions = actorTransitions(game.trace, 'e84', 's004')
+const gameRenders = renderedPoseEvidence(game.trace, 'e84', 's004')
 const certificate = (trace) =>
-  approvedAutomaticInitialFacing({
+  initialFacingInterval({
     fragment: '005',
     id: 'e84',
     game: game.trace,
     reforge: trace,
-    gameTransitions: observeNpcState(game.trace, ['e84'], { e84: 's004' }).actors.e84.transitions,
-    reforgeTransitions: observeNpcState(trace, ['e84'], { e84: 's004' }).actors.e84.transitions,
-    gameRenders: renderedPoseEvidence(game.trace, 'e84', 's004'),
+    gameTransitions,
+    reforgeTransitions: actorTransitions(trace, 'e84', 's004'),
+    gameRenders,
     reforgeRenders: renderedPoseEvidence(trace, 'e84', 's004'),
     storyTiming: positive.storyTiming,
   })
+const receipt = certificate(reforge.trace)
+assert(receipt, '005 lacks the actual initial poses and first turn')
+if (receipt.game.seed.facing === receipt.reforge.seed.facing)
+  assert.equal(difference, undefined, 'equal initial poses classified as different')
+else assert.deepEqual(difference, { type: 'approved-automatic-initial-facing', ...receipt })
+console.log(JSON.stringify({ phase: 'baseline', findings: 0, receipt }))
 const raw = reforge.trace.events,
   prefixDraw = raw.find(
     (event) =>
       event.kind === 'actor-render' &&
       event.id === 'e84' &&
+      event.scene === 's004' &&
+      event.sceneVisit === receipt.reforge.seed.sceneVisit &&
+      event.source === 'render:world' &&
       event.state.drawStatus === 'drawn' &&
       event.order < receipt.reforge.writer.observation,
   )
@@ -59,60 +56,27 @@ const wrongPrefix = {
 assert.equal(certificate(wrongPrefix), null)
 const prefixResource = await checkSpriteResources(wrongPrefix, 'reforge', process.cwd())
 assert.equal(prefixResource.status, 'proved')
-const drawn = raw.find(
-    (event) =>
-      event.kind === 'actor-render' &&
-      event.id === 'e84' &&
-      event.state.drawStatus === 'drawn' &&
-      event.state.frame === 9 &&
-      event.order > receipt.reforge.writer.observation &&
-      raw.some(
-        (other) =>
-          other.kind === 'actor-render' &&
-          other.id === 'e84' &&
-          other.state.frame === 10 &&
-          other.state.frameResourceId < event.order,
-      ),
-  ),
-  replacement = raw.find(
-    (event) =>
-      event.kind === 'actor-render' &&
-      event.id === 'e84' &&
-      event.state.frame === 10 &&
-      event.state.frameResourceId < drawn.order,
-  )
-assert(drawn && replacement, 'needs an actual later draw and earlier legal replacement resource')
+const {
+  draw: drawn,
+  replacement,
+  trace: wrongDraw,
+  rawTrace: wrongRaw,
+} = substitutePatrolFrame(reforge, 'e84', receipt.reforge.writer.observation)
 assert.deepEqual(
-  drawn.state.geometry.worldRect.slice(2),
-  replacement.state.geometry.worldRect.slice(2),
+  certificate(wrongDraw),
+  receipt,
+  'later draw must not be folded into the initial interval',
 )
-const wrongRaw = {
-  ...reforge.rawTrace,
-  events: reforge.rawTrace.events.map((event) =>
-    event.order === drawn.order
-      ? {
-          ...event,
-          state: {
-            ...event.state,
-            frame: replacement.state.frame,
-            frameResourceId: replacement.state.frameResourceId,
-          },
-        }
-      : event,
-  ),
-}
-const wrongDraw = scopeNpcStoryTrace(wrongRaw, reforge.report.storyScope)
-const legal = await checkSpriteResources(wrongDraw, 'reforge', process.cwd())
-assert.equal(legal.status, 'proved', JSON.stringify(legal.witness))
-assert(certificate(wrongDraw), 'later draw must not be folded into the initial interval')
-const counter = compare(wrongDraw, wrongRaw)
+const { comparison: counter, resourceProof } = await comparePatrol(game, wrongDraw, wrongRaw)
 assert(
   counter.storyTiming.errors.some((error) =>
     error.includes('e84: incorrect actual rendered frame'),
   ),
 )
 assert(counter.findings.length)
-assert(!counter.acceptedDifferences.some((event) => event.type === receipt.type))
+assert(
+  !counter.acceptedDifferences.some((event) => event.type === 'approved-automatic-initial-facing'),
+)
 const rejected = ['legal-wrong-initial-facing', 'legal-wrong-post-initial-draw']
 for (const [name, trace] of [
   [
@@ -161,7 +125,7 @@ console.log(
       from: drawn.state.frame,
       to: replacement.state.frame,
     },
-    resourceProof: legal.status,
+    resourceProof,
     rejected,
   }),
 )

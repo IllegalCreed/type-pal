@@ -14,10 +14,19 @@ const leaf = (event) => event.occurrence?.command?.command
 
 /** User-approved initial idle choice (2026-10-10), not an invisible-pose claim.
  * Each engine must draw its own canonical seed until its real first facing writer.
- * Only that prefix differs; all later facing changes still have to agree.
+ * Only that prefix may differ; all later facing changes still have to agree.
  * Other state, route, action, source-call and resource contracts remain independent.
  */
-export function approvedAutomaticInitialFacing({
+export function approvedAutomaticInitialFacing(input) {
+  // s004 now declares the same initial facing as Game. A verified matching
+  // interval is useful to the counter, but is never an accepted difference.
+  if (input.gameTransitions[0]?.state.facing === input.reforgeTransitions[0]?.state.facing)
+    return null
+  const interval = initialFacingInterval(input)
+  return interval ? { type: 'approved-automatic-initial-facing', ...interval } : null
+}
+
+export function initialFacingInterval({
   fragment,
   id,
   game,
@@ -52,7 +61,6 @@ export function approvedAutomaticInitialFacing({
         facing: definition.facing ?? 'down',
       },
     ]
-    assert(!same(seeds[0].facing, seeds[1].facing))
     assert(same(seeds[0].position, seeds[1].position))
     assert.equal(meta.currentFrameNum, 0)
     const flow = definition.behaviors.auto.default.flow,
@@ -82,12 +90,18 @@ export function approvedAutomaticInitialFacing({
       assert.equal(setter.sceneVisit, initial.sceneVisit)
       assert.equal(setter.state.facing, body[1].facing)
       assert(Number.isSafeInteger(initial.sceneVisit))
+      const frame = gameNpcRequestedFrame(meta.nSpriteFrames, 0, seed.facing)
       for (const event of states.slice(0, setterIndex)) {
         assert.equal(event.scene, scene)
         assert.equal(event.sceneVisit, initial.sceneVisit)
         assert(same(canonicalPosition(event.state.position), seed.position))
         assert.equal(event.state.facing, seed.facing)
-        assert.equal(event.state.frame, 0)
+        // Game records a local idle frame. Reforge exposes the directional
+        // index cached by sprites() after frame selection. Draws are checked below.
+        if (index === 1 && event.state.frameRendered !== null) {
+          assert.equal(event.state.frameRendered, frame)
+          assert.equal(event.state.frame, frame)
+        } else assert.equal(event.state.frame, 0)
         assert.equal(event.state.sprite, meta.spriteNum)
         assert.equal(event.state.visible, true)
         assert.equal(event.state.state, meta.sState)
@@ -105,23 +119,31 @@ export function approvedAutomaticInitialFacing({
       )
       assert(command && command.scene === scene && command.sceneVisit === initial.sceneVisit)
       assert(command.order > initial.order && command.order < setter.order)
-      if (index === 0) assert(same(command.command, primary))
-      else {
+      if (index === 0) {
+        assert.equal(command.channel, 'auto')
+        assert(same(command.command, primary))
+      } else {
         assert(same(command.occurrence.self, { scene, entity: id }))
         assert.equal(command.occurrence.timing, 'auto')
         const wait = trace.causes.find(
           (event) =>
             event.phase === 'wait-start' &&
+            event.scene === scene &&
+            event.order > initial.order &&
+            same(event.occurrence?.self, command.occurrence.self) &&
             event.runId === command.runId &&
             event.sceneVisit === initial.sceneVisit &&
             same(leaf(event), body[0]) &&
             event.order < command.order,
         )
-        assert(wait)
+        assert(Number.isSafeInteger(wait?.waitId) && Number.isSafeInteger(wait.occurrence.id))
         assert(
           trace.causes.some(
             (event) =>
               event.phase === 'wait-end' &&
+              event.waitId === wait.waitId &&
+              event.scene === scene &&
+              same(event.occurrence?.self, command.occurrence.self) &&
               event.runId === wait.runId &&
               event.sceneVisit === wait.sceneVisit &&
               event.occurrence.id === wait.occurrence.id &&
@@ -137,8 +159,7 @@ export function approvedAutomaticInitialFacing({
             draw.sceneVisit === initial.sceneVisit &&
             draw.order > initial.order &&
             draw.order < setter.order,
-        ),
-        frame = gameNpcRequestedFrame(meta.nSpriteFrames, 0, seed.facing)
+        )
       assert(prefix.length > 0 && prefix.length === clocks.length)
       for (const [drawIndex, draw] of prefix.entries()) {
         assert.equal(draw.sceneVisit, initial.sceneVisit)
@@ -158,7 +179,6 @@ export function approvedAutomaticInitialFacing({
     }
     assert(same(receipts[0].suffix, receipts[1].suffix))
     return {
-      type: 'approved-automatic-initial-facing',
       id,
       game: receipts[0],
       reforge: receipts[1],

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { parseArgs } from 'node:util'
-import { readNpcTrace } from './npc-transition-contract.mjs'
+import { readCounterPair } from './evidence-counterexamples.mjs'
 import { storyProofPrefix } from './story-presentation-intent.mjs'
 
 // Historical timing diagnostic only: each engine owns its declared transition duration.
@@ -21,10 +21,7 @@ const entities = values.entities
   .filter(Boolean)
 assert(entities.length, 'at least one entity required')
 
-const [gameLoaded, reforgeLoaded] = await Promise.all([
-  readNpcTrace(values.game),
-  readNpcTrace(values.reforge),
-])
+const [gameLoaded, reforgeLoaded] = await readCounterPair([values.game, values.reforge])
 const traces = {
   game: storyProofPrefix(gameLoaded.trace, gameLoaded.rawTrace),
   reforge: storyProofPrefix(reforgeLoaded.trace, reforgeLoaded.rawTrace),
@@ -43,6 +40,17 @@ const entries = {
   game: firstEntry(traces.game, 'game'),
   reforge: firstEntry(traces.reforge, 'reforge'),
 }
+// Earlier Reforge recordings can start an automatic script before ready.
+// Preserve signed deltas but never serialize an absent clock as JSON null.
+function elapsed(ready, start, engine, entity) {
+  const delta = start.atMs - ready.atMs
+  assert(
+    Number.isFinite(ready.atMs) && Number.isFinite(start.atMs) && Number.isFinite(delta),
+    `${engine} entry timing incomplete: ${entity}`,
+  )
+  return delta
+}
+
 const results = []
 for (const entity of entities) {
   const gameAuto = traces.game.causes.find(
@@ -62,8 +70,8 @@ for (const entity of entities) {
   )
   assert(gameAuto, `Game auto caller missing: ${entity}`)
   assert(reforgeAuto, `Reforge auto caller missing: ${entity}`)
-  const gameDelta = gameAuto.atMs - entries.game.ready.atMs,
-    reforgeDelta = reforgeAuto.atMs - entries.reforge.ready.atMs
+  const gameDelta = elapsed(entries.game.ready, gameAuto, 'Game', entity),
+    reforgeDelta = elapsed(entries.reforge.ready, reforgeAuto, 'Reforge', entity)
   assert(
     gameDelta >= 600,
     `primary auto caller preceded its 600ms palette gate: ${entity} (${gameDelta}ms)`,
