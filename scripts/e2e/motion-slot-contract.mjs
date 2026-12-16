@@ -7,6 +7,7 @@ export function verifyMotionSlotLifetimes(causes, history) {
     dropped = []
   const owner = (event) => ({
     runId: event.runId,
+    runnerId: event.runnerId,
     activityId: event.activityId,
     occurrence: event.occurrence,
   })
@@ -24,7 +25,10 @@ export function verifyMotionSlotLifetimes(causes, history) {
     const phase = event.phase.slice('motion-slot-'.length),
       command = event.occurrence?.command?.command
     assert(
-      Number.isSafeInteger(event.runId) && command,
+      Number.isSafeInteger(event.runId) &&
+        Number.isSafeInteger(event.runnerId) &&
+        Number.isSafeInteger(event.activityId) &&
+        command,
       'motion slot lacks actual script invocation',
     )
     assert(
@@ -43,7 +47,11 @@ export function verifyMotionSlotLifetimes(causes, history) {
       assert.equal(command.kind, 'stepEntity')
       assert.equal(event.slotId, null)
       assert.equal(event.outcome, 'droppedByAuthority')
-      assert(event.lifecycle?.authority?.[event.entity], 'immediate step drop lacks live authority')
+      const authority = event.lifecycle?.authority
+      assert(
+        authority && Object.hasOwn(authority, event.entity) && authority[event.entity],
+        'immediate step drop lacks live authority',
+      )
       dropped.push(event)
       continue
     }
@@ -77,7 +85,11 @@ export function verifyMotionSlotLifetimes(causes, history) {
           'motion owned by another automatic caller',
         )
       }
-      if (event.slot.kind === 'move') {
+      if (event.slot.kind === 'step') {
+        assert.equal(event.slot.dir, command.dir, 'step slot direction differs')
+      } else {
+        assert.deepEqual(event.slot.to, command.to, 'move slot endpoint differs')
+        assert.equal(event.slot.speed, command.speed, 'move slot speed differs')
         assert.equal(
           event.slot.preserveFacing ?? false,
           event.input.preserveFacing ?? false,
@@ -115,6 +127,16 @@ export function verifyMotionSlotLifetimes(causes, history) {
     } else {
       const receipt = slots.get(event.slotId)
       assert(receipt, 'motion slot transition lacks registration')
+      assert.equal(event.scene, receipt.registration.scene, 'motion slot changed scene')
+      // Visit numbers restart with each recorder. Anchor a carried slot to
+      // its first local transition, never to the previous recorder's number.
+      const last = receipt.events.at(-1)
+      if (last.order >= start)
+        assert.equal(
+          event.sceneVisit,
+          last.sceneVisit,
+          'motion slot changed visit within recording',
+        )
       assert.deepEqual(
         owner(event),
         receipt.owner,

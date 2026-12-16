@@ -16,8 +16,15 @@ export function instrumentMotionSlots(code, file) {
     return node?.name.getText(ast)
   }
   function visit(node) {
+    if (
+      ts.isCallExpression(node) &&
+      node.expression.getText(ast) === 'globalThis.__openingCauseMotionSlot'
+    )
+      assert.fail(`motion slots already traced: ${file}`)
+    // Match the write, not its trailing semicolon. Inserting after the
+    // statement still keeps the original terminator ahead of the observer.
     const method = methodOf(node),
-      source = node.getText(ast)
+      source = ts.isExpressionStatement(node) ? node.expression.getText(ast) : node.getText(ast)
     if (method === 'registerMove') {
       if (ts.isExpressionStatement(node) && source === 'registry.set(id, entry)')
         add(

@@ -189,33 +189,129 @@ test('real motion queues retain invocation identity through commit, acknowledgem
     () => verifyMotionSlotLifetimes(current, [...previous, current[0]]),
     /motion history overlaps/,
   )
-  for (const corrupt of [
-    (events) => {
-      events.find((e) => e.phase === 'motion-slot-settled').runId++
-    },
-    (events) => {
-      events.find((e) => e.phase === 'motion-slot-registered').slot.dir = 'up'
-    },
-    (events) => {
-      events.splice(
-        events.findIndex((e) => e.phase === 'motion-slot-committed'),
-        1,
-      )
-    },
-    (events) => {
-      const event = events.find((e) => e.phase === 'motion-slot-settled')
-      events.push({ ...event, order: order + 1 })
-    },
-    (events) => {
-      events.find(
-        (e) => e.phase === 'motion-slot-registered' && e.slot.kind === 'move',
-      ).slot.slowRestPending = false
-    },
+  // The previous recorder in 005 numbers the boat visit differently from
+  // 006. The two receipts inside 006 still have to share the new visit.
+  const earlierVisit = previous.map((row) => ({ ...row, sceneVisit: 11 }))
+  assert.equal(verifyMotionSlotLifetimes(current, earlierVisit).slots.get(id).phase, 'settled')
+  const rebound = structuredClone(current)
+  rebound.find((event) => event.phase === 'motion-slot-settled').sceneVisit++
+  await t.test('a carried slot must stay in its new local visit', () => {
+    assert.throws(
+      () => verifyMotionSlotLifetimes(rebound, earlierVisit),
+      /motion slot changed visit within recording/,
+    )
+  })
+  for (const [name, corrupt, reason] of [
+    [
+      'another invocation',
+      (events) => {
+        events.find((e) => e.phase === 'motion-slot-settled').runId++
+      },
+      /changed author occurrence/,
+    ],
+    [
+      'another runner',
+      (events) => {
+        events.find((e) => e.phase === 'motion-slot-settled').runnerId++
+      },
+      /changed author occurrence/,
+    ],
+    [
+      'a different scene',
+      (events) => {
+        events.find((e) => e.phase === 'motion-slot-settled').scene = 's004'
+      },
+      /changed scene/,
+    ],
+    [
+      'a missing runner',
+      (events) => {
+        for (const row of events) delete row.runnerId
+      },
+      /lacks actual script invocation/,
+    ],
+    [
+      'another visit',
+      (events) => {
+        events.find((e) => e.phase === 'motion-slot-settled').sceneVisit++
+      },
+      /changed visit within recording/,
+    ],
+    [
+      'a different queued direction',
+      (events) => {
+        const first = events.find((e) => e.phase === 'motion-slot-registered')
+        for (const row of events.filter((row) => row.slotId === first.slotId)) {
+          row.slot.dir = 'up'
+          row.current.dir = 'up'
+        }
+      },
+      /step slot direction differs/,
+    ],
+    [
+      'a different queued endpoint',
+      (events) => {
+        for (const row of events.filter((row) => row.slot?.kind === 'move')) {
+          row.slot.to = { ...row.slot.to, col: 131 }
+          row.current.to = { ...row.slot.to }
+        }
+      },
+      /move slot endpoint differs/,
+    ],
+    [
+      'a different queued speed',
+      (events) => {
+        for (const row of events.filter((row) => row.slot?.kind === 'move')) {
+          row.slot.speed = 'normal'
+          row.current.speed = 'normal'
+        }
+      },
+      /move slot speed differs/,
+    ],
+    [
+      'a missing commit',
+      (events) => {
+        events.splice(
+          events.findIndex((e) => e.phase === 'motion-slot-committed'),
+          1,
+        )
+      },
+      /acknowledgement contradicts commit/,
+    ],
+    [
+      'a second acknowledgement',
+      (events) => {
+        const event = events.find((e) => e.phase === 'motion-slot-settled')
+        events.push({ ...event, order: order + 1 })
+      },
+      /changed after terminal/,
+    ],
+    [
+      'a restarted cadence',
+      (events) => {
+        events.find(
+          (e) => e.phase === 'motion-slot-registered' && e.slot.kind === 'move',
+        ).slot.slowRestPending = false
+      },
+      /resumed cadence phase differs/,
+    ],
   ]) {
-    const changed = structuredClone(causes)
-    corrupt(changed)
-    assert.throws(() => verifyMotionSlotLifetimes(changed))
+    await t.test(`queue rejects ${name}`, () => {
+      const changed = structuredClone(causes)
+      corrupt(changed)
+      assert.throws(() => verifyMotionSlotLifetimes(changed), reason)
+    })
   }
+  await t.test('immediate step drop requires authority over the actual target', () => {
+    const dropped = structuredClone(proof.dropped[0])
+    dropped.entity = 'constructor'
+    dropped.occurrence.command.command.target.entity = dropped.entity
+    dropped.occurrence.self.entity = dropped.entity
+    dropped.lifecycle.authority = {}
+    assert.throws(() => verifyMotionSlotLifetimes([dropped]), /drop lacks live authority/)
+    dropped.lifecycle.authority = { constructor: { kind: 'script' } }
+    assert.deepEqual(verifyMotionSlotLifetimes([dropped]).dropped, [dropped])
+  })
   // Native queue + native cadence/rest/stride drive the independent due-step proof.
   const { walkTick, consumeScheduledMoveRest, restAfterMoveAttempt } =
     await server.ssrLoadModule('/src/entity-walk.ts')

@@ -80,7 +80,12 @@ export function verifyExitStepPaint(draw, pose, move, dir, frameCounts) {
   assert.equal(pose.facing, dir)
   if (pose.viewportCull) {
     assert(proveReforgeEventCull(pose, draw, frame))
-    assert.equal(pose.viewportCull.resourceAssetId, sprite.asset)
+    // The normalized pose only keeps the two ground axes. Tie the renderer's
+    // original height and sprite selection back to the committed step.
+    const selection = pose.viewportCull
+    assert.deepEqual(selection.position, move.state.position, 'culled step changed position')
+    assert.equal(selection.assetId, sprite.id, 'culled step changed sprite definition')
+    assert.equal(selection.resourceAssetId, sprite.asset)
     return
   }
   assert.equal(pose.visible, true)
@@ -106,6 +111,52 @@ export function verifyExitStepPaint(draw, pose, move, dir, frameCounts) {
   )
   assert(left >= -width && left * scale < draw.view.canvasSize[0])
   assert(top + 4 >= -h && (top + 4) * scale < draw.view.canvasSize[1])
+}
+
+// The timer proves when the actor may continue. Its intervening draws must
+// still show exactly one displacement, even when it leaves the viewport.
+function verifyHeldStepPaints(trace, renders, frameCounts, step) {
+  const { registration, committed, settled, completed, through } = step
+  const { target, dir } = committed.occurrence.command.command
+  const sameVisit = (row) =>
+    row.scene === committed.scene && row.sceneVisit === committed.sceneVisit
+  const moves = trace.events.filter(
+    (row) =>
+      row.kind === 'actor' &&
+      row.id === target.entity &&
+      sameVisit(row) &&
+      registration.order < row.order &&
+      row.order < through &&
+      !equal(row.before?.position, row.state.position),
+  )
+  const move = one(moves, 'passive step recheck added or lost a source displacement')
+  assert(
+    move.source === 'commit:meta.entity.pos' &&
+      move.tick === committed.tick &&
+      move.order < committed.order,
+    'passive step recheck borrowed a separate source displacement',
+  )
+  const changes = trace.events.filter(
+    (row) =>
+      row.kind === 'actor' &&
+      row.id === target.entity &&
+      sameVisit(row) &&
+      row.tick === committed.tick &&
+      row.order < completed.order,
+  )
+  assert.equal(automaticStepProjection(changes, committed, settled, completed).move, move)
+  const byRender = Map.groupBy(
+    renders(trace, target.entity, committed.scene).filter(sameVisit),
+    (pose) => pose.renderId,
+  )
+  const displayed = trace.worldRenders.filter(
+    (row) => settled.order < row.order && row.order < through && sameVisit(row),
+  )
+  assert(displayed.length, 'passive step recheck lacks source paints')
+  for (const draw of displayed) {
+    const pose = one(byRender.get(draw.renderId) ?? [], 'missing or repeated source paint')
+    verifyExitStepPaint(draw, pose, move, dir, frameCounts)
+  }
 }
 
 /** Prove a committed auto step's passive rechecks while an actual source exit owns the world. */
@@ -215,43 +266,13 @@ export function verifySourceExitStepTimers(
       'passive step recheck missed its actual continuation frame',
     )
 
-    const moves = trace.events.filter(
-      (row) =>
-        row.kind === 'actor' &&
-        row.id === target.entity &&
-        sameVisit(row) &&
-        registration.order < row.order &&
-        row.order < source.finish.order &&
-        !equal(row.before?.position, row.state.position),
-    )
-    const move = one(moves, 'passive step recheck added or lost a source displacement')
-    assert(
-      move.source === 'commit:meta.entity.pos' &&
-        move.tick === committed.tick &&
-        move.order < committed.order,
-      'passive step recheck borrowed a separate source displacement',
-    )
-    const changes = trace.events.filter(
-      (row) =>
-        row.kind === 'actor' &&
-        row.id === target.entity &&
-        sameVisit(row) &&
-        row.tick === committed.tick &&
-        row.order < completed.order,
-    )
-    assert.equal(automaticStepProjection(changes, committed, settled, completed).move, move)
-    const poses = renders(trace, target.entity, first.scene).filter(sameVisit)
-    const displayed = trace.worldRenders.filter(
-      (row) => settled.order < row.order && row.order < source.finish.order && sameVisit(row),
-    )
-    assert(displayed.length, 'passive step recheck lacks source paints')
-    for (const draw of displayed) {
-      const pose = one(
-        poses.filter((row) => row.renderId === draw.renderId),
-        'missing or repeated source paint',
-      )
-      verifyExitStepPaint(draw, pose, move, occurrence.command.command.dir, frameCounts)
-    }
+    verifyHeldStepPaints(trace, renders, frameCounts, {
+      registration,
+      committed,
+      settled,
+      completed,
+      through: source.finish.order,
+    })
     for (const [i, start] of group.entries())
       results.push({
         start: start.order,
