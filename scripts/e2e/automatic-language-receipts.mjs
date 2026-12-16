@@ -9,6 +9,7 @@ import {
 } from './automatic-language-contract.mjs'
 import { canonicalScenes } from './entity-action-contract.mjs'
 import { checkLoopControl } from './loop-control-contract.mjs'
+import { verifyCommandOrigin } from './script-command-origin.mjs'
 
 // Explicit source/canonical correspondences, not exemptions from any observed field.
 // Initial source entries come from the original EventObject table. e88 is installed
@@ -192,29 +193,29 @@ function immediateWaitOrder(event, trace, handoffs) {
       receipt.remainingMs === 0 &&
       receipt.waitId === null &&
       Number.isSafeInteger(receipt.immediateId) &&
-      receipt.order > event.order &&
-      trace.causes.some(
-        (actual) =>
-          actual.phase === 'runtime-wait-consumed' &&
-          actual.order === receipt.order &&
-          actual.immediateId === receipt.immediateId &&
-          actual.runId === event.runId &&
-          actual.occurrence?.id === event.occurrence.id &&
-          actual.sceneVisit === event.sceneVisit &&
-          actual.remainingMs === 0,
-      ),
+      receipt.order > event.order,
   )
   assert.equal(matches.length, 1, 'automatic language wait lacks own verified zero remainder')
-  const consumed = matches[0],
-    completions = trace.causes.filter(
-      (receipt) =>
-        receipt.phase === 'leaf-completed' &&
-        receipt.runId === event.runId &&
-        receipt.occurrence?.id === event.occurrence.id &&
-        receipt.sceneVisit === event.sceneVisit &&
-        receipt.order > consumed.order,
-    )
+  // The handoff supplies the verified remainder, and the recorded event
+  // binds its consumption to the same invocation as the actual command.
+  const [handoff] = matches
+  const consumed = trace.causes.find((receipt) => receipt.order === handoff.order)
+  assert(
+    consumed?.phase === 'runtime-wait-consumed' && consumed.engine === 'reforge',
+    'zero remainder lacks actual consumption',
+  )
+  verifyCommandOrigin(event, consumed)
+  assert.deepEqual(consumed, handoff, 'zero remainder handoff changed the consumption record')
+  const completions = trace.causes.filter(
+    (receipt) =>
+      receipt.phase === 'leaf-completed' &&
+      receipt.runId === event.runId &&
+      receipt.occurrence?.id === event.occurrence.id &&
+      receipt.sceneVisit === event.sceneVisit &&
+      receipt.order > consumed.order,
+  )
   assert.equal(completions.length, 1, 'zero remainder lacks actual completion')
+  verifyCommandOrigin(event, completions[0])
   assert(
     !(trace.worldRenders ?? []).some(
       (draw) => draw.order > consumed.order && draw.order < completions[0].order,
@@ -238,16 +239,13 @@ export function verifyAutomaticWaitReceipt(event, trace, receipts) {
     start?.phase === 'wait-start' &&
       start.engine === 'reforge' &&
       start.order > event.order &&
-      start.scene === event.scene &&
-      start.sceneVisit === event.sceneVisit &&
-      start.runId === event.runId &&
-      same(start.occurrence, event.occurrence) &&
       Number.isSafeInteger(start.waitId) &&
       start.waitId > 0 &&
       start.waitId === wait.waitId &&
       start.ms === wait.ms,
     'automatic language wait lacks own receipt',
   )
+  verifyCommandOrigin(event, start)
   return wait.start
 }
 

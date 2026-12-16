@@ -1,5 +1,6 @@
 import { isDeepStrictEqual as equal } from 'node:util'
 
+const facingOrder = ['down', 'left', 'up', 'right']
 const isParty = (id) => id === 'party' || /^party-member-\d+$/u.test(id)
 const partyFoot = (position, engine) =>
   engine === 'game' ? position : [16 * (position[0] - position[1]), 8 * (position[0] + position[1])]
@@ -168,7 +169,8 @@ export function inspectRouteLeaderPaints(
         lastStep &&
         inputPlan.completion.mode === 'dialogue' &&
         pose.facing === move.state?.facing &&
-        pose.frame % 3 === 0
+        pose.frame >= 0 &&
+        pose.frame === facingOrder.indexOf(pose.facing) * 3
           ? triggerClaims.find(
               (claim) =>
                 tickKey(claim) === tickKey(move) &&
@@ -202,7 +204,6 @@ export function inspectRouteLeaderPaints(
 
 /** Validate the original three-poses-per-direction cycle on consecutive movement ticks. */
 export function walkCycleFinding(poses, standingPhase) {
-  const facingOrder = ['down', 'left', 'up', 'right']
   const cycle = [0, 1, 0, 2]
   let phases = []
   let previous

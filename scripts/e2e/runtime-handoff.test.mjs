@@ -358,6 +358,24 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
       /verified zero remainder/,
     )
   }
+  for (const phase of ['runtime-wait-consumed', 'leaf-completed']) {
+    const changed = causes.map((event) =>
+      event.phase === phase &&
+      event.runId === zeroCommand.runId &&
+      event.occurrence?.id === zeroCommand.occurrence.id
+        ? { ...event, runnerId: event.runnerId + 1 }
+        : event,
+    )
+    assert.throws(
+      () =>
+        verifyAutomaticWaitReceipt(
+          zeroCommand,
+          { causes: changed },
+          { waits: [], handoffs: proof },
+        ),
+      new RegExp(`${phase} changed runnerId`),
+    )
+  }
   const extraDraw = {
     causes: structuredClone(causes),
     worldRenders: [{ order: zeroConsumed.order + 1 }],

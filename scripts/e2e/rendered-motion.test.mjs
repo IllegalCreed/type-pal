@@ -208,6 +208,12 @@ test('follow-camera evidence is tied to party commits, not to its own projected 
     change(copy)
     assert.equal(checkFollowCamera(copy, 'reforge', profile).status, 'rejected')
   }
+  // Missing visit identity on both sides is not evidence of a shared visit.
+  const anonymous = structuredClone(trace)
+  for (const row of [...anonymous.events, ...anonymous.worldRenders]) delete row.sceneVisit
+  const gap = checkFollowCamera(anonymous, 'reforge', profile)
+  assert.equal(gap.status, 'unknown')
+  assert.equal(gap.witness.rule, 'camera-scene-visit')
   assert.deepEqual(cameraProfile('s005', 'reforge').limits, [
     [-32, 1760],
     [-40, 1864],

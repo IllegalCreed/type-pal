@@ -120,6 +120,16 @@ test('an automatic wait binds the native registration, even before settlement', 
   const start = trace.causes.find((e) => e.phase === 'wait-start')
   const waits = verifyStoryWaits(trace)
   assert.equal(verifyAutomaticWaitReceipt(command, trace, { waits }), start.order)
+  for (const field of ['runnerId', 'activityId']) {
+    const borrowed = {
+      ...trace,
+      causes: trace.causes.map((e) => (e === start ? { ...start, [field]: start[field] + 1 } : e)),
+    }
+    assert.throws(
+      () => verifyAutomaticWaitReceipt(command, borrowed, { waits }),
+      new RegExp(`wait-start changed ${field}`),
+    )
+  }
   for (const change of [
     { start: command.order },
     { waitId: start.waitId + 1 },

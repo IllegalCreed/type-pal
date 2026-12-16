@@ -3,9 +3,15 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { errandCausalObserverScript } from './errand-observer.mjs'
-import { executeFixedRoute, fixedRoutePlan, recordFixedRouteLeg } from './fixed-route-plan.mjs'
+import {
+  assertConsecutiveRouteSteps,
+  executeFixedRoute,
+  fixedRoutePlan,
+  recordFixedRouteLeg,
+} from './fixed-route-plan.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
+import { partyCommit } from './route-browser-fixture.mjs'
 
 test('fixed journey binds actual input ledger, event route and independent completion without rewriting its plan', async () => {
   for (const fault of [null, 'missing-recorded-commit', 'wrong-story-end']) {
@@ -143,4 +149,37 @@ test('live route intervals keep input commits and exact bounds while retaining f
     [4, 3, 2, 1, 1],
   )
   assert.deepEqual(host.__readErrandRouteInterval(interval.throughOrder).events, [])
+})
+
+test('a recorded village leg needs matching moves on adjacent beats of the same visit', () => {
+  const source = 'commit:tickSceneInput'
+  const { steps } = fixedRoutePlan('game', {
+    id: 'village',
+    scene: 's004',
+    start: [140, 31],
+    holds: [['ArrowRight', 2]],
+    completion: { scene: 's004', position: [142, 31], mode: 'ready' },
+  })
+  const receipt = steps.map((step, index) => ({ ...step, order: [21, 25][index] }))
+  const first = {
+    ...partyCommit(21, source, [1744, 1368], [1760, 1376]),
+    scene: 's004',
+    sceneVisit: 2,
+    tick: 2504,
+  }
+  const second = {
+    ...partyCommit(25, source, [1760, 1376], [1776, 1384]),
+    scene: 's004',
+    sceneVisit: 2,
+    tick: 2505,
+  }
+  const verify = (...events) => assertConsecutiveRouteSteps({ events }, receipt)
+  verify(first, second)
+  assert.throws(() => verify(first, { ...second, tick: 2506 }), /extra world beat/)
+  assert.throws(() => verify(first, { ...second, sceneVisit: 3 }), /native movement clock/)
+  assert.throws(() => verify(first, { ...second, state: second.before }), /position/)
+  assert.throws(
+    () => verify({ ...first, sceneVisit: null }, { ...second, sceneVisit: null }),
+    /native movement clock/,
+  )
 })

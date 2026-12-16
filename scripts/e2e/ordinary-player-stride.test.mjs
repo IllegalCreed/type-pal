@@ -246,3 +246,89 @@ test('a battle return cannot supply the missing first paint of the contact step'
     ['committed-step-without-matching-leader-paint'],
   )
 })
+
+test('a dialogue trigger can claim only the standing frame for the direction just committed', () => {
+  const source = 'commit:player.input'
+  const step = {
+    scene,
+    source,
+    order: 3413,
+    key: 'ArrowRight',
+    from: [134, 67, 0],
+    to: [135, 67, 0],
+  }
+  const turn = { ...live, tick: 12118 }
+  const leg = {
+    phase: 'aunt-after-rescue',
+    replay: { steps: [step] },
+    inputPlan: { completion: { scene, mode: 'dialogue' } },
+  }
+  const trace = {
+    events: [
+      {
+        ...turn,
+        order: step.order,
+        atMs: 100,
+        id: 'party',
+        kind: 'actor',
+        source,
+        before: { position: step.from },
+        state: { position: step.to, facing: 'right' },
+      },
+    ],
+    causes: [
+      {
+        ...turn,
+        order: 3414,
+        phase: 'run-started',
+        timing: 'interactive',
+        author: { channel: 'trigger', entity: 'e56', scene },
+      },
+    ],
+    worldRenders: [{ ...turn, order: 3416, renderId: 1, atMs: 110 }],
+  }
+  const check = (frame) =>
+    inspectRouteLeaderPaints(
+      [leg],
+      trace,
+      {
+        engine: 'reforge',
+        worlds: [
+          {
+            scene,
+            cast: [
+              {
+                id: 'party',
+                asset: 'sprite.pal.002',
+                position: [1088, 1616],
+                facing: 'right',
+                frame,
+              },
+            ],
+          },
+        ],
+        ink: [[]],
+        dialogues: [[]],
+        frames: [
+          {
+            id: 487,
+            atMs: 112,
+            world: 0,
+            ink: 0,
+            dialogue: 0,
+            painted: true,
+            effects: { battle: false },
+          },
+        ],
+      },
+      { threeFrameWalk: true },
+    )
+  const right = check(9)
+  assert.deepEqual(right.findings, [])
+  assert.equal(right.route[0][0].triggerClaim, 3414)
+  const wrong = check(3)
+  assert.deepEqual(
+    wrong.findings.map(({ issue, paint }) => [issue, paint]),
+    [['walk-pose-outside-native-cycle', 487]],
+  )
+})

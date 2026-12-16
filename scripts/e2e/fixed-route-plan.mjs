@@ -8,24 +8,30 @@ export function assertConsecutiveRouteSteps(trace, steps) {
       .filter(({ kind, id }) => kind === 'actor' && id === 'party')
       .map((row) => [row.order, row]),
   )
-  for (let i = 1; i < steps.length; i++) {
-    const previous = steps[i - 1]
-    const next = steps[i]
-    const before = commits.get(previous.order)
-    const after = commits.get(next.order)
+  // Offline callers supply the receipt separately from the native trace.
+  // Bind the clock to the actual endpoints before comparing successive beats.
+  let previous
+  for (const [index, step] of steps.entries()) {
+    const commit = commits.get(step.order)
     assert(
-      Number.isSafeInteger(before?.tick) &&
-        Number.isSafeInteger(after?.tick) &&
-        before.sceneVisit === after.sceneVisit &&
-        before.source === previous.source &&
-        after.source === next.source,
-      `route step ${i}→${i + 1} lacks its native movement clock`,
+      Number.isSafeInteger(commit?.tick) &&
+        Number.isSafeInteger(commit.sceneVisit) &&
+        commit.sceneVisit > 0 &&
+        commit.source === step.source &&
+        commit.scene === step.scene &&
+        (!previous || previous.sceneVisit === commit.sceneVisit),
+      `route step ${index + 1} lacks its native movement clock`,
     )
-    assert.equal(
-      after.tick,
-      before.tick + 1,
-      `route step ${i}→${i + 1} used an extra world beat (${before.tick}→${after.tick})`,
-    )
+    assert.deepEqual(commit.before?.position, step.from, `route step ${index + 1} start position`)
+    assert.deepEqual(commit.state?.position, step.to, `route step ${index + 1} end position`)
+    if (previous) {
+      assert.equal(
+        commit.tick,
+        previous.tick + 1,
+        `route step ${index}→${index + 1} used an extra world beat (${previous.tick}→${commit.tick})`,
+      )
+    }
+    previous = commit
   }
 }
 
