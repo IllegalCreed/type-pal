@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict'
+import { isDeepStrictEqual } from 'node:util'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { gameNpcRequestedFrame } from './game-pose-semantics.mjs'
-import { verifyOpeningWaitReceipt } from './opening-hold-intent.mjs'
 import { verifyCommandOrigin } from './script-command-origin.mjs'
+import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 
 const leaf = (row) => row.occurrence?.command?.command
 const turnTarget = (command) => {
@@ -19,7 +20,7 @@ const nativeLanding = (trace, turn, origin) =>
       event.order < turn.order &&
       event.source === origin &&
       event.before &&
-      JSON.stringify(event.before.position) !== JSON.stringify(event.state.position),
+      !isDeepStrictEqual(event.before.position, event.state.position),
   )
 
 export function touchTurnCompletion(events, command) {
