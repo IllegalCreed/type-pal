@@ -5,7 +5,7 @@ import { checkPersistentEffects } from './persistent-effect-model.mjs'
 import { verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
 import { completedWorldDraw } from './world-draw-test-fixture.mjs'
 
-test('automatic wait receipts preserve remaining time across a real take/release, rejecting lost time and missing ownership', () => {
+test('automatic wait receipts preserve remaining time across take/release, rejecting lost time and missing ownership', () => {
   const self = { scene: 's003', entity: 'e62' }
   const occurrence = {
     id: 7,

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as same } from 'node:util'
-import { verifyCommandOrigin } from './script-command-origin.mjs'
+import { commandCompletion, verifyCommandOrigin } from './script-command-origin.mjs'
 
 const leaf = (event) => event.occurrence?.command?.command
 const identified = (value) => Number.isSafeInteger(value) && value > 0
@@ -8,21 +8,6 @@ const identified = (value) => Number.isSafeInteger(value) && value > 0
 function one(matches, label) {
   assert.equal(matches.length, 1, `replaced wait lacks unique ${label}`)
   return matches[0]
-}
-
-function commandCompletion(events, start, label) {
-  const completed = one(
-    events.filter(
-      (event) =>
-        event.phase === 'leaf-completed' &&
-        event.runId === start.runId &&
-        event.occurrence?.id === start.occurrence.id,
-    ),
-    label,
-  )
-  assert.equal(completed.source, 'script-runner-core', `${label} lacks its caller`)
-  verifyCommandOrigin(start, completed)
-  return completed
 }
 
 function originalBinding(events, start, owner) {

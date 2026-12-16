@@ -13,8 +13,11 @@ for (const path of paths) {
     ...raw,
     causes: raw.causes.filter((event) => event.order !== proof.continuation),
   }
-  assert.throws(() =>
-    assertBoatRouteTerminal(incomplete, report.engine, report.boatMotion.interval),
+  assert.throws(
+    () => assertBoatRouteTerminal(incomplete, report.engine, report.boatMotion.interval),
+    report.engine === 'game'
+      ? /lacks its actual primary continuation/
+      : /unique completed leaf for boat ride/,
   )
   const wrongPose = {
     ...raw,

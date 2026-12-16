@@ -445,6 +445,64 @@ function recordedComposites(terminal) {
   }
 }
 
+test('006 departure needs the original route and the actual ride and boarding completions', async (t) => {
+  const { raw, startOrder } = collectBoat(await readBoatContract())
+  assert.deepEqual(raw.errors, [])
+  const endOrder = npcStoryBoundary(raw).afterOrder
+  const terminal = assertBoatRouteTerminal(raw, 'reforge', { startOrder, endOrder })
+  const first = raw.causes.find(
+    (event) => event.phase === 'command' && event.occurrence?.command?.command?.kind === 'ride',
+  )
+  const wrongFirstLeg = structuredClone(raw)
+  for (const event of wrongFirstLeg.causes) {
+    if (event.occurrence?.id === first.occurrence.id) event.occurrence.command.command.to.row = 51.5
+  }
+  assert.throws(
+    () => assertBoatRouteTerminal(wrongFirstLeg, 'reforge', { startOrder, endOrder }),
+    /primary first stride/,
+  )
+  const missingFirstCompletion = {
+    ...raw,
+    causes: raw.causes.filter((event) => event.order !== terminal.legs[0].completion),
+  }
+  assert.throws(
+    () => assertBoatRouteTerminal(missingFirstCompletion, 'reforge', { startOrder, endOrder }),
+    /completed leaf/,
+  )
+
+  const mount = raw.causes.find(
+    (event) =>
+      event.phase === 'leaf-completed' && event.occurrence?.command?.command?.kind === 'mountParty',
+  )
+  const ride = raw.causes.find((event) => event.order === terminal.legs[0].completion)
+  assert(mount && ride)
+  for (const [label, receipt, change, reason] of [
+    ['another boarding run', mount, { runId: mount.runId + 1 }, /unique boarding completion/],
+    [
+      'a draw in place of boarding',
+      mount,
+      { source: 'draw' },
+      /boarding completion lacks its caller/,
+    ],
+    [
+      'another ride runner',
+      ride,
+      { runnerId: ride.runnerId + 1 },
+      /leaf-completed changed runnerId/,
+    ],
+  ]) {
+    await t.test(label, () => {
+      const causes = raw.causes.map((event) =>
+        event === receipt ? { ...event, ...change } : event,
+      )
+      assert.throws(
+        () => assertBoatRouteTerminal({ ...raw, causes }, 'reforge', { startOrder, endOrder }),
+        reason,
+      )
+    })
+  }
+})
+
 test('006 offline specialization rederives bound boat draws, rejects borrowed final state and checks motion between unchanged dialogue pages', async (t) => {
   const directory = await mkdtemp(join(tmpdir(), 'pal-boat-proof-'))
   t.after(() => rm(directory, { recursive: true, force: true }))
@@ -579,25 +637,6 @@ test('006 offline specialization rederives bound boat draws, rejects borrowed fi
   assert.throws(
     () => assertBoatRiderPose(noDraw, 'reforge', terminal),
     /missing\/repeated actual draw/,
-  )
-  const first = raw.causes.find(
-    (event) => event.phase === 'command' && event.occurrence?.command?.command?.kind === 'ride',
-  )
-  const wrongFirstLeg = structuredClone(raw)
-  for (const event of wrongFirstLeg.causes) {
-    if (event.occurrence?.id === first.occurrence.id) event.occurrence.command.command.to.row = 51.5
-  }
-  assert.throws(
-    () => assertBoatRouteTerminal(wrongFirstLeg, 'reforge', { startOrder, endOrder }),
-    /primary first stride/,
-  )
-  const missingFirstCompletion = {
-    ...raw,
-    causes: raw.causes.filter((event) => event.order !== terminal.legs[0].completion),
-  }
-  assert.throws(
-    () => assertBoatRouteTerminal(missingFirstCompletion, 'reforge', { startOrder, endOrder }),
-    /completed leaf/,
   )
   const lateCurtain = structuredClone(composite)
   lateCurtain.frames[1].pixels = 0
