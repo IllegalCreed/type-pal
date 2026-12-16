@@ -47,27 +47,26 @@ function withAuthority(authority, actor, owner) {
 export function authoredOwnership(command, start) {
   const before = start.lifecycle?.authority
   requireTrace(before, 'authority-command-input', 'actual authority snapshot', before, 'unknown')
-  const c = command
   const expected = new Map()
-  if (authorityIdentity.has(c.kind) || ['loadScene', 'runEntityTrigger'].includes(c.kind))
-    return Object.fromEntries(expected)
+  if (
+    authorityIdentity.has(command.kind) ||
+    ['loadScene', 'runEntityTrigger'].includes(command.kind)
+  )
+    return {}
   const detach = (parent) => {
     for (const [id, owner] of Object.entries(before))
       if (owner.kind === 'mount' && owner.parent === parent) expected.set(id, null)
   }
-  const partyTake = () => {
+  if (['teleportParty', 'moveParty', 'nudgeParty'].includes(command.kind)) {
     if (before.party?.kind === 'mount') detach(before.party.parent)
     expected.set('party', { kind: 'script' })
-  }
-  if (['teleportParty', 'moveParty', 'nudgeParty'].includes(c.kind)) {
-    partyTake()
     return Object.fromEntries(expected)
   }
-  if (c.kind === 'releaseEntity' && !c.target) {
+  if (command.kind === 'releaseEntity' && !command.target) {
     for (const id of Object.keys(before)) expected.set(id, null)
     return Object.fromEntries(expected)
   }
-  const target = c.kind === 'chasePlayer' ? start.occurrence.self : c.target
+  const target = command.kind === 'chasePlayer' ? start.occurrence.self : command.target
   if (
     [
       'takeEntity',
@@ -79,7 +78,7 @@ export function authoredOwnership(command, start) {
       'mountParty',
       'ride',
       'setEntityState',
-    ].includes(c.kind)
+    ].includes(command.kind)
   ) {
     requireTrace(
       target?.scene && target?.entity,
@@ -88,12 +87,12 @@ export function authoredOwnership(command, start) {
       target,
       'unknown',
     )
-    if (target.scene !== start.scene) return Object.fromEntries(expected)
+    if (target.scene !== start.scene) return {}
     const id = target.entity
-    if (c.kind === 'releaseEntity') expected.set(id, null)
-    else if (c.kind === 'setEntityState') {
-      if (c.state <= 0) detach(id)
-    } else if (c.kind === 'mountParty' || c.kind === 'ride') {
+    if (command.kind === 'releaseEntity') expected.set(id, null)
+    else if (command.kind === 'setEntityState') {
+      if (command.state <= 0) detach(id)
+    } else if (command.kind === 'mountParty' || command.kind === 'ride') {
       requireTrace(
         start.poses?.[id]?.state?.visible === true,
         'mount-target-evidence',
@@ -101,9 +100,18 @@ export function authoredOwnership(command, start) {
         start.poses?.[id],
         'unknown',
       )
-      if (c.kind === 'mountParty' || before.party?.kind !== 'mount' || before.party.parent !== id) {
-        expected.set('party', { kind: 'mount', parent: id, dx: c.dx ?? 0, dy: c.dy ?? 0 })
-        for (const rider of c.riders ?? []) {
+      if (
+        command.kind === 'mountParty' ||
+        before.party?.kind !== 'mount' ||
+        before.party.parent !== id
+      ) {
+        expected.set('party', {
+          kind: 'mount',
+          parent: id,
+          dx: command.dx ?? 0,
+          dy: command.dy ?? 0,
+        })
+        for (const rider of command.riders ?? []) {
           requireTrace(
             start.poses?.[rider.target.entity]?.state?.visible === true,
             'mount-rider-evidence',
@@ -119,11 +127,17 @@ export function authoredOwnership(command, start) {
           })
         }
       }
-      if (c.kind === 'ride') expected.set(id, { kind: 'script' })
+      if (command.kind === 'ride') expected.set(id, { kind: 'script' })
     } else expected.set(id, { kind: 'script' })
     return Object.fromEntries(expected)
   }
-  requireTrace(false, 'unclassified-authority-command', 'audited authority effect', c, 'unknown')
+  requireTrace(
+    false,
+    'unclassified-authority-command',
+    'audited authority effect',
+    command,
+    'unknown',
+  )
 }
 
 export function checkAuthoredOwnership(trace) {
@@ -230,6 +244,267 @@ function sameLiveActivation(owner, actual) {
   )
 }
 
+function observeSession(state, event) {
+  const snapshot = event.lifecycle
+  requireTrace(
+    snapshot?.authority &&
+      snapshot?.epochs &&
+      Array.isArray(snapshot.activations) &&
+      Array.isArray(snapshot.restored),
+    'actual-lifecycle-snapshot',
+    'authority/epochs/activations/restored',
+    snapshot,
+    'unknown',
+  )
+  const epoch = Number(snapshot.sceneSession?.split(':').at(-1))
+  requireTrace(
+    Number.isSafeInteger(epoch) && epoch > 0,
+    'scene-session-identity',
+    'positive session epoch',
+    snapshot.sceneSession,
+    'unknown',
+  )
+  if (state.sessionEpoch === null)
+    state.sessionEpoch = event.phase === 'session-invalidated' ? epoch - 1 : epoch
+  if (event.phase === 'session-invalidated') {
+    requireTrace(
+      event.epoch === state.sessionEpoch + 1 && epoch === event.epoch,
+      'session-invalidation',
+      state.sessionEpoch + 1,
+      { receipt: event.epoch, snapshot: epoch },
+    )
+    state.sessionEpoch = event.epoch
+  }
+  requireTrace(
+    epoch === state.sessionEpoch,
+    'session-transition-observed',
+    state.sessionEpoch,
+    epoch,
+  )
+  state.lastActivations = snapshot.activations
+}
+
+function observeAuthority(state, event) {
+  const snapshot = event.lifecycle
+  if (state.authority === null) {
+    state.authority = structuredClone(snapshot.authority)
+    state.epochs = structuredClone(snapshot.epochs)
+    if (event.phase === 'authority-changed') {
+      state.authority = withAuthority(state.authority, event.actor, event.before)
+      state.epochs = { ...state.epochs, [event.actor]: event.epochBefore }
+    }
+  }
+  if (event.phase === 'authority-changed') {
+    requireTrace(
+      event.source === 'motion-runtime-coordinator',
+      'authority-producer',
+      'motion-runtime-coordinator',
+      event.source,
+      'unknown',
+    )
+    const before = own(state.authority, event.actor) ?? null
+    const epoch = own(state.epochs, event.actor) ?? 0
+    requireTrace(same(before, event.before), 'authority-before', before, event.before)
+    requireTrace(
+      event.epochBefore === epoch && event.epochAfter === event.epochBefore + 1,
+      'authority-epoch',
+      { before: epoch, after: epoch + 1 },
+      { before: event.epochBefore, after: event.epochAfter },
+    )
+    state.authority = withAuthority(state.authority, event.actor, event.after)
+    state.epochs = { ...state.epochs, [event.actor]: event.epochAfter }
+    state.commits++
+  }
+  if (
+    ['command', 'run-started', 'run-ended', 'stage-settled', 'authority-changed'].includes(
+      event.phase,
+    )
+  ) {
+    requireTrace(
+      same(state.authority, snapshot.authority) && same(state.epochs, snapshot.epochs),
+      'authority-mutations-complete',
+      { authority: state.authority, epochs: state.epochs },
+      { authority: snapshot.authority, epochs: snapshot.epochs },
+    )
+  }
+}
+
+function observeActivation(state, event) {
+  // A snapshot can confirm an active runner but cannot replace its start record.
+  const snapshot = event.lifecycle
+  if (event.phase === 'auto-started') {
+    requireTrace(
+      Number.isSafeInteger(event.activationId) && !state.activations[event.activationId],
+      'fresh-activation',
+      'new signal identity',
+      event.activationId,
+    )
+    const actual = snapshot.activations.find(
+      (activation) => activation.activityId === event.activationId,
+    )
+    requireTrace(
+      actual &&
+        !actual.aborted &&
+        actual.entity === event.entity &&
+        actual.epoch === event.epoch &&
+        actual.sceneSession === event.sceneSession,
+      'activation-registration',
+      { entity: event.entity, epoch: event.epoch, sceneSession: event.sceneSession },
+      actual,
+    )
+    state.activations = {
+      ...state.activations,
+      [event.activationId]: {
+        entity: event.entity,
+        epoch: event.epoch,
+        sceneSession: event.sceneSession,
+        aborted: false,
+        ended: false,
+      },
+    }
+  }
+  if (['auto-aborted', 'auto-error', 'auto-ended'].includes(event.phase)) {
+    const activation = state.activations[event.activationId]
+    requireTrace(
+      activation &&
+        !activation.ended &&
+        activation.entity === event.entity &&
+        activation.epoch === event.epoch &&
+        activation.sceneSession === event.sceneSession,
+      'activation-lifetime',
+      'observed live activation',
+      event,
+      'unknown',
+    )
+    if (event.phase === 'auto-aborted') {
+      requireTrace(!activation.aborted, 'single-abort', false, activation.aborted)
+      state.activations = {
+        ...state.activations,
+        [event.activationId]: { ...activation, aborted: true },
+      }
+    }
+    if (event.phase === 'auto-ended') {
+      requireTrace(
+        activation.aborted === event.aborted,
+        'abort-observed',
+        event.aborted,
+        activation.aborted,
+      )
+      requireTrace(
+        !event.error || event.error.aborted,
+        'automatic-completed-without-error',
+        null,
+        event.error,
+      )
+      state.activations = {
+        ...state.activations,
+        [event.activationId]: { ...activation, ended: true },
+      }
+    }
+  }
+}
+
+function observeGate(state, event) {
+  if (event.phase === 'gate-wait') {
+    requireTrace(
+      Number.isSafeInteger(event.gateId) && !state.gates[event.gateId],
+      'fresh-gate',
+      'new waiter',
+      event.gateId,
+    )
+    state.gates = {
+      ...state.gates,
+      [event.gateId]: {
+        activity: event.signalActivityId,
+        run: event.runId,
+        occurrence: event.occurrence,
+        order: event.order,
+        settled: false,
+      },
+    }
+  }
+  if (['gate-ready', 'gate-rejected'].includes(event.phase)) {
+    const gate = state.gates[event.gateId]
+    requireTrace(
+      gate &&
+        !gate.settled &&
+        gate.activity === event.signalActivityId &&
+        gate.run === event.runId &&
+        same(gate.occurrence, event.occurrence),
+      'gate-settlement-owner',
+      'same pending waiter and registered owner',
+      event,
+    )
+    state.gates = { ...state.gates, [event.gateId]: { ...gate, settled: true } }
+  }
+}
+
+function checkDispatch(state, event) {
+  const snapshot = event.lifecycle
+  state.commands++
+  const occurrence = event.occurrence
+  if (occurrence?.timing === 'auto') {
+    const activation = state.activations[event.activityId],
+      actual = snapshot.activations.find((x) => x.activityId === event.activityId)
+    requireTrace(
+      sameLiveActivation(activation, actual) &&
+        activation.entity === occurrence.self?.entity &&
+        activation.sceneSession === snapshot.sceneSession,
+      'live-automatic-owner',
+      'live activation in current scene session',
+      { owner: activation, actual, self: occurrence.self, sceneSession: snapshot.sceneSession },
+      'unknown',
+    )
+    requireTrace(
+      occurrence.self.scene === event.scene && snapshot.scene === event.scene,
+      'automatic-scene',
+      event.scene,
+      { self: occurrence.self, actual: snapshot.scene },
+    )
+    requireTrace(
+      own(snapshot.authority, occurrence.self.entity)?.kind !== 'script',
+      'taken-owner-cannot-dispatch',
+      'not script-owned',
+      own(snapshot.authority, occurrence.self.entity),
+    )
+  }
+  for (const gate of Object.values(state.gates))
+    requireTrace(
+      gate.settled || gate.run !== event.runId || gate.occurrence?.id === occurrence?.id,
+      'gate-before-next-command',
+      'settled waiter',
+      { gate, command: event.order },
+    )
+}
+
+function checkActivationBoundary(state) {
+  requireTrace(
+    state.commands > 0,
+    'lifecycle-evidence',
+    'observed commands',
+    state.commands,
+    'unknown',
+  )
+  for (const [id, activation] of Object.entries(state.activations)) {
+    const actual = state.lastActivations.find((x) => x.activityId === Number(id))
+    requireTrace(
+      activation.ended ? !actual : sameLiveActivation(activation, actual),
+      'activation-end-observed',
+      'ended or still live at the boundary',
+      { id, recorded: activation, actual },
+      'unknown',
+    )
+  }
+  for (const activation of state.lastActivations)
+    requireTrace(
+      state.activations[activation.activityId] && !state.activations[activation.activityId].ended,
+      'activation-start-observed',
+      'observed live activation',
+      activation,
+      'unknown',
+    )
+}
+
 /** Validate executed mutations and actual activation/gate lifetimes, not command names.
  * Open background work at a story boundary is legal; completion is not fabricated there.
  * The actor's authority map is checkpointed independently by the real host snapshot.
@@ -263,242 +538,16 @@ export function checkAutomaticLifecycle(trace) {
       // only before changing it so a rejected transition still reports its pre-state.
       copyState: (state) => ({ ...state }),
       transitions: {
-        cause: (s, e) => {
-          const l = e.lifecycle
-          requireTrace(
-            l?.authority && l?.epochs && Array.isArray(l.activations) && Array.isArray(l.restored),
-            'actual-lifecycle-snapshot',
-            'authority/epochs/activations/restored',
-            l,
-            'unknown',
-          )
-          const epoch = Number(l.sceneSession?.split(':').at(-1))
-          requireTrace(
-            Number.isSafeInteger(epoch) && epoch > 0,
-            'scene-session-identity',
-            'positive session epoch',
-            l.sceneSession,
-            'unknown',
-          )
-          if (s.sessionEpoch === null)
-            s.sessionEpoch = e.phase === 'session-invalidated' ? epoch - 1 : epoch
-          if (e.phase === 'session-invalidated') {
-            requireTrace(
-              e.epoch === s.sessionEpoch + 1 && epoch === e.epoch,
-              'session-invalidation',
-              s.sessionEpoch + 1,
-              { receipt: e.epoch, snapshot: epoch },
-            )
-            s.sessionEpoch = e.epoch
-          }
-          requireTrace(
-            epoch === s.sessionEpoch,
-            'session-transition-observed',
-            s.sessionEpoch,
-            epoch,
-          )
-          s.lastActivations = l.activations
-          if (s.authority === null) {
-            s.authority = structuredClone(l.authority)
-            s.epochs = structuredClone(l.epochs)
-            if (e.phase === 'authority-changed') {
-              s.authority = withAuthority(s.authority, e.actor, e.before)
-              s.epochs = { ...s.epochs, [e.actor]: e.epochBefore }
-            }
-            // A recording may start after an activation was created. It must retain an earlier
-            // start receipt to prove that activation rather than synthesizing one from a snapshot.
-          }
-          if (e.phase === 'authority-changed') {
-            requireTrace(
-              e.source === 'motion-runtime-coordinator',
-              'authority-producer',
-              'motion-runtime-coordinator',
-              e.source,
-              'unknown',
-            )
-            requireTrace(
-              same(own(s.authority, e.actor) ?? null, e.before),
-              'authority-before',
-              own(s.authority, e.actor) ?? null,
-              e.before,
-            )
-            requireTrace(
-              e.epochBefore === (own(s.epochs, e.actor) ?? 0) && e.epochAfter === e.epochBefore + 1,
-              'authority-epoch',
-              { before: own(s.epochs, e.actor) ?? 0, after: (own(s.epochs, e.actor) ?? 0) + 1 },
-              { before: e.epochBefore, after: e.epochAfter },
-            )
-            s.authority = withAuthority(s.authority, e.actor, e.after)
-            s.epochs = { ...s.epochs, [e.actor]: e.epochAfter }
-            s.commits++
-          }
-          if (
-            ['command', 'run-started', 'run-ended', 'stage-settled', 'authority-changed'].includes(
-              e.phase,
-            )
-          ) {
-            requireTrace(
-              same(s.authority, l.authority) && same(s.epochs, l.epochs),
-              'authority-mutations-complete',
-              { authority: s.authority, epochs: s.epochs },
-              { authority: l.authority, epochs: l.epochs },
-            )
-          }
-          if (e.phase === 'auto-started') {
-            requireTrace(
-              Number.isSafeInteger(e.activationId) && !s.activations[e.activationId],
-              'fresh-activation',
-              'new signal identity',
-              e.activationId,
-            )
-            const actual = l.activations.find((a) => a.activityId === e.activationId)
-            requireTrace(
-              actual &&
-                !actual.aborted &&
-                actual.entity === e.entity &&
-                actual.epoch === e.epoch &&
-                actual.sceneSession === e.sceneSession,
-              'activation-registration',
-              { entity: e.entity, epoch: e.epoch, sceneSession: e.sceneSession },
-              actual,
-            )
-            s.activations = {
-              ...s.activations,
-              [e.activationId]: {
-                entity: e.entity,
-                epoch: e.epoch,
-                sceneSession: e.sceneSession,
-                aborted: false,
-                ended: false,
-              },
-            }
-          }
-          if (['auto-aborted', 'auto-error', 'auto-ended'].includes(e.phase)) {
-            const a = s.activations[e.activationId]
-            requireTrace(
-              a &&
-                !a.ended &&
-                a.entity === e.entity &&
-                a.epoch === e.epoch &&
-                a.sceneSession === e.sceneSession,
-              'activation-lifetime',
-              'observed live activation',
-              e,
-              'unknown',
-            )
-            if (e.phase === 'auto-aborted') {
-              requireTrace(!a.aborted, 'single-abort', false, a.aborted)
-              s.activations = { ...s.activations, [e.activationId]: { ...a, aborted: true } }
-            }
-            if (e.phase === 'auto-ended') {
-              requireTrace(a.aborted === e.aborted, 'abort-observed', e.aborted, a.aborted)
-              requireTrace(
-                !e.error || e.error.aborted,
-                'automatic-completed-without-error',
-                null,
-                e.error,
-              )
-              s.activations = { ...s.activations, [e.activationId]: { ...a, ended: true } }
-            }
-          }
-          if (e.phase === 'gate-wait') {
-            requireTrace(
-              Number.isSafeInteger(e.gateId) && !s.gates[e.gateId],
-              'fresh-gate',
-              'new waiter',
-              e.gateId,
-            )
-            s.gates = {
-              ...s.gates,
-              [e.gateId]: {
-                activity: e.signalActivityId,
-                run: e.runId,
-                occurrence: e.occurrence,
-                order: e.order,
-                settled: false,
-              },
-            }
-          }
-          if (['gate-ready', 'gate-rejected'].includes(e.phase)) {
-            const g = s.gates[e.gateId]
-            requireTrace(
-              g &&
-                !g.settled &&
-                g.activity === e.signalActivityId &&
-                g.run === e.runId &&
-                same(g.occurrence, e.occurrence),
-              'gate-settlement-owner',
-              'same pending waiter and registered owner',
-              e,
-            )
-            s.gates = { ...s.gates, [e.gateId]: { ...g, settled: true } }
-          }
-          if (e.phase === 'command') {
-            s.commands++
-            const o = e.occurrence
-            if (o?.timing === 'auto') {
-              const a = s.activations[e.activityId],
-                actual = l.activations.find((x) => x.activityId === e.activityId)
-              requireTrace(
-                sameLiveActivation(a, actual) &&
-                  a.entity === o.self?.entity &&
-                  a.sceneSession === l.sceneSession,
-                'live-automatic-owner',
-                'live activation in current scene session',
-                { owner: a, actual, self: o.self, sceneSession: l.sceneSession },
-                'unknown',
-              )
-              requireTrace(
-                o.self.scene === e.scene && l.scene === e.scene,
-                'automatic-scene',
-                e.scene,
-                { self: o.self, actual: l.scene },
-              )
-              requireTrace(
-                own(l.authority, o.self.entity)?.kind !== 'script',
-                'taken-owner-cannot-dispatch',
-                'not script-owned',
-                own(l.authority, o.self.entity),
-              )
-            }
-            for (const gate of Object.values(s.gates))
-              requireTrace(
-                gate.settled || gate.run !== e.runId || gate.occurrence?.id === o?.id,
-                'gate-before-next-command',
-                'settled waiter',
-                { gate, command: e.order },
-              )
-          }
-          return s
+        cause(state, event) {
+          observeSession(state, event)
+          observeAuthority(state, event)
+          observeActivation(state, event)
+          observeGate(state, event)
+          if (event.phase === 'command') checkDispatch(state, event)
+          return state
         },
       },
-      accept: (s) => {
-        requireTrace(
-          s.commands > 0,
-          'lifecycle-evidence',
-          'observed commands',
-          s.commands,
-          'unknown',
-        )
-        for (const [id, a] of Object.entries(s.activations)) {
-          const actual = s.lastActivations.find((x) => x.activityId === Number(id))
-          requireTrace(
-            a.ended ? !actual : sameLiveActivation(a, actual),
-            'activation-end-observed',
-            'ended or still live at the boundary',
-            { id, recorded: a, actual },
-            'unknown',
-          )
-        }
-        for (const a of s.lastActivations)
-          requireTrace(
-            s.activations[a.activityId] && !s.activations[a.activityId].ended,
-            'activation-start-observed',
-            'observed live activation',
-            a,
-            'unknown',
-          )
-      },
+      accept: checkActivationBoundary,
     },
     records.map((e) => ({ ...e, type: 'cause' })),
   )
