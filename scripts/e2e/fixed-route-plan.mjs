@@ -249,6 +249,9 @@ export async function executeFixedRouteHandoff({
     route: { ...entering, completion: { ...entering.completion, mode: 'blocked-world' } },
     health,
     beforeFirstInput,
+    // Establish the page binding on approach. Connecting inside the blocked
+    // arrival paint would spend the window for the first queued departure key.
+    releaseOnCommit: consecutiveSteps,
     onInput: onInput(first),
   })
   const { readyStart } = await replayCommittedRoute({
@@ -260,6 +263,9 @@ export async function executeFixedRouteHandoff({
     arrivalActor,
     observeNativeKeyups,
     consecutiveSteps,
+    // A one-step turn can cross another world tick while its receipt travels.
+    // Send the real keyup on commit and still require the native keyup receipt.
+    releaseOnCommit: consecutiveSteps,
     onInput: onInput(next),
   })
   assert(readyStart?.ready, 'missing native first controllable pose at the handoff')

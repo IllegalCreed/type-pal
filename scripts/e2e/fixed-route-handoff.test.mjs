@@ -3,7 +3,7 @@ import test from 'node:test'
 import { executeFixedRouteHandoff, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { RETURN_ROUTE, returnLegCompletion } from './return-to-inn-route.mjs'
-import { partyCommit, routeBrowser } from './route-browser-fixture.mjs'
+import { partyCommit, releaseContext, routeBrowser } from './route-browser-fixture.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
 
 test('a native door paint queues the ordinary key and preserves both fixed-route receipts', async (t) => {
@@ -26,11 +26,18 @@ test('a native door paint queues the ordinary key and preserves both fixed-route
     'already unblocked': /no longer the observed blocked world/u,
     'missing exit': /missing handoff touch target/u,
   }
-  for (const scenario of ['valid handoff', 'return route identity', ...Object.keys(failures)]) {
+  const delayedTurn = 'a delayed village turn receipt cannot hold Right for another step'
+  for (const scenario of [
+    'valid handoff',
+    delayedTurn,
+    'return route identity',
+    ...Object.keys(failures),
+  ]) {
     await t.test(scenario, async (t) => {
+      const consecutiveSteps = scenario === delayedTurn
       const isReturn = scenario === 'return route identity'
       const [entrance, dock] = isReturn ? returnRoute : boat
-      const { host, point, evaluate } = routeBrowser()
+      const { host, point, evaluate, target } = routeBrowser()
       t.after(() => host.__routeCancel())
       const trace = []
       const actions = []
@@ -52,29 +59,57 @@ test('a native door paint queues the ordinary key and preserves both fixed-route
         })
       }
       publish(view, 'render:world')
+      const held = new Set()
+      let observedTurn = false
       const page = {
-        evaluate: (fn, arg) => {
+        context: releaseContext(host),
+        evaluate: async (fn, arg) => {
           if (scenario === 'already unblocked' && arg?.fromBlockedWorld)
             publish({ ...view, ready: true }, 'render:world')
-          return evaluate(fn, arg)
+          const result = await evaluate(fn, arg)
+          // Hold back the ordinary RPC result across the next input tick at
+          // the one-step right turn. A real keyup must already have been sent.
+          if (
+            consecutiveSteps &&
+            arg?.handoff?.key === 'ArrowRight' &&
+            view.scene === 's004' &&
+            view.position[0] === 101 &&
+            view.position[1] === 38
+          ) {
+            observedTurn = true
+            if (held.has('ArrowRight'))
+              publish({ ...view, position: [102, 38, 0] }, 'commit:player.input')
+          }
+          return result
         },
         keyboard: {
           async down(key) {
+            held.add(key)
+            // A queued keydown is sent before the next receipt subscription.
+            // Its world tick runs after the preceding keyup has armed the turn.
+            if (consecutiveSteps) await new Promise((resolve) => setImmediate(resolve))
             if (plan === dock && stepIndex === 0 && scenario !== 'premature commit') {
               assert.equal(view.ready, false, 'the normal down key arrives in the blocked world')
               publish({ ...view, ready: true }, 'render:world')
             }
             assert.equal(plan.steps[stepIndex].key, key)
-            while (plan.steps[stepIndex]?.key === key) {
+            const active = plan
+            while (plan === active && plan.steps[stepIndex]?.key === key) {
               const step = plan.steps[stepIndex++]
               trace.push({
                 ...partyCommit(trace.length + 1, step.source, view.position, step.to),
                 scene: step.scene,
+                tick: trace.length + 1,
+                sceneVisit: view.sceneVisit,
               })
               publish({ ...view, position: step.to }, step.source)
             }
           },
-          async up() {
+          async up(key) {
+            held.delete(key)
+            const event = new Event('keyup')
+            Object.defineProperties(event, { isTrusted: { value: true }, key: { value: key } })
+            target.dispatchEvent(event)
             if (stepIndex < plan.steps.length) return
             publish(
               {
@@ -96,6 +131,7 @@ test('a native door paint queues the ordinary key and preserves both fixed-route
           engine,
           entering: entrance,
           departing: dock,
+          consecutiveSteps,
           report,
           arrivalActor: isReturn ? undefined : 'e95',
           phase: 'miao-leader',
@@ -116,6 +152,8 @@ test('a native door paint queues the ordinary key and preserves both fixed-route
         return
       }
       await run()
+      assert.equal(observedTurn, consecutiveSteps)
+      assert.deepEqual([...held], [])
       assertInputLedger(actions, { requireReceipts: true })
       const receipt = report.route.legs
       assert.deepEqual(
