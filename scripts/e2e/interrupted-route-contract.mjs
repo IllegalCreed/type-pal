@@ -60,6 +60,10 @@ export function verifySelectedRouteTerminal(route, index, target) {
       target,
       'completed first leg does not reach its exact primary target',
     )
+  else {
+    const [col, row] = route.commits.at(-1).to
+    assert(col === target[0] && row > target[1], 'cancelled route reached or passed its target')
+  }
   return settled
 }
 
@@ -71,19 +75,26 @@ export function verifySelectedRouteHandoff(take, select, release, first, second)
     take &&
       select &&
       release &&
+      Number.isSafeInteger(take.runId) &&
+      take.runId > 0 &&
       take.runId === select.runId &&
       take.runId === release.runId &&
       take.order < select.order &&
-      select.order < release.order &&
-      (first.settled
-        ? Number.isSafeInteger(first.lastCommitOrder) &&
-          first.lastCommitOrder < take.order &&
-          first.lastCommitOrder < first.to &&
-          first.to < release.order
-        : select.order < first.to) &&
-      release.order < second.from,
+      select.order < release.order,
     'route cancellation lacks real foreground take/select/release',
   )
+  assert(
+    Number.isSafeInteger(first.lastCommitOrder) &&
+      first.lastCommitOrder < take.order &&
+      first.lastCommitOrder < first.to,
+    'last approach displacement must occur before take and termination',
+  )
+  // Selecting the replacement aborts the old automatic runner synchronously.
+  // A successfully settled first leg can already be over when selection starts.
+  if (!first.settled)
+    assert(select.order < first.to, 'unfinished route was cancelled before selection')
+  assert(first.to < release.order, 'first route must end before release')
+  assert(release.order < second.from, 'second route began before release')
 }
 
 /** This is one installed two-leg source prefix, not an endpoint tolerance or a

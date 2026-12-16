@@ -82,6 +82,10 @@ export function expectedScriptCommands(specification) {
   const { flow, stage: stageId = flow.initial, branches = {}, name } = specification
   const stage = flow.stages.find((s) => s.id === stageId)
   assert(stage, `${name}: execution contract lacks initial author stage`)
+  return projectStage(stage, branches)
+}
+
+function projectStage(stage, branches) {
   const steps = []
   appendSequence(stage.entry?.prepare ?? [], [stage.id, 'entry', 'prepare'], branches, steps)
   appendSequence(stage.body, [stage.id], branches, steps)
@@ -162,6 +166,86 @@ function appendSequence(body, prefix, branches, steps) {
   }
 }
 
+function verifyExecutionSequence(
+  run,
+  expected,
+  continuation,
+  { name, scene, self, timing, scope },
+) {
+  const proof = checkTransitionTrace(
+    {
+      id: 'finite-author-execution/v1',
+      initial: { pc: 0, order: -1, occurrences: new Set() },
+      // The set is local to one run. Only add an ID after all checks pass,
+      // preserving the full prefix for a failed transition without cloning it.
+      copyState: (state) => ({ ...state }),
+      transitions: {
+        execute: (s, { receipt: e }) => {
+          const o = e.occurrence
+          const context = {
+            engine: e.engine,
+            scene: e.scene,
+            visit: e.sceneVisit,
+            self: o.self,
+            timing: o.timing,
+            scope: o.scope,
+          }
+          const arrival = s.pc === expected.length - 1 ? continuation : null
+          const expectedContext = {
+            engine: 'reforge',
+            scene: arrival?.scene ?? scene,
+            visit: arrival?.sceneVisit ?? run[0].sceneVisit,
+            self,
+            timing,
+            scope,
+          }
+          requireTrace(
+            Number.isSafeInteger(e.sceneVisit) &&
+              e.sceneVisit > 0 &&
+              isDeepStrictEqual(context, expectedContext),
+            'execution-context',
+            expectedContext,
+            context,
+          )
+          requireTrace(
+            Number.isSafeInteger(e.order) && e.order > s.order,
+            'execution-order',
+            `> ${s.order}`,
+            e.order,
+          )
+          requireTrace(
+            Number.isSafeInteger(o.id) && o.id > 0 && !s.occurrences.has(o.id),
+            'execution-identity',
+            'fresh positive occurrence',
+            o.id,
+          )
+          const actual = { path: o.path, command: o.command }
+          requireTrace(
+            isDeepStrictEqual(actual, expected[s.pc]),
+            'execution-transition',
+            expected[s.pc],
+            actual,
+          )
+          s.occurrences.add(o.id)
+          return { pc: s.pc + 1, order: e.order, occurrences: s.occurrences }
+        },
+      },
+      accept: (s) =>
+        requireTrace(s.pc === expected.length, 'execution-complete', expected.length, s.pc),
+    },
+    run.map((receipt) => ({ type: 'execute', receipt })),
+  )
+  if (proof.status !== 'proved') {
+    const { before } = proof.witness
+    const witness = {
+      ...proof.witness,
+      before: { ...before, occurrences: [...before.occurrences] },
+    }
+    assert.equal(proof.status, 'proved', `${name}: ${JSON.stringify(witness)}`)
+  }
+  return { model: proof.model, checked: proof.checked }
+}
+
 /** Every specification is required exactly once, even if its whole run is absent from the trace. */
 export function verifyFiniteScriptRuns(events, specifications, sceneEvents = []) {
   const commands = events.filter((e) => e.phase === 'command')
@@ -208,70 +292,17 @@ export function verifyFiniteScriptRuns(events, specifications, sceneEvents = [])
       claimed.add(runId)
       // Read ALL commands with this runId, so a changed owner cannot hide an interior command.
       const run = commands.filter((e) => e.runId === runId)
-      const expected = expectedScriptCommands({ flow, stage: stageId, branches, name })
+      const expected = projectStage(stage, branches)
       const continuation = continuationScene
         ? verifySceneContinuation(events, sceneEvents, run, expected, continuationScene)
         : null
-      const proof = checkTransitionTrace(
-        {
-          id: 'finite-author-execution/v1',
-          initial: { pc: 0, order: -1, occurrences: [] },
-          transitions: {
-            execute: (s, { receipt: e }) => {
-              const o = e.occurrence
-              const context = {
-                engine: e.engine,
-                scene: e.scene,
-                visit: e.sceneVisit,
-                self: o.self,
-                timing: o.timing,
-                scope: o.scope,
-              }
-              const arrival = s.pc === expected.length - 1 ? continuation : null
-              const expectedContext = {
-                engine: 'reforge',
-                scene: arrival?.scene ?? scene,
-                visit: arrival?.sceneVisit ?? run[0].sceneVisit,
-                self,
-                timing,
-                scope,
-              }
-              requireTrace(
-                Number.isSafeInteger(e.sceneVisit) &&
-                  e.sceneVisit > 0 &&
-                  isDeepStrictEqual(context, expectedContext),
-                'execution-context',
-                expectedContext,
-                context,
-              )
-              requireTrace(
-                Number.isSafeInteger(e.order) && e.order > s.order,
-                'execution-order',
-                `> ${s.order}`,
-                e.order,
-              )
-              requireTrace(
-                Number.isSafeInteger(o.id) && o.id > 0 && !s.occurrences.includes(o.id),
-                'execution-identity',
-                'fresh positive occurrence',
-                o.id,
-              )
-              const actual = { path: o.path, command: o.command }
-              requireTrace(
-                isDeepStrictEqual(actual, expected[s.pc]),
-                'execution-transition',
-                expected[s.pc],
-                actual,
-              )
-              return { pc: s.pc + 1, order: e.order, occurrences: [...s.occurrences, o.id] }
-            },
-          },
-          accept: (s) =>
-            requireTrace(s.pc === expected.length, 'execution-complete', expected.length, s.pc),
-        },
-        run.map((receipt) => ({ type: 'execute', receipt })),
-      )
-      assert.equal(proof.status, 'proved', `${name}: ${JSON.stringify(proof.witness)}`)
+      const proof = verifyExecutionSequence(run, expected, continuation, {
+        name,
+        scene,
+        self,
+        timing,
+        scope,
+      })
       return {
         name,
         runId,
@@ -283,7 +314,7 @@ export function verifyFiniteScriptRuns(events, specifications, sceneEvents = [])
         occurrences: run,
         ...(continuation ? { continuation } : {}),
         command: run.at(-1),
-        proof: { model: proof.model, checked: proof.checked },
+        proof,
       }
     },
   )

@@ -51,3 +51,10 @@ test('completion cannot excuse a wrong leg, endpoint, stride, continuity or arri
     assert.throws(() => verifySelectedRouteTerminal(route, 0, [137, 72]))
   }
 })
+
+test('a cancelled leg cannot claim a prefix that already reached the destination', () => {
+  const route = completed()
+  route.terminal = 'motion-slot-cancelled'
+  route.commits[1].arrived = false
+  assert.throws(() => verifySelectedRouteTerminal(route, 0, [137, 72]), /cancelled.*target/)
+})

@@ -19,8 +19,23 @@ test('a queued motion acknowledgement cannot replace the actual pre-take complet
     verifySelectedRouteHandoff(take, select, { ...release, runId: 6 }, first, second),
   )
   assert.throws(() => verifySelectedRouteHandoff(take, select, release, first, { from: 49 }))
-  verifySelectedRouteHandoff(take, select, release, { settled: false, to: 40 }, second)
+  verifySelectedRouteHandoff(take, select, release, { ...first, settled: false, to: 40 }, second)
   assert.throws(() =>
-    verifySelectedRouteHandoff(take, select, release, { settled: false, to: 29 }, second),
+    verifySelectedRouteHandoff(take, select, release, { ...first, settled: false, to: 29 }, second),
   )
+})
+
+test('selection must cancel an unfinished approach before release without another step', () => {
+  const first = { settled: false, lastCommitOrder: 19, to: 32 }
+  const check = (leg) =>
+    verifySelectedRouteHandoff(
+      { order: 20, runId: 5 },
+      { order: 30, runId: 5 },
+      { order: 50, runId: 5 },
+      leg,
+      { from: 60 },
+    )
+  check(first)
+  assert.throws(() => check({ ...first, to: 51 }), /before release/)
+  assert.throws(() => check({ ...first, lastCommitOrder: 21 }), /before take/)
 })
