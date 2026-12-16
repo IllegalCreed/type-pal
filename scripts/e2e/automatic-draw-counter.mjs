@@ -1,30 +1,13 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { scopeNpcStoryTrace } from './npc-story-scope.mjs'
-import { compareNpcStateTraces, readNpcTrace } from './npc-transition-contract.mjs'
-import { checkSpriteResources } from './sprite-resource-contract.mjs'
+import { comparePatrol, readPatrolPair } from './patrol-counter-input.mjs'
 
 // A legal resource frame is not evidence of the effect that selected it.
 // This opt-in raw mutation never writes a recording or publishes acceptance.
 const [path, ...extra] = process.argv.slice(2)
 assert(path && !extra.length, 'usage: automatic-draw-counter.mjs 005_ACCEPTANCE')
-const acceptance = JSON.parse(await readFile(path, 'utf8'))
-assert.equal(acceptance.fragment, '005')
-const loaded = await Promise.all(acceptance.recordings.map((r) => readNpcTrace(r.report.path)))
-for (const [index, evidence] of loaded.entries()) {
-  assert.equal(evidence.reportSha256, acceptance.recordings[index].report.sha256)
-  assert.equal(evidence.traceSha256, acceptance.recordings[index].trace.sha256)
-}
-const [game, reforge] = loaded
-const resources = await checkSpriteResources(reforge.trace, 'reforge', process.cwd())
-assert.equal(resources.status, 'proved')
-const compare = (trace, rawTrace) =>
-  compareNpcStateTraces(game.trace, trace, '005', {
-    rawGame: game.rawTrace,
-    rawReforge: rawTrace,
-    frameCounts: resources.frameCounts,
-  })
-const baseline = compare(reforge.trace, reforge.rawTrace)
+const { game, reforge } = await readPatrolPair(path)
+const { comparison: baseline } = await comparePatrol(game, reforge.trace, reforge.rawTrace)
 assert.equal(baseline.storyTiming.status, 'passed')
 assert.deepEqual(
   baseline.findings.filter((e) => e.id === 'e93'),
@@ -36,24 +19,37 @@ assert(
   ),
   'baseline never exercised the causal automatic language certificate',
 )
-const replacement = reforge.rawTrace.events.find(
-  (e) => e.kind === 'actor-render' && e.id === 'e93' && e.state.frame === 13,
-)
-assert(replacement, 'actual earlier decoded frame-13 resource required')
-const draw = reforge.rawTrace.events.find(
-  (e) =>
-    e.kind === 'actor-render' &&
-    e.id === 'e93' &&
-    e.state.frame === 10 &&
-    e.order > replacement.state.frameResourceId &&
-    e.order > reforge.trace.renderScope.afterOrder,
-)
-assert(draw, 'actual frame-10 e93 draw required')
-assert.deepEqual(
-  draw.state.geometry.worldRect.slice(2),
-  replacement.state.geometry.worldRect.slice(2),
-  'replacement must preserve actual draw dimensions',
-)
+// Borrow a different, already drawn frame from the same sprite and visit.
+// Keep the actual dimensions so that resource validation alone cannot reject it.
+function sameSizeFramePair(trace, scope) {
+  const previous = new Map()
+  for (const event of trace.events) {
+    if (
+      event.kind !== 'actor-render' ||
+      event.id !== 'e93' ||
+      event.scene !== 's004' ||
+      event.source !== 'render:world' ||
+      event.state.drawStatus !== 'drawn' ||
+      event.order <= scope.afterOrder ||
+      event.order > scope.throughOrder
+    )
+      continue
+    const { resourceAssetId, geometry, frame, frameResourceId } = event.state
+    if (!Number.isSafeInteger(frameResourceId) || !Number.isSafeInteger(frame)) continue
+    const key = JSON.stringify([event.sceneVisit, resourceAssetId, geometry.worldRect.slice(2)])
+    const earlier = previous.get(key)
+    if (
+      earlier &&
+      earlier.state.frame !== frame &&
+      earlier.order < event.order &&
+      earlier.state.frameResourceId < event.order
+    )
+      return { draw: event, replacement: earlier }
+    previous.set(key, event)
+  }
+  assert.fail('need two differently indexed, equally sized e93 draws in one visit')
+}
+const { draw, replacement } = sameSizeFramePair(reforge.rawTrace, reforge.trace.renderScope)
 const variant = {
   ...reforge.rawTrace,
   events: reforge.rawTrace.events.map((event) =>
@@ -62,7 +58,7 @@ const variant = {
           ...event,
           state: {
             ...event.state,
-            frame: 13,
+            frame: replacement.state.frame,
             frameResourceId: replacement.state.frameResourceId,
           },
         }
@@ -70,9 +66,7 @@ const variant = {
   ),
 }
 const scoped = scopeNpcStoryTrace(variant, reforge.report.storyScope)
-const legal = await checkSpriteResources(scoped, 'reforge', process.cwd())
-assert.equal(legal.status, 'proved', 'counter must retain valid resource pixels')
-const rejected = compare(scoped, variant)
+const { comparison: rejected, resourceProof } = await comparePatrol(game, scoped, variant)
 assert(
   rejected.storyTiming.errors.some((error) =>
     error.includes('e93: incorrect actual rendered frame'),
@@ -92,8 +86,13 @@ console.log(
     kind: 'automatic-draw-counter',
     scope: 'diagnostic only; immutable archived raw; no acceptance',
     baseline: { storyTiming: baseline.storyTiming.status, entityFindings: 0 },
-    mutation: { order: draw.order, renderId: draw.renderId, from: 10, to: 13 },
-    resourceProof: legal.status,
+    mutation: {
+      order: draw.order,
+      renderId: draw.renderId,
+      from: draw.state.frame,
+      to: replacement.state.frame,
+    },
+    resourceProof,
     result: 'rejected',
     causalErrors: rejected.storyTiming.errors,
     findings: findings.map(({ type, id, field }) => ({ type, id, field })),

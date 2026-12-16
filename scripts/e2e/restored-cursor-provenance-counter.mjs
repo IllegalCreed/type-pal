@@ -1,38 +1,20 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
 import { isDeepStrictEqual as same } from 'node:util'
-import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
-import { movementTransitions, readNpcTrace } from './npc-transition-contract.mjs'
+import { patrolMotionReceipts, readPatrolCycles } from './patrol-counter-input.mjs'
 import { verifyRestoredAutomaticActivations } from './restored-automatic-cycle.mjs'
-import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
-import { verifyStoryMotion } from './story-motion-contract.mjs'
-import { storyProofPrefix } from './story-presentation-intent.mjs'
 
 // Opt-in diagnostic on immutable real recordings. This never publishes acceptance.
 const [path, ...extra] = process.argv.slice(2)
 assert(path && !extra.length, 'usage: restored-cursor-provenance-counter.mjs 005_ACCEPTANCE')
-const acceptance = JSON.parse(await readFile(path, 'utf8'))
-assert.equal(acceptance.fragment, '005')
-const loaded = await Promise.all(acceptance.recordings.map((r) => readNpcTrace(r.report.path)))
-for (const [index, evidence] of loaded.entries()) {
-  assert.equal(evidence.reportSha256, acceptance.recordings[index].report.sha256)
-  assert.equal(evidence.traceSha256, acceptance.recordings[index].trace.sha256)
-}
-const [game, reforge] = loaded.map((e) => storyProofPrefix(e.trace, e.rawTrace))
-const binding = acceptance.comparison.storyTiming.automaticLanguages.bindings.find(
-  (b) => b.entity === 'e91',
-)
+const { game, reforge, bindings } = await readPatrolCycles(path)
+const binding = bindings.find((b) => b.scene === 's004' && b.entity === 'e91')
 assert(binding, 'actual restored e91 binding required')
-const receipts = (trace) => {
-  const slots = verifyMotionSlotLifetimes(trace.causes)
-  const handoffs = verifyRuntimeHandoffs(trace)
-  return {
-    slots,
-    handoffs,
-    motion: verifyStoryMotion(trace, slots, [binding], movementTransitions, handoffs),
-  }
-}
-const positive = verifyRestoredAutomaticActivations(game, reforge, binding, receipts(reforge))
+const positive = verifyRestoredAutomaticActivations(
+  game,
+  reforge,
+  binding,
+  patrolMotionReceipts(reforge, binding),
+)
 const run = reforge.causes.find(
   (e) => e.phase === 'run-started' && e.runId === positive.restorations[0].runId,
 )
@@ -73,7 +55,7 @@ const variant = {
   }),
   events: reforge.events.map((event) => (event.order > capture.order ? replace(event) : event)),
 }
-const carried = receipts(variant)
+const carried = patrolMotionReceipts(variant, binding)
 assert.throws(
   () => verifyRestoredAutomaticActivations(game, variant, binding, carried),
   /saved cursor differs from its latest source actor observation/,
