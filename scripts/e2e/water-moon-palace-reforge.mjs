@@ -200,6 +200,7 @@ export async function runWaterMoonPalaceReforge(args = process.argv.slice(2), li
             engine,
             plan,
             beforeFirstInput,
+            consecutiveSteps: plan.id === routes.linger.id,
             scene: plan.steps[0].scene,
             id: plan.id,
             phase,
