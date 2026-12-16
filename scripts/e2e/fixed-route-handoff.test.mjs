@@ -3,7 +3,12 @@ import test from 'node:test'
 import { executeFixedRouteHandoff, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 import { RETURN_ROUTE, returnLegCompletion } from './return-to-inn-route.mjs'
-import { partyCommit, releaseContext, routeBrowser } from './route-browser-fixture.mjs'
+import {
+  dispatchRouteKeyup,
+  partyCommit,
+  releaseContext,
+  routeBrowser,
+} from './route-browser-fixture.mjs'
 import { storyInputPlan } from './story-input-plans.mjs'
 
 test('a native door paint queues the ordinary key and preserves both fixed-route receipts', async (t) => {
@@ -107,9 +112,7 @@ test('a native door paint queues the ordinary key and preserves both fixed-route
           },
           async up(key) {
             held.delete(key)
-            const event = new Event('keyup')
-            Object.defineProperties(event, { isTrusted: { value: true }, key: { value: key } })
-            target.dispatchEvent(event)
+            dispatchRouteKeyup(target, key)
             if (stepIndex < plan.steps.length) return
             publish(
               {

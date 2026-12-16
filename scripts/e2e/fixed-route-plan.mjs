@@ -169,7 +169,7 @@ export async function executeFixedRoute({
   health,
   beforeFirstInput,
   consecutiveSteps = false,
-  releaseOnCommit = false,
+  releaseOnCommit = true,
 }) {
   const startOrder = lastEvidenceOrder(await evidence())
   if (plan.steps.length) assert.equal(plan.steps[0].scene, scene, 'fixed route scene mismatch')
@@ -180,7 +180,9 @@ export async function executeFixedRoute({
     route: plan,
     health,
     consecutiveSteps,
-    releaseOnCommit,
+    // Another world tick can precede delivery of the position to Node.
+    // Empty legs only check completion and never need a keyboard binding.
+    releaseOnCommit: plan.steps.length > 0 && releaseOnCommit,
     onInput: (input) => {
       inputCount++
       recordFixedInput(report, { phase, scene, id, context }, input)

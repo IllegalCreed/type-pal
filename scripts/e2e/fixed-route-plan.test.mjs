@@ -11,11 +11,15 @@ import {
 } from './fixed-route-plan.mjs'
 import { innCausalObserverScript } from './inn-observer.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
-import { partyCommit } from './route-browser-fixture.mjs'
+import { dispatchRouteKeyup, partyCommit, releaseContext } from './route-browser-fixture.mjs'
 
 test('fixed journey binds actual input ledger, event route and independent completion without rewriting its plan', async () => {
   for (const fault of [null, 'missing-recorded-commit', 'wrong-story-end']) {
+    const target = new EventTarget()
+    let delayedReceipt = false
     const host = vm.createContext({
+      addEventListener: target.addEventListener.bind(target),
+      removeEventListener: target.removeEventListener.bind(target),
       structuredClone,
       performance,
       TextEncoder,
@@ -49,8 +53,22 @@ test('fixed journey binds actual input ledger, event route and independent compl
     const run = () =>
       executeFixedRoute({
         page: {
-          evaluate: (fn, arg) =>
-            new Function('window', 'arg', `return (${fn.toString()})(arg)`)(host, arg),
+          context: releaseContext(host),
+          evaluate: async (fn, arg) => {
+            const result = await new Function('window', 'arg', `return (${fn.toString()})(arg)`)(
+              host,
+              arg,
+            )
+            // The next movement tick can precede delivery of the final position.
+            if (!fault && !delayedReceipt && result?.value?.position?.[0] === 1) {
+              delayedReceipt = true
+              if (calls.at(-1)?.[0] === 'down') {
+                pos = [0, 4, 0]
+                point()
+              }
+            }
+            return result
+          },
           keyboard: {
             down: async (key) => {
               calls.push(['down', key])
@@ -61,6 +79,7 @@ test('fixed journey binds actual input ledger, event route and independent compl
             },
             up: async (key) => {
               calls.push(['up', key])
+              dispatchRouteKeyup(target, key)
             },
           },
         },
@@ -91,6 +110,7 @@ test('fixed journey binds actual input ledger, event route and independent compl
       )
     else {
       await run()
+      assert.equal(delayedReceipt, true)
       assertInputLedger(report.actions, { requireReceipts: true })
       const [leg] = JSON.parse(JSON.stringify(report)).route.legs
       assert.deepEqual(leg.replay.completion, plan.completion)
