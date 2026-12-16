@@ -101,7 +101,9 @@ export function verifyRestoredAction(event, sources, restoreCommits = []) {
   const saved = captured?.saved ?? input
   assert(saved, 'action restore source is not earlier capture or identity-bound load input')
   if (JSON.stringify(preparing.saved) !== JSON.stringify(saved)) {
-    verifySceneMutationScope(sources, saved, preparing, captured?.order ?? -Infinity)
+    // A load replaces the whole scene cache. An earlier relocation cannot
+    // explain a change to its clone, or to the preflight input itself.
+    verifySceneMutationScope(sources, saved, preparing, (captured ?? loaded).order)
   }
   assert(
     saved.actions?.some(

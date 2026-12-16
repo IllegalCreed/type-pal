@@ -42,17 +42,19 @@ export function firstReforgeTimerEpoch(first, causes) {
 }
 
 function applyCachedPose(saved, command) {
-  const updated = structuredClone(saved)
   const id = command.target.entity
-  const pose = updated.entities[id] ?? { motion: {} }
+  // Only copy the addressed pose. An authored ID can also be a property
+  // inherited by every ordinary JavaScript object.
+  const pose = Object.hasOwn(saved.entities, id)
+    ? structuredClone(saved.entities[id])
+    : { motion: {} }
   if (command.kind === 'setEntityFacing') pose.facing = command.facing
   else {
     pose.fixedFrame = command.frame
     pose.motion.explicitAnimation = command.frame
     delete pose.motion.gait
   }
-  updated.entities[id] = pose
-  return updated
+  return { ...saved, entities: { ...saved.entities, [id]: pose } }
 }
 
 // Only an actual self-step from this frame can account for a partial first beat.
@@ -160,7 +162,11 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
       const identity = key(event.runId, event.occurrence.id)
       const writer = pendingPoses.get(identity)
       assert(
-        writer && writer.sceneVisit === event.sceneVisit && writer.order < event.order,
+        writer &&
+          writer.scene === event.scene &&
+          writer.sceneVisit === event.sceneVisit &&
+          writer.runnerId === event.runnerId &&
+          writer.order < event.order,
         'cached pose lacks its actual command',
       )
       equal(event.occurrence, writer.occurrence, 'cached pose command changed before completion')
@@ -377,8 +383,11 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
       assert(projection, 'runtime pose lacks projection start')
       equal(event.sceneVisit, projection.sceneVisit, 'runtime pose uses another scene visit')
       equal(event.snapshotId, projection.snapshotId, 'runtime pose uses wrong snapshot')
+      assert(
+        Object.hasOwn(projection.saved.entities, event.entity),
+        'runtime pose not present in stored snapshot',
+      )
       const pose = projection.saved.entities[event.entity]
-      assert(pose, 'runtime pose not present in stored snapshot')
       assert(!projection.poses.includes(event.entity), 'runtime projected entity twice')
       projection.poses.push(event.entity)
       projection.poseReceipts ??= []
@@ -422,7 +431,7 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
       equal(event.snapshotId, projection.snapshotId, 'runtime projection ended with wrong snapshot')
       equal(
         projection.poses.sort(),
-        event.entities.filter((id) => projection.saved.entities[id]).sort(),
+        event.entities.filter((id) => Object.hasOwn(projection.saved.entities, id)).sort(),
         'runtime projection lost entity effects',
       )
       const expected = Object.fromEntries(

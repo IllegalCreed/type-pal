@@ -546,6 +546,46 @@ test('the recorded page action preserves declaration, pause, clock and restored 
       ),
     /missing page-action installation/,
   )
+  await t.test('a cached relocation may clear gait only for its target after the load', () => {
+    const changed = structuredClone(trace)
+    // Use the real load and cached re-entry snapshots. setEntityPos clears a
+    // cached gait in refreshRuntimeProjection; the page track remains intact.
+    const loaded = changed.causes.find((e) => e.phase === 'runtime-loaded')
+    const revisit = changed.causes.find(
+      (e) => e.phase === 'action-preparing' && e.snapshotId === loaded.snapshotId,
+    )
+    assert(loaded.order < revisit.order)
+    const saved = changed.restoreCommits[0].inputPayload.sceneRuntime.s009
+    const gait = { phase: 2, source: 'script' }
+    for (const snapshot of [
+      saved,
+      loaded.input,
+      loaded.saved,
+      changed.causes.find((e) => e.phase === 'action-preparing').saved,
+    ]) {
+      snapshot.entities.e203 = { motion: { gait } }
+    }
+    revisit.saved.entities.e203 = { motion: {} }
+    const target = { scene: 's009', entity: 'e203' }
+    const command = { kind: 'setEntityPos', target, pos: { col: 1, row: 2, height: 0 } }
+    const move = {
+      engine: 'reforge',
+      phase: 'command',
+      order: revisit.order - 0.5,
+      scene: 's000',
+      occurrence: { timing: 'interactive', command: { kind: 'leaf', command } },
+    }
+    changed.causes.splice(changed.causes.indexOf(revisit), 0, move)
+    const check = () => verifyEntityActionTimelines(changed, definitions, scenes)
+    assert.deepEqual(check().outputs, proof.outputs)
+    target.entity = 'e204'
+    assert.throws(check, /action preparation changed unowned entity e203/)
+    target.entity = 'e203'
+    changed.causes.splice(changed.causes.indexOf(move), 1)
+    move.order = loaded.order - 0.5
+    changed.causes.splice(changed.causes.indexOf(loaded), 0, move)
+    assert.throws(check, /without a scene mutation/)
+  })
   const wrongBinding = structuredClone(trace)
   const rebind = (value) => {
     if (!value || typeof value !== 'object') return
