@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { checkPresentationEffects } from './presentation-contract.mjs'
+import { verifyCommandOrigin, verifyRunOrigin } from './script-command-origin.mjs'
 import { verifySettledTouchNudge } from './settled-touch-nudge.mjs'
 
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
@@ -29,13 +30,10 @@ export function verifySettledWaitGate(start, end, resumed, events, worldRenders,
   assert.equal(settlements.length, 1, 'settled wait gate lacks unique settlement')
   const ready = settlements[0]
   assert.equal(ready.phase, 'gate-ready', 'settled wait gate was cancelled')
+  verifyCommandOrigin(start, end)
   for (const event of [gate, ready]) {
-    assert.equal(event.runId, start.runId, 'settled wait gate invocation changed')
-    assert.deepEqual(event.occurrence, start.occurrence, 'settled wait gate command changed')
-    assert.equal(event.activityId, start.activityId, 'settled wait gate activity changed')
+    verifyCommandOrigin(start, event)
     assert.equal(event.signalActivityId, start.activityId, 'settled wait gate signal changed')
-    assert.equal(event.scene, start.scene, 'settled wait gate scene changed')
-    assert.equal(event.sceneVisit, start.sceneVisit, 'settled wait gate visit changed')
   }
   assert(Number.isInteger(start.activityId), 'settled wait lacks an actual activity')
   assert.equal(gate.clock.frameId, end.clock.frameId, 'settled wait gate missed deadline frame')
@@ -46,6 +44,7 @@ export function verifySettledWaitGate(start, end, resumed, events, worldRenders,
       event.occurrence?.id === start.occurrence.id,
   )
   assert.equal(completed.length, 1, 'settled wait lacks unique leaf completion')
+  verifyCommandOrigin(start, completed[0])
   assert(
     completed[0].order > end.order && completed[0].order < gate.order,
     'wake gate did not follow actual wait completion',
@@ -60,7 +59,8 @@ export function verifySettledWaitGate(start, end, resumed, events, worldRenders,
   )
   const after = worldRenders.find((draw) => draw.order > ready.order)
   assert.equal(resumed.phase, 'command', 'gated wait lacks next actual command')
-  assert.equal(resumed.activityId, start.activityId, 'gated continuation activity changed')
+  // The next command belongs to this invocation but has a new occurrence.
+  verifyRunOrigin(start, resumed)
   assert.deepEqual(resumed.occurrence.self, owner, 'gated continuation owner changed')
   assert.equal(resumed.occurrence.timing, 'auto', 'gated continuation channel changed')
   assert.equal(resumed.clock.frameId, ready.clock.frameId, 'continuation missed wake frame')
