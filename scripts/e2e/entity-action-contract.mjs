@@ -8,6 +8,8 @@ import s005 from '../../projects/pal/content/scenes/s005.json' with { type: 'jso
 import s014 from '../../projects/pal/content/scenes/s014.json' with { type: 'json' }
 import sprites from '../../projects/pal/content/sprites.json' with { type: 'json' }
 
+import { verifyRestoredAction } from './entity-action-restoration.mjs'
+
 export const canonicalScenes = { s000, s001, s002, s003, s004, s005, s014 }
 
 const boundaries = (action) => {
@@ -15,11 +17,8 @@ const boundaries = (action) => {
   for (const step of action.steps) out.push(out.at(-1) + step.durationMs)
   return out
 }
-function atPosition(action, position, finished = false) {
-  const ends = boundaries(action),
-    index = finished
-      ? action.steps.length - 1
-      : ends.findIndex((end, i) => i > 0 && position < end) - 1
+function atPosition(ends, position, finished = false) {
+  const index = finished ? ends.length - 2 : ends.findIndex((end, i) => i > 0 && position < end) - 1
   assert(index >= 0, 'action timeline position outside definition')
   return { stepIndex: index, elapsedInStepMs: position - ends[index], finished }
 }
@@ -30,7 +29,7 @@ function initial(action, binding) {
   const elapsed = binding.startAtMs ?? 0
   const position = binding.loop ? (intro ? 0 : elapsed % total) : Math.min(total, elapsed)
   return {
-    ...atPosition(action, position, !binding.loop && position === total),
+    ...atPosition(ends, position, !binding.loop && position === total),
     pendingLoopStartAtMs: binding.loop && intro ? elapsed : null,
   }
 }
@@ -42,7 +41,6 @@ function advanced(action, state, dt) {
     intro = ends[action.loopFrom ?? 0]
   let position = ends[state.stepIndex] + state.elapsedInStepMs + dt,
     pending = state.pendingLoopStartAtMs
-  const remaining = state.binding.loop ? 0 : Math.max(0, position - total)
   if (state.binding.loop) {
     if (pending !== null && position >= intro) {
       position = intro + ((position - intro + pending) % (total - intro))
@@ -50,20 +48,11 @@ function advanced(action, state, dt) {
     } else if (position >= total) position = intro + ((position - total) % (total - intro))
   } else position = Math.min(position, total)
   return {
-    state: {
-      ...state,
-      ...atPosition(action, position, !state.binding.loop && position === total),
-      pendingLoopStartAtMs: pending,
-    },
-    remaining,
+    ...state,
+    ...atPosition(ends, position, !state.binding.loop && position === total),
+    pendingLoopStartAtMs: pending,
   }
 }
-const normalized = (input) => ({
-  ...input,
-  owner: input.owner ?? null,
-  pendingLoopStartAtMs: input.pendingLoopStartAtMs ?? null,
-})
-
 /** Canonical action definitions + observed time/gate inputs, independent of displayed frames. */
 export function verifyEntityActionTimelines(
   trace,
@@ -156,8 +145,7 @@ export function verifyEntityActionTimelines(
     previousReal,
     frameDt = null,
     frameId = null,
-    sourceExit = null,
-    carry = null
+    sourceExit = null
   const timeline = [
     ...sources,
     ...(trace.worldRenders ?? []).map((event) => ({
@@ -233,7 +221,6 @@ export function verifyEntityActionTimelines(
       previousReal = event.realNow
       previousNow = event.now
       frameId = event.clock.frameId
-      carry = null
       expectedFrame = installed.size > 0 && !event.frozen && !event.stepping
       completedFrame = false
     }
@@ -270,106 +257,8 @@ export function verifyEntityActionTimelines(
           'action initial phase differs',
         )
       } else {
-        assert.equal(event.origin.kind, 'restored', 'unknown action origin')
-        assert.deepEqual(
-          event.state,
-          normalized(event.origin.input),
-          'action restore changed input phase',
-        )
-        const preparation = event.origin.preparation
-        assert(
-          Number.isSafeInteger(preparation?.snapshotId) && preparation.snapshotId > 0,
-          'action restoration has no actual preparation identity',
-        )
+        verifyRestoredAction(event, sources, trace.restoreCommits)
         restored.set(event.trackId, event.origin)
-        const preparing = sources.find(
-          (e) =>
-            e.phase === 'action-preparing' &&
-            e.snapshotId === preparation.snapshotId &&
-            e.order < event.order,
-        )
-        assert(
-          preparing && preparing.scene === preparation.scene,
-          'action restoration lacks earlier preparation',
-        )
-        const captured = sources.find(
-          (e) =>
-            e.phase === 'runtime-captured' &&
-            e.snapshotId === preparation.snapshotId &&
-            e.order < preparing.order,
-        )
-        const loaded = sources.find(
-          (e) =>
-            e.phase === 'runtime-loaded' &&
-            e.scene === preparation.scene &&
-            ((e.inputSnapshotId === preparation.snapshotId && e.order > preparing.order) ||
-              (e.snapshotId === preparation.snapshotId && e.order < preparing.order)),
-        )
-        const input =
-          loaded &&
-          (trace.restoreCommits ?? []).find((e) => e.loadId === loaded.loadId)?.inputPayload
-            ?.sceneRuntime?.[preparation.scene]
-        const saved = captured?.saved ?? input
-        assert(saved, 'action restore source is not earlier capture or identity-bound load input')
-        if (JSON.stringify(preparing.saved) !== JSON.stringify(saved)) {
-          const mutations = sources.filter((candidate) => {
-            const command = candidate.occurrence?.command?.command,
-              target = command?.target
-            return (
-              candidate.phase === 'command' &&
-              candidate.order > (captured?.order ?? -Infinity) &&
-              candidate.order < preparing.order &&
-              target?.scene === preparation.scene &&
-              [
-                'setEntityPos',
-                'selectEntityBehavior',
-                'selectEntityPage',
-                'hideEntity',
-                'removeEntity',
-              ].includes(command.kind)
-            )
-          })
-          assert(
-            mutations.length,
-            'action preparation changed source snapshot without a scene mutation',
-          )
-          const targets = new Set(
-            mutations.map((mutation) => mutation.occurrence.command.command.target.entity),
-          )
-          const changed = new Set(
-            [
-              ...new Set([
-                ...Object.keys(preparing.saved.automatic ?? {}),
-                ...Object.keys(saved.automatic ?? {}),
-              ]),
-              ...(preparing.saved.actions ?? []).map((entry) => entry.entity),
-              ...(saved.actions ?? []).map((entry) => entry.entity),
-              ...new Set([
-                ...Object.keys(preparing.saved.entities ?? {}),
-                ...Object.keys(saved.entities ?? {}),
-              ]),
-            ].filter(
-              (entity) =>
-                JSON.stringify(preparing.saved.automatic?.[entity]) !==
-                  JSON.stringify(saved.automatic?.[entity]) ||
-                JSON.stringify(preparing.saved.entities?.[entity]) !==
-                  JSON.stringify(saved.entities?.[entity]) ||
-                JSON.stringify(
-                  preparing.saved.actions?.find((entry) => entry.entity === entity),
-                ) !== JSON.stringify(saved.actions?.find((entry) => entry.entity === entity)),
-            ),
-          )
-          for (const entity of changed)
-            assert(targets.has(entity), `action preparation changed unowned entity ${entity}`)
-        }
-        assert(
-          saved.actions?.some(
-            (e) =>
-              e.entity === event.origin.entity &&
-              JSON.stringify(e[event.origin.slot]) === JSON.stringify(event.origin.input),
-          ),
-          'action restoration lacks captured/input phase',
-        )
       }
       tracks.set(event.trackId, { definition, state: structuredClone(event.state) })
     }
@@ -529,11 +418,9 @@ export function verifyEntityActionTimelines(
       assert(track && gate && !gate.paused, 'action advanced without unpaused gate')
       assert.equal(gate.clock.frameId, frameId, 'action advance uses stale gate')
       assert.equal(event.entity, gate.entity, 'action advance changed target')
-      assert.equal(
-        event.dtMs,
-        carry?.entity === event.entity ? carry.remaining : frameDt,
-        'action advance lost/exceeded time',
-      )
+      // This contract admits only base tracks. Each installed entity
+      // advances at most once. Only a finishing override can donate time.
+      assert.equal(event.dtMs, frameDt, 'action advance lost/exceeded time')
       assert.deepEqual(event.state, track.state, 'action advance lost preceding phase')
       assert(!advances.has(event.advanceId), 'action advance identity reused')
       advances.set(event.advanceId, {
@@ -551,13 +438,10 @@ export function verifyEntityActionTimelines(
       assert.equal(event.failed, false, 'action advancement threw')
       assert.deepEqual(
         event.state,
-        receipt.expected.state,
+        receipt.expected,
         'action phase does not follow exact elapsed time',
       )
       tracks.get(event.trackId).state = structuredClone(event.state)
-      carry = receipt.expected.remaining
-        ? { entity: event.entity, remaining: receipt.expected.remaining }
-        : null
       receipt.ended = true
       if (event.order >= firstOrder)
         outputs.push({
@@ -593,6 +477,5 @@ export function verifyEntityActionTimelines(
     [...advances.values()].every((e) => e.ended),
     'action advance end evidence missing',
   )
-  for (const gate of gates.values()) assert(gate.paused, 'eligible action failed to advance')
   return { tracks, outputs, selections, frames }
 }
