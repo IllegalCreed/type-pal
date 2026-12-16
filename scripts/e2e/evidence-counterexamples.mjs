@@ -3,10 +3,10 @@ import { compareNpcStateTraces, readNpcTrace } from './npc-transition-contract.m
 
 // Bind the report bytes used by the comparison. A second read after the
 // counterexamples finish could describe a replacement file.
-export async function readCounterRecordings(fragment, gamePath, reforgePath) {
-  const paths = [gamePath, reforgePath]
+export async function readCounterReports(fragment, paths) {
+  assert.equal(paths.length, 2, 'expected Game and Reforge report paths')
   const recordings = await Promise.all(paths.map(readNpcTrace))
-  const inputs = recordings.map(({ report, reportSha256, artifactBinding }, index) => {
+  recordings.forEach(({ report, artifactBinding }, index) => {
     const engine = ['game', 'reforge'][index]
     // The standalone 001 Game recording embeds its matrix under phase1-game.
     const producer = fragment === '001' && engine === 'game' ? 'phase1-game' : engine
@@ -18,8 +18,17 @@ export async function readCounterRecordings(fragment, gamePath, reforgePath) {
       'verified',
       'counterexample trace requires a digest and size',
     )
-    return { path: paths[index], sha256: reportSha256 }
   })
+  return recordings
+}
+
+export async function readCounterRecordings(fragment, gamePath, reforgePath) {
+  const paths = [gamePath, reforgePath]
+  const recordings = await readCounterReports(fragment, paths)
+  const inputs = recordings.map(({ reportSha256 }, index) => ({
+    path: paths[index],
+    sha256: reportSha256,
+  }))
   return { game: recordings[0].trace, reforge: recordings[1].trace, inputs }
 }
 

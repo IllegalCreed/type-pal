@@ -240,6 +240,15 @@ export function verifyStoryWaits(trace, handoffs, renders, slots, frameCounts) {
   return results.sort((a, b) => a.start - b.start)
 }
 
+// The source exit holds gameplay motion even though the world tick advances.
+// Count only beats established by a timer receipt or a verified static touch.
+export function reservedMotionBeats(waits, sourceTouches) {
+  return [
+    ...waits.flatMap(({ sourceTouch }) => sourceTouch?.worldBeats ?? []),
+    ...sourceTouches.flatMap(({ hold }) => hold.map(({ order }) => order)),
+  ]
+}
+
 export function compareStoryPresentationIntent(
   game,
   reforge,
@@ -300,10 +309,15 @@ export function compareStoryPresentationIntent(
   check(
     'motion',
     () =>
-      verifyStoryMotion(reforge, result.slots, participants, moves, result.handoffs, history, [
-        ...(result.waits?.flatMap(({ sourceTouch }) => sourceTouch?.worldBeats ?? []) ?? []),
-        ...result.sourceTouches.flatMap(({ hold }) => hold.map(({ order }) => order)),
-      ]),
+      verifyStoryMotion(
+        reforge,
+        result.slots,
+        participants,
+        moves,
+        result.handoffs,
+        history,
+        reservedMotionBeats(result.waits ?? [], result.sourceTouches),
+      ),
     ['slots', 'handoffs', 'sourceTouches'],
   )
   check('dialogues', () =>
