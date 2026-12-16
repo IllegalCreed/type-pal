@@ -23,7 +23,7 @@ test('actual relative patrol graphs conserve position on every merge and backedg
         'the primary patrol must contain actual displacement',
       )
     }
-    const commands = structuredClone(original.segments[0].commands),
+    const commands = original.segments[0].commands,
       step = graphs.source.nodes.find(
         (node) =>
           Number.isInteger(node.ip) &&
@@ -31,8 +31,13 @@ test('actual relative patrol graphs conserve position on every merge and backedg
           commands[node.ip].opcode >= 11 &&
           commands[node.ip].opcode <= 14,
       )
-    commands[step.ip].opcode = commands[step.ip].opcode === 14 ? 11 : commands[step.ip].opcode + 1
-    const altered = sourceAutomaticLanguage(commands, graphs.source.nodes[graphs.source.entry].ip, {
+    assert(step, `${entity} has no primary step to mutate`)
+    const instruction = commands[step.ip]
+    const drift = commands.with(step.ip, {
+      ...instruction,
+      opcode: instruction.opcode === 14 ? 11 : instruction.opcode + 1,
+    })
+    const altered = sourceAutomaticLanguage(drift, graphs.source.nodes[graphs.source.entry].ip, {
       self: Number(entity.slice(1)) + 1,
     })
     assert.throws(

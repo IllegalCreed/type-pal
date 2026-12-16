@@ -19,7 +19,7 @@ const { game, reforge, bindings } = await readPatrolCycles(values.acceptance)
 const moduleUrl = new URL('./closed-automatic-cycle.mjs', import.meta.url),
   current = await readFile(moduleUrl, 'utf8'),
   period = 'const phasePeriod = root.nSpriteFrames === 3 ? 4 : root.nSpriteFrames'
-assert(current.includes(period), 'period mutation anchor changed')
+assert.equal(current.split(period).length, 2, 'period mutation anchor changed')
 const mutated = current
     .replace(period, 'const phasePeriod = 4')
     .replace(/from '([^']+)'/g, (whole, specifier) =>
@@ -88,7 +88,13 @@ function checkCulledFrame(game, reforge, binding, receipts) {
     { ...selection, resourceAssetId: 'sprite.pal.004' },
     /closed authored selection changed sprite/,
   )
+  check({ ...selection, eventViewport: [1, 1] }, /closed authored viewport rejection is unproved/)
   check(undefined, /closed authored draw lacks visibility evidence/)
+  const missing = { ...reforge, events: reforge.events.filter((event) => event !== actual) }
+  assert.throws(
+    () => verifyClosedAutomaticCycle(game, missing, binding, receipts),
+    /lacks a pose for every world pass/,
+  )
 }
 
 const results = []
@@ -178,17 +184,17 @@ for (const original of bindings.filter((b) => {
     ['reforge', r],
   ]) {
     const actual = trace.events.find(
-        (e) =>
-          e.kind === 'actor-render' &&
-          e.source === 'render:world' &&
-          e.id === binding.entity &&
-          e.scene === binding.scene &&
-          e.state.drawStatus === 'drawn' &&
-          (e.throughOrder ?? e.order) > trace.renderScope.afterOrder &&
-          e.order <= trace.renderScope.throughOrder,
-      ),
-      changed = structuredClone(actual)
+      (e) =>
+        e.kind === 'actor-render' &&
+        e.source === 'render:world' &&
+        e.id === binding.entity &&
+        e.scene === binding.scene &&
+        e.state.drawStatus === 'drawn' &&
+        (e.throughOrder ?? e.order) > trace.renderScope.afterOrder &&
+        e.order <= trace.renderScope.throughOrder,
+    )
     assert(actual, 'actual visible frame counter input missing')
+    const changed = structuredClone(actual)
     changed.state.frame ^= 1
     const variant = { ...trace, events: trace.events.map((e) => (e === actual ? changed : e)) }
     assert.throws(

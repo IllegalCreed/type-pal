@@ -102,9 +102,28 @@ function rebindActorVisit(trace, entity, order, visit) {
   return { ...trace, events: trace.events.with(at, { ...actor, sceneVisit: visit }) }
 }
 
-const results = []
-let rejected = 0
-for (const binding of bindings) {
+function changePose(trace, event, entity, edit) {
+  const index = trace.causes.indexOf(event)
+  assert(index >= 0, 'counter needs an actual receipt')
+  const changed = structuredClone(event)
+  edit(changed.poses[entity])
+  return { ...trace, causes: trace.causes.with(index, changed) }
+}
+
+function checkCapture(trace, binding) {
+  let rejected = 0
+  // Recompute native prerequisites outside assert.throws. The independent
+  // phase check itself must be the reason a corrupt copy fails.
+  function reject(variant, reason, description) {
+    const receipts = patrolMotionReceipts(variant, binding)
+    assert.throws(
+      () => verifyAutomaticCapturePhase(variant, binding, receipts),
+      reason,
+      description,
+    )
+    rejected++
+  }
+
   const original = patrolMotionReceipts(trace, binding)
   const positive = verifyAutomaticCapturePhase(trace, binding, original)
   const proof = positive.captures.find((row) => row.projections.length)
@@ -113,40 +132,14 @@ for (const binding of bindings) {
   const { entity } = binding
   for (const delta of [1, 2]) {
     const variant = shiftPhase(trace, binding, capture, proof, delta)
-    const native = patrolMotionReceipts(variant, binding)
     // The handoff agrees throughout. Even a full two-frame period must be
     // refused by the independent count of executed instructions.
     const reason =
       proof.mode === 'gait'
         ? /capture phase gait differs from actual effect word/
         : /capture phase explicit register differs from actual effect word/
-    assert.throws(
-      () => verifyAutomaticCapturePhase(variant, binding, native),
-      reason,
-      `consistent capture/projection/activation phase +${delta}`,
-    )
-    rejected++
+    reject(variant, reason, `consistent capture/projection/activation phase +${delta}`)
   }
-  const borrowedCapture = {
-    ...trace,
-    causes: trace.causes.map((event) => {
-      if (event !== capture) return event
-      const changed = structuredClone(event)
-      changed.poses[entity].commitOrder--
-      return changed
-    }),
-  }
-  assert.throws(
-    () =>
-      verifyAutomaticCapturePhase(
-        borrowedCapture,
-        binding,
-        patrolMotionReceipts(borrowedCapture, binding),
-      ),
-    /borrowed an old observation/,
-    'capture must own its latest observed pose',
-  )
-  rejected++
 
   const actors = trace.events.filter(
       (event) => event.kind === 'actor' && event.id === entity && event.scene === binding.scene,
@@ -172,48 +165,32 @@ for (const binding of bindings) {
     (event) => event.sceneVisit === animation.sceneVisit && event.order < animationCommand.order,
   )
   assert(previousActor, 'actual animation observation window is incomplete')
-  const staleAnimation = {
-    ...trace,
-    causes: trace.causes.map((event) => {
-      if (event !== animation) return event
-      const changed = structuredClone(event)
-      changed.poses[entity].commitOrder = previousActor.order
-      return changed
+  const oldCapturePose = actors.findLast(
+    (event) =>
+      event.sceneVisit === capture.sceneVisit && event.order < capture.poses[entity].commitOrder,
+  )
+  assert(oldCapturePose, 'a prior observation in the capture visit is required')
+  reject(
+    changePose(trace, capture, entity, (pose) => {
+      pose.commitOrder = oldCapturePose.order
     }),
-  }
-  assert.throws(
-    () =>
-      verifyAutomaticCapturePhase(
-        staleAnimation,
-        binding,
-        patrolMotionReceipts(staleAnimation, binding),
-      ),
+    /borrowed an old observation/,
+    'capture must own its latest observed pose',
+  )
+  reject(
+    changePose(trace, animation, entity, (pose) => {
+      pose.commitOrder = previousActor.order
+    }),
     /outside command completion window/,
     'animation completion cannot borrow a pre-command actor observation',
   )
-  rejected++
-
-  const changedAnimationState = {
-    ...trace,
-    causes: trace.causes.map((event) => {
-      if (event !== animation) return event
-      const changed = structuredClone(event)
-      changed.poses[entity].state.facing =
-        changed.poses[entity].state.facing === 'up' ? 'down' : 'up'
-      return changed
+  reject(
+    changePose(trace, animation, entity, (pose) => {
+      pose.state.facing = pose.state.facing === 'up' ? 'down' : 'up'
     }),
-  }
-  assert.throws(
-    () =>
-      verifyAutomaticCapturePhase(
-        changedAnimationState,
-        binding,
-        patrolMotionReceipts(changedAnimationState, binding),
-      ),
     /differs from its actor observation/,
     'animation completion must carry its own actor state',
   )
-  rejected++
 
   const latestActor = actors.find(
       (event) =>
@@ -229,17 +206,11 @@ for (const binding of bindings) {
     ...trace,
     events: [...trace.events, insertedLatest].sort((a, b) => a.order - b.order),
   }
-  assert.throws(
-    () =>
-      verifyAutomaticCapturePhase(
-        borrowedLatest,
-        binding,
-        patrolMotionReceipts(borrowedLatest, binding),
-      ),
+  reject(
+    borrowedLatest,
     /borrowed an old actor observation/,
     'animation completion must use the latest actor observation',
   )
-  rejected++
 
   const step = original.motion.find(
     (route) => route.registration.order > capture.order && route.commits.length,
@@ -253,26 +224,13 @@ for (const binding of bindings) {
     (event) => event.sceneVisit === step.sceneVisit && event.order < step.commits[0].order,
   )
   assert(stepActor, 'actual step pre-commit actor observation missing')
-  const borrowedStep = {
-    ...trace,
-    causes: trace.causes.map((event) => {
-      if (event !== acknowledgement) return event
-      const changed = structuredClone(event)
-      changed.poses[entity].commitOrder = stepActor.order
-      return changed
+  reject(
+    changePose(trace, acknowledgement, entity, (pose) => {
+      pose.commitOrder = stepActor.order
     }),
-  }
-  assert.throws(
-    () =>
-      verifyAutomaticCapturePhase(
-        borrowedStep,
-        binding,
-        patrolMotionReceipts(borrowedStep, binding),
-      ),
     /outside commit acknowledgement window/,
     'step acknowledgement cannot borrow a pre-commit actor observation',
   )
-  rejected++
 
   // Replay the historical borrowed-order defect with this visit's real
   // pre-capture poses. Global event numbers differ between recordings.
@@ -299,17 +257,11 @@ for (const binding of bindings) {
       return changed
     }),
   }
-  assert.throws(
-    () =>
-      verifyAutomaticCapturePhase(
-        borrowedVisit,
-        binding,
-        patrolMotionReceipts(borrowedVisit, binding),
-      ),
+  reject(
+    borrowedVisit,
     /capture phase animation lacks actual actor observation/,
     'completion borrowed a pose from before capture',
   )
-  rejected++
   const projection = trace.causes.find((event) => event.order === proof.projections[0])
   const wrongVisit = rebindActorVisit(
     trace,
@@ -317,12 +269,11 @@ for (const binding of bindings) {
     projection.poses[entity].commitOrder,
     capture.sceneVisit,
   )
-  const wrongVisitReceipts = patrolMotionReceipts(wrongVisit, binding)
-  assert.throws(
-    () => verifyAutomaticCapturePhase(wrongVisit, binding, wrongVisitReceipts),
+  reject(
+    wrongVisit,
     /capture phase projection borrowed a pose/,
+    'projection must use an actor in the same visit',
   )
-  rejected++
 
   // Leave every command and occurrence intact, but attach the first
   // instruction of the initial visit to the activation on return.
@@ -340,8 +291,12 @@ for (const binding of bindings) {
     /capture phase leaf belongs to another activation/,
   )
   rejected++
-  results.push(positive)
+  return { positive, rejected }
 }
+
+const checks = bindings.map((binding) => checkCapture(trace, binding))
+const results = checks.map((check) => check.positive)
+const rejected = checks.reduce((sum, check) => sum + check.rejected, 0)
 console.log(
   JSON.stringify({
     status: 'diagnostic-capture-phase-passed',
