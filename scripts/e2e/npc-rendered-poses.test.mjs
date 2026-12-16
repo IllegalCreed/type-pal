@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { compareNpcStateTraces, renderedPoseEvidence } from './npc-transition-contract.mjs'
-import { actor } from './npc-transition-fixture.mjs'
+import { actor, drawnSample } from './npc-transition-fixture.mjs'
 
 test('equal frame numbers cannot pass when either side lacks actual draw evidence', () => {
   const baseline = {
@@ -108,7 +108,7 @@ test('screen culling is separate from draw-call evidence', () => {
     ],
     events: [
       {
-        ...actor(1, 'e56', [124, 45, 0], null, {
+        ...actor(1, 'e56', [4.875, -2.25, 0], null, {
           frame: drawStatus === 'drawn' ? 6 : null,
           frameSource: drawStatus === 'drawn' ? 'drawn' : 'none',
           drawStatus,
@@ -125,8 +125,18 @@ test('screen culling is separate from draw-call evidence', () => {
       },
     ],
   })
-  assert.equal(renderedPoseEvidence(make('not-drawn'), 'e56', 's003')[0].screenVisible, false)
-  assert.equal(renderedPoseEvidence(make('drawn'), 'e56', 's003')[0].screenVisible, false)
+  for (const status of ['not-drawn', 'drawn']) {
+    const trace = make(status)
+    const [pose] = renderedPoseEvidence(trace, 'e56', 's003')
+    assert.equal(pose.screenVisible, false)
+    assert.equal(pose.drawStatus, status)
+    assert.deepEqual(pose.screenRect, [-90, 20, 8, 8])
+    // Feet at (114, 21) anchor the eight-pixel sprite at x=110. Move the viewport until one pixel overlaps.
+    trace.worldRenders[0].view.camera.x = 117
+    const [edge] = renderedPoseEvidence(trace, 'e56', 's003')
+    assert.equal(edge.screenVisible, true)
+    assert.deepEqual(edge.screenRect, [-7, 20, 8, 8])
+  }
 })
 
 test('render evidence retains stationary holds and their original clocks', () => {
@@ -150,15 +160,10 @@ test('render evidence retains stationary holds and their original clocks', () =>
       position: event.position,
       frame: event.frame,
     })),
-    events.map((event) => ({
-      order: event.order,
-      atMs: event.atMs,
-      tick: event.tick,
-      renderId: event.renderId,
-      sceneVisit: event.sceneVisit,
-      position: [124, 45],
-      frame: 9,
-    })),
+    [
+      { order: 1, atMs: 100, tick: 1, renderId: 1, sceneVisit: 1, position: [124, 45], frame: 9 },
+      { order: 2, atMs: 800, tick: 8, renderId: 2, sceneVisit: 1, position: [124, 45], frame: 9 },
+    ],
   )
 })
 
@@ -212,16 +217,7 @@ test('hold duration keeps elapsed draws separate from engine-local tick counters
         tick: index,
         atMs: index * 100,
       }
-      return [
-        move,
-        {
-          ...move,
-          kind: 'actor-render',
-          source: 'render:world',
-          order: move.order + 1,
-          renderId: index + 1,
-        },
-      ]
+      return [move, { ...drawnSample(move), renderId: index + 1 }]
     }),
   })
   const baseline = make(),
@@ -273,6 +269,7 @@ test('hold duration keeps elapsed draws separate from engine-local tick counters
   )
   assert(wrong.some(({ field }) => field === 'render-hold-attribution'))
   assert(wrong.some(({ field }) => field === 'rendered-pose'))
+  assert(!wrong.some(({ field }) => field === 'render-evidence-source'))
 })
 
 test('every stationary rendered pose is compared, even when both tracks already animated', () => {

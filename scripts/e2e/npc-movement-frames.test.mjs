@@ -3,15 +3,16 @@ import test from 'node:test'
 import {
   canonicalPosition,
   compareNpcStateTraces,
-  movementCadence,
   movementFrameEvidence,
   movementFrameParity,
   movementTransitions,
+  observeNpcState,
 } from './npc-transition-contract.mjs'
-import { actor } from './npc-transition-fixture.mjs'
+import { actor, drawnSample } from './npc-transition-fixture.mjs'
 
 test('canonical positions compare pixel and tile coordinates in one space', () => {
-  assert.deepEqual(canonicalPosition([1264, 1096]), canonicalPosition([108, 29, 0]))
+  assert.deepEqual(canonicalPosition([1264, 1096]), [108, 29])
+  assert.deepEqual(canonicalPosition([108, 29, 0]), [108, 29])
 })
 
 test('equal movement and frames do not conceal a translated NPC route', () => {
@@ -25,10 +26,7 @@ test('equal movement and frames do not conceal a translated NPC route', () => {
           index ? { position: position(124 + delta - 0.25 + offset) } : null,
           { frame: index, sprite: 55 },
         )
-      return [
-        move,
-        { ...move, order: move.order + 1, kind: 'actor-render', source: 'render:world' },
-      ]
+      return [move, drawnSample(move)]
     }),
   })
   const findings = (candidate) =>
@@ -46,18 +44,16 @@ test('equal movement and frames do not conceal a translated NPC route', () => {
 })
 
 test('a move before scene exit cannot borrow a render from the next visit', () => {
-  const move = actor(1, 'e56', [124.25, 45, 0], { position: [124, 45, 0] }, { frame: 10 }),
-    render = { ...move, kind: 'actor-render', source: 'render:world' },
-    events = [
-      move,
-      { kind: 'scene', order: 2, scene: 's001' },
-      { kind: 'scene', order: 3, scene: 's003' },
-      { ...render, order: 4 },
-    ]
+  const move = actor(1, 'e56', [124.25, 45, 0], { position: [124, 45, 0] }, { frame: 10 })
+  const events = [
+    move,
+    { kind: 'scene', order: 3, scene: 's001', sceneVisit: 2 },
+    { kind: 'scene', order: 4, scene: 's003', sceneVisit: 3 },
+    { ...drawnSample(move, 5), sceneVisit: 3 },
+  ]
   assert.equal(movementFrameEvidence({ events }, 'e56', 's003')[0].frame, null)
-  // The same position really presented before leaving remains valid evidence.
-  events.splice(1, 0, { ...render, order: 1.5 })
-  assert.equal(movementFrameEvidence({ events }, 'e56', 's003')[0].renderOrder, 1.5)
+  events.splice(1, 0, drawnSample(move))
+  assert.equal(movementFrameEvidence({ events }, 'e56', 's003')[0].renderOrder, 2)
 })
 
 test('a new scene visit baseline is not a movement commit from an earlier visit', () => {
@@ -87,10 +83,7 @@ test('different intermediate move samples require semantic leg alignment instead
         index ? { position: [positions[index - 1], 45, 0] } : null,
         { frame: index % 3, sprite: 55 },
       )
-      return [
-        move,
-        { ...move, kind: 'actor-render', source: 'render:world', order: move.order + 1 },
-      ]
+      return [move, drawnSample(move)]
     }),
   })
   const findings = compareNpcStateTraces(
@@ -233,13 +226,17 @@ test('005 includes Xianglan movement frames, not only Zhang Si', () => {
           ),
           scene: 's004',
         }
-        return [
-          move,
-          { ...move, kind: 'actor-render', order: move.order + 1, source: 'render:world' },
-        ]
+        return [move, drawnSample(move)]
       }),
     ],
   })
+
+  assert.deepEqual(
+    compareNpcStateTraces(make(2), make(2), '005').findings.filter(
+      (e) => e.id === 'e83' && e.field !== 'render-hold-attribution',
+    ),
+    [],
+  )
   assert(
     compareNpcStateTraces(make(2), make(1), '005').findings.some(
       (e) => e.id === 'e83' && e.type === 'actor-frame-sequence',
@@ -259,49 +256,39 @@ test('cadence exposes a compressed same-batch movement', () => {
   trace.events.forEach((event, index) => {
     event.atMs = index
   })
-  const cadence = movementCadence(trace, 'e26')
+
+  const cadence = observeNpcState(trace, ['e26']).actors.e26.movement
+  assert.deepEqual(cadence.intervalsMs, [1, 1])
   assert.equal(cadence.count, 3)
   assert.equal(cadence.burstFraction, 1)
 })
 
 test('frame sequence mismatch is a finding even when both sides animate', () => {
-  const scenes = {
-    e19: 's001',
-    e62: 's003',
-    e83: 's004',
-    e84: 's004',
-    e123: 's005',
-    e124: 's005',
-    e127: 's005',
-    party: 's005',
-  }
   const make = (frames) => ({
-    events: [
-      ...['e19', 'e62', 'e83', 'e84', 'e124', 'e127', 'party'].map((id) =>
-        actor(1, id, [10, 10, 0], null, { frame: 0, sprite: 'npc' }),
-      ),
-      ...frames.flatMap((frame, index) => {
-        const move = actor(
-          index * 2 + 2,
+    events: frames.flatMap((frame, index) => {
+      const move = {
+        ...actor(
+          index * 2 + 1,
           'e123',
           [10 + index * 0.5, 10, 0],
           index ? { position: [10 + (index - 1) * 0.5, 10, 0] } : null,
-          { frame, sprite: 'npc' },
-        )
-        return [
-          move,
-          { ...move, kind: 'actor-render', order: move.order + 1, source: 'render:world' },
-        ]
-      }),
-      { kind: 'control', order: 20, state: true },
-    ],
-    pages: [{ page: { lines: ['测试'] } }],
+          { frame, sprite: 13 },
+        ),
+        scene: 's005',
+      }
+      return [move, drawnSample(move)]
+    }),
   })
   const game = make([0, 1, 0, 2, 0, 1, 0, 2, 0])
   const reforge = make([0, 1, 0, 1, 0, 1, 0, 1, 0])
   const wrongOrder = make([0, 1, 2, 0, 1, 2, 0, 1, 0])
-  for (const trace of [game, reforge, wrongOrder])
-    for (const event of trace.events) if (event.id) event.scene = scenes[event.id]
+
+  assert.deepEqual(
+    compareNpcStateTraces(game, make([0, 1, 0, 2, 0, 1, 0, 2, 0]), '005').findings.filter(
+      (e) => e.id === 'e123' && e.field !== 'render-hold-attribution',
+    ),
+    [],
+  )
   const comparison = compareNpcStateTraces(game, reforge, '005')
   assert.equal(
     comparison.violations.some(
@@ -398,8 +385,13 @@ test('offscreen movement needs actual same-visit draw geometry, never a missing 
   }
   const game = make(false),
     reforge = make(true)
-  assert.equal(movementFrameParity(game, reforge, 'e60', 's003').missing, false)
-  assert.equal(movementFrameParity(game, reforge, 'e60', 's003').equal, true)
+  const result = movementFrameParity(game, reforge, 'e60', 's003')
+  assert.equal(result.missing, false)
+  assert.equal(result.equal, true)
+  assert.deepEqual(
+    result.culled.map((entry) => entry.position),
+    [[134, 43.25]],
+  )
   for (const mutate of [
     (trace) => trace.events.pop(),
     (trace) => {

@@ -9,7 +9,7 @@ import {
   readNpcTrace,
   tracePartyContactEvents,
 } from './npc-transition-contract.mjs'
-import { actor } from './npc-transition-fixture.mjs'
+import { actor, drawnSample } from './npc-transition-fixture.mjs'
 
 test('001 report reader retains scene-ready boundaries before classifying author movement', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'pal-opening-reader-'))
@@ -107,8 +107,24 @@ test('contact inference uses observed adjacency and dwell, not a command name', 
       actor(30, 'party', [126, 46, 0], { position: [126, 45, 0] }),
     ],
   }
-  assert.equal(tracePartyContactEvents(trace).length, 1)
-  assert.equal(tracePartyContactEvents(trace)[0].npc, 'e60')
+
+  const contacts = tracePartyContactEvents(trace)
+  assert.deepEqual(
+    contacts.map(({ npc, delta }) => [npc, delta]),
+    [['e60', [0, 1]]],
+  )
+  const walking = {
+    events: [
+      actor(1, 'party', [126, 43, 0], null),
+      structuredClone(trace.events[1]),
+      actor(29, 'party', [126, 45, 0], { position: [126, 43, 0] }),
+      trace.events.at(-1),
+    ],
+  }
+  // The previous move was far enough from the NPC not to start a contact cluster.
+  assert.deepEqual(tracePartyContactEvents(walking), [])
+  trace.events[1].state.visible = false
+  assert.deepEqual(tracePartyContactEvents(trace), [])
 })
 
 test('a contact cluster retains every repeated push, even inside the first dwell window', () => {
@@ -133,59 +149,46 @@ test('a contact cluster retains every repeated push, even inside the first dwell
   )
 })
 
+// These snapshots intentionally omit the command and timing receipts. Preserve
+// their independent gaps while testing aggregation of actor and control findings.
+function errandTrace() {
+  const events = [
+    ['e19', 's001', 21],
+    ['e62', 's003', 56],
+    ['e83', 's004', 20],
+    ['e84', 's004', 4],
+    ['e123', 's005', 13],
+    ['e124', 's005', 41],
+    ['e127', 's005', 51],
+    ['party', 's005', 1],
+  ].map(([id, scene, sprite], index) => ({
+    ...actor(2 * index + 1, id, [10, 10, 0], null, {
+      frame: id === 'e123' ? 3 : 0,
+      sprite,
+      facing: id === 'e123' ? 'left' : 'down',
+    }),
+    scene,
+  }))
+  events.push({ kind: 'control', order: 19, state: true })
+  return { errors: [], overflow: false, events, pages: [{ page: { lines: ['张四'] } }] }
+}
+
 test('state-first comparison catches facing change and preserves all findings', () => {
-  const otherActors = ['e19', 'e62', 'e83', 'e84', 'e124', 'e127', 'party'].map((id) =>
-    actor(1, id, [2, 2, 0], null, { frame: 0, sprite: 'npc' }),
-  )
-  const game = {
-      errors: [],
-      overflow: false,
-      events: [
-        ...otherActors,
-        actor(1, 'e123', [1, 1, 0], null, { facing: 'left', frame: 0, sprite: 'npc' }),
-        actor(
-          2,
-          'e123',
-          [1, 1, 0],
-          { position: [1, 1, 0], facing: 'left' },
-          { facing: 'right', frame: 1, sprite: 'npc' },
-        ),
-        { kind: 'control', order: 3, state: false },
-      ],
-      pages: [{ page: { lines: ['张四'] } }],
-    },
-    reforge = {
-      errors: [],
-      overflow: false,
-      events: [
-        ...otherActors.map((event) => structuredClone(event)),
-        actor(1, 'e123', [1, 1, 0], null, { facing: 'left', frame: 0, sprite: 'npc' }),
-        { kind: 'control', order: 2, state: true },
-      ],
-      pages: [{ page: { lines: ['张四'] } }],
-    }
-  const scenes = {
-    e19: 's001',
-    e62: 's003',
-    e83: 's004',
-    e84: 's004',
-    e123: 's005',
-    e124: 's005',
-    e127: 's005',
-    party: 's005',
-  }
+  const game = errandTrace()
+  const reforge = errandTrace()
+  const zhang = game.events.find((event) => event.id === 'e123')
+  game.events.at(-1).state = false
+  game.events.splice(-1, 0, {
+    ...actor(17, 'e123', [10, 10, 0], structuredClone(zhang.state), {
+      sprite: 13,
+      facing: 'right',
+      frame: 9,
+    }),
+    scene: 's005',
+  })
   for (const trace of [game, reforge]) {
-    for (const event of trace.events) if (event.kind === 'actor') event.scene = scenes[event.id]
-    trace.events.push(
-      ...trace.events
-        .filter((event) => event.kind === 'actor' && event.id !== 'party')
-        .map((event) => ({
-          ...event,
-          order: event.order + 0.25,
-          kind: 'actor-render',
-          source: 'render:world',
-          state: { ...event.state, frameSource: 'drawn', drawStatus: 'drawn' },
-        })),
+    trace.events = trace.events.flatMap((event) =>
+      event.kind === 'actor' && event.id !== 'party' ? [event, drawnSample(event)] : [event],
     )
   }
   const comparison = compareNpcStateTraces(game, reforge, '005')
@@ -209,45 +212,25 @@ test('state-first comparison catches facing change and preserves all findings', 
       'required-story-executions',
     ],
   )
-  assert.equal(comparison.violations[0].field, 'facing')
-  assert.equal(
-    comparison.findings.some((finding) => finding.type === 'actor-field'),
-    true,
-  )
-  assert.equal(
-    comparison.findings.some((finding) => finding.type === 'control'),
-    true,
+
+  assert.deepEqual(comparison.findings[0], {
+    type: 'actor-field',
+    field: 'facing',
+    id: 'e123',
+    game: ['left', 'right'],
+    reforge: ['left'],
+  })
+  assert.deepEqual(
+    comparison.findings.find((f) => f.type === 'control'),
+    { type: 'control', game: [false], reforge: [true] },
   )
 })
 
 test('missing frame telemetry cannot silently pass', () => {
-  const scenes = {
-    e19: 's001',
-    e62: 's003',
-    e83: 's004',
-    e84: 's004',
-    e123: 's005',
-    e124: 's005',
-    e127: 's005',
-    party: 's005',
-  }
-  const baseline = {
-    errors: [],
-    overflow: false,
-    events: [
-      ...['e19', 'e62', 'e83', 'e84', 'e124', 'e127', 'party'].map((id) =>
-        actor(1, id, [10, 10, 0], null, { frame: 0, sprite: 'npc' }),
-      ),
-      actor(1, 'e123', [10, 10, 0], null, { frame: 0, sprite: 'npc' }),
-      { kind: 'control', order: 2, state: true },
-    ],
-    pages: [{ page: { lines: ['测试'] } }],
-  }
-  const candidate = structuredClone(baseline)
-  for (const trace of [baseline, candidate])
-    for (const event of trace.events) if (event.kind === 'actor') event.scene = scenes[event.id]
+  const baseline = errandTrace()
+  const candidate = errandTrace()
   const candidateActor = candidate.events.find((event) => event.id === 'e123')
-  candidateActor.state.facing = 'left'
+  candidateActor.state.facing = 'down'
   delete candidateActor.state.frame
   const comparison = compareNpcStateTraces(baseline, candidate, '005')
   assert.deepEqual(

@@ -162,8 +162,18 @@ test('initial facing requires its native writer, continuous clipping and matchin
     'first visible camera': (value) => {
       value.reforge.worldRenders[1].view.camera = [431, 1368]
     },
-    'actual decoded pixels': (value) => {
+    'absent decoded pixels': (value) => {
       value.reforge.resources = [{ ...frame, pixels: [] }]
+    },
+    'different decoded pixel at equal dimensions': (value) => {
+      const replacement = structuredClone(frame)
+      replacement.pixels[0] = 44
+      value.reforge.resources = [replacement]
+    },
+    'different opacity at equal dimensions': (value) => {
+      const replacement = structuredClone(frame)
+      replacement.opaque[1] = 0
+      value.reforge.resources = [replacement]
     },
   })) {
     const candidate = structuredClone(sources)

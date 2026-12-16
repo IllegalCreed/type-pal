@@ -10,3 +10,15 @@ export const actor = (order, id, position, before, extra = {}) => ({
   before,
   state: { position, visible: true, state: 2, facing: 'down', ...extra },
 })
+
+// Minimal actor samples for comparison, not a complete recording. Commit
+// and render own different state objects so a bad draw cannot change a move.
+export function drawnSample(move, order = move.order + 1) {
+  return {
+    ...move,
+    order,
+    kind: 'actor-render',
+    source: 'render:world',
+    state: { ...structuredClone(move.state), frameSource: 'drawn', drawStatus: 'drawn' },
+  }
+}

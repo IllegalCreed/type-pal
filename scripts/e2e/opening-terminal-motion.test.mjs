@@ -40,7 +40,7 @@ function openingTerminalFixture(split) {
         kind: 'actor-render',
         source: 'render:world',
         state: {
-          ...state.state,
+          ...structuredClone(state.state),
           frame: frames[index],
           frameSource: 'drawn',
           drawStatus: 'drawn',
@@ -58,7 +58,10 @@ test('approved opening final half-cell is a local alignment, not an actor exempt
     before = structuredClone([game, reforge]),
     compare = (candidate) => compareNpcStateTraces(game, candidate, '001')
   const result = compare(reforge)
-  assert.equal(result.acceptedDifferences.length, 1)
+  assert.deepEqual(
+    result.acceptedDifferences.map(({ id, type }) => [id, type]),
+    [['e10', 'accepted-difference']],
+  )
   assert(
     !result.findings.some(
       ({ id, field }) =>
