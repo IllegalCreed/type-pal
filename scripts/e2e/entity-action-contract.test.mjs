@@ -437,18 +437,28 @@ test('the recorded page action preserves declaration, pause, clock and restored 
       engine: 'reforge',
       phase: 'command',
       order: revisit.order - 0.5,
+      runId: 27,
+      runnerId: 15,
+      sceneVisit: 1,
       scene: 's000',
-      occurrence: { timing: 'interactive', command: { kind: 'leaf', command } },
+      occurrence: { id: 12, timing: 'interactive', command: { kind: 'leaf', command } },
     }
-    changed.causes.splice(changed.causes.indexOf(revisit), 0, move)
+    const end = { ...structuredClone(move), phase: 'leaf-completed', order: revisit.order - 0.25 }
+    changed.causes.splice(changed.causes.indexOf(revisit), 0, move, end)
     const check = () => verifyEntityActionTimelines(changed, definitions, scenes)
     assert.deepEqual(check().outputs, proof.outputs)
+    revisit.saved.entities.e203.facing = 'left'
+    assert.throws(check, /action preparation differs from completed pose/)
+    delete revisit.saved.entities.e203.facing
     target.entity = 'e204'
+    end.occurrence = structuredClone(move.occurrence)
     assert.throws(check, /action preparation changed unowned entity e203/)
     target.entity = 'e203'
-    changed.causes.splice(changed.causes.indexOf(move), 1)
+    end.occurrence = structuredClone(move.occurrence)
+    changed.causes.splice(changed.causes.indexOf(move), 2)
     move.order = loaded.order - 0.5
-    changed.causes.splice(changed.causes.indexOf(loaded), 0, move)
+    end.order = loaded.order - 0.25
+    changed.causes.splice(changed.causes.indexOf(loaded), 0, move, end)
     assert.throws(check, /without a scene mutation/)
   })
   await t.test('a different binding cannot borrow an identical animation', () => {

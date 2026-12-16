@@ -13,14 +13,24 @@ test('real world projection records readiness after both successful exits, never
   const code = actualFunction(instrumentOpeningTrace(source(file), file).code, 'applyWorldToScene')
   const order = []
   const sceneRuntimeStates = {}
-  // This is an instrumentation boundary test, not a mock oracle for projection semantics.
-  // Execute the complete production function; collaborators expose its call order and errors.
+  const snapshots = []
+  const restoredWaits = new Map()
+  restoredWaits.clear = () => {
+    order.push('waits')
+    Map.prototype.clear.call(restoredWaits)
+  }
+  // Readiness and the causal observer must agree on the snapshot used by
+  // applyWorldToScene, even on its successful early return.
   const scope = {
     __openingPoint: (point) => order.push(point),
     applyWorldEntityGatesToScene: () => order.push('gates'),
-    activeScene: { scene: { id: 's001', entities: [] } },
+    activeScene: { scene: { id: 'constructor', entities: [] } },
+    canonicalScript: { behaviors: { entities: {} } },
+    globalThis: {
+      __openingCauseRuntimeProjection: (phase, saved) => snapshots.push([phase, saved]),
+    },
     worldPresentation: { clearEntityFrames: () => order.push('frames') },
-    restoredWaits: { clear: () => order.push('waits') },
+    restoredWaits,
     sceneRuntimeStates,
     savedSceneRuntime: readOwnEntry.bind(null, sceneRuntimeStates),
   }
@@ -29,21 +39,34 @@ test('real world projection records readiness after both successful exits, never
   project()
   assert.deepEqual(order, expected, 'no saved scene uses a successful early return')
   order.length = 0
-  scope.sceneRuntimeStates.s001 = { entities: {}, automatic: {} }
+  assert.deepEqual(snapshots, [
+    ['start', undefined],
+    ['end', undefined],
+  ])
+  snapshots.length = 0
+  const saved = { entities: {}, automatic: {} }
+  scope.sceneRuntimeStates.constructor = saved
   project()
   assert.deepEqual(order, expected, 'restored scene uses the normal successful tail')
   order.length = 0
+  assert.deepEqual(
+    snapshots.map(([phase]) => phase),
+    ['start', 'end'],
+  )
+  for (const [, snapshot] of snapshots) assert.equal(snapshot, saved)
+  snapshots.length = 0
   const failure = new Error('projection failed')
   scope.worldPresentation.clearEntityFrames = () => {
     throw failure
   }
   assert.throws(project, (error) => error === failure)
+  assert.deepEqual(snapshots, [])
   assert.deepEqual(order, ['before:scene-projection', 'gates', 'failed:scene-projection'])
 })
 
 test('real Game scene loader emits readiness only after awaited resources and restored actor binding', async () => {
   const file = 'packages/game/src/shell/bootstrap.ts'
-  // This fixture has no supplemental definitions; still execute the real new collaborator.
+  // Run the supplemental-object pass before exposing the bound actors at materialization.
   const supplyObjects = actualFunction(
     source('packages/game/src/core/scene-supplemental-objects.ts'),
     'supplySupplementalSceneObjects',
@@ -58,13 +81,8 @@ test('real Game scene loader emits readiness only after awaited resources and re
     const code = actualFunction(instrument(source(file), file).code, 'loadSceneCommon')
     const boundActors = [{ id: 19, sState: 2 }],
       points = []
-    let release, entered
-    const pending = new Promise((resolve) => {
-      release = resolve
-    })
-    const resourcesEntered = new Promise((resolve) => {
-      entered = resolve
-    })
+    const resources = Promise.withResolvers()
+    const entered = Promise.withResolvers()
     const scope = {
       gs: { wNumScene: 4, npcs: [], sceneOnEnterOverride: {} },
       sceneAssetsCache: {
@@ -82,8 +100,8 @@ test('real Game scene loader emits readiness only after awaited resources and re
       applySceneAssetsToPresent() {},
       preloadCutsceneSprites: async () => {},
       ensurePlayerSpritesLoaded: () => {
-        entered()
-        return pending
+        entered.resolve()
+        return resources.promise
       },
       globalThis: {
         [hook]: (gs, source) => points.push({ source, scene: gs.wNumScene, actors: gs.npcs }),
@@ -94,13 +112,16 @@ test('real Game scene loader emits readiness only after awaited resources and re
       `with(scope) { ${supplyObjects}; ${code}; return loadSceneCommon; }`,
     )(scope)
     const loading = load(2, { fromSavedGame: true })
-    await resourcesEntered
+    await Promise.race([
+      entered.promise,
+      loading.then(() => assert.fail('scene finished without loading sprites')),
+    ])
     assert.deepEqual(
       points.map((point) => point.source),
       ['commit:scene-materialized'],
     )
     assert.equal(points[0].actors, boundActors, 'materialized scene must own the new NPC slice')
-    release()
+    resources.resolve()
     await loading
     assert.deepEqual(
       points.map((point) => point.source),
@@ -119,4 +140,19 @@ test('real Game scene loader emits readiness only after awaited resources and re
       ['commit:scene-materialized'],
     )
   }
+})
+
+test('the Game restore hook cannot publish success after a swallowed scene error', () => {
+  const file = 'packages/game/src/shell/bootstrap.ts'
+  const raw = source(file)
+  const cleanup = '} finally {\n      pendingSaveSceneLoads--'
+  assert.equal(raw.split(cleanup).length, 2)
+  const dropped = raw.replace(
+    cleanup,
+    `} catch { gs.needToFadeIn = false } finally {\n      pendingSaveSceneLoads--`,
+  )
+  assert.throws(
+    () => instrumentMealTrace(dropped, file),
+    /Game scene restore must propagate failure/,
+  )
 })

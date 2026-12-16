@@ -10,6 +10,7 @@ export const RUNTIME_HANDOFF_TARGETS = [
 export function instrumentRuntimeHandoff(code, file) {
   if (!RUNTIME_HANDOFF_TARGETS.includes(file)) return { code, anchors: {} }
   const ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
+  assert.equal(ast.parseDiagnostics.length, 0)
   const edits = [],
     anchors = {}
   const add = (key, at, text) => {
@@ -26,11 +27,11 @@ export function instrumentRuntimeHandoff(code, file) {
     return node?.name?.getText(ast)
   }
   function visit(node) {
-    const source = node.getText(ast)
     if (file.endsWith('/runtime-frame-session.ts')) {
       if (
         ts.isVariableDeclaration(node) &&
         node.name.getText(ast) === 'remaining' &&
+        node.initializer &&
         ts.isArrowFunction(node.initializer)
       )
         wrapExpression(
@@ -52,9 +53,12 @@ export function instrumentRuntimeHandoff(code, file) {
           ')',
         )
     } else {
+      // Count the expression, including when the statement ends with a semicolon.
+      // Keep the observation after the statement to preserve source execution order.
+      const write = ts.isExpressionStatement(node) ? node.expression.getText(ast) : undefined
       if (
         ts.isReturnStatement(node) &&
-        source === 'return saved' &&
+        node.expression?.getText(ast) === 'saved' &&
         owner(node) === 'captureSceneRuntime'
       )
         add(
@@ -70,10 +74,16 @@ export function instrumentRuntimeHandoff(code, file) {
           ')',
         )
       if (ts.isFunctionDeclaration(node) && node.name?.text === 'applyWorldToScene') {
-        add('projection-end', node.body.getStart(ast) + 1, '\nlet __handoffFailed=false; try {\n')
+        // The completion hook must use the same own-entry lookup as the start.
+        // main can return early when the scene has never been cached.
+        add(
+          'projection-end',
+          node.body.getStart(ast) + 1,
+          '\nlet __handoffFailed=false, __handoffInput; try {\n',
+        )
         edits.push({
           at: node.body.end - 1,
-          text: '\n} catch(__handoffError) { __handoffFailed=true; throw __handoffError; } finally { if(!__handoffFailed) globalThis.__openingCauseRuntimeProjection?.("end",sceneRuntimeStates[activeScene.scene.id],{scene:activeScene.scene.id,entities:activeScene.scene.entities.map(e=>e.id),waits:Object.fromEntries(restoredWaits)}); }\n',
+          text: '\n} catch(__handoffError) { __handoffFailed=true; throw __handoffError; } finally { if(!__handoffFailed) globalThis.__openingCauseRuntimeProjection?.("end",__handoffInput,{scene:activeScene.scene.id,entities:activeScene.scene.entities.map(e=>e.id),waits:Object.fromEntries(restoredWaits)}); }\n',
         })
       }
       if (
@@ -86,29 +96,20 @@ export function instrumentRuntimeHandoff(code, file) {
           node.parent.parent.end,
           '\nglobalThis.__openingCauseRuntimeWaitCapture?.(saved,id,wait?.timer,restoredWaits.get(id),remaining);\n',
         )
-      if (
-        ts.isExpressionStatement(node) &&
-        source === 'sceneRuntimeStates[activeScene.scene.id] = captureSceneRuntime(world)'
-      ) {
+      if (write === 'sceneRuntimeStates[activeScene.scene.id] = captureSceneRuntime(world)') {
         add('cache-store', node.getStart(ast), '{ ')
         edits.push({
           at: node.end,
           text: '; globalThis.__openingCauseRuntimeStore?.("cache",activeScene.scene.id,sceneRuntimeStates[activeScene.scene.id]); }',
         })
       }
-      if (
-        ts.isExpressionStatement(node) &&
-        source === 'scenes[activeScene.scene.id] = captureSceneRuntime(captured)'
-      )
+      if (write === 'scenes[activeScene.scene.id] = captureSceneRuntime(captured)')
         add(
           'save-store',
           node.end,
           '\nglobalThis.__openingCauseRuntimeSave?.(scenes,activeScene.scene.id);\n',
         )
-      if (
-        ts.isExpressionStatement(node) &&
-        source === 'sceneRuntimeStates = structuredClone(payload.sceneRuntime)'
-      )
+      if (write === 'sceneRuntimeStates = structuredClone(payload.sceneRuntime)')
         add(
           'load-store',
           node.end,
@@ -122,31 +123,22 @@ export function instrumentRuntimeHandoff(code, file) {
         add(
           'projection-input',
           node.parent.parent.end,
-          '\nglobalThis.__openingCauseRuntimeProjection?.("start",saved,{scene:activeScene.scene.id,cursors:canonicalScript.behaviors.entities?.[activeScene.scene.id]??{}});\n',
+          '\n__handoffInput=saved; globalThis.__openingCauseRuntimeProjection?.("start",saved,{scene:activeScene.scene.id,cursors:canonicalScript.behaviors.entities?.[activeScene.scene.id]??{}});\n',
         )
-      if (
-        ts.isExpressionStatement(node) &&
-        source === 'motion.restoreEntity(entity.id, motionPose)'
-      )
+      if (write === 'motion.restoreEntity(entity.id, motionPose)')
         add(
           'projection-pose',
           node.end,
           '\nglobalThis.__openingCauseRuntimeProjection?.("pose",saved,{scene:activeScene.scene.id,entity:entity.id,facing:entity.facing??null,fixedFrame:worldPresentation.entityFrame(entity.id)??null,motion:motionPose,actualMotion:motion.captureEntity(entity.id)});\n',
         )
-      if (
-        ts.isExpressionStatement(node) &&
-        source === 'restoredWaits.set(id, structuredClone(automatic.wait))'
-      ) {
+      if (write === 'restoredWaits.set(id, structuredClone(automatic.wait))') {
         add('projection-wait', node.getStart(ast), '{ ')
         edits.push({
           at: node.end,
           text: '; globalThis.__openingCauseRuntimeRestoreWait?.(saved,id,restoredWaits.get(id)); }',
         })
       }
-      if (
-        ts.isExpressionStatement(node) &&
-        source === 'automaticWaits.set(signal, { kind, durationMs: ms, timer })'
-      )
+      if (write === 'automaticWaits.set(signal, { kind, durationMs: ms, timer })')
         add(
           'consume-wait',
           node.end,

@@ -111,3 +111,51 @@ test('a load replaces every earlier cached scene, including scenes absent from i
     /projected unknown scene state/,
   )
 })
+
+// Model the saved fields that refreshRuntimeProjection can invalidate.
+// The second actor is present but has no cached pose of its own.
+for (const [kind, expected] of [
+  ['setEntityPos', { fixedFrame: 1, motion: { explicitAnimation: 1 } }],
+  ['restoreEntity', { motion: { explicitAnimation: 1, gait: { phase: 2, source: 'script' } } }],
+]) {
+  test(`${kind} resets only the relevant part of an off-scene cached pose`, () => {
+    const actor = {
+      fixedFrame: 1,
+      motion: { explicitAnimation: 1, gait: { phase: 2, source: 'script' } },
+    }
+    const saved = { actions: [], automatic: {}, entities: { e62: actor }, chaseClaims: [] }
+    const load = {
+      phase: 'runtime-loaded',
+      engine: 'reforge',
+      loadId: 1,
+      snapshotId: 5,
+      scene: 's004',
+      order: 1,
+      input: structuredClone(saved),
+      saved,
+    }
+    const restoreCommits = [
+      { order: 2, loadId: 1, inputPayload: { sceneRuntime: { s004: structuredClone(saved) } } },
+    ]
+    const [start, end, project, pose, ready] = remoteFacing('e62')
+    const command = { kind, target: { scene: 's004', entity: 'e62' } }
+    if (kind === 'setEntityPos') command.pos = { col: 1, row: 2, height: 0 }
+    start.occurrence.command.command = command
+    end.occurrence = structuredClone(start.occurrence)
+    pose.facing = 'down'
+    pose.fixedFrame = expected.fixedFrame ?? null
+    pose.motion = structuredClone(expected.motion)
+    pose.actualMotion = structuredClone(expected.motion)
+    const events = [start, end, project, pose, ready]
+    for (const event of events) event.order += 2
+    const check = () => verifyRuntimeHandoffs({ causes: [load, ...events], restoreCommits })
+    assert.deepEqual(check().projections[0].saved.entities.e62, expected)
+    assert.deepEqual(saved, restoreCommits[0].inputPayload.sceneRuntime.s004)
+    start.occurrence.command.command.target.entity = 'constructor'
+    end.occurrence = structuredClone(start.occurrence)
+    assert.throws(
+      check,
+      kind === 'setEntityPos' ? /owned motion projection differs/ : /fixed frame not restored/,
+    )
+  })
+}

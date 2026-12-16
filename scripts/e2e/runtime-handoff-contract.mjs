@@ -51,12 +51,14 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
         snapshotId: null,
         saved: { entities: {}, actions: [], automatic: {}, chaseClaims: [] },
       }
-      current.set(target, { ...base, saved: applyCachedPose(base.saved, command) })
-      cachedPoseWrites.push({
-        command: writer.order,
-        completed: event.order,
-        target: command.target,
-      })
+      const saved = applyCachedPose(base.saved, command)
+      if (saved !== base.saved) current.set(target, { ...base, saved })
+      if (edit.writesPose)
+        cachedPoseWrites.push({
+          command: writer.order,
+          completed: event.order,
+          target: command.target,
+        })
     }
     if (event.phase === 'runtime-captured') {
       assert(

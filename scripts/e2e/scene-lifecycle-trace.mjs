@@ -10,6 +10,7 @@ export const SCENE_LIFECYCLE_TARGETS = [
 export function instrumentGameRestore(code, file, hook) {
   const ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true),
     functions = []
+  assert.equal(ast.parseDiagnostics.length, 0)
   function visit(node) {
     if (ts.isFunctionDeclaration(node) && node.name?.text === 'loadGameFromSlot')
       functions.push(node)
@@ -24,6 +25,18 @@ export function instrumentGameRestore(code, file, hook) {
     loadScene.tryBlock.statements.map((s) => s.getText(ast)),
     ['await loadSceneCommon(gs.wNumScene, { fromSavedGame: true })'],
     'actual Game saved scene load changed',
+  )
+  // A catch that resumes after a rejected load would also reach the
+  // palette and fade assignments. Only the counter release is unconditional.
+  assert(!loadScene.catchClause, 'Game scene restore must propagate failure')
+  assert.deepEqual(
+    loadScene.finallyBlock?.statements.map((statement) =>
+      ts.isExpressionStatement(statement)
+        ? statement.expression.getText(ast)
+        : statement.getText(ast),
+    ),
+    ['pendingSaveSceneLoads--'],
+    'Game scene restore cleanup changed',
   )
   assert.deepEqual(
     [palette.getText(ast), fade.getText(ast)],

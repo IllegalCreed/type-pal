@@ -52,6 +52,63 @@ for (const [file, site, extra] of [
   })
 }
 
+test('running the recorder twice cannot emit two observations per queue change', () => {
+  const file = 'packages/reforge/src/world-motion-runtime.ts'
+  const observed = instrumentOpeningTrace(source(file), file)
+  assert.equal(observed.anchors['move-slot-register'], 1)
+  assert.throws(() => instrumentOpeningTrace(observed.code, file), /motion slots already traced/)
+})
+
+// A statement terminator does not change the number of writes. A second
+// write with the same expression must not hide behind that terminator.
+for (const [name, file, owner, write, anchor, reason] of [
+  [
+    'queue registration',
+    'packages/reforge/src/world-motion-runtime.ts',
+    'registerMove',
+    'registry.set(id, entry)',
+    'move-slot-register',
+    /motion slot anchors changed/,
+  ],
+  [
+    'scene cache load',
+    'packages/reforge/src/main.ts',
+    'restorePayload',
+    'sceneRuntimeStates = structuredClone(payload.sceneRuntime)',
+    'load-store',
+    /runtime handoff anchors changed/,
+  ],
+]) {
+  const changedSource = (replacement) => {
+    // The chase queue also uses registry.set. Mutate only the named owner.
+    const raw = source(file)
+    const ast = ts.createSourceFile(file, raw, ts.ScriptTarget.Latest, true)
+    const owners = []
+    function visit(node) {
+      if (
+        (ts.isMethodDeclaration(node) || ts.isFunctionDeclaration(node)) &&
+        node.name?.getText(ast) === owner
+      )
+        owners.push(node)
+      ts.forEachChild(node, visit)
+    }
+    visit(ast)
+    assert.equal(owners.length, 1)
+    const body = owners[0].body
+    const text = body.getText(ast)
+    assert.equal(text.split(write).length, 2)
+    return raw.slice(0, body.getStart(ast)) + text.replace(write, replacement) + raw.slice(body.end)
+  }
+  test(`opening trace accepts one terminated ${name}`, () => {
+    const single = instrumentOpeningTrace(changedSource(`${write};`), file)
+    assert.equal(single.anchors[anchor], 1)
+  })
+  test(`opening trace rejects duplicate ${name}`, () => {
+    const twice = changedSource(`${write};${write}`)
+    assert.throws(() => instrumentOpeningTrace(twice, file), reason)
+  })
+}
+
 test('real render early returns and failed draws never claim a freshly rendered world', () => {
   const file = 'packages/reforge/src/main.ts'
   const code = instrumentOpeningTrace(source(file), file).code

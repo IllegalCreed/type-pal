@@ -12,6 +12,7 @@ const normalized = (input) => ({
 function verifySceneMutationScope(sources, saved, preparing, afterOrder) {
   const poses = cachedPoseCommands()
   const targets = new Set()
+  const editedPoses = new Set()
   let expected = saved
   for (const event of sources) {
     const command = event.occurrence?.command?.command
@@ -22,28 +23,23 @@ function verifySceneMutationScope(sources, saved, preparing, afterOrder) {
     )
       continue
     const edit = poses.observe(event)
-    if (edit) expected = applyCachedPose(expected, edit.command)
+    if (edit) {
+      expected = applyCachedPose(expected, edit.command)
+      editedPoses.add(edit.command.target.entity)
+    }
     if (
       event.phase === 'command' &&
-      [
-        'setEntityPos',
-        'selectEntityBehavior',
-        'selectEntityPage',
-        'hideEntity',
-        'removeEntity',
-      ].includes(command.kind)
+      ['selectEntityBehavior', 'selectEntityPage', 'hideEntity', 'removeEntity'].includes(
+        command.kind,
+      )
     )
       targets.add(command.target.entity)
   }
   poses.verifyComplete()
-  if (!targets.size) {
-    assert(
-      expected !== saved,
-      'action preparation changed source snapshot without a scene mutation',
-    )
-    assert.deepEqual(preparing.saved, expected, 'action preparation differs from completed pose')
-    return
-  }
+  assert(
+    targets.size || editedPoses.size,
+    'action preparation changed source snapshot without a scene mutation',
+  )
   const changed = new Set(
     [
       ...new Set([
@@ -66,8 +62,13 @@ function verifySceneMutationScope(sources, saved, preparing, afterOrder) {
           JSON.stringify(expected.actions?.find((entry) => entry.entity === entity)),
     ),
   )
-  for (const entity of changed)
-    assert(targets.has(entity), `action preparation changed unowned entity ${entity}`)
+  for (const entity of changed) {
+    if (targets.has(entity)) continue
+    assert(!editedPoses.has(entity), 'action preparation differs from completed pose')
+    assert.fail(`action preparation changed unowned entity ${entity}`)
+  }
+  if (!targets.size)
+    assert.deepEqual(preparing.saved, expected, 'action preparation differs from completed pose')
 }
 
 // Preflight prepares tracks from the input before load commits. Revisiting a

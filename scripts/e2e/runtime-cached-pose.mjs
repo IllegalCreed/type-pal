@@ -1,17 +1,16 @@
 import assert from 'node:assert/strict'
 
-// executeProjectScriptEffect writes these two foreground commands to the
-// destination cache. Both scene and page restoration must see that same edit.
+// Foreground pose commands may create a pose in an unvisited scene.
+// refreshRuntimeProjection can also invalidate fields of an existing pose.
 export function cachedPoseCommands() {
   const pendingPoses = new Map()
   function observe(event) {
     const command = event.occurrence?.command?.command
-    const poseWrite =
-      event.occurrence?.timing !== 'auto' &&
-      ['setEntityFacing', 'setEntityFrame'].includes(command?.kind) &&
-      command.target?.scene &&
-      command.target.scene !== event.scene
-    if (!poseWrite) return
+    if (!command?.target?.scene || command.target.scene === event.scene) return
+    const writesPose =
+      event.occurrence.timing !== 'auto' &&
+      ['setEntityFacing', 'setEntityFrame'].includes(command.kind)
+    if (!writesPose && command.kind !== 'setEntityPos' && command.kind !== 'restoreEntity') return
     const identity = `${event.runId}/${event.occurrence.id}`
     if (event.phase === 'command') {
       assert(!pendingPoses.has(identity), 'cached pose command repeated')
@@ -33,7 +32,7 @@ export function cachedPoseCommands() {
         'cached pose command changed before completion',
       )
       pendingPoses.delete(identity)
-      return { writer, command }
+      return { writer, command, writesPose }
     }
   }
   function verifyComplete() {
@@ -46,11 +45,18 @@ export function applyCachedPose(saved, command) {
   const id = command.target.entity
   // Only copy the addressed pose. An authored ID can also be a property
   // inherited by every ordinary JavaScript object.
-  const pose = Object.hasOwn(saved.entities, id)
-    ? structuredClone(saved.entities[id])
-    : { motion: {} }
-  if (command.kind === 'setEntityFacing') pose.facing = command.facing
+  const present = Object.hasOwn(saved.entities, id)
+  const pose = present ? structuredClone(saved.entities[id]) : { motion: {} }
+  if (command.kind === 'setEntityPos') {
+    if (!present) return saved
+    delete pose.motion.move
+    delete pose.motion.gait
+  } else if (command.kind === 'restoreEntity') {
+    if (!present) return saved
+    delete pose.fixedFrame
+  } else if (command.kind === 'setEntityFacing') pose.facing = command.facing
   else {
+    assert.equal(command.kind, 'setEntityFrame', 'unknown cached pose command')
     pose.fixedFrame = command.frame
     pose.motion.explicitAnimation = command.frame
     delete pose.motion.gait

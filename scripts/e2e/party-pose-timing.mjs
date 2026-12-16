@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { verifyCommandOrigin } from './script-command-origin.mjs'
 
 const leaf = (row) => row.occurrence?.command?.command
 const poseChange = (command) =>
@@ -46,8 +47,24 @@ export function partyPoseScreens(events, { historical = false } = {}) {
   return screens
 }
 
-// Reconstruct the score from completed poses and the original wait operands.
-// A timer is evidence to check, never the source of the next expected deadline.
+// A late wake can shorten the next visible hold, but even after a stall
+// at least half a beat must remain.
+function planHold(request) {
+  const { event, scheduled, pose, previous } = request
+  const { ms } = leaf(event)
+  const now = event.clock.now
+  const deadline = scheduled ? Math.max((previous?.deadline ?? now) + ms, now + ms / 2) : now + ms
+  return {
+    pose: pose.order,
+    scheduled,
+    ms: scheduled ? deadline - now : ms,
+    deadline,
+    prior: previous?.waitId,
+  }
+}
+
+// Only completed poses arm a wait. Keep the authored deadline separate from
+// the observed wake: a late frame must not move every subsequent pose.
 export function partyPoseTimers(events, screens = partyPoseScreens(events)) {
   const plans = new Map()
   let previous, pose, request, pending, poseCommand
@@ -89,8 +106,9 @@ export function partyPoseTimers(events, screens = partyPoseScreens(events)) {
       }
       pose = undefined
     } else if (event.phase === 'leaf-completed' && poseChange(command)) {
-      assert.equal(poseCommand?.event.runId, runId, 'pose lost its owning command')
-      assert.deepEqual(poseCommand.event.occurrence, occurrence)
+      assert(poseCommand, 'pose lost its owning command')
+      verifyCommandOrigin(poseCommand.event, event)
+      assert(poseCommand.event.order < event.order, 'pose completed before its command')
       if (clock && poseCommand.event.clock?.frameId === clock.frameId)
         pose = {
           runId,
@@ -105,32 +123,25 @@ export function partyPoseTimers(events, screens = partyPoseScreens(events)) {
       request &&
       request.event.occurrence.id === occurrence.id
     ) {
-      const { ms } = leaf(request.event)
-      const now = request.event.clock.now
-      const { scheduled } = request
-      const deadline = scheduled
-        ? Math.max((request.previous?.deadline ?? now) + ms, now + ms / 2)
-        : now + ms
-      assert.equal(event.runId, request.event.runId)
-      assert.deepEqual(occurrence, request.event.occurrence)
-      assert.equal(clock.frameId, request.pose.frame)
-      assert.equal(event.now, now)
-      pending = { runId, sceneVisit, deadline, waitId: event.waitId, scheduled }
-      plans.set(event, {
-        pose: request.pose.order,
-        scheduled,
-        ms: scheduled ? deadline - now : ms,
-        deadline,
-        prior: request.previous?.waitId,
-      })
+      verifyCommandOrigin(request.event, event)
+      assert(request.event.order < event.order, 'party timer registered before its wait')
+      assert.equal(clock?.frameId, request.pose.frame, 'party timer left its pose frame')
+      assert.equal(event.now, request.event.clock.now, 'party timer changed command time')
+      assert.equal(clock.now, event.now, 'party timer start clock differs')
+      const plan = planHold(request)
+      plans.set(event, plan)
+      pending = { event, plan }
       previous = undefined
       request = undefined
-    } else if (event.phase === 'wait-end' && pending && event.waitId === pending.waitId) {
-      assert.equal(runId, pending.runId)
-      assert.equal(event.reason, 'deadline')
-      assert.equal(event.now, clock.now)
-      assert(event.now >= pending.deadline, 'pose ended before its scheduled deadline')
-      if (pending.scheduled) previous = { ...pending, frame: clock.frameId }
+    } else if (event.phase === 'wait-end' && pending && event.waitId === pending.event.waitId) {
+      verifyCommandOrigin(pending.event, event)
+      assert(pending.event.order < event.order, 'pose timer settled before registration')
+      assert.equal(event.reason, 'deadline', 'pose timer was cancelled')
+      assert.equal(event.now, clock?.now, 'pose timer end clock differs')
+      const { deadline, scheduled } = pending.plan
+      assert(event.now >= deadline, 'pose ended before its scheduled deadline')
+      if (scheduled)
+        previous = { runId, sceneVisit, deadline, waitId: event.waitId, frame: clock.frameId }
       pending = undefined
     }
   }
