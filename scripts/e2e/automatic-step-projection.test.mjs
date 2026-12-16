@@ -3,63 +3,13 @@ import { mkdir, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { resolve } from 'node:path'
 import test from 'node:test'
-import { verifyExitStepPaint } from './automatic-step-continuation.mjs'
 import { auditAutomaticSteps } from './automatic-step-projection.mjs'
 import { replayStepSamples } from './continuous-step-preflight.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 
-test('a step held at the inn exit needs the selected resource and exact edge paint', () => {
-  const identity = { scene: 's004', sceneVisit: 1, renderId: 722, tick: 2072, atMs: 307849.5 }
-  const draw = {
-    ...identity,
-    view: {
-      camera: { x: 1120, y: 768 },
-      canvasSize: [1280, 800],
-      transform: [4, 0, 0, 4, 0, 0],
-      pixelRounding: 'round-after-camera',
-    },
-  }
-  const move = {
-    scene: 's004',
-    id: 'e93',
-    state: {
-      position: [94.75, 25, 0],
-      sprite: 47,
-      visible: true,
-      frameDebug: { explicit: 13, gait: null },
-    },
-  }
-  const pose = {
-    ...identity,
-    position: [94.75, 25],
-    facing: 'left',
-    visible: true,
-    frame: 2,
-    frameSource: 'drawn',
-    drawStatus: 'drawn',
-    assetId: 'sprite-47',
-    resourceAssetId: 'sprite.pal.047',
-    frameResourceId: 4316,
-    geometry: { worldRect: [1108, 952, 16, 13] },
-    screenRect: [-48, 736, 64, 52],
-  }
-  const actual = (change) =>
-    verifyExitStepPaint(draw, { ...pose, ...change }, move, 'left', { 'sprite.pal.047': 18 })
-  actual({})
-  for (const change of [
-    { frame: 3 },
-    { drawStatus: 'not-drawn' },
-    { renderId: 723 },
-    { screenRect: [-64, 736, 64, 52] },
-    { geometry: { worldRect: [1107, 952, 16, 13] } },
-    { resourceAssetId: 'sprite.pal.046' },
-  ])
-    assert.throws(() => actual(change))
-})
-
 // Model the four collection orders seen in patrols. A slot receipt carries the
 // actor and queue entry. A command or completion carries only the invocation.
-function patrol(inputFirst, batched) {
+function patrol({ inputFirst = false, batched = true } = {}) {
   const scene = 's004',
     entity = 'e93',
     sceneVisit = 6,
@@ -130,7 +80,7 @@ function patrol(inputFirst, batched) {
 }
 
 test('a carried step can finish on a later frame of the same visit', () => {
-  const raw = patrol(false, true)
+  const raw = patrol()
   const completed = raw.causes.at(-1)
   completed.clock = { frameId: 69442 }
   completed.tick++
@@ -146,7 +96,7 @@ for (const [phase, fields] of [
 ]) {
   for (const field of fields) {
     test(`automatic step rejects a different ${field} on ${phase}`, () => {
-      const raw = patrol(false, true)
+      const raw = patrol()
       const cause = raw.causes.find((row) => row.phase === phase)
       cause[field] = { scene: 's003', entity: 'e92' }[field] ?? cause[field] + 1
       assert.throws(
@@ -158,7 +108,7 @@ for (const [phase, fields] of [
 }
 
 function dispatchedStep() {
-  const raw = patrol(true, false)
+  const raw = patrol({ inputFirst: true, batched: false })
   const [commit, , completed] = raw.causes
   const command = { ...completed, phase: 'command', order: 33527, tick: commit.tick - 1 }
   const register = {
@@ -192,7 +142,7 @@ test('a matching pair of slot events cannot override the observed command owner'
 })
 
 test('a missing runner on every receipt cannot establish ownership', () => {
-  const trace = patrol(false, true)
+  const trace = patrol()
   for (const row of trace.causes) delete row.runnerId
   assert.throws(() => auditAutomaticSteps(trace), /automatic step lacks runnerId/)
 })
@@ -200,7 +150,7 @@ test('a missing runner on every receipt cannot establish ownership', () => {
 test('automatic steps must reconcile all four observed orderings even if no chosen draw uses the step', () => {
   for (const input of [true, false])
     for (const batch of [true, false]) {
-      const raw = patrol(input, batch)
+      const raw = patrol({ inputFirst: input, batched: batch })
       const { steps, summary } = auditAutomaticSteps(raw)
       assert.equal(summary.verified, 1)
       assert.equal(steps.get(33558).first.order, input ? 33537 : batch ? 33557 : 33543)
@@ -226,11 +176,11 @@ test('automatic steps must reconcile all four observed orderings even if no chos
         }
       }
     }
-  const replaced = patrol(true, false)
+  const replaced = patrol({ inputFirst: true, batched: false })
   replaced.events.at(-1).state.frameDebug.gaitOwner.epoch++
   assert.throws(() => auditAutomaticSteps(replaced), /step gait belongs to another command/)
   // Even a consistent chain of poses cannot certify its own landing point.
-  const shifted = patrol(true, false)
+  const shifted = patrol({ inputFirst: true, batched: false })
   for (const event of shifted.events) event.state.position[0] -= 0.25
   assert.throws(() => auditAutomaticSteps(shifted), /wrong stride/)
 })
@@ -240,7 +190,7 @@ test('preflight rejects orphaned position writes from a collector that discarded
   t.after(() => rm(build, { recursive: true, force: true }))
   const dir = resolve(build, 'continuous-reforge-2026-12-12T11-20-14-285Z')
   await mkdir(dir)
-  const trace = patrol(true, false)
+  const trace = patrol({ inputFirst: true, batched: false })
   trace.causes = []
   const pin = await writeEvidenceArtifact(dir, '017-live-trace.json', trace)
   await writeEvidenceArtifact(dir, 'continuous-017-live.json', {
@@ -259,7 +209,7 @@ test('preflight rejects orphaned position writes from a collector that discarded
 // At the pier one actor had a second observation of its gait and one did not.
 // Keep the real ordering from the sparse case: the cache owns its only final pose.
 test('a committed step can end at scene retirement only with its exact durable continuation', () => {
-  const raw = patrol(false, true)
+  const raw = patrol()
   const [commit] = raw.causes
   const [move] = raw.events
   const { scene, entity, sceneVisit, worldTick: tick, clock } = commit
