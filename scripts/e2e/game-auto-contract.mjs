@@ -2,6 +2,25 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 import original from '../../data/extracted/events/all.json' with { type: 'json' }
 
+// Game runs the entire automatic batch synchronously. A cursor can live
+// across visits, so its runId alone cannot identify a particular dispatch.
+function sameBatch(event, start) {
+  return (
+    event.batchId === start.batchId &&
+    event.scene === start.scene &&
+    event.sceneVisit === start.sceneVisit
+  )
+}
+
+function sameInvocation(event, start) {
+  return (
+    sameBatch(event, start) &&
+    event.actor === start.actor &&
+    event.autoCallId === start.autoCallId &&
+    event.runId === start.runId
+  )
+}
+
 /** Scheduler census is separate from opcode semantics: even an entire lost invocation
  * must fail before its absent poses can be mistaken for a legitimate standing hold. */
 export function verifyGameAutoBatches(
@@ -63,7 +82,7 @@ export function verifyGameAutoBatches(
       owed = null
     }
     if (event.phase === 'auto-visit') {
-      assert(batch && !call && event.batchId === batch.start.batchId, 'NPC visit outside its batch')
+      assert(batch && !call && sameBatch(event, batch.start), 'NPC visit outside its batch')
       finishVisit()
       assert.equal(
         event.actor,
@@ -74,12 +93,15 @@ export function verifyGameAutoBatches(
       batch.visits.push(event.actor)
     }
     if (event.phase === 'auto-resolved') {
-      assert(visit && !visit.resolution && event.actor === visit.actor, 'unowned label resolution')
+      assert(
+        visit && !visit.resolution && event.actor === visit.actor && sameBatch(event, visit),
+        'unowned label resolution',
+      )
       visit.resolution = event
     }
     if (event.phase === 'auto-before') {
       assert(
-        visit && !visit.called && !call && event.actor === visit.actor,
+        visit && !visit.called && !call && event.actor === visit.actor && sameBatch(event, visit),
         'automatic invocation outside unique NPC visit',
       )
       assert.equal(
@@ -91,10 +113,7 @@ export function verifyGameAutoBatches(
       call = { start: event, commands: [] }
     }
     if (event.phase === 'command' && event.channel === 'auto') {
-      assert(
-        call && event.autoCallId === call.start.autoCallId && event.runId === call.start.runId,
-        'automatic dispatch outside its invocation',
-      )
+      assert(call && sameInvocation(event, call.start), 'automatic dispatch outside its invocation')
       assert.deepEqual(
         event.occurrence.command,
         commands[event.occurrence.ip],
@@ -103,17 +122,14 @@ export function verifyGameAutoBatches(
       call.commands.push(event)
     }
     if (event.phase === 'auto-step') {
-      assert(
-        call && event.autoCallId === call.start.autoCallId && event.runId === call.start.runId,
-        'automatic end lacks same invocation',
-      )
+      assert(call && sameInvocation(event, call.start), 'automatic return changed invocation')
       assert.deepEqual(event.before, call.start.before, 'automatic call origin changed')
       batch.calls.push({ ...call, end: event })
       call = null
     }
     if (event.phase === 'auto-batch-end') {
       assert(
-        batch && !call && !event.failed && event.batchId === batch.start.batchId,
+        batch && !call && !event.failed && sameBatch(event, batch.start),
         'automatic batch did not complete',
       )
       finishVisit()

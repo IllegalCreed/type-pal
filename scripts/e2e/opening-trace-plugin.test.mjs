@@ -52,6 +52,48 @@ for (const [file, site, extra] of [
   })
 }
 
+test('Game automatic observation stays inside the actual scheduler branch', () => {
+  const file = 'packages/game/src/core/mode.ts'
+  const raw = source(file)
+  const branch =
+    /if \(shouldRunAutoScripts\) \{\s*tickAutoScripts\(gs\)\s*tickChaseTimer\(gs\)\s*\}/
+  assert.match(raw, branch)
+  const naked = raw.replace(branch, 'if (shouldRunAutoScripts) tickAutoScripts(gs)')
+  assert.throws(
+    () => instrumentOpeningTrace(naked, file),
+    /automatic caller must stay in its block/,
+  )
+  const unrelated = `${raw.replace('tickAutoScripts(gs)', '')}\nfunction unrelated(gs) {tickAutoScripts(gs)}`
+  assert.throws(() => instrumentOpeningTrace(unrelated, file), /Game automatic caller changed/)
+})
+
+test('a comment cannot turn a successful party move into a cancellation', () => {
+  const file = 'packages/reforge/src/world-motion-runtime.ts'
+  const raw = source(file)
+  const finish = 'this.partySlot = null\n          resolve()'
+  const changed = raw.replace(
+    finish,
+    'this.partySlot = null\n          // reject( is not a call\n          resolve()',
+  )
+  assert.notEqual(changed, raw)
+  const { code } = instrumentOpeningTrace(changed, file)
+  const phases = Array.from(
+    code.matchAll(/__openingCausePartyMotion\?\.\("([a-z]+)"/g),
+    (m) => m[1],
+  )
+  assert.deepEqual(phases.sort(), ['cancelled', 'registered', 'settled'])
+})
+
+for (const [file, reason] of [
+  ['packages/game/src/core/scene-system.ts', /automatic scheduling already traced/],
+  ['packages/reforge/src/script-work-queue.ts', /async work already traced/],
+]) {
+  test(`opening trace rejects repeated observation in ${file}`, () => {
+    const first = instrumentOpeningTrace(source(file), file)
+    assert.throws(() => instrumentOpeningTrace(first.code, file), reason)
+  })
+}
+
 test('running the recorder twice cannot emit two observations per queue change', () => {
   const file = 'packages/reforge/src/world-motion-runtime.ts'
   const observed = instrumentOpeningTrace(source(file), file)
@@ -62,6 +104,16 @@ test('running the recorder twice cannot emit two observations per queue change',
 // A statement terminator does not change the number of writes. A second
 // write with the same expression must not hide behind that terminator.
 for (const [name, file, owner, write, anchor, reason] of [
+  [
+    'party registration',
+    'packages/reforge/src/world-motion-runtime.ts',
+    'schedulePartyMove',
+    'this.partySlot = entry',
+    // This hook is checked by the work observer; its private counters
+    // are not part of the outer plugin's anchor map.
+    /__openingCausePartyMotion\?\.\("registered"/g,
+    /async work anchors changed/,
+  ],
   [
     'queue registration',
     'packages/reforge/src/world-motion-runtime.ts',
@@ -101,7 +153,9 @@ for (const [name, file, owner, write, anchor, reason] of [
   }
   test(`opening trace accepts one terminated ${name}`, () => {
     const single = instrumentOpeningTrace(changedSource(`${write};`), file)
-    assert.equal(single.anchors[anchor], 1)
+    const count =
+      anchor instanceof RegExp ? single.code.match(anchor)?.length : single.anchors[anchor]
+    assert.equal(count, 1)
   })
   test(`opening trace rejects duplicate ${name}`, () => {
     const twice = changedSource(`${write};${write}`)
