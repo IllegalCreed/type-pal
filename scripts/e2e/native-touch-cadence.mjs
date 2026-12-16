@@ -41,12 +41,45 @@ export function verifyNativeTouchCadence({
   assert(previous.tick >= due - 1, missingBeat)
 }
 
-/** Older collectors may only have the rendered stride sequence. */
-export function recordedTouchGait(land, label) {
-  assert(land.state.walking === true, `${label}: ordinary touchdown is already standing`)
+/** Older field collectors expose only the drawn strides, reconstructed by the caller. */
+export function verifyTouchStride(land, label, party, firstDraw) {
   const recorded = land.before.stepFrame
-  if (Number.isInteger(recorded)) {
-    assert(recorded >= 0 && recorded < 4, `${label}: invalid recorded directional gait`)
-    return (recorded + 1) % 4
+  const inputTap = land.source === 'commit:player.input'
+  if (recorded === undefined && land.state.stepFrame === undefined) {
+    assert(land.state.walking === true, `${label}: ordinary touchdown is already standing`)
+    return { commit: land, phase: undefined }
   }
+  assert(
+    Number.isInteger(recorded) && recorded >= 0 && recorded < 4,
+    `${label}: invalid recorded directional gait`,
+  )
+  const next = (recorded + 1) % 4
+  if (!inputTap) {
+    assert(land.state.walking === true, `${label}: ordinary touchdown is already standing`)
+    return { commit: land, phase: next }
+  }
+
+  // Reforge records player.pos before it advances walking and stepFrame. A turn
+  // may start at rest. Require the actual stride before the first paint either way.
+  const samples = party.filter((row) => row.order > land.order && row.order < firstDraw.order)
+  assert.equal(samples.length, 1, `${label}: missing unique contact stride`)
+  const [pose] = samples
+  const detached = `${label}: detached contact stride`
+  assert(
+    land.state.stepFrame === recorded &&
+      typeof land.before.walking === 'boolean' &&
+      land.state.walking === land.before.walking &&
+      pose.tick === land.tick &&
+      pose.scene === land.scene &&
+      pose.sceneVisit === land.sceneVisit &&
+      (pose.source === 'before:render' || pose.source === 'commit:refreshRuntimeProjection'),
+    detached,
+  )
+  assert.deepEqual(pose.before, land.state, detached)
+  assert.deepEqual(
+    pose.state,
+    { ...land.state, walking: true, stepFrame: next },
+    `${label}: wrong contact stride`,
+  )
+  return { commit: pose, phase: next }
 }

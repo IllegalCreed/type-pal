@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { canonicalScenes } from './entity-action-contract.mjs'
-import { verifyNativeTouchCadence } from './native-touch-cadence.mjs'
+import { verifyNativeTouchCadence, verifyTouchStride } from './native-touch-cadence.mjs'
 import { isSceneDrawBoundary } from './scene-draw-boundary.mjs'
 import {
   oneExitReceipt,
@@ -50,23 +50,7 @@ function authoredDoor(sourceScene, claim, label) {
 }
 
 function verifyLandingReceipts(party, landing, firstPaint, until, receipts) {
-  const { stepFrame } = landing.state
-  let held = landing
-  if (stepFrame !== undefined) {
-    // The position tap runs before the field step advances gait. Prove the one
-    // expected phase change on this same native beat, before its first paint.
-    assert(
-      Number.isSafeInteger(stepFrame) && stepFrame >= 0 && stepFrame < 4,
-      'settled source exit has an invalid native landing phase',
-    )
-    held = party.find(({ order, state }) => order > landing.order && !equal(state, landing.state))
-    assert(
-      held?.tick === landing.tick &&
-        held.order < firstPaint?.order &&
-        equal(held.state, { ...landing.state, stepFrame: (stepFrame + 1) % 4 }),
-      'settled source exit did not paint the expected native landing phase',
-    )
-  }
+  const { commit: held } = verifyTouchStride(landing, 'settled source exit', party, firstPaint)
   const sameLanding = (row) => {
     const commit = party.findLast(({ order }) => order < row.order)
     return (
@@ -182,7 +166,7 @@ export function verifyExitPreparation(
   )
   if (lateGate)
     assert(
-      landing?.source === 'commit:player.input' && landing.state.walking && landing.state.visible,
+      landing?.source === 'commit:player.input' && landing.state.visible,
       'settled source exit lacks a native walked touchdown',
     )
   const touchdown =
@@ -323,7 +307,6 @@ export function verifyStaticSourceExitTouch(
       landing.order < claim.order &&
       landing.source === 'commit:player.input' &&
       landing.before?.position &&
-      landing.state.walking &&
       landing.state.visible &&
       !inRange(landing.before.position) &&
       inRange(landing.state.position),
@@ -395,6 +378,7 @@ export function verifyStaticSourceExitTouch(
     sourceDraws,
     label,
   })
+  verifyTouchStride(landing, label, party, sourceDraws[0])
   const samples = heldPartyPaints(states, sourceDraws, inSource, label)
   verifyReservedPaints(landing, sourceDraws, samples, label)
   assert(

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { canonicalPosition } from './coordinate-evidence.mjs'
 import { originalSpriteNumber, spriteResource } from './game-pose-semantics.mjs'
-import { recordedTouchGait, verifyNativeTouchCadence } from './native-touch-cadence.mjs'
+import { verifyNativeTouchCadence, verifyTouchStride } from './native-touch-cadence.mjs'
 import { renderedPoseEvidence } from './npc-transition-contract.mjs'
 import { isDrawnSpriteFrame } from './ordinary-player-stride.mjs'
 import { projectAuthoredFrame, spriteDefinition } from './story-pose-contract.mjs'
@@ -85,8 +85,8 @@ function expectPose(draw, state, proof, label) {
 }
 
 /** Older native field collectors expose the actual drawing of earlier strides without stepFrame. */
-function landingGait(trace, land, proof, label) {
-  const gait = recordedTouchGait(land, label)
+function landingGait(trace, land, firstDraw, proof, label) {
+  const { phase: gait } = verifyTouchStride(land, label, proof.party, firstDraw)
   if (gait !== undefined) return gait
   let next = land
   let phases = [0, 1, 2, 3]
@@ -355,7 +355,7 @@ function verifyContact(trace, engine, spec, proof) {
       `${label}: world beat detached from its actual draw clock`,
     )
   }
-  const phase = spec.fromAunt ? null : landingGait(trace, landing, proof, label)
+  const phase = spec.fromAunt ? null : landingGait(trace, landing, sourceDraws[0], proof, label)
   for (const paint of sourceDraws) {
     const { layout, frame } = expectPose(paint, landing.state, proof, label)
     assert.equal(

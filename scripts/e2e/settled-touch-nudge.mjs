@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { canonicalScenes } from './entity-action-contract.mjs'
 import { verifyLandingNudgePaints } from './landing-nudge-paint.mjs'
-import { verifyNativeTouchCadence } from './native-touch-cadence.mjs'
+import { verifyNativeTouchCadence, verifyTouchStride } from './native-touch-cadence.mjs'
 import { verifyStairEntry } from './touch-trigger.mjs'
 
 /** Attribute an elapsed automatic wait to a foreground staircase contact on its native beat. */
@@ -61,10 +61,9 @@ export function verifySettledTouchNudge({ gate, ready, events, worldRenders, act
       nudge.tick === claim.tick,
     'touch wake did not follow its first actual staircase effect',
   )
-  const landing = actorEvents.findLast(
+  const party = actorEvents.filter((row) => row.kind === 'actor' && row.id === 'party')
+  const landing = party.findLast(
     (row) =>
-      row.kind === 'actor' &&
-      row.id === 'party' &&
       row.source === 'commit:player.input' &&
       sameVisit(row) &&
       row.order < gate.order &&
@@ -73,8 +72,7 @@ export function verifySettledTouchNudge({ gate, ready, events, worldRenders, act
   const distance = ([col, row]) =>
     Math.max(Math.abs(col - zone.pos.col), Math.abs(row - zone.pos.row))
   assert(
-    landing?.state.walking &&
-      landing.state.visible &&
+    landing?.state.visible &&
       distance(landing.before.position) > activation.range &&
       distance(landing.state.position) <= activation.range &&
       landing.tick <= gate.tick &&
@@ -92,6 +90,7 @@ export function verifySettledTouchNudge({ gate, ready, events, worldRenders, act
     sourceDraws,
     label: 'staircase wake',
   })
+  verifyTouchStride(landing, 'staircase wake', party, sourceDraws[0])
   const firstFrame = gate.clock.frameId
   const lastFrame = ready.clock.frameId
   const held = sourceDraws.filter((row) => row.order > gate.order)
