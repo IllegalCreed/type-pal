@@ -730,7 +730,7 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "57adaed10fbf28fd58a54df7cbd99d1c6cefdb230e7e894fb57df34a3ace0cc2",
+      "afterSha256": "2ead49acec7134c95079a8decf43ed5f1c6c9823bf85021906283da0b42fe412",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -738,8 +738,8 @@
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 205,
-        "acceptanceScope": "核 E2E 工具治理开卡与暂停分工，未纳入另一工作树的新卡。"
+        "reviewedLines": 201,
+        "acceptanceScope": "核治理窗口从活动表退出，保留主线原有分工和旧 E2E 记录。"
       }
     },
     {
@@ -2595,7 +2595,7 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "154e11d9c0538146f343162469012dc4427febbe2d208775bd5845e8b699a19b",
+      "afterSha256": "26b580c09c3efdc9b668e8b74aaba76f9139b4fafcc2208553c3ef4f9f284ee8",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
@@ -2604,7 +2604,7 @@
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 711,
-        "acceptanceScope": "核本次新增治理卡的 build 状态和生成索引。"
+        "acceptanceScope": "核本卡有限收口和生成索引。"
       }
     },
     {
@@ -7493,14 +7493,14 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-STEP-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "e4295874e9711591d804ed95d9ec46342badb3102a0ab411c31ad175e5dc41a4",
+      "afterSha256": "e24e49b3a99256875e7d1f92e4660919e4be1fe8afbf54013e0e76e468c63aa5",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 106,
-        "acceptanceScope": "核动作和行走取证工具、既有章节验收边界、逐文件判断、定向试验与反控。集中质量门和最终归档另核。"
+        "reviewedLines": 129,
+        "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
       }
     }
   ],
@@ -9566,6 +9566,12 @@
       "sha256": "290495cdd87d0bc804aa19fdc8a272e25e0cfa992861f77b7969bcc4c23ee45b",
       "bytes": 1488154,
       "purpose": "章节工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-STEP-1.tar.gz",
+      "sha256": "61b13e05127751caf092c989e29763b227fa6d641c82062846315f9c50c09ec3",
+      "bytes": 2101159,
+      "purpose": "移动和演出取证工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
     }
   ],
   "artifactAliases": [],
