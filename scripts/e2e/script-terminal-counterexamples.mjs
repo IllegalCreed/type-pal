@@ -1,11 +1,7 @@
 import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { isDirectCommand } from '../direct-command.mjs'
-import {
-  assertCounterBaseline,
-  evidenceCounterexamples,
-  readCounterRecordings,
-} from './evidence-counterexamples.mjs'
+import { evidenceCounterexamples, readCounterRecordings } from './evidence-counterexamples.mjs'
 import { verifyInnTriggerTerminal } from './inn-timing-intent.mjs'
 import { compareNpcStateTraces } from './npc-transition-contract.mjs'
 
@@ -154,8 +150,7 @@ function replacementCounters(reforge, trigger) {
 /** Require the targeted rejection on recorded runs, including both reception orders. */
 export function terminalCounterexamples(game, reforge, fragment) {
   assert(['001', '002'].includes(fragment), 'terminal counter scope must be 001 or 002')
-  const baseline = compareNpcStateTraces(game, reforge, fragment)
-  assertCounterBaseline(baseline)
+  const { baseline, results } = evidenceCounterexamples(game, reforge, fragment)
   const terminals = (baseline.holdIntent ?? baseline.innTiming).terminals
   assert.equal(terminals.length, fragment === '001' ? 2 : 5)
   const trigger = terminals.find(({ command }) => {
@@ -168,7 +163,7 @@ export function terminalCounterexamples(game, reforge, fragment) {
     variants.push(...replacementCounters(reforge, trigger))
   }
   return [
-    ...evidenceCounterexamples(game, reforge, fragment),
+    ...results,
     ...variants.map(([name, reason, mutate]) => {
       const changed = structuredClone(reforge)
       mutate(changed)

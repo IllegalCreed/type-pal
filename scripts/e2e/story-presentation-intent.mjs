@@ -19,7 +19,7 @@ import { verifyRestoredAutomaticActivations } from './restored-automatic-cycle.m
 import { verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { authoredTerminalCursor } from './script-terminal-intent.mjs'
 import { indexWaitReceipts, verifyOpeningWaitReceipt } from './script-wait-receipt.mjs'
-import { verifyStaticSourceExitTouch } from './source-exit-wait.mjs'
+import { verifyStaticSourceExitTouch } from './source-exit-touch.mjs'
 import { stationaryAutomaticCertificates } from './stationary-automatic-cycle.mjs'
 import { verifyStoryHolds, verifyStoryWorkIO } from './story-hold-schedule.mjs'
 import { verifyStoryMotion, verifyStoryPartyMotion } from './story-motion-contract.mjs'

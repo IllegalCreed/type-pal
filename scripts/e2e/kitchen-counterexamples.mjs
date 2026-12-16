@@ -2,12 +2,8 @@ import assert from 'node:assert/strict'
 import { writeFile } from 'node:fs/promises'
 import { isDeepStrictEqual } from 'node:util'
 import { isDirectCommand } from '../direct-command.mjs'
-import { evidenceCounterexamples } from './evidence-counterexamples.mjs'
-import {
-  actorTransitions,
-  compareNpcStateTraces,
-  readNpcTrace,
-} from './npc-transition-contract.mjs'
+import { evidenceCounterexamples, readCounterRecordings } from './evidence-counterexamples.mjs'
+import { actorTransitions, compareNpcStateTraces } from './npc-transition-contract.mjs'
 
 function remove(rows, target) {
   const index = rows.indexOf(target)
@@ -369,13 +365,9 @@ function counterexample(game, reforge, engine, [name, reason, mutate]) {
 }
 
 function kitchenCounterexamples(game, reforge) {
-  assert.deepEqual(
-    compareNpcStateTraces(game, reforge, '003').findings,
-    [],
-    'counterexamples require a passing real baseline',
-  )
+  const { results } = evidenceCounterexamples(game, reforge, '003')
   return [
-    ...evidenceCounterexamples(game, reforge, '003'),
+    ...results,
     ...gameCounters().map((item) => counterexample(game, reforge, 'game', item)),
     ...[...reforgeCounters(), ...terminalCounters(), ...kitchenEndCounters()].map((item) =>
       counterexample(game, reforge, 'reforge', item),
@@ -390,18 +382,8 @@ if (isDirectCommand(import.meta.url)) {
     3,
     'usage: kitchen-counterexamples.mjs GAME_REPORT REFORGE_REPORT OUTPUT_JSON',
   )
-  const [game, reforge] = await Promise.all(args.slice(0, 2).map(readNpcTrace))
-  const recordings = [game, reforge]
-  const inputs = recordings.map(({ report, reportSha256, artifactBinding }, index) => {
-    const engine = ['game', 'reforge'][index]
-    assert.equal(report.engine, engine, '003 counterexample engine order changed')
-    assert.equal(report.fragment, '003', 'expected kitchen fragment')
-    assert.equal(report.status, 'passed', `003 requires a passed ${engine} report`)
-    assert.equal(artifactBinding.status, 'verified', 'kitchen trace requires a digest and size')
-    // Bind the bytes read with the trace, even if a path changes while the variants run.
-    return { path: args[index], sha256: reportSha256 }
-  })
-  const results = kitchenCounterexamples(game.trace, reforge.trace)
+  const { game, reforge, inputs } = await readCounterRecordings('003', args[0], args[1])
+  const results = kitchenCounterexamples(game, reforge)
   const report = { status: 'passed', inputs, results }
   await writeFile(args[2], `${JSON.stringify(report, null, 2)}\n`, { flag: 'wx' })
   console.log(

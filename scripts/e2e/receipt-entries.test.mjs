@@ -14,6 +14,7 @@ const commands = [
   'continuous-acceptance',
   'continuous-diagnostic-handoff',
   'kitchen-counterexamples',
+  'script-terminal-counterexamples',
   'inn-dialogue-review',
 ]
 

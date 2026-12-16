@@ -26,7 +26,9 @@ export async function readCounterRecordings(fragment, gamePath, reforgePath) {
 /** A known incomplete recording can still falsify an independently proved obligation.
  * Never call it a passing baseline, and never count its pre-existing unknown as a rejection.
  */
-export function assertCounterBaseline(comparison) {
+function assertCounterBaseline(comparison, fragment) {
+  if (fragment === '003')
+    assert.deepEqual(comparison.findings, [], 'counterexamples require a passing real baseline')
   assert(
     comparison.findings.every((e) => e.proof?.status === 'unknown'),
     'counter baseline contains an actual failed obligation',
@@ -40,7 +42,7 @@ export function assertCounterBaseline(comparison) {
 /** Shared evidence contract, exercised through the full comparator on captured callers. */
 export function evidenceCounterexamples(game, reforge, fragment) {
   const baseline = compareNpcStateTraces(game, reforge, fragment)
-  assertCounterBaseline(baseline)
+  assertCounterBaseline(baseline, fragment)
   assert(!baseline.findings.some((e) => e.field === 'collector-integrity'))
   const variants = []
   for (const engine of ['game', 'reforge'])
@@ -87,7 +89,7 @@ export function evidenceCounterexamples(game, reforge, fragment) {
       },
       null,
     ])
-  return variants.map(([name, engine, change, field]) => {
+  const results = variants.map(([name, engine, change, field]) => {
     const traces = { game: structuredClone(game), reforge: structuredClone(reforge) }
     change(traces[engine])
     const result = compareNpcStateTraces(traces.game, traces.reforge, fragment)
@@ -101,4 +103,5 @@ export function evidenceCounterexamples(game, reforge, fragment) {
       )
     return { name, status: 'rejected' }
   })
+  return { baseline, results }
 }
