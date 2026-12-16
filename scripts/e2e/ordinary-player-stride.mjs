@@ -5,6 +5,19 @@ const isParty = (id) => id === 'party' || /^party-member-\d+$/u.test(id)
 const partyFoot = (position, engine) =>
   engine === 'game' ? position : [16 * (position[0] - position[1]), 8 * (position[0] + position[1])]
 
+function exposesWorld(presentation, frame) {
+  const { effects } = frame
+  if (!frame.painted || frame.cinematic || !effects) return false
+  if (effects.held || effects.blackHold || effects.battle || effects.dither) return false
+  // Game uses null outside an active fade. Reforge stores a numeric amount.
+  if (presentation.engine === 'game' ? effects.paletteFade != null : effects.paletteFade > 0)
+    return false
+  if (presentation.ink[frame.ink]?.length) return false
+  return !presentation.dialogues[frame.dialogue]?.some(
+    ({ lines, speaker, portrait }) => lines?.some(Boolean) || speaker || portrait != null,
+  )
+}
+
 function visiblePartyComposites(trace, presentation) {
   const scenes = trace.worldRenders
   const bound = new Map()
@@ -13,26 +26,8 @@ function visiblePartyComposites(trace, presentation) {
     while (scenes[i + 1]?.atMs <= frame.atMs) i++
     const draw = scenes[i]
     const world = presentation.worlds[frame.world]
-    const effects = frame.effects
-    if (
-      !draw ||
-      !world ||
-      !effects ||
-      draw.atMs > frame.atMs ||
-      world.scene !== draw.scene ||
-      !frame.painted ||
-      frame.cinematic ||
-      effects.held ||
-      effects.blackHold ||
-      effects.battle ||
-      effects.dither ||
-      (presentation.engine === 'game' ? effects.paletteFade != null : effects.paletteFade > 0) ||
-      presentation.ink[frame.ink]?.length ||
-      presentation.dialogues[frame.dialogue]?.some(
-        ({ lines, speaker, portrait }) => lines?.some(Boolean) || speaker || portrait != null,
-      )
-    )
-      continue
+    if (!draw || !world || draw.atMs > frame.atMs || world.scene !== draw.scene) continue
+    if (!exposesWorld(presentation, frame)) continue
     const earlier = bound.get(draw.renderId)
     const entry = { draw, frame, party: world.cast.filter(({ id }) => isParty(id)) }
     if (earlier) earlier.push(entry)
@@ -91,15 +86,9 @@ function actualSprite(render, cast, resources, engine) {
   )
 }
 
-/** The walk pose comes from the first real composite in the committed move's world tick. */
-export function inspectRouteLeaderPaints(
-  legs,
-  trace,
-  presentation,
-  { threeFrameWalk = false, standingInputs } = {},
-) {
-  const engine = presentation.engine
-  const tickKey = ({ scene, sceneVisit, tick }) => `${scene}/${sceneVisit}/${tick}`
+const tickKey = ({ scene, sceneVisit, tick }) => `${scene}/${sceneVisit}/${tick}`
+
+function leaderEvidence(trace, presentation) {
   const battleEntries = presentation.frames.flatMap(({ atMs, effects }, index, frames) =>
     effects?.battle && !frames[index - 1]?.effects?.battle ? [atMs] : [],
   )
@@ -123,70 +112,92 @@ export function inspectRouteLeaderPaints(
       .filter(({ kind, id }) => kind === 'actor' && id === 'party')
       .map((row) => [row.order, row]),
   )
-  const findings = []
-  const route = legs.map(({ phase, replay, inputPlan }) =>
-    replay.steps.map((step, index) => {
-      const move = moves.get(step.order)
-      if (
-        move?.scene !== step.scene ||
-        move?.source !== step.source ||
-        !Number.isSafeInteger(move?.sceneVisit) ||
-        !Number.isSafeInteger(move?.tick)
-      ) {
-        findings.push({ issue: 'unbound-committed-step-clock', phase, index, order: step.order })
-        return null
-      }
-      const position = partyFoot(step.to, engine)
-      const nextOrder = replay.steps[index + 1]?.order ?? Infinity
-      const lastStep = index === replay.steps.length - 1
-      const battleAt = battleEntries.find((atMs) => atMs >= move.atMs) ?? Infinity
-      const composited = paints
-        .get(tickKey(move))
-        ?.find(
-          ({ draw, frame, pose }) =>
-            draw.order > move.order &&
-            draw.order < nextOrder &&
-            frame.atMs < battleAt &&
-            equal(pose.position, position),
-        )
-      if (!composited) {
-        const cut =
-          lastStep &&
-          (step.scene !== inputPlan.completion.scene || inputPlan.completion.mode === 'dialogue')
-        if (!cut)
-          findings.push({
-            issue: 'committed-step-without-matching-leader-paint',
-            phase,
-            index,
-            order: step.order,
-          })
-        return null
-      }
-      const { draw, frame, pose } = composited
-      // A directional talk can render standing immediately after its actual trigger takes over.
-      // The frame still proves the landing position and facing. It belongs to the script's pose.
-      const standingClaim =
-        lastStep &&
-        inputPlan.completion.mode === 'dialogue' &&
-        pose.facing === move.state?.facing &&
-        pose.frame >= 0 &&
-        pose.frame === facingOrder.indexOf(pose.facing) * 3
-          ? triggerClaims.find(
-              (claim) =>
-                tickKey(claim) === tickKey(move) &&
-                move.order < claim.order &&
-                claim.order < draw.order,
-            )
-          : undefined
+  return { engine: presentation.engine, moves, paints, battleEntries, triggerClaims }
+}
+
+function leaderLanding(evidence, { phase, replay, inputPlan }, index) {
+  const { moves, paints, triggerClaims, battleEntries, engine } = evidence
+  const step = replay.steps[index]
+  const move = moves.get(step.order)
+  if (
+    move?.scene !== step.scene ||
+    move?.source !== step.source ||
+    !Number.isSafeInteger(move?.sceneVisit) ||
+    !Number.isSafeInteger(move?.tick)
+  ) {
+    return { finding: { issue: 'unbound-committed-step-clock', phase, index, order: step.order } }
+  }
+  const position = partyFoot(step.to, engine)
+  const nextOrder = replay.steps[index + 1]?.order ?? Infinity
+  const lastStep = index === replay.steps.length - 1
+  const battleAt = battleEntries.find((atMs) => atMs >= move.atMs) ?? Infinity
+  const composited = paints
+    .get(tickKey(move))
+    ?.find(
+      ({ draw, frame, pose }) =>
+        draw.order > move.order &&
+        draw.order < nextOrder &&
+        frame.atMs < battleAt &&
+        equal(pose.position, position),
+    )
+  if (!composited) {
+    const cut =
+      lastStep &&
+      (step.scene !== inputPlan.completion.scene || inputPlan.completion.mode === 'dialogue')
+    if (!cut)
       return {
-        position,
-        facing: pose.facing,
-        frame: pose.frame,
-        paint: frame.id,
-        tick: move.tick,
-        sceneVisit: move.sceneVisit,
-        ...(standingClaim && { triggerClaim: standingClaim.order }),
+        finding: {
+          issue: 'committed-step-without-matching-leader-paint',
+          phase,
+          index,
+          order: step.order,
+        },
       }
+    return { pose: null }
+  }
+  const { draw, frame, pose } = composited
+  // A directional talk can render standing immediately after its actual trigger takes over.
+  // The frame still proves the landing position and facing. It belongs to the script's pose.
+  const standingClaim =
+    lastStep &&
+    inputPlan.completion.mode === 'dialogue' &&
+    pose.facing === move.state?.facing &&
+    pose.frame >= 0 &&
+    pose.frame === facingOrder.indexOf(pose.facing) * 3
+      ? triggerClaims.find(
+          (claim) =>
+            tickKey(claim) === tickKey(move) &&
+            move.order < claim.order &&
+            claim.order < draw.order,
+        )
+      : undefined
+  return {
+    pose: {
+      position,
+      facing: pose.facing,
+      frame: pose.frame,
+      paint: frame.id,
+      tick: move.tick,
+      sceneVisit: move.sceneVisit,
+      ...(standingClaim && { triggerClaim: standingClaim.order }),
+    },
+  }
+}
+
+/** The walk pose comes from the first real composite in the committed move's world tick. */
+export function inspectRouteLeaderPaints(
+  legs,
+  trace,
+  presentation,
+  { threeFrameWalk = false, standingInputs } = {},
+) {
+  const evidence = leaderEvidence(trace, presentation)
+  const findings = []
+  const route = legs.map((leg) =>
+    leg.replay.steps.map((_, index) => {
+      const { pose, finding } = leaderLanding(evidence, leg, index)
+      if (finding) findings.push(finding)
+      return pose ?? null
     }),
   )
   if (threeFrameWalk) {
@@ -238,11 +249,7 @@ export function inspectStoryWalkCycle(report, trace, presentation) {
   return inspectRouteLeaderPaints(legs, trace, presentation, { threeFrameWalk: true })
 }
 
-/** Retain the submitted directional stride through release until a new world beat or input edge.
- * Route commits, physical key edges, native sprite draws and the composited frame are independent
- * receipts. A route sampling the next position cannot attest to the paints between those inputs.
- */
-export function inspectOrdinaryPlayerStride(report, trace, presentation) {
+function strideEvidence(trace, presentation) {
   const engine = presentation.engine
   const source = engine === 'game' ? 'commit:tickSceneInput' : 'commit:player.input'
   const commits = new Map()
@@ -279,6 +286,71 @@ export function inspectOrdinaryPlayerStride(report, trace, presentation) {
         ({ renderId, throughRenderId }) =>
           renderId <= draw.renderId && draw.renderId <= throughRenderId,
       )
+  return { engine, commits, drawAtWorldTick, composites, clockTick, resources, spriteAt }
+}
+
+function releaseWindow({ engine, drawAtWorldTick, composites }, from, up, down) {
+  const landing = partyFoot(from.state.position, engine)
+  const atFoot = ({ party }) =>
+    party.some(
+      ({ id, position, facing }) =>
+        id === 'party' && equal(position, landing) && facing === from.state.facing,
+    )
+  const samples = (drawAtWorldTick.get(`${from.sceneVisit}/${from.tick}`) ?? [])
+    .filter(({ scene, order }) => scene === from.scene && order > from.order && order < down.order)
+    .flatMap(({ renderId }) => composites.get(renderId) ?? [])
+  const anchor = samples.findLast(
+    (sample) => sample.draw.order < up.order && sample.frame.atMs < up.atMs && atFoot(sample),
+  )
+  const released = samples.filter(
+    ({ draw, frame }) => draw.order > up.order && frame.atMs < down.atMs,
+  )
+  return { anchor, released, missingBaseline: anchor ? [] : released.filter(atFoot) }
+}
+
+function compareRelease({ engine, clockTick, resources, spriteAt }, anchor, released, tick) {
+  const altered = []
+  const unbound = []
+  for (const { draw, frame, party } of released) {
+    if (clockTick(anchor.draw) !== tick || clockTick(draw) !== tick) {
+      unbound.push({ frame: frame.id, draw: draw.order, reason: 'clock' })
+      continue
+    }
+    for (const before of anchor.party) {
+      const after = party.find(({ id }) => id === before.id)
+      if (!after || !equal(after.position, before.position) || after.facing !== before.facing)
+        continue
+      const beforeDraw = spriteAt(anchor.draw, before.id)
+      const afterDraw = spriteAt(draw, after.id)
+      if (
+        !actualSprite(beforeDraw, before, resources, engine) ||
+        !actualSprite(afterDraw, after, resources, engine)
+      ) {
+        unbound.push({ frame: frame.id, draw: draw.order, actor: after.id, reason: 'sprite' })
+        continue
+      }
+      if (before.asset !== after.asset || before.frame === after.frame) continue
+      altered.push({
+        frame: frame.id,
+        draw: draw.order,
+        actor: after.id,
+        facing: after.facing,
+        foot: after.position,
+        expected: before.frame,
+        actual: after.frame,
+      })
+    }
+  }
+  return { altered, unbound }
+}
+
+/** Retain the submitted directional stride through release until a new world beat or input edge.
+ * Route commits, physical key edges, native sprite draws and the composited frame are independent
+ * receipts. A route sampling the next position cannot attest to the paints between those inputs.
+ */
+export function inspectOrdinaryPlayerStride(report, trace, presentation) {
+  const evidence = strideEvidence(trace, presentation)
+  const { commits } = evidence
   let turns = 0
   const windows = []
   const findings = []
@@ -315,25 +387,7 @@ export function inspectOrdinaryPlayerStride(report, trace, presentation) {
       }
       const [up] = edges
       turns++
-      const samples = (drawAtWorldTick.get(`${from.sceneVisit}/${from.tick}`) ?? [])
-        .filter(
-          ({ scene, order }) => scene === from.scene && order > from.order && order < down.order,
-        )
-        .flatMap(({ renderId }) => composites.get(renderId) ?? [])
-      const anchor = samples.findLast(
-        ({ draw, frame, party }) =>
-          draw.order < up.order &&
-          frame.atMs < up.atMs &&
-          party.some(
-            ({ id, position, facing }) =>
-              id === 'party' &&
-              equal(position, partyFoot(from.state.position, engine)) &&
-              facing === from.state.facing,
-          ),
-      )
-      const released = samples.filter(
-        ({ draw, frame }) => draw.order > up.order && frame.atMs < down.atMs,
-      )
+      const { anchor, released, missingBaseline } = releaseWindow(evidence, from, up, down)
       if (!released.length) continue
       const detail = {
         ...turn,
@@ -343,19 +397,11 @@ export function inspectOrdinaryPlayerStride(report, trace, presentation) {
         baselineDrawOrder: anchor?.draw.order,
       }
       if (!anchor) {
-        const atCommit = released.filter(({ party }) =>
-          party.some(
-            ({ id, position, facing }) =>
-              id === 'party' &&
-              equal(position, partyFoot(from.state.position, engine)) &&
-              facing === from.state.facing,
-          ),
-        )
-        if (atCommit.length)
+        if (missingBaseline.length)
           findings.push({
             issue: 'unbound-player-stride-release-frame',
             ...detail,
-            paints: atCommit.map(({ draw, frame }) => ({
+            paints: missingBaseline.map(({ draw, frame }) => ({
               frame: frame.id,
               draw: draw.order,
               reason: 'baseline',
@@ -363,38 +409,7 @@ export function inspectOrdinaryPlayerStride(report, trace, presentation) {
           })
         continue
       }
-      const altered = []
-      const unbound = []
-      for (const { draw, frame, party } of released) {
-        if (clockTick(anchor.draw) !== from.tick || clockTick(draw) !== from.tick) {
-          unbound.push({ frame: frame.id, draw: draw.order, reason: 'clock' })
-          continue
-        }
-        for (const before of anchor.party) {
-          const after = party.find(({ id }) => id === before.id)
-          if (!after || !equal(after.position, before.position) || after.facing !== before.facing)
-            continue
-          const a = spriteAt(anchor.draw, before.id)
-          const b = spriteAt(draw, after.id)
-          if (
-            !actualSprite(a, before, resources, engine) ||
-            !actualSprite(b, after, resources, engine)
-          ) {
-            unbound.push({ frame: frame.id, draw: draw.order, actor: after.id, reason: 'sprite' })
-            continue
-          }
-          if (before.asset !== after.asset || before.frame === after.frame) continue
-          altered.push({
-            frame: frame.id,
-            draw: draw.order,
-            actor: after.id,
-            facing: after.facing,
-            foot: after.position,
-            expected: before.frame,
-            actual: after.frame,
-          })
-        }
-      }
+      const { altered, unbound } = compareRelease(evidence, anchor, released, from.tick)
       windows.push({ ...detail, visible: released.length })
       if (unbound.length)
         findings.push({ issue: 'unbound-player-stride-release-frame', ...detail, paints: unbound })
