@@ -78,3 +78,36 @@ test('pose completion belongs to the original scene and runner', async (t) => {
     })
   }
 })
+
+test('a load replaces every earlier cached scene, including scenes absent from its input', () => {
+  const prior = remoteFacing('e62').slice(0, 2)
+  const saved = { entities: {}, automatic: {}, actions: [], chaseClaims: [] }
+  const load = {
+    engine: 'reforge',
+    scene: 's005',
+    phase: 'runtime-loaded',
+    order: 3,
+    loadId: 1,
+    snapshotId: 4,
+    saved,
+    input: structuredClone(saved),
+  }
+  const restoreCommits = [
+    { loadId: 1, order: 4, inputPayload: { sceneRuntime: { s005: structuredClone(saved) } } },
+  ]
+  const fresh = { engine: 'reforge', scene: 's004', sceneVisit: 2, snapshotId: null }
+  const causes = [
+    ...prior,
+    load,
+    { ...fresh, order: 5, phase: 'runtime-projection-start', cursors: {} },
+    { ...fresh, order: 6, phase: 'runtime-projection-end', entities: ['e62'], waits: {} },
+  ]
+  assert.deepEqual(verifyRuntimeHandoffs({ causes, restoreCommits }).projections, [])
+  const stale = remoteFacing('e62')
+    .slice(2)
+    .map((e) => ({ ...e, order: e.order + 2 }))
+  assert.throws(
+    () => verifyRuntimeHandoffs({ causes: [...prior, load, ...stale], restoreCommits }),
+    /projected unknown scene state/,
+  )
+})

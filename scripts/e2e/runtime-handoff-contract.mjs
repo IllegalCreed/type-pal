@@ -114,7 +114,7 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
   const preFrameTimers = []
   const pendingPoses = new Map()
   const steps = new Map()
-  let cadence
+  let cadence, activeLoad
   const cachedPoseWrites = []
   let pendingSave = null,
     assembled = null
@@ -215,6 +215,7 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
         timer.pausedRemaining = null
       } else if (event.phase === 'wait-end') timer.settled = true
       else {
+        equal(event.runId, timer.runId, 'runtime remaining read belongs to another invocation')
         equal(event.deadline, timer.deadline, 'runtime remaining read uses wrong deadline')
         equal(
           event.pausedRemaining,
@@ -231,6 +232,10 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
       }
     }
     if (event.phase === 'runtime-captured') {
+      assert(
+        Number.isSafeInteger(event.snapshotId) && event.snapshotId > 0,
+        'runtime capture lacks snapshot identity',
+      )
       assert(!snapshots.has(event.snapshotId), 'runtime capture identity reused')
       equal(event.source, 'captureSceneRuntime', 'runtime capture source differs')
       assert(Array.isArray(event.live), 'runtime capture lacks actual live entities')
@@ -320,6 +325,13 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
         ),
         'loaded runtime snapshot lacks independently recorded restore payload',
       )
+      // restorePayload replaces the whole scene cache. The observer emits
+      // one row per imported scene, all sharing this load identity.
+      if (activeLoad !== event.loadId) {
+        activeLoad = event.loadId
+        current.clear()
+        restored.clear()
+      }
       snapshots.set(event.snapshotId, event)
       current.set(event.scene, { snapshotId: event.snapshotId, saved: event.saved })
     }
@@ -409,7 +421,9 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
     if (event.phase === 'runtime-wait-restored') {
       const origin = snapshot(event),
         projection = projected.get(origin.scene)
-      assert(projection, 'restored wait lacks projection')
+      assert(projection?.pending, 'restored wait lacks projection')
+      equal(event.scene, projection.scene, 'restored wait uses another scene')
+      equal(event.sceneVisit, projection.sceneVisit, 'restored wait uses another visit')
       equal(event.snapshotId, projection.snapshotId, 'restored wait uses stale snapshot')
       const automatic = origin.saved.automatic[event.entity]
       assert(automatic?.wait, 'restored wait not stored')
@@ -469,6 +483,7 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
         assert(prior && !prior.consumed, 'runtime wait missing or consumed twice')
         const origin = snapshot({ snapshotId: event.origin.snapshotId })
         equal(event.scene, origin.scene, 'runtime wait consumed in wrong scene')
+        equal(event.sceneVisit, prior.sceneVisit, 'runtime wait consumed in another visit')
         equal(event.entity, event.origin.entity, 'runtime wait consumed by wrong entity')
         equal(event.resumed, prior.value, 'runtime consumption changed restored value')
         equal(event.kind, prior.value.kind, 'runtime consumption changed kind')
@@ -487,6 +502,11 @@ export function verifyRuntimeHandoffs(trace, { previousCache } = {}) {
         assert(timer && !timer.settled, 'runtime consumption lacks live actual timer')
         equal(timer.ms, expected, 'runtime scheduled wrong remaining time')
         equal(timer.runId, event.runId, 'runtime timer belongs to another invocation')
+        equal(
+          timer.occurrence?.id,
+          event.occurrence?.id,
+          'runtime timer belongs to another instruction',
+        )
         assert(!consumedTimers.has(event.waitId), 'runtime timer consumed twice')
         consumedTimers.add(event.waitId)
       }

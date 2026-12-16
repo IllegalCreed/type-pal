@@ -408,6 +408,52 @@ test('actual capture/project/automatic-wait callers preserve exact timer provena
   }
   for (const [name, corrupt, reason] of [
     [
+      'wait restored in a different scene',
+      (events) => {
+        events.find((e) => e.phase === 'runtime-wait-restored').scene = 's004'
+      },
+      /restored wait uses another scene/,
+    ],
+    [
+      'wait restored in a different visit',
+      (events) => {
+        events.find((e) => e.phase === 'runtime-wait-restored').sceneVisit++
+      },
+      /restored wait uses another visit/,
+    ],
+    [
+      'immediate remainder consumed by a later visit',
+      (events) => {
+        events.find((e) => e.phase === 'runtime-wait-consumed' && e.immediateId).sceneVisit++
+      },
+      /runtime wait consumed in another visit/,
+    ],
+    [
+      'missing capture identity propagated into the cache',
+      (events) => {
+        const id = events.find((e) => e.phase === 'runtime-captured').snapshotId
+        for (const event of events) {
+          if (event.snapshotId === id) delete event.snapshotId
+          if (event.origin?.snapshotId === id) delete event.origin.snapshotId
+        }
+      },
+      /runtime capture lacks snapshot identity/,
+    ],
+    [
+      'foreign wait read retains the right time',
+      (events) => {
+        events.find((e) => e.phase === 'wait-remaining' && e.settled).runId++
+      },
+      /runtime remaining read belongs to another invocation/,
+    ],
+    [
+      'a timer was registered by another instruction in the same flow',
+      (events) => {
+        events.find((e) => e.phase === 'wait-start').occurrence.id++
+      },
+      /runtime timer belongs to another instruction/,
+    ],
+    [
       'missing applied motion',
       (events) => {
         delete events.find((e) => e.phase === 'runtime-projection-pose').actualMotion
