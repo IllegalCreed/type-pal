@@ -10,6 +10,7 @@ export function verifyNativeTouchCadence({
   label,
 }) {
   assert(Number.isSafeInteger(landing?.tick), `${label}: missing native contact tick`)
+  assert(Number.isSafeInteger(delay) && delay > 0, `${label}: invalid contact delay`)
   const due = landing.tick + delay
   const sameVisit = (row) => row.scene === landing.scene && row.sceneVisit === landing.sceneVisit
   assert(
@@ -17,23 +18,25 @@ export function verifyNativeTouchCadence({
       sameVisit(dispatch) &&
       dispatch.order > landing.order &&
       dispatch.tick === due &&
+      // The first effect bounds the source paints. Other receipts can precede it
+      // and a transfer may already be in the next scene.
       effects.length > 0 &&
       effects.every((row) => row && row.order >= dispatch.order && row.tick === due),
     `${label}: touch must lead its native effect by ${delay} world beats`,
   )
-  const sourceTicks = new Set(sourceDraws.map((row) => row.tick))
-  assert(
-    sourceDraws.every(
-      (row) =>
-        sameVisit(row) &&
-        row.order > landing.order &&
-        row.order < effects[0].order &&
-        row.tick >= landing.tick &&
-        row.tick <= due,
-    ) &&
-      Array.from({ length: delay }, (_, i) => landing.tick + i).every((tick) =>
-        sourceTicks.has(tick),
-      ),
-    `${label}: missing a source touch pose world beat`,
-  )
+  const missingBeat = `${label}: missing a source touch pose world beat`
+  assert.equal(sourceDraws[0]?.tick, landing.tick, missingBeat)
+  let previous = landing
+  for (const draw of sourceDraws) {
+    assert(
+      sameVisit(draw) &&
+        draw.order > previous.order &&
+        draw.order < effects[0].order &&
+        draw.tick <= due &&
+        (draw.tick === previous.tick || draw.tick === previous.tick + 1),
+      missingBeat,
+    )
+    previous = draw
+  }
+  assert(previous.tick >= due - 1, missingBeat)
 }

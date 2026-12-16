@@ -674,7 +674,7 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "122186c6f96a9bb9465ce25dd137a3af60b79a7a324b70e4a733da89238283bb",
+      "afterSha256": "760807d3caee528f750692e9968963e93b6570ea8c46c85e5acfe65f5b2acb61",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
@@ -7493,13 +7493,13 @@
     {
       "path": "docs/tasks/cards/QUALITY-E2E-STEP-1.md",
       "templateId": "task-card-v1",
-      "afterSha256": "7b9cc86ee540446aef2c8b701deab134413848357fa42fbc9185862fab18c578",
+      "afterSha256": "b36725747b49ff6263024fc2653db59e0ccba698b060726fb208e29f1a3ca7a6",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 41,
+        "reviewedLines": 42,
         "acceptanceScope": "核本提交的实施进度与范围，整批原件及验收另记。"
       }
     }
