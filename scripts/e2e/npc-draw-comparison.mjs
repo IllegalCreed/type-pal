@@ -280,7 +280,7 @@ export function compareNpcDraws(
       type: 'causal-stationary-cycle',
       id,
       reason:
-        '同primary初始状态、单visit自姿态语言、完整incoming writer census及实际control/effect/wait/draw均证明；不同正文耗时的合法循环采样次数不要求相等。',
+        '两端已核对静止角色的姿态循环、等待和实际绘制。按每次进场的证据判断循环进度，正文耗时不同可使采样次数不同。',
       evidence: stationaryCycle,
     })
   const capturedCycle =
@@ -295,7 +295,7 @@ export function compareNpcDraws(
       type: 'causal-captured-ambient-cycle',
       id,
       reason:
-        '独立前驱真实cycle/take/draw、保存字节、自身恢复姿态/余时、实际控制字与共同foreground setter/停auto已绑定；仅解释循环采样和冻结时保留自身相位。',
+        '已核对前段接管时的姿态、剩余等待和本段接续到停止自动动作的记录。仅允许两端按各自接管时的进度保留姿态。',
       evidence: capturedCycle,
     })
   const pageCycle =
