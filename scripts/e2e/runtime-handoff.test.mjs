@@ -1,25 +1,18 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { writeSceneEntityValue } from '../../packages/reforge/src/scene-entity-values.ts'
 import { verifyAutomaticWaitReceipt } from './automatic-language-receipts.mjs'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { verifyMotionSlotLifetimes } from './motion-slot-contract.mjs'
-import { openingTracePlugin } from './opening-trace-plugin.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { assertRestoredPoseHandoff, verifyRuntimeHandoffs } from './runtime-handoff-contract.mjs'
 import { instrumentRuntimeHandoff } from './runtime-handoff-trace.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { checkDeferredOwners } from './script-invocation-contract.mjs'
 import { verifyStoryMotion } from './story-motion-contract.mjs'
-
-const require = createRequire(new URL('../../packages/reforge/package.json', import.meta.url))
-const { createServer } = await import(require.resolve('vite'))
+import { storyRuntime, tracedReforgeRuntime } from './story-runtime-test-fixture.mjs'
 
 const fixtureFile = 'packages/reforge/src/save/current-save.current-characterization.test.ts'
 const fixtureSource = await readFile(new URL(`../../${fixtureFile}`, import.meta.url), 'utf8')
@@ -47,18 +40,7 @@ async function currentSaveFixture(server) {
 }
 
 test('restore input matches the actual current codec defaults without losing nonempty save state', async (t) => {
-  const cacheDir = await mkdtemp(join(tmpdir(), 'type-pal-restore-input-'))
-  const server = await createServer({
-    configFile: false,
-    cacheDir,
-    root: fileURLToPath(new URL('../../packages/reforge', import.meta.url)),
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-    appType: 'custom',
-  })
-  t.after(async () => {
-    await server.close()
-    await rm(cacheDir, { recursive: true, force: true })
-  })
+  const server = await storyRuntime(t)
   const { preflightCurrentSave, normalizeCurrentSave } = await server.ssrLoadModule(
     '/src/save/current-codec.ts',
   )
@@ -175,30 +157,7 @@ test('a partial automatic wait must spend exactly its own committed step carry o
 })
 
 test('actual capture/project/automatic-wait callers preserve exact timer provenance across a scene cache and save load', async (t) => {
-  const cacheDir = await mkdtemp(join(tmpdir(), 'type-pal-handoff-'))
-  const server = await createServer({
-    configFile: false,
-    cacheDir,
-    root: fileURLToPath(new URL('../../packages/reforge', import.meta.url)),
-    plugins: [openingTracePlugin()],
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-    appType: 'custom',
-  })
-  const globals = new Map(
-    Object.getOwnPropertyNames(globalThis)
-      .filter((key) => key.startsWith('__openingCause'))
-      .map((key) => [key, globalThis[key]]),
-  )
-  t.after(async () => {
-    await server.close()
-    await rm(cacheDir, { recursive: true, force: true })
-    for (const key of Object.getOwnPropertyNames(globalThis).filter((key) =>
-      key.startsWith('__openingCause'),
-    )) {
-      if (globals.has(key)) globalThis[key] = globals.get(key)
-      else delete globalThis[key]
-    }
-  })
+  const server = await tracedReforgeRuntime(t)
   const { RuntimeFrameSession } = await server.ssrLoadModule('/src/runtime-frame-session.ts')
   const { WorldMotionRuntime } = await server.ssrLoadModule('/src/world-motion-runtime.ts')
   const { ScriptRunnerCore } = await server.ssrLoadModule('/src/script-runner-core.ts')

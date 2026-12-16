@@ -1,46 +1,15 @@
 import assert from 'node:assert/strict'
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
-import { fileURLToPath } from 'node:url'
 import ts from 'typescript'
 import { verifyEntityActionTimelines } from './entity-action-contract.mjs'
 import { instrumentEntityActions } from './entity-action-trace.mjs'
-import { openingTracePlugin } from './opening-trace-plugin.mjs'
 import { instrumentRuntimeHandoff } from './runtime-handoff-trace.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
-
-const require = createRequire(new URL('../../packages/reforge/package.json', import.meta.url))
-const { createServer } = await import(require.resolve('vite'))
+import { tracedReforgeRuntime } from './story-runtime-test-fixture.mjs'
 
 test('real page action player proves every installed frame, canonical binding, pause and identity-bound restored phase', async (t) => {
-  const cacheDir = await mkdtemp(join(tmpdir(), 'type-pal-actions-'))
-  const server = await createServer({
-    configFile: false,
-    cacheDir,
-    optimizeDeps: { noDiscovery: true, include: [] },
-    root: fileURLToPath(new URL('../../packages/reforge', import.meta.url)),
-    plugins: [openingTracePlugin()],
-    server: { middlewareMode: true, hmr: false, ws: false, watch: null },
-    appType: 'custom',
-  })
-  const savedGlobals = new Map(
-    Object.getOwnPropertyNames(globalThis)
-      .filter((key) => key.startsWith('__openingCause'))
-      .map((key) => [key, globalThis[key]]),
-  )
-  t.after(async () => {
-    await server.close()
-    await rm(cacheDir, { recursive: true, force: true })
-    for (const key of Object.getOwnPropertyNames(globalThis).filter((key) =>
-      key.startsWith('__openingCause'),
-    )) {
-      if (savedGlobals.has(key)) globalThis[key] = savedGlobals.get(key)
-      else delete globalThis[key]
-    }
-  })
+  const server = await tracedReforgeRuntime(t)
   const { EntityActionPlayer, resolveSpriteActionBinding } = await server.ssrLoadModule(
     '/src/entity-action-player.ts',
   )

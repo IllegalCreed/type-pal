@@ -1,6 +1,12 @@
 import assert from 'node:assert/strict'
 import ts from 'typescript'
 
+const moveTransitions = new Map([
+  ['completion.commit', 'committed'],
+  ['completion.resolve', 'settled'],
+  ['completion.cancel', 'cancelled'],
+])
+
 /** Observe queue ownership and acknowledgement where the real slot changes state. */
 export function instrumentMotionSlots(code, file) {
   if (file !== 'packages/reforge/src/world-motion-runtime.ts') return { code, anchors: {} }
@@ -15,34 +21,23 @@ export function instrumentMotionSlots(code, file) {
     while (node && !ts.isMethodDeclaration(node)) node = node.parent
     return node?.name.getText(ast)
   }
-  function visit(node) {
-    if (
-      ts.isCallExpression(node) &&
-      node.expression.getText(ast) === 'globalThis.__openingCauseMotionSlot'
-    )
+  function observe(node) {
+    const call = ts.isCallExpression(node) ? node.expression.getText(ast) : undefined
+    if (call === 'globalThis.__openingCauseMotionSlot')
       assert.fail(`motion slots already traced: ${file}`)
-    // Match the write, not its trailing semicolon. Inserting after the
-    // statement still keeps the original terminator ahead of the observer.
-    const method = methodOf(node),
-      source = ts.isExpressionStatement(node) ? node.expression.getText(ast) : node.getText(ast)
+    // Match the write expression and insert after its statement so a trailing
+    // semicolon stays attached to the write and cannot hide a duplicate.
+    const method = methodOf(node)
+    const write = ts.isExpressionStatement(node) ? node.expression.getText(ast) : undefined
     if (method === 'registerMove') {
-      if (ts.isExpressionStatement(node) && source === 'registry.set(id, entry)')
+      if (write === 'registry.set(id, entry)')
         add(
           'move-slot-register',
           node.end,
           '\nglobalThis.__openingCauseMotionSlot?.("registered",entry,input,{worldTick:this.worldTick,resumed:resumed??null});\n',
         )
-      if (
-        ts.isCallExpression(node) &&
-        ['completion.commit', 'completion.resolve', 'completion.cancel'].includes(
-          node.expression.getText(ast),
-        )
-      ) {
-        const phase = {
-          'completion.commit': 'committed',
-          'completion.resolve': 'settled',
-          'completion.cancel': 'cancelled',
-        }[node.expression.getText(ast)]
+      const phase = moveTransitions.get(call)
+      if (phase) {
         add(
           `move-slot-${phase}`,
           node.getStart(ast),
@@ -52,19 +47,19 @@ export function instrumentMotionSlots(code, file) {
       }
     }
     if (method === 'registerAutoStep') {
-      if (ts.isExpressionStatement(node) && source === 'this.coordinator.autoSlots.set(id, entry)')
+      if (write === 'this.coordinator.autoSlots.set(id, entry)')
         add(
           'step-slot-register',
           node.end,
           '\nglobalThis.__openingCauseMotionSlot?.("registered",entry,input,{worldTick:this.worldTick});\n',
         )
-      if (ts.isExpressionStatement(node) && source === 'committed = true')
+      if (write === 'committed = true')
         add(
           'step-slot-commit',
           node.end,
           '\nglobalThis.__openingCauseMotionSlot?.("committed",entry,input,{worldTick:this.worldTick});\n',
         )
-      if (ts.isExpressionStatement(node) && source === 'settled = true') {
+      if (write === 'settled = true') {
         const cancelled = node.parent
           .getText(ast)
           .includes('reject(asyncIntentAbortError(message))')
@@ -74,13 +69,19 @@ export function instrumentMotionSlots(code, file) {
           `\nglobalThis.__openingCauseMotionSlot?.(${JSON.stringify(cancelled ? 'cancelled' : 'settled')},entry,input,{worldTick:this.worldTick${cancelled ? '' : ',outcome'}});\n`,
         )
       }
-      if (ts.isCallExpression(node) && source === "resolve({ outcome: 'droppedByAuthority' })")
+      if (
+        ts.isCallExpression(node) &&
+        node.getText(ast) === "resolve({ outcome: 'droppedByAuthority' })"
+      )
         add(
           'step-slot-dropped',
           node.getStart(ast),
           'globalThis.__openingCauseMotionSlot?.("dropped",null,input,{worldTick:this.worldTick,outcome:"droppedByAuthority"});\n',
         )
     }
+  }
+  function visit(node) {
+    if (ts.isExpressionStatement(node) || ts.isCallExpression(node)) observe(node)
     ts.forEachChild(node, visit)
   }
   visit(ast)
