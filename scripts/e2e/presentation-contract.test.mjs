@@ -143,19 +143,27 @@ test('actual fade/dither drivers and successful output callers prove explicit ef
   )
   for (const step of [0, 36, 72]) {
     Object.assign(dither.active, { lastStep: step, output: { data: step }, startedAt: 0 })
-    output(
-      hooks,
-      {
-        putImageData: () => {
-          pixels++
-        },
-      },
-      dither.active,
-      step,
-      step / 72,
-      step === 0,
-      { now: () => step * 10 },
-    )
+    const draw = (putImageData) =>
+      output(hooks, { putImageData }, dither.active, step, step / 72, step === 0, {
+        now: () => step * 10,
+      })
+    if (step === 36) {
+      // Exercise the registered effect before this step is recorded or deduplicated.
+      const before = causes.length
+      const error = new Error('output failed')
+      assert.throws(
+        () =>
+          draw(() => {
+            throw error
+          }),
+        (e) => e === error,
+      )
+      assert.equal(causes.length, before, 'failed pixel output cannot leave a success receipt')
+    }
+    draw((image) => {
+      assert.equal(image, dither.active.output)
+      pixels++
+    })
   }
   dither.finish()
   await pending
@@ -241,22 +249,4 @@ test('actual fade/dither drivers and successful output callers prove explicit ef
       e.order = i + 1
     })
   })
-  const before = causes.length
-  assert.throws(
-    () =>
-      output(
-        hooks,
-        {
-          putImageData: () => {
-            throw Error('output failed')
-          },
-        },
-        { output: {} },
-        72,
-        1,
-        false,
-      ),
-    /output failed/,
-  )
-  assert.equal(causes.length, before, 'failed pixel output cannot leave a success receipt')
 })
