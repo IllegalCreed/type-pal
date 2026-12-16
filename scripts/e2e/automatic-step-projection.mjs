@@ -1,23 +1,52 @@
 import assert from 'node:assert/strict'
 import { authoredMotionStep, cursorPath } from './story-motion-contract.mjs'
 
+function verifyInvocation(commit, event) {
+  for (const field of ['runId', 'runnerId', 'activityId', 'scene', 'sceneVisit']) {
+    assert.equal(event[field], commit[field], `${event.phase} changed ${field}`)
+  }
+  assert.deepEqual(event.occurrence, commit.occurrence, `${event.phase} changed occurrence`)
+}
+
+function verifySlot(commit, event) {
+  verifyInvocation(commit, event)
+  assert.equal(event.entity, commit.entity, `${event.phase} changed entity`)
+  assert.equal(event.slotId, commit.slotId, `${event.phase} changed slotId`)
+  assert.deepEqual(event.slot, commit.slot, `${event.phase} changed slot`)
+}
+
+// The recorder may start with a step already queued. Once we have seen
+// dispatch, the registration must precede the position write in this trace.
+function verifyDispatch(commit, move, command, registration) {
+  if (command) {
+    verifyInvocation(commit, command)
+    assert(registration, 'dispatched step lacks registration')
+    assert(command.order < registration.order, 'step registered before dispatch')
+  }
+  if (registration) {
+    verifySlot(commit, registration)
+    assert(registration.order < move.order, 'step moved before registration')
+  }
+}
+
 /**
  * A player-input observation can see the new gait before the slot reports
  * its commit. Distinguish the first observed change from the final refresh
  * that publishes the same pose after settlement. Require both proofs.
  */
 export function automaticStepProjection(changes, committed, settled, completed) {
+  assert.equal(committed?.phase, 'motion-slot-committed')
   assert.equal(settled?.phase, 'motion-slot-settled')
   assert.equal(settled.outcome, 'attempted')
   assert.equal(completed?.phase, 'leaf-completed')
   assert(committed.order < settled.order && settled.order < completed.order)
-  assert.equal(committed.slotId, settled.slotId)
-  assert.deepEqual(committed.slot, settled.slot)
-  for (const receipt of [settled, completed]) {
-    assert.equal(receipt.runId, committed.runId)
-    assert.deepEqual(receipt.occurrence, committed.occurrence)
-  }
-  assert.equal(settled.clock.frameId, committed.clock.frameId)
+  verifySlot(committed, settled)
+  assert.equal(settled.tick, committed.tick, 'motion-slot-settled changed tick')
+  assert.equal(settled.worldTick, committed.worldTick, 'motion-slot-settled changed worldTick')
+  assert.deepEqual(settled.clock, committed.clock, 'motion-slot-settled changed clock')
+  // Continuation can wait for a touch reservation. Completion still belongs
+  // to the same invocation, but need not share the slot's clock.
+  verifyInvocation(committed, completed)
   assert(completed.clock.frameId >= settled.clock.frameId)
   const final = changes.find((row) => row.order > settled.order)
   assert(final && final.order < completed.order, 'missing pose after slot settlement')
@@ -30,7 +59,11 @@ export function automaticStepProjection(changes, committed, settled, completed) 
 
 function verifyDisplacement(changes, committed, final) {
   assert.equal(committed?.phase, 'motion-slot-committed')
+  for (const field of ['runId', 'runnerId', 'activityId', 'slotId', 'sceneVisit']) {
+    assert(Number.isSafeInteger(committed[field]), `automatic step lacks ${field}`)
+  }
   const { slot, entity, worldTick, occurrence, scene, sceneVisit } = committed
+  assert.equal(committed.tick, worldTick, 'step commit tick differs from world tick')
   assert.equal(slot.source, 'auto')
   assert.equal(slot.kind, 'step')
   assert.equal(slot.activationOwnerId, entity)
@@ -41,7 +74,7 @@ function verifyDisplacement(changes, committed, final) {
   assert.equal(occurrence.command.command.kind, 'stepEntity')
   assert.equal(occurrence.command.command.dir, slot.dir)
   const positions = changes.filter((row) => row.source === 'commit:meta.entity.pos')
-  assert.equal(positions.length, 1)
+  assert.equal(positions.length, 1, 'expected one automatic position write')
   const move = positions[0]
   assert(move.order < committed.order)
   const observations = changes.slice(changes.indexOf(move) + 1)
@@ -59,14 +92,14 @@ function verifyDisplacement(changes, committed, final) {
     assert.equal(row.tick, worldTick)
     if (row === move) continue
     assert(row.order > previous.order)
-    assert.deepEqual(row.before, previous.state)
+    assert.deepEqual(row.before, previous.state, 'discontinuous automatic pose')
     assert.deepEqual(row.state.position, move.state.position)
     assert.equal(row.state.facing, slot.dir)
     const debug = row.state.frameDebug
     assert.equal(debug.gait, phase)
     assert.equal(debug.lastMovedWorldTick, worldTick)
     assert.equal(debug.gaitOwner?.source, 'auto')
-    assert.equal(debug.gaitOwner.epoch, slot.commandEpoch)
+    assert.equal(debug.gaitOwner.epoch, slot.commandEpoch, 'step gait belongs to another command')
     assert.equal(debug.gaitActivationOwner, entity)
     assert.equal(debug.override, null)
     assert.equal(debug.explicit, null)
@@ -105,7 +138,11 @@ function verifyCachedStep(commit, proof, capture) {
   assert.equal(frames.at(-1).control, undefined)
   frames.at(-1).control = { kind: 'leaf', command: 'stepEntity', phase: 'continuation' }
   assert.deepEqual(cursorPath(cursor.at.stage, frames), occurrence.path)
-  assert.deepEqual(capture.cursors[entity].auto, { cursor })
+  assert.deepEqual(
+    capture.cursors[entity].auto,
+    { cursor },
+    'step continuation changed before caching',
+  )
   assert.deepEqual(capture.saved.automatic[entity], { cursor })
 }
 
@@ -114,8 +151,9 @@ function verifyCachedStep(commit, proof, capture) {
 function retirementBoundary(trace, commit, cancel, changes) {
   const { scene, sceneVisit, entity, worldTick } = commit
   const visits = trace.events.filter((e) => e.kind === 'scene' && e.order > commit.order)
-  const retiring = visits[0].scene === scene ? visits.shift() : null
+  const retiring = visits[0]?.scene === scene ? visits.shift() : null
   const next = visits[0]
+  assert(next, 'missing destination after step')
   const exitVisit = sceneVisit + Number(Boolean(retiring))
   const exit = only(
     trace.causes,
@@ -145,7 +183,7 @@ function retirementBoundary(trace, commit, cancel, changes) {
     assert.equal(pose.tick, worldTick)
     assert.equal(pose.scene, scene)
     assert.equal(pose.source, retiring.source)
-    assert.deepEqual(pose.state, released[0].state)
+    assert.deepEqual(pose.state, released[0].state, 'retiring scene changed the released pose')
   }
   return { exit, next }
 }
@@ -218,12 +256,13 @@ function verifyStepAtExit(trace, commit, changes) {
   }
   verifyCachedStep(commit, proof, capture)
   const first = trace.worldRenders.find((e) => e.order > proof.move.order)
+  assert(first, 'missing destination draw')
+  assert.equal(first.scene, next.scene, 'step painted before scene handoff')
   assert.equal(end.tick, worldTick)
   assert.deepEqual(end.clock, commit.clock)
-  for (const row of [first, end]) {
-    assert.equal(row.scene, next.scene)
-    assert.equal(row.sceneVisit, next.sceneVisit)
-  }
+  assert.equal(first.sceneVisit, next.sceneVisit)
+  assert.equal(end.scene, next.scene)
+  assert.equal(end.sceneVisit, next.sceneVisit)
   const sequence = [
     register,
     proof.move,
@@ -247,6 +286,8 @@ function verifyStepAtExit(trace, commit, changes) {
 // Enumerate native commits and completions independently. A selected camera
 // cut or an actor filter must never decide how many steps were proved.
 export function auditAutomaticSteps(trace) {
+  const commands = new Map()
+  const registrations = new Map()
   const commits = new Map()
   const settlements = new Map()
   const completions = new Map()
@@ -255,9 +296,17 @@ export function auditAutomaticSteps(trace) {
   for (const row of trace.causes) {
     const leaf =
       row.occurrence?.timing === 'auto' && row.occurrence.command?.command?.kind === 'stepEntity'
+    if (leaf && row.phase === 'command') {
+      assert(!commands.has(key(row)), 'duplicate automatic step dispatch')
+      commands.set(key(row), row)
+    }
     let table
     if (row.phase === 'leaf-completed' && leaf) table = completions
     if (row.slot?.kind === 'step' && row.slot.source === 'auto') {
+      if (row.phase === 'motion-slot-registered') {
+        assert(!registrations.has(row.slotId), 'duplicate automatic step registration')
+        registrations.set(row.slotId, row)
+      }
       if (row.phase === 'motion-slot-committed') table = commits
       if (row.phase === 'motion-slot-settled' && row.outcome === 'attempted') table = settlements
     }
@@ -293,6 +342,7 @@ export function auditAutomaticSteps(trace) {
     try {
       if (!settled && !done) {
         const proof = verifyStepAtExit(trace, commit, group)
+        verifyDispatch(commit, proof.move, commands.get(id), registrations.get(commit.slotId))
         assert(moved.delete(proof.move.order), 'exit reused a previous position write')
         cachedAtExit++
         continue
@@ -300,6 +350,7 @@ export function auditAutomaticSteps(trace) {
       assert(settled && done, 'incomplete settlement')
       const changes = group.filter((row) => row.order < done.order)
       const proof = automaticStepProjection(changes, commit, settled, done)
+      verifyDispatch(commit, proof.move, commands.get(id), registrations.get(commit.slotId))
       assert(moved.delete(proof.move.order), 'step reused a previous position write')
       assert(!steps.has(done.order), 'duplicate step completion order')
       steps.set(done.order, proof)

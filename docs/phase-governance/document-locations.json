@@ -681,10 +681,10 @@
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 3353,
-        "acceptanceScope": "核基点 102 个原待核路径、两项旧留审、58 个新路径和五处相邻增量。原测试两路合并拆分，工具等字节迁移，两个自动移动调用另留审。"
+        "acceptanceScope": "核自动步取证工具和专测各片的新增、移除路径计数，待核不提前关闭。"
       }
     },
     {
@@ -730,16 +730,16 @@
     {
       "path": "docs/ops/board.md",
       "mode": "reviewed",
-      "afterSha256": "2ead49acec7134c95079a8decf43ed5f1c6c9823bf85021906283da0b42fe412",
+      "afterSha256": "57adaed10fbf28fd58a54df7cbd99d1c6cefdb230e7e894fb57df34a3ace0cc2",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 201,
-        "acceptanceScope": "核治理窗口从活动表退出，保留主线原有分工和旧 E2E 记录。"
+        "reviewedLines": 205,
+        "acceptanceScope": "核 E2E 工具治理开卡与暂停分工，未纳入另一工作树的新卡。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "36cef65d40b5cb594c05423ec909c695b4f3d87a3f9843332d41cc543a1c7514",
+      "afterSha256": "154e11d9c0538146f343162469012dc4427febbe2d208775bd5845e8b699a19b",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-15",
+        "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 710,
-        "acceptanceScope": "核本卡有限收口和生成索引。"
+        "reviewedLines": 711,
+        "acceptanceScope": "核本次新增治理卡的 build 状态和生成索引。"
       }
     },
     {
@@ -7488,6 +7488,19 @@
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 97,
         "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-E2E-STEP-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "cae5488f02f98f48b99acda305fe72bc7f4a746a00dcbd4ed0cdcb81fbc7b5f5",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-16",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 31,
+        "acceptanceScope": "核本提交的实施进度与范围，整批原件及验收另记。"
       }
     }
   ],

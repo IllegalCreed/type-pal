@@ -95,6 +95,10 @@ Reforge 战斗治理已完成本窗口。账本为 1,492 closed、0 review。#77
 
 [地图查表](cards/EDITOR-MAP-DOCUMENT-LOOKUP-1.md)和[地图数值边界](cards/EDITOR-MAP-PATCH-VALUE-DOMAIN-1.md)保持 review。已批准的修复与各自红例沿地图命令窗口交付。
 
+### 代码治理：自动行走与演出取证
+
+[自动行走工具](cards/QUALITY-E2E-STEP-1.md) 在治理树由 Codex 负责，状态为 build。先接预检与章节比较的移动归属留审。025、026 未交回的工作路径继续隔离。
+
 ### 代码治理：最近完成的文件批次
 
 `QUALITY-DOC-SOURCE-ADMISSION-1` 复核文档来源、脚本普查和运行时边界，完成 101 个原待核路径的处置及 2 个原留审。原路径中保留 59 个，合并或退役 42 个。新增路径另计 44 个验收、33 个待核。任务卡从[生成索引](cards/index.md)进入，集中验证见[复验包](evidence/QUALITY-DOC-SOURCE-ADMISSION-1.tar.gz)。
