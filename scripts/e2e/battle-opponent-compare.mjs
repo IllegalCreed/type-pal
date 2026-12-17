@@ -1,23 +1,25 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
+import { isDirectCommand } from '../direct-command.mjs'
 import { battlePlaybackIssue } from './battle-audio-cues.mjs'
 import { battleOpponentScenarios, battleOpponentSources } from './battle-opponent-scenarios.mjs'
 import { animationMatches, validBattleFrames } from './battle-rendered-frames.mjs'
-import { projectBattleBusinessTrace, validateRecording } from './battle-trace-contract.mjs'
-import { repoRoot } from './browser-journey.mjs'
+import { projectBattleBusinessTrace } from './battle-trace-contract.mjs'
+import {
+  assertTrialOrder,
+  assertTrialProfile,
+  checkTrialSources,
+  identifyBattleJudge,
+  readTrialTrace,
+} from './battle-trial-reports.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
+import { hashRepositoryFiles } from './evidence-dependencies.mjs'
 
-const producer = 'scripts/e2e/battle-opponents.mjs'
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const judge = 'scripts/e2e/battle-opponent-compare.mjs'
-const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot })
+const entry = 'scripts/e2e/battle-opponents.mjs'
 
 function difference(game, reforge, path = []) {
   if (same(game, reforge)) return null
@@ -264,62 +266,78 @@ function comparePair(first, second, scenario) {
   return { id: scenario.id, first: first.runId, second: second.runId, differences, observations }
 }
 
-function checkProfile(report, engine) {
-  assert.equal(report.status, 'passed')
-  assert.equal(report.engine, engine)
+function checkProfile(report, engine, selector) {
   assert(['verify', 'capture'].includes(report.profile))
-  assert([1, 2].includes(report.repeats))
-  if (report.profile === 'capture') {
-    assert.equal(report.repeats, 1)
-    assert.equal(report.media?.status, 'passed')
+  // Browser probes also use profile=verify, but never provide an independent repeat.
+  assertTrialProfile(
+    report,
+    engine,
+    selector,
+    `q2-opponents-${engine}-${report.profile}`,
+    report.profile === 'capture' ? 1 : 2,
+  )
+}
+
+async function checkOpponentCapture(directory, report) {
+  const { media } = report
+  assert.equal(report.cases.length, 1)
+  const [{ runId, configured, initial, terminal, id }] = report.cases
+  assert.equal(report.fragment, `q2-opponents-${id}`)
+  assert.deepEqual(report.predecessor, { kind: 'battle-fixture', setup: configured })
+  assert.equal(media?.status, 'passed', 'missing successful capture')
+  assert.equal(media.kind, 'local-fragment-capture')
+  assert.equal(media.engine, report.engine)
+  assert.equal(media.revision, report.revision)
+  assert.equal(media.fragment, report.fragment, 'capture fragment')
+  assert.deepEqual(media.input, report.predecessor)
+  assert.deepEqual(media.sources, report.hashes, 'capture sources')
+  assert.deepEqual(
+    media.semanticStart,
+    { event: 'battle-fixture-ready', runId, state: initial.snapshot },
+    'capture start',
+  )
+  assert.deepEqual(
+    media.semanticEnd,
+    { event: 'battle-result', runId, state: terminal },
+    'capture end',
+  )
+  assert.equal(media.frames.length, 3)
+  const copies = [
+    ['story.webm', media.native],
+    ['story.mp4', media.video],
+  ]
+  for (const [index, frame] of media.frames.entries()) {
+    assert.equal(frame.nonBlack, true, 'empty capture frame')
+    copies.push([`story-frame-${index + 1}.png`, frame])
+  }
+  // The report can be archived elsewhere. Only open its local, fixed filenames.
+  const hashes = await hashRepositoryFiles(
+    directory,
+    copies.map(([name]) => name),
+  )
+  for (const [name, file] of copies) {
+    assert.equal(basename(file.path), name)
+    assert.equal(hashes[name], file.sha256, `capture bytes changed: ${name}`)
   }
 }
 
 async function readTrialCases(absolute, report, scenarios, engine) {
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-  const labels = scenarios.flatMap(({ id }) =>
-    Array.from({ length: report.repeats }, (_, index) => `${id}-${index + 1}`),
-  )
-  assert.deepEqual(
-    report.contexts,
-    labels.map((label) => ({ label, initialDatabases: [] })),
-  )
-  assert.deepEqual(
-    report.cases.map(({ runId }) => runId),
-    labels,
-  )
-  assert(
-    report.actions.every(({ context }) => labels.includes(context)),
-    'unbound physical input',
-  )
-
+  assertTrialOrder(report, scenarios)
+  if (report.profile === 'capture') await checkOpponentCapture(dirname(absolute), report)
   const runs = []
   for (const [index, result] of report.cases.entries()) {
     const scenario = scenarios[Math.floor(index / report.repeats)]
     assert.equal(result.id, scenario.id)
     assert.equal(result.scene, scenario.scene)
-    assert.deepEqual(result.configured, scenario.configured)
+    const { trace, players } = await readTrialTrace(
+      absolute,
+      engine,
+      result,
+      scenario.configured,
+      scenario.seed,
+    )
     const input = report.actions.filter(({ context }) => context === result.runId)
-    for (const i of scenario.commands.keys())
-      assert(
-        input.some(({ commandIndex }) => commandIndex === i),
-        `command ${i} has no physical input`,
-      )
-    const { value: trace, binding } = await readEvidenceArtifact(dirname(absolute), result.trace)
-    assert.equal(binding.status, 'verified')
-    assert.equal(trace.engine, engine)
-    assert.equal(trace.runId, result.runId)
-    validateRecording(trace, {
-      id: scenario.configured.id,
-      random: { algorithm: 'mulberry32', seed: scenario.seed },
-    })
-    assert.deepEqual(result.initial.snapshot, trace.start.state)
-    const { result: battleResult, settlementCount, after } = trace.terminal
-    assert.deepEqual(result.terminal, { result: battleResult, settlementCount, after })
-    const players = result.initial.nativePlayers.map(({ gameRole: _gameRole, ...player }) => player)
-    assert.equal(players.length, scenario.configured.party.length)
-    const lastAction = trace.actions.at(-1)?.order ?? trace.start.order
+    const lastAction = trace.actions.at(-1).order
     const sceneRewardDraws = trace.randomDraws.flatMap(({ index, order, purpose }) =>
       order > lastAction && order < trace.terminal.order && purpose === 'battle-script-chance'
         ? [index]
@@ -340,31 +358,18 @@ async function readTrialCases(absolute, report, scenarios, engine) {
   return runs
 }
 
-async function readReport(path, engine, scenarios, sources) {
+async function readReport(path, engine, selector, scenarios, sources) {
   const absolute = resolve(path)
-  const bytes = await readFile(absolute)
-  const report = JSON.parse(bytes)
-  checkProfile(report, engine)
-  const definition = {
-    entry: producer,
-    packageName: engine,
-    traceConfig: `scripts/e2e/battle-${engine}.config.mts`,
-    declared: [...new Set([...sources, ...report.dependencies.definition.declared])],
-  }
-  const current = await recordingDependencies(repoRoot, definition)
-  assertDependencyClosure(report.dependencies, current)
-  assert.deepEqual(report.hashes, current.hashes, 'recorded producer dependencies changed')
-  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((path) => Object.hasOwn(current.hashes, path)),
-    [],
-    'recorded producer differs from its Git revision',
-  )
+  const { value: report, sha256 } = await readEvidenceArtifact(dirname(absolute), {
+    path: basename(absolute),
+  })
+  checkProfile(report, engine, selector)
+  await checkTrialSources(repoRoot, report, entry, sources)
   const runs = await readTrialCases(absolute, report, scenarios, engine)
   return {
     engine,
     report: absolute,
-    sha256: hash(bytes),
+    sha256,
     revision: report.revision,
     profile: report.profile,
     repeats: report.repeats,
@@ -374,13 +379,11 @@ async function readReport(path, engine, scenarios, sources) {
 
 export async function compareOpponentReports(selector, game, reforge) {
   const scenarios = await battleOpponentScenarios(repoRoot, selector)
-  const revision = git('rev-parse', 'HEAD').toString().trim()
-  const judgeSha256 = hash(await readFile(resolve(repoRoot, judge)))
-  assert.equal(judgeSha256, hash(git('show', `${revision}:${judge}`)), 'commit the judge first')
+  const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
   const sources = await battleOpponentSources(repoRoot, scenarios)
   const engines = await Promise.all([
-    readReport(game, 'game', scenarios, sources),
-    readReport(reforge, 'reforge', scenarios, sources),
+    readReport(game, 'game', selector, scenarios, sources),
+    readReport(reforge, 'reforge', selector, scenarios, sources),
   ])
   const [l, r] = engines
   assert.equal(l.revision, r.revision)
@@ -411,8 +414,9 @@ export async function compareOpponentReports(selector, game, reforge) {
     selector,
     status: failures.length ? 'rejected' : 'passed',
     producerRevision: l.revision,
-    judgeRevision: revision,
-    judgeSha256,
+    judgeRevision,
+    judgeHashes,
+    judgeSha256: judgeHashes[judge],
     cases: scenarios.map(({ id, scene, field, rawBattleStart, slots, sprites }) => ({
       id,
       scene,
@@ -431,7 +435,7 @@ export async function compareOpponentReports(selector, game, reforge) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isDirectCommand(import.meta.url)) {
   const [selector, game, reforge, output] = process.argv.slice(2)
   assert(
     selector && game && reforge && output && process.argv.length === 6,

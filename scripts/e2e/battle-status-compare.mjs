@@ -1,27 +1,27 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
+import { isDirectCommand } from '../direct-command.mjs'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { drewBattleNarration } from './battle-rendered-frames.mjs'
 import { checkStatusRules } from './battle-status-rules.mjs'
 import { battleStatusCases } from './battle-status-scenarios.mjs'
 import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
-import { projectBattleBusinessTrace, validateRecording } from './battle-trace-contract.mjs'
-import { repoRoot } from './browser-journey.mjs'
+import { projectBattleBusinessTrace } from './battle-trace-contract.mjs'
+import {
+  assertTrialOrder,
+  assertTrialProfile,
+  checkTrialSources,
+  identifyBattleJudge,
+  readTrialTrace,
+} from './battle-trial-reports.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
 
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
+const judge = 'scripts/e2e/battle-status-compare.mjs'
 const entry = 'scripts/e2e/battle-status.mjs'
-const judges = ['scripts/e2e/battle-status-compare.mjs', 'scripts/e2e/battle-status-rules.mjs']
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot })
-const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const rng = ({ index, value, purpose, queue, target }) => ({ index, value, purpose, queue, target })
-const runIds = (scenarios) => scenarios.flatMap(({ id }) => [`${id}-1`, `${id}-2`])
 
 function firstDifference(left, right) {
   if (!Array.isArray(left) || !Array.isArray(right)) return { expected: left, actual: right }
@@ -127,68 +127,30 @@ function comparePair(first, second) {
 }
 
 function checkProfile(report, engine, selector) {
-  assert.equal(report.engine, engine)
-  assert.match(report.revision, /^[a-f0-9]{40}$/u, 'invalid producer revision')
-  assert.equal(git('cat-file', '-t', report.revision).toString().trim(), 'commit')
-  assert.equal(report.selector, selector)
+  assertTrialProfile(report, engine, selector, `q2-status-${engine}-verify`, 2)
   assert.equal(report.profile, 'verify')
-  assert.equal(report.status, 'passed', 'native battle did not finish')
   assert.equal(report.counter, 'none')
-  assert.equal(report.repeats, 2)
-  assert.deepEqual(report.errors, [])
 }
 
 async function readTrialCases(absolute, report, scenarios, engine, prepare) {
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-  const ids = runIds(scenarios)
-  assert.deepEqual(
-    report.contexts,
-    ids.map((label) => ({ label, initialDatabases: [] })),
-  )
-  assert.deepEqual(
-    report.cases.map(({ runId }) => runId),
-    ids,
-  )
-  assert(
-    report.actions.every(({ context }) => ids.includes(context)),
-    'unbound physical input',
-  )
+  assertTrialOrder(report, scenarios)
   const runs = []
   for (const [index, result] of report.cases.entries()) {
     const scenario = scenarios[Math.floor(index / 2)]
     const configured = prepare(scenario)
     assert.equal(result.id, scenario.id)
-    assert.deepEqual(result.configured, configured)
-    const artifact = await readEvidenceArtifact(dirname(absolute), result.trace)
-    assert.equal(artifact.binding.status, 'verified')
-    const trace = artifact.value
-    assert.equal(trace.engine, engine)
-    assert.equal(trace.runId, result.runId)
-    validateRecording(trace, {
-      id: configured.id,
-      random: { algorithm: 'mulberry32', seed: scenario.seed },
-    })
-    assert.deepEqual(
-      result.initial.snapshot,
-      trace.start.state,
-      'runner start differs from native trace',
+    const { trace, players: initialPlayers } = await readTrialTrace(
+      absolute,
+      engine,
+      result,
+      configured,
+      scenario.seed,
     )
-    const terminal = {
-      result: trace.terminal.result,
-      settlementCount: trace.terminal.settlementCount,
-      after: trace.terminal.after,
-    }
-    assert.deepEqual(result.terminal, terminal, 'runner terminal receipt differs from native trace')
     const inputs = report.actions.filter(({ context }) => context === result.runId)
     const lastAction = trace.actions.at(-1).order
     const gameplayDraws = trace.randomDraws.filter(({ order }) => order < lastAction).map(rng)
     const rewardDraws = trace.randomDraws.filter(({ order }) => order > lastAction).map(rng)
     const rules = checkStatusRules(trace, scenario, configured, inputs, result.silenceMenuProbe)
-    assert.equal(result.initial.nativePlayers.length, configured.party.length)
-    const initialPlayers = result.initial.nativePlayers.map(
-      ({ gameRole: _gameRole, ...player }) => player,
-    )
     runs.push({
       id: scenario.id,
       trace,
@@ -205,45 +167,19 @@ async function readTrialCases(absolute, report, scenarios, engine, prepare) {
 
 async function readReport(path, engine, selector, scenarios, prepare, commonSources) {
   const absolute = resolve(path)
-  const bytes = await readFile(absolute)
-  const report = JSON.parse(bytes)
+  const { value: report, sha256 } = await readEvidenceArtifact(dirname(absolute), {
+    path: basename(absolute),
+  })
   checkProfile(report, engine, selector)
-  const { definition } = report.dependencies
-  assert.equal(definition.entry, entry)
-  assert.equal(definition.packageName, engine)
-  assert.equal(definition.traceConfig, `scripts/e2e/battle-${engine}.config.mts`)
-  for (const source of commonSources)
-    assert(definition.declared.includes(source), `missing source binding ${source}`)
-  const current = await recordingDependencies(repoRoot, definition)
-  assertDependencyClosure(report.dependencies, current)
-  assert.deepEqual(report.hashes, report.dependencies.hashes)
-  const drift = Object.keys(current.hashes).filter(
-    (path) => report.hashes[path] !== current.hashes[path],
-  )
-  assert.deepEqual(drift, [], 'producer sources have changed')
-  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((path) => Object.hasOwn(current.hashes, path)),
-    [],
-    'tracked producer bytes differ from the recording revision',
-  )
+  await checkTrialSources(repoRoot, report, entry, commonSources)
   const runs = await readTrialCases(absolute, report, scenarios, engine, prepare)
-  return { report: absolute, sha256: hash(bytes), revision: report.revision, engine, runs }
+  return { report: absolute, sha256, revision: report.revision, engine, runs }
 }
 
 export async function compareStatusReports(gamePath, reforgePath, selector) {
   const scenarios = battleStatusCases(selector)
   const { prepare } = await readBattleStatusSources(repoRoot)
-  const judgeRevision = git('rev-parse', 'HEAD').toString().trim()
-  const judgeHashes = {}
-  for (const judge of judges) {
-    judgeHashes[judge] = hash(await readFile(resolve(repoRoot, judge)))
-    assert.equal(
-      judgeHashes[judge],
-      hash(git('show', `${judgeRevision}:${judge}`)),
-      'commit the comparator before rejudging',
-    )
-  }
+  const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
   const sources = [...(await battleFoundationInputSources(repoRoot)), ...battleStatusSources]
   const [game, reforge] = await Promise.all([
     readReport(gamePath, 'game', selector, scenarios, prepare, sources),
@@ -297,10 +233,10 @@ export async function compareStatusReports(gamePath, reforgePath, selector) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isDirectCommand(import.meta.url)) {
   const [selector, game, reforge, path] = process.argv.slice(2)
   assert(
-    selector && game && reforge && path,
+    selector && game && reforge && path && process.argv.length === 6,
     'usage: node scripts/e2e/battle-status-compare.mjs SELECTOR GAME_REPORT REFORGE_REPORT NEW_OUTPUT',
   )
   const result = await compareStatusReports(game, reforge, selector)
