@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { instrumentGameBattle } from './battle-game-instrumentation.mjs'
+import { observeGameBattleDialogue } from './game-battle-dialogue-probe.mts'
 import nativeInnProbes from './inn-rescue.config.mts'
 
 const engine = process.env.Q2_DEFEAT_ENGINE
@@ -29,17 +30,7 @@ export const battleDraws: Plugin = {
         map: null,
       }
     }
-    if (!id.endsWith('/packages/game/src/present/battle/present-battle.ts')) return null
-    const anchor = '    const settlement = state.settlement'
-    assert.equal(code.split(anchor).length, 2, 'native battle dialogue draw boundary changed')
-    return {
-      code: code.replace(
-        anchor,
-        `    globalThis.__openingCauseDialogueDraw?.('game', gs, assets.dialogAssets)
-${anchor}`,
-      ),
-      map: null,
-    }
+    return observeGameBattleDialogue(code, id)
   },
 }
 
