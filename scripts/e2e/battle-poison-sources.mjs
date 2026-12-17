@@ -20,6 +20,9 @@ const paths = {
 }
 export const poisonSources = [
   ...Object.values(paths),
+  'scripts/e2e/battle-poison-outcomes.mjs',
+  'scripts/e2e/battle-recording.mjs',
+  'scripts/e2e/battle-rendered-frames.mjs',
   'reference/sdlpal/fight.c',
   'reference/sdlpal/global.c',
   'reference/sdlpal/global.h',

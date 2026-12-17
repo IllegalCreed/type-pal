@@ -6,13 +6,14 @@ import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
 import { isDirectCommand } from '../direct-command.mjs'
 import { compareBattleRepeats, compareBattleTraces } from './battle-comparison.mjs'
-import { assertBattleInputs, assertBattleRun, battleJudges } from './battle-foundation-receipts.mjs'
+import { assertBattleRun, battleJudges } from './battle-foundation-receipts.mjs'
 import {
   battleFoundationInputSources,
   battleFoundationScenarioGroup,
 } from './battle-foundation-scenarios.mjs'
 import { validateBattlePresentation } from './battle-presentation.mjs'
 import { validateBattleRules } from './battle-rules.mjs'
+import { assertBattleInputs } from './battle-trial-receipts.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 
@@ -67,7 +68,10 @@ async function readBattleBundle(engine, path, group, runs, inputs) {
     runs.map(({ runId, scenario }) => [runId, scenario.id]),
     'unexpected execution order or identity',
   )
-  assertBattleInputs(report, runs)
+  assertBattleInputs(
+    report,
+    runs.map(({ runId, scenario }) => ({ runId, commands: scenario.expected.commands })),
+  )
 
   const setups = new Map()
   const traces = new Map()

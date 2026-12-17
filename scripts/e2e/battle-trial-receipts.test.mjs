@@ -1,12 +1,15 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { assertBattleInputs } from './battle-foundation-receipts.mjs'
 import { battleFoundationScenario } from './battle-foundation-scenarios.mjs'
 import { pressBattleKey } from './battle-key-dispatch.mjs'
+import { assertBattleInputs } from './battle-trial-receipts.mjs'
 
 test('a paired dispatch receipt still needs its own battle, command and later Game tick', async () => {
   const scenario = battleFoundationScenario('player-cooperative-fallback')
-  const runs = [1, 2].map((index) => ({ runId: `${scenario.id}-${index}`, scenario }))
+  const runs = [1, 2].map((index) => ({
+    runId: `${scenario.id}-${index}`,
+    commands: scenario.expected.commands,
+  }))
   const actions = []
   const contexts = []
   for (const { runId } of runs) {
@@ -80,7 +83,7 @@ test('target cancellation needs a new confirmation before the following defense'
         actions,
         inputExecution: { status: 'passed', actions: actions.length },
       },
-      [{ runId, scenario }],
+      [{ runId, commands: scenario.expected.commands }],
     )
   }
   await verify(keys)
