@@ -169,23 +169,26 @@ test('a casualty sound request in the recoil window still needs timely native pl
   )
 })
 
-test('a complete drawn dialogue page cannot briefly hide a printed timing control', () => {
+test('casualty text advances without a visible timing code or a change of portrait', () => {
   const page = {
     slot: 'bottom',
     phase: 'auto-advance',
+    title: null,
     active: true,
-    lines: ['我还撑得住'],
-    portrait: { id: 15, x: 229, y: 97, width: 83, height: 94 },
-    source: 'game:drawDialogBox',
+    lines: ['灵儿～你还好吧？'],
+    portrait: { id: 2, x: 231, y: 98.5, width: 78, height: 91 },
+    source: 'reforge:DialogBox.renderSlot',
   }
   const rows = [
     [0, { actorId: 'lantern-a' }],
     [200, { actorId: 'lantern-a' }],
     [400, null],
-    [800, null, [page]],
+    [800, null, [{ ...page, phase: 'typing', lines: ['灵儿'] }]],
+    [840, null, [{ ...page, phase: 'typing', lines: ['灵儿～'] }]],
+    [1000, null, [page]],
     [1120, null, [page]],
-    [1485, null],
-    [1525, null],
+    [1685, null],
+    [1725, null],
   ]
   const frames = rows.map(([clockMs, animation, dialogue], seq) => ({
     seq,
@@ -194,9 +197,9 @@ test('a complete drawn dialogue page cannot briefly hide a printed timing contro
     atMs: clockMs,
     payload: { animation, dialogue },
   }))
-  const next = { ...decision('ally', 'defend', null), order: 11, atMs: 1510 }
+  const next = { ...decision('ally', 'defend', null), order: 15, atMs: 1710 }
   const expected = { actions: [{}, decision('ally', 'defend', null)] }
-  const trace = { engine: 'game', actions: [{ order: 3 }, next], presentations: [] }
+  const trace = { engine: 'reforge', actions: [{ order: 3 }, next], presentations: [] }
   const motion = {
     action: { turn: 1, targetId: 'hero' },
     start: frames[0],
@@ -209,8 +212,8 @@ test('a complete drawn dialogue page cannot briefly hide a printed timing contro
     pages: [
       {
         slot: 'bottom',
-        portraitId: 15,
-        lines: ['我还撑得住'],
+        portraitId: 2,
+        lines: ['灵儿～你还好吧？'],
         holdMs: 685,
         advance: 'auto',
       },
@@ -224,11 +227,19 @@ test('a complete drawn dialogue page cannot briefly hide a printed timing contro
     return findings
   }
   assert.deepEqual(judge(), [])
-  frames[4].payload.dialogue = [{ ...page, lines: ['我还撑得住~60'] }]
+  const middle = frames[4].payload.dialogue[0]
+  for (const text of ['灵儿～~60', '灵']) {
+    frames[4].payload.dialogue = [{ ...middle, lines: [text] }]
+    assert.deepEqual(judge(), ['casualty-dialogue-text'], text)
+  }
+  frames[4].payload.dialogue = [{ ...middle, portrait: null }]
+  assert.deepEqual(judge(), ['casualty-dialogue-portrait'])
+  frames[4].payload.dialogue = [middle]
+  frames[6].payload.dialogue = [{ ...page, lines: ['灵儿～你还好吧？~60'] }]
   assert.deepEqual(judge(), ['casualty-dialogue-text'])
 })
 
-test('the first blue spell numeral belongs to the original-position hurt frame', () => {
+function fatalSpellFixture() {
   const before = battleState(24, 30, 2)
   const cast = {
     ...decision('lantern-a', 'cast', 'hero'),
@@ -242,6 +253,7 @@ test('the first blue spell numeral belongs to the original-position hurt frame',
     [100, 240, 170, 3, 0],
     [300, 240, 170, 4, 6],
     [340, 244, 172, 4, 6],
+    [355, 244, 172, 4, 6],
     [380, 246, 173, 4, 6],
     [420, 247, 173, 4, 0],
     [540, 240, 170, 2, 0],
@@ -283,10 +295,27 @@ test('the first blue spell numeral belongs to the original-position hurt frame',
     )
     return findings
   }
+  return { frames, number, judge }
+}
+
+test('the first blue spell numeral belongs to the original-position hurt frame', () => {
+  const { frames, number, judge } = fatalSpellFixture()
   assert.deepEqual(judge(), [])
   frames[2].payload.numbers.length = 0
-  frames[5].payload.numbers.push(number)
+  frames[6].payload.numbers.push(number)
   assert.deepEqual(judge(), ['magic-casualty-number-edge'])
+})
+
+test('a repeated recoil position cannot hide an interrupted pose or a tinted recovery', () => {
+  const { frames, judge } = fatalSpellFixture()
+  assert.deepEqual(judge(), [])
+  // A second refresh still shows the right pose at the same offset.
+  const firstRecoil = frames[3].payload.players[0]
+  firstRecoil.frameIndex = 3
+  assert.deepEqual(judge(), ['magic-casualty-recoil'])
+  firstRecoil.frameIndex = 4
+  frames.at(-1).payload.players[0].colorShift = 6
+  assert.deepEqual(judge(), ['magic-casualty-recovery'])
 })
 
 test('round-end poison retains the old pose through the displayed damage hold', () => {

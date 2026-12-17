@@ -36,6 +36,24 @@ function drawnPages(frames) {
   return pages
 }
 
+// A face can precede the first character. The engines reveal different numbers of
+// characters per draw, but only the last visible line may still be incomplete.
+function firstWrongReveal(draws, expected) {
+  let visible = 0
+  for (const entry of draws) {
+    const { title, lines } = entry.draw
+    if (title != null || lines.length > expected.length) return entry
+    let length = 0
+    for (const [index, line] of lines.entries()) {
+      if (!line || !expected[index].startsWith(line)) return entry
+      if (index < lines.length - 1 && line !== expected[index]) return entry
+      length += line.length
+    }
+    if (length < visible) return entry
+    visible = length
+  }
+}
+
 export function compareCasualtyDialogue(trace, frames, expected, probe, motion, fail) {
   const { actionIndex, nextActionIndex, pages: wanted } = probe
   const next = trace.actions?.[nextActionIndex]
@@ -128,13 +146,21 @@ export function compareCasualtyDialogue(trace, frames, expected, probe, motion, 
     )
       fail('integrity', 'casualty-dialogue-native-source', result)
     if (!definition) return result
-    if (page.slot !== definition.slot || !complete || !same(last.draw.lines, definition.lines))
-      fail('business', 'casualty-dialogue-text', { ...result, expected: definition.lines })
-    const portrait = (complete ?? last).draw.portrait
-    if ((portrait?.id ?? null) !== definition.portraitId)
+    const wrongText = firstWrongReveal(page.draws, definition.lines)
+    if (page.slot !== definition.slot || !complete || wrongText)
+      fail('business', 'casualty-dialogue-text', {
+        ...result,
+        wrong: wrongText && { ...stamp(wrongText.frame), draw: wrongText.draw },
+        expected: definition.lines,
+      })
+    const wrongFace = page.draws.find(
+      ({ draw }) => (draw.portrait?.id ?? null) !== definition.portraitId,
+    )
+    if (wrongFace)
       fail('business', 'casualty-dialogue-portrait', {
         ...result,
-        portrait,
+        wrong: stamp(wrongFace.frame),
+        portrait: wrongFace.draw.portrait,
         expected: definition.portraitId,
       })
     const waited = page.draws.some(({ draw }) => waitsForKey.has(draw.phase))
@@ -179,6 +205,8 @@ export function compareCasualtyDialogue(trace, frames, expected, probe, motion, 
   }
 }
 
+// The five hit ticks in PAL_BattleEnemyPerformAction have four distinct positions.
+// The last tick holds the fourth pose until PAL_BattleUpdateFighters resets its tint.
 const MAGIC_HURT = [
   [0, 0, 6],
   [4, 2, 6],
@@ -241,10 +269,14 @@ export function compareMagicCasualty(trace, frames, numbers, expected, animation
       number.tone === 'blue',
   )
   const recoil = []
+  let interrupted
   for (const frame of active) {
     if (!hit || frame.seq < hit.seq || (returned && frame.seq >= returned.seq)) continue
     const pose = player(frame, slot)
-    if (pose?.frameIndex !== 4) continue
+    if (pose?.frameIndex !== 4) {
+      interrupted ??= mark(frame, slot)
+      continue
+    }
     const shift = [pose.x - base.x, pose.y - base.y, pose.colorShift]
     if (!same(recoil.at(-1)?.shift, shift)) recoil.push({ ...mark(frame, slot), shift })
   }
@@ -268,14 +300,20 @@ export function compareMagicCasualty(trace, frames, numbers, expected, animation
   )
     fail('business', 'magic-casualty-number-edge', { ...result, expectedDamage: damage })
   if (
+    interrupted ||
     !same(
       recoil.map(({ shift }) => shift),
       MAGIC_HURT,
     )
   )
-    fail('business', 'magic-casualty-recoil', { ...result, expected: MAGIC_HURT })
-  if (!returned || player(returned, slot)?.frameIndex !== recoveryFrame)
-    fail('business', 'magic-casualty-recovery', { ...result, expectedFrame: recoveryFrame })
+    fail('business', 'magic-casualty-recoil', { ...result, interrupted, expected: MAGIC_HURT })
+  const rest = player(returned, slot)
+  if (rest?.frameIndex !== recoveryFrame || rest.colorShift !== 0)
+    fail('business', 'magic-casualty-recovery', {
+      ...result,
+      expectedFrame: recoveryFrame,
+      expectedColorShift: 0,
+    })
   if (
     result.recoveryMs !== undefined &&
     (result.recoveryMs < FEEDBACK_MS - BATTLE_FRAME_MS ||
