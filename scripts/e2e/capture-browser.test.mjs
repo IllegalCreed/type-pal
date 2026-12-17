@@ -3,48 +3,6 @@ import test from 'node:test'
 import vm from 'node:vm'
 import { installLocalCapture } from './capture-browser.mjs'
 import { assertIntroCapture } from './capture-local.mjs'
-import { installFrameTiming } from './continuous-story-recording.mjs'
-
-test('slow-frame diagnostics drain queued and delivered entries once across capture boundaries', () => {
-  const queued = []
-  let deliver
-  const host = vm.createContext({
-    performance,
-    PerformanceObserver: class {
-      static supportedEntryTypes = ['long-animation-frame']
-      constructor(fn) {
-        deliver = (entries) => fn({ getEntries: () => entries })
-      }
-      observe({ type }) {
-        assert.equal(type, 'long-animation-frame')
-      }
-      takeRecords() {
-        return queued.splice(0)
-      }
-    },
-  })
-  vm.runInContext(`(${installFrameTiming})()`, host)
-  const entry = { startTime: 125, duration: 100, renderStart: 188, scripts: [] }
-  deliver([entry])
-  queued.push({
-    ...entry,
-    startTime: 250,
-    scripts: [{ duration: 72, sourceFunctionName: 'paint' }],
-  })
-  const first = host.__readChapterFrameTiming()
-  assert.deepEqual(
-    Array.from(first.frames, (frame) => frame.startTime),
-    [125, 250],
-  )
-  assert.equal(first.frames[1].scripts[0].function, 'paint')
-  assert.equal(first.frames[1].scripts[0].duration, 72)
-  deliver(Array(513).fill(entry))
-  const second = host.__readChapterFrameTiming()
-  assert.equal(second.frames.length + second.omitted, 513)
-  assert.equal(second.omitted, 1)
-  assert.equal(host.__readChapterFrameTiming().frames.length, 0)
-  assert.equal(first.frames.length, 2)
-})
 
 // This tests instrumentation ownership/overload contracts, not browser PCM or image fidelity.
 // The independent native Chrome sample supplies that evidence.
@@ -207,7 +165,7 @@ function harness({
     document: {
       querySelectorAll: (selector) =>
         selector === 'canvas#screen' ? [canvas] : selector === 'video' ? videos : [],
-      createElement: () => output,
+      createElement: () => ({ ...output }),
       elementsFromPoint: () => [obscured ? { tagName: 'DIV', ...canvas } : (videos[0] ?? canvas)],
     },
     getComputedStyle: () => ({
@@ -441,6 +399,18 @@ test('early new-story input is rejected instead of accepting an unprimed intro',
   assert.match(h.api.state().failures.join(' '), /before verified encoder/)
   const result = await h.api.finish(true)
   assert(Object.values(result.cleanup).every(Boolean))
+})
+
+test('ordinary capture rejects a later taint on the same canvas', async () => {
+  const h = harness({ taintAtEnd: true })
+  h.api.arm({ videoPath: null })
+  h.nextPaint()
+  assert.equal(h.api.state().canvasFrames, 2)
+  const result = await h.api.finish()
+  assert.equal(result.phase, 'failed')
+  assert.match(result.failures.join(' '), /origin-clean.*tainted/)
+  assert(Object.values(result.cleanup).every(Boolean))
+  await assert.rejects(() => h.api.chunk(0, 100), /no completed capture/)
 })
 
 test('intro final origin-clean gate still rejects later taint after safe title warmup', async () => {

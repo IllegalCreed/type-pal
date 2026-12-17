@@ -215,6 +215,16 @@ export function installLocalCapture() {
   output.height = 800
   const drawing = output.getContext('2d')
   drawing.imageSmoothingEnabled = false
+  // Drawing even one pixel inherits the source's origin-clean flag. Keep CPU
+  // readback on a probe so the recorder can keep compositing at full size.
+  const probe = document.createElement('canvas')
+  probe.width = 1
+  probe.height = 1
+  const readback = probe.getContext('2d', { willReadFrequently: true })
+  const checkOrigin = () => {
+    readback.drawImage(output, 0, 0, 1, 1, 0, 0, 1, 1)
+    readback.getImageData(0, 0, 1, 1)
+  }
   const unobstructed = (element) => {
     const rect = element.getBoundingClientRect()
     const points = [
@@ -343,7 +353,7 @@ export function installLocalCapture() {
       // Reject tainted output before publication; intro checks at preparation and
       // finalization avoid a synchronous readback on its first video frame.
       if (visual !== lastVisual) {
-        if (!intro || phase === 'armed') drawing.getImageData(0, 0, 1, 1)
+        if (!intro || phase === 'armed') checkOrigin()
         event('visual-source', { surface: video ? 'video' : 'canvas', frame: renderedFrames })
         lastVisual = visual
       }
@@ -596,9 +606,10 @@ export function installLocalCapture() {
       const finishedAt = performance.now()
       const durationMs = startedAt === undefined ? 0 : finishedAt - startedAt
       const activeDurationMs = activeElapsed(finishedAt)
-      if (intro && !abort) {
+      // A canvas can become unreadable without ever changing its DOM identity.
+      if (!abort && !failures.length) {
         try {
-          drawing.getImageData(0, 0, 1, 1)
+          checkOrigin()
         } catch (error) {
           fail(`capture origin-clean check failed: ${error}`)
         }

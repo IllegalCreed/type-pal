@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { execFileSync, spawnSync } from 'node:child_process'
+import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { open, readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
@@ -184,6 +184,16 @@ export function assertCaptureMedia(info, pcm, stats) {
   return { duration, rms, peak, video: video[0], audio: audio[0] }
 }
 
+// Finished files have a terminal container. The live prefix exception in
+// decodedWarmupProof does not apply here, even when FFmpeg exits successfully.
+function mediaOutput(command, args, options) {
+  const { status, signal, error, stdout, stderr } = spawnSync(command, args, options)
+  if (error) throw error
+  const diagnostic = stderr.toString().trim()
+  assert(status === 0 && !diagnostic, `${command} (${signal ?? status}) ${diagnostic}`)
+  return stdout
+}
+
 export function createLocalCapture({ enabled, report, out, health }) {
   let activePage
   let start
@@ -281,165 +291,173 @@ export function createLocalCapture({ enabled, report, out, health }) {
     async finish(page, semantic, onStopped, { fastTranscode = false } = {}) {
       if (!enabled) return
       assert.equal(page, activePage)
-      const stats = await page.evaluate(() => window.__localCapture.finish())
-      report.media.browser = stats
-      assert.equal(stats.phase, 'stopped', stats.failures.join('\n'))
-      assert(captureCleanupComplete(stats.cleanup), 'browser capture cleanup incomplete')
-      const stoppedEvidence = await onStopped?.(stats)
-      const cutSeconds = stats.intro ? assertIntroCapture(stats.intro) : null
-      const native = resolve(out, 'story.webm')
-      const target = resolve(out, 'story.mp4')
-      const handle = await open(native, 'wx')
       try {
-        for (let offset = 0; offset < stats.bytes; offset += 1024 * 1024) {
-          const bytes = await page.evaluate(
-            ({ offset, length }) => window.__localCapture.chunk(offset, length),
-            { offset, length: 1024 * 1024 },
-          )
-          await handle.write(Buffer.from(bytes, 'base64'))
+        const stats = await page.evaluate(() => window.__localCapture.finish())
+        report.media.browser = stats
+        assert.equal(stats.phase, 'stopped', stats.failures.join('\n'))
+        assert(captureCleanupComplete(stats.cleanup), 'browser capture cleanup incomplete')
+        const stoppedEvidence = await onStopped?.(stats)
+        const cutSeconds = stats.intro ? assertIntroCapture(stats.intro) : null
+        const native = resolve(out, 'story.webm')
+        const target = resolve(out, 'story.mp4')
+        assert(Number.isSafeInteger(stats.bytes) && stats.bytes > 0, 'invalid capture byte length')
+        const handle = await open(native, 'wx')
+        try {
+          for (let offset = 0; offset < stats.bytes; offset += 1024 * 1024) {
+            const bytes = await page.evaluate(
+              ({ offset, length }) => window.__localCapture.chunk(offset, length),
+              { offset, length: 1024 * 1024 },
+            )
+            const chunk = Buffer.from(bytes, 'base64')
+            assert.equal(
+              chunk.length,
+              Math.min(1024 * 1024, stats.bytes - offset),
+              'capture chunk length',
+            )
+            await handle.writeFile(chunk)
+          }
+        } finally {
+          await handle.close()
         }
-      } finally {
-        await handle.close()
-      }
-      execFileSync(
-        'ffmpeg',
-        [
-          '-v',
-          'error',
-          '-nostdin',
-          ...(cutSeconds === null ? [] : ['-copyts']),
-          '-i',
-          native,
-          ...(cutSeconds === null ? [] : introTrimArguments(cutSeconds)),
-          '-c:v',
-          'libx264',
-          ...(fastTranscode ? ['-preset', 'veryfast'] : []),
-          '-crf',
-          '18',
-          '-pix_fmt',
-          'yuv420p',
-          '-c:a',
-          'aac',
-          '-b:a',
-          '192k',
-          '-movflags',
-          '+faststart',
-          target,
-        ],
-        { timeout: 120_000 },
-      )
-      const info = JSON.parse(
-        execFileSync(
-          'ffprobe',
-          ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', target],
-          { encoding: 'utf8', timeout: 30_000 },
-        ),
-      )
-      const pcm = execFileSync(
-        'ffmpeg',
-        [
-          '-v',
-          'error',
-          '-nostdin',
-          '-i',
-          target,
-          '-vn',
-          '-af',
-          'pan=mono|c0=c0',
-          '-ar',
-          '8000',
-          '-f',
-          'f32le',
-          '-',
-        ],
-        { maxBuffer: 32 * 1024 * 1024, timeout: 30_000 },
-      )
-      const measured = assertCaptureMedia(
-        info,
-        pcm,
-        cutSeconds === null
-          ? stats
-          : {
-              ...stats,
-              durationMs: stats.durationMs - cutSeconds * 1000,
-            },
-      )
-      const frames = []
-      for (const [index, fraction] of [0.05, 0.5, 0.95].entries()) {
-        const path = resolve(out, `story-frame-${index + 1}.png`)
-        execFileSync(
+        mediaOutput(
           'ffmpeg',
           [
             '-v',
             'error',
             '-nostdin',
-            '-ss',
-            String(measured.duration * fraction),
+            ...(cutSeconds === null ? [] : ['-copyts']),
+            '-i',
+            native,
+            ...(cutSeconds === null ? [] : introTrimArguments(cutSeconds)),
+            '-c:v',
+            'libx264',
+            ...(fastTranscode ? ['-preset', 'veryfast'] : []),
+            '-crf',
+            '18',
+            '-pix_fmt',
+            'yuv420p',
+            '-c:a',
+            'aac',
+            '-b:a',
+            '192k',
+            '-movflags',
+            '+faststart',
+            target,
+          ],
+          { timeout: 120_000 },
+        )
+        const info = JSON.parse(
+          mediaOutput(
+            'ffprobe',
+            ['-v', 'error', '-show_streams', '-show_format', '-of', 'json', target],
+            { encoding: 'utf8', timeout: 30_000 },
+          ),
+        )
+        const pcm = mediaOutput(
+          'ffmpeg',
+          [
+            '-v',
+            'error',
+            '-nostdin',
             '-i',
             target,
-            '-frames:v',
-            '1',
-            path,
-          ],
-          { timeout: 30_000 },
-        )
-        const pixels = execFileSync(
-          'ffmpeg',
-          [
-            '-v',
-            'error',
-            '-nostdin',
-            '-i',
-            path,
-            '-vf',
-            'scale=32:20',
+            '-vn',
+            '-af',
+            'pan=mono|c0=c0',
+            '-ar',
+            '8000',
             '-f',
-            'rawvideo',
-            '-pix_fmt',
-            'rgb24',
+            'f32le',
             '-',
           ],
-          { timeout: 30_000 },
+          { maxBuffer: 32 * 1024 * 1024, timeout: 30_000 },
         )
-        frames.push({
-          path,
-          sha256: hash(await readFile(path)),
-          nonBlack: [...pixels].some((channel) => channel > 8),
-        })
-      }
-      assert(
-        frames.some((frame) => frame.nonBlack),
-        'all sampled frames are empty/black',
-      )
-      const receipt = {
-        status: 'running',
-        kind: 'local-fragment-capture',
-        semanticStart: start,
-        semanticEnd: semantic,
-        fragment: report.fragment ?? '001',
-        engine: report.engine ?? report.name?.split('-')[0],
-        revision: report.revision,
-        input: report.predecessor ?? { kind: 'canonical-new-game' },
-        sources: report.hashes ?? report.runnerHashes,
-        browser: stats,
-        measured,
-        ...(cutSeconds === null
-          ? {}
-          : {
-              timeline: {
-                kind: 'continuous-raw-shared-timestamp-cut',
-                cutSeconds,
-                cutBasis: 'last-decoded-title-frame-before-normal-story-input',
-                rawDurationMs: stats.durationMs,
-                expectedClipDurationMs: stats.durationMs - cutSeconds * 1000,
-                inputAt: stats.intro.inputAt,
+        const measured = assertCaptureMedia(
+          info,
+          pcm,
+          cutSeconds === null
+            ? stats
+            : {
+                ...stats,
+                durationMs: stats.durationMs - cutSeconds * 1000,
               },
-            }),
-        frames,
-        native: { path: native, sha256: hash(await readFile(native)) },
-        video: { path: target, sha256: hash(await readFile(target)) },
-      }
-      try {
+        )
+        const frames = []
+        for (const [index, fraction] of [0.05, 0.5, 0.95].entries()) {
+          const path = resolve(out, `story-frame-${index + 1}.png`)
+          mediaOutput(
+            'ffmpeg',
+            [
+              '-v',
+              'error',
+              '-nostdin',
+              '-ss',
+              String(measured.duration * fraction),
+              '-i',
+              target,
+              '-frames:v',
+              '1',
+              path,
+            ],
+            { timeout: 30_000 },
+          )
+          const pixels = mediaOutput(
+            'ffmpeg',
+            [
+              '-v',
+              'error',
+              '-nostdin',
+              '-i',
+              path,
+              '-vf',
+              'scale=32:20',
+              '-f',
+              'rawvideo',
+              '-pix_fmt',
+              'rgb24',
+              '-',
+            ],
+            { timeout: 30_000 },
+          )
+          frames.push({
+            path,
+            sha256: hash(await readFile(path)),
+            nonBlack: [...pixels].some((channel) => channel > 8),
+          })
+        }
+        assert(
+          frames.some((frame) => frame.nonBlack),
+          'all sampled frames are empty/black',
+        )
+        const receipt = {
+          status: 'running',
+          kind: 'local-fragment-capture',
+          semanticStart: start,
+          semanticEnd: semantic,
+          fragment: report.fragment ?? '001',
+          engine: report.engine ?? report.name?.split('-')[0],
+          revision: report.revision,
+          input: report.predecessor ?? { kind: 'canonical-new-game' },
+          sources: report.hashes ?? report.runnerHashes,
+          browser: stats,
+          measured,
+          ...(cutSeconds === null
+            ? {}
+            : {
+                timeline: {
+                  kind: 'continuous-raw-shared-timestamp-cut',
+                  cutSeconds,
+                  cutBasis: 'last-decoded-title-frame-before-normal-story-input',
+                  rawDurationMs: stats.durationMs,
+                  expectedClipDurationMs: stats.durationMs - cutSeconds * 1000,
+                  inputAt: stats.intro.inputAt,
+                },
+              }),
+          frames,
+          native: { path: native, sha256: hash(await readFile(native)) },
+          video: { path: target, sha256: hash(await readFile(target)) },
+        }
+        report.media = receipt
         // Encoding/decoding yields late browser/server failures and interrupts. A valid
         // media file cannot overrule the journey's health when publishing its receipt.
         healthy()
@@ -447,12 +465,17 @@ export function createLocalCapture({ enabled, report, out, health }) {
         await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
         healthy()
         completed = true
+        return stoppedEvidence
       } catch (error) {
-        report.media = { ...receipt, status: 'failed', failure: String(error) }
-        await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
+        report.media = { ...report.media, status: 'failed', failure: String(error) }
+        try {
+          await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
+        } catch (receiptError) {
+          // The journey report can still carry both failures if capture.json is unavailable.
+          report.media.receiptError = String(receiptError)
+        }
         throw error
       }
-      return stoppedEvidence
     },
     async cleanup(failed = false) {
       for (const [page, listeners] of observations)
@@ -461,7 +484,8 @@ export function createLocalCapture({ enabled, report, out, health }) {
       if (!enabled || !activePage || (completed && !failed)) return
       report.media ??= { kind: 'local-fragment-capture' }
       report.media.status = 'failed'
-      if (!completed && !activePage.isClosed()) {
+      // A transport or publication failure cannot change the stop receipt or its byte count.
+      if (!report.media.browser && !activePage.isClosed()) {
         report.media.browser = await activePage.evaluate(() => window.__localCapture.finish(true))
       }
       await writeFile(resolve(out, 'capture.json'), `${JSON.stringify(report.media, null, 2)}\n`)
