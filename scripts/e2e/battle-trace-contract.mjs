@@ -218,7 +218,7 @@ function action(value, path, domain, allowPass = false) {
   const group = record(value) && own(value, 'targetSide')
   requireValue(
     record(value) &&
-      integer(value.turn) &&
+      integer(value.turn, 1) &&
       text(value.actorId) &&
       (['attack', 'item', 'defend', 'cast', 'coop', 'throw'].includes(kind) ||
         (allowPass && ['pass', 'attack-mate'].includes(kind))) &&
@@ -233,7 +233,7 @@ function action(value, path, domain, allowPass = false) {
     domain,
     'action-shape',
     path,
-    'turn, actor, legal action and target, with itemId or skillId where required',
+    'positive turn, actor, legal action and target, with itemId or skillId where required',
     value,
   )
 }
@@ -454,7 +454,43 @@ function validateScenario(scenario) {
     expected.terminal,
   )
   snapshot(expected.terminal.after, 'expected.terminal.after', 'oracle')
-  return expected
+  return { expected, cancellations: cancellationPlan(expected) }
+}
+
+const CANCEL_SOURCE = {
+  game: {
+    players: 'game:handlePlayerTargetSelect:discard-draft',
+    enemies: 'game:handleEnemyTargetSelect:discard-draft',
+  },
+  reforge: {
+    players: 'reforge:BattleCommandSelection.advance:target-to-skill',
+    enemies: 'reforge:BattleCommandSelection.advance:target-to-menu',
+  },
+}
+
+// Both selections must belong to one native spell menu. Derive its side from the
+// independent plan so that a forged receipt cannot identify its own producer.
+function cancellationPlan({ commands, actions }) {
+  const plan = []
+  for (const [index, command] of commands.entries()) {
+    if (!own(command, 'cancelTargetId')) continue
+    const before = actions.find((entry) => same(semantic(entry), semantic(command)))?.before
+    const side = ['players', 'enemies'].find(
+      (name) =>
+        before?.[name].some((unit) => unit?.id === command.targetId) &&
+        before[name].some((unit) => unit?.id === command.cancelTargetId),
+    )
+    requireValue(
+      command.kind === 'cast' && text(command.cancelTargetId) && side,
+      'oracle',
+      'expected-cancel-target',
+      `expected.commands[${index}].cancelTargetId`,
+      'a spell action with original and replacement targets on the same side',
+      command,
+    )
+    plan.push({ command, index, side, before })
+  }
+  return plan
 }
 
 function isScriptedEnemyPass(engine, entry) {
@@ -538,6 +574,14 @@ export function validateRecording(trace, scenario) {
     'start and terminal receipts',
     { start: trace.start, terminal: trace.terminal },
   )
+  requireValue(
+    trace.start.kind === 'battle-start',
+    'integrity',
+    'start-kind',
+    'start.kind',
+    'battle-start',
+    trace.start.kind,
+  )
   snapshot(trace.start.state, 'start.state')
   snapshot(trace.terminal.after, 'terminal.after')
   const traceLists = ['commands', 'actions', 'randomDraws', 'presentations']
@@ -602,6 +646,7 @@ export function validateRecording(trace, scenario) {
   for (const [i, entry] of trace.randomDraws.entries())
     requireValue(
       record(entry) &&
+        entry.kind === 'random-draw' &&
         entry.index === i &&
         Number.isFinite(entry.value) &&
         entry.value >= 0 &&
@@ -617,7 +662,7 @@ export function validateRecording(trace, scenario) {
       'integrity',
       'random-draw',
       `randomDraws[${i}]`,
-      'contiguous index and value in [0,1)',
+      'random draw with contiguous index and value in [0,1)',
       entry,
     )
   for (const [i, entry] of trace.presentations.entries())
@@ -639,7 +684,7 @@ export function validateRecording(trace, scenario) {
       'native sound request, decoded buffer, or AudioBufferSourceNode start',
       entry,
     )
-  const resources = trace.resources ?? []
+  const resources = trace.resources
   requireValue(
     Array.isArray(resources) && resources.length <= 4096,
     'integrity',
@@ -669,6 +714,8 @@ export function validateRecording(trace, scenario) {
     )
   }
   for (const [name, entries] of [
+    ['start', [trace.start]],
+    ['terminal', [trace.terminal]],
     ['commands', trace.commands],
     ['actions', trace.actions],
     ['rounds', rounds],
@@ -746,7 +793,7 @@ export function validateRecording(trace, scenario) {
   )
 }
 
-function assertBusinessConformance(trace, expected) {
+function assertBusinessConformance(trace, expected, planned) {
   const actual = projectBattleBusinessTrace(trace)
   equalBusiness(actual.start, canonicalSnapshot(expected.start), 'initial-state', 'start')
   equalBusiness(actual.commands.length, expected.commands.length, 'command-count', 'commands')
@@ -968,12 +1015,9 @@ function assertBusinessConformance(trace, expected) {
     submitted.add(index)
   }
 
-  const planned = expected.commands
-    .map((command, index) => ({ command, index }))
-    .filter(({ command }) => command.cancelTargetId)
   const cancelled = trace.presentations.filter(({ kind }) => kind === 'target-cancel')
   equalBusiness(cancelled.length, planned.length, 'target-cancel-count', 'presentations')
-  for (const [i, { command, index }] of planned.entries()) {
+  for (const [i, { command, index, side, before }] of planned.entries()) {
     const event = cancelled[i]
     const path = `target-cancel[${i}]`
     const { state, ...facts } = event.payload ?? {}
@@ -990,14 +1034,17 @@ function assertBusinessConformance(trace, expected) {
       'target-cancel',
       path,
     )
-    const execution = expected.actions.find((entry) => same(semantic(entry), semantic(command)))
-    snapshot(state, path)
-    equalBusiness(
-      canonicalSnapshot(state),
-      canonicalSnapshot(execution.before),
-      'target-cancel-state',
+    const source = CANCEL_SOURCE[trace.engine][side]
+    requireValue(
+      event.source === source,
+      'integrity',
+      'target-cancel-source',
       path,
+      source,
+      event.source,
     )
+    snapshot(state, path)
+    equalBusiness(canonicalSnapshot(state), canonicalSnapshot(before), 'target-cancel-state', path)
     requireValue(
       event.order < trace.commands[index].order &&
         (index === 0 || event.order > trace.commands[index - 1].order),
@@ -1014,9 +1061,9 @@ function assertBusinessConformance(trace, expected) {
 export function validateBattleTrace(trace, scenario) {
   const base = { kind: 'battle-trace-verdict', scenarioId: scenario?.id, engine: trace?.engine }
   try {
-    const expected = validateScenario(scenario)
+    const { expected, cancellations } = validateScenario(scenario)
     validateRecording(trace, scenario)
-    assertBusinessConformance(trace, expected)
+    assertBusinessConformance(trace, expected, cancellations)
     return {
       ...base,
       status: 'passed',

@@ -102,8 +102,46 @@ test('shared decoded resources keep their global order without granting presenta
   assertRejection(validateBattleTrace(trace, medicineOracle()), 'integrity', 'resource-frame')
 })
 
-test('missing numeric state, malformed presentations and lost terminal/order are integrity failures', () => {
+test('the exported recording must retain its event types, sequence and numeric state', () => {
+  const { trace: original } = recordMedicineBattle()
+  assert.equal(validateBattleTrace(original, medicineOracle()).status, 'passed')
   for (const [change, rule] of [
+    [
+      (trace) => {
+        trace.start.kind = 'draw'
+      },
+      'start-kind',
+    ],
+    [
+      (trace) => {
+        trace.start.seq = 1
+      },
+      'list-sequence',
+    ],
+    [
+      (trace) => {
+        delete trace.terminal.seq
+      },
+      'list-sequence',
+    ],
+    [
+      (trace) => {
+        trace.randomDraws[0].kind = 'sound-request'
+      },
+      'random-draw',
+    ],
+    [
+      (trace) => {
+        trace.resources = null
+      },
+      'resource-list',
+    ],
+    [
+      (trace) => {
+        trace.commands[0].turn = 0
+      },
+      'action-shape',
+    ],
     [
       (trace) => {
         delete trace.actions[0].after.players[0].mp
@@ -141,7 +179,7 @@ test('missing numeric state, malformed presentations and lost terminal/order are
       'enemy-slots-present',
     ],
   ]) {
-    const { trace } = recordMedicineBattle()
+    const trace = structuredClone(original)
     change(trace)
     const result = validateBattleTrace(trace, medicineOracle())
     assertRejection(result, 'integrity', rule)
@@ -190,4 +228,12 @@ test('incomplete expected action states fail as oracle errors', () => {
   const rejected = validateBattleTrace(recordMedicineBattle().trace, badOracle)
   assertRejection(rejected, 'oracle', 'snapshot-present')
   assert.equal(rejected.findings[0].path, 'expected.actions[0].after')
+})
+
+test('a cancellation attached to a non-spell command is an oracle error', () => {
+  const scenario = medicineOracle()
+  scenario.expected.commands[0] = { ...scenario.expected.commands[0], cancelTargetId: 'ally' }
+  const verdict = validateBattleTrace(recordMedicineBattle().trace, scenario)
+  assertRejection(verdict, 'oracle', 'expected-cancel-target')
+  assert.equal(verdict.findings[0].path, 'expected.commands[0].cancelTargetId')
 })
