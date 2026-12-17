@@ -46,6 +46,10 @@ test('Game attack follows the native target cursor without collapsing empty slot
     nextGameBattleKey(gameMenu({ uiState: 'selectTargetEnemy', uiCursor: 2 }), command),
     'Space',
   )
+  // The boss route supplies only living rows. The second row still has native slot 2.
+  const boss = gameMenu({ uiState: 'selectTargetEnemy', uiCursor: 2 })
+  boss.snapshot.enemies = boss.snapshot.enemies.filter((enemy) => enemy?.alive)
+  assert.equal(nextGameBattleKey(boss, command), 'Space')
   assert.throws(
     () =>
       nextGameBattleKey(gameMenu({ uiState: 'selectTargetEnemy' }), {
