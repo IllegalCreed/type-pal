@@ -4,8 +4,6 @@ import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { sha256 } from '../browser-journey.mjs'
 import { sourceDialogueText } from '../causal-recording-contract.mjs'
-import { readEvidenceArtifact } from '../evidence-artifact.mjs'
-import { assertInputLedger } from '../input-ledger.mjs'
 import { inspectClearedDialogueFrames } from '../rendered-dialogue-comparison.mjs'
 import { checkWorldDialoguePixels, decodeWorldDialoguePixels } from '../world-dialogue-pixels.mjs'
 import { inspectBaiyuePresentation } from './baiyue-presentation.mjs'
@@ -22,6 +20,7 @@ import {
 } from './lin-tiannan-presentation.mjs'
 import { inspectPoisonLadyPresentation } from './poison-lady-presentation.mjs'
 import { compareRainRouteCast } from './rain-route-presentation.mjs'
+import { checkBossSources, readBossRecording } from './recording.mjs'
 import { inspectRingOpening } from './ring-opening-presentation.mjs'
 import {
   battleOperands,
@@ -1336,14 +1335,19 @@ async function inspect(path, engine) {
   const bytes = await readFile(path)
   const report = JSON.parse(bytes)
   const game = engine === 'game'
-  assert.equal(report.engine, engine)
-  assert.equal(report.fragment, spec.id)
-  assert.deepEqual(report.input, spec)
-  assert.equal(report.status, 'passed', report.failure)
-  assert.deepEqual(report.errors, [])
-  assert.deepEqual(report.cleanupErrors ?? [], [])
-  assert.equal(report.inputExecution.status, 'passed')
-  assertInputLedger(report.actions, { requireReceipts: true })
+  const { run, read, saved, raw } = await readBossRecording(path, report, engine, spec, source)
+  const comparisonSourceChange = await checkBossSources(report, source.paths)
+  const identity = {
+    engine,
+    report: resolve(path),
+    reportSha256: sha256(bytes),
+    revision: report.revision,
+    profile: report.profile,
+    raw: run.raw,
+    sourceHashes: report.dependencies.hashes,
+    warnings: report.warnings,
+    ...(comparisonSourceChange && { comparisonSourceChange }),
+  }
   const steps = entranceSteps(spec)
   const revisitRoutes = source.toad
     ? [
@@ -1353,8 +1357,6 @@ async function inspect(path, engine) {
       ]
     : []
   const routeInputs = [
-    ['approach', [approachKey]],
-    ...(leavesByScript ? [] : [['exit', [exitKey]]]),
     ...(entrance
       ? [
           ['entrance', [entrance.key]],
@@ -1362,7 +1364,15 @@ async function inspect(path, engine) {
         ]
       : []),
     ...revisitRoutes.map(([phase, , moves]) => [phase, moves.map(({ key }) => key)]),
+    ['approach', [approachKey]],
+    ...(leavesByScript ? [] : [['exit', [exitKey]]]),
   ]
+  assert.deepEqual(
+    report.actions.filter((a) => a.kind === 'down').map(({ phase, key }) => [phase, key]),
+    routeInputs.flatMap(([phase, keys]) => keys.map((key) => [phase, key])),
+    'boss movement order and physical keys',
+  )
+  if (!leavesByScript) assert.equal(report.actions.at(-1).phase, 'exit', 'final held departure')
   if (spec.interact)
     assert.deepEqual(
       report.actions
@@ -1393,15 +1403,6 @@ async function inspect(path, engine) {
         `one physical press for ${phase}`,
       )
   }
-  for (const [phase, keys] of routeInputs)
-    assert.deepEqual(
-      report.actions.filter((a) => a.phase === phase).map((a) => [a.kind, a.key]),
-      keys.flatMap((key) => [
-        ['down', key],
-        ['up', key],
-      ]),
-      `physical held keys for ${phase}`,
-    )
   if (revisit) {
     const confirm = game ? 'Space' : 'Enter'
     for (const [phase, scene] of [
@@ -1416,22 +1417,6 @@ async function inspect(path, engine) {
       )
     }
   }
-  assert.deepEqual(
-    report.contexts.map(({ label, initialDatabases }) => [label, initialDatabases]),
-    game
-      ? [
-          ['canonical-boot', []],
-          [spec.id, []],
-        ]
-      : [[spec.id, []]],
-  )
-  const [run] = report.cases
-  const read = async (ref) => {
-    const binding = await readEvidenceArtifact(dirname(path), ref)
-    assert.equal(binding.binding.status, 'verified')
-    return binding.value
-  }
-  const [saved, raw] = await Promise.all([read(report.save), read(run.raw)])
   if (finale) {
     assert.deepEqual(run.initial.state.inventory, spec.inventory)
     const readback = game ? saved : await read(run.slotReadback)
@@ -1631,14 +1616,7 @@ async function inspect(path, engine) {
       'victory activated the downstream encounter',
     )
     return {
-      engine,
-      report: resolve(path),
-      reportSha256: sha256(bytes),
-      revision: report.revision,
-      profile: report.profile,
-      raw: run.raw,
-      sourceHashes: report.dependencies.hashes,
-      warnings: report.warnings,
+      ...identity,
       serial,
       foregroundCoverage: serial.coverage,
       clips: { contactMs: trigger.atMs, returnMs: control.atMs, exitMs: departure.atMs },
@@ -2585,14 +2563,7 @@ async function inspect(path, engine) {
     },
   }
   return {
-    engine,
-    report: resolve(path),
-    reportSha256: sha256(bytes),
-    revision: report.revision,
-    profile: report.profile,
-    raw: run.raw,
-    sourceHashes: report.dependencies.hashes,
-    warnings: report.warnings,
+    ...identity,
     dialogue,
     foreground,
     outside,

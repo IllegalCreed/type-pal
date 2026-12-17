@@ -4,14 +4,12 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { isDeepStrictEqual } from 'node:util'
 import { isDirectCommand } from '../direct-command.mjs'
 import { publishBattleDialogue } from './battle-world-review-dialogue.mjs'
 import { publishBattleSplit } from './battle-world-review-media.mjs'
 import { savedPoses } from './battle-world-save-contract.mjs'
 import { loadRevealBoundary } from './battle-world-save-report.mjs'
 import { readEvidenceArtifact } from './evidence-artifact.mjs'
-import { recordingDependencies } from './evidence-dependencies.mjs'
 
 const json = async (path) => JSON.parse(await readFile(path, 'utf8'))
 const sha256 = async (path) =>
@@ -76,36 +74,8 @@ async function readSide({ comparison, reviewLoadReveal }, engine, relocatedRepor
   assert.equal(report.cases.length, 1, 'one case per capture')
   if (bossEntrance && report.input.sceneRoute?.visits?.length)
     assert(compare.foregroundCoverage?.length, 'the foreground route needs a coverage receipt')
-  let comparisonSourceChange
-  if (compare.foregroundCoverage) {
-    const root = fileURLToPath(new URL('../../', import.meta.url))
-    const current = await recordingDependencies(root, report.dependencies.definition)
-    const recorded = report.dependencies
-    if (!isDeepStrictEqual(recorded, current)) {
-      const path = 'scripts/e2e/boss-entrances/dali-altar-presentation.mjs'
-      assert.equal(comparison.scenario, 'dali-earth-beast')
-      // Its original bytes are pinned, and the real dependency groups prove
-      // this checker did not participate in execution, recording or inputs.
-      for (const sources of [recorded, current])
-        assert.deepEqual(
-          Object.keys(sources.groups).filter((group) => sources.groups[group].includes(path)),
-          ['declared'],
-        )
-      assert.match(report.revision, /^[a-f0-9]{40}$/u)
-      const original = execFileSync('git', ['show', `${report.revision}:${path}`], { cwd: root })
-      assert.equal(createHash('sha256').update(original).digest('hex'), recorded.hashes[path])
-      assert.deepEqual(
-        { ...recorded, hashes: { ...recorded.hashes, [path]: current.hashes[path] } },
-        current,
-        'current execution sources differ from the recording',
-      )
-      comparisonSourceChange = {
-        path,
-        recorded: recorded.hashes[path],
-        rechecked: current.hashes[path],
-      }
-    }
-  }
+  // The boss CLI has just rechecked this exact report, including the producer graph.
+  const comparisonSourceChange = bossEntrance && compare.comparisonSourceChange
   assert.equal(report.profile, 'capture')
   assert.equal(report.media.status, 'passed')
   const recording = resolve(dirname(reportPath), 'story.webm')
