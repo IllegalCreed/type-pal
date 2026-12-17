@@ -48,22 +48,7 @@ function chiefPoses(path) {
   })
 }
 
-function inspectAltarCadence(events, stageFrames, first, commands, game, issues) {
-  const cadence = []
-  const measure = (phase, from, to, expected, tolerance) => {
-    const actual = from && to ? Math.round(to.atMs - from.atMs) : null
-    cadence.push({ phase, actual, expected, tolerance })
-    if (actual === null || Math.abs(actual - expected) > tolerance)
-      issues.push({ issue: 'foreground-cadence', ...cadence.at(-1) })
-  }
-  const altarOps = events.filter(({ scene, kind }) => scene === 's231' && kind === 'script-op')
-  const scriptMark = (ip, op, occurrence = 0) =>
-    game
-      ? altarOps.find((row) => row.ip === ip)
-      : altarOps.filter(
-          (row) => row.op === op && row.path?.length === 2 && row.path[0] === 'initial',
-        )[occurrence]
-  const opening = scriptMark(32101, 'dialog')
+function inspectAltarApproach(stageFrames, first, opening, measure, issues) {
   const approach = stageFrames.filter(
     ({ order }) => first && opening && order >= first.order - 1 && order < opening.order,
   )
@@ -90,6 +75,25 @@ function inspectAltarCadence(events, stageFrames, first, commands, game, issues)
   measure('altar pause on the first nudge', steps[2], steps[3], 500, 60)
   for (let i = 4; i < expectedSteps.length; i++)
     measure(`altar nudge ${i - 2}`, steps[i - 1], steps[i], 100, 55)
+}
+
+function inspectAltarCadence(events, stageFrames, first, commands, game, issues) {
+  const cadence = []
+  const measure = (phase, from, to, expected, tolerance) => {
+    const actual = from && to ? Math.round(to.atMs - from.atMs) : null
+    cadence.push({ phase, actual, expected, tolerance })
+    if (actual === null || Math.abs(actual - expected) > tolerance)
+      issues.push({ issue: 'foreground-cadence', ...cadence.at(-1) })
+  }
+  const altarOps = events.filter(({ scene, kind }) => scene === 's231' && kind === 'script-op')
+  const scriptMark = (ip, op, occurrence = 0) =>
+    game
+      ? altarOps.find((row) => row.ip === ip)
+      : altarOps.filter(
+          (row) => row.op === op && row.path?.length === 2 && row.path[0] === 'initial',
+        )[occurrence]
+  const opening = scriptMark(32101, 'dialog')
+  inspectAltarApproach(stageFrames, first, opening, measure, issues)
 
   const pan = scriptMark(32129, 'cameraPan')
   const firstTremor = scriptMark(32131, 'shakeScreen')
