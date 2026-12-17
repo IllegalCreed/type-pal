@@ -1,10 +1,9 @@
-import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
 import { instrumentGameBattle } from '../battle-game-instrumentation.mjs'
 import { instrumentReforgeBattle } from '../battle-reforge-instrumentation.mjs'
 import base from '../battle-scripted-defeat.config.mts'
-import { battleSourceFile } from '../battle-source-file.mts'
+import { battleSourceFile, observationAnchors } from '../battle-source-file.mts'
 import {
   instrumentReforgeRenderEvidence,
   REFORGE_RENDER_TARGETS,
@@ -15,14 +14,7 @@ const itemEntrance = process.env.Q2_BOSS_ITEM_ENTRANCE === '1'
 const observesFilms = itemEntrance || process.env.Q2_BOSS_FINALE === '1'
 const observesEdges = itemEntrance || process.env.Q2_BOSS_COURTYARD === '1'
 
-function replaceOnce(source: string, anchor: string, replacement: string): string {
-  assert.equal(source.split(anchor).length, 2, `boss observation anchor: ${anchor}`)
-  return source.replace(anchor, replacement)
-}
-
-function after(source: string, anchor: string, observation: string): string {
-  return replaceOnce(source, anchor, `${anchor}\n${observation}`)
-}
+const { replaceOnce, after } = observationAnchors('boss observation anchor')
 
 function gamePresentation(source: string, file: string) {
   if (observesFilms && file === 'shell/rng-player.ts') {
@@ -205,9 +197,9 @@ ${dialogue}`,
     }
     if (engine === 'reforge' && local === 'battle/battle-world-result.ts') {
       const anchor = '  rng: () => number = Math.random,'
-      assert.equal(source.split(anchor).length, 2)
       return {
-        code: source.replace(
+        code: replaceOnce(
+          source,
           anchor,
           '  rng: () => number = globalThis.__defeat?.rng ?? Math.random,',
         ),

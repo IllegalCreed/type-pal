@@ -3,16 +3,9 @@ import ts from 'typescript'
 import type { Plugin } from 'vite'
 import game from '../../packages/game/vite.config'
 import reforge from '../../packages/reforge/vite.config'
-import { battleSourceFile } from './battle-source-file.mts'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 
-function replace(code: string, anchor: string, replacement: string): string {
-  assert.equal(code.split(anchor).length, 2, `world equipment witness moved: ${anchor}`)
-  return code.replace(anchor, replacement)
-}
-
-function after(code: string, anchor: string, addition: string): string {
-  return replace(code, anchor, `${anchor}\n${addition}`)
-}
+const { replaceOnce, after } = observationAnchors('world equipment witness moved')
 
 function gameRead(code: string): string {
   return after(
@@ -118,7 +111,7 @@ function gameEquipmentDraw(code: string): string {
     '  if (!item) return',
     '  const witness = globalThis.__worldEquipmentEvidence\n  witness?.begin()',
   )
-  instrumented = replace(
+  instrumented = replaceOnce(
     instrumented,
     '    if (icon) blitSpriteOpaque(fb, icon, EQUIP_IMAGE_BOX.x + 8, EQUIP_IMAGE_BOX.y + 8)',
     `    if (icon) {
@@ -134,7 +127,7 @@ function gameEquipmentDraw(code: string): string {
     'getPlayerFleeRate',
   ]) {
     const call = `${getter}(gs, playerRoleId)`
-    instrumented = replace(instrumented, call, `(witness?.stat ?? ((value) => value))(${call})`)
+    instrumented = replaceOnce(instrumented, call, `(witness?.stat ?? ((value) => value))(${call})`)
   }
   instrumented = after(
     instrumented,
@@ -191,7 +184,7 @@ function reforgePaint(code: string, body: ts.Block): string {
   )
   const draw =
     '    if (count > 0) drawNumber(ctx, count, PR_ITEM_AMOUNT_RIGHT, PR_ITEM_AMOUNT_Y, assets.numsCyan)'
-  instrumented = replace(
+  instrumented = replaceOnce(
     instrumented,
     draw,
     `    if (count > 0) {
@@ -202,7 +195,7 @@ function reforgePaint(code: string, body: ts.Block): string {
     }`,
   )
   const stat = `effectiveStat(${wearer}, stat, items)`
-  instrumented = replace(instrumented, stat, `(witness?.stat ?? ((value) => value))(${stat})`)
+  instrumented = replaceOnce(instrumented, stat, `(witness?.stat ?? ((value) => value))(${stat})`)
   instrumented = after(
     instrumented,
     '      { glyphs, shadow: true, forceRgba: color },\n    )',
@@ -252,7 +245,7 @@ const observe: Plugin = {
         )
       if (file === 'core/event-opcode-player.ts') {
         const end = '      return true\n    }\n\n    case OP_POISON_PLAYER: {'
-        return replace(
+        return replaceOnce(
           code,
           end,
           `      globalThis.__worldEquipmentEvidence?.remove({
@@ -267,7 +260,7 @@ ${end}`,
     if (file === 'main.ts') {
       const end =
         '        else world.inventory.push({ itemId, count: 1 })\n      }\n    },\n    setEntityFacing:'
-      return replace(
+      return replaceOnce(
         reforgeRead(code),
         end,
         `        else world.inventory.push({ itemId, count: 1 })

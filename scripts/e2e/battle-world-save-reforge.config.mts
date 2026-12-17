@@ -1,15 +1,7 @@
-import assert from 'node:assert/strict'
-import { battleSourceFile } from './battle-source-file.mts'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 import base from './battle-world-bee-reforge.config.mts'
 
-function replaceOnce(source: string, anchor: string, replacement: string): string {
-  assert.equal(source.split(anchor).length, 2, `Reforge save evidence anchor changed: ${anchor}`)
-  return source.replace(anchor, replacement)
-}
-
-function after(source: string, anchor: string, observation: string): string {
-  return replaceOnce(source, anchor, `${anchor}\n${observation}`)
-}
+const { replaceOnce, after } = observationAnchors('Reforge save evidence anchor changed')
 
 function observeRewardFrame(source: string): string {
   return after(

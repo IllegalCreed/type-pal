@@ -1,14 +1,10 @@
-import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import base from '../../packages/game/vite.config.ts'
-import { battleSourceFile } from './battle-source-file.mts'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { instrumentGameRestore } from './scene-lifecycle-trace.mjs'
 
-function replaceAnchor(source: string, anchor: string, replacement: string): string {
-  assert.equal(source.split(anchor).length, 2, `Game bee observation anchor changed: ${anchor}`)
-  return source.replace(anchor, replacement)
-}
+const { replaceOnce } = observationAnchors('Game bee observation anchor changed')
 
 export default {
   ...base,
@@ -23,14 +19,14 @@ export default {
         const file = battleSourceFile(id, 'game')
         if (file === 'core/scene-system.ts') {
           const contact = 'if (loadEventFromNpc(gs, npc)) {'
-          return replaceAnchor(
+          return replaceOnce(
             instrumentInnTrace(source, `packages/game/src/${file}`).code,
             contact,
             `${contact}\n      globalThis.__beeGameContact?.(gs, npc)`,
           )
         }
         if (file === 'core/battle/battle-system.ts') {
-          return replaceAnchor(
+          return replaceOnce(
             source,
             'const rng = createSeedableRng(input.rngSeed ?? Date.now())',
             'const rng = globalThis.__beeGameRng ?? createSeedableRng(input.rngSeed ?? Date.now())',
@@ -38,7 +34,7 @@ export default {
         }
         if (file === 'core/battle/actions/flee.ts') {
           const roll = '  const roll = state.rng.rangeInclusive(0, def)'
-          return replaceAnchor(
+          return replaceOnce(
             source,
             roll,
             `${roll}
@@ -48,8 +44,8 @@ export default {
         if (file === 'core/battle/battle-settlement.ts') {
           const start = '    if (en && (en.scriptOnBattleEnd ?? 0) > 0) {'
           const end = '    nextPostBattleEnemy.set(settlement, ei + 1)'
-          return replaceAnchor(
-            replaceAnchor(
+          return replaceOnce(
+            replaceOnce(
               source,
               start,
               `${start}\n      globalThis.__beeGameSlot?.('before', gs, ei, en.scriptOnBattleEnd, state)`,
@@ -73,9 +69,9 @@ export default {
   ctx2d.putImageData(img, 0, 0)
   observe?.(img, fb.indices)
 }`
-          return replaceAnchor(
-            replaceAnchor(
-              replaceAnchor(source, freeze, `${freeze}\n    globalThis.__beeGameLayer?.('frozen')`),
+          return replaceOnce(
+            replaceOnce(
+              replaceOnce(source, freeze, `${freeze}\n    globalThis.__beeGameLayer?.('frozen')`),
               world,
               `globalThis.__beeGameLayer?.('world')\n  ${world}`,
             ),
@@ -85,14 +81,14 @@ export default {
         }
         if (file === 'present/battle/present-battle.ts') {
           const label = '    if (this.battleMsg) {'
-          source = replaceAnchor(
+          source = replaceOnce(
             source,
             label,
             `    globalThis.__beeEscapeLabel?.(this.battleMsg && currentFrame < this.battleMsg.expiryFrame && assets.glyphs ? this.battleMsg.text : null)
 ${label}`,
           )
           const round = 'const completedRounds = Math.floor((total > 0 ? step / total : 1) * 6)'
-          return replaceAnchor(
+          return replaceOnce(
             source,
             round,
             `${round}\n      globalThis.__beeGameIntro?.(completedRounds)`,
@@ -101,8 +97,8 @@ ${label}`,
         if (file === 'shell/audio-midi.ts') {
           const play = '      sequencer.play()'
           const stop = '      playingTrack = -1\n      seq?.pause()\n      last = undefined'
-          return replaceAnchor(
-            replaceAnchor(
+          return replaceOnce(
+            replaceOnce(
               source,
               play,
               `${play}\n      globalThis.__beeGameMusic?.('play', track, ctx, loop)`,
@@ -115,7 +111,7 @@ ${stop}
         }
         if (file === 'shell/audio.ts') {
           const start = '    src.start()'
-          return replaceAnchor(
+          return replaceOnce(
             source,
             start,
             `${start}\n    globalThis.__beeGameAmbient?.(soundId, c.state, src.buffer)`,
@@ -127,19 +123,19 @@ ${stop}
           const route =
             'if (!presentBattleFrame(fb, gs, battlePresent, battleAssets, drained, ticked)) {'
           const start = '      w.__lastBattleFieldId = battleFieldId'
-          const routed = replaceAnchor(
+          const routed = replaceOnce(
             instrumentGameRestore(source, `packages/game/src/${file}`, '__beeGameRestored'),
             route,
             'const renderedBattle = presentBattleFrame(fb, gs, battlePresent, battleAssets, drained, ticked)\n      if (!renderedBattle) {',
           )
-          const rendered = replaceAnchor(
+          const rendered = replaceOnce(
             routed,
             draw,
             `const renderer = renderedBattle ? 'battle' : 'world'
       flushToCanvas(fb, canvasCtx, applyDialogIconPaletteShift(gs, gs.palette ?? palette), globalThis.__beeGamePrepareDraw?.(gs, renderer, ticked))
       globalThis.__beeGameDraw?.(gs, renderer, drained)`,
           )
-          return replaceAnchor(
+          return replaceOnce(
             rendered,
             start,
             `${start}\n      globalThis.__beeGameBattleStart?.(gs, enemyTeamId, battleFieldId)`,

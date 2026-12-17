@@ -1,11 +1,7 @@
-import assert from 'node:assert/strict'
-import { battleSourceFile } from './battle-source-file.mts'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 import base from './battle-world-bee-game.config.mts'
 
-function replace(source: string, anchor: string, replacement: string) {
-  assert.equal(source.split(anchor).length, 2, `Game save evidence anchor changed: ${anchor}`)
-  return source.replace(anchor, replacement)
-}
+const { replaceOnce, after } = observationAnchors('Game save evidence anchor changed')
 
 const saves = {
   name: 'game-world-save-evidence',
@@ -14,8 +10,8 @@ const saves = {
   transform(source: string, id: string) {
     const file = battleSourceFile(id, 'game')
     if (file === 'core/scene-system.ts') {
-      return replace(
-        replace(
+      return replaceOnce(
+        replaceOnce(
           source,
           '    updateEventObjectsAndTrigger(gs)',
           `    const witness = gs.wNumScene === 7 ? globalThis.__q2BeePostWin : undefined
@@ -37,7 +33,7 @@ const saves = {
       )
     }
     if (file === 'present/present.ts') {
-      return replace(
+      return replaceOnce(
         source,
         '      draw: (f) => drawSprite(f, capturedSprite, capturedSX, capturedSY + 7),',
         `      draw: (f) => {
@@ -49,8 +45,8 @@ const saves = {
       )
     }
     if (file === 'present/battle/draw-battle-ui.ts') {
-      return replace(
-        replace(
+      return replaceOnce(
+        replaceOnce(
           source,
           "        case 'main':\n          break",
           `        case 'main':
@@ -65,23 +61,30 @@ const saves = {
       )
     }
     if (file === 'core/menu/menu-driver.ts') {
-      const anchor = 'await Save.saveSlot(slot, gs)'
-      assert.equal(source.split(anchor).length, 2, 'Game manual save commit anchor changed')
-      return source.replace(anchor, `${anchor}\n          globalThis.__q2SaveWritten?.(slot)`)
+      return after(
+        source,
+        'await Save.saveSlot(slot, gs)',
+        '          globalThis.__q2SaveWritten?.(slot)',
+      )
     }
     if (file === 'tools/toast.ts') {
-      const anchor = "el.style.transform = 'translateY(0)'"
-      assert.equal(source.split(anchor).length, 2, 'Game shown-toast anchor changed')
-      return source.replace(anchor, `${anchor}\n  globalThis.__q2SaveToast?.(message)`)
+      return after(
+        source,
+        "el.style.transform = 'translateY(0)'",
+        '  globalThis.__q2SaveToast?.(message)',
+      )
     }
     if (file === 'shell/bootstrap.ts') {
-      const anchor = 'globalThis.__beeGameRestored?.(gs);'
-      const absent = `      console.warn(\`[bootstrap.loadGame] slot \${slot} 空,load skip\`)`
-      assert.equal(source.split(anchor).length, 2, 'Game after-load anchor changed')
-      assert.equal(source.split(absent).length, 2, 'Game missing-slot guard changed')
-      return source
-        .replace(anchor, `${anchor}\nglobalThis.__q2SaveRestored?.(slot);`)
-        .replace(absent, `${absent}\n      globalThis.__q2SaveAbsent?.(slot)`)
+      const restored = after(
+        source,
+        'globalThis.__beeGameRestored?.(gs);',
+        'globalThis.__q2SaveRestored?.(slot);',
+      )
+      return after(
+        restored,
+        `      console.warn(\`[bootstrap.loadGame] slot \${slot} 空,load skip\`)`,
+        '      globalThis.__q2SaveAbsent?.(slot)',
+      )
     }
     return null
   },

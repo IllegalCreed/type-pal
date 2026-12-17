@@ -6,7 +6,7 @@ import reforge from '../../packages/reforge/vite.config.ts'
 import { instrumentGameBattle } from './battle-game-instrumentation.mjs'
 import { instrumentReforgeBattle } from './battle-reforge-instrumentation.mjs'
 import { observeBattleMusic } from './battle-reforge-music.mts'
-import { battleSourceFile } from './battle-source-file.mts'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { instrumentGameRestore } from './scene-lifecycle-trace.mjs'
 
@@ -14,14 +14,7 @@ const engine = process.env.Q2_DEFEAT_ENGINE
 assert(engine === 'game' || engine === 'reforge', 'scripted defeat requires one engine')
 const base = engine === 'game' ? game : reforge
 
-function replaceOnce(source: string, anchor: string, replacement: string): string {
-  assert.equal(source.split(anchor).length, 2, `scripted defeat observation anchor: ${anchor}`)
-  return source.replace(anchor, replacement)
-}
-
-function after(source: string, anchor: string, observation: string): string {
-  return replaceOnce(source, anchor, `${anchor}\n${observation}`)
-}
+const { replaceOnce, after } = observationAnchors('scripted defeat observation anchor')
 
 function observeGame(source: string, file: string): string | null {
   const target = `/packages/game/src/${file}`
