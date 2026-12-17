@@ -83,7 +83,7 @@ function checkSound(trace, cast, assetId) {
 }
 
 // Redraws can repeat the same image. Neither authored spell loops its effect sheet.
-function checkFrames(draws, frameCount, x, y, label) {
+function checkSpriteSequence(draws, frameCount, x, y, label) {
   let last = -1
   for (const draw of draws) {
     assert.equal(draw.x, x, label)
@@ -117,7 +117,7 @@ function checkSummon(trace, selection, frames, settledHp, firstFire) {
     'summon enemies',
   )
   const spirit = frames.flatMap(({ payload }) => (payload.summon ? [payload.summon] : []))
-  const first = checkFrames(spirit, 4, 232, 187, '武神 spirit frames')
+  const first = checkSpriteSequence(spirit, 4, 232, 187, '武神 spirit frames')
   assert(
     frames.some(({ payload }) => payload.players.length === 0),
     'missing summon fade',
@@ -199,9 +199,7 @@ function checkSupport(trace, selection, frames, settledHp, firstFire, predecesso
   return { selection, settledHp, targetId: cast.targetId, firstFire, recovery: number }
 }
 
-// Both probes stop before trial teardown: selection on turn two or the first
-// victory screen. Their native recordings do not claim a terminal settlement.
-export function verifyCoopOutcome(trace, { selection, skillId, predecessor, runId }) {
+function checkTraceIdentity(trace, runId, skillId) {
   assert(trace && !trace.overflow && trace.errors.length === 0, JSON.stringify(trace?.errors))
   assert.deepEqual(
     [trace.engine, trace.scenarioId, trace.runId, trace.random],
@@ -223,6 +221,12 @@ export function verifyCoopOutcome(trace, { selection, skillId, predecessor, runI
       'cooperative event identity',
     )
   }
+}
+
+// The driver stops at turn two or the first victory screen. Check the observed
+// interval only. A full trial, including dismissal of the settlement, would need a terminal.
+export function verifyCoopOutcome(trace, { selection, skillId, predecessor, runId }) {
+  checkTraceIdentity(trace, runId, skillId)
   const summon = skillId === '351'
   assert.equal(selection.menuIndex, 2, 'cooperative menu')
   const targetId = summon ? null : predecessor ? 'bee-2' : 'zhao-linger'
@@ -244,11 +248,11 @@ export function verifyCoopOutcome(trace, { selection, skillId, predecessor, runI
   )
   checkSound(trace, cast, summon ? 'sound.pal.303' : 'sound.pal.138')
   if (summon) {
-    const firstFire = checkFrames(fire, 8, 120, 146, 'FIRE13')
+    const firstFire = checkSpriteSequence(fire, 8, 120, 146, 'FIRE13')
     return checkSummon(trace, selection, frames, settledHp, firstFire)
   }
   // On the frozen predecessor, a single-ally effect was aimed at the second bee.
-  const firstFire = checkFrames(
+  const firstFire = checkSpriteSequence(
     fire,
     20,
     predecessor ? 130 : 224,
