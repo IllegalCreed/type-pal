@@ -1,24 +1,7 @@
-import assert from 'node:assert/strict'
 import { scriptedDefeatObserver } from '../battle-scripted-defeat-observer.mjs'
 
 export function bossObserver(input) {
-  let world = scriptedDefeatObserver(input)
-  if (input.watched?.length) {
-    const watchers = [
-      [
-        '.filter(({ id }) => id === Number(owner.slice(1)) || id === Number(owner.slice(1)) - 1)',
-        `.filter(({ id }) => id === Number(owner.slice(1)) || ${JSON.stringify(input.watched)}.includes('e' + id))`,
-      ],
-      [
-        '.filter(({ id }) => id === owner || Number(id.slice(1)) === Number(owner.slice(1)) - 1)',
-        `.filter(({ id }) => id === owner || ${JSON.stringify(input.watched)}.includes(id))`,
-      ],
-    ]
-    for (const [anchor, replacement] of watchers) {
-      assert.equal(world.split(anchor).length, 2, 'boss actor observation source changed')
-      world = world.replace(anchor, replacement)
-    }
-  }
+  const world = scriptedDefeatObserver(input)
   const battle = `(${installBossFrameObserver})(${JSON.stringify(input.engine)})`
   const foreground = input.foreground ? `;(${installBossForeground})(${JSON.stringify(input)})` : ''
   return `${world};${battle}${foreground}`
