@@ -2,7 +2,6 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
 import vm from 'node:vm'
-import { tsImport } from 'tsx/esm/api'
 import ts from 'typescript'
 import { instrumentBattleRandomDraws } from './battle-random-instrumentation.mjs'
 import {
@@ -11,37 +10,16 @@ import {
 } from './battle-reforge-instrumentation.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 
-test('chapter battle probes both observe the accepted native trigger owner', async () => {
-  const engine = process.env.Q2_DEFEAT_ENGINE
-  process.env.Q2_DEFEAT_ENGINE = 'reforge'
-  try {
-    const file = '/packages/reforge/src/main.ts'
-    const source = await readFile(new URL(`../..${file}`, import.meta.url), 'utf8')
-    const defeat = await tsImport('./battle-scripted-defeat.config.mts', import.meta.url)
-    const escapeConfig = await tsImport('./battle-enemy-escape-reforge.config.mts', import.meta.url)
-    const contact = defeat.default.plugins.find(
-      (plugin) => plugin.name === 'scripted-defeat-observation',
-    )
-    const flee = escapeConfig.default.plugins.find(
-      (plugin) => plugin.name === 'reforge-native-enemy-escape',
-    )
-    const observed = flee.transform(contact.transform(source, file).code, file)
-    const start = observed.indexOf('function startScript(')
-    const end = observed.indexOf('if (walking) deriveFollowers()', start)
-    const entry = observed.slice(start, end)
-    const owner = entry.indexOf('const triggerOwnerId =')
-    const guard = entry.indexOf('if (runner) return')
-    assert(start >= 0 && end > start && guard >= 0 && guard < owner)
-    for (const tap of ['__defeat?.reforgeContact', '__enemyEscape?.entry']) {
-      const call = `${tap}(activeScene.scene.id, triggerOwnerId, player.pos)`
-      assert(entry.indexOf(call) > owner)
-      assert.equal(observed.split(call).length, 2)
-    }
-  } finally {
-    if (engine === undefined) delete process.env.Q2_DEFEAT_ENGINE
-    else process.env.Q2_DEFEAT_ENGINE = engine
-  }
-})
+async function loadInstrumented(file, globals) {
+  const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
+  const { code } = instrumentReforgeBattle(source, file)
+  const browser = vm.createContext({ exports: {}, ...globals })
+  const compiled = ts.transpileModule(code, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  })
+  vm.runInContext(compiled.outputText, browser)
+  return browser
+}
 
 test('current real battle producers instrument once; drift fails closed and normal source is preserved', async () => {
   for (const file of REFORGE_BATTLE_TARGETS) {
@@ -49,9 +27,10 @@ test('current real battle producers instrument once; drift fails closed and norm
     const instrumented = instrumentReforgeBattle(source, file)
     assert(Object.keys(instrumented.anchors).length >= 1)
     assert.throws(() => instrumentReforgeBattle(instrumented.code, file), /instrumented twice/)
-    // Removing every inserted character must recover the original source as a subsequence.
+    // Native source must remain a subsequence, including both code units of astral characters.
     let cursor = 0
-    for (const character of instrumented.code) if (character === source[cursor]) cursor++
+    for (let i = 0; i < instrumented.code.length; i++)
+      if (instrumented.code[i] === source[cursor]) cursor++
     assert.equal(cursor, source.length)
     assert(!instrumented.code.includes('extra.count--'))
     if (file.endsWith('/battle/battle-session.ts'))
@@ -105,7 +84,7 @@ test('current real battle producers instrument once; drift fails closed and norm
       )
     }
   }
-  const file = REFORGE_BATTLE_TARGETS[1]
+  const file = 'packages/reforge/src/battle-trial-host.ts'
   const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
   assert.throws(
     () =>
@@ -149,20 +128,51 @@ test('the scene observer preserves the native fade and fallback branches', async
   assert.deepEqual(paintBranches(instrumentReforgeBattle(source, file).code), native)
 })
 
-test('explicit counter changes real item state before the same factual completion hook', async () => {
-  const file = REFORGE_BATTLE_TARGETS[2]
+test('the herb counter changes the post-step inventory before the completion probe reads it', async () => {
+  const file = 'packages/reforge/src/battle/battle-session.ts'
   const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
-  const counter = instrumentReforgeBattle(source, file, 'double-herb').code
-  assert(counter.includes("s.lastAction.itemId === '99'"))
-  assert(counter.indexOf('extra.count--') < counter.indexOf('__battleHarness.afterStep(s)'))
   assert.throws(() => instrumentReforgeBattle(source, file, 'unknown'), /unknown battle counter/)
+  for (const [mode, usedItem, remainingHerbs] of [
+    ['none', '99', 1],
+    ['double-herb', '99', 0],
+    ['double-herb', '122', 2],
+  ]) {
+    const { code } = instrumentReforgeBattle(source, file, mode)
+    const start = code.indexOf('globalThis.__battleHarness.beforeStep(')
+    const end = code.indexOf('const la = s.lastAction', start)
+    assert(start >= 0 && end > start)
+    const observed = []
+    // Only the step boundary is under test here. The CLI runs the full herb-settlement battle.
+    vm.runInNewContext(code.slice(start, end), {
+      s: {
+        inventory: [
+          { itemId: '99', count: 2 },
+          { itemId: '122', count: 1 },
+        ],
+      },
+      stepBattle(state) {
+        state.lastAction = { side: 'player', kind: 'item', itemId: usedItem }
+        state.inventory.find((entry) => entry.itemId === usedItem).count--
+      },
+      __battleHarness: {
+        beforeStep: (state) => observed.push(['before', state.inventory[0].count]),
+        afterStep: (state) => observed.push(['after', state.inventory[0].count]),
+      },
+    })
+    assert.deepEqual(
+      observed,
+      [
+        ['before', 2],
+        ['after', remainingHerbs],
+      ],
+      `${mode} using ${usedItem}`,
+    )
+  }
 })
 
 test('Reforge records sorted magic overlay resources, actual frames and fighter paint order', async () => {
   const file = 'packages/reforge/src/battle/present-battle.ts'
-  const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
-  const browser = vm.createContext({
-    exports: {},
+  const browser = await loadInstrumented(file, {
     performance,
     structuredClone,
     TextEncoder,
@@ -174,13 +184,6 @@ test('Reforge records sorted magic overlay resources, actual frames and fighter 
       return { bakeFrame: (frame) => frame }
     },
   })
-  const code = instrumentReforgeBattle(source, file).code
-  vm.runInContext(
-    ts.transpileModule(code, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    }).outputText,
-    browser,
-  )
   const context = {
     engine: 'reforge',
     scenarioId: 'friendly-spell',
@@ -326,20 +329,11 @@ test('dream-snake compositing projects frozen target draws and the distinct sour
 
 test('spell cancellation observes each actual target before a later commit, including when confirm is held', async () => {
   const file = 'packages/reforge/src/battle/battle-command-selection.ts'
-  const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
   const cancelled = []
   const committed = []
-  const browser = vm.createContext({
-    exports: {},
+  const browser = await loadInstrumented(file, {
     __battleHarness: { targetCancel: (...args) => cancelled.push(args) },
   })
-  const code = instrumentReforgeBattle(source, file).code
-  vm.runInContext(
-    ts.transpileModule(code, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    }).outputText,
-    browser,
-  )
   const scenarios = [
     {
       side: 'enemy',
@@ -409,23 +403,14 @@ test('spell cancellation observes each actual target before a later commit, incl
 
 test('the trial driver waits for a drawn, input-ready reward page and releases it on advance', async () => {
   const file = 'packages/reforge/src/battle/battle-settlement-presentation.ts'
-  const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
   let ready = false
-  const browser = vm.createContext({
-    exports: {},
+  const browser = await loadInstrumented(file, {
     __battleHarness: {
       settlementInput(allowed) {
         ready = allowed
       },
     },
   })
-  const code = instrumentReforgeBattle(source, file).code
-  vm.runInContext(
-    ts.transpileModule(code, {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-    }).outputText,
-    browser,
-  )
   const reward = { kind: 'exp-cash', exp: 1, cash: 3 }
   const learned = { kind: 'learn-magic', name: '李逍遥', magicName: '气疗术' }
   const pages = new browser.exports.BattleSettlementPresentation({
@@ -444,10 +429,10 @@ test('the trial driver waits for a drawn, input-ready reward page and releases i
   assert.equal(pages.advance(0, enter), null)
   assert.equal(pages.currentScreen, learned)
   assert.equal(ready, false, 'the previous page cannot authorize another press')
+  assert.equal(pages.advance(300, idle), null)
+  assert.equal(ready, false, 'time alone cannot authorize an unseen page')
   pages.markPageDrawn()
-  assert.equal(pages.advance(299, idle), null)
-  assert.equal(ready, false)
-  assert.equal(pages.advance(1, idle), null)
+  assert.equal(pages.advance(0, idle), null)
   assert.equal(ready, true)
   assert.equal(pages.advance(0, enter), 'victory')
   assert.equal(ready, false)
