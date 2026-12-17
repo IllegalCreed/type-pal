@@ -362,10 +362,9 @@ function saveContexts(label, profile) {
     : [label, `${label}/restart-slot-1`, `${label}/restart-slot-2`]
 }
 
-async function inspectRun(row, recording) {
+async function inspectRun(row, recording, story) {
   const { engine, profile, load, actions, postWin } = recording
   assert.equal(row.seed, postWin ? beePostWin.seed : 99)
-  const story = await load(row.raw)
   const rawBattle = engine === 'game' ? story.native : story
   assert.equal(story.seed, row.seed, 'recording seed')
   checkBeeApproach(recording, row, story)
@@ -583,19 +582,21 @@ export async function readWorldSaveRuns(absolute, report, engine, profile, postW
       'unbound save input range',
     )
     checkRunPaths(row, profile, postWin)
-    runs.push(await inspectRun(row, recording))
+    const story = await load(row.raw)
+    runs.push(await inspectRun(row, recording, story))
+    if (profile === 'capture') {
+      const { seed } = scenario
+      const { scene, start, stop } = beeWorldInput
+      await checkBattleCapture(
+        dirname(absolute),
+        report,
+        { event: 'before-world-movement', seed, scene, grid: start },
+        { event: 'after-post-battle-save-and-load', seed, scene, grid: stop },
+        (engine === 'game' ? story.native : story).handoff,
+      )
+    }
     actionIndex = row.postBattleSave.actionRange.end
   }
   assert.equal(actionIndex, report.actions.length, 'unused native inputs')
-  if (profile === 'capture') {
-    const { seed } = scenario
-    const { scene, start, stop } = beeWorldInput
-    await checkBattleCapture(
-      dirname(absolute),
-      report,
-      { event: 'before-world-movement', seed, scene, grid: start },
-      { event: 'after-post-battle-save-and-load', seed, scene, grid: stop },
-    )
-  }
   return runs
 }
