@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { battleLaunchSpec } from './battle-foundation-scenarios.mjs'
-import { assertBattleObservations } from './battle-trial-receipts.mjs'
+import { assertBattleObservations, assertBattleParty } from './battle-trial-receipts.mjs'
 
 // Offline judges execute outside the browser's import graph. Pin the same files on both sides.
 export const battleJudges = Object.freeze([
@@ -31,25 +31,7 @@ export function assertBattleRun(engine, entry, trace, scenario) {
   assertBattleObservations(trace, entry.initial, entry.last?.terminal)
   for (const stage of ['initial', 'last']) {
     const view = entry[stage]
-    assert.equal(view?.engine, engine, `wrong observation owner: ${label}/${stage}`)
-    const players = view.nativePlayers
-    assert(
-      Array.isArray(players) && players.length === scenario.party.length,
-      `incomplete party: ${label}/${stage}`,
-    )
-    for (const [slot, member] of scenario.party.entries()) {
-      const player = players[slot]
-      assert(
-        player?.id === member.id && player.slot === slot,
-        `wrong party slot: ${label}/${stage}/${slot}`,
-      )
-      if (engine === 'game')
-        assert.equal(player.gameRole, member.gameRole, `wrong Game role: ${label}/${slot}`)
-      assert(
-        Array.isArray(player.equipment) && player.equipment.length === 6,
-        `incomplete equipment: ${label}/${slot}`,
-      )
-    }
+    const players = assertBattleParty(view, engine, scenario.party, label, stage)
     for (const { slot, equipmentIndex, itemId } of scenario.expected.retainedEquipment ?? [])
       assert.equal(
         players[slot].equipment[equipmentIndex],

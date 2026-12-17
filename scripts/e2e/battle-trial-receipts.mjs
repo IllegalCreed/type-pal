@@ -109,3 +109,26 @@ export function assertBattleObservations(trace, initial, terminal) {
     `terminal observation differs: ${label}`,
   )
 }
+
+export function assertBattleParty(view, engine, party, label, stage) {
+  assert.equal(view?.engine, engine, `wrong observation owner: ${label}/${stage}`)
+  const players = view.nativePlayers
+  assert(
+    Array.isArray(players) && players.length === party.length,
+    `incomplete party: ${label}/${stage}`,
+  )
+  for (const [slot, member] of party.entries()) {
+    const player = players[slot]
+    assert(
+      player?.id === member.id && player.slot === slot,
+      `wrong party slot: ${label}/${stage}/${slot}`,
+    )
+    if (engine === 'game')
+      assert.equal(player.gameRole, member.gameRole, `wrong Game role: ${label}/${slot}`)
+    assert(
+      Array.isArray(player.equipment) && player.equipment.length === 6,
+      `incomplete equipment: ${label}/${slot}`,
+    )
+  }
+  return players
+}

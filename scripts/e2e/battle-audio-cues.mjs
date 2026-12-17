@@ -38,6 +38,56 @@ function cueRenderWindow(cue, action, animation, frames, deaths) {
   return next && { first: frameStamp(animation), through: frameStamp(next) }
 }
 
+function soundPath(engine, assetId) {
+  const chunk = assetId.slice(-3)
+  return engine === 'game'
+    ? `/extracted/sounds/${Number(chunk)}.wav`
+    : `assets/migrated/sounds/${chunk}.wav`
+}
+
+// Native cue and decoded-buffer IDs each start at zero on a fresh battle page.
+function indexBattleSounds(trace, fail) {
+  const audioEvents = trace.audioEvents
+  const firstCommand = trace.commands?.[0]
+  if (!Array.isArray(audioEvents) || !audioEvents.length || !firstCommand) {
+    fail('integrity', 'audio-evidence-missing')
+    return undefined
+  }
+  const source = AUDIO_SOURCE[trace.engine]
+  const badSource = audioEvents.findIndex(
+    (entry) => !Object.hasOwn(source, entry?.kind) || entry.source !== source[entry.kind],
+  )
+  if (badSource !== -1) {
+    fail('integrity', 'audio-native-source', { event: audioEvents[badSource] })
+    return undefined
+  }
+  const decoded = audioEvents.filter(({ kind }) => kind === 'sfx-decoded')
+  const allRequests = audioEvents.filter(({ kind }) => kind === 'sfx-request')
+  const allStarts = audioEvents.filter(({ kind }) => kind === 'sfx-start')
+  if (
+    !decoded.every(({ bufferId }, index) => bufferId === index) ||
+    !allRequests.every(({ cueId }, index) => cueId === index)
+  ) {
+    fail('integrity', 'audio-native-identities')
+    return undefined
+  }
+  const startsByCue = new Map()
+  for (const start of allStarts) {
+    const request = allRequests[start.cueId]
+    const buffer = decoded[start.bufferId]
+    if (!request || !buffer || request.order >= start.order || buffer.order >= start.order) {
+      fail('integrity', 'audio-start-provenance', { start, request, buffer })
+      return undefined
+    }
+    if (startsByCue.has(start.cueId)) {
+      fail('business', 'audio-cue-start-count', { request, start })
+      return undefined
+    }
+    startsByCue.set(start.cueId, start)
+  }
+  return { decoded, allRequests, allStarts, startsByCue }
+}
+
 export function compareAudioCues(
   trace,
   expected,
@@ -81,44 +131,10 @@ export function compareAudioCues(
     }
     deathKeys.add(key)
   }
-  const audioEvents = trace.audioEvents
-  const firstCommand = trace.commands?.[0]
-  if (!Array.isArray(audioEvents) || !audioEvents.length || !firstCommand) {
-    fail('integrity', 'audio-evidence-missing')
-    return undefined
-  }
-  const source = AUDIO_SOURCE[trace.engine]
-  const badSource = audioEvents.findIndex(
-    (entry) => !Object.hasOwn(source, entry?.kind) || entry.source !== source[entry.kind],
-  )
-  if (badSource !== -1) {
-    fail('integrity', 'audio-native-source', { event: audioEvents[badSource] })
-    return undefined
-  }
-  const decoded = audioEvents.filter(({ kind }) => kind === 'sfx-decoded')
-  const allRequests = audioEvents.filter(({ kind }) => kind === 'sfx-request')
-  const allStarts = audioEvents.filter(({ kind }) => kind === 'sfx-start')
-  if (
-    !decoded.every(({ bufferId }, index) => bufferId === index) ||
-    !allRequests.every(({ cueId }, index) => cueId === index)
-  ) {
-    fail('integrity', 'audio-native-identities')
-    return undefined
-  }
-  const startsByCue = new Map()
-  for (const start of allStarts) {
-    const request = allRequests[start.cueId]
-    const buffer = decoded[start.bufferId]
-    if (!request || !buffer || request.order >= start.order || buffer.order >= start.order) {
-      fail('integrity', 'audio-start-provenance', { start, request, buffer })
-      return undefined
-    }
-    if (startsByCue.has(start.cueId)) {
-      fail('business', 'audio-cue-start-count', { request, start })
-      return undefined
-    }
-    startsByCue.set(start.cueId, start)
-  }
+  const events = indexBattleSounds(trace, fail)
+  if (!events) return undefined
+  const { decoded, allRequests, allStarts, startsByCue } = events
+  const firstCommand = trace.commands[0]
   const requests = allRequests.filter(({ order }) => order > firstCommand.order)
   const starts = allStarts.filter(({ cueId }) => allRequests[cueId].order > firstCommand.order)
   const result = {
@@ -151,11 +167,7 @@ export function compareAudioCues(
       window,
       requestToStartMs: start.atMs - request.atMs,
     }
-    const chunk = cue.assetId.slice(-3)
-    const path =
-      trace.engine === 'game'
-        ? `/extracted/sounds/${Number(chunk)}.wav`
-        : `assets/migrated/sounds/${chunk}.wav`
+    const path = soundPath(trace.engine, cue.assetId)
     const resampledFrames =
       (audioSourceFrames[cue.assetId] * buffer.sampleRate) / PAL_SOUND_SAMPLE_RATE
     if (
