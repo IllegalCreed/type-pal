@@ -225,8 +225,15 @@ function inspectBurst({ events, draws, scene, won, control, facts, game, check }
     ['sfx-request', 'sfx-start'],
   )
   check(
+    'the self-destruct sound is requested by the same cue that starts',
+    Boolean(sounds[1] && sounds[0].cue === sounds[1].cue && sounds[0].order < sounds[1].order),
+    true,
+  )
+  check(
     'the sound begins with the red fade',
-    Boolean(sounds[1] && Math.abs(sounds[1].atMs - fade.atMs) <= 90),
+    Boolean(
+      sounds[1] && sounds[0].atMs <= sounds[1].atMs && Math.abs(sounds[1].atMs - fade.atMs) <= 90,
+    ),
     true,
   )
   const sceneDraws = draws.filter((draw) => draw.scene === scene && draw.atMs < leave.atMs)
@@ -383,6 +390,14 @@ export function inspectStoneElderAutoPresentation({ events, draws, bounds, sourc
     control.flatColor,
     facts.matteColor,
   )
+  // The observer numbers requests across the entire visit, starting at one.
+  // Joining starts to requests alone misses deletion of both records.
+  const visitRequests = events.filter(({ kind }) => kind === 'sfx-request')
+  check(
+    'each battle cue keeps its request number across the visit',
+    visitRequests.map(({ cue }) => cue),
+    visitRequests.map((_, index) => index + 1),
+  )
   const battleEvents = events.filter(({ order }) => prepared.order < order && order < won.order)
   const actions = battleEvents.filter(({ kind }) => kind === 'action')
   const requests = battleEvents.filter(({ kind }) => kind === 'sfx-request')
@@ -402,7 +417,13 @@ export function inspectStoneElderAutoPresentation({ events, draws, bounds, sourc
       startedMs: start?.atMs,
       nextActionMs: deadline.atMs,
     }
-    if (!start || start.asset !== asset || start.order <= order || start.order >= deadline.order)
+    if (
+      !start ||
+      start.asset !== asset ||
+      start.order <= order ||
+      start.order >= deadline.order ||
+      !(start.atMs >= atMs && start.atMs <= deadline.atMs)
+    )
       issues.push({ rule: 'battle cue starts before the next action', ...timing })
     return timing
   })
