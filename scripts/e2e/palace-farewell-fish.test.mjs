@@ -15,6 +15,8 @@ function palaceDoorFish(mutate = () => {}) {
   const renders = [render]
   const fish = [
     {
+      kind: 'actor-render',
+      id: 'e331',
       scene: 's019',
       sceneVisit: 4,
       renderId: 21,
@@ -39,7 +41,11 @@ function palaceDoorFish(mutate = () => {}) {
 }
 
 test('a native fish submission wholly outside that draw may leave no canvas actor', () => {
-  const clipped = palaceDoorFish()
+  // The right edge of this fish is x=890. One more pixel to the left
+  // makes a canvas actor mandatory even if the rest of the sprite is clipped.
+  const clipped = palaceDoorFish((row, [render]) => {
+    row.world.camera[0] = render.view.camera.x = 890
+  })
   assert.equal(clipped.valid, true)
   assert.deepEqual(
     [clipped.pass, clipped.body, clipped.submitted.rect],
@@ -60,9 +66,28 @@ test('a native fish submission wholly outside that draw may leave no canvas acto
   )
 })
 
+test('a partly visible palace fish must match the native submission order', () => {
+  const visible = (drawOrder) =>
+    palaceDoorFish((row, [render]) => {
+      row.world.camera[0] = render.view.camera.x = 889
+      row.cast.push({
+        id: 'e331',
+        asset: 160,
+        frame: 0,
+        facing: 'down',
+        position: [884, 598],
+        rect: [878, 596, 12, 9],
+        frameResourceId: 964,
+        drawOrder,
+      })
+    })
+  assert.equal(visible(42).valid, true)
+  assert.equal(visible(43).valid, false)
+})
+
 test('a clipped fish still needs the current native draw, pose and frame resource', () => {
-  assert(
-    !palaceDoorFish((_row, renders) => {
+  assert.equal(
+    palaceDoorFish((_row, renders) => {
       renders.push({
         ...renders[0],
         renderId: 22,
@@ -70,20 +95,24 @@ test('a clipped fish still needs the current native draw, pose and frame resourc
         view: { camera: { x: 880, y: 496 } },
       })
     }).valid,
+    undefined,
   )
-  assert(
-    !palaceDoorFish((_row, _renders, [fish]) => {
+  assert.equal(
+    palaceDoorFish((_row, _renders, [fish]) => {
       fish.sceneVisit--
     }).valid,
+    undefined,
   )
-  assert(
-    !palaceDoorFish((_row, _renders, _fish, resources) => {
+  assert.equal(
+    palaceDoorFish((_row, _renders, _fish, resources) => {
       resources.clear()
     }).valid,
+    undefined,
   )
-  assert(
-    !palaceDoorFish((_row, _renders, [fish]) => {
+  assert.equal(
+    palaceDoorFish((_row, _renders, [fish]) => {
       fish.state.geometry.worldRect[0]--
     }).valid,
+    undefined,
   )
 })

@@ -220,6 +220,10 @@ test('an invisible touch trigger preserves the painted walking cycle on the cont
   assert.deepEqual(before.findings, [])
   assert.deepEqual(examine('game').findings, [])
   assert.deepEqual(before.result[0].motion.at(-1).pose.position, [752, 1400])
-  for (const actor of rows.at(-1).cast) actor.frame = 6
+  const [leader, follower] = rows.at(-1).cast
+  follower.frame = 6
+  assert.deepEqual(examine().findings, [['wrong-palace-walk-painted-actor', 15]])
+  // Settling both sprites restores agreement but would skip the contact step.
+  leader.frame = 6
   assert.deepEqual(examine().findings, [['wrong-palace-walk-painted-gait', 15]])
 })

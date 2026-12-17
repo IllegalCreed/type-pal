@@ -14,12 +14,12 @@ import { bindSceneHandoffVideo, decodeSceneHandoff } from './scene-handoff.mjs'
 import { decodedPaints, submittedPaints } from './story-video-windows.mjs'
 import { publishWorldDialogueSplit } from './world-dialogue-review.mjs'
 
-function assertSubmittedFrames({ frames, media }) {
+// returnCaptureCadence has already proved consecutive submissions and
+// nondecreasing native ids. Even a short gap must not lose a distinct image.
+function assertNoSkippedPaints({ frames, media }) {
   for (const [index, sample] of media.entries()) {
     if (index === 0) continue
     const previous = media[index - 1]
-    assert.equal(sample.captureFrame, previous.captureFrame + 1)
-    assert(sample.native >= previous.native, 'capture went backward in the native paint sequence')
     const missed = frames
       .slice(previous.native + 1, sample.native)
       .find(({ pixels }) => pixels !== previous.pixels && pixels !== sample.pixels)
@@ -101,7 +101,7 @@ for (const [index, side] of comparison.recordings.entries()) {
   assert.equal(binding.status, 'verified')
   const cadence = returnCaptureCadence(presentation, PALACE_FAREWELL_SCENES)
   assert.equal(cadence.status, 'passed', JSON.stringify(cadence.findings))
-  assertSubmittedFrames(presentation)
+  assertNoSkippedPaints(presentation)
 
   const recording = resolve(directory, basename(report.media.video.path))
   const recordingSha256 = report.media.video.sha256

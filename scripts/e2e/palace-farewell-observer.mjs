@@ -3,8 +3,9 @@ import { islandEntranceObserverScript } from './island-entrance-trace.mjs'
 import { PALACE_FAREWELL_SCENES } from './palace-farewell-route.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 
-/** Retain ambient action transitions and every native paint without logging the same scheduler
- * state three times per render for every torch, sparkle and other looping scene prop. */
+// This projection only compacts action receipts. The renderer records every
+// paint separately, including unchanged looping poses. Never elide an override
+// from an installed track list, even when its base is a looping scene prop.
 export function createPalaceCauseProjection() {
   const gates = new Map()
   const steps = new Map()
