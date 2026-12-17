@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { battleFoundationScenario } from './battle-foundation-scenarios.mjs'
+import { assertBattleRun } from './battle-foundation-receipts.mjs'
+import { battleFoundationScenario, battleLaunchSpec } from './battle-foundation-scenarios.mjs'
 import { pressBattleKey } from './battle-key-dispatch.mjs'
 import { assertBattleInputs } from './battle-trial-receipts.mjs'
 
@@ -92,4 +93,31 @@ test('target cancellation needs a new confirmation before the following defense'
     /target cancellation and reselection/,
   )
   await assert.rejects(verify(keys.with(1, ['ArrowDown'])), /missing KeyD for battle command/)
+})
+
+test('a correct terminal event cannot cover a last read from before victory recovery', () => {
+  const scenario = battleFoundationScenario('herb-settlement')
+  const { start, terminal } = scenario.expected
+  const view = (snapshot) => ({
+    engine: 'reforge',
+    nativePlayers: scenario.party.map(({ id }, slot) => ({
+      id,
+      slot,
+      equipment: [0, 0, 0, 0, 0, 0],
+    })),
+    snapshot,
+  })
+  const runId = 'herb-settlement-1'
+  const trace = { engine: 'reforge', runId, start: { state: start }, terminal }
+  const entry = {
+    runId,
+    configured: battleLaunchSpec(scenario),
+    initial: view(start),
+    last: { ...view(structuredClone(terminal.after)), terminal },
+  }
+  const check = () => assertBattleRun('reforge', entry, trace, scenario)
+  check()
+  // After using the herb the hero had 100 HP. Half recovery brings it to 125.
+  entry.last.snapshot.players[0].hp = 100
+  assert.throws(check, /final snapshot differs: reforge\/herb-settlement-1/)
 })

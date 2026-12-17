@@ -11,7 +11,8 @@ const invariant = (condition, message) => {
 const activeStatuses = (status) =>
   Object.fromEntries(Object.entries(status).filter(([, rounds]) => rounds > 0))
 const poisonFields = (entries) => {
-  const poisons = [...new Set(entries.map(({ poisonId }) => poisonId))].sort((a, b) => a - b)
+  // Sort a copy for comparison. Duplicate slots must remain visible to the trace validator.
+  const poisons = entries.map(({ poisonId }) => poisonId).sort((a, b) => a - b)
   return poisons.length ? { poisons } : {}
 }
 const clone = (value) => structuredClone(value)
@@ -81,7 +82,7 @@ function snapshot(persistent = false) {
         level: character.level,
         exp: character.exp,
         statuses,
-        ...(persistent ? {} : poisonFields(player.poisons)),
+        ...poisonFields(persistent ? (character.poisons ?? []) : player.poisons),
       }
     }),
     enemies: Array.from({ length: 5 }, (_, slot) => {
@@ -458,7 +459,9 @@ const harness = {
             }
           })
         : [],
-      snapshot: nativeState ? snapshot() : undefined,
+      // Re-read the committed party after finishBattleWorldState. The battle state still
+      // holds the pre-recovery pools and does not include victory rewards.
+      snapshot: nativeState ? snapshot(Boolean(terminal)) : undefined,
       terminal: clone(terminal),
       failure,
       canConfirmDialogue: activeDialogue?.phase === 'waiting-input' && !terminal,

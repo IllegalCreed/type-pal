@@ -38,6 +38,7 @@ export function assertBattleRun(engine, entry, trace, scenario) {
   const label = `${engine}/${entry.runId}`
   assert.deepEqual(entry.configured, battleLaunchSpec(scenario), `wrong battle setup: ${label}`)
   assertBattleObservations(trace, entry.initial, entry.last?.terminal)
+  assert.deepEqual(entry.last?.snapshot, trace.terminal?.after, `final snapshot differs: ${label}`)
   for (const stage of ['initial', 'last']) {
     const view = entry[stage]
     const players = assertBattleParty(view, engine, scenario.party, label, stage)
