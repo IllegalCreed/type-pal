@@ -36,7 +36,8 @@ const fields = [
   { team: 179, scene: 's147', field: 40 },
   { team: 185, scene: 's147', field: 40 },
   { team: 201, scene: 's185', field: 16 },
-  { team: 222, scene: 's278', field: 48 },
+  // Both palace battles use the field set before team 289 (SSS 35311), not s278's default.
+  { team: 222, scene: 's278', field: 51, rawBattleStart: 35389 },
   { team: 224, scene: 's201', field: 35 },
   { team: 225, scene: 's201', field: 35 },
   { team: 226, scene: 's201', field: 35 },
@@ -192,7 +193,8 @@ export async function battleOpponentScenarios(root, selector = 'all') {
         assert(!script.some((entry) => entry.opcode === 0x07 && entry.operands[0] === team))
       }
       if (source && rawBattleStart !== undefined) {
-        const { opcode: setField, operands: fieldOperands } = script[rawBattleStart - 2]
+        const fieldInstruction = team === 222 ? 35311 : rawBattleStart - 2
+        const { opcode: setField, operands: fieldOperands } = script[fieldInstruction]
         const { opcode: startBattle, operands: battleOperands } = rawEncounter
         assert.deepEqual(
           [setField, fieldOperands, startBattle, battleOperands[0]],

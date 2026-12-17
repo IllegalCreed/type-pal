@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
+import { battleFoundationScenario } from './battle-foundation-scenarios.mjs'
 import { validateBattlePresentation } from './battle-presentation.mjs'
 import { validateBattleTrace } from './battle-trace-contract.mjs'
 import {
@@ -21,6 +22,35 @@ test('a complete logical trace still requires native render observations', () =>
   assert.deepEqual(result.findings, [
     { domain: 'integrity', rule: 'rendered-frame-stream', count: 0 },
   ])
+})
+
+test('victory with experience shows the reward page before later settlement pages', () => {
+  // Only the selection and result drawings matter here. Combat is checked from full recordings.
+  const { start, terminal } = battleFoundationScenario('player-party-healing').expected
+  const fixture = { id: 'victory-pages', expected: { start, terminal, actions: [] } }
+  const observer = traceSandbox('game', fixture.id).__battleEvidence
+  observer.start(start, 'battle:start')
+  for (const [index, page] of [null, 'exp-cash', 'learn-magic'].entries()) {
+    observer.beginFrame('game:BattlePresent.draw', {
+      clockMs: index * 40,
+      turn: page ? 2 : 1,
+      phase: page ? 'won' : 'selectAction',
+      selecting: !page,
+      animation: null,
+    })
+    if (page) observer.settlementDrawn(page)
+    else for (const player of start.players) observer.panelDrawn(player.slot)
+    observer.endFrame()
+  }
+  const trace = observer.read()
+  const verdict = () => validateBattlePresentation(trace, fixture).findings.map(({ rule }) => rule)
+  assert.deepEqual(verdict(), [])
+  const firstPage = trace.presentations[1].payload
+  firstPage.settlement = 'learn-magic'
+  assert.deepEqual(verdict(), ['settlement-reward-page'])
+  firstPage.settlement = 'exp-cash'
+  firstPage.phase = 'performAction'
+  assert.deepEqual(verdict(), ['settlement-draw-phase'])
 })
 
 test('battle audio ties each repeated cue to its own native start and the rendered action', () => {

@@ -214,6 +214,34 @@ function comparePoisonRoundEnds(trace, frames, scenario, playerCount, fail) {
   })
 }
 
+function checkVictoryPages(frames, { start, terminal }, fail) {
+  const pages = frames.filter(({ payload }) => payload.settlement !== null)
+  const first = pages[0]
+  if (!first) {
+    fail('integrity', 'settlement-draw-missing')
+    return undefined
+  }
+  const outsideVictory = pages.find(({ payload }) => payload.phase !== 'won' || payload.selecting)
+  if (outsideVictory)
+    fail('business', 'settlement-draw-phase', {
+      ...frameStamp(outsideVictory),
+      phase: outsideVictory.payload.phase,
+      page: outsideVictory.payload.settlement,
+    })
+  // Both engines present positive experience before level-ups and newly learned spells.
+  // A zero-EXP battle need not have a reward page (SDLPal PAL_BattleWon).
+  const gainedExperience = terminal?.after.players.some((player) => {
+    const prior = start.players.find(({ id }) => id === player.id)
+    return prior && (player.exp > prior.exp || player.level > prior.level)
+  })
+  if (gainedExperience && first.payload.settlement !== 'exp-cash')
+    fail('business', 'settlement-reward-page', {
+      ...frameStamp(first),
+      page: first.payload.settlement,
+    })
+  return first
+}
+
 /** Judge rendered output from the normal battle independently of logical action timestamps. */
 export function validateBattlePresentation(trace, scenario) {
   const frames = Array.isArray(trace?.presentations)
@@ -286,8 +314,7 @@ export function validateBattlePresentation(trace, scenario) {
   if (scenario.id === 'equivalent-poison')
     roundEnds = comparePoisonRoundEnds(trace, frames, scenario, playerCount, fail)
 
-  const settlement = frames.find(({ payload }) => payload.settlement !== null)
-  if (!settlement) fail('integrity', 'settlement-draw-missing')
+  const settlement = checkVictoryPages(frames, scenario.expected, fail)
   const animations = scenario.expected.actions.map((action) =>
     ['defend', 'pass'].includes(action.kind)
       ? null
