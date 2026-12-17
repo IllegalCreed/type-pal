@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
+import { createHash } from 'node:crypto'
 import { isDeepStrictEqual } from 'node:util'
 import { parseTerminalJson } from './terminal-json.mjs'
 import {
+  battleFoundationPublication,
   createPublicationReplay,
   testingCatalogPath,
 } from './testing-published-source-bindings.mjs'
@@ -33,21 +35,72 @@ function updateScenePointer(claims) {
   claim.evidence[index] = `${sceneTest}:54-79`
 }
 
+const battleEvent = {
+  action: 'battle-tool-source-rebinding',
+  base: 'd0b6e340a50a0bf03a8259781b601f3b2cbf6168',
+  date: '2026-12-17',
+  evidence: 'docs/tasks/cards/QUALITY-E2E-BATTLE-1.md',
+  scope: '按现行双端战斗工具更新来源位置和文件指纹。原执行、画面和判定保留各自版本。',
+}
+
+// Pin the ordered replacements (including role, anchor, line and full-file SHA)
+// separately from the candidate catalog. Two callers moved to new modules.
+function battleTools(catalog, currentCatalog, before, sources) {
+  const { id } = battleFoundationPublication
+  const entry = catalog.entries.find((row) => row.id === id)
+  const successor = currentCatalog.entries.find((row) => row.id === id)
+  assert(entry && successor, 'battle publication missing')
+  const isTool = (ref) => ref.path.startsWith('scripts/e2e/battle-')
+  const refs = successor.sourceRefs.filter(isTool)
+  assert.equal(
+    createHash('sha256').update(JSON.stringify(refs)).digest('hex'),
+    'b7c937a61adc5479910be1ff620fd44a5ac2eca2bd7c325604e53e8a7404fb28',
+    'unexpected battle tool projection',
+  )
+  const previousSourceRefs = []
+  const previous = new Set()
+  const current = new Set()
+  let index = 0
+  const sourceRefs = entry.sourceRefs.map((ref) => {
+    if (!isTool(ref)) return ref
+    const candidate = refs[index++]
+    assert.equal(candidate.role, ref.role)
+    assertTestingBridgeReference(ref, before)
+    assertTestingBridgeReference(candidate, sources)
+    if (!isDeepStrictEqual(candidate, ref)) previousSourceRefs.push(ref)
+    previous.add(ref.path)
+    current.add(candidate.path)
+    return candidate
+  })
+  assert.equal(index, refs.length)
+  return { sourceRefs, previous, current, event: { ...battleEvent, previousSourceRefs } }
+}
+
 export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
   const before = testingBridgeSources(readBase)
   const sources = testingBridgeSources(readCurrent)
   assert(readCurrent(receipt)?.length, 'governance source receipt missing')
   const catalog = parseTerminalJson(readBase(testingCatalogPath))
+  assert(readCurrent(battleEvent.evidence)?.length, 'battle tool source receipt missing')
+  const tools = battleTools(
+    catalog,
+    parseTerminalJson(readCurrent(testingCatalogPath)),
+    before,
+    sources,
+  )
+  const checkedPaths = new Set(tools.current)
   const entries = new Map()
   for (const [id, paths] of ranges) {
     const entry = catalog.entries.find((row) => row.id === id)
     assert(entry, `missing publication ${id}`)
     const previousSourceRefs = []
-    const sourceRefs = entry.sourceRefs.map((ref) => {
+    const battle = id === battleFoundationPublication.id
+    const sourceRefs = (battle ? tools.sourceRefs : entry.sourceRefs).map((ref) => {
       if (!paths.has(ref.path)) return ref
       const candidate = { ...ref, lines: paths.get(ref.path), sha256: admission.hashes[ref.path] }
       assertTestingBridgeReference(ref, before)
       assertTestingBridgeReference(candidate, sources)
+      checkedPaths.add(candidate.path)
       previousSourceRefs.push(ref)
       return candidate
     })
@@ -61,37 +114,45 @@ export function loadGovernanceSourceBindings(admission, readBase, readCurrent) {
       previousSourceRefs,
       scope: '复核分类规则、场景提交与旧动作释放、战后半恢复各自的现行来源。沿用原执行和验收边界。',
     }
-    entries.set(id, { entry, sourceRefs, event })
+    entries.set(id, { entry, sourceRefs, events: battle ? [event, tools.event] : [event] })
   }
 
   function expectedRecord(previous, id, kind) {
-    const { entry, sourceRefs, event } = entries.get(id)
+    const { entry, sourceRefs, events } = entries.get(id)
     assert.equal(previous.id, id)
     assert.deepEqual(previous.sourceRefs, entry.sourceRefs)
     if (kind === 'evidence') {
       const result = structuredClone(previous)
       if (id === 'runtime-active-scene') updateScenePointer(result.claims)
-      return { ...result, sourceRefs, history: [...previous.history, event] }
+      return { ...result, sourceRefs, history: [...previous.history, ...events] }
     }
-    const revision = { ...previous.revision, history: [...previous.revision.history, event] }
+    const revision = { ...previous.revision, history: [...previous.revision.history, ...events] }
     return { ...previous, sourceRefs, revision }
   }
 
   return {
     restore: createPublicationReplay(catalog, readBase, entries, expectedRecord),
+    // Earlier publications compare these specific callers against their own Git bytes.
+    priorBattleTool(path) {
+      return tools.previous.has(path) ? before.read(path) : undefined
+    },
     // Only an exact successor can reuse the previous reader for unchanged refs.
     publishedEntry(entry, path) {
       const old = entries.get(entry.id)?.entry
-      if (!old || ranges.get(entry.id).has(path)) return entry
+      if (
+        !old ||
+        ranges.get(entry.id).has(path) ||
+        (entry.id === battleFoundationPublication.id && tools.current.has(path))
+      )
+        return entry
       return isDeepStrictEqual(entry, expectedRecord(old, old.id, 'catalog')) ? old : entry
     },
     assertUnchanged() {
-      for (const paths of ranges.values()) {
-        for (const path of paths.keys())
-          assert(
-            sources.read(path).equals(readCurrent(path)),
-            `governance source changed during read: ${path}`,
-          )
+      for (const path of checkedPaths) {
+        assert(
+          sources.read(path).equals(readCurrent(path)),
+          `governance source changed during read: ${path}`,
+        )
       }
     },
   }
