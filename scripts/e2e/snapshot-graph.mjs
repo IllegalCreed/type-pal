@@ -112,9 +112,34 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
   }
   // A live tail may begin between commits, so resolve against the full source
   // list before slicing away a predecessor. Old, self-contained rows stay valid.
+  // A state reference can skip intervening poses. It may not change owners
+  // or form a chain. beforeSeq separately identifies the immediately prior commit.
+  const actorState = (row, events) => {
+    if (!Object.hasOwn(row, 'stateSeq')) return row.state
+    const source = events[row.stateSeq]
+    if (
+      row.kind !== 'actor' ||
+      row.id === 'party' ||
+      Object.hasOwn(row, 'state') ||
+      !Object.hasOwn(row, 'beforeSeq') ||
+      !Number.isSafeInteger(row.stateSeq) ||
+      row.stateSeq < 0 ||
+      row.stateSeq >= row.seq ||
+      source?.seq !== row.stateSeq ||
+      source.kind !== 'actor' ||
+      source.id !== row.id ||
+      source.scene !== row.scene ||
+      source.sceneVisit !== row.sceneVisit ||
+      Object.hasOwn(source, 'stateSeq') ||
+      !isRecord(source.state)
+    )
+      throw new Error('invalid actor state reference')
+    return source.state
+  }
   const expandActor = (event, events) => {
+    const state = actorState(event, events)
     if (!Object.hasOwn(event, 'beforeSeq')) return event
-    const { beforeSeq, ...row } = event
+    const { beforeSeq, stateSeq: _, ...row } = event
     const prior = events[beforeSeq]
     if (
       row.kind !== 'actor' ||
@@ -128,10 +153,10 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
       prior.id !== row.id ||
       prior.scene !== row.scene ||
       prior.sceneVisit !== row.sceneVisit ||
-      !prior.state
+      !actorState(prior, events)
     )
       throw new Error('invalid actor predecessor')
-    return { ...row, before: prior.state }
+    return { ...row, state, before: actorState(prior, events) }
   }
   const isRecord = (value) => value !== null && typeof value === 'object' && !Array.isArray(value)
   const applyPatch = (previous, patch) => {
@@ -152,7 +177,11 @@ export function createSnapshotGraph({ maxBytes = 128 * 1024 * 1024, maxNodes = 1
     const actors = new Map()
     return Object.freeze(
       events.map((event, index) => {
-        if (event.kind === 'actor' || Object.hasOwn(event, 'beforeSeq')) {
+        if (
+          event.kind === 'actor' ||
+          Object.hasOwn(event, 'beforeSeq') ||
+          Object.hasOwn(event, 'stateSeq')
+        ) {
           const row = expandActor(event, events)
           const key = `${row.sceneVisit}/${row.scene}/${row.id}`
           if (row !== event && (row.seq !== index || actors.get(key) !== event.beforeSeq))

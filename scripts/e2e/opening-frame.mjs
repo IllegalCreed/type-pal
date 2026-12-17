@@ -5,7 +5,13 @@ export async function readOpeningFrame() {
   const canvas = canvases[0],
     context = canvas.getContext('2d')
   if (!context) throw new Error('game canvas is not 2D')
-  const { data } = context.getImageData(0, 0, canvas.width, canvas.height)
+  // Repeated restore checks must not force the game's display context into
+  // readback mode. Copy at native size so the digest still covers every pixel.
+  const copy = new OffscreenCanvas(canvas.width, canvas.height)
+  const reader = copy.getContext('2d', { willReadFrequently: true })
+  if (!reader) throw new Error('opening frame readback unavailable')
+  reader.drawImage(canvas, 0, 0)
+  const { data } = reader.getImageData(0, 0, canvas.width, canvas.height)
   let nonBlack = 0
   for (let i = 0; i < data.length; i += 4) if (data[i] || data[i + 1] || data[i + 2]) nonBlack++
   const digest = await crypto.subtle.digest('SHA-256', data)
