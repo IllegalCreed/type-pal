@@ -132,6 +132,10 @@ function observeTrialSettlement(node, ast, add, call) {
 export function instrumentReforgeBattle(code, file, counter = 'none') {
   assert(['none', 'double-herb'].includes(counter), `unknown battle counter: ${counter}`)
   if (!REFORGE_BATTLE_TARGETS.includes(file)) return { code, anchors: {} }
+  assert(
+    !/globalThis\.__battle(?:Harness|Evidence)\b/.test(code),
+    'Reforge source was instrumented twice',
+  )
   const isCore = file.endsWith('/battle/battle-core.ts')
   const isBattleUi = file.endsWith('/battle/battle-ui.ts')
   const isSfx = file.endsWith('/audio/sfx.ts')

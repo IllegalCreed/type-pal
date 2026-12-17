@@ -48,6 +48,7 @@ test('current real battle producers instrument once; drift fails closed and norm
     const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
     const instrumented = instrumentReforgeBattle(source, file)
     assert(Object.keys(instrumented.anchors).length >= 1)
+    assert.throws(() => instrumentReforgeBattle(instrumented.code, file), /instrumented twice/)
     // Removing every inserted character must recover the original source as a subsequence.
     let cursor = 0
     for (const character of instrumented.code) if (character === source[cursor]) cursor++
