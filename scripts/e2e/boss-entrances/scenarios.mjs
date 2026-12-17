@@ -1811,7 +1811,12 @@ export async function readSources(spec) {
   return {
     paths: [
       ...Object.values(files),
-      ...(serial ? ['scripts/e2e/boss-entrances/serial-battles.mjs'] : []),
+      ...(serial
+        ? [
+            'scripts/e2e/boss-entrances/serial-battles.mjs',
+            'scripts/e2e/boss-entrances/southern-palace-presentation.mjs',
+          ]
+        : []),
       ...(itemEntrance
         ? [
             'scripts/e2e/boss-entrances/dali-altar-presentation.mjs',
