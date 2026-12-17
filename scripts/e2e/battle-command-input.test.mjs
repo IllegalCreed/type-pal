@@ -207,3 +207,19 @@ test('drivers wait for the intended turn and actor but can dismiss a ready rewar
     )
   }
 })
+
+test('equipment cleanup waits when the last command is in and turn preparation still owns selection', () => {
+  // The equipment runner derives its next attacker from the current slot. During
+  // sound preparation neither the menu nor the resulting plan has an actor.
+  const waiting = reforgeMenu(
+    { phase: 'menu', menuIndex: 0 },
+    { selectingPlayerId: undefined, turn: 1 },
+  )
+  const cleanup = {
+    kind: 'attack',
+    actorId: waiting.selectingPlayerId,
+    turn: 1,
+    targetId: 'lantern-first',
+  }
+  assert.equal(nextReforgeBattleKey(waiting, cleanup), null)
+})

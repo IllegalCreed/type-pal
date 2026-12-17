@@ -9,7 +9,8 @@ export function canSelectCommand(readout, command) {
   )
   if (command.turn !== undefined && readout.turn !== undefined && readout.turn !== command.turn)
     return false
-  return readout.selectingPlayerId === command.actorId
+  // Selection can outlive the last actor while turn audio is prepared.
+  return readout.selectingPlayerId != null && readout.selectingPlayerId === command.actorId
 }
 
 /** The scenario requests at most one withdrawal, acknowledged by the native selection observer. */
