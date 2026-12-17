@@ -14,13 +14,13 @@ import {
   writeEvidenceArtifact,
 } from './evidence-artifact.mjs'
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
-import { evidenceObserverScript } from './evidence-recorder.mjs'
 import {
   assertFairyPoolGameTrace,
   FAIRY_POOL_GAME_TRACE_TARGETS,
 } from './fairy-island-pool-game-observer.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { islandGameObserverScript } from './island-game-observer.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 import {
@@ -152,7 +152,7 @@ export async function runWaterMoonPalaceGame(args = process.argv.slice(2), live)
       journeyTimeoutMs: 360_000,
       initScripts: [
         installCommittedRoutePlayback,
-        evidenceObserverScript(installWaterMoonPalaceGameObserver),
+        islandGameObserverScript(installWaterMoonPalaceGameObserver),
       ],
       sources: [
         ...FAIRY_POOL_GAME_TRACE_TARGETS,

@@ -9,7 +9,6 @@ import { readCaptureWorld } from './capture-local.mjs'
 import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
-import { evidenceObserverScript } from './evidence-recorder.mjs'
 import { readIslandGameCheckpoint } from './fairy-island-checkpoint.mjs'
 import { openIslandGameSlot, verifyStagedGameSlot } from './fairy-island-game-slot.mjs'
 import {
@@ -24,6 +23,7 @@ import {
 import { fairyPoolRoutes } from './fairy-island-pool-route.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { islandGameObserverScript } from './island-game-observer.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 
@@ -90,7 +90,7 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
       journeyTimeoutMs: 360_000,
       initScripts: [
         installCommittedRoutePlayback,
-        evidenceObserverScript(installFairyPoolGameObserver),
+        islandGameObserverScript(installFairyPoolGameObserver),
       ],
       sources: [
         ...FAIRY_POOL_GAME_TRACE_TARGETS,

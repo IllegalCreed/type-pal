@@ -5,8 +5,8 @@ import { gunzipSync } from 'node:zlib'
 import * as gameOpcodeIds from '../../packages/game/src/core/script-opcode-ids.ts'
 import { parseSpriteChunk } from '../../packages/shared/src/rle.ts'
 import { instrumentErrandTrace } from './errand-trace-plugin.mjs'
-import { evidenceObserverScript } from './evidence-recorder.mjs'
 import { installFairyPoolGameObserver } from './fairy-island-pool-game-observer.mjs'
+import { islandGameObserverScript } from './island-game-observer.mjs'
 import { instrumentOpeningTrace } from './opening-trace-plugin.mjs'
 import { actualFunction, gameFile, source } from './trace-source-fixture.mjs'
 import { installWaterMoonPalaceGameObserver } from './water-moon-palace-game-observer.mjs'
@@ -58,7 +58,7 @@ test('both island Game recorders record native costume commits before any comple
       __routeObserve() {},
     }
     installNativeSelector(host, playerRoles)
-    new Function('globalThis', evidenceObserverScript(install))(host)
+    new Function('globalThis', islandGameObserverScript(install))(host)
     const gs = {
       wNumScene: 17,
       frameNum: 1,

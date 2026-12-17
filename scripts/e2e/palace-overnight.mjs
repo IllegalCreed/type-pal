@@ -12,10 +12,10 @@ import {
   readEvidenceArtifact,
   writeEvidenceArtifact,
 } from './evidence-artifact.mjs'
-import { evidenceObserverScript } from './evidence-recorder.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
+import { islandGameObserverScript } from './island-game-observer.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import {
   readLongEvidenceArchive,
@@ -146,7 +146,7 @@ export async function runPalaceOvernight(args = process.argv.slice(2), live) {
       journeyTimeoutMs: 240_000,
       initScripts: [
         installCommittedRoutePlayback,
-        `${game ? evidenceObserverScript(installWaterMoonPalaceGameObserver) : waterMoonPalaceObserverScript()};
+        `${game ? islandGameObserverScript(installWaterMoonPalaceGameObserver) : waterMoonPalaceObserverScript()};
 ${palacePresentationObserver(engine)}`,
       ],
       sources: game
