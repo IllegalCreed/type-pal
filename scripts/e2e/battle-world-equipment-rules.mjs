@@ -3,6 +3,7 @@ import { isDeepStrictEqual as same } from 'node:util'
 import { normalizedRole } from './battle-equipment-catalogue.mjs'
 import { expectedParty, pairedCore, sortedStock } from './battle-world-equipment-effects.mjs'
 import { room } from './battle-world-equipment-scenarios.mjs'
+import { assertWorldTimeline } from './battle-world-timeline.mjs'
 
 function afterInput(record, input, timeOrigin) {
   return Number.isFinite(record.atMs) && timeOrigin + record.atMs >= input.atMs - 2
@@ -31,29 +32,7 @@ function equipmentPresses(keys, scenario, step) {
 }
 
 export function auditEquipmentRun({ engine, scenario, row, trace, actions, inputs, catalogue }) {
-  assert(trace && Number.isFinite(trace.timeOrigin))
-  assert.deepEqual(trace.errors, [])
-  assert.equal(trace.overflow, false)
-  for (const kind of ['paints', 'equips', 'removals']) {
-    assert(
-      trace[kind].every(({ seq }, index) => seq === index),
-      `invalid native ${kind} sequence`,
-    )
-    assert(
-      trace[kind].every(
-        ({ order, atMs }, index) =>
-          !index || (order > trace[kind][index - 1].order && atMs >= trace[kind][index - 1].atMs),
-      ),
-    )
-  }
-  const events = [...trace.paints, ...trace.equips, ...trace.removals].sort(
-    (a, b) => a.order - b.order,
-  )
-  assert(
-    events.every(
-      ({ order, atMs }, index) => order === index && (!index || atMs >= events[index - 1].atMs),
-    ),
-  )
+  assertWorldTimeline(trace, ['paints', 'equips', 'removals'])
   const findings = []
   const steps = []
   const expectedGear = scenario.starting.map((gear) => [...gear])
