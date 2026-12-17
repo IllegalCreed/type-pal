@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
+import { tsImport } from 'tsx/esm/api'
+import { installRenderedDialogueObservation } from './rendered-dialogue-observation.mjs'
 import { inspectHiveNotices } from './temple-return-reward.mjs'
 
 // Two disjoint bands stand for the field and the verified notice. The
@@ -103,4 +107,63 @@ test('a battle without a grant cannot show a honeycomb scroll', () => {
   assert.deepEqual(inspect(), [])
   rows[0].pixels = full
   assert.throws(inspect, /wrong-honeycomb-narration-or-lifetime/)
+})
+
+test('the standalone hillside probe submits the actual Game battle scroll after the draw', async () => {
+  const { default: config } = await tsImport('./temple-return-game.config.mts', import.meta.url)
+  const path = fileURLToPath(
+    new URL('../../packages/game/src/present/battle/present-battle.ts', import.meta.url),
+  )
+  let source = await readFile(path, 'utf8')
+  for (const plugin of config.plugins.flat(Infinity)) {
+    if (typeof plugin.transform !== 'function') continue
+    const result = await plugin.transform(source, path)
+    if (result) source = result.code ?? result
+  }
+
+  // Run the native dialogue block between the fighter draw and settlement,
+  // with the same observer used by the standalone browser.
+  const begin = source.indexOf('if (gs.dialogBoxKept)')
+  const end = source.indexOf('const settlement = state.settlement', begin)
+  assert(begin >= 0 && end > begin)
+  const draw = new Function(
+    'globalThis',
+    'drawDialogBox',
+    'gs',
+    'assets',
+    'fb',
+    source.slice(begin, end),
+  )
+  const frames = []
+  const host = {
+    __bossForeground: { dialoguePainted: (scene, slots) => frames.push({ scene, slots }) },
+  }
+  new Function('globalThis', `(${installRenderedDialogueObservation})()`)(host)
+  const box = { style: 'narration', currentLineText: '获得一个蜂巢', shownLines: [] }
+  const state = { wNumScene: 7, dialogBox: box }
+  const render = (paint) => draw(host, paint, state, {}, {})
+  const failure = new Error('scroll draw rejected')
+  const fail = () => {
+    throw failure
+  }
+  assert.throws(
+    () => render(fail),
+    (error) => error === failure,
+  )
+  assert.deepEqual(frames, [])
+  render((_fb, current) => assert.equal(current, box))
+  assert.deepEqual(frames, [
+    {
+      scene: 's006',
+      slots: [
+        {
+          slot: 'narration',
+          speaker: null,
+          portrait: null,
+          lines: ['获得一个蜂巢'],
+          portraitLayout: false,
+        },
+      ],
+    },
+  ])
 })
