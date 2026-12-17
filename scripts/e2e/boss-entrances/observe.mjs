@@ -263,6 +263,32 @@ function installBossForeground({
     }
   }
 
+  function reforgeEdgeActors(draws, camera, pixels) {
+    // These poses were selected but culled before drawing. Only use rejections
+    // bound to this exact render pass, never copy them into the visible cast.
+    const rejected = globalThis.__e2eNpcViewportCulls?.get(draws)
+    const culled = []
+    for (const [id, pose] of Object.entries(rejected ?? {})) {
+      const rect = pose.geometry.worldRect
+      if (!visibleRect(rect, camera)) continue
+      culled.push([
+        id,
+        {
+          asset: assets[pose.assetId] ?? null,
+          position: pixels(pose.position),
+          facing: pose.facing,
+          frame: pose.frame,
+          rect,
+          cullVy: Math.round(rect[1] - camera.y) + 4,
+          reason: pose.reason,
+          eventViewport: pose.eventViewport,
+          height: pose.position[2],
+        },
+      ])
+    }
+    return culled.length ? Object.fromEntries(culled) : undefined
+  }
+
   globalThis.__bossForeground = {
     gameRainFrame(asset, frame) {
       const scene = rainScenes.get(asset)
@@ -424,11 +450,14 @@ function installBossForeground({
         }
       }
       if (draws?.party?.drawStatus !== 'drawn') return
+      const edgeActors =
+        itemEntrance && sceneId === scene && reforgeEdgeActors(draws, camera, pixels)
       pending = {
         scene: sceneId,
         camera: [camera.x, camera.y],
         leader: pixels(draws.party.position),
         actors,
+        ...(edgeActors && { edgeActors }),
         ...(includesParty && { partyLayer }),
       }
     },

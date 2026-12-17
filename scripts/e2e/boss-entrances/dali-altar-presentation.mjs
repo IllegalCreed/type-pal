@@ -48,18 +48,45 @@ function chiefPoses(path) {
   })
 }
 
-function inspectAltarApproach(stageFrames, first, opening, measure, issues) {
+function inspectAltarLanding(events, landing, firstNudge, issues) {
+  const paint = events.find(
+    (row) =>
+      row.kind === 'world-render' &&
+      row.scene === 's231' &&
+      row.view === landing?.order &&
+      row.order > landing?.order &&
+      row.order < firstNudge?.order,
+  )
+  if (
+    !isDeepStrictEqual(landing?.camera, [784, 1080]) ||
+    paint?.backdrop?.dark !== false ||
+    paint.backdrop.textured !== true ||
+    paint.backdrop.lit !== true
+  )
+    issues.push({
+      issue: 'altar-landing-not-presented',
+      view: landing?.order,
+      camera: landing?.camera,
+      paint,
+    })
+}
+
+function inspectAltarApproach({ events, stageFrames, first, opening, game, measure, issues }) {
   const approach = stageFrames.filter(
     ({ order }) => first && opening && order >= first.order - 1 && order < opening.order,
   )
   const steps = approach.filter(
     ({ leader }, index) => !isDeepStrictEqual(leader, approach[index - 1]?.leader),
   )
-  const expectedSteps = [
+  // Game folds the last walk step into the first nudge. Reforge presents
+  // the destination of 32094 before applying 32095, even in the same script tick.
+  const walk = [
     [960, 1184],
     [952, 1188],
-    ...Array.from({ length: 8 }, (_, i) => [938 - 6 * i, 1199 + 7 * i]),
   ]
+  if (!game) walk.push([944, 1192])
+  const nudgePositions = Array.from({ length: 8 }, (_, i) => [938 - 6 * i, 1199 + 7 * i])
+  const expectedSteps = [...walk, ...nudgePositions]
   if (
     !isDeepStrictEqual(
       steps.map(({ leader }) => leader),
@@ -72,9 +99,11 @@ function inspectAltarApproach(stageFrames, first, opening, measure, issues) {
       expected: expectedSteps,
     })
   measure('altar first reveal to dialogue start', first, opening, 4800, 250)
-  measure('altar pause on the first nudge', steps[2], steps[3], 500, 60)
-  for (let i = 4; i < expectedSteps.length; i++)
-    measure(`altar nudge ${i - 2}`, steps[i - 1], steps[i], 100, 55)
+  const nudges = steps.slice(walk.length)
+  if (!game) inspectAltarLanding(events, steps[walk.length - 1], nudges[0], issues)
+  measure('altar pause on the first nudge', nudges[0], nudges[1], 500, 60)
+  for (let i = 2; i < nudgePositions.length; i++)
+    measure(`altar nudge ${i}`, nudges[i - 1], nudges[i], 100, 55)
 }
 
 function inspectAltarCadence(events, stageFrames, first, commands, game, issues) {
@@ -93,7 +122,8 @@ function inspectAltarCadence(events, stageFrames, first, commands, game, issues)
           (row) => row.op === op && row.path?.length === 2 && row.path[0] === 'initial',
         )[occurrence]
   const opening = scriptMark(32101, 'dialog')
-  inspectAltarApproach(stageFrames, first, opening, measure, issues)
+  assert.deepEqual([commands[32095].opcode, commands[32095].operands], [0x6e, [65530, 7, 0]])
+  inspectAltarApproach({ events, stageFrames, first, opening, game, measure, issues })
 
   const pan = scriptMark(32129, 'cameraPan')
   const firstTremor = scriptMark(32131, 'shakeScreen')
@@ -434,6 +464,37 @@ function inspectRainStreetCast({ events, source, reveal, flight, threaten, first
   })
 }
 
+// A sprite can overlap the final four rows and still fail the event viewport
+// test. Its selected pose proves a movement step, never a submitted sprite.
+function altarEdgePose(actor, camera, game) {
+  const { position, rect, cullVy } = actor
+  if (
+    !game &&
+    (actor.reason !== 'event-viewport' ||
+      !isDeepStrictEqual(actor.eventViewport, [320, 200]) ||
+      actor.height !== 0)
+  )
+    return false
+  if (
+    !Array.isArray(rect) ||
+    rect.length !== 4 ||
+    !rect.every(Number.isSafeInteger) ||
+    rect[2] <= 0 ||
+    rect[3] <= 0
+  )
+    return false
+  const [left, top, width, height] = rect
+  const screenY = top - camera[1]
+  return (
+    left < camera[0] + 320 &&
+    left + width > camera[0] &&
+    screenY < 200 &&
+    cullVy === screenY + 4 &&
+    cullVy >= 200 &&
+    isDeepStrictEqual(position, [left + Math.floor(width / 2), top + height - 7])
+  )
+}
+
 export function inspectDaliAltar({ events, draws, boundaries, source, spec, game }) {
   const { trigger, launch, won, control } = boundaries
   const issues = []
@@ -568,14 +629,15 @@ export function inspectDaliAltar({ events, draws, boundaries, source, spec, game
     ]),
   )
   const edgeActors = {}
-  for (const { edgeActors: culled, camera } of stageFrames) {
-    for (const [id, { rect, cullVy, ...actor }] of Object.entries(culled ?? {})) {
-      const [, y, , height] = rect
-      const screenY = y - camera[1]
-      const valid = screenY < 200 && screenY + height > 0 && cullVy === screenY + 4 && cullVy >= 200
+  for (const { actors, edgeActors: culled, camera } of stageFrames) {
+    for (const [id, actor] of Object.entries(culled ?? {})) {
+      const valid =
+        !Object.hasOwn(actors, id) &&
+        spec.watched.includes(id) &&
+        altarEdgePose(actor, camera, game)
       check(`${id} was omitted by the original bottom-edge culling rule`, valid, true)
-      const pose = poseOf(actor)
-      const witness = { pose, rect, camera, cullVy }
+      if (!valid) continue
+      const witness = { pose: poseOf(actor), rect: actor.rect, camera, cullVy: actor.cullVy }
       edgeActors[id] ??= []
       const trace = edgeActors[id]
       if (!isDeepStrictEqual(trace.at(-1), witness)) trace.push(witness)
@@ -602,8 +664,8 @@ export function inspectDaliAltar({ events, draws, boundaries, source, spec, game
           )
           return [id, []]
         }
-        // Pose evidence includes the renderer's actual margin dismissal. The
-        // original culls the last four rows earlier than the Reforge blit.
+        // Both engines now cull at the bottom edge. Use the rejected selection
+        // only for this trajectory, never for the cast visible during dialogue.
         const escapePoses = distinctPoseSequence(stageFrames, ({ actors, edgeActors }) =>
           poseOf(actors[id] ?? edgeActors?.[id]),
         )
