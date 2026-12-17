@@ -151,6 +151,11 @@ export function assertCutscenes({ events }, engine) {
     [5, 82],
     [2, 93],
   ]
+  let previousTime = 0
+  for (const { at } of events) {
+    assert(Number.isFinite(at) && at >= previousTime, 'presentation clock must not go backwards')
+    previousTime = at
+  }
   const beginnings = events.filter(({ kind }) => kind === 'animation-begin')
   const endings = events.filter(({ kind }) => kind === 'animation-end')
   assert.deepEqual(
@@ -163,20 +168,36 @@ export function assertCutscenes({ events }, engine) {
     [5, 2],
     'both native playback completions',
   )
+  assert(events.indexOf(endings[0]) < events.indexOf(beginnings[1]), 'films must not overlap')
   for (const [chunk, count] of expected) {
     const start = beginnings.find((item) => item.chunk === chunk)
     const end = endings.find((item) => item.chunk === chunk)
-    assert(engine === 'game' ? !end.skipped && end.framesShown === count : end.succeeded)
-    const frameRows = events.filter(
-      (item) => item.kind === 'animation-frame-draw' && item.chunk === chunk && item.at <= end.at,
+    assert.deepEqual([start.startFrame, start.endFrame], [0, count - 1])
+    assert(
+      engine === 'game'
+        ? end.skipped === false && end.framesShown === count
+        : end.succeeded === true,
     )
-    const indices = [...new Set(frameRows.map(({ index }) => index))]
+    // Only consecutive draws can be folded. A later return to an earlier index is a rewind.
+    const indices = []
+    const finish = events.indexOf(end)
+    for (const [i, row] of events.entries()) {
+      if (row.kind !== 'animation-frame-draw' || row.chunk !== chunk) continue
+      if (i > finish) {
+        assert(
+          engine === 'reforge' && row.mode === 'held' && row.index === count - 1,
+          'invalid held frame',
+        )
+        continue
+      }
+      assert(start.at <= row.at && row.at < end.at, 'draw outside playback')
+      if (indices.at(-1) !== row.index) indices.push(row.index)
+    }
     assert.deepEqual(
       indices,
       Array.from({ length: count }, (_, index) => index),
       'all native frames drawn in order',
     )
-    assert(start.at <= frameRows[0].at && frameRows.at(-1).at < end.at)
   }
   const endpoint = events.find(
     ({ kind, scene }) => kind === 'first-world-flush' && scene === 's150',

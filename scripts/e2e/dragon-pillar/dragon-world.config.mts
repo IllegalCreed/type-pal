@@ -1,47 +1,30 @@
-import assert from 'node:assert/strict'
 import type { Plugin } from 'vite'
-import base from '../../../scripts/e2e/battle-scripted-defeat.config.mts'
+import base from '../battle-scripted-defeat.config.mts'
+import { battleSourceFile, observationAnchors } from '../battle-source-file.mts'
 
-function replaceAt(source: string, anchor: string, replacement: string) {
-  assert.equal(
-    source.split(anchor).length,
-    2,
-    `Dragon pillar observation anchor changed: ${anchor}`,
-  )
-  return source.replace(anchor, replacement)
-}
-function appendAt(source: string, anchor: string, observation: string) {
-  return replaceAt(source, anchor, `${anchor}\n${observation}`)
-}
+const engine = process.env.Q2_DEFEAT_ENGINE
+const { replaceOnce: replaceAt, after: appendAt } = observationAnchors(
+  'Dragon pillar observation anchor changed',
+)
 
 const observation: Plugin = {
   name: 'q2-dragon-pillar-world-observer',
   apply: 'serve',
   enforce: 'pre',
   transform(source, id) {
-    const file = id.split('?')[0]
-    if (file?.endsWith('/packages/game/src/core/scene-system.ts')) {
-      return {
-        code: appendAt(
-          source,
-          '      loadEventFromNpc(gs, npc)',
-          '      if (gs.eventCursor?.triggerOwnerId === npc.id) globalThis.__defeat?.gameContact(gs, npc)',
-        ),
-        map: null,
-      }
-    }
-    if (file?.endsWith('/packages/reforge/src/battle/battle-world-result.ts')) {
+    const file = battleSourceFile(id, engine)
+    if (engine === 'reforge' && file === 'battle/battle-world-result.ts') {
       const defaultRng = '  rng: () => number = Math.random,'
-      assert.equal(source.split(defaultRng).length, 2)
       return {
-        code: source.replace(
+        code: replaceAt(
+          source,
           defaultRng,
           '  rng: () => number = globalThis.__defeat?.rng ?? Math.random,',
         ),
         map: null,
       }
     }
-    if (file?.endsWith('/packages/game/src/core/event-system.ts')) {
+    if (engine === 'game' && file === 'core/event-system.ts') {
       let code = appendAt(
         source,
         '    globalThis.__defeat?.gameOpcode(gs, cursor, cmd)',
@@ -54,7 +37,7 @@ const observation: Plugin = {
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/game/src/present/present.ts')) {
+    if (engine === 'game' && file === 'present/present.ts') {
       const apply = '    applyScreenShake(fb.indices, gs, advanceEffects)'
       let code = replaceAt(
         source,
@@ -95,9 +78,14 @@ ${apply}
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/game/src/shell/bootstrap.ts')) {
-      let code = appendAt(
+    if (engine === 'game' && file === 'shell/bootstrap.ts') {
+      const drawn = appendAt(
         source,
+        '      globalThis.__defeat?.gameDraw(gs, renderedBattle, fb.indices)',
+        '      if (gs.wNumScene === 145 && !renderedBattle) globalThis.__pillarParty?.record(globalThis.__defeat.worldDraw())',
+      )
+      let code = appendAt(
+        drawn,
         '      flushToCanvas(fb, canvasCtx, applyDialogIconPaletteShift(gs, gs.palette ?? palette))',
         `      globalThis.__collapse?.gameDraw(gs, gs.sceneLoading || renderedBattle)
       globalThis.__partyPalette?.gameWorld(gs, canvasCtx, gs.palette?.colors ?? palette.colors, renderedBattle)
@@ -110,7 +98,7 @@ ${apply}
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/game/src/shell/rng-player.ts')) {
+    if (engine === 'game' && file === 'shell/rng-player.ts') {
       let code = appendAt(
         source,
         '      .map((f) => f.index)',
@@ -164,7 +152,7 @@ ${apply}
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/reforge/src/frame-animation-player.ts')) {
+    if (engine === 'reforge' && file === 'frame-animation-player.ts') {
       let code = appendAt(
         source,
         "  const target = options.eventTarget ?? (typeof window === 'undefined' ? undefined : window)",
@@ -177,7 +165,7 @@ ${apply}
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/reforge/src/screen-shake-presentation.ts')) {
+    if (engine === 'reforge' && file === 'screen-shake-presentation.ts') {
       const code = appendAt(
         source,
         '    context.restore()',
@@ -186,15 +174,15 @@ ${apply}
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/reforge/src/script-runner-core.ts')) {
+    if (engine === 'reforge' && file === 'script-runner-core.ts') {
       const code = appendAt(
         source,
-        '            globalThis.__defeat?.reforgeOpcode(this.self, commandPath, command)',
+        '            this.onStep?.({ path: commandPath, command })',
         '            globalThis.__interlude?.rfStep(this.self, commandPath, command)',
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/reforge/src/world-scene-presentation.ts')) {
+    if (engine === 'reforge' && file === 'world-scene-presentation.ts') {
       let code = appendAt(
         source,
         '      globalThis.__defeat?.tagReforgePartyDraw(draw, leader?.template, 0, leaderDefinition.id, leaderFrameIndex)',
@@ -221,7 +209,7 @@ ${apply}
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/reforge/src/render.ts')) {
+    if (engine === 'reforge' && file === 'render.ts') {
       const code = appendAt(
         source,
         '                globalThis.__defeat?.reforgePartyDraw(sprite, x, y, image.width, image.height)',
@@ -230,9 +218,14 @@ ${apply}
       )
       return { code, map: null }
     }
-    if (file?.endsWith('/packages/reforge/src/main.ts')) {
-      let code = appendAt(
+    if (engine === 'reforge' && file === 'main.ts') {
+      const drawn = appendAt(
         source,
+        '    globalThis.__defeat?.reforgeDraw(false)',
+        "    if (activeScene.scene.id === 's144') globalThis.__pillarParty?.record(globalThis.__defeat.worldDraw())",
+      )
+      let code = appendAt(
+        drawn,
         '    const owner = beginFrameAnimationPlayback()',
         `      globalThis.__collapse?.reforgeAnimationRequest(opts, owner)
       globalThis.__interlude?.rfFilmRequest(opts, activeScene.scene.id)`,

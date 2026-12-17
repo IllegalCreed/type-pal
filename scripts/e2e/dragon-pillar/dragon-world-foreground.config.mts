@@ -1,19 +1,17 @@
-import assert from 'node:assert/strict'
 import type { Plugin } from 'vite'
+import { battleSourceFile, observationAnchors } from '../battle-source-file.mts'
 import base from './dragon-world.config.mts'
 
-function observeAfter(source: string, anchor: string, observer: string) {
-  assert.equal(source.split(anchor).length, 2, `Sword Saint observation anchor changed: ${anchor}`)
-  return source.replace(anchor, `${anchor}\n${observer}`)
-}
+const engine = process.env.Q2_DEFEAT_ENGINE
+const { after: observeAfter } = observationAnchors('Sword Saint observation anchor changed')
 
 const sage: Plugin = {
   name: 'q2-cliff-sage-foreground',
   apply: 'serve',
   enforce: 'pre',
   transform(source, id) {
-    const file = id.split('?')[0]
-    if (file?.endsWith('/packages/reforge/src/script-runner-core.ts')) {
+    const file = battleSourceFile(id, engine)
+    if (engine === 'reforge' && file === 'script-runner-core.ts') {
       return {
         code: observeAfter(
           source,
@@ -23,7 +21,7 @@ const sage: Plugin = {
         map: null,
       }
     }
-    if (!file?.endsWith('/packages/reforge/src/main.ts')) return null
+    if (engine !== 'reforge' || file !== 'main.ts') return null
     let code = observeAfter(
       source,
       '  const fadeDriver = new SupersedingFadeDriver(0) // 0 透明 → 1 全黑；新事务连续接管并兑现旧 Promise',

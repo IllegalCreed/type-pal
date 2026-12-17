@@ -122,14 +122,9 @@ const gameFields = {
 }
 const position = ([col, row]) => ({ col, row, height: 0 })
 const ready = (state) => state?.scene === scene && state.ready
-const originalObserver = scriptedDefeatObserver({ engine, scene, gameScene, owner, seed })
-const roleAnchor = "{ 0: 'li-xiaoyao', 2: 'lin-yueru' }"
-assert.equal(originalObserver.split(roleAnchor).length, 2)
-const drawAnchor = '    const { ready, box, position, actors, party } = state'
-assert.equal(originalObserver.split(drawAnchor).length, 2)
-const observer = originalObserver
-  .replace(drawAnchor, `    globalThis.__pillarParty?.record(geometry)\n${drawAnchor}`)
-  .replace(roleAnchor, "{ 0: 'li-xiaoyao', 1: 'zhao-linger', 2: 'lin-yueru' }")
+// Read the post-draw geometry from the encounter recorder before it
+// compresses repeated poses. The recorder already names all three roles.
+const observer = scriptedDefeatObserver({ engine, scene, gameScene, owner, seed, foreground: true })
 const nextBattleKey = game ? nextGameBattleKey : nextReforgeBattleKey
 const planned = flee
   ? []
@@ -646,7 +641,7 @@ await runBrowserJourney({
         stage,
         timeout,
       )
-    try {
+    async function runRoute() {
       if (game) {
         result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
         assert.equal(result.slotReadback, report.save.sha256)
@@ -861,38 +856,64 @@ await runBrowserJourney({
         grid: departure,
         world: result.departure.state,
       })
-    } finally {
-      result.last ??= await read(page).catch(() => null)
-      if (!result.interlude) {
-        const sample = await page
-          .evaluate(() => window.__interlude?.snapshot())
-          .catch(() => undefined)
-        if (sample) result.interlude = await writeInterlude(out, sample)
-      }
-      if (!game && !result.foregroundSage) {
-        const foreground = await page
-          .evaluate(() => globalThis.__sageForeground?.snapshot())
-          .catch(() => undefined)
-        if (foreground)
-          result.foregroundSage = await writeEvidenceArtifact(
-            out,
-            'foreground-sage.json',
-            foreground,
-          )
-      }
-      const collapse = await page
-        .evaluate(() => globalThis.__collapse?.snapshot())
-        .catch(() => undefined)
-      if (collapse)
-        result.collapse = await writeEvidenceArtifact(out, 'collapse-presentation.json', collapse)
-      const partyRenders = await page
-        .evaluate(() => globalThis.__pillarParty?.snapshot())
-        .catch(() => undefined)
-      if (partyRenders)
-        result.partyRenders = await writeEvidenceArtifact(out, 'red-party-draws.json', partyRenders)
-      const trace = await page.evaluate(() => globalThis.__defeat?.trace()).catch(() => undefined)
-      if (trace) result.raw = await writeEvidenceArtifact(out, `${id}-trace.json`, trace)
-      await page.close()
     }
+    // Keep the page alive for the journey owner's failure screenshot and context cleanup.
+    const failures = []
+    try {
+      await runRoute()
+    } catch (error) {
+      failures.push(error)
+    }
+    failures.push(...(await saveObservations(page, result, out)))
+    if (failures.length === 1) throw failures[0]
+    if (failures.length > 1) throw new AggregateError(failures, failures.map(String).join('\n'))
   },
 })
+
+async function saveObservations(page, result, out) {
+  // Preserve independent witnesses even if another read or write fails.
+  const failures = []
+  async function record(field, sample, save) {
+    if (result[field]) return
+    try {
+      const value = await sample()
+      assert(value != null, `missing pillar observation: ${field}`)
+      result[field] = await save(value)
+    } catch (error) {
+      failures.push(error)
+    }
+  }
+  const json = (path) => (sample) => writeEvidenceArtifact(out, path, sample)
+  await record(
+    'last',
+    () => read(page),
+    (value) => value,
+  )
+  await record(
+    'interlude',
+    () => page.evaluate(() => window.__interlude?.snapshot()),
+    (sample) => writeInterlude(out, sample),
+  )
+  if (!game)
+    await record(
+      'foregroundSage',
+      () => page.evaluate(() => globalThis.__sageForeground?.snapshot()),
+      json('foreground-sage.json'),
+    )
+  await record(
+    'collapse',
+    () => page.evaluate(() => globalThis.__collapse?.snapshot()),
+    json('collapse-presentation.json'),
+  )
+  await record(
+    'partyRenders',
+    () => page.evaluate(() => globalThis.__pillarParty?.snapshot()),
+    json('red-party-draws.json'),
+  )
+  await record(
+    'raw',
+    () => page.evaluate(() => globalThis.__defeat?.trace()),
+    json(`${id}-trace.json`),
+  )
+  return failures
+}

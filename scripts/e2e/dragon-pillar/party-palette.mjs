@@ -12,10 +12,16 @@ export function installPartyPaletteWitness() {
 
   function finish(context, palette, details) {
     if (request === null || draws.length !== 3 || draws.some((row) => !row.id)) return
-    const canvas = context.canvas
-    const { width, height } = canvas
+    // Freeze pixels and the PNG from the same draw. Read back a copy so
+    // repeated probes do not change the application's rendering surface.
+    const { width, height } = context.canvas
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const copy = canvas.getContext('2d', { willReadFrequently: true })
+    copy.drawImage(context.canvas, 0, 0)
     const scale = width / 320
-    const raster = context.getImageData(0, 0, width, height).data
+    const raster = copy.getImageData(0, 0, width, height).data
     const chosen = []
     for (const draw of draws) {
       let opaque = 0

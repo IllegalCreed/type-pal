@@ -11,6 +11,18 @@ export const turns = [24820, 24822, 24825, 24827, 24829, 24832, 24834, 24836]
 export const scope =
   '原生 s144/e2390 六柱已毁的起战前存档，到 s150 剑圣首句实绘；不接正式前驱或终档'
 
+// Game records the native resource number. Reforge records the PAL asset ID.
+export function spriteNumber(value, engine) {
+  if (engine === 'game') {
+    assert(Number.isSafeInteger(value) && value >= 0, 'invalid Game sprite number')
+    return value
+  }
+  assert.match(value, /^sprite-(0|[1-9]\d*)$/u, 'invalid Reforge sprite ID')
+  const number = Number(value.slice('sprite-'.length))
+  assert(Number.isSafeInteger(number), 'invalid Reforge sprite number')
+  return number
+}
+
 const scene = async (id) =>
   JSON.parse(await readFile(resolve(root, 'projects/pal/content/scenes', `${id}.json`), 'utf8'))
 
