@@ -68,7 +68,7 @@ export async function readIslandGameCheckpoint(from, fragment) {
   assert.deepEqual(previous.endWorld.position, [party.x, party.y])
   assert.equal(previous.endWorld.facing, party.facing)
   // The 007 island entrance records both engines with the long recorder.
-  // The maze and pool Game observers publish plain JSON with different draw records.
+  // The following Game stages use plain JSON and their own draw records.
   const entrance = fragment === '007'
   const [story, fresh] = await readTraces(
     checkpoint,
@@ -81,14 +81,25 @@ export async function readIslandGameCheckpoint(from, fragment) {
     assertFairyMazeGameTrace(story)
     assertFairyMazeGameFreshTrace(fresh)
   } else {
-    assert.equal(fragment, '009')
+    assert(fragment === '009' || fragment === '010')
     assertIslandGameTrace(story, fragment)
     assertIslandGameTrace(fresh, fragment)
-    assert(!fresh.inputs.some(({ key }) => key === 'F5'), '009 fresh context issued a save key')
+    assert(
+      !fresh.inputs.some(({ key }) => key === 'F5'),
+      `${fragment} fresh context issued a save key`,
+    )
     assert(
       !fresh.events.some(({ kind, before }) => kind === 'actor' && before),
-      '009 fresh context changed an actor',
+      `${fragment} fresh context changed an actor`,
     )
+    if (fragment === '010') {
+      assert(
+        !fresh.events.some(
+          ({ kind, cursor }) => kind === 'cursor' && [342, 348].includes(cursor?.owner),
+        ),
+        '010 restored directly into medicine or palace-door dialogue',
+      )
+    }
   }
   const capture = story.saveCaptures.at(-1)
   const ack = story.saveCompletions.at(-1)

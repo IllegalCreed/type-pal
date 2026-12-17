@@ -1,27 +1,23 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
 import { readErrandReforge } from './errand-observer.mjs'
 import { ERRAND_TRACE_TARGETS } from './errand-trace-plugin.mjs'
-import {
-  readCheckpointInput,
-  readEvidenceArtifact,
-  writeEvidenceArtifact,
-} from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { readEvidenceArchive } from './evidence-transport.mjs'
+import {
+  readIslandGameCheckpoint,
+  readIslandReforgeCheckpoint,
+} from './fairy-island-checkpoint.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
 import { islandGameObserverScript } from './island-game-observer.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
-import {
-  readLongEvidenceArchive,
-  readLongEvidenceArtifact,
-  writeLongEvidenceArtifact,
-} from './long-evidence.mjs'
+import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 import {
   PALACE_RENDER_SOURCES,
@@ -29,6 +25,7 @@ import {
 } from './palace-overnight-presentation.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
+import { storyPageEvidence } from './story-page-evidence.mjs'
 import {
   assertWaterMoonPalaceGameTrace,
   installWaterMoonPalaceGameObserver,
@@ -60,41 +57,16 @@ export async function runPalaceOvernight(args = process.argv.slice(2), live) {
     assert.deepEqual(archive.errors, [])
     return assertReforgeRestoreInput(archive, expected)
   }
-  const { predecessor, input } = live
+  const { predecessor, inputBytes } = live
     ? {}
-    : await (async () => {
-        const reportPath = resolve(options.from)
-        const reportBytes = await readFile(reportPath)
-        const previous = JSON.parse(reportBytes)
-        for (const key of ['profile', 'kind']) assert.equal(previous[key], 'verify')
-        assert.equal(previous.case, 'story')
-        assert.equal(previous.checks.terminalSave, 'passed')
-        assert.equal(previous.checks.terminalRestore, 'passed')
-        assert.equal(previous.persistence.freshContext, true)
-        const predecessor = {
-          report: reportPath,
-          reportSha256: sha256(reportBytes),
-          sha256: previous.checkpoint.sha256,
-        }
-        const {
-          payload,
-          artifacts: [priorReport, terminal],
-        } = await readCheckpointInput(predecessor, engine, '010')
-        assert.equal(priorReport.sha256, predecessor.reportSha256)
-        assert.equal(terminal.binding.status, 'verified')
-        const input = await readFile(terminal.path)
-        assert.equal(sha256(input), terminal.sha256)
-
-        const readFresh = game ? readEvidenceArtifact : readLongEvidenceArtifact
-        const { value: archivedFresh, binding } = await readFresh(
-          dirname(reportPath),
-          previous.contextTraces[1],
+    : game
+      ? await readIslandGameCheckpoint(options.from, '010')
+      : await readIslandReforgeCheckpoint(
+          options.from,
+          '010',
+          'projects/pal/content/scenes/s020.json',
+          'projects/pal/content/maps/map-009.json',
         )
-        assert.equal(binding.status, 'verified')
-
-        verifyRestore(archivedFresh, payload)
-        return { predecessor, input }
-      })()
 
   const grid = ([col, row]) => (game ? [16 * (col - row), 8 * (col + row)] : [col, row, 0])
   const start = [96, 24]
@@ -190,11 +162,16 @@ ${palacePresentationObserver(engine)}`,
           game
             ? page.evaluate(() => window.__waterMoonGameRead())
             : page.evaluate(readErrandReforge)
-        const archive = () =>
-          game ? readEvidenceArchive(page, '__waterMoonGameArchive') : readLongEvidenceArchive(page)
         const persist = game ? writeEvidenceArtifact : writeLongEvidenceArtifact
-        const presentation = () =>
-          page.evaluate(() => JSON.stringify(window.__palacePresentation.read())).then(JSON.parse)
+        const { archive, presentation, retainRejected } = storyPageEvidence({
+          page: () => page,
+          report,
+          out,
+          readTrace: game
+            ? (current) => readEvidenceArchive(current, '__waterMoonGameArchive')
+            : readLongEvidenceArchive,
+          persist,
+        })
         const press = (key, reason) =>
           pressRecordedKey({
             keyboard: page.keyboard,
@@ -294,7 +271,7 @@ ${palacePresentationObserver(engine)}`,
         try {
           const restored = live
             ? { restored: await waitAt(start, 'live palace start') }
-            : await restore(input, start, 'recovered 010 checkpoint')
+            : await restore(inputBytes, start, 'recovered 010 checkpoint')
           assert.equal(restored.restored.facing, 'left')
           assert(
             game
@@ -479,17 +456,7 @@ ${palacePresentationObserver(engine)}`,
           report.route.status = 'passed'
         } catch (error) {
           report.failedPhase = phase
-          if (page && !page.isClosed()) {
-            const trace = await archive().catch(() => null)
-            if (trace) report.rejectedTrace = await persist(out, '011-rejected-trace.json', trace)
-            const rendered = await presentation().catch(() => null)
-            if (rendered?.frames.length && !report.presentation)
-              report.rejectedPresentation = await writeEvidenceArtifact(
-                out,
-                '011-rejected-presentation.json',
-                rendered,
-              )
-          }
+          await retainRejected()
           throw error
         }
       },
