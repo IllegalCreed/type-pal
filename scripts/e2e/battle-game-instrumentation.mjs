@@ -514,6 +514,7 @@ export function instrumentGameBattle(source, file) {
       file.endsWith('/battle/battle-system.ts') &&
       ts.isExpressionStatement(node) &&
       ts.isPostfixUnaryExpression(node.expression) &&
+      node.expression.operator === ts.SyntaxKind.PlusPlusToken &&
       node.expression.operand.getText(ast) === 'state.currentActionIndex' &&
       owner(node) === 'tickPerformAction'
     ) {
