@@ -10,13 +10,13 @@ import {
 } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { recordBattlePage } from './battle-page.mjs'
 import { validateBattlePresentation } from './battle-presentation.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { validateBattleRules } from './battle-rules.mjs'
 import { validateBattleTrace } from './battle-trace-contract.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 
 const args = process.argv.slice(2)
@@ -93,21 +93,20 @@ await runBrowserJourney({
       let previous
       for (let index = 0; index < repeat; index++) {
         const runId = `${scenario.id}-${index + 1}`
-        const page = await newPage(runId, { visualReviewVideo: index === 0 && visualReview })
-        await page.addInitScript(
-          battleObserverScript({
-            engine,
-            scenarioId: scenario.id,
-            runId,
-            random: scenario.random,
-            ...(scenario.portraitProbe ? { portraitProbe: scenario.portraitProbe } : {}),
-            ...(scenario.observeMagicOverlays ? { observeMagicOverlays: true } : {}),
-          }),
-        )
-        let trace
         const result = { scenarioId: scenario.id, runId, configured: battleLaunchSpec(scenario) }
         report.results.push(result)
-        try {
+        const page = await newPage(runId, { visualReviewVideo: index === 0 && visualReview })
+        const trace = await recordBattlePage({ page, out, runId, result }, async () => {
+          await page.addInitScript(
+            battleObserverScript({
+              engine,
+              scenarioId: scenario.id,
+              runId,
+              random: scenario.random,
+              ...(scenario.portraitProbe ? { portraitProbe: scenario.portraitProbe } : {}),
+              ...(scenario.observeMagicOverlays ? { observeMagicOverlays: true } : {}),
+            }),
+          )
           await page.goto(`${baseURL}${engine === 'game' ? '/?skip-intro=1' : '/q2-battle.html'}`)
           await until(
             () => page.evaluate(() => globalThis.__battleHarness?.read()),
@@ -182,11 +181,7 @@ await runBrowserJourney({
               runId,
               state: result.last.terminal,
             })
-        } finally {
-          trace = await page.evaluate(() => globalThis.__battleEvidence?.read())
-          if (trace) result.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, trace)
-          await page.close()
-        }
+        })
         result.judge = validateBattleTrace(trace, scenario)
         result.presentation = validateBattlePresentation(trace, scenario)
         if (result.judge.status === 'passed') result.rules = validateBattleRules(trace, scenario)

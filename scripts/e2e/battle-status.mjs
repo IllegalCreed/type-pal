@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict'
-import { resolve } from 'node:path'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { recordBattleCase } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import {
   battleStatusCases,
@@ -11,7 +11,6 @@ import {
 } from './battle-status-scenarios.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, selector = 'all', mode] = process.argv.slice(2)
@@ -69,32 +68,6 @@ await runBrowserJourney({
         const result = { id: scenario.id, runId, configured: spec }
         report.cases.push(result)
         const page = await newPage(runId)
-        await page.addInitScript(
-          battleObserverScript({
-            engine,
-            scenarioId: spec.id,
-            runId,
-            observeMagicOverlays: true,
-            observePhysicalOverlays: true,
-            observePlayerAppearance: scenario.id.startsWith('trance-'),
-            ...(scenario.family === 'revival'
-              ? {
-                  portraitProbe: {
-                    slot: 0,
-                    points: [
-                      { x: 12, y: 14 },
-                      { x: 20, y: 14 },
-                      { x: 24, y: 14 },
-                      { x: 16, y: 8 },
-                      { x: 0, y: 0 },
-                      { x: 33, y: 18 },
-                    ],
-                  },
-                }
-              : {}),
-            random: { algorithm: 'mulberry32', seed: spec.seed },
-          }),
-        )
         const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
         const press = async (key, commandIndex) => {
           const input = await pressRecordedKey({
@@ -104,7 +77,33 @@ await runBrowserJourney({
           })
           if (engine === 'game') await acknowledgeGameKey(page, input)
         }
-        try {
+        const trace = await recordBattleCase({ page, out, runId, result }, failures, async () => {
+          await page.addInitScript(
+            battleObserverScript({
+              engine,
+              scenarioId: spec.id,
+              runId,
+              observeMagicOverlays: true,
+              observePhysicalOverlays: true,
+              observePlayerAppearance: scenario.id.startsWith('trance-'),
+              ...(scenario.family === 'revival'
+                ? {
+                    portraitProbe: {
+                      slot: 0,
+                      points: [
+                        { x: 12, y: 14 },
+                        { x: 20, y: 14 },
+                        { x: 24, y: 14 },
+                        { x: 16, y: 8 },
+                        { x: 0, y: 0 },
+                        { x: 33, y: 18 },
+                      ],
+                    },
+                  }
+                : {}),
+              random: { algorithm: 'mulberry32', seed: spec.seed },
+            }),
+          )
           await page.goto(baseURL + (engine === 'game' ? '/?skip-intro=1' : '/q2-battle.html'))
           await until(read, (state) => state?.ready, `${runId} normal battle entry`, 60_000)
           if (engine === 'game') {
@@ -216,24 +215,14 @@ await runBrowserJourney({
             }
             await paint(page)
           }
-        } catch (error) {
-          result.failure = String(error)
-          failures.push(`${runId}: ${result.failure}`)
-          await page.screenshot({ path: resolve(out, `${runId}-failure.png`) }).catch(() => {})
-        } finally {
-          const trace = await page.evaluate(() => globalThis.__battleEvidence?.read())
-          if (trace) {
-            result.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, trace)
-            if (trace.errors.length || trace.overflow || !trace.terminal)
-              failures.push(
-                `${runId}: incomplete or invalid native trace ${JSON.stringify(trace.errors)}`,
-              )
-            console.log(
-              `[${engine}] ${runId}: ${trace.actions.length} actions, ${trace.terminal?.result ?? 'incomplete'}`,
-            )
-          }
-          await page.close()
-        }
+        })
+        if (trace.errors.length || trace.overflow || !trace.terminal)
+          failures.push(
+            `${runId}: incomplete or invalid native trace ${JSON.stringify(trace.errors)}`,
+          )
+        console.log(
+          `[${engine}] ${runId}: ${trace.actions.length} actions, ${trace.terminal?.result ?? 'incomplete'}`,
+        )
       }
     }
     assert.deepEqual(failures, [])

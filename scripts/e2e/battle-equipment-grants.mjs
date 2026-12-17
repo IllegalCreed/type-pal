@@ -3,11 +3,11 @@ import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { recordBattlePage } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { equipmentCatalogue, loadEquipmentInputs } from './battle-weapon-world-scenarios.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, selector = 'all', captureFlag] = process.argv.slice(2)
@@ -141,7 +141,7 @@ await runBrowserJourney({
       const run = { item, skill: skill.id, configured }
       report.cases.push(run)
       const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
-      try {
+      await recordBattlePage({ page, out, runId, result: run }, async (saveTrace) => {
         await page.addInitScript(
           battleObserverScript({
             engine,
@@ -209,8 +209,7 @@ await runBrowserJourney({
             () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
           )
         }
-        const trace = await page.evaluate(() => globalThis.__battleEvidence.read())
-        run.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, trace)
+        const trace = await saveTrace()
         assert(!trace.overflow && !trace.errors.length)
         assert.equal(run.terminal.result, 'victory')
         assert.equal(run.terminal.settlementCount, 1)
@@ -247,13 +246,7 @@ await runBrowserJourney({
         }
         if (capture.enabled)
           await capture.finish(page, { event: 'battle-result', runId, state: run.terminal })
-      } finally {
-        if (!run.trace) {
-          const trace = await page.evaluate(() => globalThis.__battleEvidence?.read())
-          if (trace) run.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, trace)
-        }
-        await page.close()
-      }
+      })
     }
   },
 })

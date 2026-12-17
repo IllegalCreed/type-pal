@@ -6,9 +6,9 @@ import {
   battleLaunchSpec,
 } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
+import { recordBattlePage } from './battle-page.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, mode, ...extra] = process.argv.slice(2)
@@ -94,9 +94,6 @@ await runBrowserJourney({
       const result = { runId }
       report.runs.push(result)
       const page = await newPage(runId)
-      await page.addInitScript(
-        battleObserverScript({ engine, scenarioId: spec.id, runId, random: scenario.random }),
-      )
       const read = () => page.evaluate(readState)
       const wait = (predicate, label, timeout = 7000) =>
         until(read, predicate, `${runId}: ${label}`, timeout)
@@ -130,113 +127,121 @@ await runBrowserJourney({
         await press('Enter', 'open misc menu')
         return wait(misc, 'actual misc menu')
       }
-      let trace
-      try {
-        await page.goto(`${baseURL}${isGame ? '/?skip-intro=1' : '/q2-battle.html'}`)
-        await wait((state) => state?.ready, 'public entry ready', 60_000)
-        if (isGame) {
-          const reject = page.getByRole('button', { name: '拒绝', exact: true })
-          if (await reject.isVisible()) await reject.click()
-          if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
-        }
-        await page.evaluate((fixture) => globalThis.__battleHarness.launch(fixture), spec)
-        result.initial = await wait(main, 'first actual command', 45_000)
-        assert.equal(result.initial.selectingPlayerId, spec.party[0].id)
-        assert.deepEqual(result.initial.snapshot, scenario.expected.start)
-        if (capture.enabled) {
-          report.fragment = 'q2-battle-misc'
-          report.predecessor = { kind: 'battle-fixture', setup: spec }
-          await capture.arm(page, {
-            event: 'battle-fixture-ready',
-            runId,
-            state: result.initial.snapshot,
-          })
-        }
-
-        await press('Enter', 'manual attack')
-        await wait(target, 'manual enemy target')
-        await press('ArrowRight', 'next enemy')
-        await press('ArrowRight', 'choose third enemy')
-        await press('Enter', 'commit manual attack')
-        const before = await wait(
-          (state) => main(state) && state.commandCount === 1,
-          'second actor retains first command',
-        )
-        assert.equal(before.selectingPlayerId, spec.party[1].id)
-        result.before = before
-
-        assert.equal((await openMisc()).miscIndex, 0)
-        await press('ArrowUp', 'wrap to status')
-        await wait((state) => misc(state) && state.miscIndex === 4, 'status row')
-        await press('Enter', 'open party status')
-        const status = []
-        for (let slot = 0; slot < statusNames.length; slot++) {
-          if (slot > 0) await press('ArrowRight', 'next party status')
-          const member = spec.party[slot]
-          const id = isGame ? member.gameRole : member.actorId
-          const current = await wait(
-            (state) => state.statusOpen && state.paints.length === slot + 1,
-            `actual status pixels for ${member.id}`,
+      const trace = await recordBattlePage(
+        {
+          page,
+          out,
+          runId,
+          result,
+          async artifact(native) {
+            result.last = await read()
+            return { statusPaints: result.last?.paints, native }
+          },
+        },
+        async () => {
+          await page.addInitScript(
+            battleObserverScript({ engine, scenarioId: spec.id, runId, random: scenario.random }),
           )
-          const row = current.paints[slot]
-          assert.deepEqual(
-            { id: row.id, hp: row.hp, mp: row.mp, portrait: row.portrait },
-            { id, hp: member.hp, mp: before.snapshot.players[slot].mp, portrait: true },
-          )
-          assert.equal(current.commandCount, 1)
-          assert.equal(current.turn, before.turn)
-          status.push({ id: member.id, hp: row.hp, mp: row.mp, portrait: row.portrait })
-          await page.screenshot({ path: resolve(out, `${runId}-status-${slot + 1}.png`) })
-          assert(
-            await capture.readable(statusNames[slot], id, async () => {
-              const state = await read()
-              return state.statusOpen && state.paints.at(-1)?.id
-            }),
-            'status page changed before the review frame was captured',
-          )
-        }
-        result.status = status
-        await press('Escape', 'close party status')
-        const after = await wait(main, 'resume the same command')
-        result.after = after
-        for (const key of ['selectingPlayerId', 'turn', 'commandCount', 'snapshot'])
-          assert.deepEqual(after[key], before[key], `status altered ${key}`)
-
-        const reopened = await openMisc()
-        if (reopened.miscIndex !== 0) {
-          assert.equal(reopened.miscIndex, 4)
-          await press('ArrowDown', 'wrap status to auto')
-        }
-        await wait((state) => misc(state) && state.miscIndex === 0, 'auto row')
-        await press('Enter', 'enable sustained auto attack')
-        await wait((state) => state.commandCount === 3, 'remaining two actors submit automatically')
-        for (;;) {
-          const state = await wait(
-            (state) => state.terminal || state.canConfirmSettlement,
-            'settlement after all automatic attacks',
-            25_000,
-          )
-          if (state.terminal) {
-            result.terminal = state.terminal.result
-            break
+          await page.goto(`${baseURL}${isGame ? '/?skip-intro=1' : '/q2-battle.html'}`)
+          await wait((state) => state?.ready, 'public entry ready', 60_000)
+          if (isGame) {
+            const reject = page.getByRole('button', { name: '拒绝', exact: true })
+            if (await reject.isVisible()) await reject.click()
+            if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
           }
-          await press('Enter', 'confirm settlement')
-        }
-        assert.equal(result.terminal, 'victory')
-        if (capture.enabled) {
-          await paint()
-          await capture.finish(page, { event: 'battle-result', runId, state: result.terminal })
-        }
-      } finally {
-        const current = await read()
-        trace = await page.evaluate(() => globalThis.__battleEvidence.read())
-        result.last = current
-        result.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, {
-          statusPaints: current?.paints,
-          native: trace,
-        })
-        await page.close()
-      }
+          await page.evaluate((fixture) => globalThis.__battleHarness.launch(fixture), spec)
+          result.initial = await wait(main, 'first actual command', 45_000)
+          assert.equal(result.initial.selectingPlayerId, spec.party[0].id)
+          assert.deepEqual(result.initial.snapshot, scenario.expected.start)
+          if (capture.enabled) {
+            report.fragment = 'q2-battle-misc'
+            report.predecessor = { kind: 'battle-fixture', setup: spec }
+            await capture.arm(page, {
+              event: 'battle-fixture-ready',
+              runId,
+              state: result.initial.snapshot,
+            })
+          }
+
+          await press('Enter', 'manual attack')
+          await wait(target, 'manual enemy target')
+          await press('ArrowRight', 'next enemy')
+          await press('ArrowRight', 'choose third enemy')
+          await press('Enter', 'commit manual attack')
+          const before = await wait(
+            (state) => main(state) && state.commandCount === 1,
+            'second actor retains first command',
+          )
+          assert.equal(before.selectingPlayerId, spec.party[1].id)
+          result.before = before
+
+          assert.equal((await openMisc()).miscIndex, 0)
+          await press('ArrowUp', 'wrap to status')
+          await wait((state) => misc(state) && state.miscIndex === 4, 'status row')
+          await press('Enter', 'open party status')
+          const status = []
+          for (let slot = 0; slot < statusNames.length; slot++) {
+            if (slot > 0) await press('ArrowRight', 'next party status')
+            const member = spec.party[slot]
+            const id = isGame ? member.gameRole : member.actorId
+            const current = await wait(
+              (state) => state.statusOpen && state.paints.length === slot + 1,
+              `actual status pixels for ${member.id}`,
+            )
+            const row = current.paints[slot]
+            assert.deepEqual(
+              { id: row.id, hp: row.hp, mp: row.mp, portrait: row.portrait },
+              { id, hp: member.hp, mp: before.snapshot.players[slot].mp, portrait: true },
+            )
+            assert.equal(current.commandCount, 1)
+            assert.equal(current.turn, before.turn)
+            status.push({ id: member.id, hp: row.hp, mp: row.mp, portrait: row.portrait })
+            await page.screenshot({ path: resolve(out, `${runId}-status-${slot + 1}.png`) })
+            assert(
+              await capture.readable(statusNames[slot], id, async () => {
+                const state = await read()
+                return state.statusOpen && state.paints.at(-1)?.id
+              }),
+              'status page changed before the review frame was captured',
+            )
+          }
+          result.status = status
+          await press('Escape', 'close party status')
+          const after = await wait(main, 'resume the same command')
+          result.after = after
+          for (const key of ['selectingPlayerId', 'turn', 'commandCount', 'snapshot'])
+            assert.deepEqual(after[key], before[key], `status altered ${key}`)
+
+          const reopened = await openMisc()
+          if (reopened.miscIndex !== 0) {
+            assert.equal(reopened.miscIndex, 4)
+            await press('ArrowDown', 'wrap status to auto')
+          }
+          await wait((state) => misc(state) && state.miscIndex === 0, 'auto row')
+          await press('Enter', 'enable sustained auto attack')
+          await wait(
+            (state) => state.commandCount === 3,
+            'remaining two actors submit automatically',
+          )
+          for (;;) {
+            const state = await wait(
+              (state) => state.terminal || state.canConfirmSettlement,
+              'settlement after all automatic attacks',
+              25_000,
+            )
+            if (state.terminal) {
+              result.terminal = state.terminal.result
+              break
+            }
+            await press('Enter', 'confirm settlement')
+          }
+          assert.equal(result.terminal, 'victory')
+          if (capture.enabled) {
+            await paint()
+            await capture.finish(page, { event: 'battle-result', runId, state: result.terminal })
+          }
+        },
+      )
       assert.deepEqual(trace.errors, [])
       result.commands = trace.commands.map(projectCommand)
       const expectedTarget = spec.enemies[2].id
