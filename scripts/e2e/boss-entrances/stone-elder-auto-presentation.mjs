@@ -256,14 +256,10 @@ function inspectBurst({ events, draws, scene, won, control, facts, game, check }
   return { shake, fade, leave, first: states[0], steps, windupMs, fadeMs, sounds, cleared }
 }
 
-export function inspectStoneElderAutoPresentation({ events, draws, bounds, source, spec, game }) {
-  const { trigger, launch, prepared, won, control } = bounds
-  const facts = source.automatic.presentation
+function inspectArrivals({ events, draws, bounds, source, spec, game, check }) {
+  const { trigger, launch } = bounds
+  const { presentation: facts } = source.automatic
   const [inn] = spec.sceneRoute.visits
-  const issues = []
-  const check = (rule, actual, expected) => {
-    if (!isDeepStrictEqual(actual, expected)) issues.push({ rule, actual, expected })
-  }
   const firstEntries = events.filter(({ kind }) => kind === 'scene-first-drawn')
   check(
     'every scene arrives in the original order with the original first visible feet',
@@ -332,31 +328,16 @@ export function inspectStoneElderAutoPresentation({ events, draws, bounds, sourc
     ),
     true,
   )
-  const opening = compareRenderedDialogue(
-    draws.filter(
-      ({ atMs, scene }) => scene === spec.scene && atMs > prepared.atMs && atMs < won.atMs,
-    ),
-    facts.battleDialogue,
-    source.locale,
-  )
-  issues.push(...opening.findings)
-  const entryFrames = events.filter(
-    ({ kind, band }) =>
-      kind === 'entry-complete' || (kind === 'entry-band' && (band === 0 || band === 6)),
-  )
-  check('frozen and fully revealed battle entry frames were sampled', entryFrames.length, 3)
-  const clearEntry = inspectClearedDialogueFrames(draws, entryFrames, spec.scene)
-  check(
-    'the battle transition freezes a world with the previous dialogue cleared',
-    clearEntry.issue,
-    null,
-  )
+  return firstEntries
+}
+
+function inspectInnReturn({ events, draws, won, control, handoff, facts, check }) {
   const returnDraws = events.filter(
     ({ kind, scene, visible, order }) =>
-      kind === 'world-drawn' && scene === spec.world.handoff.scene && visible && order > won.order,
+      kind === 'world-drawn' && scene === handoff.scene && visible && order > won.order,
   )
   const field = returnDraws.find(({ leader }) => leader.some(Boolean))
-  const face = worldPosition(spec.world.handoff.fieldPosition)
+  const face = worldPosition(handoff.fieldPosition)
   check(
     'first inn interior after the red narration',
     [field?.leader, field?.camera],
@@ -381,7 +362,7 @@ export function inspectStoneElderAutoPresentation({ events, draws, bounds, sourc
           ),
         })),
         [field],
-        spec.world.handoff.scene,
+        handoff.scene,
       ).issue,
       null,
     )
@@ -390,6 +371,10 @@ export function inspectStoneElderAutoPresentation({ events, draws, bounds, sourc
     control.flatColor,
     facts.matteColor,
   )
+  return field
+}
+
+function inspectBattleAudio(events, prepared, won, check, issues) {
   // The observer numbers requests across the entire visit, starting at one.
   // Joining starts to requests alone misses deletion of both records.
   const visitRequests = events.filter(({ kind }) => kind === 'sfx-request')
@@ -407,7 +392,7 @@ export function inspectStoneElderAutoPresentation({ events, draws, bounds, sourc
     starts.map(({ cue }) => cue).toSorted((a, b) => a - b),
     requests.map(({ cue }) => cue),
   )
-  const battleAudio = requests.map(({ cue, asset, order, atMs }) => {
+  return requests.map(({ cue, asset, order, atMs }) => {
     const start = starts.find((event) => event.cue === cue)
     const deadline = actions.find((event) => event.order > order) ?? won
     const timing = {
@@ -427,6 +412,45 @@ export function inspectStoneElderAutoPresentation({ events, draws, bounds, sourc
       issues.push({ rule: 'battle cue starts before the next action', ...timing })
     return timing
   })
+}
+
+export function inspectStoneElderAutoPresentation({ events, draws, bounds, source, spec, game }) {
+  const { prepared, won, control } = bounds
+  const facts = source.automatic.presentation
+  const issues = []
+  const check = (rule, actual, expected) => {
+    if (!isDeepStrictEqual(actual, expected)) issues.push({ rule, actual, expected })
+  }
+  const firstEntries = inspectArrivals({ events, draws, bounds, source, spec, game, check })
+  const opening = compareRenderedDialogue(
+    draws.filter(
+      ({ atMs, scene }) => scene === spec.scene && atMs > prepared.atMs && atMs < won.atMs,
+    ),
+    facts.battleDialogue,
+    source.locale,
+  )
+  issues.push(...opening.findings)
+  const entryFrames = events.filter(
+    ({ kind, band }) =>
+      kind === 'entry-complete' || (kind === 'entry-band' && (band === 0 || band === 6)),
+  )
+  check('frozen and fully revealed battle entry frames were sampled', entryFrames.length, 3)
+  const clearEntry = inspectClearedDialogueFrames(draws, entryFrames, spec.scene)
+  check(
+    'the battle transition freezes a world with the previous dialogue cleared',
+    clearEntry.issue,
+    null,
+  )
+  const field = inspectInnReturn({
+    events,
+    draws,
+    won,
+    control,
+    handoff: spec.world.handoff,
+    facts,
+    check,
+  })
+  const battleAudio = inspectBattleAudio(events, prepared, won, check, issues)
   const burst = inspectBurst({
     events,
     draws,
