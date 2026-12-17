@@ -54,7 +54,7 @@ function battleTools(catalog, currentCatalog, before, sources) {
   const refs = successor.sourceRefs.filter(isTool)
   assert.equal(
     createHash('sha256').update(JSON.stringify(refs)).digest('hex'),
-    'b7c937a61adc5479910be1ff620fd44a5ac2eca2bd7c325604e53e8a7404fb28',
+    'b7bdd10ea5f94a02702096127beed3e525f36e89259577bb0ca8779b4f7830a9',
     'unexpected battle tool projection',
   )
   const previousSourceRefs = []

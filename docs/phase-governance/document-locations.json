@@ -4401,7 +4401,7 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "337a1138afa628c60e54c0ffd3da645c53367b04b09ceebd27c8f87dd46bb44f",
+      "afterSha256": "0bd851f8ff12a051b843f55603531532bbcf5ae053e4f81f635583d06a87b3e4",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
@@ -5551,7 +5551,7 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/evidence.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "b9b306a2279b99ec6b396dcc9bce791700a109e760abfe60bb6a5070f13a2b6c",
+      "afterSha256": "3fe563821c0648be1f4bc1ff42542b3b07c634667c0a1b9719a86bec447b621a",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
@@ -5564,7 +5564,7 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/report.md",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "d91c3e707f5e3c33cbdfc30ff02b7f50a1eaacb4575dcb05037759e5c9f63f6e",
+      "afterSha256": "45feb450e79d4844ba1d998bde6421f9e8b4a704c7b8c035fc61a16297a31eaa",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",

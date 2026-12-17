@@ -1,9 +1,8 @@
 import assert from 'node:assert/strict'
 import { recordBattlePlan, requireFullPlan } from './battle-command-runner.mjs'
-import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { battleStatusCases } from './battle-status-scenarios.mjs'
-import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
+import { readBattleStatusSources } from './battle-status-sources.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 
 const [engine, selector = 'all', mode, ...extra] = process.argv.slice(2)
@@ -18,7 +17,7 @@ assert(
 const selected = battleStatusCases(selector)
 assert(mode !== '--capture' || selected.length === 1, 'review capture is one fixed battle')
 const repeats = mode ? 1 : 2
-const { prepare } = await readBattleStatusSources(repoRoot)
+const { prepare, sourcesFor } = await readBattleStatusSources(repoRoot)
 
 function inspectStatusMenu(scenario, result) {
   const probe = scenario.silenceMenuProbe
@@ -81,7 +80,7 @@ await runBrowserJourney({
   arguments: ['--headless', ...(mode === '--capture' ? [mode] : [])],
   viewport: { width: 960, height: 720 },
   journeyTimeoutMs: Math.max(240_000, selected.length * repeats * 45_000),
-  sources: [...(await battleFoundationInputSources(repoRoot)), ...battleStatusSources],
+  sources: await sourcesFor(selected),
   initScripts: engine === 'game' ? [installGameBattleAdapter] : [],
   async journey(browser) {
     const { report } = browser

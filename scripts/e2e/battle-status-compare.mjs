@@ -3,12 +3,11 @@ import { basename, dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
 import { isDirectCommand } from '../direct-command.mjs'
-import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
 import { identifyBattleJudge } from './battle-recording-revision.mjs'
 import { drewBattleNarration } from './battle-rendered-frames.mjs'
 import { checkStatusRules } from './battle-status-rules.mjs'
 import { battleStatusCases } from './battle-status-scenarios.mjs'
-import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
+import { readBattleStatusSources } from './battle-status-sources.mjs'
 import { projectBattleBusinessTrace } from './battle-trace-contract.mjs'
 import {
   assertTrialOrder,
@@ -28,6 +27,29 @@ function firstDifference(left, right) {
   for (let index = 0; index < Math.max(left.length, right.length); index++)
     if (!same(left[index], right[index]))
       return { index, expected: left[index] ?? null, actual: right[index] ?? null }
+}
+
+function checkWindDraws(draws, check) {
+  // SSS 43105 sets blow to -3. FIRE44 has 16 frames and two repeats.
+  // Displacement consumes one unlabelled draw per frame before either hit.
+  check(
+    'wind displacement before damage',
+    [
+      ...Array(3).fill('queue-dexterity'),
+      ...Array(48).fill(undefined),
+      'spell-damage-variance',
+      'spell-damage-variance',
+      'cast-growth',
+    ],
+    draws.map(({ purpose }) => purpose),
+  )
+  check(
+    'wind damage targets',
+    [0, 1],
+    draws
+      .filter(({ purpose }) => purpose === 'spell-damage-variance')
+      .map(({ target }) => target?.slot),
+  )
 }
 
 function comparePair(first, second) {
@@ -62,10 +84,10 @@ function comparePair(first, second) {
     )
     check(
       'bee reward follow-up',
-      [inventory, r.terminal.after.inventory],
       [[{ itemId: '115', count: 1 }], []],
+      [inventory, r.terminal.after.inventory],
     )
-    check('bee reward notice', [rewardNotice, trialNotice], [true, false])
+    check('bee reward notice', [true, false], [rewardNotice, trialNotice])
     check(
       'terminal outside bee reward',
       { ...l.terminal, after: { ...after, inventory: [] } },
@@ -92,19 +114,21 @@ function comparePair(first, second) {
       second: second.inputs.length,
     })
   } else {
+    if (first.id === 'wind-god-summon') checkWindDraws(first.gameplayDraws, check)
     const expected = new Map([
       ['confused-enemy-draws-self', [35, 6]],
       ['confused-enemy-strikes-ally', [54, 80]],
-      ['wind-god-summon', [62, 73]],
+      // Seed 1, after 3 queue, 48 displacement, 2 damage and 1 growth draws.
+      ['wind-god-summon', [31, 68]],
       ['steal-item', [35]],
     ]).get(first.id)
     if (expected) {
       check(
         'Game post-battle script random draws',
+        expected,
         first.rewardDraws
           .filter(({ purpose }) => purpose === 'battle-script-chance')
           .map(({ value }) => 1 + Math.floor(value * 100)),
-        expected,
       )
       check(
         'settlement growth random draws',
@@ -178,9 +202,9 @@ async function readReport(path, engine, selector, scenarios, prepare, commonSour
 
 export async function compareStatusReports(gamePath, reforgePath, selector) {
   const scenarios = battleStatusCases(selector)
-  const { prepare } = await readBattleStatusSources(repoRoot)
+  const { prepare, sourcesFor } = await readBattleStatusSources(repoRoot)
   const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
-  const sources = [...(await battleFoundationInputSources(repoRoot)), ...battleStatusSources]
+  const sources = await sourcesFor(scenarios)
   const [game, reforge] = await Promise.all([
     readReport(gamePath, 'game', selector, scenarios, prepare, sources),
     readReport(reforgePath, 'reforge', selector, scenarios, prepare, sources),

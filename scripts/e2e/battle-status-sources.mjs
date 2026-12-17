@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
+import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
+import { rawSoundPath, soundAsset } from './battle-scenario-audio.mjs'
 import { buildBattleTrial } from './battle-trial-setup.mjs'
 
 const raw = 'data/extracted/data/'
@@ -104,6 +106,50 @@ function checkStatusScripts({
   })
 }
 
+// Bind media exclusive to this summon only when its trial is selected. The
+// common foundation already covers the cast cue, FIRE sound and JSON tables.
+async function windGodMedia(root, skills, rawMagic) {
+  const spell = skills.find(({ id }) => id === '315')
+  const summon = spell.effects.find(({ kind }) => kind === 'summon')
+  const { animation } = spell
+  const fire = rawMagic[rawMagic[73].effect]
+  assert.deepEqual(
+    [fire.id, fire.effect, fire.fireDelay, fire.effectTimes, fire.shake, fire.sound],
+    [72, 44, 0, 2, 0, 103],
+  )
+  assert.deepEqual(
+    [
+      animation.effectSprite,
+      animation.fireDelay,
+      animation.effectTimes,
+      animation.shake,
+      animation.sound,
+      animation.blow,
+    ],
+    [fire.effect, fire.fireDelay, fire.effectTimes, fire.shake, soundAsset(fire.sound), -3],
+  )
+  assert.equal(summon.sound, soundAsset(rawMagic[73].sound))
+  const sprites = JSON.parse(await readFile(resolve(root, pal, 'battle-sprites.json'), 'utf8'))
+  const sprite = sprites.find(({ id }) => id === summon.battleSprite)
+  assert.equal(sprite?.asset, 'battle-sprite.pal.player.014')
+  const { assets } = JSON.parse(
+    await readFile(resolve(root, 'projects/pal/assets/index.json'), 'utf8'),
+  )
+  const migrated = (id, kind) => {
+    const asset = assets[id]
+    assert.equal(asset?.kind, kind, id)
+    return `projects/pal/${asset.path}`
+  }
+  return [
+    `${raw}magic/fire-44.rle`,
+    `${raw}battle-sprite/player/14.rle`,
+    rawSoundPath(349),
+    migrated('effect-sprite.pal.magic.044', 'effect-sprite'),
+    migrated(sprite.asset, 'battle-sprite'),
+    migrated(summon.sound, 'sound'),
+  ]
+}
+
 export async function readBattleStatusSources(root) {
   const [
     rawTeams,
@@ -176,5 +222,11 @@ export async function readBattleStatusSources(root) {
     }
     return buildBattleTrial({ id: `status-${id}`, label: id, seed, team, party, commands, enemies })
   }
-  return { prepare, readFormation, script: all }
+  async function sourcesFor(scenarios) {
+    const sources = [...(await battleFoundationInputSources(root)), ...battleStatusSources]
+    if (scenarios.some(({ id }) => id === 'wind-god-summon'))
+      sources.push(...(await windGodMedia(root, skills, rawMagic)))
+    return sources
+  }
+  return { prepare, readFormation, script: all, sourcesFor }
 }

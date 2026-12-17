@@ -9647,8 +9647,8 @@
           "path": "scripts/e2e/battle-poison-compare.mjs",
           "anchor": "export async function comparePoisonReports(",
           "role": "native-poison-offline-oracle",
-          "lines": "373",
-          "sha256": "3ccc8219d1f421b7da56006c772918fbcd09f1c9aa24b28c993bd199461dd05c"
+          "lines": "377",
+          "sha256": "6c0b3844fef6644fa2a2c99ae61689f28af1cddd8346554df659e8555a5b8872"
         },
         {
           "path": "packages/game/src/present/battle/draw-battle-settlement.ts",
@@ -9689,15 +9689,15 @@
           "path": "scripts/e2e/battle-status.mjs",
           "anchor": "await runBrowserJourney({",
           "role": "native-special-status-caller",
-          "lines": "76",
-          "sha256": "6161b28d7dc92b6b57c5b7e3f34e8b52a1944cb87d3c1c4f4dbd25ba2c7e29ae"
+          "lines": "75",
+          "sha256": "a514d31fca984a90e154b06c315a7928f779fe2a3147fb6305e52353454a325e"
         },
         {
           "path": "scripts/e2e/battle-status-sources.mjs",
           "anchor": "export async function readBattleStatusSources(",
           "role": "native-status-legal-inputs",
-          "lines": "107",
-          "sha256": "11ff761fe3207d97d3bba144685aed89253c8f3d4eabd85ac499bc74062e9d70"
+          "lines": "153",
+          "sha256": "9f0a78ff16cd44daad95e601c74b572fb665a239f5f098472ae72cfacf89d9e6"
         },
         {
           "path": "scripts/e2e/battle-status-rules.mjs",
@@ -9710,8 +9710,8 @@
           "path": "scripts/e2e/battle-status-compare.mjs",
           "anchor": "export async function compareStatusReports(",
           "role": "native-status-offline-oracle",
-          "lines": "179",
-          "sha256": "576cc19a925af2a44b49bb80c1aaa2872d88a69ebd083f416723d096fd2a081f"
+          "lines": "203",
+          "sha256": "0dfc5683d1218fc041cb8786f84979ea7c6d301fb4510cbf5fc0a9d8cddd703f"
         },
         {
           "path": "scripts/e2e/battle-world-bee-game.mjs",
