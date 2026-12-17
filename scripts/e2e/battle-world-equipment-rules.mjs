@@ -1,195 +1,38 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as same } from 'node:util'
-import { actors, room } from './battle-weapon-world-scenarios.mjs'
-
-const statNames = ['attack', 'magicAttack', 'defense', 'speed', 'luck']
-const resistanceNames = ['poison', 'wind', 'thunder', 'water', 'fire', 'earth']
-const skillBeads = new Map([
-  ['260', '351'],
-  ['263', '315'],
-  ['264', '320'],
-  ['265', '325'],
-  ['266', '389'],
-  ['267', '336'],
-  ['274', '383'],
-])
-const normalizedRole = (id) => (typeof id === 'number' ? id : actors.indexOf(id))
-const spriteNumber = (id) => Number(id.split('-').at(-1))
-const sortedStock = (entries) =>
-  [...entries].filter(([, count]) => count > 0).sort(([a], [b]) => a.localeCompare(b))
-const signedWord = (word) => (word >= 0x8000 ? word - 0x10000 : word)
-const legacyRegen = new Map([
-  [563, 0],
-  [564, 1],
-])
-
-function baseRole(inputs, id, engine) {
-  const raw = inputs.gameRoles.roles[id]
-  const { battler } = inputs.palActors.find((actor) => actor.id === actors[id])
-  if (engine === 'game')
-    return {
-      id,
-      stats: [raw.attackStrength, raw.magicStrength, raw.defense, raw.dexterity, raw.fleeRate],
-      res: [
-        raw.poisonResistance,
-        ...resistanceNames.slice(1).map((element) => raw.elemResistance[element]),
-      ],
-      hp: raw.hp,
-      mp: raw.mp,
-      attackAll: Boolean(raw.attackAll),
-      sprite: raw.spriteNumInBattle,
-      cooperative: String(raw.cooperativeMagic || ''),
-      skills: raw.magic.filter(Boolean).map(String).sort(),
-      dual: false,
-      regen: [],
-    }
-  const { baseStats } = battler
-  return {
-    id,
-    stats: statNames.map((name) => baseStats[name]),
-    res: [0, 0, 0, 0, 0, 0],
-    hp: baseStats.hp,
-    mp: baseStats.mp,
-    attackAll: false,
-    sprite: spriteNumber(battler.battleSprite),
-    cooperative: battler.cooperativeMagicSkillId ?? '',
-    skills: [...(battler.initialMagic ?? [])].sort(),
-    dual: false,
-    regen: [0, 0],
-  }
-}
-
-function applyRaw(role, entry, slot) {
-  for (const effect of entry.effects) {
-    const [op, a, b, c] = effect
-    if (op === 0x17) {
-      assert.equal(a, slot + 11)
-      if (b >= 17 && b <= 21) role.stats[b - 17] += signedWord(c)
-      else if (b >= 22 && b <= 27) role.res[b - 22] += signedWord(c)
-      else assert.fail(`unknown equipment attribute ${b}`)
-    } else if (op === 0x1a) {
-      assert.equal(c, 0)
-      if (a === 1) role.sprite = b
-      else if (a === 4) role.attackAll = b !== 0
-      else if (a === 65) {
-        assert.equal(String(b), skillBeads.get(entry.id))
-        role.cooperative = String(b)
-      } else assert.fail(`unknown equipment override ${a}`)
-    } else if (op === 0x2d) {
-      assert.deepEqual([a, b, c], [8, 32760, 0])
-      role.dual = true
-    } else if (op === 0x29) {
-      assert(a === 0 && c === 0 && legacyRegen.has(b))
-      role.regen.push(b)
-    } else assert.fail(`unknown equipment opcode ${op} on ${entry.id}`)
-  }
-}
-
-function applyAuthored(role, entry) {
-  for (const effect of entry.authored) {
-    switch (effect.kind) {
-      case 'statBonus':
-        assert(statNames.includes(effect.stat))
-        role.stats[statNames.indexOf(effect.stat)] += effect.delta
-        break
-      case 'resistance':
-        assert(resistanceNames.includes(effect.element))
-        role.res[resistanceNames.indexOf(effect.element)] += effect.percent
-        break
-      case 'attackAll':
-        role.attackAll = true
-        break
-      case 'battleSprite':
-        role.sprite = spriteNumber(effect.byActor[actors[role.id]])
-        break
-      case 'grantStatus':
-        assert.equal(effect.status, 'dualAttack')
-        role.dual = true
-        break
-      case 'grantSkill':
-        // The authored beads grant castable skills. The raw row 65 instead
-        // changes the cooperative spell, and leaves Game's learned list alone.
-        assert.equal(effect.skillId, skillBeads.get(entry.id))
-        assert(
-          !role.skills.includes(effect.skillId),
-          'choose a wearer who does not know this grant',
-        )
-        role.skills.push(effect.skillId)
-        break
-      case 'regenHp':
-        role.regen[0] += effect.amount
-        break
-      case 'regenMp':
-        role.regen[1] += effect.amount
-        break
-      default:
-        assert.fail(`unknown author equipment effect ${effect.kind}`)
-    }
-  }
-}
-
-function expectedParty(inputs, catalogue, engine, party, equipment) {
-  return party.map((id, position) => {
-    const role = { ...baseRole(inputs, id, engine), equipment: [...equipment[position]] }
-    for (const [slot, item] of role.equipment.entries()) {
-      if (!item) continue
-      const entry = catalogue.get(item)
-      if (engine === 'game') applyRaw(role, entry, slot)
-      else applyAuthored(role, entry)
-    }
-    role.res = role.res.map((value) => Math.min(100, value))
-    role.skills.sort()
-    role.regen.sort((a, b) => a - b)
-    return role
-  })
-}
-
-function pairedCore(observation, engine, inputs) {
-  return {
-    scene: observation.scene,
-    grid: observation.grid,
-    facing: observation.facing,
-    music: observation.music,
-    stock: sortedStock(observation.stock),
-    party: observation.party.map(({ cooperative, skills, regen, ...role }) => ({
-      ...role,
-      regen:
-        engine === 'game' ? [563, 564].map((symbol) => (regen.includes(symbol) ? 20 : 0)) : regen,
-      // Skills and cooperative magic are compared against separate, source-derived
-      // oracles. Both retain their actual values in the native run evidence.
-      baseSkills: baseRole(inputs, role.id, engine).skills,
-    })),
-  }
-}
+import { normalizedRole } from './battle-equipment-catalogue.mjs'
+import { expectedParty, pairedCore, sortedStock } from './battle-world-equipment-effects.mjs'
+import { room } from './battle-world-equipment-scenarios.mjs'
+import { assertWorldTimeline } from './battle-world-timeline.mjs'
 
 function afterInput(record, input, timeOrigin) {
   return Number.isFinite(record.atMs) && timeOrigin + record.atMs >= input.atMs - 2
 }
 
-export function auditEquipmentRun({ engine, scenario, row, trace, actions, inputs, catalogue }) {
-  assert(trace && Number.isFinite(trace.timeOrigin))
-  assert.deepEqual(trace.errors, [])
-  assert.equal(trace.overflow, false)
-  for (const kind of ['paints', 'equips', 'removals']) {
-    assert(
-      trace[kind].every(({ seq }, index) => seq === index),
-      `invalid native ${kind} sequence`,
-    )
-    assert(
-      trace[kind].every(
-        ({ order, atMs }, index) =>
-          !index || (order > trace[kind][index - 1].order && atMs >= trace[kind][index - 1].atMs),
-      ),
-    )
+function equipmentPresses(keys, scenario, step) {
+  // Opening menus and scrolling the list precede the labelled part of the step.
+  const begin = keys.findIndex((key) => key.operation !== undefined)
+  assert(begin >= 0, 'missing physical item selection')
+  const operations = keys.slice(begin)
+  const expected = [['select-item', 'Enter']]
+  if (scenario.id === 'party' && step.item === '164')
+    expected.push(['confirm-ineligible-role', 'Enter'])
+  if (step.role !== normalizedRole(step.first.role))
+    expected.push(['next-party-member', 'ArrowDown'])
+  expected.push(['confirm-role', 'Enter'])
+  assert.deepEqual(
+    operations.map(({ operation, key }) => [operation, key]),
+    expected,
+  )
+  return {
+    itemPress: operations[0],
+    denied: operations.find(({ operation }) => operation === 'confirm-ineligible-role'),
+    navigate: operations.find(({ operation }) => operation === 'next-party-member'),
   }
-  const events = [...trace.paints, ...trace.equips, ...trace.removals].sort(
-    (a, b) => a.order - b.order,
-  )
-  assert(
-    events.every(
-      ({ order, atMs }, index) => order === index && (!index || atMs >= events[index - 1].atMs),
-    ),
-  )
+}
+
+export function auditEquipmentRun({ engine, scenario, row, trace, actions, inputs, catalogue }) {
+  assertWorldTimeline(trace, ['paints', 'equips', 'removals'])
   const findings = []
   const steps = []
   const expectedGear = scenario.starting.map((gear) => [...gear])
@@ -312,37 +155,44 @@ export function auditEquipmentRun({ engine, scenario, row, trace, actions, input
   for (const step of row.steps) {
     const { id, item, kind, role, slot, before, after } = step
     const [begin, end] = step.inputs
-    assert(Number.isSafeInteger(begin) && Number.isSafeInteger(end) && end > begin)
+    assert(
+      Number.isSafeInteger(begin) &&
+        Number.isSafeInteger(end) &&
+        begin >= 0 &&
+        end > begin &&
+        end <= actions.length,
+      'physical equipment input range outside recording',
+    )
     if (endOfPrevious !== undefined)
       assert.equal(begin, endOfPrevious, 'gap between physical equipment steps')
     endOfPrevious = end
     const keys = actions.slice(begin, end)
-    assert.equal(keys.length, end - begin)
     assert(
       keys.every(
         (key) => key.phase === 'world-equip' && key.step === id && key.context === row.runId,
       ),
     )
+    const firstFinding = findings.length
     checkState(id, before, 'before')
     if (step.absentFromMenu) {
       assert.equal(scenario.id, 'party')
-      check(id, 'party-wide-available-item', step.absentFromMenu.includes(item), true)
+      // A captured list is useful for diagnosis but cannot replace an equip.
+      findings.push({
+        step: id,
+        rule: 'party-wide-available-item',
+        actual: step.absentFromMenu,
+        expected: item,
+      })
       continue
     }
-    const firstFinding = findings.length
     const position = scenario.party.indexOf(role)
     const present = expectedGear[position][slot]
     const lastKey = keys.at(-1)
     assert.equal(lastKey.key, 'Enter')
     if (kind === 'equip') {
       equips++
-      const itemPress = keys.find(({ operation }) => operation === 'select-item')
-      const navigate = keys.find(({ operation }) => operation === 'next-party-member')
-      assert.equal(itemPress?.key, 'Enter', 'missing physical item selection')
-      assert.equal(lastKey.operation, 'confirm-role', 'missing physical role confirmation')
-      if (scenario.id === 'party' && item === '164') {
-        const denied = keys.find(({ operation }) => operation === 'confirm-ineligible-role')
-        assert.equal(denied?.key, 'Enter')
+      const { itemPress, denied, navigate } = equipmentPresses(keys, scenario, step)
+      if (denied) {
         assert(step.denied && afterInput(step.first, itemPress, trace.timeOrigin))
         assert(itemPress.atMs <= denied.atMs && denied.atMs <= lastKey.atMs)
         check(id, 'ineligible-confirm-keeps-menu', step.denied.state.menu, step.selected.menu)
@@ -478,10 +328,3 @@ export function equipmentAppearanceFindings(game, reforge) {
     })
   return findings
 }
-
-export const authoredBeadSemantics = [...skillBeads].map(([item, skill]) => ({
-  item,
-  skill,
-  game: 'cooperative-magic-override',
-  reforge: 'granted-castable-skill',
-}))

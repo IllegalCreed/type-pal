@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { six } from './battle-poison-scenarios.mjs'
+import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
+import { poisonCases, poisonCombinations } from './battle-poison-scenarios.mjs'
+import { localDependencyGraph } from './evidence-dependencies.mjs'
 
 const paths = {
   events: 'data/extracted/events/all.json',
@@ -13,17 +15,79 @@ const paths = {
   teams: 'data/extracted/data/enemy-teams.json',
   enemyObjects: 'data/extracted/data/enemy-objects.json',
   enemies: 'data/extracted/data/enemies.json',
+  authorTeams: 'projects/pal/content/enemy-teams.json',
+  authorEnemies: 'projects/pal/content/enemies.json',
   authorItems: 'projects/pal/content/items.json',
   authorPoisons: 'projects/pal/content/poisons.json',
 }
-export const poisonSources = [
+export const poisonComparison = 'scripts/e2e/battle-poison-compare.mjs'
+const poisonSources = [
   ...Object.values(paths),
   'reference/sdlpal/fight.c',
   'reference/sdlpal/global.c',
   'reference/sdlpal/global.h',
   'reference/sdlpal/script.c',
 ]
+// The offline judge is never imported by a browser recording. Pin its helpers too.
+export async function poisonTrialSources(root) {
+  const { files } = await localDependencyGraph(root, [poisonComparison])
+  return [
+    ...new Set([...poisonSources, ...files, ...(await battleFoundationInputSources(root))]),
+  ].sort()
+}
+
 const wordSigned = (word) => (word >= 0x8000 ? word - 0x10000 : word)
+
+function verifyTeams(data) {
+  const teams = [
+    [69, [504], [330]],
+    [106, [443, 443], [420, 420]],
+    [138, [500], [2000]],
+    [203, [464], [3000]],
+    [274, [461], [2250]],
+  ]
+  return teams.map(([id, objects, hp]) => {
+    const raw = data.teams.find((team) => team.id === id)
+    const authored = data.authorTeams.find((team) => team.id === `team-${id}`)
+    // These five teams start at slot zero. Removing holes first could silently move a target.
+    assert.deepEqual(raw?.enemyObjectIndexes.slice(0, objects.length), objects, `team ${id} slots`)
+    assert(raw.enemyObjectIndexes.slice(objects.length).every((slot) => slot === 65535))
+    assert.deepEqual(
+      authored?.slots,
+      objects.map((object) => `enemy-${object}`),
+      `team ${id} author slots`,
+    )
+    for (const [slot, objectIndex] of objects.entries()) {
+      const object = data.enemyObjects.find((row) => row.objectIndex === objectIndex)
+      assert.equal(object?.enemyId, raw.enemies[slot], `team ${id} enemy at ${slot}`)
+      const original = data.enemies.find((row) => row.id === object.enemyId)
+      const enemy = data.authorEnemies.find((row) => row.id === authored.slots[slot])
+      assert.equal(original?.health, hp[slot], `original HP for ${objectIndex}`)
+      assert.equal(enemy?.stats.health, hp[slot], `author HP for ${objectIndex}`)
+      assert.equal(
+        enemy.ai.resistanceToSorcery,
+        object.resistanceToSorcery,
+        `resistance for ${objectIndex}`,
+      )
+      if (objectIndex === 464) assert.equal(object.resistanceToSorcery, 4, 'Phoenix resistance')
+    }
+    assert(raw.enemies.slice(objects.length).every((slot) => slot === 65535))
+    return { id, objects, hp }
+  })
+}
+
+function verifyItemRoutes(rawItem, authorItem) {
+  for (const { label, commands } of poisonCases()) {
+    for (const { itemId, kind } of commands) {
+      if (!itemId) continue
+      const raw = rawItem(Number(itemId))
+      const authored = authorItem(itemId)
+      const message = `${label}: unavailable ${kind} ${itemId}`
+      assert(raw?.flags.consuming && raw.flags[kind === 'item' ? 'usable' : 'throwable'], message)
+      assert(authored?.[kind === 'item' ? 'use' : 'throw'], message)
+    }
+  }
+}
 
 /** Check original script entry/operands and authored item routing before playing any browser case. */
 export async function verifyPoisonSources(root) {
@@ -63,7 +127,7 @@ export async function verifyPoisonSources(root) {
     const command = commands[ip]
     assert.deepEqual([command.op, command.advance ?? false], ['end', advance], `PAL script ${ip}`)
   }
-  const poisonId = (itemId) => six.find(({ item }) => item === itemId).poison
+  const poisonId = (itemId) => poisonCombinations.find(({ item }) => item === itemId).poison
   const fireObject = data.objectMagics.find(({ id }) => id === 24)
   const fire = data.magics.find(({ id }) => id === fireObject.magicNumber)
   assert.deepEqual(
@@ -78,7 +142,7 @@ export async function verifyPoisonSources(root) {
   )
   assert(corrections.rules.some(({ id }) => id === 'D14'))
 
-  for (const { item, name, poison, counters, lethal, onUse, onThrow } of six) {
+  for (const { item, name, poison, counters, lethal, onUse, onThrow } of poisonCombinations) {
     nameAndItem(item, name, onUse, onThrow)
     const counterId = poisonId(counters)
     const lethalId = poisonId(lethal)
@@ -157,44 +221,13 @@ export async function verifyPoisonSources(root) {
     [],
     'no original script uses item 137 as a persistent poison',
   )
-  const teams = [
-    [69, [504], [330]],
-    [106, [443, 443], [420, 420]],
-    [138, [500], [2000]],
-    [203, [464], [3000]],
-    [274, [461], [2250]],
-  ]
-  for (const [id, objects, hp] of teams) {
-    const team = data.teams.find((team) => team.id === id)
-    assert.deepEqual(
-      team.enemyObjectIndexes.filter((enemy) => enemy !== 65535),
-      objects,
-    )
-    assert.deepEqual(
-      team.enemies
-        .filter((enemy) => enemy !== 65535)
-        .map((enemy) => data.enemies.find(({ id }) => id === enemy).health),
-      hp,
-    )
-  }
-  assert.equal(
-    data.enemyObjects.find(({ objectIndex }) => objectIndex === 464).resistanceToSorcery,
-    4,
-  )
+  verifyItemRoutes(rawItem, authorItem)
   return {
-    items: six.map(({ item, name, poison, counters, lethal, onUse, onThrow }) => ({
-      item,
-      name,
-      poison,
-      counters,
-      lethal,
-      onUse,
-      onThrow,
-    })),
+    items: structuredClone(poisonCombinations),
     special,
     source: corrections.source,
     throwTerminationCorrection: 'D14',
-    teams: teams.map(([id, objects, hp]) => ({ id, objects, hp })),
+    teams: verifyTeams(data),
     poisonFire: {
       object: fireObject.id,
       magic: fire.id,

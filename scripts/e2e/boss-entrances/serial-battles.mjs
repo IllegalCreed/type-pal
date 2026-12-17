@@ -4,6 +4,8 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { bindPresentedWorld } from './presented-world.mjs'
+import { inspectPalaceMovement, inspectPalaceReturn } from './southern-palace-presentation.mjs'
 import { inspectWorldDialogueCoverage } from './world-dialogue-coverage.mjs'
 
 export function readSerialBattles({ spec, commands, body, teams, objects, enemies }) {
@@ -44,63 +46,30 @@ export function readSerialBattles({ spec, commands, body, teams, objects, enemie
   })
 }
 
-function inspectPalaceMovement(events, contact, launch, game, issues) {
-  const stage = events.filter(
-    ({ kind, visible, scene, order }) =>
-      kind === 'world-drawn' &&
-      visible &&
-      scene === 's278' &&
-      contact.order < order &&
-      order < launch.order,
+function inspectCommands(rows, roles, stage, game, action, check) {
+  const commands = rows
+    .filter(({ kind }) => kind === 'command')
+    .map(({ slot, turn, action: selected }) => ({ slot, turn, ...action(selected, game) }))
+  const defenses = roles.map((_, slot) => [slot, 'defend'])
+  check(
+    stage,
+    'first round uses a defense command for all active slots',
+    commands.filter(({ turn }) => turn === 1).map(({ slot, kind }) => [slot, kind]),
+    defenses,
   )
-  const plans = [
-    ['e4741', 564, 1488, 1048, -4, 2, 4, 'down', 400, 200, 0],
-    ['e4748', 38, 1408, 1104, 8, -8, 4, 'up', 100, 300, 0],
-    ['e4743', 562, 1232, 1192, 8, -4, 10, 'up', 200, 200, 2],
-    ['e4744', 544, 1200, 1176, 8, -4, 10, 'up', 500, 200, 6],
-    ['e4745', 544, 1264, 1208, 8, -4, 10, 'up', 400, 200, 0],
-  ]
-  return plans.map(([id, asset, x, y, dx, dy, count, facing, pause, interval, first]) => {
-    const offset = facing === 'up' ? 6 : 0
-    const expected = Array.from({ length: count + 1 }, (_, i) => ({
-      asset,
-      position: [x + i * dx, y + i * dy],
-      facing,
-      frame: offset + [0, 1, 0, 2][i % 4],
-    })).slice(first)
-    expected.at(-1).frame = offset
-    const poses = []
-    for (const view of stage) {
-      const actor = view.actors[id]
-      if (!actor || (first && actor.position[0] < x + first * dx)) continue
-      const last = poses.at(-1)
-      if (last && isDeepStrictEqual(last.pose.position, actor.position)) continue
-      const { asset, position, facing, frame } = actor
-      poses.push({ atMs: view.atMs, order: view.order, pose: { asset, position, facing, frame } })
-    }
-    const actual = poses.map(({ pose }) => pose)
-    if (!isDeepStrictEqual(actual, expected))
-      issues.push({ issue: 'palace-foreground-movement', actor: id, actual, expected })
-    const timings = poses.slice(1).map(({ atMs }, i) => Math.round(atMs - poses[i].atMs))
-    for (const [i, actual] of timings.entries()) {
-      const start = !first && i === 0
-      const expected = start ? pause : interval
-      // The original waits for the matching frame parity before starting these slow walks.
-      const candidates =
-        game && start && (id === 'e4741' || id === 'e4745')
-          ? [expected, expected + 100]
-          : [expected]
-      if (candidates.every((value) => Math.abs(actual - value) > 75))
-        issues.push({
-          issue: 'palace-foreground-cadence',
-          actor: id,
-          step: first + i + 1,
-          actual,
-          expected: candidates,
-        })
-    }
-    return { id, poses, timings }
-  })
+  // Speed determines execution order. Verify each participant by slot.
+  const executed = rows
+    .filter(
+      (row) =>
+        row.kind === 'action' &&
+        row.turn === 1 &&
+        (game ? row.actor.isEnemy === false : row.action.side === 'player'),
+    )
+    .map((row) => [game ? row.actor.idx : row.action.idx, action(row.action, game).kind])
+    .sort(([left], [right]) => left - right)
+  check(stage, 'executed defense in every active slot on the first turn', executed, defenses)
+  assert(commands.some(({ turn, kind }) => turn > 1 && kind === 'attack'))
+  return commands
 }
 
 export function inspectSerialBattles({
@@ -124,7 +93,8 @@ export function inspectSerialBattles({
   assert.equal(launches.length, source.serial.length, 'native launches in one foreground')
   const finishes = events.filter(({ kind }) => kind === 'battle-finished')
   assert.equal(finishes.length, launches.length, 'each native launch reaches its outcome')
-  const movements = inspectPalaceMovement(events, trigger, launches[0], game, issues)
+  const bindings = bindPresentedWorld(events)
+  const movements = inspectPalaceMovement(events, bindings, trigger, launches[0], game, issues)
   const battles = source.serial.map((facts, i) => {
     const stage = i + 1
     const from = launches[i]
@@ -193,16 +163,7 @@ export function inspectSerialBattles({
         menu.order < firstAction.order,
       `encounter ${stage} visible input and music boundaries`,
     )
-    const commands = rows
-      .filter(({ kind }) => kind === 'command')
-      .map(({ slot, turn, action: selected }) => ({ slot, turn, ...action(selected, game) }))
-    check(
-      stage,
-      'first round uses an actual defense for all active slots',
-      commands.filter(({ turn }) => turn === 1).map(({ slot, kind }) => [slot, kind]),
-      facts.roles.map((_, slot) => [slot, 'defend']),
-    )
-    assert(commands.some(({ turn, kind }) => turn > 1 && kind === 'attack'))
+    const commands = inspectCommands(rows, facts.roles, stage, game, action, check)
     const outcome = game ? 'won' : 'victory'
     check(stage, 'actual victory', to.result, outcome)
     const { exp, cash } = one('victory-summary-drawn')
@@ -238,10 +199,9 @@ export function inspectSerialBattles({
       background: true,
     })
   })
-  const world = new Map(
-    events.filter(({ kind }) => kind === 'world-drawn').map((row) => [row.order, row]),
+  const first = events.find(
+    ({ kind, order, visible }) => kind === 'world-drawn' && visible && order < trigger.order,
   )
-  const first = [...world.values()].find(({ order, visible }) => visible && order < trigger.order)
   const startingRoles = first?.party.map(({ id }) => id)
   check(
     0,
@@ -258,51 +218,16 @@ export function inspectSerialBattles({
     source.lingerAppearance.native.sprite,
   )
 
-  const [col, row, half] = source.commands[35396].operands
-  const [x, y] = [col * 32 + half * 16, row * 16 + half * 8]
-  const gesture = source.commands[35399].operands[1]
-  const sprite = source.commands[35397].operands[1]
-  const from = finishes.at(-1)
-  const through = coverage.at(-1).cues[0]?.firstComplete?.atMs
-  const returnFrames = events.filter(
-    ({ kind, atMs, view, scene }) =>
-      kind === 'world-render' &&
-      scene === spec.scene &&
-      view !== null &&
-      from.atMs < atMs &&
-      atMs <= through,
-  )
-  assert(returnFrames.length, 'actual first palace return composed before speech')
-  for (const receipt of returnFrames) {
-    const composed = world.get(receipt.view)
-    const actual = composed && {
-      leader: composed.leader,
-      camera: composed.camera,
-      cast: Object.keys(composed.actors).sort(),
-      party: composed.party.map(({ id, spriteId, world, frame }) => [
-        id,
-        visibleSprite(spriteId),
-        world,
-        frame,
-      ]),
-      visible: composed.visible,
-    }
-    const expected = {
-      leader: [x, y],
-      camera: [x - 160, y - 112],
-      cast: ['e4749'],
-      party: [['li-xiaoyao', sprite, [x, y], gesture]],
-      visible: true,
-    }
-    if (!isDeepStrictEqual(actual, expected)) {
-      issues.push({
-        issue: 'palace-wrong-first-return-composition',
-        order: receipt.order,
-        actual,
-        expected,
-      })
-      break
-    }
-  }
-  return { issues, battles, coverage, movements, returnFrames: returnFrames.length }
+  const returnFrames = inspectPalaceReturn({
+    events,
+    bindings,
+    commands: source.commands,
+    scene: spec.scene,
+    from: finishes.at(-1),
+    cues: coverage.at(-1).cues,
+    control,
+    visibleSprite,
+    issues,
+  })
+  return { issues, battles, coverage, movements, returnFrames }
 }

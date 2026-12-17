@@ -3,6 +3,7 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { bindPresentedWorld, isBottomEdgeCull } from './presented-world.mjs'
 import { inspectWorldDialogueCoverage } from './world-dialogue-coverage.mjs'
 
 const pose = ({ asset, position, facing, frame }) => [asset, position, facing, frame]
@@ -30,7 +31,7 @@ export function inspectCourtyardPresentation({ events, draws, boundaries, source
   const issues = []
   const firstCaption = coverage.cues[0]?.firstComplete?.atMs ?? launch.atMs
   const world = events.filter(({ kind }) => kind === 'world-drawn')
-  const byOrder = new Map(world.map((row) => [row.order, row]))
+  const bindings = bindPresentedWorld(events)
   const stages = []
   const water = []
   const expectedWater = [618, [736, 320], 'down']
@@ -40,11 +41,10 @@ export function inspectCourtyardPresentation({ events, draws, boundaries, source
       receipt.kind !== 'world-render' ||
       receipt.scene !== scene ||
       receipt.atMs < firstCaption ||
-      receipt.order >= launch.order ||
-      receipt.view === null
+      receipt.order >= launch.order
     )
       continue
-    const drawing = byOrder.get(receipt.view)
+    const drawing = bindings.get(receipt)
     if (!drawing?.visible || !receipt.backdrop?.textured || receipt.backdrop.dark) {
       issues.push({ issue: 'courtyard-unbound-render', order: receipt.order })
       continue
@@ -140,19 +140,22 @@ export function inspectCourtyardPresentation({ events, draws, boundaries, source
     ]),
     lowerEdge: {},
   }
-  // Game tests NPC Y four pixels below its blit rectangle. Reforge clips the actual rectangle.
-  // Check the complete edge cast against Game's independent cull receipts.
   if (arrival) {
-    const [left, top] = arrival.camera
-    const edge = game ? (arrival.edgeActors ?? {}) : arrival.actors
+    // On the s081 handoff e1535 intersects the last three rows. Both engines
+    // select its left-facing frame but reject it before drawing the street.
+    const edge = arrival.edgeActors ?? {}
+    if (!Object.hasOwn(edge, 'e1535'))
+      issues.push({ issue: 'courtyard-unexplained-clipped-actor', actor: 'e1535' })
     for (const [id, row] of Object.entries(edge)) {
-      const [x, y, width] = row.rect
-      const blitY = y - top
-      if (blitY < 196 || blitY >= 200 || x + width <= left || x >= left + 320) continue
-      if (game && row.cullVy !== blitY + 4)
+      if (
+        Object.hasOwn(arrival.actors, id) ||
+        !isBottomEdgeCull(row, arrival.camera, game) ||
+        (id === 'e1535' && !isDeepStrictEqual(pose(row), [137, [1488, 1144], 'left', 1]))
+      ) {
         issues.push({ issue: 'courtyard-unexplained-clipped-actor', actor: id, actual: row })
+        continue
+      }
       newFrame.lowerEdge[id] = { pose: pose(row), rect: row.rect }
-      delete newFrame.actors[id]
     }
     const [{ foot } = {}] = arrival.party ?? []
     const expectedFoot = [160, game ? 116 : 119]

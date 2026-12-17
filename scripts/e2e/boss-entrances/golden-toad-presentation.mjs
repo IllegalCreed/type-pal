@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual } from 'node:util'
 import { compareRenderedDialogue, sourceDialogueGroups } from '../rendered-dialogue-comparison.mjs'
+import { assertTouchEntry, cameraAt, gridFromDisk, worldPosition } from './scene-geometry.mjs'
 
 const deltas = {
   ArrowUp: [0, -1],
@@ -9,8 +10,6 @@ const deltas = {
   ArrowLeft: [-1, 0],
 }
 
-const world = ([col, row]) => [16 * (col - row), 8 * (col + row)]
-const camera = ([x, y]) => [x - 160, y - 112]
 const signed = (word) => (word << 16) >> 16
 
 function walkFrom(start, runs) {
@@ -46,13 +45,10 @@ export function readGoldenToadSources(data, commands, spec) {
   ]) {
     const trigger = scene.eventObjects.find(({ id }) => `e${id}` === door.owner)
     assert.equal(trigger.triggerLabel, `L_${door.ip}`)
-    const [x, y, half] = commands[door.ip + 1].operands
-    assert.deepEqual(arrival, [x + y + half, y - x, 0])
+    assert.deepEqual(arrival, gridFromDisk(commands[door.ip + 1].operands))
     assert.equal(commands[door.ip].sceneId, Number(target.slice(1)) + 1)
-    const inside = ([col, row]) =>
-      Math.abs(16 * (col - row) - trigger.x) + 2 * Math.abs(8 * (col + row) - trigger.y) <
-      (trigger.triggerMode - 4) * 32 + 16
-    assert(!inside(steps.at(-1).from) && inside(steps.at(-1).to))
+    const { from, to } = steps.at(-1)
+    assertTouchEntry(trigger, from, to)
   }
   assert.deepEqual(commands[21473].operands, [102, revisit.hookIp, 0])
   const firstVisit = data.rfScene.entities
@@ -100,7 +96,7 @@ export function readGoldenToadSources(data, commands, spec) {
 
   const toad = caveActor(commands[21485].operands[0] - 1)
   const collectible = caveActor(commands[21548].operands[0] - 1)
-  const back = [world(revisit.arrival)]
+  const back = [worldPosition(revisit.arrival)]
   for (const ip of [21490, 21492]) {
     assert.equal(commands[ip].opcode, 0x6e)
     const [dx, dy] = commands[ip].operands.map(signed)
@@ -150,13 +146,12 @@ export function inspectGoldenToadPresentation({
   const check = (rule, actual, expected) => {
     if (!isDeepStrictEqual(actual, expected)) issues.push({ rule, actual, expected })
   }
-  const roleFrames = { 'li-xiaoyao': 2, 'lin-yueru': 7 }
   const feet = (draw) =>
     draw?.party
       .toSorted((a, b) => a.slot - b.slot)
       .map(({ id, spriteId, frame, world }) => [
         id,
-        game ? spriteId : roleFrames[spriteId],
+        game ? spriteId : source.spriteChunks.get(spriteId),
         frame,
         world,
       ])
@@ -189,10 +184,10 @@ export function inspectGoldenToadPresentation({
     [revisit.scene, revisit.arrival, 0, [16, -8]],
     [scene, revisit.checkpoint, 6, [-16, 8]],
   ].map(([id, pos, frame, [dx, dy]]) => {
-    const [x, y] = world(pos)
+    const [x, y] = worldPosition(pos)
     return [
       id,
-      camera([x, y]),
+      cameraAt([x, y]),
       [x, y],
       [
         ['li-xiaoyao', 2, frame, [x, y]],
@@ -217,7 +212,7 @@ export function inspectGoldenToadPresentation({
   check(
     'both scripted backward steps draw at the source coordinates',
     backward.map(({ leader, camera }) => [leader, camera]),
-    facts.back.map((pos) => [pos, camera(pos)]),
+    facts.back.map((pos) => [pos, cameraAt(pos)]),
   )
   const nearBeat = (ms) => Math.abs(ms - 100) <= 55
   check(
@@ -280,8 +275,8 @@ export function inspectGoldenToadPresentation({
       body && [body.asset, body.position, body.frame],
     ],
     [
-      camera(world(spec.contact)),
-      world(spec.contact),
+      cameraAt(worldPosition(spec.contact)),
+      worldPosition(spec.contact),
       feet(contact),
       undefined,
       [facts.toad.asset, facts.toad.position, facts.toad.frame],

@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { compareRenderedDialogue } from '../rendered-dialogue-comparison.mjs'
+import { bindPresentedWorld } from './presented-world.mjs'
 
 const text = (lines) => lines.join('').replace(/\s/gu, '')
 const hasDialogue = (slots) =>
@@ -31,29 +32,22 @@ function castAt(frame, actors) {
   )
 }
 
-function readCues(proof, draws, world, actors, frames) {
+function readCues(proof, draws, actors, frames) {
   return (proof.checked ?? []).map((row) => {
     const time = cueFrames(draws, row)
     const views = []
     if (time && actors.length) {
       const { from, until } = time
-      const painted = frames.length
-        ? frames.filter(
-            ({ renderId }) => renderId >= from.renderId && renderId < (until?.renderId ?? Infinity),
-          )
-        : [
-            world.findLast(({ atMs }) => atMs <= from.atMs),
-            ...world.filter(({ atMs }) => atMs > from.atMs && atMs < (until?.atMs ?? Infinity)),
-          ]
-      for (const frame of painted) {
-        if (!frame) continue
+      for (const frame of frames) {
+        if (!(frame.renderId >= from.renderId && frame.renderId < (until?.renderId ?? Infinity)))
+          continue
         const cast = castAt(frame, actors)
         const view = { leader: frame.leader, camera: frame.camera, cast }
         if (!isDeepStrictEqual(view, views.at(-1)?.view))
           views.push({
             order: frame.order,
             atMs: frame.atMs,
-            ...(frame.renderId !== undefined && { renderId: frame.renderId }),
+            renderId: frame.renderId,
             view,
           })
       }
@@ -81,7 +75,7 @@ function dialogueSpans(draws, endAtMs) {
   return spans
 }
 
-function inspectWorldFrames(frames, world, draws, end) {
+function inspectWorldFrames(frames, bindings, draws, end) {
   const spans = dialogueSpans(draws, end)
 
   const issues = []
@@ -89,7 +83,6 @@ function inspectWorldFrames(frames, world, draws, end) {
     return { issues: [{ issue: 'missing-continuous-world-frames' }], spans, checkedFrames: 0 }
   const gap = frames.find((frame, i) => i > 0 && frame.renderId !== frames[i - 1].renderId + 1)
   if (gap) issues.push({ issue: 'missing-submitted-world-frame', at: gap })
-  const views = new Map(world.map((frame) => [frame.order, frame]))
   const dialogue = frames.filter((frame) => frame.dialogue)
   if (!dialogue.length) issues.push({ issue: 'missing-dialogue-on-submitted-world-frames' })
   for (const span of spans) {
@@ -101,7 +94,7 @@ function inspectWorldFrames(frames, world, draws, end) {
     ({ renderId, slots }) => hasDialogue(slots) && !frameIds.has(renderId),
   )
   if (missingDraw) issues.push({ issue: 'unbound-dialogue-draw', at: missingDraw })
-  const firstBad = dialogue.find(({ backdrop, view }) => !backdrop || !views.has(view))
+  const firstBad = dialogue.find((frame) => !frame.backdrop || !bindings.has(frame))
   if (firstBad) issues.push({ issue: 'missing-painted-dialogue-background', at: firstBad })
   const hidden = dialogue.find(({ backdrop }) => backdrop && (backdrop.dark || !backdrop.textured))
   if (hidden) issues.push({ issue: 'dialogue-background-hidden', at: hidden })
@@ -118,7 +111,7 @@ function inspectWorldFrames(frames, world, draws, end) {
   return { issues, spans: renderedSpans, checkedFrames: dialogue.length }
 }
 
-/** Source cue groups are the denominator. Independent world draws bind the visible poses. */
+/** Source cue groups are the denominator. Only submitted dialogue frames witness poses. */
 export function inspectWorldDialogueCoverage({
   phase,
   scene,
@@ -133,36 +126,26 @@ export function inspectWorldDialogueCoverage({
 }) {
   const inWindow = (row) => row.scene === scene && row.atMs >= start && row.atMs < end
   const dialogue = draws.filter(inWindow)
-  const carriesView = (event) => event.kind === 'world-drawn' && event.scene === scene
-  const entering =
-    background && events.findLast((event) => carriesView(event) && event.atMs < start)
-  const world = events.filter((event) => carriesView(event) && inWindow(event))
-  if (entering) world.unshift(entering)
   const proof = compareRenderedDialogue(dialogue, expected, locale)
   const issues = [...proof.findings]
   const frames = background
     ? events.filter((event) => event.kind === 'world-render' && inWindow(event))
     : []
-  const byOrder = new Map(world.map((frame) => [frame.order, frame]))
-  const visibleFrames = frames.flatMap(({ view, backdrop, renderId, atMs, dialogue }) => {
-    const drawing = byOrder.get(view)
+  const bindings = bindPresentedWorld(background ? events : [])
+  const visibleFrames = frames.flatMap((frame) => {
+    const { backdrop, renderId, atMs, dialogue } = frame
+    const drawing = bindings.get(frame)
     return dialogue && drawing && backdrop?.textured && !backdrop.dark
       ? [{ ...drawing, renderId, atMs }]
       : []
   })
-  const cues = readCues(
-    proof,
-    dialogue,
-    world.filter(({ visible }) => visible),
-    actors,
-    visibleFrames,
-  )
+  const cues = readCues(proof, dialogue, actors, visibleFrames)
   for (const cue of cues)
     if (actors.length && cue.firstComplete && !cue.views.length)
       issues.push({ issue: 'missing-key-actor-draw', cue: cue.cue })
   let backdrop
   if (background) {
-    backdrop = inspectWorldFrames(frames, world, dialogue, end)
+    backdrop = inspectWorldFrames(frames, bindings, dialogue, end)
     issues.push(...backdrop.issues)
   }
   return {

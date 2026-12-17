@@ -5,6 +5,7 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { assertTouchEntry } from './scene-geometry.mjs'
 
 export function woodTaoistCommand({ turn, selectingPlayerId, snapshot }, command) {
   if (selectingPlayerId === 'anu' && turn >= 4) {
@@ -21,10 +22,7 @@ export function woodTaoistCommand({ turn, selectingPlayerId, snapshot }, command
 export function readWoodTaoistSources(data, commands, spec, object) {
   const { scene, world } = spec
   const owner = data.gameScene.eventObjects.find(({ id }) => `e${id}` === spec.owner)
-  const distance = ([col, row]) =>
-    Math.abs(16 * (col - row) - owner.x) + 2 * Math.abs(8 * (col + row) - owner.y)
-  const range = (owner.triggerMode - 4) * 32 + 16
-  assert(distance(spec.start) >= range && distance(spec.contact) < range)
+  assertTouchEntry(owner, spec.start, spec.contact)
   assert.deepEqual(spec.contact, [spec.start[0] - 1, spec.start[1], spec.start[2]])
   assert.equal(commands[25116].sceneId, 182)
   assert.deepEqual(commands[25117].operands, commands[27200].operands)

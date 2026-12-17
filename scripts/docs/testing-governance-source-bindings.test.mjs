@@ -61,3 +61,42 @@ test('rejects a source that changes after admission even outside the cited range
   bytes = Buffer.concat([bytes, Buffer.from('\n')])
   assert.throws(() => replay.assertUnchanged(), /source changed during read/)
 })
+
+test('the battle publication checks the current caller and replays only its original implementation', () => {
+  const replay = loadGovernanceSourceBindings(admission, base, read)
+  const entry = JSON.parse(read(testingCatalogPath)).entries.find(
+    (row) => row.id === 'q2-battle-foundation',
+  )
+  const old = 'scripts/e2e/battle-foundation-scenarios.mjs'
+  const revised = 'scripts/e2e/battle-scenario-builder.mjs'
+  assert(
+    entry.sourceRefs.some(
+      (ref) => ref.path === revised && ref.anchor === 'export function defineSetup(',
+    ),
+  )
+  assert.deepEqual(replay.priorBattleTool(old), base(old))
+  assert.equal(replay.priorBattleTool(revised), undefined)
+  assert.equal(replay.priorBattleTool('scripts/e2e/battle-trace-contract.test.mjs'), undefined)
+  assert.equal(replay.publishedEntry(entry, revised), entry)
+  const changed = (path) =>
+    path === revised ? Buffer.concat([read(path), Buffer.from('\n')]) : read(path)
+  assert.throws(
+    () => loadGovernanceSourceBindings(admission, base, changed),
+    /hash mismatch.*battle-scenario-builder/,
+  )
+})
+
+test('a self-consistent change to an adapter reference cannot replace the reviewed battle projection', () => {
+  const target = 'scripts/e2e/battle-reforge-adapter.mjs'
+  const catalog = JSON.parse(read(testingCatalogPath))
+  const entry = catalog.entries.find((row) => row.id === 'q2-battle-foundation')
+  const ref = entry.sourceRefs.find((row) => row.path === target)
+  ref.anchor = 'runBattleTrial('
+  assert(read(target).toString().split('\n')[Number(ref.lines) - 1].includes(ref.anchor))
+  const altered = (path) =>
+    path === testingCatalogPath ? Buffer.from(JSON.stringify(catalog)) : read(path)
+  assert.throws(
+    () => loadGovernanceSourceBindings(admission, base, altered),
+    /battle tool projection/,
+  )
+})

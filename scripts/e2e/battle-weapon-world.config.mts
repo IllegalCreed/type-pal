@@ -1,16 +1,11 @@
 import assert from 'node:assert/strict'
+import ts from 'typescript'
 import type { Plugin } from 'vite'
 import game from '../../packages/game/vite.config'
 import reforge from '../../packages/reforge/vite.config'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 
-function replace(code: string, anchor: string, replacement: string): string {
-  assert.equal(code.split(anchor).length, 2, `world equipment witness moved: ${anchor}`)
-  return code.replace(anchor, replacement)
-}
-
-function after(code: string, anchor: string, addition: string): string {
-  return replace(code, anchor, `${anchor}\n${addition}`)
-}
+const { replaceOnce, after } = observationAnchors('world equipment witness moved')
 
 function gameRead(code: string): string {
   return after(
@@ -97,13 +92,26 @@ import { createBattlePlayers as worldEquipmentBattlePlayers } from './battle/bat
 ${result}`
 }
 
+// The panel owns its paint. Bind to its body, independent of the next export or comment.
+function observePanel(code: string, paint: (body: string, block: ts.Block) => string): string {
+  const file = ts.createSourceFile('panel.ts', code, ts.ScriptTarget.Latest, true)
+  const panels = file.statements
+    .filter(ts.isFunctionDeclaration)
+    .filter((fn) => fn.name?.text === 'drawEquipPickRole')
+  const body = panels[0]?.body
+  assert(panels.length === 1 && body, 'expected one native drawEquipPickRole body')
+  const start = body.getStart(file) + 1
+  const end = body.end - 1
+  return code.slice(0, start) + paint(code.slice(start, end), body) + code.slice(end)
+}
+
 function gameEquipmentDraw(code: string): string {
   let instrumented = after(
     code,
     '  if (!item) return',
     '  const witness = globalThis.__worldEquipmentEvidence\n  witness?.begin()',
   )
-  instrumented = replace(
+  instrumented = replaceOnce(
     instrumented,
     '    if (icon) blitSpriteOpaque(fb, icon, EQUIP_IMAGE_BOX.x + 8, EQUIP_IMAGE_BOX.y + 8)',
     `    if (icon) {
@@ -119,7 +127,7 @@ function gameEquipmentDraw(code: string): string {
     'getPlayerFleeRate',
   ]) {
     const call = `${getter}(gs, playerRoleId)`
-    instrumented = replace(instrumented, call, `(witness?.stat ?? ((value) => value))(${call})`)
+    instrumented = replaceOnce(instrumented, call, `(witness?.stat ?? ((value) => value))(${call})`)
   }
   instrumented = after(
     instrumented,
@@ -140,25 +148,33 @@ function gameEquipmentDraw(code: string): string {
 }
 
 function gamePaint(code: string): string {
-  const anchor = '    }\n  }\n}\n\nexport function drawEquipMenu'
-  const tail = `
+  return `${gameEquipmentDraw(code)}
   witness?.draw({
     selected: String(wItem),
     role: playerRoleId,
     equipment: gs.PlayerRolesRuntime.rgwEquipment.map((slot) => slot[playerRoleId] ? String(slot[playerRoleId]) : ''),
     source: 'Game:drawEquipPickRole',
-  })`
-  return replace(
-    gameEquipmentDraw(code),
-    anchor,
-    `    }\n  }${tail}\n}\n\nexport function drawEquipMenu`,
-  )
+  })
+`
 }
 
-function reforgePaint(code: string): string {
+function reforgePaint(code: string, body: ts.Block): string {
+  // Use the same party lookup for the guard, the rendered attributes and the six slots.
+  const lookups = body.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => statement.declarationList.declarations)
+    .filter(
+      ({ initializer }) =>
+        initializer &&
+        ts.isCallExpression(initializer) &&
+        initializer.expression.getText() === 'world.party.find',
+    )
+  const binding = lookups[0]?.name
+  assert(lookups.length === 1 && binding && ts.isIdentifier(binding), 'expected one wearer lookup')
+  const wearer = binding.text
   let instrumented = after(
     code,
-    '  if (!caster) return',
+    `  if (!${wearer}) return`,
     '  const witness = globalThis.__worldEquipmentEvidence\n  witness?.begin()',
   )
   instrumented = after(
@@ -168,7 +184,7 @@ function reforgePaint(code: string): string {
   )
   const draw =
     '    if (count > 0) drawNumber(ctx, count, PR_ITEM_AMOUNT_RIGHT, PR_ITEM_AMOUNT_Y, assets.numsCyan)'
-  instrumented = replace(
+  instrumented = replaceOnce(
     instrumented,
     draw,
     `    if (count > 0) {
@@ -178,11 +194,8 @@ function reforgePaint(code: string): string {
       })
     }`,
   )
-  instrumented = replace(
-    instrumented,
-    '      effectiveStat(caster, stat, items),',
-    '      (witness?.stat ?? ((value) => value))(effectiveStat(caster, stat, items)),',
-  )
+  const stat = `effectiveStat(${wearer}, stat, items)`
+  instrumented = replaceOnce(instrumented, stat, `(witness?.stat ?? ((value) => value))(${stat})`)
   instrumented = after(
     instrumented,
     '      { glyphs, shadow: true, forceRgba: color },\n    )',
@@ -191,21 +204,15 @@ function reforgePaint(code: string): string {
       x: PR_ROLE_BOX.x + PR_ROLE_NAME.dx, y: PR_ROLE_BOX.y + PR_ROLE_NAME.dy + index * PR_ROLE_LINE,
     })`,
   )
-  return replace(
-    instrumented,
-    '  })\n}\n\n/** 大世界装备面板',
-    `  })
+  return `${instrumented}
   witness?.draw({
     selected: state.selectedItemId,
-    role: caster.template,
-    equipment: PR_SLOTS.map(({ slot }) => caster.equipment[slot] ?? ''),
+    role: ${wearer}.template,
+    equipment: PR_SLOTS.map(({ slot }) => ${wearer}.equipment[slot] ?? ''),
     source: 'Reforge:drawEquipPickRole',
   })
   witness?.present(() => ctx.getImageData(0, 0, ctx.canvas.width, ctx.canvas.height))
-}
-
-/** 大世界装备面板`,
-  )
+`
 }
 
 const engine = process.env.Q2_WHIP_WORLD_ENGINE
@@ -216,17 +223,19 @@ const observe: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(code, id) {
-    const file = id.split('?')[0]?.replaceAll('\\', '/')
+    const file = battleSourceFile(id, engine)
+    if (!file) return null
+    assert(!code.includes('__worldEquipment'), `world equipment instrumented twice: ${file}`)
     if (engine === 'game') {
-      if (file?.endsWith('/packages/game/src/shell/bootstrap.ts')) return gameRead(code)
-      if (file?.endsWith('/packages/game/src/present/menu/draw-equip.ts')) return gamePaint(code)
-      if (file?.endsWith('/packages/game/src/present/present.ts'))
+      if (file === 'shell/bootstrap.ts') return gameRead(code)
+      if (file === 'present/menu/draw-equip.ts') return observePanel(code, gamePaint)
+      if (file === 'present/present.ts')
         return after(
           code,
           '  ctx2d.putImageData(img, 0, 0)',
           '  globalThis.__worldEquipmentEvidence?.present(() => img)',
         )
-      if (file?.endsWith('/packages/game/src/core/menu/menu-driver.ts'))
+      if (file === 'core/menu/menu-driver.ts')
         return after(
           code,
           "          setItemScriptEntry(gs, item, 'scriptOnEquip', runEquipScript(gs, sid, picked.roleId))",
@@ -234,9 +243,9 @@ const observe: Plugin = {
             role: picked.roleId, item: String(item.id), entry: sid, source: 'Game:runEquipScript',
           })`,
         )
-      if (file?.endsWith('/packages/game/src/core/event-opcode-player.ts')) {
+      if (file === 'core/event-opcode-player.ts') {
         const end = '      return true\n    }\n\n    case OP_POISON_PLAYER: {'
-        return replace(
+        return replaceOnce(
           code,
           end,
           `      globalThis.__worldEquipmentEvidence?.remove({
@@ -248,10 +257,10 @@ ${end}`,
       }
       return null
     }
-    if (file?.endsWith('/packages/reforge/src/main.ts')) {
+    if (file === 'main.ts') {
       const end =
         '        else world.inventory.push({ itemId, count: 1 })\n      }\n    },\n    setEntityFacing:'
-      return replace(
+      return replaceOnce(
         reforgeRead(code),
         end,
         `        else world.inventory.push({ itemId, count: 1 })
@@ -264,7 +273,7 @@ ${end}`,
     setEntityFacing:`,
       )
     }
-    if (file?.endsWith('/packages/reforge/src/menu/menu-session.ts'))
+    if (file === 'menu/menu-session.ts')
       return after(
         code,
         '        const r = equipApply(this.#equipMenu, world, project.items)',
@@ -274,7 +283,7 @@ ${end}`,
           role: wearer.template, item: observed.selectedItemId, source: 'Reforge:equipApply',
         })`,
       )
-    if (file?.endsWith('/packages/reforge/src/menu/equip-box.ts')) return reforgePaint(code)
+    if (file === 'menu/equip-box.ts') return observePanel(code, reforgePaint)
     return null
   },
 }

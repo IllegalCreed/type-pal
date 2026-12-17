@@ -11,7 +11,8 @@ const invariant = (condition, message) => {
 const activeStatuses = (status) =>
   Object.fromEntries(Object.entries(status).filter(([, rounds]) => rounds > 0))
 const poisonFields = (entries) => {
-  const poisons = [...new Set(entries.map(({ poisonId }) => poisonId))].sort((a, b) => a - b)
+  // Sort a copy for comparison. Duplicate slots must remain visible to the trace validator.
+  const poisons = entries.map(({ poisonId }) => poisonId).sort((a, b) => a - b)
   return poisons.length ? { poisons } : {}
 }
 const clone = (value) => structuredClone(value)
@@ -24,24 +25,19 @@ let selection
 let selectingSlot
 let usableMenu
 let throwableMenu
-let beforeAction
-let beforeGuards
-let beforeGrowth
-let beforeTurn
-let beforeClockMs
-let beforeRoundPoisons
-let incapacitatedSlot
+// The stepBattle callbacks bracket a single synchronous core call. Publication consumes
+// its inputs before BattleSession clears lastAction and starts the animation.
+let pendingStep
 let visualAction
 let activeDialogue
-let beforeLog = 0
 let terminal
 let sessionReady = false
 let settlementCount = 0
+let settlementReady = false
 let commandCount = 0
 let targetCancels = 0
 let seeded
 let failure
-let running
 const controller = new AbortController()
 
 function partyLabel(player) {
@@ -80,7 +76,7 @@ function snapshot(persistent = false) {
         level: character.level,
         exp: character.exp,
         statuses,
-        ...(persistent ? {} : poisonFields(player.poisons)),
+        ...poisonFields(persistent ? (character.poisons ?? []) : player.poisons),
       }
     }),
     enemies: Array.from({ length: 5 }, (_, slot) => {
@@ -115,6 +111,35 @@ function nativePoisons(state) {
   ]
 }
 
+function actionTarget(index, action, skillId) {
+  if (action.kind === 'pass' || action.kind === 'defend') return { targetId: null }
+  const enemy = action.side === 'enemy'
+  const target =
+    action.kind === 'item'
+      ? nativeState.items[action.itemId]?.use?.target
+      : action.kind === 'throw'
+        ? nativeState.items[action.itemId]?.throw?.target
+        : skillId === undefined
+          ? undefined
+          : nativeState.skills[skillId]?.target
+  const sweep = action.kind === 'attack' && !enemy && nativeState.players[index].attackAll
+  if (target === 'allAllies' || target === 'allEnemies' || sweep) {
+    // The skill's allies are relative to its caster, not to the party.
+    const affectsPlayers = (target === 'allAllies') !== enemy
+    return { targetId: null, targetSide: affectsPlayers ? 'player' : 'enemy' }
+  }
+  // The menu omits the ally slot for self-casts and solo one-ally commands.
+  const implicit = target === 'self' || (target === 'oneAlly' && nativeState.players.length === 1)
+  const allySlot = enemy
+    ? action.targetPlayerIdx
+    : (action.targetAllyIdx ?? (implicit ? index : undefined))
+  const targetId =
+    allySlot === undefined
+      ? enemyLabel(action.targetEnemyIdx)
+      : partyLabel(nativeState.players[allySlot])
+  return { targetId }
+}
+
 function semanticAction(index, action) {
   const isEnemy = action.side === 'enemy'
   const player = !isEnemy && nativeState.players[index]
@@ -124,39 +149,14 @@ function semanticAction(index, action) {
     `unsupported Reforge action ${kind}`,
   )
   const skillId = action.skillId ?? (kind === 'coop' ? player.cooperativeMagicSkillId : undefined)
-  const itemTarget = kind === 'item' ? nativeState.items[action.itemId]?.use?.target : undefined
-  const throwTarget = kind === 'throw' ? nativeState.items[action.itemId]?.throw?.target : undefined
-  const skillTarget = skillId === undefined ? undefined : nativeState.skills[skillId]?.target
   invariant(kind !== 'coop' || skillId, 'Reforge co-op action lacks its native skill ID')
-  const all =
-    itemTarget === 'allAllies' ||
-    throwTarget === 'allEnemies' ||
-    skillTarget === 'allAllies' ||
-    skillTarget === 'allEnemies' ||
-    (kind === 'attack' && player?.attackAll)
-  const allAllies = itemTarget === 'allAllies' || skillTarget === 'allAllies'
-  const targetSide = all && ((isEnemy ? !allAllies : allAllies) ? 'player' : 'enemy')
-  let targetId = null
-  if (kind !== 'defend' && kind !== 'pass' && !all) {
-    // A solo party can immediately commit one-ally actions. The core uses the actor as the target.
-    const allyTarget = itemTarget ?? skillTarget
-    const implicitAllySlot =
-      allyTarget === 'self' || (allyTarget === 'oneAlly' && nativeState.players.length === 1)
-        ? index
-        : undefined
-    const allySlot = isEnemy ? action.targetPlayerIdx : (action.targetAllyIdx ?? implicitAllySlot)
-    targetId =
-      allySlot === undefined
-        ? enemyLabel(action.targetEnemyIdx)
-        : partyLabel(nativeState.players[allySlot])
-  }
+  const target = actionTarget(index, action, skillId)
   return {
     turn: nativeState.turn,
     actorId: isEnemy ? enemyLabel(index) : partyLabel(player),
     ...(isEnemy ? { actorSide: 'enemy' } : {}),
     kind,
-    targetId,
-    ...(targetSide ? { targetSide } : {}),
+    ...target,
     ...(kind === 'item' || kind === 'throw' ? { itemId: action.itemId } : {}),
     ...(kind === 'cast' || kind === 'coop' ? { skillId } : {}),
   }
@@ -166,6 +166,73 @@ const evidence = () => {
   invariant(globalThis.__battleEvidence, 'factual battle observer was not installed')
   return globalThis.__battleEvidence
 }
+
+function passReason(state, slot, action, playersBefore) {
+  if (!action) return { inaction: 'incapacitated' }
+  if (action.kind !== 'pass') return {}
+  const isEnemy = action.side === 'enemy'
+  const unit = (isEnemy ? state.enemies : state.players)[slot]
+  invariant(unit.hp > 0, 'Q2 Reforge pass lacks a native reason')
+  if (unit.status.sleep > 0 || unit.status.paralyzed > 0) return { inaction: 'incapacitated' }
+  if (!isEnemy && state.coopThisTurn) return { inaction: 'cooperative-action' }
+  if (unit.status.confused > 0) return { inaction: 'confusion' }
+  invariant(
+    isEnemy &&
+      !unit.def.ai.rules?.length &&
+      unit.fallback?.action.kind === 'pass' &&
+      unit.fallback.chancePercent === 100 &&
+      playersBefore.some(({ hp }) => hp > 0),
+    'Q2 Reforge pass lacks a native reason',
+  )
+  return { inaction: 'scripted-pass', scriptedPass: { fallback: clone(unit.fallback) } }
+}
+
+function recordAction(state, before) {
+  const action = state.lastAction
+  const { incapacitatedSlot } = before
+  if (!action && incapacitatedSlot === undefined) return
+  const isEnemy = action?.side === 'enemy'
+  const slot = action?.idx ?? incapacitatedSlot
+  const guardSlot = isEnemy
+    ? action.targetPlayerIdx
+    : action?.kind === 'attackMate'
+      ? action.targetAllyIdx
+      : slot
+  const pass = passReason(state, slot, action, before.snapshot.players)
+  const executed = action
+    ? semanticAction(slot, action)
+    : {
+        turn: state.turn,
+        actorId: partyLabel(state.players[slot]),
+        kind: 'pass',
+        targetId: null,
+      }
+  if (action) visualAction = executed
+  evidence().action({
+    ...executed,
+    before: before.snapshot,
+    after: snapshot(),
+    guard: {
+      before: before.guards[guardSlot] ?? false,
+      after: state.players[guardSlot]?.defending ?? false,
+    },
+    native: {
+      lastAction: action ? JSON.parse(JSON.stringify(action)) : null,
+      actionLog: state.log.slice(before.logStart),
+      ...pass,
+      ...(!isEnemy
+        ? {
+            growthBefore: before.growth[slot],
+            growthAfter: { ...state.players[slot].hiddenCounts },
+          }
+        : {}),
+    },
+    source: action
+      ? 'BattleSession:stepBattle:before-lastAction-consumption'
+      : 'performPlayerAction:incapacitated-return',
+  })
+}
+
 const harness = {
   engine: 'reforge',
   ready: false,
@@ -176,7 +243,8 @@ const harness = {
     seeded = createSeedableRng(scenario.seed)
     const sourceToken = await assertProjectSaveReadable(project.source)
     const revision = await battleTrialRevision(project)
-    running = runBattleTrial(project, scenario.reforge.config, {
+    // The trial host owns the resource preparation. The driver polls read() for failures.
+    void runBattleTrial(project, scenario.reforge.config, {
       signal: controller.signal,
       sourceToken,
       revision,
@@ -193,10 +261,7 @@ const harness = {
       .catch((error) => {
         failure = String(error)
         evidence().fail(error)
-        throw error
       })
-    // The host owns its asynchronous resource preparation; callers observe readiness through read().
-    void running.catch(() => {})
   },
   random() {
     invariant(seeded, 'battle RNG used before the declared fixture was launched')
@@ -298,96 +363,42 @@ const harness = {
   },
   beforeStep(state, clockMs) {
     nativeState = state
-    beforeTurn = state.turn
-    beforeClockMs = clockMs
-    beforeAction = snapshot()
-    beforeGuards = state.players.map(({ defending }) => defending)
-    beforeGrowth = state.players.map(({ hiddenCounts }) => ({ ...hiddenCounts }))
-    beforeLog = state.log.length
-    beforeRoundPoisons = state.actionQueue.length ? undefined : nativePoisons(state)
-    incapacitatedSlot = undefined
+    pendingStep = {
+      turn: state.turn,
+      clockMs,
+      snapshot: snapshot(),
+      guards: state.players.map(({ defending }) => defending),
+      growth: state.players.map(({ hiddenCounts }) => ({ ...hiddenCounts })),
+      logStart: state.log.length,
+      poisons: state.actionQueue.length ? undefined : nativePoisons(state),
+    }
   },
   incapacitated(slot) {
-    invariant(incapacitatedSlot === undefined, 'two incapacitated actors in one core step')
-    incapacitatedSlot = slot
+    invariant(
+      pendingStep.incapacitatedSlot === undefined,
+      'two incapacitated actors in one core step',
+    )
+    pendingStep.incapacitatedSlot = slot
   },
   afterStep(state) {
     nativeState = state
-    if (state.turn === beforeTurn + 1) {
+    const before = pendingStep
+    pendingStep = undefined
+    if (state.turn === before.turn + 1) {
       evidence().round({
-        turn: beforeTurn,
-        clockMs: beforeClockMs,
-        before: beforeAction,
+        turn: before.turn,
+        clockMs: before.clockMs,
+        before: before.snapshot,
         after: snapshot(),
-        native: { poisonsBefore: beforeRoundPoisons, poisonsAfter: nativePoisons(state) },
+        native: { poisonsBefore: before.poisons, poisonsAfter: nativePoisons(state) },
         source: 'BattleSession:stepBattle:round-ended',
       })
       return
     }
-    const action = state.lastAction
-    if (!action && incapacitatedSlot === undefined) return
-    const isEnemy = action?.side === 'enemy'
-    const slot = action?.idx ?? incapacitatedSlot
-    const guardSlot = isEnemy
-      ? action.targetPlayerIdx
-      : action?.kind === 'attackMate'
-        ? action.targetAllyIdx
-        : slot
-    let inaction = !action ? 'incapacitated' : undefined
-    let scriptedPass
-    if (action?.kind === 'pass') {
-      const unit = (isEnemy ? state.enemies : state.players)[slot]
-      const disabled = unit.status.sleep > 0 || unit.status.paralyzed > 0
-      const cooperative = !isEnemy && state.coopThisTurn
-      const confused = unit.status.confused > 0
-      if (disabled) inaction = 'incapacitated'
-      else if (cooperative) inaction = 'cooperative-action'
-      else if (confused) inaction = 'confusion'
-      else if (
-        isEnemy &&
-        !unit.def.ai.rules?.length &&
-        unit.fallback?.action.kind === 'pass' &&
-        unit.fallback.chancePercent === 100 &&
-        beforeAction.players.some(({ hp }) => hp > 0)
-      ) {
-        inaction = 'scripted-pass'
-        scriptedPass = { fallback: clone(unit.fallback) }
-      }
-      invariant(unit.hp > 0 && inaction, 'Q2 Reforge pass lacks a native reason')
-    }
-    const executed = action
-      ? semanticAction(slot, action)
-      : {
-          turn: state.turn,
-          actorId: partyLabel(state.players[slot]),
-          kind: 'pass',
-          targetId: null,
-        }
-    if (action) visualAction = executed
-    evidence().action({
-      ...executed,
-      before: beforeAction,
-      after: snapshot(),
-      guard: {
-        before: beforeGuards[guardSlot] ?? false,
-        after: state.players[guardSlot]?.defending ?? false,
-      },
-      native: {
-        lastAction: action ? JSON.parse(JSON.stringify(action)) : null,
-        actionLog: state.log.slice(beforeLog),
-        ...(inaction ? { inaction } : {}),
-        ...(scriptedPass ? { scriptedPass } : {}),
-        ...(!isEnemy
-          ? {
-              growthBefore: beforeGrowth[slot],
-              growthAfter: { ...state.players[slot].hiddenCounts },
-            }
-          : {}),
-      },
-      source: action
-        ? 'BattleSession:stepBattle:before-lastAction-consumption'
-        : 'performPlayerAction:incapacitated-return',
-    })
+    recordAction(state, before)
+  },
+  settlementInput(allowed) {
+    settlementReady = allowed
   },
   settled() {
     settlementCount++
@@ -454,11 +465,13 @@ const harness = {
             }
           })
         : [],
-      snapshot: nativeState ? snapshot() : undefined,
+      // Re-read the committed party after finishBattleWorldState. The battle state still
+      // holds the pre-recovery pools and does not include victory rewards.
+      snapshot: nativeState ? snapshot(Boolean(terminal)) : undefined,
       terminal: clone(terminal),
       failure,
       canConfirmDialogue: activeDialogue?.phase === 'waiting-input' && !terminal,
-      canConfirmSettlement: nativeState?.phase === 'won' && !activeDialogue && !terminal,
+      canConfirmSettlement: settlementReady && !activeDialogue && !terminal,
     }
   },
 }

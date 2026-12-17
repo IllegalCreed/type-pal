@@ -4,17 +4,21 @@ import { gunzipSync } from 'node:zlib'
 import { readFireQilinSources } from './fire-qilin-presentation.mjs'
 import { readGaiLuojiaoSources } from './gai-luojiao-presentation.mjs'
 import { readGoldenToadSources } from './golden-toad-presentation.mjs'
+import { readInnBattleDialogue, readInnFrames, readInnPredecessor } from './inn-sources.mjs'
 import { readPhoenixSources } from './phoenix-presentation.mjs'
 import { readPoisonLadySources } from './poison-lady-presentation.mjs'
 import { readRingOpening } from './ring-opening-presentation.mjs'
+import { gameScene, grid, gridFromDisk } from './scene-geometry.mjs'
 import { readSerialBattles } from './serial-battles.mjs'
 import { readStoneElderAutoPresentation } from './stone-elder-auto-presentation.mjs'
 import { readStoneElderSources } from './stone-elder-presentation.mjs'
 import { readTowerMingSources } from './tower-ming-presentation.mjs'
 import { readWoodTaoistSources } from './wood-taoist-presentation.mjs'
 
-export const fieldMusic = 78
-export const fieldMusicAsset = 'music.pal.078'
+export { scenarios } from './scenario-catalog.mjs'
+export { gameScene, grid }
+
+const fieldMusic = 78
 
 const musicId = (track) => String(track).padStart(3, '0')
 export const nativeMusic = (track) => `music.pal.${musicId(track)}`
@@ -36,7 +40,7 @@ export const observesForeground = (spec) =>
   spec.disk.victory !== undefined ||
   spec.disk.termination !== undefined
 
-export const party = [
+const party = [
   {
     role: 'li-xiaoyao',
     roleId: 0,
@@ -98,25 +102,28 @@ const southernParty = [taoyuanParty[0], cityParty[1], taoyuanParty[1]].map((memb
   defense: 390,
 }))
 export function partyFor(spec) {
-  const members =
-    {
-      xiaoyao: [party[0]],
-      'xiaoyao-protected': [{ ...party[0], defense: 350 }],
-      city: cityParty,
-      tomb: fullParty,
-      ming: mingOpeningParty,
-      taoyuan: taoyuanParty,
-      'anu-led': [taoyuanParty[1], taoyuanParty[0]],
-      shangshu: [party[1], party[0]],
-      'dali-altar': [cityParty[1], taoyuanParty[0], taoyuanParty[1]].map((member) => ({
-        ...member,
-        hp: 1950,
-        maxHP: 1950,
-        attack: 1020 - member.roleId * 60,
-      })),
-      'southern-palace': [southernParty[1], southernParty[0], southernParty[2]],
-      'baiyue-finale': southernParty.slice(0, 1),
-    }[spec.party] ?? party
+  const formations = {
+    xiaoyao: [party[0]],
+    'xiaoyao-protected': [{ ...party[0], defense: 350 }],
+    city: cityParty,
+    tomb: fullParty,
+    ming: mingOpeningParty,
+    taoyuan: taoyuanParty,
+    'anu-led': [taoyuanParty[1], taoyuanParty[0]],
+    shangshu: [party[1], party[0]],
+    'dali-altar': [cityParty[1], taoyuanParty[0], taoyuanParty[1]].map((member) => ({
+      ...member,
+      hp: 1950,
+      maxHP: 1950,
+      attack: 1020 - member.roleId * 60,
+    })),
+    'southern-palace': [southernParty[1], southernParty[0], southernParty[2]],
+    'baiyue-finale': southernParty.slice(0, 1),
+  }
+  if (spec.party !== undefined) {
+    assert(Object.hasOwn(formations, spec.party), `unknown boss party: ${spec.party}`)
+  }
+  const members = spec.party === undefined ? party : formations[spec.party]
   return spec.initialHP === undefined
     ? members
     : members.map((member) => ({ ...member, hp: spec.initialHP }))
@@ -153,1083 +160,8 @@ export const growthPools = {
   luck: 'rgFleeExp',
 }
 
-const innLeader = {
-  id: 'inn-miao-leader',
-  scene: 's003',
-  owner: 'e59',
-  watched: ['e56', 'e57', 'e58', 'e60', 'e61', 'e62', 'e68'],
-  team: 19,
-  enemy: 'enemy-485',
-  start: [137, 69, 0],
-  contact: [137, 68, 0],
-  approach: 'ArrowUp',
-  party: 'city',
-  music: 38,
-  field: 24,
-  slot: 1,
-  seed: 4,
-  settlementDwellMs: 180,
-  disk: { entry: 2719, battle: 2721, last: 2872, owner: [1216, 1344, 2, 3] },
-  predecessor: { scene: 's020', actor: 'e349', start: 4881, end: 4907 },
-  mapMusic: { scene: 's004', ip: 1, track: 49 },
-  entrance: {
-    scene: 's004',
-    owner: 'e94',
-    ip: 43,
-    key: 'ArrowUp',
-    start: [95, 16, 0],
-    contact: [95, 15, 0],
-    landing: [137, 71, 0],
-    walk: [
-      [137, 70, 0],
-      [137, 69, 0],
-    ],
-  },
-  world: {
-    inventory: [],
-    returned: [142, 70, 0],
-    scriptedReturn: { position: 2728, wait: 2741, members: ['li-xiaoyao'] },
-    music: { ip: 2722, track: 30 },
-  },
-}
-
-function innEscort(owner, originalPose, approach, walk, contact) {
-  return {
-    ...innLeader,
-    id: `inn-miao-${owner}`,
-    owner,
-    watched: ['e56', 'e57', 'e58', 'e59', 'e60', 'e61', 'e68'].filter((id) => id !== owner),
-    start: walk.at(-1),
-    contact,
-    approach,
-    disk: { ...innLeader.disk, owner: originalPose },
-    entrance: { ...innLeader.entrance, walk },
-  }
-}
-
-function towerFox(scene, owner, start, contact, position, music, musicIp, mapMusic) {
-  return {
-    id: `tower-fox-${scene}`,
-    scene,
-    owner,
-    team: 44,
-    enemy: 'enemy-469',
-    start: [...start, 0],
-    contact: [...contact, 0],
-    approach: 'ArrowDown',
-    music,
-    field: 40,
-    slot: 1,
-    seed: 4,
-    settlementDwellMs: 180,
-    disk: {
-      entry: 41264,
-      battle: 41264,
-      victory: 41127,
-      last: 41129,
-      flee: 41073,
-      music: musicIp,
-      field: 22378,
-      owner: [...position, 2, 5],
-    },
-    mapMusic,
-    world: { gameState: -2, triggerMode: 5, inventory: [], exit: 'ArrowUp' },
-  }
-}
-
-const gaiLuojiao = {
-  scene: 's215',
-  owner: 'e3657',
-  watched: ['e3658', 'e3659', 'e3660', 'e3661', 'e3662', 'e3663', 'e3664'],
-  team: 223,
-  enemy: 'enemy-501',
-  start: [52, -15, 0],
-  contact: [53, -15, 0],
-  approach: 'ArrowRight',
-  party: 'xiaoyao',
-  music: 38,
-  field: 20,
-  slot: 0,
-  seed: 4,
-  settlementDwellMs: 180,
-  disk: {
-    entry: 31158,
-    battle: 31162,
-    loss: 0,
-    last: 31280,
-    owner: [1152, 320, 2, 7],
-    field: 30649,
-    music: 31161,
-  },
-  mapMusic: { scene: 's215', ip: 30648, track: 70 },
-  world: {
-    gameState: 0,
-    triggerMode: 7,
-    exit: 'ArrowLeft',
-    join: { ip: 31278, role: 'anu', roleId: 4 },
-    music: { ip: 31279, track: 70 },
-  },
-}
-
-export const scenarios = {
-  'inn-leader': innLeader,
-  'inn-e60': innEscort(
-    'e60',
-    [1184, 1312, 2, 3],
-    'ArrowRight',
-    [
-      [136, 71, 0],
-      [135, 71, 0],
-      [134, 71, 0],
-      [134, 70, 0],
-      [134, 69, 0],
-      [134, 68, 0],
-      [134, 67, 0],
-      [134, 66, 0],
-      [134, 65, 0],
-      [134, 64, 0],
-      [134, 63, 0],
-      [135, 63, 0],
-    ],
-    [136, 63, 0],
-  ),
-  'inn-e61': innEscort(
-    'e61',
-    [1152, 1344, 2, 3],
-    'ArrowRight',
-    [
-      [138, 71, 0],
-      [139, 71, 0],
-    ],
-    [140, 71, 0],
-  ),
-  snake: {
-    id: 'hidden-dragon-snake',
-    scene: 's041',
-    owner: 'e671',
-    team: 45,
-    enemy: 'enemy-486',
-    start: [75, 27, 0],
-    contact: [75, 26, 0],
-    music: 39,
-    field: 27,
-    slot: 0,
-    seed: 4,
-    disk: { entry: 9472, battle: 9492, last: 9494, owner: [816, 776, 1, 7] },
-    world: { gameState: 1, triggerMode: 2, inventory: [] },
-  },
-  fox: {
-    id: 'hidden-dragon-fox',
-    scene: 's047',
-    owner: 'e760',
-    team: 44,
-    enemy: 'enemy-469',
-    start: [64, -23, 0],
-    contact: [64, -24, 0],
-    music: 38,
-    field: 27,
-    slot: 1,
-    seed: 4,
-    disk: { entry: 9498, battle: 9552, last: 9589, owner: [1440, 304, 2, 6], reward: 9554 },
-    world: { gameState: 0, triggerMode: 6, inventory: [{ itemId: '289', count: 1 }] },
-  },
-  'fox-tower-s148': towerFox('s148', 'e2436', [83, 48], [83, 49], [512, 1056], 37, 22386, {
-    scene: 's148',
-    ip: 22385,
-    track: 79,
-  }),
-  'fox-tower-s165': towerFox('s165', 'e2716', [49, 21], [49, 22], [432, 584], 43, 22379, {
-    scene: 's146',
-    ip: 22381,
-    track: 80,
-  }),
-  'tian-ghost': {
-    id: 'tower-tian-ghost',
-    scene: 's148',
-    owner: 'e2433',
-    watched: ['e2432', 'e2429'],
-    team: 293,
-    enemy: 'enemy-529',
-    start: [117, 61, 0],
-    contact: [117, 62, 0],
-    approach: 'ArrowDown',
-    music: 37,
-    field: 40,
-    slot: 0,
-    seed: 4,
-    disk: {
-      entry: 23512,
-      battle: 23538,
-      last: 23618,
-      loss: 0,
-      confirm: 23518,
-      termination: 42235,
-      music: 22386,
-      field: 22378,
-      owner: [864, 1440, 2, 2],
-    },
-    mapMusic: { scene: 's148', ip: 22385, track: 79 },
-    world: {
-      inventory: [],
-      gameState: 2,
-      triggerMode: 2,
-      returned: [121, 62, 0],
-      departure: [121, 61, 0],
-      exit: 'ArrowUp',
-    },
-  },
-  'tower-ming': {
-    id: 'tower-ming',
-    scene: 's145',
-    owner: 'e2399',
-    watched: ['e2400', 'e2401', 'e2402', 'e2851', 'e2852', 'e2853', 'e2854', 'e2476'],
-    team: 188,
-    enemy: 'enemy-519',
-    start: [76, -19, 0],
-    contact: [76, -20, 0],
-    approach: 'ArrowUp',
-    party: 'ming',
-    music: 45,
-    field: 32,
-    slot: 1,
-    seed: 4,
-    disk: {
-      entry: 23933,
-      battle: 24108,
-      last: 24112,
-      music: 24107,
-      field: 24106,
-      owner: [1536, 432, 1, 5],
-    },
-    sceneRoute: {
-      leave: 23971,
-      visits: [
-        { scene: 's169', start: 24710, leave: 24718 },
-        { scene: 's170', start: 24734, leave: 24764 },
-        { scene: 's171', start: 24693, leave: 24708 },
-        { scene: 's169', start: 24720, stage: 'legacy-002', leave: 24731 },
-      ],
-      return: { start: 23975, variant: 'legacy-001', select: 24730 },
-    },
-    mapMusic: { scene: 's145', ip: 22593, track: 81 },
-    world: {
-      inventory: [],
-      music: { ip: 24109, track: 36 },
-      handoff: {
-        scene: 's153',
-        ip: 24111,
-        position: [78, -27, 0],
-        positionIp: 24151,
-        members: ['li-xiaoyao'],
-      },
-    },
-  },
-  spider: {
-    id: 'black-spider',
-    scene: 's139',
-    owner: 'e2346',
-    watched: ['e2347'],
-    team: 43,
-    enemy: 'enemy-498',
-    start: [66, 30, 0],
-    contact: [67, 30, 0],
-    approach: 'ArrowRight',
-    music: 39,
-    field: 11,
-    slot: 0,
-    seed: 4,
-    disk: {
-      entry: 21672,
-      battle: 21690,
-      last: 21691,
-      owner: [608, 784, 1, 5],
-      field: 21647,
-      music: 21648,
-      defeated: { ip: 42828, note: 13349, itemId: '152' },
-    },
-    mapMusic: { scene: 's139', ip: 21649, track: 36 },
-    world: {
-      gameState: 0,
-      triggerMode: 5,
-      returned: [69, 30, 0],
-      departure: [70, 30, 0],
-      exit: 'ArrowRight',
-      inventory: [{ itemId: '152', count: 1 }],
-    },
-  },
-  'poison-lady': {
-    id: 'poison-lady',
-    scene: 's138',
-    owner: 'e2341',
-    watched: ['e2337', 'e2338', 'e2339', 'e2340', 'e2342', 'e2343', 'e2372', 'e2374', 'e2375'],
-    team: 42,
-    enemy: 'enemy-435',
-    start: [131, 41, 0],
-    contact: [130, 41, 0],
-    approach: 'ArrowLeft',
-    music: 38,
-    field: 42,
-    slot: 0,
-    seed: 4,
-    disk: {
-      entry: 21692,
-      battle: 21805,
-      last: 21878,
-      loss: 0,
-      owner: [1376, 1360, 1, 6],
-      field: 21803,
-      music: 21804,
-      scriptedStop: 41553,
-    },
-    mapMusic: { scene: 's139', ip: 21649, track: 36 },
-    world: {
-      inventory: [],
-      handoff: {
-        scene: 's140',
-        ip: 21877,
-        position: [125, 41, 0],
-        musicIp: 21900,
-        members: ['li-xiaoyao'],
-      },
-    },
-  },
-  'stone-elder-guiyin': {
-    id: 'stone-elder-guiyin',
-    scene: 's067',
-    owner: 'e1342',
-    watched: [
-      'e1340',
-      'e1341',
-      'e1343',
-      'e1344',
-      'e1345',
-      'e1346',
-      'e1347',
-      'e1487',
-      'e1488',
-      'e1492',
-    ],
-    team: 34,
-    enemy: 'enemy-496',
-    start: [103, 24, 0],
-    contact: [104, 24, 0],
-    approach: 'ArrowRight',
-    party: 'tomb',
-    initialHP: 1,
-    music: 40,
-    field: 57,
-    slot: 1,
-    seed: 4,
-    disk: {
-      entry: 12655,
-      battle: 12676,
-      field: 12674,
-      music: 12675,
-      last: 12805,
-      loss: 0,
-      owner: [1344, 1040, 1, 7],
-    },
-    mapMusic: { scene: 's067', ip: 12925, track: 19 },
-    world: {
-      outcome: 'lost',
-      inventory: [],
-      music: { ip: 12677, track: 33 },
-      handoff: {
-        scene: 's077',
-        ip: 12803,
-        position: [99, 23, 0],
-        positionIp: 12823,
-        inheritsMusic: true,
-        members: ['li-xiaoyao'],
-      },
-    },
-  },
-  'shangshu-lin-tiannan': {
-    id: 'shangshu-lin-tiannan',
-    scene: 's117',
-    owner: 'e2122',
-    watched: ['e2153', 'e2154', 'e2155', 'e2168', 'e2169'],
-    team: 38,
-    enemy: 'enemy-525',
-    start: [102, 26, 0],
-    contact: [103, 26, 0],
-    approach: 'ArrowRight',
-    party: 'shangshu',
-    solo: 'li-xiaoyao',
-    music: 86,
-    field: 11,
-    slot: 0,
-    seed: 4,
-    disk: {
-      entry: 15657,
-      battle: 18515,
-      last: 18735,
-      owner: [1248, 1040, 1, 5],
-      scriptedStop: 41511,
-      spellOnReady: true,
-    },
-    sceneRoute: {
-      checkpoint: 's114',
-      leave: 15657,
-      visits: [{ scene: 's118', start: 18261, variant: 'legacy-001', leave: 18419 }],
-      return: { select: 18418, start: 18433, variant: 'legacy-001', partyIp: 18434 },
-      predecessor: { scene: 's100', owner: 'e1825', select: 17782 },
-    },
-    mapMusic: { scene: 's114', ip: 15737, track: 73 },
-    world: {
-      returned: [121, 97, 0],
-      departure: [121, 98, 0],
-      members: ['lin-yueru', 'li-xiaoyao'],
-      inventory: [],
-      music: { ip: 18516, track: 24 },
-    },
-  },
-  'dali-earth-beast': {
-    id: 'dali-earth-beast',
-    scene: 's231',
-    owner: 'e4285',
-    watched: Array.from({ length: 24 }, (_, i) => `e${4145 + i}`),
-    team: 287,
-    enemy: 'enemy-466',
-    start: [103, 34, 0],
-    contact: [104, 34, 0],
-    approach: 'ArrowRight',
-    party: 'dali-altar',
-    music: 38,
-    field: 54,
-    slot: 0,
-    seed: 4,
-    disk: {
-      entry: 39805,
-      battle: 32183,
-      last: 32212,
-      owner: [1136, 1112, 0, 1],
-    },
-    sceneRoute: {
-      checkpoint: 's241',
-      leave: 39822,
-      item: {
-        id: '267',
-        states: { e4280: 0, e4281: 1, e4282: 3, e4283: 3, e4284: 3, e4285: 2, e4286: 3 },
-        frames: { e4282: 4, e4283: 1, e4284: 2, e4286: 3 },
-      },
-      visits: [
-        { scene: 's227', start: 32038, leave: 32063 },
-        { scene: 's230', start: 31850, leave: 31877 },
-        { scene: 's243', start: 31879, leave: 31902 },
-        { scene: 's244', start: 31904, leave: 31907 },
-        { scene: 's245', start: 31971, leave: 32002 },
-        { scene: 's227', stage: 'legacy-002', start: 32065, leave: 32071 },
-      ],
-      return: { start: 32083, variant: 'default', partyIp: 32091 },
-    },
-    mapMusic: { scene: 's233', ip: 31573, track: 76 },
-    world: {
-      inventory: ['260', '263', '264', '265', '266', '267'].map((itemId) => ({ itemId, count: 1 })),
-      music: { ip: 32154, track: 26 },
-      handoff: {
-        scene: 's291',
-        ip: 32211,
-        position: [112, 97, 0],
-        positionIp: 35029,
-        musicIp: 35032,
-        members: ['zhao-linger', 'li-xiaoyao', 'anu'],
-        untilReady: true,
-      },
-    },
-  },
-  'southern-palace-tree': {
-    id: 'southern-palace-tree',
-    scene: 's278',
-    owner: 'e4742',
-    watched: ['e4740', 'e4741', 'e4743', 'e4744', 'e4745', 'e4746', 'e4747', 'e4748', 'e4749'],
-    serial: [
-      [35312, 289],
-      [35389, 222],
-    ],
-    team: 222,
-    enemy: 'enemy-462',
-    start: [114, 26, 0],
-    contact: [114, 25, 0],
-    approach: 'ArrowUp',
-    party: 'southern-palace',
-    music: 38,
-    field: 51,
-    slot: 0,
-    seed: 4,
-    maxRounds: 20,
-    disk: {
-      entry: 35214,
-      battle: 35389,
-      field: 35311,
-      music: 35388,
-      last: 35418,
-      owner: [1424, 1096, 1, 5],
-    },
-    mapMusic: { scene: 's279', ip: 35211, track: 32 },
-    world: {
-      returned: [116, 27, 0],
-      departure: [116, 28, 0],
-      members: ['li-xiaoyao'],
-      inventory: [],
-      music: { ip: 35391, track: 34 },
-      activates: { scene: 's281', owner: 'e4800', ip: 35395, state: 1 },
-    },
-  },
-  'baiyue-finale': {
-    id: 'baiyue-finale',
-    scene: 's281',
-    owner: 'e4800',
-    team: 313,
-    enemy: 'enemy-546',
-    start: [121, 52, 0],
-    contact: [121, 51, 0],
-    approach: 'ArrowUp',
-    party: 'baiyue-finale',
-    music: 18,
-    field: 48,
-    slot: 1,
-    seed: 4,
-    maxRounds: 23,
-    inventory: [{ itemId: '141', count: 7 }],
-    prelude: { states: { e4798: 35394, e4800: 35395 } },
-    disk: { entry: 35464, battle: 35573, last: 35622, owner: [1120, 1360, 0, 5] },
-    mapMusic: { scene: 's278', trigger: 'e4742', ip: 35391, track: 34 },
-    world: {
-      inventory: [],
-      finale: { ip: 35621, activateIp: 35395, state: 1 },
-    },
-  },
-  'stone-elder-auto': {
-    id: 'stone-elder-auto',
-    scene: 's106',
-    owner: 'e1970',
-    watched: [
-      'e1971',
-      'e1972',
-      'e1973',
-      'e1974',
-      'e1975',
-      'e1976',
-      'e1977',
-      'e1978',
-      'e1979',
-      'e1980',
-      'e1981',
-      'e1982',
-      'e1983',
-      'e1984',
-      'e1985',
-      'e1986',
-      'e1987',
-      'e1988',
-      'e1989',
-      'e2056',
-      'e2057',
-      'e2058',
-      'e2059',
-      'e2060',
-      'e2061',
-      'e2062',
-      'e2063',
-      'e2064',
-      'e2065',
-      'e2066',
-      'e2067',
-      'e2068',
-      'e2069',
-      'e2070',
-    ],
-    team: 37,
-    enemy: 'enemy-496',
-    start: [94, 39, 0],
-    contact: [93, 39, 0],
-    approach: 'ArrowLeft',
-    music: 18,
-    field: 23,
-    slot: 0,
-    seed: 4,
-    disk: {
-      entry: 16385,
-      battle: 16683,
-      field: 16682,
-      music: 16681,
-      last: 16776,
-      loss: 0,
-      owner: [864, 1040, 1, 5],
-    },
-    automatic: {
-      partyIp: 16677,
-      enableIp: 16680,
-      turnStart: 41473,
-      stop: 41494,
-      members: [
-        { role: 'anu', roleId: 4 },
-        { role: 'gai-luojiao', roleId: 5 },
-        { role: 'anu', roleId: 4 },
-      ],
-    },
-    sceneRoute: {
-      leave: 16385,
-      visits: [
-        {
-          scene: 's110',
-          owner: 'e2061',
-          arrivalHook: 'default',
-          start: 16790,
-          leave: 16966,
-          positionIp: 16386,
-          position: [75, 14, 0],
-        },
-      ],
-      return: { start: 16627, variant: 'legacy-001', select: 16964 },
-    },
-    mapMusic: { scene: 's106', ip: 16375, track: 12 },
-    world: {
-      outcome: 'terminated',
-      inventory: [],
-      music: { ip: 16685, track: 18 },
-      handoff: {
-        scene: 's110',
-        ip: 16775,
-        start: 16974,
-        select: 16774,
-        variant: 'legacy-001',
-        position: [0, 0, 0],
-        positionIp: 16976,
-        fieldPosition: [67, 15, 0],
-        finalPosition: [67, 16, 0],
-        untilReady: true,
-        members: ['li-xiaoyao', 'lin-yueru'],
-      },
-    },
-  },
-  'golden-toad': {
-    id: 'golden-toad',
-    scene: 's103',
-    owner: 'e1908',
-    watched: ['e1909', 'e1910'],
-    team: 36,
-    enemy: 'enemy-500',
-    maxRounds: 14,
-    start: [86, 28, 0],
-    contact: [85, 28, 0],
-    approach: 'ArrowLeft',
-    music: 45,
-    field: 36,
-    slot: 0,
-    seed: 4,
-    settlementDwellMs: 180,
-    disk: {
-      firstVisit: 21418,
-      entry: 21515,
-      battle: 21549,
-      field: 21561,
-      music: 21562,
-      last: 21551,
-      owner: [848, 856, 1, 8],
-      defeated: { enemy: 'enemy-465', ip: 42828, note: 13349, itemId: '152' },
-    },
-    mapMusic: { scene: 's103', ip: 21563, track: 36 },
-    revisit: {
-      scene: 's101',
-      hook: 'legacy-001',
-      hookIp: 21484,
-      checkpoint: [130, 96, 0],
-      arrival: [84, 28, 0],
-      departure: [84, 30, 0],
-      into: { owner: 'e1904', ip: 21398, runs: [['ArrowDown', 3]] },
-      out: { owner: 'e1843', ip: 21394, runs: [['ArrowUp', 4]] },
-      cave: [
-        ['ArrowUp', 21],
-        ['ArrowLeft', 7],
-        ['ArrowUp', 9],
-        ['ArrowRight', 5],
-        ['ArrowUp', 9],
-        ['ArrowLeft', 13],
-        ['ArrowUp', 7],
-        ['ArrowLeft', 20],
-        ['ArrowUp', 13],
-        ['ArrowRight', 2],
-        ['ArrowUp', 9],
-        ['ArrowLeft', 11],
-      ],
-    },
-    world: {
-      gameState: 0,
-      triggerMode: 8,
-      inventory: [{ itemId: '152', count: 1 }],
-      exit: 'ArrowRight',
-      music: { ip: 21550, track: 82 },
-    },
-  },
-  'gai-luojiao': {
-    ...gaiLuojiao,
-    id: 'gai-luojiao',
-    party: 'xiaoyao-protected',
-    accessory: '262',
-    firstTarget: 'enemy-490',
-    maxRounds: 24,
-    disk: {
-      ...gaiLuojiao.disk,
-      defeated: { enemy: 'enemy-490', ip: 42828, note: 13349, itemId: '152' },
-    },
-    world: { ...gaiLuojiao.world, inventory: [{ itemId: '152', count: 1 }] },
-  },
-  'gai-luojiao-defeat': {
-    ...gaiLuojiao,
-    id: 'gai-luojiao-defeat',
-    world: { ...gaiLuojiao.world, inventory: [], outcome: 'lost' },
-  },
-  phoenix: {
-    id: 'gold-winged-phoenix',
-    scene: 's185',
-    owner: 'e3115',
-    watched: [
-      'e3112',
-      'e3113',
-      'e3114',
-      'e3116',
-      'e3117',
-      'e3118',
-      'e3119',
-      'e3120',
-      'e3121',
-      'e3157',
-      'e3158',
-      'e3159',
-    ],
-    team: 203,
-    enemy: 'enemy-464',
-    learned: { 'li-xiaoyao': ['299'] },
-    recovery: { turn: 6, skill: '299' },
-    start: [27, 7, 0],
-    contact: [26, 7, 0],
-    approach: 'ArrowLeft',
-    party: 'xiaoyao-protected',
-    music: 42,
-    field: 17,
-    slot: 0,
-    seed: 4,
-    maxRounds: 12,
-    settlementDwellMs: 180,
-    disk: {
-      entry: 26192,
-      battle: 26202,
-      field: 26200,
-      music: 26201,
-      last: 26312,
-      owner: [256, 240, 1, 7],
-    },
-    mapMusic: { scene: 's186', ip: 27680, track: 70 },
-    world: {
-      inventory: [{ itemId: '263', count: 1 }],
-      handoff: {
-        scene: 's188',
-        ip: 26311,
-        position: [107, 73, 0],
-        positionIp: 26370,
-        inheritsMusic: true,
-        members: ['li-xiaoyao'],
-      },
-    },
-  },
-  qilin: {
-    id: 'fire-qilin',
-    scene: 's201',
-    owner: 'e3353',
-    watched: ['e3361', 'e3362'],
-    interact: true,
-    team: 224,
-    enemy: 'enemy-463',
-    start: [140, 43, 0],
-    contact: [140, 42, 0],
-    approach: 'ArrowUp',
-    party: 'anu-led',
-    music: 42,
-    field: 35,
-    slot: 0,
-    seed: 4,
-    maxRounds: 16,
-    settlementDwellMs: 180,
-    disk: {
-      entry: 29953,
-      battle: 29972,
-      field: 29970,
-      music: 29971,
-      last: 30215,
-      owner: [1584, 1448, 2, 2],
-    },
-    mapMusic: { scene: 's201', ip: 28864, track: 83 },
-    prelude: { wave: 28863 },
-    world: {
-      inventory: [
-        { itemId: '266', count: 1 },
-        { itemId: '276', count: 1 },
-      ],
-      gameState: 0,
-      triggerMode: 2,
-      returned: [141, 41, 0],
-      departure: [141, 42, 0],
-      exit: 'ArrowDown',
-    },
-  },
-  'wood-taoist': {
-    id: 'wood-taoist',
-    scene: 's181',
-    owner: 'e2979',
-    watched: [
-      'e2978',
-      'e2980',
-      'e2981',
-      'e2982',
-      'e2993',
-      'e2994',
-      'e2995',
-      'e2996',
-      'e2997',
-      'e2998',
-      'e2999',
-      'e3000',
-      'e3001',
-    ],
-    team: 221,
-    enemy: 'enemy-474',
-    start: [130, 81, 0],
-    contact: [129, 81, 0],
-    approach: 'ArrowLeft',
-    party: 'taoyuan',
-    music: 38,
-    field: 14,
-    slot: 1,
-    seed: 4,
-    firstTarget: 'enemy-512',
-    maxRounds: 13,
-    learned: { 'li-xiaoyao': ['299'], anu: ['374'] },
-    settlementDwellMs: 180,
-    disk: {
-      entry: 27203,
-      battle: 27241,
-      field: 27239,
-      music: 27240,
-      last: 27413,
-      owner: [688, 1656, 1, 8],
-    },
-    mapMusic: { scene: 's175', ip: 26785, track: 56 },
-    prelude: { completedAt: 27201 },
-    world: {
-      inventory: [{ itemId: '261', count: 1 }],
-      handoff: {
-        scene: 's183',
-        ip: 27412,
-        position: [113, 48, 0],
-        positionIp: 27556,
-        musicIp: 27553,
-        members: ['li-xiaoyao'],
-      },
-    },
-  },
-  thief: {
-    id: 'yangzhou-rooftop-thief',
-    scene: 's086',
-    owner: 'e1629',
-    watched: ['e1630'],
-    team: 29,
-    enemy: 'enemy-478',
-    start: [54, -23, 0],
-    contact: [55, -23, 0],
-    approach: 'ArrowRight',
-    music: 48,
-    field: 31,
-    slot: 0,
-    seed: 4,
-    settlementDwellMs: 180,
-    disk: {
-      entry: 13834,
-      battle: 13838,
-      last: 13867,
-      owner: [1296, 280, 0, 7],
-      field: 13868,
-      music: 13837,
-    },
-    mapMusic: { scene: 's097', trigger: 'e1785', ip: 13705, track: 36 },
-    prelude: {
-      night: 13679,
-      visible: { e1629: 13627, e1630: 13628 },
-    },
-    world: {
-      gameState: 0,
-      triggerMode: 0,
-      returned: [58, -12, 0],
-      departure: [58, -13, 0],
-      exit: 'ArrowUp',
-      inventory: [],
-      music: { ip: 13866, track: 54 },
-    },
-  },
-  'thief-courtyard': {
-    id: 'yangzhou-courtyard-thief',
-    scene: 's092',
-    owner: 'e1692',
-    watched: ['e1693', 'e1694', 'e1695'],
-    team: 30,
-    enemy: 'enemy-479',
-    start: [36, -2, 0],
-    contact: [36, -1, 0],
-    approach: 'ArrowDown',
-    party: 'xiaoyao-protected',
-    music: 40,
-    field: 57,
-    slot: 1,
-    seed: 4,
-    disk: {
-      entry: 14669,
-      battle: 14691,
-      last: 14699,
-      owner: [544, 304, 0, 7],
-      field: 15375,
-      music: 14690,
-    },
-    mapMusic: { scene: 's092', ip: 15363, track: 81 },
-    prelude: {
-      source: 's081',
-      path: ['hooks', 'onEnter', 'variants', 'default', 'flow', 'stages', 0, 'body', 99, 'onYes'],
-      states: { e1692: 14544, e1694: 14545, e1695: 14546 },
-      completedAt: 15373,
-      resumeStage: 'legacy-002',
-    },
-    world: {
-      inventory: [],
-      handoff: {
-        scene: 's081',
-        ip: 14698,
-        start: 14707,
-        select: 14697,
-        variant: 'legacy-001',
-        positionIp: 14725,
-        position: [111, 15, 0],
-        inheritsMusic: true,
-        members: ['li-xiaoyao'],
-      },
-    },
-  },
-  'yueru-outside': {
-    id: 'lin-yueru-outside',
-    scene: 's021',
-    owner: 'e397',
-    watched: ['e400', 'e401', 'e402', 'e403', 'e404'],
-    team: 21,
-    enemy: 'enemy-480',
-    start: [89, 36, 0],
-    contact: [90, 36, 0],
-    approach: 'ArrowRight',
-    party: 'city',
-    music: 37,
-    field: 7,
-    slot: 0,
-    seed: 4,
-    settlementDwellMs: 180,
-    disk: {
-      entry: 5636,
-      battle: 5721,
-      last: 5808,
-      owner: [912, 1032, 0, 7],
-      music: 7003,
-      loss: 6186,
-    },
-    mapMusic: { scene: 's021', ip: 6998, track: 71 },
-    prelude: { trigger: 'e395', states: { e395: 5633, e397: 5634 } },
-    world: {
-      gameState: 0,
-      triggerMode: 0,
-      returned: [93, 35, 0],
-      departure: [93, 34, 0],
-      exit: 'ArrowUp',
-      inventory: [],
-    },
-  },
-  'yueru-ring': {
-    id: 'lin-yueru-ring',
-    scene: 's032',
-    owner: 'e550',
-    watched: ['e547', 'e548', 'e549', 'e551'],
-    team: 24,
-    enemy: 'enemy-483',
-    start: [85, 12, 0],
-    contact: [85, 11, 0],
-    approach: 'ArrowUp',
-    party: 'city',
-    solo: true,
-    music: 14,
-    field: 52,
-    slot: 0,
-    seed: 4,
-    settlementDwellMs: 180,
-    disk: { entry: 7703, battle: 8023, last: 8118, owner: [1200, 760, 2, 5] },
-    mapMusic: { scene: 's032', ip: 9039, track: 14, cdFallback: true },
-    world: { inventory: [], handoff: { scene: 's034', ip: 8117, position: [116, 39, 0] } },
-  },
-  'ghost-general': {
-    id: 'general-tomb-ghost-general',
-    scene: 's065',
-    owner: 'e1302',
-    team: 26,
-    enemy: 'enemy-472',
-    start: [35, 4, 0],
-    contact: [35, 3, 0],
-    party: 'tomb',
-    music: 45,
-    field: 21,
-    slot: 0,
-    seed: 4,
-    settlementDwellMs: 180,
-    disk: { entry: 12143, battle: 12162, last: 12165, owner: [544, 256, 1, 8] },
-    mapMusic: { scene: 's060', ip: 12501, track: 78 },
-    world: {
-      inventory: [],
-      handoff: {
-        scene: 's066',
-        ip: 12164,
-        position: [33, 3, 0],
-        musicIp: 12172,
-        members: ['li-xiaoyao'],
-      },
-    },
-  },
-  'red-ghost': {
-    id: 'blood-pool-red-ghost',
-    scene: 's059',
-    owner: 'e1048',
-    watched: ['e1049'],
-    team: 27,
-    enemy: 'enemy-473',
-    start: [35, -18, 0],
-    contact: [34, -18, 0],
-    approach: 'ArrowLeft',
-    party: 'tomb',
-    music: 44,
-    field: 22,
-    slot: 1,
-    seed: 4,
-    settlementDwellMs: 180,
-    disk: { entry: 12356, battle: 12407, last: 12462, owner: [752, 104, 1, 8], reward: 12408 },
-    mapMusic: { scene: 's059', ip: 12182, track: 83 },
-    prelude: { states: { e983: 12239, e984: 12240 }, completedAt: 12241, wave: 12184 },
-    world: {
-      gameState: 0,
-      triggerMode: 0,
-      exit: 'ArrowRight',
-      inventory: [{ itemId: '267', count: 1 }],
-      music: { ip: 12413, track: 30 },
-    },
-  },
-}
-
-export const projectFile = (path) => new URL(`../../../${path}`, import.meta.url)
+const projectFile = (path) => new URL(`../../../${path}`, import.meta.url)
 export const json = async (path) => JSON.parse(await readFile(projectFile(path), 'utf8'))
-export const gameScene = ({ scene }) => Number(scene.slice(1)) + 1
-export const grid = ([col, row, height]) => ({ col, row, height })
-
 export function entranceSteps({ entrance }) {
   if (!entrance) return []
   const directions = {
@@ -1321,8 +253,12 @@ export async function readSources(spec) {
     }),
     locale: 'projects/pal/content/locale.json',
   }
+  // A route may use the same scene for both music and contact. Read that file once per run.
+  const inputs = new Map([...new Set(Object.values(files))].map((path) => [path, json(path)]))
   const data = Object.fromEntries(
-    await Promise.all(Object.entries(files).map(async ([kind, path]) => [kind, await json(path)])),
+    await Promise.all(
+      Object.entries(files).map(async ([kind, path]) => [kind, await inputs.get(path)]),
+    ),
   )
   const originalCheckpoint = data.diskCheckpoint ?? data.gameScene
   const actor = originalCheckpoint.eventObjects.find(({ id }) => `e${id}` === spec.owner)
@@ -1331,89 +267,12 @@ export async function readSources(spec) {
     assert.equal(actor.triggerLabel, `L_${spec.disk.firstVisit ?? spec.disk.entry}`)
   const commands = data.commands.segments.flatMap(({ commands }) => commands)
   const fieldTrack = musicId(mapMusic.track)
-  const musicOwner = mapMusic.trigger
-    ? data.musicScene.eventObjects.find(({ id }) => `e${id}` === mapMusic.trigger)
-    : null
-  const initialScript = Number((musicOwner?.triggerLabel ?? data.musicScene.onEnterLabel).slice(2))
-  const musicFlow = musicOwner
-    ? data.canonicalMusicScene.entities.find(({ id }) => id === mapMusic.trigger).behaviors.trigger
-        .default.flow
-    : data.canonicalMusicScene.hooks.onEnter.variants.default.flow
-  const musicBody = musicFlow.stages.flatMap(({ body }) => body)
-  assert(mapMusic.ip >= initialScript)
-  assert(!commands.slice(initialScript, mapMusic.ip).some(({ op }) => op === 'end'))
-  assert.deepEqual(
-    [commands[mapMusic.ip].opcode, commands[mapMusic.ip].operands[mapMusic.cdFallback ? 1 : 0]],
-    [mapMusic.cdFallback ? 0xa3 : 67, mapMusic.track],
+  const { musicBody, preludeStates, preludePartyLayer, preludeWave } = readMusicAndPrelude(
+    data,
+    commands,
+    spec,
+    mapMusic,
   )
-  assert(
-    musicBody.some(
-      ({ kind, asset }) => kind === 'playMusic' && asset === nativeMusic(mapMusic.track),
-    ),
-  )
-  const preludeStates = {}
-  let preludeWave
-  let preludePartyLayer
-  if (spec.prelude) {
-    const { night, visible, states, trigger, completedAt, resumeStage, path, wave } = spec.prelude
-    if (night !== undefined) {
-      assert.equal(commands[night].opcode, 0x50)
-      assert(musicBody.some(({ kind, ambience }) => kind === 'setAmbience' && ambience === 'night'))
-    }
-    const actions = path
-      ? path.reduce((value, key) => value[key], data.preludeScene)
-      : trigger
-        ? data.rfScene.entities
-            .find(({ id }) => id === trigger)
-            .behaviors.trigger.default.flow.stages.flatMap(({ body }) => body)
-        : musicBody
-    for (const [entity, address] of Object.entries(states ?? visible ?? {})) {
-      const command = commands[address]
-      const entityId = Number(entity.slice(1))
-      assert.equal(command.opcode, 0x49)
-      assert.equal(command.operands[0], entity === trigger ? 0xffff : entityId + 1)
-      const state = command.operands[1]
-      assert(
-        actions.some(
-          (action) =>
-            action.kind === 'setEntityState' &&
-            action.target.scene === spec.scene &&
-            action.target.entity === entity &&
-            action.state === state,
-        ),
-      )
-      preludeStates[entity] = state
-    }
-    if (completedAt !== undefined) {
-      assert.deepEqual(commands[completedAt], { op: 'end', advance: true })
-      const stages = data.rfScene.hooks.onEnter.variants.default.flow.stages
-      if (resumeStage) {
-        assert(stages.some(({ id }) => id === resumeStage))
-        assert.equal(stages[0].next, resumeStage)
-      } else assert.equal(stages.at(-1).next.kind, 'complete')
-      const enter = Number(data.gameScene.onEnterLabel.slice(2))
-      const placement = commands.slice(enter, completedAt).findLast(({ opcode }) => opcode === 0x6e)
-      if (placement) {
-        preludePartyLayer = placement.operands[2]
-        assert(
-          musicBody.some(({ kind, layer }) => kind === 'nudgeParty' && layer === preludePartyLayer),
-        )
-      }
-    }
-    if (wave !== undefined) {
-      const [level, progression] = commands[wave].operands
-      assert.equal(commands[wave].opcode, 0x71)
-      assert(
-        musicBody.some(
-          (command) =>
-            command.kind === 'setScreenWave' &&
-            command.level === level &&
-            command.progression === progression,
-        ),
-      )
-      preludeWave = { level, progression }
-    }
-  }
   if (spec.party === 'tomb') {
     assert.deepEqual([commands[11986].opcode, commands[11986].operands[0]], [0x86, 274])
     const itemsPath = 'projects/pal/content/items.json'
@@ -1460,46 +319,13 @@ export async function readSources(spec) {
         .stages[0].body
   const route = spec.sceneRoute && readSceneRoute(data, commands, spec, trigger)
   const native = (route?.battleBody ?? trigger).flatMap((command) =>
-    command.kind === 'callScript' && data.sharedScripts?.[command.script]
+    command.kind === 'callScript' &&
+    data.sharedScripts &&
+    Object.hasOwn(data.sharedScripts, command.script)
       ? data.sharedScripts[command.script].body
       : [command],
   )
-  let finaleSource
-  if (finale) {
-    const activate = commands[finale.activateIp]
-    assert.deepEqual([activate.opcode, activate.operands], [0x49, [4801, finale.state, 0]])
-    assert(
-      musicBody.some(
-        ({ kind, target, state }) =>
-          kind === 'setEntityState' &&
-          target.scene === spec.scene &&
-          target.entity === spec.owner &&
-          state === finale.state,
-      ),
-    )
-    assert.equal(commands[finale.ip].opcode, 0xa0)
-    const handoffIndex = native.findIndex(({ kind }) => kind === 'quitToTitle')
-    assert.equal(handoffIndex, native.length - 1)
-    const films = commands
-      .slice(battle + 1, finale.ip)
-      .flatMap(({ opcode, operands }, index) =>
-        opcode === 0x37 ? [{ ip: battle + 1 + index, start: operands[0], end: operands[1] }] : [],
-      )
-    const authored = native.flatMap(({ kind, asset, startFrame, endFrame }, index) =>
-      kind === 'playFrameAnimation' ? [{ index, asset, start: startFrame, end: endFrame }] : [],
-    )
-    assert.deepEqual(
-      authored.map(({ start, end, asset }) => [start, end, asset]),
-      films.map(({ start, end }) => [start, end, 'frame-animation.pal.009']),
-    )
-    finaleSource = {
-      ...finale,
-      handoffIndex,
-      levelUpExp: data.levelUpExp,
-      films: films.map((film, i) => ({ ...film, index: authored[i].index })),
-      roster: data.gameScene.eventObjects.filter(({ spriteNum }) => spriteNum > 0),
-    }
-  }
+  const finaleSource = readEnding(data, commands, spec, musicBody, native)
   const serial =
     spec.serial &&
     readSerialBattles({
@@ -1622,53 +448,7 @@ export async function readSources(spec) {
       `dlg.${commands[spec.disk.loss + 2].messageIndex}`,
     )
   }
-  let successorTrack
-  if (spec.world.handoff) {
-    const {
-      scene,
-      ip,
-      position,
-      positionIp,
-      musicIp,
-      inheritsMusic,
-      start,
-      select,
-      variant = 'default',
-    } = spec.world.handoff
-    assert.equal(commands[ip].sceneId, gameScene({ scene }))
-    assert.equal(native.at(-1).scene, scene)
-    if (start !== undefined) {
-      assert.deepEqual(
-        [commands[select].opcode, commands[select].operands],
-        [0x6d, [gameScene({ scene }), start, 0]],
-      )
-      const selected = native.findLast(({ kind }) => kind === 'selectSceneHooks')
-      assert.deepEqual(
-        [selected.scene, selected.selection.onEnter],
-        [scene, { kind: 'use', value: variant }],
-      )
-    }
-    const first = start ?? Number(data.diskHandoffScene.onEnterLabel.slice(2))
-    const [x, y, half] = commands[positionIp ?? first].operands
-    assert.deepEqual(position, [x + y + half, y - x, 0])
-    const [landing] = data.handoffScene.hooks.onEnter.variants[variant].flow.stages
-    const actions = [...(landing.entry?.prepare ?? []), ...landing.body]
-    assert.deepEqual(actions.find(({ kind }) => kind === 'teleportParty')?.pos, grid(position))
-    if (inheritsMusic || route) {
-      successorTrack = returnTrack(spec)
-    } else {
-      const musicAddress = musicIp ?? first + 2
-      successorTrack = commands[musicAddress].operands[0]
-      assert.equal(commands[musicAddress].opcode, 0x43)
-      if (musicIp === undefined) assert.equal(commands[musicAddress + 1].opcode, 0x05)
-      assert(
-        (musicIp === undefined ? landing.entry.prepare : actions).some(
-          ({ kind, asset }) => kind === 'playMusic' && asset === nativeMusic(successorTrack),
-        ),
-        'successor music must be prepared before revealing the map',
-      )
-    }
-  }
+  const successorTrack = readSuccessorTrack(data, commands, spec, native, route)
   if (spec.world.music) {
     const { ip, track } = spec.world.music
     assert.deepEqual([commands[ip].opcode, commands[ip].operands[0]], [0x43, track])
@@ -1811,7 +591,12 @@ export async function readSources(spec) {
   return {
     paths: [
       ...Object.values(files),
-      ...(serial ? ['scripts/e2e/boss-entrances/serial-battles.mjs'] : []),
+      ...(serial
+        ? [
+            'scripts/e2e/boss-entrances/serial-battles.mjs',
+            'scripts/e2e/boss-entrances/southern-palace-presentation.mjs',
+          ]
+        : []),
       ...(itemEntrance
         ? [
             'scripts/e2e/boss-entrances/dali-altar-presentation.mjs',
@@ -1988,9 +773,8 @@ function readSceneRoute(data, commands, spec, trigger) {
         )
         assert.equal(original.triggerLabel, `L_${visit.start}`)
         const command = commands[visit.positionIp]
-        const [col, row, half] = command.operands
         assert.equal(command.opcode, 0x46)
-        assert.deepEqual(visit.position, [col + row + half, row - col, 0])
+        assert.deepEqual(visit.position, gridFromDisk(command.operands))
         const entryId = trigger.find(
           ({ kind, scene }) => kind === 'loadScene' && scene === visit.scene,
         )?.entryId
@@ -2182,8 +966,7 @@ function tianSource({ gameScene, rfScene }, commands, spec, body, object) {
   assert(
     body.find(({ kind }) => kind === 'confirm')?.onNo.some(({ kind }) => kind === 'finishStep'),
   )
-  const [x, y, half] = commands[23522].operands
-  assert.deepEqual(spec.world.returned, [x + y + half, y - x, 0])
+  assert.deepEqual(spec.world.returned, gridFromDisk(commands[23522].operands))
   assert.equal(commands[23522].opcode, 0x46)
   assert.deepEqual([commands[23523].opcode, commands[23523].operands], [0x15, [1, 0, 0]])
   assert.deepEqual(
@@ -2196,9 +979,14 @@ function tianSource({ gameScene, rfScene }, commands, spec, body, object) {
   assert.deepEqual([commands[23617].opcode, commands[23617].operands], [0x25, [2430, 23297, 0]])
   assert.equal(gate.triggerLabel, 'L_23294')
   const selected = body.find(({ kind }) => kind === 'selectEntityBehavior')
-  assert.equal(selected.target.entity, 'e2429')
+  assert.deepEqual(selected.target, { scene: spec.scene, entity: 'e2429' })
+  assert.equal(selected.channel, 'trigger')
+  assert.equal(selected.selection.kind, 'use')
   const relocation = rfScene.entities.find(({ id }) => id === 'e2429')
-  assert(relocation.behaviors.trigger[selected.selection.value])
+  assert(
+    Object.hasOwn(relocation.behaviors.trigger, selected.selection.value),
+    'missing gate trigger',
+  )
   const { turns, spells } = readTurnStartStop(
     commands,
     object.scriptOnTurnStart,
@@ -2307,177 +1095,6 @@ function tombSource(data, commands, spec, owner) {
   }
 }
 
-function readInnPredecessor(scene, commands, spec) {
-  const { actor, start, end } = spec.predecessor
-  const author = scene.entities.find(({ id }) => id === actor)
-  const body = author.behaviors.trigger.default.flow.stages.flatMap(({ body }) => body)
-  const original = commands.slice(start, end + 1)
-  const directions = ['down', 'left', 'up', 'right']
-  const sceneActions = (id) =>
-    body.filter(({ target }) => target?.scene === spec.scene && target.entity === id)
-  assert.equal(commands[711].opcode, 0x49)
-  assert.deepEqual(commands[711].operands, [0xffff, 0, 0])
-  const states = { e62: { state: commands[711].operands[1] } }
-  for (const id of ['e56', 'e59', 'e60', 'e61']) {
-    const address = Number(id.slice(1)) + 1
-    const field = (opcode) =>
-      original.find(({ opcode: actual, operands }) => actual === opcode && operands[0] === address)
-        ?.operands
-    const authored = sceneActions(id)
-    const state = field(0x49)[1]
-    assert.equal(authored.find(({ kind }) => kind === 'setEntityState')?.state, state)
-    if (id === 'e56') {
-      states[id] = { state }
-      continue
-    }
-    const [, x, y] = field(0x13)
-    const facing = directions[field(0x16)[1]]
-    const triggerIp = field(0x25)[1]
-    const triggerMode = field(0x40)[1]
-    const autoIp = field(0x24)[1]
-    assert.equal(triggerIp, spec.disk.entry)
-    const selection = (channel) =>
-      authored.find(
-        ({ kind, channel: actual }) => kind === 'selectEntityBehavior' && actual === channel,
-      )?.selection
-    const activation = authored.find(({ kind }) => kind === 'setEntityTriggerActivation')?.selection
-    assert(activation?.kind === 'use' && activation.value.on === 'touch')
-    states[id] = {
-      state,
-      x,
-      y,
-      facing,
-      frame: field(0x16)[2],
-      triggerIp,
-      triggerMode,
-      autoIp,
-      pos: authored.find(({ kind }) => kind === 'setEntityPos')?.pos,
-      triggerVariant: selection('trigger').value,
-      activation,
-      auto: selection('auto'),
-    }
-    assert(states[id].pos)
-  }
-  return states
-}
-
-function readInnFrames(data, commands, setup, spec) {
-  const { entrance, world } = spec
-  const taoist = data.rfScene.entities.find(({ id }) => id === 'e62')
-  const gift = taoist.behaviors.trigger['c8-321c0a7d7de1'].flow.stages.flatMap(({ body }) => body)
-  assert(
-    gift.some(
-      ({ kind, state, target }) =>
-        kind === 'setEntityState' &&
-        target.scene === spec.scene &&
-        target.entity === taoist.id &&
-        state === setup[taoist.id].state,
-    ),
-    'wine predecessor hides the Taoist before the later encounter',
-  )
-  const door = data.musicScene.eventObjects.find(({ id }) => `e${id}` === entrance.owner)
-  assert.equal(door.triggerLabel, `L_${entrance.ip}`)
-  const [x, y, half] = commands[entrance.ip].operands
-  assert.equal(commands[entrance.ip].opcode, 0x46)
-  assert.deepEqual(entrance.landing, [x + y + half, y - x, 0])
-  assert.equal(commands[entrance.ip + 1].sceneId, gameScene(spec))
-  const entry = data.canonicalMusicScene.entities.find(({ id }) => id === entrance.owner)
-  const [load] = entry.behaviors.trigger.default.flow.stages[0].body
-  assert.deepEqual(
-    [load.kind, load.scene, data.rfScene.entries[load.entryId].pos],
-    ['loadScene', spec.scene, grid(entrance.landing)],
-  )
-  assert.deepEqual(entrance.walk.at(-1), spec.start)
-  const initialActor = (id, x, y, facing, offset) => {
-    const actor = data.gameScene.eventObjects.find((entry) => `e${entry.id}` === id)
-    const direction = ['down', 'left', 'up', 'right'].indexOf(facing)
-    return {
-      asset: actor.spriteNum,
-      position: [x, y],
-      facing,
-      frame: actor.nSpriteFrames * direction + offset,
-    }
-  }
-  const cameraAndActors = ([col, row], actors) => {
-    const leader = [16 * (col - row), 8 * (col + row)]
-    return { leader, camera: [leader[0] - 160, leader[1] - 112], actors }
-  }
-  const start = cameraAndActors(
-    entrance.landing,
-    Object.fromEntries(
-      Object.entries(setup)
-        .filter(([, state]) => state.state > 0)
-        .map(([id, { x, y, facing, frame }]) => [id, initialActor(id, x, y, facing, frame)]),
-    ),
-  )
-  const chase = Object.fromEntries(
-    Object.entries(setup)
-      .filter(([, state]) => state.autoIp)
-      .map(([id, { autoIp, x, y }]) => {
-        const command = commands[autoIp]
-        assert.equal(command.opcode, 0x4c)
-        const speed = command.operands[1] || 4
-        const stride = [2 * speed, speed]
-        const step = stride.map((size, i) => size * Math.sign(start.leader[i] - [x, y][i]))
-        return [id, { stride, step }]
-      }),
-  )
-  const afterVictory = commands.slice(spec.disk.battle + 1, world.scriptedReturn.wait + 1)
-  const field = (opcode, id) =>
-    afterVictory.find(
-      ({ opcode: actual, operands }) =>
-        actual === opcode && operands[0] === Number(id.slice(1)) + 1,
-    )?.operands
-  const actors = Object.fromEntries(
-    ['e56', 'e59', 'e68'].map((id) => {
-      const [, x, y] = field(0x13, id)
-      const [, direction, frame] = field(0x16, id)
-      return [id, initialActor(id, x, y, ['down', 'left', 'up', 'right'][direction], frame)]
-    }),
-  )
-  for (const id of ['e60', 'e61']) assert.equal(field(0x49, id)[1], 0)
-  const [a, b, h] = commands[world.scriptedReturn.position].operands
-  assert.equal(commands[world.scriptedReturn.position].opcode, 0x46)
-  const landed = [a + b + h, b - a, 0]
-  assert.deepEqual(landed, world.returned)
-  const predecessor = data.predecessor.entities.find(({ id }) => id === spec.predecessor.actor)
-  const selector = predecessor.behaviors.trigger.default.flow.stages
-    .flatMap(({ body }) => body)
-    .find(({ kind, scene }) => kind === 'selectSceneHooks' && scene === spec.scene)
-  const setupHook = selector?.selection.onEnter?.value
-  if (setupHook) {
-    const hook = data.rfScene.hooks.onEnter
-    const stage = hook.variants[setupHook].flow.stages[0]
-    assert.equal(hook.initial, undefined, 'ambush prep is selected by the story')
-    assert.deepEqual(stage.next, { kind: 'complete' })
-    assert.deepEqual(stage.entry.reveal, {
-      kind: 'fade',
-      outMs: load.transition.outMs,
-      inMs: load.transition.inMs,
-    })
-    for (const [id, { facing, frame, pos, x, y }] of Object.entries(setup)) {
-      if (!pos) continue
-      const steps = stage.entry.prepare.filter(({ target }) => target?.entity === id)
-      assert.deepEqual(steps, [
-        { kind: 'setEntityFacing', target: { scene: spec.scene, entity: id }, facing },
-        { kind: 'setEntityFrame', target: { scene: spec.scene, entity: id }, frame },
-      ])
-      assert.deepEqual([16 * (pos.col - pos.row), 8 * (pos.col + pos.row)], [x, y])
-    }
-  }
-  return { start, returned: cameraAndActors(landed, actors), setupHook, chase }
-}
-
-function readInnBattleDialogue(commands, leader, actors) {
-  const gate = commands[leader.scriptOnTurnStart]
-  assert.equal(gate.opcode, 0x79)
-  assert.equal(gate.operands[0], actors.roles[1].name)
-  const start = gate.operands[1]
-  const last = commands.findIndex(({ op }, ip) => ip > start && op === 'end')
-  assert(last > start)
-  return commands.slice(start, last)
-}
-
 function ringSource(commands, turnStart, actors, successorTrack) {
   const [stop, sound, delay, music] = [0x77, 0x47, 0x85, 0x43].map((opcode) =>
     turnStart.find((command) => command.opcode === opcode),
@@ -2529,5 +1146,180 @@ function ringSource(commands, turnStart, actors, successorTrack) {
     waitMs: delay.operands[0] * 80,
     restartTrack: music.operands[0],
     successorTrack,
+  }
+}
+
+function readMusicAndPrelude(data, commands, spec, mapMusic) {
+  const musicOwner = mapMusic.trigger
+    ? data.musicScene.eventObjects.find(({ id }) => `e${id}` === mapMusic.trigger)
+    : null
+  const initialScript = Number((musicOwner?.triggerLabel ?? data.musicScene.onEnterLabel).slice(2))
+  const musicFlow = musicOwner
+    ? data.canonicalMusicScene.entities.find(({ id }) => id === mapMusic.trigger).behaviors.trigger
+        .default.flow
+    : data.canonicalMusicScene.hooks.onEnter.variants.default.flow
+  const musicBody = musicFlow.stages.flatMap(({ body }) => body)
+  assert(mapMusic.ip >= initialScript)
+  assert(!commands.slice(initialScript, mapMusic.ip).some(({ op }) => op === 'end'))
+  assert.deepEqual(
+    [commands[mapMusic.ip].opcode, commands[mapMusic.ip].operands[mapMusic.cdFallback ? 1 : 0]],
+    [mapMusic.cdFallback ? 0xa3 : 67, mapMusic.track],
+  )
+  assert(
+    musicBody.some(
+      ({ kind, asset }) => kind === 'playMusic' && asset === nativeMusic(mapMusic.track),
+    ),
+  )
+  const preludeStates = {}
+  let preludeWave
+  let preludePartyLayer
+  if (spec.prelude) {
+    const { night, visible, states, trigger, completedAt, resumeStage, path, wave } = spec.prelude
+    if (night !== undefined) {
+      assert.equal(commands[night].opcode, 0x50)
+      assert(musicBody.some(({ kind, ambience }) => kind === 'setAmbience' && ambience === 'night'))
+    }
+    const actions = path
+      ? path.reduce((value, key) => value[key], data.preludeScene)
+      : trigger
+        ? data.rfScene.entities
+            .find(({ id }) => id === trigger)
+            .behaviors.trigger.default.flow.stages.flatMap(({ body }) => body)
+        : musicBody
+    for (const [entity, address] of Object.entries(states ?? visible ?? {})) {
+      const command = commands[address]
+      const entityId = Number(entity.slice(1))
+      assert.equal(command.opcode, 0x49)
+      assert.equal(command.operands[0], entity === trigger ? 0xffff : entityId + 1)
+      const state = command.operands[1]
+      assert(
+        actions.some(
+          (action) =>
+            action.kind === 'setEntityState' &&
+            action.target.scene === spec.scene &&
+            action.target.entity === entity &&
+            action.state === state,
+        ),
+      )
+      preludeStates[entity] = state
+    }
+    if (completedAt !== undefined) {
+      assert.deepEqual(commands[completedAt], { op: 'end', advance: true })
+      const stages = data.rfScene.hooks.onEnter.variants.default.flow.stages
+      if (resumeStage) {
+        assert(stages.some(({ id }) => id === resumeStage))
+        assert.equal(stages[0].next, resumeStage)
+      } else assert.equal(stages.at(-1).next.kind, 'complete')
+      const enter = Number(data.gameScene.onEnterLabel.slice(2))
+      const placement = commands.slice(enter, completedAt).findLast(({ opcode }) => opcode === 0x6e)
+      if (placement) {
+        preludePartyLayer = placement.operands[2]
+        assert(
+          musicBody.some(({ kind, layer }) => kind === 'nudgeParty' && layer === preludePartyLayer),
+        )
+      }
+    }
+    if (wave !== undefined) {
+      const [level, progression] = commands[wave].operands
+      assert.equal(commands[wave].opcode, 0x71)
+      assert(
+        musicBody.some(
+          (command) =>
+            command.kind === 'setScreenWave' &&
+            command.level === level &&
+            command.progression === progression,
+        ),
+      )
+      preludeWave = { level, progression }
+    }
+  }
+  return { musicBody, preludeStates, preludePartyLayer, preludeWave }
+}
+
+function readSuccessorTrack(data, commands, spec, native, route) {
+  if (!spec.world.handoff) return undefined
+  let successorTrack
+  const {
+    scene,
+    ip,
+    position,
+    positionIp,
+    musicIp,
+    inheritsMusic,
+    start,
+    select,
+    variant = 'default',
+  } = spec.world.handoff
+  assert.equal(commands[ip].sceneId, gameScene({ scene }))
+  assert.equal(native.at(-1).scene, scene)
+  if (start !== undefined) {
+    assert.deepEqual(
+      [commands[select].opcode, commands[select].operands],
+      [0x6d, [gameScene({ scene }), start, 0]],
+    )
+    const selected = native.findLast(({ kind }) => kind === 'selectSceneHooks')
+    assert.deepEqual(
+      [selected.scene, selected.selection.onEnter],
+      [scene, { kind: 'use', value: variant }],
+    )
+  }
+  const first = start ?? Number(data.diskHandoffScene.onEnterLabel.slice(2))
+  assert.deepEqual(position, gridFromDisk(commands[positionIp ?? first].operands))
+  const [landing] = data.handoffScene.hooks.onEnter.variants[variant].flow.stages
+  const actions = [...(landing.entry?.prepare ?? []), ...landing.body]
+  assert.deepEqual(actions.find(({ kind }) => kind === 'teleportParty')?.pos, grid(position))
+  if (inheritsMusic || route) {
+    successorTrack = returnTrack(spec)
+  } else {
+    const musicAddress = musicIp ?? first + 2
+    successorTrack = commands[musicAddress].operands[0]
+    assert.equal(commands[musicAddress].opcode, 0x43)
+    if (musicIp === undefined) assert.equal(commands[musicAddress + 1].opcode, 0x05)
+    assert(
+      (musicIp === undefined ? landing.entry.prepare : actions).some(
+        ({ kind, asset }) => kind === 'playMusic' && asset === nativeMusic(successorTrack),
+      ),
+      'successor music must be prepared before revealing the map',
+    )
+  }
+  return successorTrack
+}
+
+function readEnding(data, commands, spec, musicBody, native) {
+  const { finale } = spec.world
+  if (!finale) return undefined
+  const { battle } = spec.disk
+  const activate = commands[finale.activateIp]
+  assert.deepEqual([activate.opcode, activate.operands], [0x49, [4801, finale.state, 0]])
+  assert(
+    musicBody.some(
+      ({ kind, target, state }) =>
+        kind === 'setEntityState' &&
+        target.scene === spec.scene &&
+        target.entity === spec.owner &&
+        state === finale.state,
+    ),
+  )
+  assert.equal(commands[finale.ip].opcode, 0xa0)
+  const handoffIndex = native.findIndex(({ kind }) => kind === 'quitToTitle')
+  assert.equal(handoffIndex, native.length - 1)
+  const films = commands
+    .slice(battle + 1, finale.ip)
+    .flatMap(({ opcode, operands }, index) =>
+      opcode === 0x37 ? [{ ip: battle + 1 + index, start: operands[0], end: operands[1] }] : [],
+    )
+  const authored = native.flatMap(({ kind, asset, startFrame, endFrame }, index) =>
+    kind === 'playFrameAnimation' ? [{ index, asset, start: startFrame, end: endFrame }] : [],
+  )
+  assert.deepEqual(
+    authored.map(({ start, end, asset }) => [start, end, asset]),
+    films.map(({ start, end }) => [start, end, 'frame-animation.pal.009']),
+  )
+  return {
+    ...finale,
+    handoffIndex,
+    levelUpExp: data.levelUpExp,
+    films: films.map((film, i) => ({ ...film, index: authored[i].index })),
+    roster: data.gameScene.eventObjects.filter(({ spriteNum }) => spriteNum > 0),
   }
 }

@@ -1,6 +1,6 @@
 import { isDeepStrictEqual as same } from 'node:util'
+import { BATTLE_FRAME_MS, playerPose, samePosition } from './battle-rendered-frames.mjs'
 
-const BATTLE_FRAME_MS = 40
 const FEEDBACK_MS = 8 * BATTLE_FRAME_MS
 const DIALOGUE_LEAD_MS = 10 * BATTLE_FRAME_MS
 const drawSource = { game: 'game:drawDialogBox', reforge: 'reforge:DialogBox.renderSlot' }
@@ -12,8 +12,7 @@ const waitsForKey = new Set(['waiting-page-key', 'waiting-end-key', 'waiting-inp
 const cueKinds = new Set(['player-dying', 'player-death'])
 const stamp = (frame) =>
   frame && { frame: frame.seq, order: frame.order, clockMs: frame.clockMs, atMs: frame.atMs }
-const player = (frame, slot) => frame?.payload.players.find((draw) => draw.slot === slot)
-const atHome = (draw, home) => draw?.x === home.x && draw?.y === home.y
+const player = (frame, slot) => (frame ? playerPose(frame, slot) : undefined)
 const mark = (frame, slot) => frame && { ...stamp(frame), player: player(frame, slot) }
 const activePage = (frame) => frame.payload.dialogue?.find((draw) => draw.active)
 
@@ -34,6 +33,108 @@ function drawnPages(frames) {
     current.draws.push({ frame, draw })
   }
   return pages
+}
+
+// A face can precede the first character. The engines reveal different numbers of
+// characters per draw, but only the last visible line may still be incomplete.
+function firstWrongReveal(draws, expected) {
+  let visible = 0
+  for (const entry of draws) {
+    const { title, lines } = entry.draw
+    if (title != null || lines.length > expected.length) return entry
+    let length = 0
+    for (const [index, line] of lines.entries()) {
+      if (!line || !expected[index].startsWith(line)) return entry
+      if (index < lines.length - 1 && line !== expected[index]) return entry
+      length += line.length
+    }
+    if (length < visible) return entry
+    visible = length
+  }
+}
+
+function checkDialoguePage(page, definition, identity, trace, next, fail) {
+  const first = page.draws[0]
+  const last = page.draws.at(-1)
+  const complete = page.draws.find(({ draw }) => same(draw.lines, definition?.lines))
+  const confirmations = trace.presentations.filter(
+    ({ kind, order, payload }) =>
+      kind === 'battle-dialogue-confirm' &&
+      order > first.frame.order &&
+      order < (page.cleared?.order ?? next.order) &&
+      payload?.turn === identity.turn &&
+      payload.slot === page.slot,
+  )
+  const holdMs =
+    complete && page.cleared ? page.cleared.clockMs - complete.frame.clockMs : undefined
+  const result = {
+    ...identity,
+    slot: page.slot,
+    first: stamp(first.frame),
+    complete: stamp(complete?.frame),
+    last: { ...stamp(last.frame), draw: last.draw },
+    cleared: stamp(page.cleared),
+    confirmations,
+    holdMs,
+  }
+  if (
+    page.draws.some(({ draw }) => draw.source !== drawSource[trace.engine]) ||
+    confirmations.some(({ source }) => source !== confirmSource[trace.engine])
+  )
+    fail('integrity', 'casualty-dialogue-native-source', result)
+  if (!definition) return result
+  const wrongText = firstWrongReveal(page.draws, definition.lines)
+  if (page.slot !== definition.slot || !complete || wrongText)
+    fail('business', 'casualty-dialogue-text', {
+      ...result,
+      wrong: wrongText && { ...stamp(wrongText.frame), draw: wrongText.draw },
+      expected: definition.lines,
+    })
+  const wrongFace = page.draws.find(
+    ({ draw }) => (draw.portrait?.id ?? null) !== definition.portraitId,
+  )
+  if (wrongFace)
+    fail('business', 'casualty-dialogue-portrait', {
+      ...result,
+      wrong: stamp(wrongFace.frame),
+      portrait: wrongFace.draw.portrait,
+      expected: definition.portraitId,
+    })
+  const waited = page.draws.some(({ draw }) => waitsForKey.has(draw.phase))
+  if (definition.advance === 'auto' ? waited || confirmations.length : confirmations.length !== 1)
+    fail('business', 'casualty-dialogue-confirm', { ...result, expected: definition.advance })
+  // Measure from the first complete draw to its removal. The 100 ms allowance covers
+  // sampling at both edges, independent of each engine's text reveal cadence.
+  if (
+    definition.advance === 'auto' &&
+    holdMs !== undefined &&
+    Math.abs(holdMs - definition.holdMs) > 100
+  )
+    fail('business', 'casualty-dialogue-hold', { ...result, expectedMs: definition.holdMs })
+  return result
+}
+
+function checkDialogueEffect(trace, expected, identity, next, cleared, fail) {
+  const { actionIndex } = identity
+  const wantedEffect =
+    Array.isArray(expected.casualtyEffects) &&
+    expected.casualtyEffects.find((entry) => entry?.afterActionIndex === actionIndex)
+  const effect =
+    wantedEffect &&
+    trace.presentations.find(
+      ({ kind, order, payload }) =>
+        kind === 'battle-casualty-effect' &&
+        order > trace.actions?.[actionIndex]?.order &&
+        order < next.order &&
+        payload?.targetId === wantedEffect.targetId,
+    )
+  if (wantedEffect && (!effect || !cleared || effect.atMs < cleared.atMs - BATTLE_FRAME_MS))
+    fail('business', 'casualty-dialogue-effect-order', {
+      ...identity,
+      effect,
+      cleared: stamp(cleared),
+    })
+  return effect
 }
 
 export function compareCasualtyDialogue(trace, frames, expected, probe, motion, fail) {
@@ -96,80 +197,12 @@ export function compareCasualtyDialogue(trace, frames, expected, probe, motion, 
       expected: wanted.map(({ slot }) => slot),
       actual: pages.map(({ slot }) => slot),
     })
-  const observed = pages.map((page, pageIndex) => {
-    const definition = wanted[pageIndex]
-    const first = page.draws[0]
-    const last = page.draws.at(-1)
-    const complete = page.draws.find(({ draw }) => same(draw.lines, definition?.lines))
-    const confirmations = trace.presentations.filter(
-      ({ kind, order, payload }) =>
-        kind === 'battle-dialogue-confirm' &&
-        order > first.frame.order &&
-        order < (page.cleared?.order ?? next.order) &&
-        payload?.turn === identity.turn &&
-        payload.slot === page.slot,
-    )
-    const holdMs =
-      complete && page.cleared ? page.cleared.clockMs - complete.frame.clockMs : undefined
-    const result = {
-      ...identity,
-      pageIndex,
-      slot: page.slot,
-      first: stamp(first.frame),
-      complete: stamp(complete?.frame),
-      last: { ...stamp(last.frame), draw: last.draw },
-      cleared: stamp(page.cleared),
-      confirmations,
-      holdMs,
-    }
-    if (
-      page.draws.some(({ draw }) => draw.source !== drawSource[trace.engine]) ||
-      confirmations.some(({ source }) => source !== confirmSource[trace.engine])
-    )
-      fail('integrity', 'casualty-dialogue-native-source', result)
-    if (!definition) return result
-    if (page.slot !== definition.slot || !complete || !same(last.draw.lines, definition.lines))
-      fail('business', 'casualty-dialogue-text', { ...result, expected: definition.lines })
-    const portrait = (complete ?? last).draw.portrait
-    if ((portrait?.id ?? null) !== definition.portraitId)
-      fail('business', 'casualty-dialogue-portrait', {
-        ...result,
-        portrait,
-        expected: definition.portraitId,
-      })
-    const waited = page.draws.some(({ draw }) => waitsForKey.has(draw.phase))
-    if (definition.advance === 'auto' ? waited || confirmations.length : confirmations.length !== 1)
-      fail('business', 'casualty-dialogue-confirm', { ...result, expected: definition.advance })
-    // Game reveals lines on its 100 ms typing clock. Full text and removal are actual draws.
-    if (
-      definition.advance === 'auto' &&
-      holdMs !== undefined &&
-      Math.abs(holdMs - definition.holdMs) > 100
-    )
-      fail('business', 'casualty-dialogue-hold', { ...result, expectedMs: definition.holdMs })
-    return result
-  })
+  const observed = pages.map((page, pageIndex) =>
+    checkDialoguePage(page, wanted[pageIndex], { ...identity, pageIndex }, trace, next, fail),
+  )
   if (!pages.at(-1)?.cleared || nextPaint.payload.dialogue?.length)
     fail('business', 'casualty-dialogue-clear', { ...identity, next: stamp(nextPaint) })
-  const wantedEffect =
-    Array.isArray(expected.casualtyEffects) &&
-    expected.casualtyEffects.find((entry) => entry?.afterActionIndex === actionIndex)
-  const effect =
-    wantedEffect &&
-    trace.presentations.find(
-      ({ kind, order, payload }) =>
-        kind === 'battle-casualty-effect' &&
-        order > trace.actions?.[actionIndex]?.order &&
-        order < next.order &&
-        payload?.targetId === wantedEffect.targetId,
-    )
-  const cleared = pages.at(-1)?.cleared
-  if (wantedEffect && (!effect || !cleared || effect.atMs < cleared.atMs - BATTLE_FRAME_MS))
-    fail('business', 'casualty-dialogue-effect-order', {
-      ...identity,
-      effect,
-      cleared: stamp(cleared),
-    })
+  const effect = checkDialogueEffect(trace, expected, identity, next, pages.at(-1)?.cleared, fail)
   return {
     ...identity,
     pages: observed,
@@ -179,12 +212,71 @@ export function compareCasualtyDialogue(trace, frames, expected, probe, motion, 
   }
 }
 
+// The five hit ticks in PAL_BattleEnemyPerformAction have four distinct positions.
+// The last tick holds the fourth pose until PAL_BattleUpdateFighters resets its tint.
 const MAGIC_HURT = [
   [0, 0, 6],
   [4, 2, 6],
   [6, 3, 6],
   [7, 3, 0],
 ]
+
+function magicWindow(frames, animations, { actionIndex, turn }, nextAction, slot) {
+  const start = animations[actionIndex]
+  const nextAnimation = animations.slice(actionIndex + 1).find(Boolean)
+  const next =
+    nextAction && (!nextAnimation || nextAction.order < nextAnimation.order)
+      ? nextAction
+      : nextAnimation
+  const selection =
+    start &&
+    frames.findLast(
+      (frame) => frame.seq < start.seq && frame.payload.turn === turn && frame.payload.selecting,
+    )
+  const base = player(selection, slot)
+  return { start, next, selection, base }
+}
+
+function magicRecoil(active, slot, base) {
+  const hit = active.find((frame) => player(frame, slot)?.frameIndex === 4)
+  const returned =
+    hit &&
+    active.find(
+      (frame) =>
+        frame.seq > hit.seq &&
+        samePosition(player(frame, slot), base) &&
+        player(frame, slot)?.frameIndex !== 4,
+    )
+  const draws = hit
+    ? active.filter(({ seq }) => seq >= hit.seq && (!returned || seq < returned.seq))
+    : []
+  return { hit, returned, ...observeMagicRecoil(draws, slot, base) }
+}
+
+// The caller selects the first hurt draw through the last one before recovery.
+export function observeMagicRecoil(draws, slot, base) {
+  const recoil = []
+  let interrupted
+  for (const frame of draws) {
+    const pose = player(frame, slot)
+    if (pose?.frameIndex !== 4) {
+      interrupted ??= mark(frame, slot)
+      continue
+    }
+    const shift = [pose.x - base.x, pose.y - base.y, pose.colorShift]
+    if (!same(recoil.at(-1)?.shift, shift)) recoil.push({ ...mark(frame, slot), shift })
+  }
+  return {
+    recoil,
+    interrupted,
+    valid:
+      !interrupted &&
+      same(
+        recoil.map(({ shift }) => shift),
+        MAGIC_HURT,
+      ),
+  }
+}
 
 export function compareMagicCasualty(trace, frames, numbers, expected, animations, probe, fail) {
   const { actionIndex, targetId, damage, recoveryFrame, soundKind } = probe
@@ -204,34 +296,19 @@ export function compareMagicCasualty(trace, frames, numbers, expected, animation
   }
   const { slot } = target
   const identity = { actionIndex, turn: action.turn, actorId: action.actorId, targetId, soundKind }
-  const start = animations[actionIndex]
-  const nextAction = trace.actions?.[actionIndex + 1]
-  const nextAnimation = animations.slice(actionIndex + 1).find(Boolean)
-  const next =
-    nextAction && (!nextAnimation || nextAction.order < nextAnimation.order)
-      ? nextAction
-      : nextAnimation
-  const selection =
-    start &&
-    frames.findLast(
-      (frame) =>
-        frame.seq < start.seq && frame.payload.turn === action.turn && frame.payload.selecting,
-    )
-  const base = player(selection, slot)
+  const { start, next, selection, base } = magicWindow(
+    frames,
+    animations,
+    identity,
+    trace.actions?.[actionIndex + 1],
+    slot,
+  )
   if (!start || !next || !base) {
     fail('integrity', 'magic-casualty-window-missing', identity)
     return undefined
   }
   const active = frames.filter(({ order }) => order >= start.order && order < next.order)
-  const hit = active.find((frame) => player(frame, slot)?.frameIndex === 4)
-  const returned =
-    hit &&
-    active.find(
-      (frame) =>
-        frame.seq > hit.seq &&
-        atHome(player(frame, slot), base) &&
-        player(frame, slot)?.frameIndex !== 4,
-    )
+  const { hit, returned, recoil, interrupted, valid } = magicRecoil(active, slot, base)
   const firstNumber = numbers.find(
     ({ frame, number }) =>
       frame.payload.turn === action.turn &&
@@ -240,14 +317,6 @@ export function compareMagicCasualty(trace, frames, numbers, expected, animation
       number.slot === slot &&
       number.tone === 'blue',
   )
-  const recoil = []
-  for (const frame of active) {
-    if (!hit || frame.seq < hit.seq || (returned && frame.seq >= returned.seq)) continue
-    const pose = player(frame, slot)
-    if (pose?.frameIndex !== 4) continue
-    const shift = [pose.x - base.x, pose.y - base.y, pose.colorShift]
-    if (!same(recoil.at(-1)?.shift, shift)) recoil.push({ ...mark(frame, slot), shift })
-  }
   const result = {
     ...identity,
     home: mark(selection, slot),
@@ -263,19 +332,19 @@ export function compareMagicCasualty(trace, frames, numbers, expected, animation
     !firstNumber ||
     firstNumber.number.value !== damage ||
     Math.abs(firstNumber.frame.clockMs - hit.clockMs) > BATTLE_FRAME_MS ||
-    !atHome(player(firstNumber.frame, slot), base) ||
+    !samePosition(player(firstNumber.frame, slot), base) ||
     player(firstNumber.frame, slot)?.colorShift !== 6
   )
     fail('business', 'magic-casualty-number-edge', { ...result, expectedDamage: damage })
-  if (
-    !same(
-      recoil.map(({ shift }) => shift),
-      MAGIC_HURT,
-    )
-  )
-    fail('business', 'magic-casualty-recoil', { ...result, expected: MAGIC_HURT })
-  if (!returned || player(returned, slot)?.frameIndex !== recoveryFrame)
-    fail('business', 'magic-casualty-recovery', { ...result, expectedFrame: recoveryFrame })
+  if (!valid)
+    fail('business', 'magic-casualty-recoil', { ...result, interrupted, expected: MAGIC_HURT })
+  const rest = player(returned, slot)
+  if (rest?.frameIndex !== recoveryFrame || rest.colorShift !== 0)
+    fail('business', 'magic-casualty-recovery', {
+      ...result,
+      expectedFrame: recoveryFrame,
+      expectedColorShift: 0,
+    })
   if (
     result.recoveryMs !== undefined &&
     (result.recoveryMs < FEEDBACK_MS - BATTLE_FRAME_MS ||
@@ -298,10 +367,13 @@ export function observePoisonRecovery(
   const wrong = held.find((frame) => {
     const pose = player(frame, slot)
     const wanted = recovery && frame.seq >= recovery.seq ? recoveryFrame : holdFrame
-    return !home || !atHome(pose, home) || pose?.frameIndex !== wanted || pose?.colorShift !== 0
+    return (
+      !home || !samePosition(pose, home) || pose?.frameIndex !== wanted || pose?.colorShift !== 0
+    )
   })
   const holdMs = recovery && recovery.clockMs - first.clockMs
-  // CLASSIC delays eight frames while only the enemies' idle gestures advance (fight.c:469–538).
+  // After the poison numbers, CLASSIC calls PAL_BattleDelay(8, 0, TRUE) before
+  // refreshing the player's pose. Only enemy idle gestures advance during that wait.
   return {
     recovery: mark(recovery, slot),
     ready: mark(ready, slot),

@@ -13,57 +13,57 @@
       "path": "scripts/e2e/battle-foundation.mjs",
       "anchor": "await runBrowserJourney({",
       "role": "caller",
-      "lines": "61",
-      "sha256": "b6620a8b33c3d3103ace89d3890ceee0f3a6f795641af16aba5cb4616e71c8ca"
+      "lines": "66",
+      "sha256": "42ccd7586d25bad40232953933b99e30374e5ca769353601ddd932aa3c573ec7"
     },
     {
-      "path": "scripts/e2e/battle-foundation-scenarios.mjs",
-      "anchor": "function defineScenario(",
+      "path": "scripts/e2e/battle-scenario-builder.mjs",
+      "anchor": "export function defineSetup(",
       "role": "input-and-independent-oracle",
-      "lines": "286",
-      "sha256": "5ac3e05bc0a6b80099c3b956256048832a974abdabc27757017eff9fea587ea3"
+      "lines": "12",
+      "sha256": "fb56f20a113bb185048ff95f67811e09035a9c3a4ff0b722561e2ab1ebd2e368"
     },
     {
       "path": "scripts/e2e/battle-game-adapter.mjs",
       "anchor": "launch(input) {",
       "role": "public-fixture-adapter",
-      "lines": "486",
-      "sha256": "77340c8dfc43b751fb160fd1d44c677ce453a507af37cf439ac7be2b55f9a73a"
+      "lines": "509",
+      "sha256": "0770ebcf1cb9e8ca1b8632506506ff099decf5f81d29b554fd82d7a77133d8f5"
     },
     {
       "path": "scripts/e2e/battle-reforge-adapter.mjs",
-      "anchor": "running = runBattleTrial(",
+      "anchor": "void runBattleTrial(",
       "role": "public-trial-adapter",
-      "lines": "179",
-      "sha256": "dd90cb64282e9e2b32696418d288dff2334ea6c5440e06243108798b5131926f"
+      "lines": "247",
+      "sha256": "14c765e48dbb947f5d671833439a22bfcaccb51c348718fd8435549d816bea13"
     },
     {
       "path": "scripts/e2e/battle-trace-contract.mjs",
       "anchor": "export function validateBattleTrace(",
       "role": "oracle",
-      "lines": "1014",
-      "sha256": "f475eba68766bd881c16938fe3413141cbf5e2c660e7851490c0999670a782eb"
+      "lines": "535",
+      "sha256": "56b81c761155289afe7a83100745244ef688f343c1efde2368252d5c94774b62"
     },
     {
       "path": "scripts/e2e/battle-foundation-compare.mjs",
       "anchor": "export async function compareBattleReports(",
       "role": "offline-caller",
-      "lines": "33",
-      "sha256": "072ff97dc30494bf8a11301a5e12cd3e9c4e743b216997d14accaa11b9ec3a70"
+      "lines": "205",
+      "sha256": "c4810fdfe7e2b228be9774c0fe724668525c3b803fa0e01441351c5318a71e81"
     },
     {
       "path": "scripts/e2e/battle-presentation.mjs",
       "anchor": "export function validateBattlePresentation(",
       "role": "render-oracle",
-      "lines": "1694",
-      "sha256": "1de64f86391efe35d22f15359d2ed913979002820de3561c574cf796c0960e4b"
+      "lines": "246",
+      "sha256": "d7848d9967d4a0d3f53438850aa14399374bfb80ef3acfb44c91f6f794eff889"
     },
     {
       "path": "scripts/e2e/battle-rules.mjs",
       "anchor": "export function validateBattleRules(",
       "role": "rule-oracle",
-      "lines": "185",
-      "sha256": "6de10c44ba110295b380fdd9454c1133bdb1b0c6adab99fac49bb2e54fa4c134"
+      "lines": "414",
+      "sha256": "d4cba99cfb2f58be57fdb431d67ec8dbe20f9d4c4ee4f0218748e7f6f32b5707"
     },
     {
       "path": "scripts/e2e/battle-trace-observer.mjs",
@@ -76,29 +76,29 @@
       "path": "scripts/e2e/battle-game-instrumentation.mjs",
       "anchor": "export function instrumentGameBattle(",
       "role": "game-audio-producer-binding",
-      "lines": "42",
-      "sha256": "8742e3d5678a518fcc24127d389dbb2cd6fd899e36e43e4e2a56ce33093b851c"
+      "lines": "641",
+      "sha256": "5b6ef902505128646c5d28f99470ebe581a487cb0a51ebc8e5062ebf3277941d"
     },
     {
       "path": "scripts/e2e/battle-reforge-instrumentation.mjs",
       "anchor": "function observeSfx(",
       "role": "reforge-audio-producer-binding",
-      "lines": "18",
-      "sha256": "726a45e1fca7a5a480cf02c0121653cd0675e90b7ec6ba1bc58af37d5b6f5b92"
+      "lines": "112",
+      "sha256": "58328cd92cd381307a5682f28d32b9367110fdd083126beb7da0a5a101676301"
     },
     {
       "path": "scripts/e2e/battle-casualty-presentation.mjs",
       "anchor": "export function compareCasualtyDialogue(",
       "role": "casualty-oracle",
-      "lines": "39",
-      "sha256": "e1dd2aa55d510d94a865a4c01e934e9654a229afacd43b7770fd081b7b2f9201"
+      "lines": "140",
+      "sha256": "4e0f4bdbaa652d46bd7289448c657dff58ef06b8412e6b87938c02c1b045a4a0"
     },
     {
       "path": "scripts/e2e/battle-random-instrumentation.mjs",
       "anchor": "export function instrumentBattleRandomDraws(",
       "role": "native-random-producer-binding",
-      "lines": "28",
-      "sha256": "142d360697729a2006c38a5c36e8b2cef66a4ad50678ecea5071ea5f8571f683"
+      "lines": "370",
+      "sha256": "af1b4b0674b726949afecd0e93eb9110f86380d76180c67653fdb1888cd1e7e9"
     },
     {
       "path": "scripts/e2e/battle-trace-observer.mjs",
@@ -118,36 +118,36 @@
       "path": "scripts/e2e/battle-game-instrumentation.mjs",
       "anchor": "'coop-fallback',",
       "role": "native-cooperative-fallback-observer",
-      "lines": "336",
-      "sha256": "8742e3d5678a518fcc24127d389dbb2cd6fd899e36e43e4e2a56ce33093b851c"
+      "lines": "395",
+      "sha256": "5b6ef902505128646c5d28f99470ebe581a487cb0a51ebc8e5062ebf3277941d"
     },
     {
       "path": "scripts/e2e/battle-enemy-cast-presentation.mjs",
       "anchor": "export function compareEnemyCast(",
       "role": "native-enemy-cast-oracle",
-      "lines": "10",
-      "sha256": "41e02e54abfa2b039bcf7aff4a2b8ab92b2da18ac30a2fa7f193333cd5ad81f9"
+      "lines": "326",
+      "sha256": "0fbb67c171add13a22707165c8907490c961a007eccfc5bae150105cb60f9f77"
     },
     {
       "path": "scripts/e2e/battle-poison-items.mjs",
       "anchor": "await runBrowserJourney({",
       "role": "native-poison-caller",
-      "lines": "40",
-      "sha256": "f5aec93f96fa6d80f7d364e9cf2887e25c143186788ea827ecaeb4c007c3160c"
+      "lines": "20",
+      "sha256": "c87954fc5d26c55cae856ba4d18df67ab0ad7ae25a4f7b0c667b1863844dc8f4"
     },
     {
       "path": "scripts/e2e/battle-poison-sources.mjs",
       "anchor": "export async function verifyPoisonSources(",
       "role": "raw-and-authored-poison-inputs",
-      "lines": "29",
-      "sha256": "ef103f273b5e0c68afcb72cd78ce72301fb9eccd36892c351a1d3305dea4096d"
+      "lines": "93",
+      "sha256": "b57cf2986f4c51422d1ccaba52d28016472f85eb6e9db5604b28461000f8c32d"
     },
     {
       "path": "scripts/e2e/battle-poison-compare.mjs",
       "anchor": "export async function comparePoisonReports(",
       "role": "native-poison-offline-oracle",
-      "lines": "376",
-      "sha256": "4f207ea95628c4a096c13c3067ac3a59545556c6a4943800c9edd5c076d5301a"
+      "lines": "377",
+      "sha256": "6c0b3844fef6644fa2a2c99ae61689f28af1cddd8346554df659e8555a5b8872"
     },
     {
       "path": "packages/game/src/present/battle/draw-battle-settlement.ts",
@@ -188,57 +188,57 @@
       "path": "scripts/e2e/battle-status.mjs",
       "anchor": "await runBrowserJourney({",
       "role": "native-special-status-caller",
-      "lines": "52",
-      "sha256": "f230e6c7984705a238ad0666014a058d30e79dd9dab944d2d292405264ac922b"
+      "lines": "75",
+      "sha256": "a514d31fca984a90e154b06c315a7928f779fe2a3147fb6305e52353454a325e"
     },
     {
-      "path": "scripts/e2e/battle-status-scenarios.mjs",
-      "anchor": "export async function prepareBattleStatusInputs(",
+      "path": "scripts/e2e/battle-status-sources.mjs",
+      "anchor": "export async function readBattleStatusSources(",
       "role": "native-status-legal-inputs",
-      "lines": "397",
-      "sha256": "18a7091d5d94c0340953f94328142b6c6c6f33188e3ed678021518edc9a7cae2"
+      "lines": "153",
+      "sha256": "9f0a78ff16cd44daad95e601c74b572fb665a239f5f098472ae72cfacf89d9e6"
     },
     {
       "path": "scripts/e2e/battle-status-rules.mjs",
       "anchor": "export function checkStatusRules(",
       "role": "native-status-action-and-frame-oracle",
-      "lines": "1138",
-      "sha256": "09f23b18627212aac98b70805e4ff5cbed459ffba8658a5f03e656af40ed166b"
+      "lines": "20",
+      "sha256": "a14ac0f33cd9528274a56dd6d526d1d8a0ebd2164d894c6d81d7c7819b7ef3f0"
     },
     {
       "path": "scripts/e2e/battle-status-compare.mjs",
       "anchor": "export async function compareStatusReports(",
       "role": "native-status-offline-oracle",
-      "lines": "222",
-      "sha256": "15b09c5b7fc1565672ee432c524e0d847f280c1dcb00150a2a7dec402820cb94"
+      "lines": "203",
+      "sha256": "0dfc5683d1218fc041cb8786f84979ea7c6d301fb4510cbf5fc0a9d8cddd703f"
     },
     {
       "path": "scripts/e2e/battle-world-bee-game.mjs",
       "anchor": "await runBrowserJourney({",
       "role": "native-game-world-caller",
-      "lines": "922",
-      "sha256": "640737430431148e69bbbe24a6114ddc9eca553170c7bea2c2d3850ba142a7af"
+      "lines": "159",
+      "sha256": "6af46d698d1796cb68ef8b7eaf84d97071f2f42223c31a521093559df984513b"
     },
     {
       "path": "scripts/e2e/battle-world-bee-reforge.mjs",
       "anchor": "await runBrowserJourney({",
       "role": "native-reforge-world-caller",
-      "lines": "367",
-      "sha256": "9cb90702d34b3889ec095d816625e41cc7ddeba81f5be7c9229eafb5c83cc022"
+      "lines": "158",
+      "sha256": "0b88a2340f65de31ae8727cc7f1055d44ca98a42ba0e62eaf79a5e98c8e15c6f"
     },
     {
       "path": "scripts/e2e/battle-world-bee-scenario.mjs",
       "anchor": "export const beeWorldInput = {",
       "role": "native-world-legal-input",
       "lines": "30",
-      "sha256": "c14d831b1826d394512622c7c53b0519203e59c9af223a6427da053d0b7654ba"
+      "sha256": "7d61d2011b801000c81cd904c11d9bc0d8a4f4d974bfc8426c9daf4f48ff31b7"
     },
     {
       "path": "scripts/e2e/battle-world-bee-compare.mjs",
       "anchor": "export async function compareWorldBeeReports(",
       "role": "native-world-offline-oracle",
-      "lines": "726",
-      "sha256": "2ec035cc77cf260794bb73f6568c87cbab9478adef21eff35617ea9f35aa1354"
+      "lines": "75",
+      "sha256": "8ed308d4ac2a1725e6233574b5fe695a5e1dcdfcc0efc4bf541db064bfab5f2b"
     },
     {
       "path": "packages/reforge/src/battle/battle-host.ts",
@@ -265,15 +265,15 @@
       "path": "scripts/e2e/battle-world-bee-game.config.mts",
       "anchor": "const start = '    src.start()'",
       "role": "native-game-world-ambient-start",
-      "lines": "116",
-      "sha256": "6bc6092c2695fde597240fafe6010c8b3a58370b31bcf7bdaa7de9eefa705554"
+      "lines": "113",
+      "sha256": "dcf391309c88f3c0650b393dedf9110881e316d49bdf262500e9130768568c99"
     },
     {
       "path": "scripts/e2e/battle-world-bee-reforge.config.mts",
       "anchor": "function observeAmbient(source: string)",
       "role": "native-reforge-world-ambient-start",
-      "lines": "148",
-      "sha256": "25f983e8470931b957981925dfb09959d672ab05be07fdb8191fcb06a3e0be87"
+      "lines": "118",
+      "sha256": "910dcba7995f42bc9d51a0d01eeb2441f75b88fbc4d33809030ca186f1c83c51"
     },
     {
       "path": "packages/reforge/src/battle/battle-entry-presentation.ts",
@@ -305,59 +305,59 @@
     },
     {
       "path": "scripts/e2e/battle-world-escape-compare.mjs",
-      "lines": "431",
+      "lines": "46",
       "anchor": "export async function compareWorldEscapeReports(",
       "role": "oracle",
-      "sha256": "303fa5e2f6283714c8afdfa867a1bd06ec2685a74f05170fda265315050f3cd8"
+      "sha256": "bafa2df84a893885feb95f5dc9aab9f7fae7c6cba2867d753e7e1a4e77c3b291"
     },
     {
       "path": "scripts/e2e/battle-enemy-escape-compare.mjs",
-      "lines": "69",
+      "lines": "99",
       "anchor": "function checkRun(",
       "role": "oracle",
-      "sha256": "73ce2bddc7bf5afd6fc78c88498de44c2899fd06b816743585d7d2f570de822a"
+      "sha256": "6ed9fec5c70084b17c099dc32bd296a677b9b22a572f144ff0d725dc18b4bbe2"
     },
     {
       "path": "scripts/e2e/battle-scripted-defeat-compare.mjs",
-      "lines": "678",
+      "lines": "731",
       "anchor": "export async function compareScriptedDefeat(",
       "role": "oracle",
-      "sha256": "44b2c69733e14a3d37fc472d3d95937816c32bb3f4f32f0ee1ddc6f73bd461cd"
+      "sha256": "47fd4c842cb3a21b39dac9aa1e23735bcea28f65cf031f7a6c3910d93c8aaa24"
     },
     {
       "path": "scripts/e2e/battle-world-save-compare.mjs",
-      "lines": "559",
+      "lines": "39",
       "anchor": "export async function comparePostBattleSave(",
       "role": "oracle",
-      "sha256": "6411e87146ce94aecb0a4ecacffaff503eae313b78a3d2021c1fe14698d69b89"
+      "sha256": "3da581d12a63957356f2dde493446b62d7f4b859b39cd2af36cb1e85b0ed2d83"
     },
     {
       "path": "scripts/e2e/battle-world-review-split.mjs",
       "anchor": "function nativeVideoEnd(path)",
-      "lines": "66",
-      "sha256": "0e70dcd27ecb9d2b49048c05608271b595a8e4b2478840c1db23ed3fe32f5b22",
+      "lines": "19",
+      "sha256": "b4c667c52e56c58046d8ba564be27886a0c5e08cc52ac08136e35951ac0023d4",
       "role": "visual-review"
     },
     {
       "path": "scripts/e2e/battle-world-escape.mjs",
       "anchor": "export async function verifyWorldEscape({",
       "lines": "85",
-      "sha256": "1cc55f66c0c6971c65573405041323a8dd5db5c32b967ea037e0ebcfb18ab458",
+      "sha256": "e36cd8b1ddf073175e9dbf3faa90852ea50d0fd2c4376c4ae8a2ee81870a4f07",
       "role": "native-caller"
     },
     {
       "path": "scripts/e2e/battle-world-escape-exits-compare.mjs",
       "anchor": "function judgeExit(engine, trace",
-      "lines": "17",
-      "sha256": "dcc4aaa8ecb161f45048fd61cd4c20dbbcfd8c1e5dbd612282eb864e51918a28",
+      "lines": "15",
+      "sha256": "f8cc4fcc6a669a5af862a6ab5287627bef250c049f65e98c25b72654c66d8a88",
       "role": "oracle"
     },
     {
       "path": "scripts/e2e/battle-world-save.mjs",
       "anchor": "function beginLoadPaintWitness(engine)",
       "role": "native-save-paint-observer",
-      "lines": "54",
-      "sha256": "66fe531962f7d572e7557e141c7d41d46c17715dc8294a79736793e81630e57c"
+      "lines": "55",
+      "sha256": "20051aa3975049950e8477b88e34642452956bdf5e45f7725198a16edae5ea79"
     },
     {
       "path": "packages/reforge/src/main.ts",
@@ -377,22 +377,22 @@
       "path": "scripts/e2e/battle-misc-compare.mjs",
       "anchor": "async function readReport",
       "role": "围攻与状态双端事实和原生报告读取",
-      "lines": "19",
-      "sha256": "a093e171771aaba35398e28ba4de2e5a8303b8d1e5904f2cb7bb226159c3972f"
+      "lines": "114",
+      "sha256": "64090a6dfcaa78c6550265fcbd3b9ead60c82121d4bb7b5796ac6b0a9f5019f5"
     },
     {
       "path": "scripts/e2e/battle-coop-support.mjs",
       "anchor": "async function authoredFiles",
       "role": "合法作者试打内容与合体技能配置",
-      "lines": "53",
-      "sha256": "76d6282f6ea3356b47abbef51297e4c9fee46d2d534d5f6bd6868ba4db5468c8"
+      "lines": "55",
+      "sha256": "2aadeed71d6f5934e5dc8e6fb1ef98de76baf2d6f6dbc21f72f5bea2e5cc5da6"
     },
     {
       "path": "scripts/e2e/battle-world-save-respawn.mjs",
       "anchor": "export async function verifyBeeRespawn",
       "role": "真实存读档后按世界拍观察可见性及返回接敌",
-      "lines": "155",
-      "sha256": "5857ddc9607f2ff58249486776f2b1c931b7508dd292a4e74f9aadb96997a427"
+      "lines": "178",
+      "sha256": "112ca264ce2123ea86d01389d32a86e6919a71be711858750009fd70c0f82122"
     }
   ],
   "publicCallers": [
@@ -14346,6 +14346,281 @@
         }
       ],
       "scope": "复核分类规则、场景提交与旧动作释放、战后半恢复各自的现行来源。沿用原执行和验收边界。"
+    },
+    {
+      "action": "battle-tool-source-rebinding",
+      "base": "d0b6e340a50a0bf03a8259781b601f3b2cbf6168",
+      "date": "2026-12-17",
+      "evidence": "docs/tasks/cards/QUALITY-E2E-BATTLE-1.md",
+      "scope": "按现行双端战斗工具更新来源位置和文件指纹。原执行、画面和判定保留各自版本。",
+      "previousSourceRefs": [
+        {
+          "path": "scripts/e2e/battle-foundation.mjs",
+          "anchor": "await runBrowserJourney({",
+          "role": "caller",
+          "lines": "61",
+          "sha256": "b6620a8b33c3d3103ace89d3890ceee0f3a6f795641af16aba5cb4616e71c8ca"
+        },
+        {
+          "path": "scripts/e2e/battle-foundation-scenarios.mjs",
+          "anchor": "function defineScenario(",
+          "role": "input-and-independent-oracle",
+          "lines": "286",
+          "sha256": "5ac3e05bc0a6b80099c3b956256048832a974abdabc27757017eff9fea587ea3"
+        },
+        {
+          "path": "scripts/e2e/battle-game-adapter.mjs",
+          "anchor": "launch(input) {",
+          "role": "public-fixture-adapter",
+          "lines": "486",
+          "sha256": "77340c8dfc43b751fb160fd1d44c677ce453a507af37cf439ac7be2b55f9a73a"
+        },
+        {
+          "path": "scripts/e2e/battle-reforge-adapter.mjs",
+          "anchor": "running = runBattleTrial(",
+          "role": "public-trial-adapter",
+          "lines": "179",
+          "sha256": "dd90cb64282e9e2b32696418d288dff2334ea6c5440e06243108798b5131926f"
+        },
+        {
+          "path": "scripts/e2e/battle-trace-contract.mjs",
+          "anchor": "export function validateBattleTrace(",
+          "role": "oracle",
+          "lines": "1014",
+          "sha256": "f475eba68766bd881c16938fe3413141cbf5e2c660e7851490c0999670a782eb"
+        },
+        {
+          "path": "scripts/e2e/battle-foundation-compare.mjs",
+          "anchor": "export async function compareBattleReports(",
+          "role": "offline-caller",
+          "lines": "33",
+          "sha256": "072ff97dc30494bf8a11301a5e12cd3e9c4e743b216997d14accaa11b9ec3a70"
+        },
+        {
+          "path": "scripts/e2e/battle-presentation.mjs",
+          "anchor": "export function validateBattlePresentation(",
+          "role": "render-oracle",
+          "lines": "1694",
+          "sha256": "1de64f86391efe35d22f15359d2ed913979002820de3561c574cf796c0960e4b"
+        },
+        {
+          "path": "scripts/e2e/battle-rules.mjs",
+          "anchor": "export function validateBattleRules(",
+          "role": "rule-oracle",
+          "lines": "185",
+          "sha256": "6de10c44ba110295b380fdd9454c1133bdb1b0c6adab99fac49bb2e54fa4c134"
+        },
+        {
+          "path": "scripts/e2e/battle-game-instrumentation.mjs",
+          "anchor": "export function instrumentGameBattle(",
+          "role": "game-audio-producer-binding",
+          "lines": "42",
+          "sha256": "8742e3d5678a518fcc24127d389dbb2cd6fd899e36e43e4e2a56ce33093b851c"
+        },
+        {
+          "path": "scripts/e2e/battle-reforge-instrumentation.mjs",
+          "anchor": "function observeSfx(",
+          "role": "reforge-audio-producer-binding",
+          "lines": "18",
+          "sha256": "726a45e1fca7a5a480cf02c0121653cd0675e90b7ec6ba1bc58af37d5b6f5b92"
+        },
+        {
+          "path": "scripts/e2e/battle-casualty-presentation.mjs",
+          "anchor": "export function compareCasualtyDialogue(",
+          "role": "casualty-oracle",
+          "lines": "39",
+          "sha256": "e1dd2aa55d510d94a865a4c01e934e9654a229afacd43b7770fd081b7b2f9201"
+        },
+        {
+          "path": "scripts/e2e/battle-random-instrumentation.mjs",
+          "anchor": "export function instrumentBattleRandomDraws(",
+          "role": "native-random-producer-binding",
+          "lines": "28",
+          "sha256": "142d360697729a2006c38a5c36e8b2cef66a4ad50678ecea5071ea5f8571f683"
+        },
+        {
+          "path": "scripts/e2e/battle-game-instrumentation.mjs",
+          "anchor": "'coop-fallback',",
+          "role": "native-cooperative-fallback-observer",
+          "lines": "336",
+          "sha256": "8742e3d5678a518fcc24127d389dbb2cd6fd899e36e43e4e2a56ce33093b851c"
+        },
+        {
+          "path": "scripts/e2e/battle-enemy-cast-presentation.mjs",
+          "anchor": "export function compareEnemyCast(",
+          "role": "native-enemy-cast-oracle",
+          "lines": "10",
+          "sha256": "41e02e54abfa2b039bcf7aff4a2b8ab92b2da18ac30a2fa7f193333cd5ad81f9"
+        },
+        {
+          "path": "scripts/e2e/battle-poison-items.mjs",
+          "anchor": "await runBrowserJourney({",
+          "role": "native-poison-caller",
+          "lines": "40",
+          "sha256": "f5aec93f96fa6d80f7d364e9cf2887e25c143186788ea827ecaeb4c007c3160c"
+        },
+        {
+          "path": "scripts/e2e/battle-poison-sources.mjs",
+          "anchor": "export async function verifyPoisonSources(",
+          "role": "raw-and-authored-poison-inputs",
+          "lines": "29",
+          "sha256": "ef103f273b5e0c68afcb72cd78ce72301fb9eccd36892c351a1d3305dea4096d"
+        },
+        {
+          "path": "scripts/e2e/battle-poison-compare.mjs",
+          "anchor": "export async function comparePoisonReports(",
+          "role": "native-poison-offline-oracle",
+          "lines": "376",
+          "sha256": "4f207ea95628c4a096c13c3067ac3a59545556c6a4943800c9edd5c076d5301a"
+        },
+        {
+          "path": "scripts/e2e/battle-status.mjs",
+          "anchor": "await runBrowserJourney({",
+          "role": "native-special-status-caller",
+          "lines": "52",
+          "sha256": "f230e6c7984705a238ad0666014a058d30e79dd9dab944d2d292405264ac922b"
+        },
+        {
+          "path": "scripts/e2e/battle-status-scenarios.mjs",
+          "anchor": "export async function prepareBattleStatusInputs(",
+          "role": "native-status-legal-inputs",
+          "lines": "397",
+          "sha256": "18a7091d5d94c0340953f94328142b6c6c6f33188e3ed678021518edc9a7cae2"
+        },
+        {
+          "path": "scripts/e2e/battle-status-rules.mjs",
+          "anchor": "export function checkStatusRules(",
+          "role": "native-status-action-and-frame-oracle",
+          "lines": "1138",
+          "sha256": "09f23b18627212aac98b70805e4ff5cbed459ffba8658a5f03e656af40ed166b"
+        },
+        {
+          "path": "scripts/e2e/battle-status-compare.mjs",
+          "anchor": "export async function compareStatusReports(",
+          "role": "native-status-offline-oracle",
+          "lines": "222",
+          "sha256": "15b09c5b7fc1565672ee432c524e0d847f280c1dcb00150a2a7dec402820cb94"
+        },
+        {
+          "path": "scripts/e2e/battle-world-bee-game.mjs",
+          "anchor": "await runBrowserJourney({",
+          "role": "native-game-world-caller",
+          "lines": "922",
+          "sha256": "640737430431148e69bbbe24a6114ddc9eca553170c7bea2c2d3850ba142a7af"
+        },
+        {
+          "path": "scripts/e2e/battle-world-bee-reforge.mjs",
+          "anchor": "await runBrowserJourney({",
+          "role": "native-reforge-world-caller",
+          "lines": "367",
+          "sha256": "9cb90702d34b3889ec095d816625e41cc7ddeba81f5be7c9229eafb5c83cc022"
+        },
+        {
+          "path": "scripts/e2e/battle-world-bee-scenario.mjs",
+          "anchor": "export const beeWorldInput = {",
+          "role": "native-world-legal-input",
+          "lines": "30",
+          "sha256": "c14d831b1826d394512622c7c53b0519203e59c9af223a6427da053d0b7654ba"
+        },
+        {
+          "path": "scripts/e2e/battle-world-bee-compare.mjs",
+          "anchor": "export async function compareWorldBeeReports(",
+          "role": "native-world-offline-oracle",
+          "lines": "726",
+          "sha256": "2ec035cc77cf260794bb73f6568c87cbab9478adef21eff35617ea9f35aa1354"
+        },
+        {
+          "path": "scripts/e2e/battle-world-bee-game.config.mts",
+          "anchor": "const start = '    src.start()'",
+          "role": "native-game-world-ambient-start",
+          "lines": "116",
+          "sha256": "6bc6092c2695fde597240fafe6010c8b3a58370b31bcf7bdaa7de9eefa705554"
+        },
+        {
+          "path": "scripts/e2e/battle-world-bee-reforge.config.mts",
+          "anchor": "function observeAmbient(source: string)",
+          "role": "native-reforge-world-ambient-start",
+          "lines": "148",
+          "sha256": "25f983e8470931b957981925dfb09959d672ab05be07fdb8191fcb06a3e0be87"
+        },
+        {
+          "path": "scripts/e2e/battle-world-escape-compare.mjs",
+          "lines": "431",
+          "anchor": "export async function compareWorldEscapeReports(",
+          "role": "oracle",
+          "sha256": "303fa5e2f6283714c8afdfa867a1bd06ec2685a74f05170fda265315050f3cd8"
+        },
+        {
+          "path": "scripts/e2e/battle-enemy-escape-compare.mjs",
+          "lines": "69",
+          "anchor": "function checkRun(",
+          "role": "oracle",
+          "sha256": "73ce2bddc7bf5afd6fc78c88498de44c2899fd06b816743585d7d2f570de822a"
+        },
+        {
+          "path": "scripts/e2e/battle-scripted-defeat-compare.mjs",
+          "lines": "678",
+          "anchor": "export async function compareScriptedDefeat(",
+          "role": "oracle",
+          "sha256": "44b2c69733e14a3d37fc472d3d95937816c32bb3f4f32f0ee1ddc6f73bd461cd"
+        },
+        {
+          "path": "scripts/e2e/battle-world-save-compare.mjs",
+          "lines": "559",
+          "anchor": "export async function comparePostBattleSave(",
+          "role": "oracle",
+          "sha256": "6411e87146ce94aecb0a4ecacffaff503eae313b78a3d2021c1fe14698d69b89"
+        },
+        {
+          "path": "scripts/e2e/battle-world-review-split.mjs",
+          "anchor": "function nativeVideoEnd(path)",
+          "lines": "66",
+          "sha256": "0e70dcd27ecb9d2b49048c05608271b595a8e4b2478840c1db23ed3fe32f5b22",
+          "role": "visual-review"
+        },
+        {
+          "path": "scripts/e2e/battle-world-escape.mjs",
+          "anchor": "export async function verifyWorldEscape({",
+          "lines": "85",
+          "sha256": "1cc55f66c0c6971c65573405041323a8dd5db5c32b967ea037e0ebcfb18ab458",
+          "role": "native-caller"
+        },
+        {
+          "path": "scripts/e2e/battle-world-escape-exits-compare.mjs",
+          "anchor": "function judgeExit(engine, trace",
+          "lines": "17",
+          "sha256": "dcc4aaa8ecb161f45048fd61cd4c20dbbcfd8c1e5dbd612282eb864e51918a28",
+          "role": "oracle"
+        },
+        {
+          "path": "scripts/e2e/battle-world-save.mjs",
+          "anchor": "function beginLoadPaintWitness(engine)",
+          "role": "native-save-paint-observer",
+          "lines": "54",
+          "sha256": "66fe531962f7d572e7557e141c7d41d46c17715dc8294a79736793e81630e57c"
+        },
+        {
+          "path": "scripts/e2e/battle-misc-compare.mjs",
+          "anchor": "async function readReport",
+          "role": "围攻与状态双端事实和原生报告读取",
+          "lines": "19",
+          "sha256": "a093e171771aaba35398e28ba4de2e5a8303b8d1e5904f2cb7bb226159c3972f"
+        },
+        {
+          "path": "scripts/e2e/battle-coop-support.mjs",
+          "anchor": "async function authoredFiles",
+          "role": "合法作者试打内容与合体技能配置",
+          "lines": "53",
+          "sha256": "76d6282f6ea3356b47abbef51297e4c9fee46d2d534d5f6bd6868ba4db5468c8"
+        },
+        {
+          "path": "scripts/e2e/battle-world-save-respawn.mjs",
+          "anchor": "export async function verifyBeeRespawn",
+          "role": "真实存读档后按世界拍观察可见性及返回接敌",
+          "lines": "155",
+          "sha256": "5857ddc9607f2ff58249486776f2b1c931b7508dd292a4e74f9aadb96997a427"
+        }
+      ]
     }
   ],
   "_governance": {

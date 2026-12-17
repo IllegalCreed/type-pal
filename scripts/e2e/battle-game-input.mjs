@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { canSelectCommand, plannedTarget } from './battle-command-plan.mjs'
 
 function selectGrid(menu, field, id) {
   const index = menu.items.findIndex((item) => item[field] === id)
@@ -8,36 +9,31 @@ function selectGrid(menu, field, id) {
   return menu.cursor === index ? 'Space' : menu.cursor < index ? 'ArrowRight' : 'ArrowLeft'
 }
 
+function selectMove(readout, command) {
+  if (readout.menuState === 'main') {
+    if (command.kind === 'item') return 'KeyE'
+    if (command.kind === 'throw') return 'KeyW'
+    if (command.kind === 'defend') return 'KeyD'
+    if (command.kind === 'cast') return readout.selectedAction === 1 ? 'Space' : 'ArrowLeft'
+    if (command.kind === 'coop') return readout.selectedAction === 2 ? 'Space' : 'ArrowRight'
+    return readout.selectedAction === 0 ? 'Space' : 'ArrowUp'
+  }
+  if (
+    (readout.menuState === 'useItemSelect' && command.kind === 'item') ||
+    (readout.menuState === 'throwItemSelect' && command.kind === 'throw')
+  )
+    return selectGrid(readout.itemMenu, 'itemId', command.itemId)
+  if (readout.menuState === 'magicSelect' && command.kind === 'cast')
+    return selectGrid(readout.skillMenu, 'skillId', command.skillId)
+  return 'Escape'
+}
+
 /** Compute one physical key from the actual Game menu. This never edits battle state. */
 export function nextGameBattleKey(readout, command) {
   assert.equal(readout.engine, 'game')
   if (readout.canConfirmDialogue || readout.canConfirmSettlement) return 'Space'
-  if (!command || readout.busy || readout.phase !== 'selectAction') return null
-  assert(
-    ['attack', 'item', 'cast', 'coop', 'throw', 'defend'].includes(command.kind),
-    'unsupported Game command',
-  )
-  if (command.turn !== undefined && readout.turn !== undefined && readout.turn !== command.turn)
-    return null
-  if (readout.selectingPlayerId !== command.actorId) return null
-  if (readout.uiState === 'selectMove') {
-    if (readout.menuState === 'main') {
-      if (command.kind === 'item') return 'KeyE'
-      if (command.kind === 'throw') return 'KeyW'
-      if (command.kind === 'defend') return 'KeyD'
-      if (command.kind === 'cast') return readout.selectedAction === 1 ? 'Space' : 'ArrowLeft'
-      if (command.kind === 'coop') return readout.selectedAction === 2 ? 'Space' : 'ArrowRight'
-      return readout.selectedAction === 0 ? 'Space' : 'ArrowUp'
-    }
-    if (
-      (readout.menuState === 'useItemSelect' && command.kind === 'item') ||
-      (readout.menuState === 'throwItemSelect' && command.kind === 'throw')
-    )
-      return selectGrid(readout.itemMenu, 'itemId', command.itemId)
-    if (readout.menuState === 'magicSelect' && command.kind === 'cast')
-      return selectGrid(readout.skillMenu, 'skillId', command.skillId)
-    return 'Escape'
-  }
+  if (!canSelectCommand(readout, command)) return null
+  if (readout.uiState === 'selectMove') return selectMove(readout, command)
   if (readout.uiState === 'selectTargetEnemyAll' || readout.uiState === 'selectTargetPlayerAll') {
     const side = readout.uiState === 'selectTargetEnemyAll' ? 'enemy' : 'player'
     const selfTrance =
@@ -59,9 +55,9 @@ export function nextGameBattleKey(readout, command) {
         ? 'players'
         : null
   if (!targetSide) return null
+  // Boss routes can pass only living enemies. Their slot numbers still address the original grid.
   const targets = readout.snapshot[targetSide]
-  const cancel = command.cancelTargetId && readout.targetCancels === 0
-  const targetId = cancel ? command.cancelTargetId : command.targetId
+  const { targetId, cancel } = plannedTarget(command, readout.targetCancels)
   const target = targets.find((entry) => entry?.id === targetId)
   assert(target, `Game target ${targetId} is absent from ${targetSide}`)
   if (targetSide === 'enemies') assert(target.alive, 'Game command targets a defeated enemy')

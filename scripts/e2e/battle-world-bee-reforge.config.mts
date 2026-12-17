@@ -1,14 +1,8 @@
-import assert from 'node:assert/strict'
 import base from '../../packages/reforge/vite.config.ts'
+import { observeBattleMusic } from './battle-reforge-music.mts'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 
-function replaceOnce(source: string, anchor: string, replacement: string): string {
-  assert.equal(source.split(anchor).length, 2, `expected one Reforge observation anchor: ${anchor}`)
-  return source.replace(anchor, replacement)
-}
-
-function after(source: string, anchor: string, observation: string): string {
-  return replaceOnce(source, anchor, `${anchor}\n${observation}`)
-}
+const { replaceOnce, after } = observationAnchors('expected one Reforge observation anchor')
 
 function observeWorld(source: string): string {
   const contact = '    const encounterSignal = encounterController.signal'
@@ -118,30 +112,6 @@ function observeEntry(source: string): string {
     reveal,
     '\n    ctx.putImageData(this.frame, 0, 0)',
     '    globalThis.__beeWorld?.entry(this.frame, 0, false)',
-  )
-}
-
-function observeMusic(source: string): string {
-  const swapped = after(
-    source,
-    '      sequencer.play()',
-    `      globalThis.__beeWorld?.music('play', asset, ctx.state)`,
-  )
-  const immediate = replaceOnce(
-    swapped,
-    '        if (seq) seq.pause()\n        playing = undefined',
-    `        if (seq) {
-          seq.pause()
-          if (playing) globalThis.__beeWorld?.music('stop', playing, ctx.state)
-        }
-        playing = undefined`,
-  )
-  return replaceOnce(
-    immediate,
-    '          seq.pause()\n          playing = undefined',
-    `          seq.pause()
-          globalThis.__beeWorld?.music('stop', playing, ctx.state)
-          playing = undefined`,
   )
 }
 
@@ -274,10 +244,7 @@ const worldBeeTrace = {
   apply: 'serve' as const,
   enforce: 'pre' as const,
   transform(source: string, id: string) {
-    const path = id.split('?')[0]?.replaceAll('\\', '/')
-    const targets = '/packages/reforge/src/'
-    if (!path?.includes(targets)) return null
-    const file = path.split(targets).at(-1)
+    const file = battleSourceFile(id, 'reforge')
     let code: string
     switch (file) {
       case 'main.ts':
@@ -290,7 +257,10 @@ const worldBeeTrace = {
         code = observeEntry(source)
         break
       case 'audio/bgm.ts':
-        code = observeMusic(source)
+        code = observeBattleMusic(source, {
+          play: "globalThis.__beeWorld?.music('play', playingAsset, ctx.state)",
+          stop: "globalThis.__beeWorld?.music('stop', playingAsset, ctx.state)",
+        })
         break
       case 'audio/sfx.ts':
         code = observeAmbient(source)

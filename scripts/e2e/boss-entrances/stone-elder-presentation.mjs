@@ -241,22 +241,18 @@ export function inspectStoneElderPresentation({ events, draws, boundaries, sourc
     typeof spriteId === 'number' ? spriteId : source.spriteChunks.get(spriteId)
   const lead = (draw) => draw?.party.find(({ slot }) => slot === 0)
   const fallen = retreat.filter((draw) => lead(draw) && sprite(lead(draw)) === facts.injuredSprite)
-  const firstTwoPoses = [
-    lead(first)?.frame,
-    lead(fallen.find((draw) => lead(draw).frame === 1))?.frame,
-  ]
+  const rises = fallen.find((draw) => lead(draw).frame === 1)
   check(
     'first restored altar frame uses the fallen leader and one visible fallen companion',
     [
       first?.party.length,
       lead(first) && sprite(lead(first)),
       lead(first)?.world,
-      firstTwoPoses,
+      [lead(first)?.frame, lead(rises)?.frame],
       figure(first?.actors.e1347),
     ],
     [1, facts.injuredSprite, [1232, 984], [0, 1], facts.fallen.e1347],
   )
-  const rises = fallen.find((draw) => lead(draw).frame === 1)
   const restored = retreat.find(
     (draw) => draw.order > rises?.order && lead(draw) && sprite(lead(draw)) !== facts.injuredSprite,
   )

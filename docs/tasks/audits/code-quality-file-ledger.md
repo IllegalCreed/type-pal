@@ -1,7 +1,7 @@
 # 逐文件代码治理账本
 
 Status: current
-Last reviewed: 2026-12-15
+Last reviewed: 2026-12-17
 Owner: Codex
 Template: governance-index-v1 / 1.0.0
 
@@ -17,8 +17,10 @@ Template: governance-index-v1 / 1.0.0
 
 ## 当前状态
 
-起始基点机器清单：2,962。当前 tracked 清单：4,189。
-当前已闭合核验：3,318；已读但待审：0；尚未逐文件核验：871；合计未闭合：871。
+起始基点机器清单：2,962。当前 tracked 清单：4,286。
+当前已闭合核验：3,516；已读但待审：0；尚未逐文件核验：770；合计未闭合：770。
+
+2026-12-17，[战斗取证工具](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验)核 101 个原待核路径，保留 98 个，选招专测归并，换装场景与判据按职责重组。另核 100 个新增路径。历史章节与实录只按各自版本使用。
 
 2026-12-16，[自动行走与演出取证](../cards/QUALITY-E2E-STEP-1.md#逐文件复验)核 101 个原待核文件，保留 97 个原路径，归并三个专测，退役一处无调用的采样器。复核两个原留审入口，核 68 个新增路径和 15 个相邻文件的改动。未改章节验收。
 
@@ -3517,3 +3519,201 @@ Template: governance-index-v1 / 1.0.0
 | `scripts/e2e/water-moon-palace-reforge.mjs` | tool | 已验证 | [八维表第 185 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | Chrome 实际旅程入口注入起点失败，分别让导出报错、写盘遇到已有文件、关页和正常取证。修后四种都保留首错、既有字节不变。另核 009 前驱与取药按放。 |
 | `scripts/e2e/water-moon-palace-comparison.mjs` | tool | 已验证 | [八维表第 186 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 12 月两版比较器和本批修补前都拒绝 010 原失败画面。新版在 61→62 步直接拒绝。两组双端副本共 28 个停步、4 个缺抬键、2 个引路帧变体均拒绝，复原后恢复通过。 |
 | `scripts/e2e/inn-door-return.mjs` | tool | 已验证 | [八维表第 187 行](../cards/QUALITY-E2E-STEP-1.md#逐文件复验) | 两版驱动对同一份末句记录都选早了。新窗口仍拒绝漏松、重复和同刻截断，保留首张清屏及实际后续帧。Chrome 注入写入冲突后首错、原文件和独立画面都保留。 |
+| `scripts/e2e/battle-game-input.mjs` | tool | 已验证 | [八维表第 2 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两轮真实目标从自己改到巫后，各按一次结算空格。副本把槽号改数组下标时旧测试未检出，补首领列表后指定一红。 |
+| `scripts/e2e/battle-reforge-input.mjs` | tool | 已验证 | [八维表第 3 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实选择器撤回后提交槽 1，改选自己则槽 0。副本纳入死敌只在目标断言红。装备空档曾多发 Enter，已随共用判断修复。 |
+| `scripts/e2e/battle-command-plan.mjs` | tool | 已验证 | [八维表第 4 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | df0ec78fb、d0b6e340a 和提取后的未修版在缺人时均发 Enter。正式断言先红后绿，260 去掉空按仍命中三敌。 |
+| `scripts/e2e/battle-command-input.test.mjs` | test | 已验证 | [八维表第 6 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 删存活判断、换数组序号、逆转取消条件各触发一处指定失败。装备无角色先红后绿。 |
+| `scripts/e2e/battle-foundation-scenarios.test.mjs` | test | 已验证 | [八维表第 7 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 副本去掉启动复制后仅本例失败，检查两份初始数量 2、用药后 100、终局 125 和未知 ID。真实分组姿势改 9 污染邻场，显式等级重设隐藏池。两条新增回归先红后绿，终局由原版公式复算。 |
+| `scripts/e2e/battle-reforge-instrumentation.mjs` | tool | 已验证 | [八维表第 8 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原 6 个来源可重复加工，两种模式各复现。修后 11×2 皆拒绝，拆分前后同一来源的转换摘要和锚点数逐项相符。实战反控只被判首个物品动作后库存。追加隐藏成长后 12 项真实文件均只插入一次。倍率变更拒绝，函数声明留空格通过。 |
+| `scripts/e2e/battle-reforge.config.mts` | tool | 已验证 | [八维表第 9 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原生插件核对异根同名不触发、带参数页面和模块、非法环境值、中间件 next 错误同一性。浏览器实际完成试打。追加隐藏成长后 12 项真实文件均只插入一次。倍率变更拒绝，函数声明留空格通过。 |
+| `scripts/e2e/battle-script-trigger.test.mjs` | test | 已验证 | [八维表第 10 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 脚本正忙时无新接触，空闲后原生 owner 及场景进入的空 owner 顺序精确，另核调用位点仅一次。使用真实绝对路径加查询参数，另一树的同名源码必须跳过，旧版会错误注入。 |
+| `scripts/e2e/battle-page.mjs` | tool | 已验证 | [八维表第 11 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原六条 CLI 丢页后覆盖首错，修后保留中断和仅一次关闭。换装末次缺轨曾写 null，现拒绝。启动页、读档画面、标题、原页和重现页的动作及清理同时失败，旧收尾丢掉首错。现两错都进持久化栈，收尾一次。首领入口另注入导航与采集、关闭同时失败，确认原错和清理失败分别可见。 |
+| `scripts/e2e/battle-page.test.mjs` | test | 已验证 | [八维表第 12 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 三重故障核 cause、errors 和序列化栈。EEXIST 核原字节与一次读关。换装故意让默认读取可成功，错误路径指定一红。截图失败仍读回部分记录。 |
+| `scripts/e2e/battle-key-dispatch.mjs` | tool | 已验证 | [八维表第 13 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 274 授技与重复用毒各有同帧重发。修后连同双轮共 34 次有序读取。句柄取值失败仍释放，键盘失败仍发 up。 |
+| `scripts/e2e/battle-equipment-catalogue.mjs` | tool | 已验证 | [八维表第 14 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实目录向错误槽、错误角色、双侧重复和伪造槽 10 反控，后两项原会放行。四组方案覆盖 106 个不同物品。 |
+| `scripts/e2e/battle-weapon-world.config.mts` | tool | 已验证 | [八维表第 15 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 父版、变更版、当前版都能定位。另树同后缀、重复注入与改取队首属性均被反控区分，六个实页另验。 |
+| `scripts/e2e/battle-world-equipment-probes.test.mjs` | test | 已验证 | [八维表第 16 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 重复或异树注入、改读队首均判错，独立核五项值含 33 加 8、六槽与被选姓名。缺人再绘后条数保持一。 |
+| `scripts/e2e/battle-world-equipment-scenarios.mjs` | tool | 已验证 | [八维表第 18 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 三空分片拒绝。四类夹具逐项复算，双端 6 槽、10 步和双人计划各跑一次。错槽的第六步两端同时报卸错部位。 |
+| `scripts/e2e/battle-world-equipment-effects.mjs` | tool | 已验证 | [八维表第 20 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | PAL 等额回复不能区分顺序。使用 validateItems 合法 250 装备与 effectiveRegen 确认 20、8，翻转现场值应报加载属性错误。 |
+| `scripts/e2e/battle-world-equipment-rules.mjs` | tool | 已验证 | [八维表第 21 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 删换人标记、重复选择、无实际穿戴、回复量翻转及改画面数值均能判出。真卸错槽第六步另见库存和结束态错误。负时刻副本原来也因画面引用不一致被拒，现先按时钟拒绝。六份实录和两份错槽反控结果与抽取前逐字节一致。 |
+| `scripts/e2e/battle-world-equipment-observer.mjs` | tool | 已验证 | [八维表第 22 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 等内容的 1 倍和 4 倍画布摘要相同。单色和取像异常无有效样本，超 256 次卸下停止追加，另页为空。 |
+| `scripts/e2e/battle-weapon-world.mjs` | tool | 已验证 | [八维表第 23 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 六步后切断导出原能通过，修后原错误保留。正常双端六次录制共 177 个按键，错误卸下另外两次留下真实提交。 |
+| `scripts/e2e/battle-misc.config.mts` | tool | 已验证 | [八维表第 24 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 在两份生产源码副本删立绘或删当前数值调用、换另一树同后缀、二次注入均拒绝。两个未改输入各产生一个观察回调。 |
+| `scripts/e2e/battle-misc-sources.mjs` | tool | 已验证 | [八维表第 25 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧报告两端各漏掉抽验的 66 项，新报告逐文件复算全部吻合。原图和迁移图分别哈希。 |
+| `scripts/e2e/battle-misc.mjs` | tool | 已验证 | [八维表第 26 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 每端两次验证及一次带声录制，第二名选招前后仍为一条命令。原生实际攻击依次末、首、中槽。取证中断另验。 |
+| `scripts/e2e/battle-misc-compare.mjs` | tool | 已验证 | [八维表第 27 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 十一份单改副本原先九份通过。现可定位漏下键、末键、错页、状态未关、摘要、源码、依赖、执行回执、实跑错误、版本及错误快照。视频截一字节另验。 |
+| `scripts/e2e/battle-foundation.mjs` | tool | 已验证 | [八维表第 28 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端双轮每场四个指令后一个结算键。草药反控只接受物品从 2 到 0 的 action-after 错误。空场景、重复模式、非规范次数反例均在启动前失败。 |
+| `scripts/e2e/battle-equipment-grants.mjs` | tool | 已验证 | [八维表第 29 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 前测漏绑 6 个素材入口，补齐后核七件双端图层和目标，274 单体、另六项三体。Game 26 键均见帧推进，每场一次确认。 |
+| `scripts/e2e/battle-comparison.test.mjs` | test | 已验证 | [八维表第 30 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 六例含错目标、重扣、缺动作、不同原始伤害、重复、自比及睡眠跳过。错结局单独归 Reforge。删去同次身份拒绝和结局比较时各只红一例。 |
+| `scripts/e2e/battle-reforge-instrumentation.test.mjs` | test | 已验证 | [八维表第 31 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 实取技能 312 与 296，核单敌和单友各两种取消组合、队列、图层、重复插装和漂移。删去绘制条件或总报槽 0，各恰一条断言失败。追加隐藏成长后 12 项真实文件均只插入一次。倍率变更拒绝，函数声明留空格通过。 |
+| `scripts/e2e/battle-trace-fixture.mjs` | tool | 已验证 | [八维表第 32 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧专测改掉宿主三个标记，迁移后标记全部原样保留。缺拒绝改为报断言，查精确域和规则，杜绝越界读取触发的假红。 |
+| `scripts/e2e/battle-trace-observer.test.mjs` | test | 已验证 | [八维表第 33 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 五例核晚提交、错身份、缺 source、溢出、未绘者、0→6→0 亮度及旧帧与新帧。强制亮度恒零只红受击绘制。 |
+| `scripts/e2e/battle-trace-contract.test.mjs` | test | 已验证 | [八维表第 34 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 改错疗效类型、截像素、缺 MP、非数值、丢终态、乱序、缺槽、反转提交、重复结算与坏预期分别判单一规则。把对白当疗效只红一例。 |
+| `scripts/e2e/battle-hit-fixture.mjs` | tool | 已验证 | [八维表第 35 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 通过两组消费者检查选择框、数字出现、死亡消失和 1152ms 退场，破坏防御恢复检查会被捕获。 |
+| `scripts/e2e/battle-defense-presentation.test.mjs` | test | 已验证 | [八维表第 36 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 分段时间改错但总时长不变、漏动作、过早恢复、提前格挡和错误数字分别反控。去掉回位守势检查恰红首个恢复例。 |
+| `scripts/e2e/battle-casualty-presentation.test.mjs` | test | 已验证 | [八维表第 37 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 六例判断回位姿态、声音延迟、时控字符流出、蓝字首绘与濒死姿势。删首绘约束只红法术数字。另核分段显字回退、中途丢头像、同位置异姿态、倒地色偏。正式增量先分别红在预期规则缺失，保留旧的末绘控制字符与蓝字迟到反例。 |
+| `scripts/e2e/battle-presentation.test.mjs` | test | 已验证 | [八维表第 38 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 逻辑完整缺画面仍拒；重用播放凭据、错色、透明像素被覆盖、缺绘和轮末旧数字等分别反控。漏检透明点只红头像。 将经验页换成练成页和在出招期显示各报指定错误。 |
+| `scripts/e2e/battle-rules.test.mjs` | test | 已验证 | [八维表第 39 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 修去灯笼代血口虫的错配。原生目标换到另一槽，日志仍对，修前 1 红 1 绿，修后专报 physical-raw-damage。第二例仍直接检出提前的毒伤数字。 |
+| `scripts/e2e/battle-comparison.mjs` | tool | 已验证 | [八维表第 40 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 用双端 12 场另造反序、自比、空记录、错结算、错随机场景，重构前后 42 份返回同散列。六例另核原始伤害与同端差异。 |
+| `scripts/e2e/battle-foundation-compare.mjs` | tool | 已验证 | [八维表第 41 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 新旧双端各 12 场正常。14 份改坏副本旧版 9 误过、1 误抛，新版 14 拒绝。链接下非法参数从静默成功改为用途错误。 |
+| `scripts/e2e/battle-foundation-receipts.mjs` | tool | 已验证 | [八维表第 42 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原版漏配置、错属、漏按键、错防御、未推进、错结算、负索引、交换与改开场；缺人误抛，现均能按事实拒绝。双端 68 与 76 次输入正常。末读金币改坏的 36 份原会误收，现逐场拒绝。 |
+| `scripts/e2e/battle-trial-receipts.test.mjs` | test | 已验证 | [八维表第 43 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 漏一条指令、两场顺序交换、同帧、取消后无确认及方向键代防御，分别检查具体拒绝原因。再以胜利半恢复场景对照末读，事件正确但末读体力 100 而非 125，先失败再拒绝。 |
+| `scripts/e2e/battle-trace-contract.mjs` | tool | 已验证 | [八维表第 44 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端两类菜单实际样本，互换来源或联同计划写入不存在目标原先误收，额外提交原来抛错。初次构造有三份先撞序号，修正造例顺序后十二份逐项拒绝。 |
+| `scripts/e2e/battle-recording.mjs` | tool | 已验证 | [八维表第 45 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 实录改一个起止序号或空资源表旧版能通过。非法对象宽度和 order 可触发 TypeError。十六项区分错型、重复、空位、字节、身份、时钟和判据错误。 |
+| `scripts/e2e/battle-trace-values.mjs` | tool | 已验证 | [八维表第 46 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 单改行动回合为零、魔力负数、敌我重名、存活矛盾、把跳过当指令分别指向对应规则。 |
+| `scripts/e2e/battle-status.mjs` | tool | 已验证 | [八维表第 47 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 正式 selective-cleanse 两端均有 14 提交、18 行动，第三轮赵灵儿菜单实测，checkStatusRules 无差异。重构前后故意少报一条的复现先绿后拒，拒因 13 与 14 不符。 |
+| `scripts/e2e/battle-opponents.mjs` | tool | 已验证 | [八维表第 48 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | team-228 两端各六次提交九次行动，实际出场与敌方动作检查无差异。Game 39 键与旧轨迹、业务投影一致。Reforge 正式录像核 44 次按键及视频音轨。 |
+| `scripts/e2e/battle-poison-items.mjs` | tool | 已验证 | [八维表第 49 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | use-duplicate-poison 双端 3 提交、3 行动、1 次胜利结算。compareCase 对两次毒蛇卵均有实际判据。原 Game 同帧重复已消失，新旧业务结果不变。 |
+| `scripts/e2e/battle-command-runner.mjs` | tool | 已验证 | [八维表第 50 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端三组均实跑，Game 79 键有完整帧回执，封咒与毒物 40 次另有原生观察无同帧重复。Reforge 少报一条仍会被拒绝。 |
+| `scripts/e2e/battle-trial-entry.mjs` | tool | 已验证 | [八维表第 51 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 基础双轮命令、授技物品 274、敌队 228、封咒、重复毒物均实跑。中断导航原错误未被后续读页覆盖。 |
+| `scripts/e2e/battle-poison-scenarios.mjs` | tool | 已验证 | [八维表第 52 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 从八个报告验证 72 份配置与计划原件、36 个跨端配对。将团队 69 槽次反转的输入以前漏过，现按槽次拒绝。旧夹具只多写 playerOverrides.level，新版保留角色模板的七个隐藏等级。 |
+| `scripts/e2e/battle-poison-sources.mjs` | tool | 已验证 | [八维表第 53 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 另根目录变更队尾、敌人巫抗、槽次、投掷入口、消耗标志、39486 守卫跳转。旧判断仅拒绝最后一个，新判断六项全拒绝。 |
+| `scripts/e2e/battle-poison-compare.mjs` | tool | 已验证 | [八维表第 54 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 72 旧件重算摘要不动，22 变体从 16 误收及 6 异常改为有归属的拒绝。十份 CLI 反例旧版均误收，新版已核内层九项及参数拒绝，绑定提交的正式重放待收尾。 |
+| `scripts/e2e/battle-poison-outcomes.mjs` | tool | 已验证 | [八维表第 55 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 对比拆分前后 72 场及全部 22 个异常判定逐字节相同，改判后正常投影仍同，错主人的状态即使数值不变也不能通过。 |
+| `scripts/e2e/battle-trial-receipts.mjs` | tool | 已验证 | [八维表第 56 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实两端副本中错上下文、索引、无逻辑帧、缺使用键或确认、起终态错配均被对应判据拒绝。 |
+| `scripts/e2e/battle-recording-revision.mjs` | tool | 已验证 | [八维表第 57 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧 CLI 接受未提交的采集器。真实两端试过未改源、提取输入、本批已改源和不存在的新模块，分别通过或拒绝。 |
+| `scripts/e2e/battle-presentation.mjs` | tool | 已验证 | [八维表第 58 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 82 条双端原生记录结构调整前后摘要相同。旧版接受两端把首屏换为练成、把显示提前到出手中四例，修复后拒绝。matchesEnemyCastPlan 在读取特效帧之前辨认缺计划与错配，避免下游画面错误掩盖归属。 |
+| `scripts/e2e/battle-rendered-frames.mjs` | tool | 已验证 | [八维表第 59 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 换渲染器与时钟倒退在两端都被拒绝，毒物缺 numbers 的两个副本从空值异常改成来源不完整。 |
+| `scripts/e2e/battle-audio-cues.mjs` | tool | 已验证 | [八维表第 60 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端把 contextState 改为 suspended、峰值改为零分别只触发相应错误。专测另查同音第二次未起播及请求越窗。 |
+| `scripts/e2e/battle-hit-presentation.mjs` | tool | 已验证 | [八维表第 61 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端自动挡首次应有的防守帧改成待机，均仅命中 automatic-block-guard-frame，防御与伤亡邻测保留。 |
+| `scripts/e2e/battle-item-presentation.mjs` | tool | 已验证 | [八维表第 62 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端真气数字各横移一像素命中 item-stat-change-at-return；吸血黄字移一像素只命中 throw-heal-at-release。 |
+| `scripts/e2e/battle-spell-presentation.mjs` | tool | 已验证 | [八维表第 63 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端水系攻击实绘叠层横移一像素均仅触发 spell-paint-anchor。友方与回梦命中、抵抗随双端原件重算。 |
+| `scripts/e2e/battle-status-scenarios.mjs` | tool | 已验证 | [八维表第 64 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 修改第一场的武术和技能原会连带致死变体，改后变体和重选均不受影响。按两端各两轮核 100 份行动与状态判据。 |
+| `scripts/e2e/battle-status-sources.mjs` | tool | 已验证 | [八维表第 65 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 隔离根的风神技能号、法术入口、抗性、尾部多敌均须拒绝。更改试打初态后独立验证历史配置仅差主属性 level 覆盖。 |
+| `scripts/e2e/battle-opponent-scenarios.mjs` | tool | 已验证 | [八维表第 66 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原 CLI 222 在 48 找不到开战入口。修正后双端各十次行动，另对中途改战场号、缺原始场地、精灵长度假值逐个拒绝。212 份其他队录制及新版 222 两端对照。 |
+| `scripts/e2e/battle-trial-setup.mjs` | tool | 已验证 | [八维表第 67 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原生开局实测 36 改为主 36 隐藏 1，体力 1001 对 1028 修成同为 1028。分别回灌六个提交的奖励函数，差异起于 a79f294f7，b2e77fea3 前后无变化。 |
+| `scripts/e2e/battle-trial-setup.test.mjs` | test | 已验证 | [八维表第 68 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 首轮三条分别得到 1、defend 和 true，期望为 1200、attack、无 level 属性。修复后均通过，真实影响另核 222。 |
+| `scripts/e2e/battle-status-compare.mjs` | tool | 已验证 | [八维表第 69 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 改旁白来源、槽位、阶段、激活状态均只拒绝蜂巢判据。新增尾参原来进入版本检查，现拒绝且未写文件。 |
+| `scripts/e2e/battle-opponent-compare.mjs` | tool | 已验证 | [八维表第 70 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 改场次、动作目标、错声音缓冲及三种媒体字节均拒绝。双端真实 222 探针被原入口误收，现按身份拒绝。 |
+| `scripts/e2e/battle-trial-reports.mjs` | tool | 已验证 | [八维表第 71 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 五份实录正例，含两端 222 单次探测在内 33 份反例逐项核预定错误。该组通过私有读入函数，不计 Git 版 CLI 过门。 |
+| `scripts/e2e/battle-status-rules.mjs` | tool | 已验证 | [八维表第 72 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 合法 selective-cleanse 只改内部组名，旧版通过，现明确拒绝。拆分前后 100 份判定摘要相同。 |
+| `scripts/e2e/battle-status-observations.mjs` | tool | 已验证 | [八维表第 73 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 改入队速度仅身法一项失败，错音频或失效旁白不能借临近事件通过。 |
+| `scripts/e2e/battle-buff-rules.mjs` | tool | 已验证 | [八维表第 74 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 第二回合身法 60 改 20，两端只在实际入队身法失败。正常五局及复活组合保留原结果。 |
+| `scripts/e2e/battle-revival-rules.mjs` | tool | 已验证 | [八维表第 75 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 去掉采样、去掉像素、错存活画像来源都按画像拒绝，早先空值抛错已消除。 |
+| `scripts/e2e/battle-control-status-rules.mjs` | tool | 已验证 | [八维表第 76 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实 selective-cleanse 只改左键后的菜单索引，两端该判据单独失败。 |
+| `scripts/e2e/battle-special-magic-rules.mjs` | tool | 已验证 | [八维表第 77 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 错缓冲、错声源、非运行态，及过期、错位、错来源滚动提示均单项拒绝。 |
+| `scripts/e2e/battle-foundation-scenarios.mjs` | tool | 已验证 | [八维表第 78 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 同组回梦姿势被写成 9 会污染另一局，先红后绿。七组顺序和 41 局面及启动参数按 SHA 逐一比对。 |
+| `scripts/e2e/battle-foundation-sources.mjs` | tool | 已验证 | [八维表第 79 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 隔离副本插入槽洞、改法术控制流、置换脸、截空 WAV 并重签等 16 次旧版均误收，现逐项命中指定断言，恢复后再验。 |
+| `scripts/e2e/battle-scenario-builder.mjs` | tool | 已验证 | [八维表第 80 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧版 Game 331/400、Reforge 332/403。先用仅改等级入口的诊断复跑，再由原 C 数值段按真实行动计数独立推得 9 场有成长，3 场增体力上限。 |
+| `scripts/e2e/battle-command-scenarios.mjs` | tool | 已验证 | [八维表第 81 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端实际首四场按操作、规则与演出三项独立检查，另有真实重复扣药反控。 |
+| `scripts/e2e/battle-enemy-scenarios.mjs` | tool | 已验证 | [八维表第 82 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 九场敌人试打逐端重判，核镰刀鼬 332/403、解睡后恢复 150、自动格挡恢复 151。 |
+| `scripts/e2e/battle-casualty-scenarios.mjs` | tool | 已验证 | [八维表第 83 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 核实五场双端终局，雷咒两支 88/150 与 30/60，毒伤两次扣 7/4 后恢复，隐藏池仅濒死支再抽两次。 |
+| `scripts/e2e/battle-spell-scenarios.mjs` | tool | 已验证 | [八维表第 84 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 41 份配置逐一比对，沿用合击降级及两次回梦双端双轮实录。经验另用原生计算检查，未将本次 18 场计成法术组全量实跑。 |
+| `scripts/e2e/battle-item-scenarios.mjs` | tool | 已验证 | [八维表第 85 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 盐的 consuming 和剑的 target 各做单点破坏，旧放行、新拒绝。组装前后逐份配置对比，双端历史抽样与成长重算。 |
+| `scripts/e2e/battle-scenario-audio.mjs` | tool | 已验证 | [八维表第 86 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 截断 WAV 同步改两端文件和清单仍能拒绝。双端重判 18 对实录，不作听感签字。 |
+| `scripts/e2e/battle-scenario-effects.mjs` | tool | 已验证 | [八维表第 87 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两场回梦共享姿势先红后绿。敌人 017 的字节数、种类分别破坏后拒绝。 |
+| `scripts/e2e/battle-rules.mjs` | tool | 已验证 | [八维表第 88 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 15 项单变体旧版误收 9、抛类型错误 5、正确拒绝 1，修后逐项命中具体拒绝。82 旧录制同局面修前后 56 通过、26 拒绝，18 缺成长标记、4 旧抗毒标记、4 旧二击位置。 |
+| `scripts/e2e/battle-game.config.mts` | tool | 已验证 | [八维表第 89 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 用真实配置重放 21 个目标，修前另一树同尾 21 个均误中，修后 0，当前树带查询均命中。原生 Game 双击两场实跑通过。 |
+| `scripts/e2e/battle-random-instrumentation.mjs` | tool | 已验证 | [八维表第 90 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 攻击成长倍率改 10 原误收、函数名加空格原误拒。四个乘号换加号也曾误放。现倍率与运算符变更明确拒绝，加空格通过。 |
+| `scripts/e2e/battle-game-instrumentation.mjs` | tool | 已验证 | [八维表第 91 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实源码换成 -- 曾误收，已指定拒绝。重组前后两端 33 项源、输出哈希和计数相同，二次注入拒绝。 |
+| `scripts/e2e/battle-game-instrumentation.test.mjs` | test | 已验证 | [八维表第 92 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两处推进和各一次伤亡前后由实码独立给值。-- 为唯一红例，另在预装三个属性时旧测试 7 绿却删宿主，修复后退出复核描述符全同。 |
+| `scripts/e2e/battle-game-adapter.mjs` | tool | 已验证 | [八维表第 93 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 基础组前后各 18 场按原生命令、动作、护卫、成长、回合、抽样与结果比对。改终局金币均被拒。双端敌友改选另核。 |
+| `scripts/e2e/battle-reforge-adapter.mjs` | tool | 已验证 | [八维表第 94 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原 18 场末读不符，药草 100 到 125、金币 0 到 3 有正式反例。重复毒与终局有毒为专门注入，仅证捕获不吞值。新 18 场和另一端 18 场均一致，改钱 36 份全拒。 |
+| `scripts/e2e/battle-trace-observer.mjs` | tool | 已验证 | [八维表第 95 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端各 18 场完整回读。另验重复开始、随机标志覆盖与遗漏、等内容异缓冲、帧重入、肖像跨帧及半帧结算，七个错误均单独命中。 |
+| `scripts/e2e/battle-casualty-presentation.mjs` | tool | 已验证 | [八维表第 96 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端实录副本对白 18 项原漏 14，雷咒濒死和阵亡 16 项原漏 12，现均按具体原因拒绝。原有 82 份演出结果摘要一致。共用 observeMagicRecoil 后，敌方施法中断绘制等反例与原伤亡相邻组一并复验。 |
+| `scripts/e2e/battle-enemy-cast-presentation.mjs` | tool | 已验证 | [八维表第 97 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 40 个实录副本反控，原 12 误收、8 抛错、8 仅按下游现象拒绝，另 12 正确拒绝。现均按指定原因拒绝，82 份旧演出投影摘要相同。 |
+| `scripts/e2e/battle-enemy-cast-presentation.test.mjs` | test | 已验证 | [八维表第 98 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 首两例在正常画面通过后只改同帧另一个点或移去中间一人，原均误过。末例区分无画面和丢计划，修前只报画面错误。 |
+| `scripts/e2e/battle-weapon-world-compare.mjs` | tool | 已验证 | [八维表第 99 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 录制来源两端 669、660 个哈希核对通过，未提交的依赖故意不能通过版本门。原判断点名的文件漏四个直间接依赖。十组参数路由、十组单次报告及两份双轮业务检测均按预期，正式版本仍待提交后再跑。 |
+| `scripts/e2e/battle-world-equipment-report.mjs` | tool | 已验证 | [八维表第 100 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端 39 个替换或缺失反例原全漏，现按指定原因拒绝。给第一轮复制品改名并调整按键范围，两端原误认两轮，现拒绝。 |
+| `scripts/e2e/battle-capture.mjs` | tool | 已验证 | [八维表第 101 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 换装替换 WebM、MP4、第二帧均拒绝。敌队 228 真录像通过，改原视频哈希、起止、前驱和帧序五项被拒。 |
+| `scripts/e2e/battle-coop-support.mjs` | tool | 已验证 | [八维表第 102 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实断页原先丢首错，修后导航和导出两错可见且仅关页一次。两端点四轮实跑通过，五件原先没登记的素材现在由依赖、文件字节、索引 SHA 三方核定。 |
+| `scripts/e2e/battle-coop-outcome.mjs` | tool | 已验证 | [八维表第 103 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧版放过 32 份变体，含同屏分开的 37 与目标、召唤定格、错方和音效暂停。再查出 2 份串场及 1 份缺后续抛错。35 份现在分别拒绝，旧偏移的两份真实录制仍拒绝。 |
+| `scripts/e2e/battle-enemy-escape-game.config.mts` | tool | 已验证 | [八维表第 104 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两次独立录像均有 team25、boss、场地24、槽0敌502、脚高110和返回8853。移除原生锚会拒绝，叠加必败和首领插件后仍能编译。 |
+| `scripts/e2e/battle-enemy-escape-reforge.config.mts` | tool | 已验证 | [八维表第 105 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 六个真实目标在四个调用配置均有插桩。触发专测使用真实 startScript 前段，拒绝忙时和误归实体。副本改 hook 血量、terminal 或 escaped 均拒绝。 |
+| `scripts/e2e/enemy-escape-route-probe.mts` | tool | 已验证 | [八维表第 106 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 按真实顺序等待前序异步变换，核下游岛屿插桩后移动前后各一处、三份目标表达式、选招 UI 和类型语法。首轮探针漏 await，二轮误以为移动在上游，修正后共 51 个文件与配置组合通过。 |
+| `scripts/e2e/battle-enemy-escape-observer.mjs` | tool | 已验证 | [八维表第 107 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端分别验证错场、错人、移动、空区间、去重、下一帧、声源、溢出和重装。捕获时移动一次，敌方无随机。 |
+| `scripts/e2e/battle-enemy-escape-fixture.mjs` | tool | 已验证 | [八维表第 108 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 抽出后两端声明的 10 与 12 个源和输入规格不变，Reforge 再造载荷与实录相同。把 e602 状态改 0 并重算哈希仍拒绝。 |
+| `scripts/e2e/battle-enemy-escape.mjs` | tool | 已验证 | [八维表第 109 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实抵达 s037 后注入导出失败，原命令仍通过。修后 exit 1 且关一次；两端各单录一次、独立双轮，录像来源均与存档一致。 |
+| `scripts/e2e/battle-enemy-escape-report.mjs` | tool | 已验证 | [八维表第 110 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端实录 24 个异常副本、双轮 20 个分别命中指定拒绝，含重签已关触发者、缺影片和第一轮改名冒充第二轮。 |
+| `scripts/e2e/battle-enemy-escape-presentation.mjs` | tool | 已验证 | [八维表第 111 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 10 份原始投影不变。变体包含中途错字、伪肖像名、错槽、停留时脚点漂移、回跳到 100 和错误 terminal；均按意图拒绝。 |
+| `scripts/e2e/battle-enemy-escape-compare.mjs` | tool | 已验证 | [八维表第 112 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 正式老 CLI 对改身份、删回执、移走视频、多余参数都放行。37 个轨迹变体中原有 35 漏报、两例抛类型错误；再加两端插入回跳共 39 个均按目标拒绝。 |
+| `scripts/e2e/battle-reforge-music.mts` | tool | 已验证 | [八维表第 113 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 同一旧观察代码在 279641ede 父版能插入，该提交起三个配置失效。修后 3f1f672ab 和当前版可插入，两个实页不再启动报 500。 |
+| `scripts/e2e/battle-reforge-music.test.mjs` | test | 已验证 | [八维表第 114 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两例修前均因锚点失败。取消序号守卫只使首例多出 pause 和 stopped。提前换掉当前曲只使次例把停止的 003 记成 037。 |
+| `scripts/e2e/battle-source-file.mts` | tool | 已验证 | [八维表第 115 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 14 组中 89 处不同的插件与文件组合，旧版对另一树的 254 次传入也注入，修后均跳过。本树 254 次变换逐字节相同。加上装备观察、习得记录后复核 16 套配置 263 次变换和对应外树输入。重复源和缺源都拒绝。首次采集脚本生成为空，未计入。 |
+| `scripts/e2e/battle-scripted-defeat.config.mts` | tool | 已验证 | [八维表第 116 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧音乐锚导致原生启动 500。本树 Game 12 处、Reforge 11 处变换成功，外树全跳过。实页前后四份记录依同一源码复算，六页对白、飞走与归队事实相同。 |
+| `scripts/e2e/boss-entrances/dali-altar-presentation.mjs` | tool | 已验证 | [八维表第 117 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实双端 trace 与脚本原件。丢落点、错相机、暗幕、错绑画面、丢步与延时共 12 例，另 11 例裁剪反控。动画帧 69 和 17 替换均拒绝。 |
+| `scripts/e2e/rain-route-presentation.test.mjs` | test | 已验证 | [八维表第 118 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原空帧反控触发 TypeError，改精确失败集合。新 2 例先红，复跑 3 绿。去空帧检查、还原第一步自比、放回旧画面各只红指定例且 ERR_ASSERTION。 |
+| `scripts/e2e/world-dialogue-coverage.test.mjs` | test | 已验证 | [八维表第 119 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 复用 53 页归档。旧图新增反例 1 红 5 绿后全绿。去掉断档和去掉对白关联分别只红同一条两轴例。其余五份变体各精确一红。再删全部提交但保留原世界，旧版失败的回执仍串入角色。新例先 1 红 6 绿，修后 7 绿。 |
+| `scripts/e2e/boss-entrances/rain-route-presentation.mjs` | tool | 已验证 | [八维表第 120 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端漏兵记录、回指、错一像素、残缺坐标等 10 例，雨层空坐标、删雨、偏移、动物、造型、站姿和村民脚点各端 7 例。守卫前空坐标 TypeError，修后准确报错。 |
+| `scripts/e2e/boss-entrances/presented-world.mjs` | tool | 已验证 | [八维表第 121 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧图回指两处专测先红，重复同图仍绿。实际祭坛 11 例与庭院 9 例包含重叠、错高度和错视口。王宫、拜月、林天南分别验证空图、旧图或黑幕，雨景和主动过黑的野店不套用露出要求。 |
+| `scripts/e2e/boss-entrances/courtyard-presentation.mjs` | tool | 已验证 | [八维表第 122 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端 4 个回指或空帧反例原来 3 个漏收，另一个只报下游姿态。9 个边缘反例含删收据、错资产、偏移与同帧重叠，全部命中指定问题。 |
+| `scripts/e2e/boss-entrances/forest-inn-coverage.mjs` | tool | 已验证 | [八维表第 123 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 删人、单像素错位、解绑第 4 步双端各两人，旧拒 4 漏 8。当前与归档均拒全部，另证实删渐隐步提交也拒绝。 |
+| `scripts/e2e/boss-entrances/stone-elder-auto-presentation.mjs` | tool | 已验证 | [八维表第 124 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 22 份反例分双端。旧版每端错认自爆 cue、早播、跳号与成对缺失，重号由旁路报错，现逐一中指定原因。错相机、丢姿势、重播、提早起步和延后渐变仍拒。 |
+| `scripts/e2e/boss-entrances/world-dialogue-coverage.mjs` | tool | 已验证 | [八维表第 125 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧帧回指、黑幕、断号、解绑、单帧转向和错槽定向核。删空提交仍能读出角色的错误回执已红绿，原先总体已报缺帧。 |
+| `scripts/e2e/boss-entrances/serial-battles.mjs` | tool | 已验证 | [八维表第 126 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端实跑 15、12 次指令。经验 2420、24000，钱 1600、0。每场分别改单槽执行、改单槽输入、改奖励，原会漏掉执行，现逐项报错。 |
+| `scripts/e2e/boss-entrances/southern-palace-presentation.mjs` | tool | 已验证 | [八维表第 127 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 5 名角色依次核 5、6、10、6、11 种连续姿态。删左缘、改朝向、旧图、假黑幕与错换装均拒。保持整段姿态顺序，提前换装或迟转身原漏，双录共 6 例改后命中对白姿态。 |
+| `scripts/e2e/boss-entrances/lin-tiannan-presentation.mjs` | tool | 已验证 | [八维表第 128 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | cd9b0859f 得 4+3 后继报 4 与 7 不等。本次双端旧录 28、15、34 页和战中 4 组。改第二页文字、脚点、返场失绑以及 Reforge 揭幕过期共 7 例均拒。 |
+| `scripts/e2e/boss-entrances/baiyue-presentation.mjs` | tool | 已验证 | [八维表第 129 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧录两端 11 例分别改空图、过期图、黑底、缺帧、闪回和遮黑字幕。原本漏收的 Reforge 覆盖层现检查实际亮度遮罩及末帧。本次 Reforge 实跑也过 29 页。 |
+| `scripts/e2e/battle-scripted-defeat-observer.mjs` | tool | 已验证 | [八维表第 130 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原来 once 按场加前缀，read 直接查裸键。正式回归指定 false 对 true 先红后绿，若共用裸键又会在第二战未绘前变绿。连续战斗报告原本看事件，不据此撤销旧录。 |
+| `scripts/e2e/battle-scripted-defeat-observer.test.mjs` | test | 已验证 | [八维表第 131 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 恢复 4096 上限、放宽 4 MiB 预算分别只使第一例失败。去除场次键只使第二例失败。第一次绘制前后分别断言 menu，重复回调每场仍只记一次。 |
+| `scripts/e2e/boss-entrances/observe.mjs` | tool | 已验证 | [八维表第 132 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | VM 十分稀疏的非黑像素仅整帧能见，抖动第零步仍不可见，重复提交只报一次。另用大理、庭院的实跑反控区分落地、裁剪与可见。 |
+| `scripts/e2e/battle-scripted-defeat.mjs` | tool | 已验证 | [八维表第 133 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实双轮加单轮各端 17/12 次动作，初始化抛错仍关页，轨迹导出失败只调用一次。一次环境关服超时和录像建页超时均保留，独立复跑。 |
+| `scripts/e2e/battle-scripted-defeat-scenario.mjs` | tool | 已验证 | [八维表第 134 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 四次真实音效请求里 477 与 23 在两端原先都未声明。补后各四个路径逐字节核哈希，旧报告仍缺两项，重录另验。 |
+| `scripts/e2e/battle-scripted-defeat-compare.mjs` | tool | 已验证 | [八维表第 135 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 验证与录制每组 22 个扰动均命中预定业务判据。早期缺脚点的档案不作阵型证明，11 月 15 日补录六份与本次六份事实一致，重构前后输出完全相同。 |
+| `scripts/e2e/battle-scripted-defeat-report.mjs` | tool | 已验证 | [八维表第 136 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实双轮原先 26 项误收 24，录像 30 项误收 26。现 56 项按指定错误拒绝，含重复页面与重签伪造夹具。 |
+| `scripts/e2e/battle-world-inputs.mjs` | tool | 已验证 | [八维表第 137 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端两种模式下拒绝错阶段、错上下文、漏回执和逆序边沿。半人蛇旧录两处插件已变化，未算现版本通过。双端时间戳与发键整体错位、标题方向和槽序另有真档反控。蛇妖开战双端实际输入与 33 项凭据反控再核正式消费者。 |
+| `scripts/e2e/battle-world-save.mjs` | tool | 已验证 | [八维表第 138 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 注入原始操作与收尾双错，三处原先丢原错或清理错，修后六个错误都可定位。实页两种档各双轮，录像另核从存档到恢复。 |
+| `scripts/e2e/battle-world-save-contract.mjs` | tool | 已验证 | [八维表第 139 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 重封四份真档反例。错换实例并迁移同一法术、标题前换角色、字符串替代数字、数字哨兵混入字符串列表原均漏检，现各因身份或类型拒绝。 |
+| `scripts/e2e/battle-world-save-storage.mjs` | tool | 已验证 | [八维表第 140 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | Game 里缺槽和金钱文本、Reforge 金钱文本分别核拒绝后世界与菜单不变。两槽原生字节和攻击记录按真实重开复验。 |
+| `scripts/e2e/battle-world-save-respawn.mjs` | tool | 已验证 | [八维表第 141 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧记录两端共 22 个反例漏掉 14 个。当前轮全部因各自时钟、倒计时、脚点、绘制、接敌或法术状态拒绝。 |
+| `scripts/e2e/battle-world-save-game.config.mts` | tool | 已验证 | [八维表第 142 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 真实 Game 存读、坏档、暂隐和第二次接敌均取到相应事件。九份配置整理前后 263 次变换相同，外树无写入。 |
+| `scripts/e2e/battle-world-save-reforge.config.mts` | tool | 已验证 | [八维表第 143 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原先生命周期和成长调用缺锚时报错，重复时误采第一处。补入同文注释两条反例，现缺失与重复四项均拒绝。 |
+| `scripts/e2e/battle-world-save-compare.mjs` | tool | 已验证 | [八维表第 144 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 以软链直调和多余参数、非法模式反控，修前空执行或误接收，修后全拒绝。拆解前后 12 次运行投影相同。 |
+| `scripts/e2e/battle-world-save-report.mjs` | tool | 已验证 | [八维表第 145 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 普通 41 项原漏 35，现全拒，升级 43 项全拒。标题导航、槽方向、阶段再加六个反例。错绑正文、原生时间和保存页各自拒绝。 |
+| `scripts/e2e/battle-world-save-rewards.mjs` | tool | 已验证 | [八维表第 146 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧判据实读当前录制时 learned 为 undefined。798548a25 父版、该版与主线用同一档同六抽均学 354，编号承载位置有变。 |
+| `scripts/e2e/battle-world-timeline.mjs` | tool | 已验证 | [八维表第 147 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 装备负时间先前落到缺图诊断，现在定位到时间。重新跑存档、复现、装备反例及真实正控。 |
+| `scripts/e2e/battle-world-bee-trace.mjs` | tool | 已验证 | [八维表第 148 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 首次改原件时误改无关恢复凭据已作废。改正文并重封摘要后原漏 14 项，现拒绝。另两条早移派键也均拒绝。漏键、时钟倒置、伪造槽位、音长零、跳 tick、字符串时间分别拦截。 |
+| `scripts/e2e/battle-world-bee-game.config.mts` | tool | 已验证 | [八维表第 149 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 将旧插件对真实源变换与收拢后逐字节比，方向实录再核 15 帧暂停和 45 号声音；不拿别的包绿灯替代。 |
+| `scripts/e2e/battle-world-bee-reforge.config.mts` | tool | 已验证 | [八维表第 150 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 复算插件全集原变换，双端固定种子分别验证 0/1/2 次掉落；真实失败再成功另核回合与逃跑绘制。 |
+| `scripts/e2e/battle-world-bee-page.mjs` | tool | 已验证 | [八维表第 151 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 准备、跳转、轨迹与关页复合失败四例。旧版漏原因或未 close、重读，修后原原因齐、各页只关一次。 |
+| `scripts/e2e/battle-world-bee-scenario.mjs` | tool | 已验证 | [八维表第 152 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 用 38 次原跑对照顺序、登记参数和标签，另核未知种子、未指定录制用例、错误组合等七种拒绝。 |
+| `scripts/e2e/battle-world-bee-game.mjs` | tool | 已验证 | [八维表第 153 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 设定故障使导航与关闭同错；复验保留两因。实跑五条离场与双轮升级保存、重开、再遇敌。 |
+| `scripts/e2e/battle-world-bee-reforge.mjs` | tool | 已验证 | [八维表第 154 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两轮三页原件上构造到达后一毫秒，旧四项读到前页累计值。实跑六项均超过 40 毫秒，再核迟到脚本准备失败。 |
+| `scripts/e2e/battle-world-bee-game-observer.mjs` | tool | 已验证 | [八维表第 155 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧按键只收右与 Q，加入伪造、重复、旁键之后只有真实五键成对出现，五个实景各六个原生边沿。 |
+| `scripts/e2e/battle-world-bee-reforge-observer.mjs` | tool | 已验证 | [八维表第 156 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 同样以真实键夹杂重复、非信任和无关键，修前三个方向漏记；双端 5 条实走收齐。 |
+| `scripts/e2e/battle-world-bee-game-victory.mjs` | tool | 已验证 | [八维表第 157 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 拆前十个 Game 胜利记录逐项回放 milestones，种子 6 另核重开后真实习得、再次接敌。 |
+| `scripts/e2e/battle-world-bee-compare.mjs` | tool | 已验证 | [八维表第 158 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端 12 份实跑事实与拆前摘要一致，重哈希缺图、迟到确认、伪造标题等 16 项拒绝。 |
+| `scripts/e2e/battle-world-bee-handoff.mjs` | tool | 已验证 | [八维表第 159 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 删 Game 两帧 rgbaHash 并重封轨迹的反例现由像素指纹完整性拒绝。三种掉落均有双方真实前后帧。 |
+| `scripts/e2e/battle-world-bee-outcome.mjs` | tool | 已验证 | [八维表第 160 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 12 次群攻实录按源重算，换出确认时机、错键与断序会在共用入口先被拒。 |
+| `scripts/e2e/battle-world-bee-report.mjs` | tool | 已验证 | [八维表第 161 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端逐一重算被改起始金钱的文件及引用后仍须拒绝，另核缺哈希副本、非整数切分、轨迹别名、错误首槽。 |
+| `scripts/e2e/battle-world-escape.mjs` | tool | 已验证 | [八维表第 162 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 实录成功、首次失败、四向一格与左四格，改重复轮、错误菜单和虚假离场起点分别被拒。 |
+| `scripts/e2e/battle-world-escape-compare.mjs` | tool | 已验证 | [八维表第 163 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端成功与失败共八次实跑，按两种结果各 23 项反控，错时钟、菜单、音频、顺序定向拒绝。 |
+| `scripts/e2e/battle-world-escape-outcome.mjs` | tool | 已验证 | [八维表第 164 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 未改投影用存档样本对照摘要，另核零秒音源、缺按键、跳 tick 拒绝。 |
+| `scripts/e2e/battle-world-escape-exits-compare.mjs` | tool | 已验证 | [八维表第 165 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 五条路线双端重新执行，25 个离场反控和额外断路、到期字符串时钟均因指定断言失败。 |
+| `scripts/e2e/battle-world-review-split.mjs` | tool | 已验证 | [八维表第 166 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端实录改轨迹 SHA、淡入起点、版本、额外参数和两个目标冲突。修后均拒，合法成片哈希相同。 |
+| `scripts/e2e/battle-world-review-media.mjs` | tool | 已验证 | [八维表第 167 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧版回执冲突残留视频；新版同名任一目标均不改旧字节，也不生成孤儿文件，合法样片 2.916667 秒，峰值 8276/10287。 |
+| `scripts/e2e/battle-world-review-dialogue.mjs` | tool | 已验证 | [八维表第 168 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 拆前后 5477 字符判定体一致；取大理通过的 clock-comparison 逐端撤街景、撤对白像素四项均拒，失败版仍失败。 |
+| `scripts/e2e/boss-entrances/vite.config.mts` | tool | 已验证 | [八维表第 169 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 10 组引擎与开关在16配置总核中分别核 4至9 处帧变换、可选前景4或5处。实际主线换曲和雨路、结局的旧锚失败再重验。 |
+| `scripts/e2e/boss-entrances/tower-fox-presentation.mjs` | tool | 已验证 | [八维表第 170 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 四份原件均成立。两次同改队长为阿奴曾全漏，现按槽、ID 和精灵拒绝；另改待机帧及冷却均拒。 |
+| `scripts/e2e/boss-entrances/yueru-outside-presentation.mjs` | tool | 已验证 | [八维表第 171 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两份原件与出口步距对照。中间 e403 改朝向、改资源四个曾漏，现报首个错误时点；e401 走位缺口另能拒绝。 |
+| `scripts/e2e/boss-entrances/stone-elder-presentation.mjs` | tool | 已验证 | [八维表第 172 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端各改镜头一步、第二次拐角跟随者脚点、孟慈姿势命中三条独立规则；原数据无问题。 |
+| `scripts/e2e/boss-entrances/poison-lady-presentation.mjs` | tool | 已验证 | [八维表第 173 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端分改剑与镜头同步、继任现场演员帧及第一个音效，分别命中目标规则；完整页组原件通过。 |
+| `scripts/e2e/boss-entrances/compare-phoenix-presentation.mjs` | tool | 已验证 | [八维表第 174 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端分别扰动叫声、接近帧、崖边群像与继任镜头，四类反例均拒绝。 |
+| `scripts/e2e/boss-entrances/scene-geometry.mjs` | tool | 已验证 | [八维表第 175 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 水平 48→32 成立、47 起步及落点 48 被拒；纵距 24、23 与倒走区分。29 套来源和 26 次实录判读摘要不变。 |
+| `scripts/e2e/boss-entrances/phoenix-presentation.mjs` | tool | 已验证 | [八维表第 176 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端实录各错一次鸣声、接近帧、崖边帧、接回镜头均被下游检出。 |
+| `scripts/e2e/boss-entrances/gai-luojiao-presentation.mjs` | tool | 已验证 | [八维表第 177 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 胜败各双端换一救援坐标、归队跟随者脚点或七人离场状态，共 12 项均检出。 |
+| `scripts/e2e/boss-entrances/golden-toad-presentation.mjs` | tool | 已验证 | [八维表第 178 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧判据错映林月如仍通过，修后拒绝。两端各改准备位置、桥镜头、可调查状态也拒绝。 |
+| `scripts/e2e/boss-entrances/wood-taoist-presentation.mjs` | tool | 已验证 | [八维表第 179 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端各错首帧相机、音乐晚于控制、战后确认键均拒。三到四回合、两次不同治疗目标、缺员与第八回合走默认分别核。 |
+| `scripts/e2e/boss-entrances/tower-ming-presentation.mjs` | tool | 已验证 | [八维表第 180 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 拿掉战前绘制记录原先两端均抛 TypeError，改为返回缺画诊断。另各改单次震屏、恢复 HP、第四镜头和落地层均报错。 |
+| `scripts/e2e/boss-entrances/fire-qilin-presentation.mjs` | tool | 已验证 | [八维表第 181 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端分别错吼声、过渡末步 72 改 71 和交换绘制顺序，均命中。47 页及完整来源摘要重构前后一致。 |
+| `scripts/e2e/boss-entrances/ring-opening-presentation.mjs` | tool | 已验证 | [八维表第 182 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端各改刘晋元面向、一帧热身姿态、第二个转身延迟 100ms，分别命中人物、动作与持帧。 |
+| `scripts/e2e/boss-entrances/ring-warmup.mjs` | tool | 已验证 | [八维表第 183 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 两端改 e547 一帧命中联合姿态，原始结果与拆分前摘要一致。 |
+| `scripts/e2e/boss-entrances/scenario-catalog.mjs` | tool | 已验证 | [八维表第 184 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 29 份逐一改动原始人物横坐标均被拒。三条客栈路线另验斜跨、落点、前驱和离场反例。 |
+| `scripts/e2e/boss-entrances/inn-sources.mjs` | tool | 已验证 | [八维表第 185 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 三条客栈入口分别核斜跨、错落点、截短前驱和错回归坐标；截短从读 undefined 改报缺失指令。 |
+| `scripts/e2e/boss-entrances/scenarios.mjs` | tool | 已验证 | [八维表第 186 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 改通道、目标场景、选择种类及未知 constructor 旧判均过，现拒绝。已登记同名和合法原项仍接受。四种未登记队形报错。 |
+| `scripts/e2e/boss-entrances/run.mjs` | tool | 已验证 | [八维表第 187 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 蛇妖原录 Game 34 次缺帧，修后逐个保留；另一端 40 次按页面时钟。注入导航和轨迹导出失败并让关闭失败，核两因。 |
+| `scripts/e2e/boss-entrances/checkpoint.mjs` | tool | 已验证 | [八维表第 188 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 蛇妖两端加载，双改初始现金、档位坐标、队首方向、队形和血量，由入场判据各自拒绝。 |
+| `scripts/e2e/boss-entrances/page-state.mjs` | tool | 已验证 | [八维表第 189 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 蛇妖双端实页。边界探针核 119/120、324/325、未画页、自定义 179/180、敌槽空位、倒地和角色 3。 |
+| `scripts/e2e/boss-entrances/recording.mjs` | tool | 已验证 | [八维表第 190 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 单侧错置角色、时钟、启动键、版本和前置档均拒绝。双端同错版本和录像的基线另存，脏树实录拒绝授信。 |
+| `scripts/e2e/boss-entrances/trace.mjs` | tool | 已验证 | [八维表第 191 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 六份连战、林天南与终局轨迹两侧各 294、36、351 次。变更第二场首抽、错序资源、去掉抽样或伪造掉落均拒绝。 |
+| `scripts/e2e/boss-random-draws.test.mjs` | test | 已验证 | [八维表第 192 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 第二场继承上场序列、空首场、错值和重复掉落均须按具体原因失败；原始两次启动首抽为实测常量。 |
+| `scripts/e2e/boss-entrances/dialogue.mjs` | tool | 已验证 | [八维表第 193 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 反转城外画像布局后两端都缺指定对白，原始城外和擂台均能回放。 |
+| `scripts/e2e/boss-entrances/scene-comparison.mjs` | tool | 已验证 | [八维表第 194 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 额外键、数组短一位、仅遮罩变化及单端角色 HP 少一均定位。 |
+| `scripts/e2e/boss-entrances/tian-ghost-presentation.mjs` | tool | 已验证 | [八维表第 195 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 旧版双端原录可还原。把第一次选择改成是，双端均报默认选择错。 |
+| `scripts/e2e/boss-entrances/inn-presentation.mjs` | tool | 已验证 | [八维表第 196 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 11 月补录三组通过。两端首画横坐标各增 1 均报 leader.0。更早记录在旧主线也缺前置。 |
+| `scripts/e2e/boss-entrances/tomb-presentation.mjs` | tool | 已验证 | [八维表第 197 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 补录将军和赤鬼王通过。首个探针错找将军地图层，改用血池合成第 2 步将 -4 改 -3，两端分别失败。 |
+| `scripts/e2e/boss-entrances/ring-battle-presentation.mjs` | tool | 已验证 | [八维表第 198 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 删除所有双框中的第二框，两端都准确报缺第五页。早期 237 的旧素材和 238 的补录按版本区分。 |
+| `scripts/e2e/boss-entrances/rooftop-presentation.mjs` | tool | 已验证 | [八维表第 199 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 原录两端通过；把夜景改成白天，两端均报未见入战前夜景。 |
+| `scripts/e2e/boss-entrances/spider-presentation.mjs` | tool | 已验证 | [八维表第 200 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端当次实跑各八姿势。改第三次同帧姿势和延迟首拍 180 毫秒各自失败。 |
+| `scripts/e2e/boss-entrances/compare.mjs` | tool | 已验证 | [八维表第 201 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 双端同错初值、键、随机值等反控原先能漏过，现拒绝。13 组合计 26 份输出投影相同。改一侧 HP 精确报路径。 |
+| `scripts/e2e/battle-game-checkpoint.mjs` | tool | 已验证 | [八维表第 202 行](../cards/QUALITY-E2E-BATTLE-1.md#逐文件复验) | 五个真实浏览器入口通过。写入合法 2833 金钱的反例后，命令因槽被占用失败，990753 个序列化字符完全相同。 |

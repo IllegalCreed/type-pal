@@ -4,31 +4,29 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { bindPresentedWorld, exposedWorld } from './presented-world.mjs'
 import { inspectWorldDialogueCoverage } from './world-dialogue-coverage.mjs'
 
 function inspectPalaceCast(events, trigger, launch, spec, source, issues) {
-  const draws = new Map(
-    events.filter(({ kind }) => kind === 'world-drawn').map((row) => [row.order, row]),
-  )
+  const bindings = bindPresentedWorld(events)
   const actorIds = source.finale.roster.map(({ id }) => `e${id}`)
   const views = events.flatMap((event) => {
     if (
       event.kind !== 'world-render' ||
       event.scene !== spec.scene ||
-      event.view === null ||
       event.order <= trigger.order ||
       event.order >= launch.order
     )
       return []
-    const view = draws.get(event.view)
-    if (!view || !event.backdrop || !Array.isArray(view.party)) {
+    const view = exposedWorld(bindings, event)
+    if (!view || !Array.isArray(view.party)) {
       issues.push({ issue: 'baiyue-unbound-world-render', order: event.order })
       return []
     }
     const unexpected = Object.keys(view.actors).filter((id) => !actorIds.includes(id))
     if (unexpected.length)
       issues.push({ issue: 'baiyue-unbound-world-actor', order: event.order, ids: unexpected })
-    return event.backdrop.dark ? [] : [view]
+    return [view]
   })
   assert(views.length > 0, 'baiyue prelude actually presented')
   const changes = (read) => {
@@ -148,7 +146,8 @@ export function inspectBaiyuePresentation({ events, draws, boundaries, source, s
     const stage = events.filter(
       ({ kind, order }) => kind === 'rain-draw' && play.order < order && order < next.order,
     )
-    const shown = stage.filter(({ asset, matte }) => asset === 9 && matte <= 0.05)
+    const exposed = ({ asset, matte }) => asset === 9 && matte <= 0.05
+    const shown = stage.filter(exposed)
     const frames = shown.flatMap(({ frame }, n) => (shown[n - 1]?.frame === frame ? [] : [frame]))
     const expected = Array.from({ length: end - start + 1 }, (_, i) => start + i)
     if (!isDeepStrictEqual(frames, expected))
@@ -161,8 +160,9 @@ export function inspectBaiyuePresentation({ events, draws, boundaries, source, s
       issues.push({ issue: 'baiyue-world-flashed-between-film-and-dialogue', ip, actual: bad })
     if (!game) {
       const dialogue = stage.filter(({ caption }) => caption)
-      if (!dialogue.length || dialogue.some(({ asset, frame }) => asset !== 9 || frame !== end))
-        issues.push({ issue: 'baiyue-film-not-held-under-dialogue', ip, actual: dialogue[0] })
+      const obscured = dialogue.find((draw) => !exposed(draw) || draw.frame !== end)
+      if (!dialogue.length || obscured)
+        issues.push({ issue: 'baiyue-film-not-held-under-dialogue', ip, actual: obscured ?? null })
     }
     if (shown[0] && last) {
       rainPictures.push({

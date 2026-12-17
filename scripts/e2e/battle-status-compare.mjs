@@ -1,35 +1,55 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
-import { createHash } from 'node:crypto'
-import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
-import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
+import { isDirectCommand } from '../direct-command.mjs'
+import { identifyBattleJudge } from './battle-recording-revision.mjs'
+import { drewBattleNarration } from './battle-rendered-frames.mjs'
 import { checkStatusRules } from './battle-status-rules.mjs'
+import { battleStatusCases } from './battle-status-scenarios.mjs'
+import { readBattleStatusSources } from './battle-status-sources.mjs'
+import { projectBattleBusinessTrace } from './battle-trace-contract.mjs'
 import {
-  battleStatusCases,
-  battleStatusSources,
-  prepareBattleStatusInputs,
-} from './battle-status-scenarios.mjs'
-import { projectBattleBusinessTrace, validateRecording } from './battle-trace-contract.mjs'
-import { repoRoot } from './browser-journey.mjs'
+  assertTrialOrder,
+  assertTrialProfile,
+  checkTrialSources,
+  readTrialTrace,
+} from './battle-trial-reports.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
 
+const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
+const judge = 'scripts/e2e/battle-status-compare.mjs'
 const entry = 'scripts/e2e/battle-status.mjs'
-const judges = ['scripts/e2e/battle-status-compare.mjs', 'scripts/e2e/battle-status-rules.mjs']
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot })
-const hash = (bytes) => createHash('sha256').update(bytes).digest('hex')
 const rng = ({ index, value, purpose, queue, target }) => ({ index, value, purpose, queue, target })
-const runIds = (scenarios) => scenarios.flatMap(({ id }) => [`${id}-1`, `${id}-2`])
 
 function firstDifference(left, right) {
   if (!Array.isArray(left) || !Array.isArray(right)) return { expected: left, actual: right }
   for (let index = 0; index < Math.max(left.length, right.length); index++)
     if (!same(left[index], right[index]))
       return { index, expected: left[index] ?? null, actual: right[index] ?? null }
+}
+
+function checkWindDraws(draws, check) {
+  // SSS 43105 sets blow to -3. FIRE44 has 16 frames and two repeats.
+  // Displacement consumes one unlabelled draw per frame before either hit.
+  check(
+    'wind displacement before damage',
+    [
+      ...Array(3).fill('queue-dexterity'),
+      ...Array(48).fill(undefined),
+      'spell-damage-variance',
+      'spell-damage-variance',
+      'cast-growth',
+    ],
+    draws.map(({ purpose }) => purpose),
+  )
+  check(
+    'wind damage targets',
+    [0, 1],
+    draws
+      .filter(({ purpose }) => purpose === 'spell-damage-variance')
+      .map(({ target }) => target?.slot),
+  )
 }
 
 function comparePair(first, second) {
@@ -49,20 +69,25 @@ function comparePair(first, second) {
     // The original bees have a separate post-battle script at SSS 41027.
     // Require its exact result while keeping the full settlement visible in the receipt.
     const { inventory, ...after } = l.terminal.after
-    const rewardNotice = (trace) =>
-      trace.presentations.some(({ payload }) =>
-        payload?.dialogue?.some(({ lines }) => lines?.includes('获得一个蜂巢')),
-      )
+    const rewardNotice = first.trace.presentations.some(
+      (frame) =>
+        frame.payload?.phase === 'won' &&
+        drewBattleNarration(frame, first.trace.engine, '获得一个蜂巢'),
+    )
+    // Standalone Reforge trials do not execute the scene's onDefeated script.
+    const trialNotice = second.trace.presentations.some(
+      ({ payload }) =>
+        Array.isArray(payload?.dialogue) &&
+        payload.dialogue.some(
+          (draw) => Array.isArray(draw?.lines) && draw.lines.includes('获得一个蜂巢'),
+        ),
+    )
     check(
       'bee reward follow-up',
-      [inventory, r.terminal.after.inventory],
       [[{ itemId: '115', count: 1 }], []],
+      [inventory, r.terminal.after.inventory],
     )
-    check(
-      'bee reward notice',
-      [rewardNotice(first.trace), rewardNotice(second.trace)],
-      [true, false],
-    )
+    check('bee reward notice', [true, false], [rewardNotice, trialNotice])
     check(
       'terminal outside bee reward',
       { ...l.terminal, after: { ...after, inventory: [] } },
@@ -89,19 +114,21 @@ function comparePair(first, second) {
       second: second.inputs.length,
     })
   } else {
+    if (first.id === 'wind-god-summon') checkWindDraws(first.gameplayDraws, check)
     const expected = new Map([
       ['confused-enemy-draws-self', [35, 6]],
       ['confused-enemy-strikes-ally', [54, 80]],
-      ['wind-god-summon', [62, 73]],
+      // Seed 1, after 3 queue, 48 displacement, 2 damage and 1 growth draws.
+      ['wind-god-summon', [31, 68]],
       ['steal-item', [35]],
     ]).get(first.id)
     if (expected) {
       check(
         'Game post-battle script random draws',
+        expected,
         first.rewardDraws
           .filter(({ purpose }) => purpose === 'battle-script-chance')
           .map(({ value }) => 1 + Math.floor(value * 100)),
-        expected,
       )
       check(
         'settlement growth random draws',
@@ -123,88 +150,31 @@ function comparePair(first, second) {
   }
 }
 
-async function readReport(path, engine, selector, scenarios, prepare, commonSources) {
-  const absolute = resolve(path)
-  const bytes = await readFile(absolute)
-  const report = JSON.parse(bytes)
-  assert.equal(report.engine, engine)
-  assert.match(report.revision, /^[a-f0-9]{40}$/u, 'invalid producer revision')
-  assert.equal(git('cat-file', '-t', report.revision).toString().trim(), 'commit')
-  assert.equal(report.selector, selector)
+function checkProfile(report, engine, selector) {
+  assertTrialProfile(report, engine, selector, `q2-status-${engine}-verify`, 2)
   assert.equal(report.profile, 'verify')
-  assert.equal(report.status, 'passed', 'native battle did not finish')
   assert.equal(report.counter, 'none')
-  assert.equal(report.repeats, 2)
-  assert.deepEqual(report.errors, [])
-  const { definition } = report.dependencies
-  assert.equal(definition.entry, entry)
-  assert.equal(definition.packageName, engine)
-  assert.equal(definition.traceConfig, `scripts/e2e/battle-${engine}.config.mts`)
-  for (const source of commonSources)
-    assert(definition.declared.includes(source), `missing source binding ${source}`)
-  const current = await recordingDependencies(repoRoot, definition)
-  assertDependencyClosure(report.dependencies, current)
-  assert.deepEqual(report.hashes, report.dependencies.hashes)
-  const drift = Object.keys(current.hashes).filter(
-    (path) => report.hashes[path] !== current.hashes[path],
-  )
-  assert.deepEqual(drift, [], 'producer sources have changed')
-  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((path) => Object.hasOwn(current.hashes, path)),
-    [],
-    'tracked producer bytes differ from the recording revision',
-  )
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-  const ids = runIds(scenarios)
-  assert.deepEqual(
-    report.contexts,
-    ids.map((label) => ({ label, initialDatabases: [] })),
-  )
-  assert.deepEqual(
-    report.cases.map(({ runId }) => runId),
-    ids,
-  )
-  assert(
-    report.actions.every(({ context }) => ids.includes(context)),
-    'unbound physical input',
-  )
+}
+
+async function readTrialCases(absolute, report, scenarios, engine, prepare) {
+  assertTrialOrder(report, scenarios)
   const runs = []
   for (const [index, result] of report.cases.entries()) {
     const scenario = scenarios[Math.floor(index / 2)]
     const configured = prepare(scenario)
     assert.equal(result.id, scenario.id)
-    assert.deepEqual(result.configured, configured)
-    const artifact = await readEvidenceArtifact(dirname(absolute), result.trace)
-    assert.equal(artifact.binding.status, 'verified')
-    const trace = artifact.value
-    assert.equal(trace.engine, engine)
-    assert.equal(trace.runId, result.runId)
-    validateRecording(trace, {
-      id: configured.id,
-      random: { algorithm: 'mulberry32', seed: scenario.seed },
-    })
-    assert.deepEqual(
-      result.initial.snapshot,
-      trace.start.state,
-      'runner start differs from native trace',
+    const { trace, players: initialPlayers } = await readTrialTrace(
+      absolute,
+      engine,
+      result,
+      configured,
+      scenario.seed,
     )
-    const terminal = {
-      result: trace.terminal.result,
-      settlementCount: trace.terminal.settlementCount,
-      after: trace.terminal.after,
-    }
-    assert.deepEqual(result.terminal, terminal, 'runner terminal receipt differs from native trace')
     const inputs = report.actions.filter(({ context }) => context === result.runId)
     const lastAction = trace.actions.at(-1).order
     const gameplayDraws = trace.randomDraws.filter(({ order }) => order < lastAction).map(rng)
     const rewardDraws = trace.randomDraws.filter(({ order }) => order > lastAction).map(rng)
     const rules = checkStatusRules(trace, scenario, configured, inputs, result.silenceMenuProbe)
-    assert.equal(result.initial.nativePlayers.length, configured.party.length)
-    const initialPlayers = result.initial.nativePlayers.map(
-      ({ gameRole: _gameRole, ...player }) => player,
-    )
     runs.push({
       id: scenario.id,
       trace,
@@ -216,23 +186,25 @@ async function readReport(path, engine, selector, scenarios, prepare, commonSour
       binding: result.trace,
     })
   }
-  return { report: absolute, sha256: hash(bytes), revision: report.revision, engine, runs }
+  return runs
+}
+
+async function readReport(path, engine, selector, scenarios, prepare, commonSources) {
+  const absolute = resolve(path)
+  const { value: report, sha256 } = await readEvidenceArtifact(dirname(absolute), {
+    path: basename(absolute),
+  })
+  checkProfile(report, engine, selector)
+  await checkTrialSources(repoRoot, report, entry, commonSources)
+  const runs = await readTrialCases(absolute, report, scenarios, engine, prepare)
+  return { report: absolute, sha256, revision: report.revision, engine, runs }
 }
 
 export async function compareStatusReports(gamePath, reforgePath, selector) {
   const scenarios = battleStatusCases(selector)
-  const prepare = await prepareBattleStatusInputs()
-  const judgeRevision = git('rev-parse', 'HEAD').toString().trim()
-  const judgeHashes = {}
-  for (const judge of judges) {
-    judgeHashes[judge] = hash(await readFile(resolve(repoRoot, judge)))
-    assert.equal(
-      judgeHashes[judge],
-      hash(git('show', `${judgeRevision}:${judge}`)),
-      'commit the comparator before rejudging',
-    )
-  }
-  const sources = [...(await battleFoundationInputSources(repoRoot)), ...battleStatusSources]
+  const { prepare, sourcesFor } = await readBattleStatusSources(repoRoot)
+  const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
+  const sources = await sourcesFor(scenarios)
   const [game, reforge] = await Promise.all([
     readReport(gamePath, 'game', selector, scenarios, prepare, sources),
     readReport(reforgePath, 'reforge', selector, scenarios, prepare, sources),
@@ -285,10 +257,10 @@ export async function compareStatusReports(gamePath, reforgePath, selector) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (isDirectCommand(import.meta.url)) {
   const [selector, game, reforge, path] = process.argv.slice(2)
   assert(
-    selector && game && reforge && path,
+    selector && game && reforge && path && process.argv.length === 6,
     'usage: node scripts/e2e/battle-status-compare.mjs SELECTOR GAME_REPORT REFORGE_REPORT NEW_OUTPUT',
   )
   const result = await compareStatusReports(game, reforge, selector)

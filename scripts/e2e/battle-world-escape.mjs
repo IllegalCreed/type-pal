@@ -140,7 +140,7 @@ export async function verifyWorldEscape({
       'record the first three world steps at the end of escape cooldown',
       4_000,
     )
-    return trace
+    return
   }
 
   await press('Escape', 'world-control', 'open world menu after escape')
@@ -175,5 +175,4 @@ export async function verifyWorldEscape({
     'same hostile becomes eligible after its 15 suspended world steps',
     4_000,
   )
-  return trace
 }

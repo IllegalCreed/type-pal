@@ -3,26 +3,28 @@ import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
 import { sha256 } from '../browser-journey.mjs'
-import { sourceDialogueText } from '../causal-recording-contract.mjs'
-import { readEvidenceArtifact } from '../evidence-artifact.mjs'
-import { assertInputLedger } from '../input-ledger.mjs'
 import { inspectClearedDialogueFrames } from '../rendered-dialogue-comparison.mjs'
 import { checkWorldDialoguePixels, decodeWorldDialoguePixels } from '../world-dialogue-pixels.mjs'
 import { inspectBaiyuePresentation } from './baiyue-presentation.mjs'
 import { inspectPhoenixPresentation } from './compare-phoenix-presentation.mjs'
 import { inspectCourtyardPresentation } from './courtyard-presentation.mjs'
 import { inspectDaliAltar } from './dali-altar-presentation.mjs'
+import { checkDialogue, checkOutsideDialogue, subtitle } from './dialogue.mjs'
 import { inspectFireQilin } from './fire-qilin-presentation.mjs'
 import { inspectForestInnCoverage, readForestInnCoverage } from './forest-inn-coverage.mjs'
 import { inspectGaiLuojiaoPresentation } from './gai-luojiao-presentation.mjs'
 import { inspectGoldenToadPresentation } from './golden-toad-presentation.mjs'
+import { checkInnPresentation } from './inn-presentation.mjs'
 import {
   inspectLinTiannanPresentation,
   readLinTiannanPresentation,
 } from './lin-tiannan-presentation.mjs'
 import { inspectPoisonLadyPresentation } from './poison-lady-presentation.mjs'
 import { compareRainRouteCast } from './rain-route-presentation.mjs'
+import { checkBossSources, readBossRecording } from './recording.mjs'
+import { checkRingPresentation } from './ring-battle-presentation.mjs'
 import { inspectRingOpening } from './ring-opening-presentation.mjs'
+import { checkThiefForeground } from './rooftop-presentation.mjs'
 import {
   battleOperands,
   battlePartyFor,
@@ -40,21 +42,27 @@ import {
   returnTrack,
   scenarios,
 } from './scenarios.mjs'
+import { difference } from './scene-comparison.mjs'
+import { cameraAt, worldPosition } from './scene-geometry.mjs'
 import { inspectSerialBattles } from './serial-battles.mjs'
+import { checkSpiderForeground } from './spider-presentation.mjs'
 import { inspectStoneElderAutoPresentation } from './stone-elder-auto-presentation.mjs'
 import { inspectStoneElderPresentation } from './stone-elder-presentation.mjs'
+import { checkTianPresentation } from './tian-ghost-presentation.mjs'
+import { checkTombPresentation } from './tomb-presentation.mjs'
 import { inspectTowerFoxPresentation } from './tower-fox-presentation.mjs'
 import { inspectTowerMingPresentation } from './tower-ming-presentation.mjs'
+import { verifyBossTrace } from './trace.mjs'
 import { inspectWoodTaoist } from './wood-taoist-presentation.mjs'
 import { compareWorldDialogueCast } from './world-dialogue-coverage.mjs'
 import { inspectOutsidePresentation } from './yueru-outside-presentation.mjs'
 
 const [scenario, gamePath, reforgePath] = process.argv.slice(2)
-const spec = scenarios[scenario]
 assert(
-  spec && gamePath && reforgePath && process.argv.length === 5,
+  Object.hasOwn(scenarios, scenario) && gamePath && reforgePath && process.argv.length === 5,
   'usage: node scripts/e2e/boss-entrances/compare.mjs SCENARIO GAME_REPORT REFORGE_REPORT',
 )
+const spec = scenarios[scenario]
 const source = await readSources(spec)
 const linTiannanFacts =
   spec.id === 'shangshu-lin-tiannan'
@@ -94,8 +102,6 @@ const approachKey = spec.approach ?? 'ArrowUp'
 const exitKey = spec.world.exit ?? 'ArrowDown'
 const facing = (key) => key.slice('Arrow'.length).toLowerCase()
 const roles = battleParty.map(({ role }) => role)
-const subtitle = (s) => s?.replace(/[\s"“”]/gu, '') ?? ''
-const speaker = (s) => s?.replace(/^spk\./u, '').replace(/∶$/u, '') ?? null
 const totalReward = () => [
   source.nativeEnemies.reduce((sum, enemy) => sum + enemy.exp, source.summonBonus.exp),
   source.nativeEnemies.reduce((sum, enemy) => sum + enemy.cash, source.summonBonus.cash),
@@ -116,1182 +122,6 @@ const mainAction = (action, game) => {
           action.targetAllyIdx ??
           action.targetPlayerIdx ??
           (spec.recovery && kind === 'cast' && action.skillId === spec.recovery.skill ? 0 : null)),
-  }
-}
-
-function difference(expected, actual, path = []) {
-  if (isDeepStrictEqual(expected, actual)) return null
-  if (
-    expected != null &&
-    actual != null &&
-    typeof expected === 'object' &&
-    typeof actual === 'object'
-  ) {
-    if (Array.isArray(expected) && Array.isArray(actual) && expected.length !== actual.length)
-      return { path: [...path, 'length'], game: expected.length, reforge: actual.length }
-    for (const key of new Set([...Object.keys(expected), ...Object.keys(actual)])) {
-      const failure = difference(expected[key], actual[key], [...path, key])
-      if (failure) return failure
-    }
-  }
-  return { path, game: expected, reforge: actual }
-}
-
-function checkDialogue(events, before, after, game) {
-  const expected = (commands) =>
-    commands
-      .filter(({ op, text }) => op === 'showDialog' && !text.endsWith('∶'))
-      .map(({ text }) => subtitle(text))
-  const painted = (start, end) => {
-    const pages = new Map()
-    for (const event of events) {
-      const box = event.box
-      if (
-        event.kind !== 'paint' ||
-        event.order <= start ||
-        event.order >= end ||
-        !box?.text ||
-        (!box.phase.startsWith('waiting') && box.phase !== 'auto-advance')
-      )
-        continue
-      pages.set(JSON.stringify([box.at, box.id, box.page]), box)
-    }
-    return [...pages.values()].map(({ text, speaker: heading }) => ({
-      text,
-      speaker: speaker(heading),
-    }))
-  }
-  const [beforeText, afterText] = [source.pre, source.post].map(expected)
-  const pre = painted(before.trigger, before.battle)
-  const post = painted(after.won, after.control)
-  if (game && spec.disk.reward) {
-    const notes = events.filter(
-      ({ kind, order }) =>
-        kind === 'reward-note-drawn' && order > after.won && order < after.control,
-    )
-    assert.equal(notes.length, 1, 'native victory reward line')
-    post.unshift({ text: notes[0].text, speaker: null })
-  }
-  for (const [pages, texts, label] of [
-    [pre, beforeText, 'before battle'],
-    [post, afterText, 'after victory'],
-  ]) {
-    const displayed = subtitle(pages.map(({ text }) => text).join(''))
-    assert.equal(displayed, texts.join(''), `native drawn dialogue ${label}`)
-  }
-  return { pre, post }
-}
-
-function expectedDialoguePages(commands, initialSlot) {
-  const pages = []
-  let slot = initialSlot
-  let portrait = null
-  let name = null
-  let lines = []
-  const finish = () => {
-    if (lines.length) pages.push({ slot, portrait, speaker: name, lines })
-    lines = []
-  }
-  for (const command of commands) {
-    if (command.op.startsWith('setDialogStyle')) {
-      finish()
-      slot = command.op.slice('setDialogStyle'.length).toLowerCase()
-      portrait = command.arg0 || null
-      name = null
-    } else if (command.op === 'showDialog') {
-      if (command.text.endsWith('∶')) {
-        finish()
-        name = speaker(command.text)
-      } else lines.push(subtitle(command.text.replace(/~\d+$/u, '')))
-    } else finish()
-  }
-  finish()
-  return pages
-}
-
-function checkTianPresentation(
-  events,
-  draws,
-  { trigger, launch, entry, menu, won, control },
-  game,
-) {
-  const issues = []
-  const check = (rule, expected, actual) => {
-    if (!isDeepStrictEqual(expected, actual)) issues.push({ rule, expected, actual })
-  }
-  const first = (kind) => events.find((event) => event.kind === kind)
-  const choices = events.filter(({ kind }) => kind === 'jar-choice-drawn')
-  const black = first('jar-black-drawn')
-  const reveal = first('jar-reveal-drawn')
-  const returned = first('tian-first-return-drawn')
-  check(
-    'default No and deliberate Yes',
-    [false, true],
-    choices.map(({ yes }) => yes),
-  )
-  const route = [trigger, ...choices, black, reveal, launch, won, returned, control]
-  check(
-    'opening, fully covered map, entry and first return order',
-    true,
-    route.every((event, i) => event && (!i || route[i - 1]?.order < event.order)),
-  )
-  const [col, row] = returnedAt
-  const leader = [16 * (col - row), 8 * (col + row)]
-  const camera = [leader[0] - 160, leader[1] - 112]
-  const y = game ? 4 : 7
-  const party = [
-    ['li-xiaoyao', game ? 2 : 'li-xiaoyao', 3, leader, [160, 112 + y]],
-    ['lin-yueru', game ? 7 : 'lin-yueru', 0, [leader[0] + 16, leader[1] - 8], [176, 104 + y]],
-  ]
-  for (const [phase, frame] of [
-    ['jar revealed', reveal],
-    ['first return', returned],
-  ]) {
-    check(
-      `${phase} scene, world position and camera`,
-      [spec.scene, leader, camera],
-      [frame?.scene, frame?.leader, frame?.camera],
-    )
-    check(
-      `${phase} actual party sprites, frames and foot positions`,
-      party,
-      frame?.party
-        ?.toSorted((a, b) => a.slot - b.slot)
-        .map(({ id, spriteId, frame, world, foot }) => [id, spriteId, frame, world, foot]),
-    )
-    for (const [id, actor, facing, expectedFrame] of [
-      ['e2432', source.tian.target, 'right', 9],
-      ['e2433', source.tian.jar, 'down', 1],
-    ]) {
-      const actual = frame?.actors?.[id]
-      check(
-        `${phase} drawn ${id}`,
-        [actor.asset, actor.position, facing, expectedFrame],
-        actual && [actual.asset, actual.position, actual.facing, actual.frame],
-      )
-    }
-  }
-  const revival = events.filter(
-    ({ kind, ip, op }) =>
-      kind === 'script-op' && (game ? ip === source.tian.revive.ip : op === 'revivePartyAll'),
-  )
-  check(
-    'one scripted revival before the first field draw',
-    true,
-    revival.length === 1 && won.order < revival[0].order && revival[0].order < returned?.order,
-  )
-  const fallenHp = won.party.map(({ hp }) => hp)
-  const revivedHp = won.party.map(({ maxHP }, i) => {
-    const hp = [0, 336][i]
-    return hp === 0 ? Math.trunc((maxHP * source.tian.revive.tenths) / 10) : hp
-  })
-  const firstPaint = events.find(
-    ({ kind, surface, order }) => kind === 'paint' && surface === 'world' && order > won.order,
-  )
-  check('terminal half-revival sees the actual casualty', [0, 336], fallenHp)
-  check(
-    'half-revival reaches the first drawn field and world control',
-    [revivedHp, revivedHp],
-    [firstPaint?.party.map(({ hp }) => hp), control.party.map(({ hp }) => hp)],
-  )
-  const finalField = events.find(
-    ({ kind, order, actors }) =>
-      kind === 'world-drawn' &&
-      order > (returned?.order ?? won.order) &&
-      actors.e2433?.frame === 1 &&
-      !actors.e2432,
-  )
-  check('Tian disappears on the map while the open jar stays visible', true, Boolean(finalField))
-
-  const lastAction = events.findLast(({ kind }) => kind === 'action')
-  const pageState = ({ slot, speaker: name, portrait, portraitLayout, lines }) => ({
-    slot,
-    speaker: speaker(name),
-    portrait,
-    portraitLayout,
-    lines: lines.map(subtitle).filter(Boolean),
-  })
-  const dialogue = [
-    [
-      'opening',
-      source.pre,
-      trigger,
-      events.find(({ kind, band }) => kind === 'entry-band' && band === 1),
-      'top',
-    ],
-    ['battle challenge', source.tian.hookIntro, entry, menu],
-    ['battle termination', source.tian.hookEnd, lastAction, won],
-    ['returned field', source.post, won, control],
-  ].map(([phase, commands, from, until, initialSlot]) => {
-    let at = from.atMs
-    let earlier = []
-    let group = []
-    const pages = []
-    const flush = () => {
-      for (const page of expectedDialoguePages(group, initialSlot)) {
-        const center = page.slot === 'center'
-        const caption = {
-          ...page,
-          portraitLayout: page.portrait !== null,
-          ...(center &&
-            page.speaker && {
-              speaker: null,
-              lines: [`${page.speaker}∶`, ...page.lines],
-            }),
-        }
-        earlier = [...earlier.filter(({ slot }) => slot !== page.slot), caption]
-        pages.push(earlier)
-      }
-      group = []
-      earlier = []
-    }
-    for (const command of commands) {
-      if ([0x05, 0x0a].includes(command.opcode)) flush()
-      else
-        group.push(
-          command.op === 'showDialog'
-            ? { ...command, text: sourceDialogueText(command.text) }
-            : command,
-        )
-    }
-    flush()
-    return {
-      phase,
-      pages: pages.map((expected, i) => {
-        const witness = draws.find(
-          ({ scene, atMs, slots }) =>
-            scene === spec.scene &&
-            atMs >= at &&
-            atMs < until.atMs &&
-            slots.length === expected.length &&
-            expected.every((page) =>
-              slots.some((slot) => isDeepStrictEqual(pageState(slot), page)),
-            ),
-        )
-        if (witness) at = witness.atMs
-        else issues.push({ rule: `${phase} draw ${i + 1} and retained slots`, expected })
-        return { slots: expected, atMs: witness?.atMs }
-      }),
-    }
-  })
-  const lastWorldPage = dialogue[0].pages.at(-1).slots[0]
-  const battleHandoff = events.find(
-    ({ kind, atMs, surface, box }) =>
-      kind === 'paint' &&
-      surface === 'battle' &&
-      atMs >= entry.atMs &&
-      atMs < dialogue[1].pages[0].atMs &&
-      box?.phase.startsWith('waiting') &&
-      speaker(box.speaker) === lastWorldPage.speaker &&
-      subtitle(box.text) === lastWorldPage.lines.join(''),
-  )
-  check(
-    'the last field page is acknowledged after the native entry reveal',
-    true,
-    Boolean(battleHandoff),
-  )
-  return { issues, choices, black, reveal, returned, revival, dialogue, finalField, battleHandoff }
-}
-
-function checkOutsideDialogue(draws, { trigger, launch, menu, won, control }) {
-  const pairs = [
-    { from: trigger, to: launch, commands: source.pre },
-    { from: launch, to: menu, commands: source.turnStart },
-    { from: won, to: control, commands: source.post },
-  ]
-  return pairs.flatMap(({ from, to, commands }) => {
-    let lastAt = from.atMs
-    const candidates = draws
-      .filter(({ atMs, scene }) => scene === spec.scene && atMs >= lastAt && atMs < to.atMs)
-      .flatMap(({ atMs, slots }) => slots.map((slot) => ({ ...slot, atMs })))
-    return expectedDialoguePages(commands).map((page) => {
-      const drawn = candidates.find(
-        (slot) =>
-          slot.atMs >= lastAt &&
-          slot.slot === page.slot &&
-          slot.portrait === page.portrait &&
-          slot.portraitLayout === (page.portrait !== null) &&
-          speaker(slot.speaker) === page.speaker &&
-          isDeepStrictEqual(slot.lines.map(subtitle), page.lines),
-      )
-      assert(drawn, `missing draw of original dialogue ${JSON.stringify(page)}`)
-      lastAt = drawn.atMs
-      return { ...page, atMs: lastAt }
-    })
-  })
-}
-
-function expectedInnDialogue() {
-  const phases = []
-  const group = []
-  let visible = {}
-  const flush = () => {
-    for (const { lines, ...page } of expectedDialoguePages(group)) {
-      for (let row = 0; row < lines.length; row += 4) {
-        visible = {
-          ...visible,
-          [page.slot]: { ...page, portraitLayout: true, lines: lines.slice(row, row + 4) },
-        }
-        phases.push(['top', 'bottom'].flatMap((slot) => (visible[slot] ? [visible[slot]] : [])))
-      }
-    }
-    group.length = 0
-    visible = {}
-    phases.push([])
-  }
-  for (const command of source.turnStart) {
-    if (command.opcode === 0x05) flush()
-    else group.push(command)
-  }
-  flush()
-  return phases
-}
-
-function checkInnPresentation(
-  { events, resources },
-  draws,
-  { entered, trigger, entry, menu, control },
-) {
-  const issues = []
-  const check = (rule, expected, actual) => {
-    const issue = difference(expected, actual)
-    if (issue) issues.push({ rule, ...issue })
-  }
-  const phases = expectedInnDialogue()
-  const fullPages = []
-  let retainedGap
-  let index = 0
-  for (const { atMs, scene, slots } of draws) {
-    if (scene !== spec.scene || atMs < entry.atMs || atMs > menu.atMs) continue
-    const actual = slots
-      .map(({ speaker: name, lines, slot, portrait, portraitLayout }) => ({
-        slot,
-        portrait,
-        portraitLayout,
-        speaker: speaker(name),
-        lines: lines.map(subtitle).filter(Boolean),
-      }))
-      .sort((a, b) => (a.slot === b.slot ? 0 : a.slot === 'top' ? -1 : 1))
-    const expected = phases[index]
-    if (isDeepStrictEqual(expected, actual)) {
-      if (actual.length) fullPages.push({ atMs, slots: actual })
-      index += 1
-      continue
-    }
-    const previous = phases[index - 1]
-    if (isDeepStrictEqual(previous, actual)) continue
-    const retained = expected?.find((page) =>
-      previous?.some((visible) => isDeepStrictEqual(visible, page)),
-    )
-    if (retained && !retainedGap && !actual.some((page) => isDeepStrictEqual(page, retained))) {
-      retainedGap = {
-        rule: 'retained inn dialogue slot disappeared',
-        phase: index + 1,
-        atMs,
-        retained,
-        actual,
-      }
-    }
-    if (!actual.length) continue
-    const printsExpected = actual.every(({ lines, ...style }) =>
-      expected?.some(
-        ({ lines: text, ...page }) =>
-          isDeepStrictEqual(style, page) && lines.every((line, row) => text[row]?.startsWith(line)),
-      ),
-    )
-    if (!printsExpected && !issues.length)
-      issues.push({ rule: 'unexpected inn dialogue draw', phase: index + 1, expected, actual })
-  }
-  check(
-    'inn battle dialogue completed every page and clear before the command menu',
-    phases.length,
-    index,
-  )
-  if (retainedGap) issues.push(retainedGap)
-
-  const [start, duplicate] = events.filter(({ kind }) => kind === 'entrance-drawn')
-  assert(start && !duplicate, 'one first visible inn entrance')
-  assert.equal(start.scene, spec.scene)
-  assert(entered.order < start.order && start.order < trigger.order)
-  assert(
-    events.some(({ kind, order }) => kind === 'world-drawn' && order === start.order - 1),
-    'the entrance receipt must bind to an actual draw',
-  )
-  const formation = (frame) =>
-    frame && {
-      leader: frame.leader,
-      camera: frame.camera,
-      actors: Object.fromEntries(
-        Object.entries(frame.actors).map(([id, { asset, position, facing, frame }]) => [
-          id,
-          { asset, position, facing, frame },
-        ]),
-      ),
-    }
-  check('inn actors on the first visible entrance draw', source.inn.start, formation(start))
-  check('inn actors on the script return first draw', source.inn.returned, formation(control))
-  check(
-    'the departed Taoist stays absent throughout the later inn visit',
-    [],
-    events
-      .filter(
-        ({ kind, scene, actors }) => kind === 'world-drawn' && scene === spec.scene && actors.e62,
-      )
-      .map(({ atMs, actors }) => ({ atMs, actor: actors.e62 })),
-  )
-  const chaseFrames = events.filter(
-    ({ kind, order }) => kind === 'world-drawn' && order > start.order && order < trigger.order,
-  )
-  const chase =
-    spec.owner === 'e59'
-      ? undefined
-      : Object.fromEntries(
-          Object.entries(source.inn.chase).map(([id, { stride, step }]) => {
-            const original = source.inn.start.actors[id]
-            const frames = chaseFrames.map(({ order, atMs, leader, actors }) => ({
-              order,
-              atMs,
-              leader,
-              actor: actors[id] ?? null,
-            }))
-            const moves = []
-            let previous = original.position
-            for (const sample of frames) {
-              if (!sample.actor || isDeepStrictEqual(sample.actor.position, previous)) continue
-              moves.push(sample)
-              previous = sample.actor.position
-            }
-            // Every approach starts with two unobstructed chases. The door entry and the
-            // half-step rule come from 0x46 and 0x4c. A later collision can change the path.
-            const expected = [1, 2].map((index) => ({
-              position: original.position.map((value, axis) => value + index * step[axis]),
-              facing: original.facing,
-              frame: original.frame + (index % 2),
-            }))
-            const first = moves.slice(0, expected.length)
-            check(`inn chase ${id} drew two consecutive steps`, expected.length, first.length)
-            check(
-              `inn chase ${id} stride and gait`,
-              expected,
-              expected.map((_, index) => {
-                const actor = first[index]?.actor
-                return (
-                  actor && {
-                    position: actor.position,
-                    facing: actor.facing,
-                    frame: actor.frame,
-                  }
-                )
-              }),
-            )
-            if (first.length === 2) {
-              const intervalMs = first[1].atMs - first[0].atMs
-              // The 100 ms world tick is observed at draw time, up to two display frames later.
-              if (intervalMs < 70 || intervalMs > 135)
-                issues.push({ rule: `inn chase ${id} world cadence`, actual: intervalMs })
-            }
-            return [id, { stride, step, frames }]
-          }),
-        )
-  const byOrder = new Map(resources.map((resource) => [resource.order, resource]))
-  const drawnSprites = (frame) =>
-    frame &&
-    Object.fromEntries(
-      Object.entries(frame.actors).map(([id, { rect, resource }]) => {
-        const { width, height, pixels, opaque } = byOrder.get(resource)
-        return [id, { rect, rgba: sha256(JSON.stringify([width, height, pixels, opaque])) }]
-      }),
-    )
-  return {
-    issues,
-    fullPages,
-    start,
-    chase,
-    returned: control,
-    actorPixels: [start, control].map(drawnSprites),
-  }
-}
-
-function checkTombPresentation({ events, resources }, draws, { trigger, launch, won, control }) {
-  const original = source.tomb
-  const issues = []
-  const check = (rule, expected, actual) => {
-    const issue = difference(expected, actual)
-    if (issue) issues.push({ rule, ...issue })
-  }
-  const world = events.filter(({ kind }) => kind === 'world-drawn')
-  if (source.preludePartyLayer !== undefined) {
-    const drawn = world.filter(
-      ({ scene, order }) => scene === spec.scene && trigger.order < order && order < control.order,
-    )
-    check(
-      'actual party layer in the restored blood pool',
-      [source.preludePartyLayer],
-      [...new Set(drawn.map(({ partyLayer }) => partyLayer))],
-    )
-  }
-  const firstSpeech = draws.find(
-    ({ scene, atMs, slots }) =>
-      scene === spec.scene && atMs > trigger.atMs && atMs < launch.atMs && slots.length > 0,
-  )
-  assert(firstSpeech, 'the speech after the boss reveal was not rendered')
-  const rise = []
-  for (const frame of world) {
-    if (frame.order <= trigger.order || frame.atMs > firstSpeech.atMs) continue
-    const actor = frame.actors[original.actor]
-    if (actor && actor.frame !== rise.at(-1)?.frame) rise.push({ ...actor, atMs: frame.atMs })
-  }
-  if (handoff && rise[0]?.frame !== 0) {
-    const previous = world.findLast(
-      ({ order, scene, actors }) =>
-        order < trigger.order && scene === spec.scene && actors[original.actor],
-    )
-    if (previous) rise.unshift({ ...previous.actors[original.actor], atMs: previous.atMs })
-  }
-  check(
-    'all reveal frames painted before speech',
-    original.poses,
-    rise.map(({ frame }) => frame),
-  )
-  for (const pose of rise)
-    check(
-      'revealing actor feet and sprite',
-      [original.position, original.asset],
-      [pose.position, pose.asset],
-    )
-  const stopMusic =
-    handoff &&
-    events.find(
-      ({ kind, order }) => kind === 'music-stop' && order > trigger.order && order < launch.order,
-    )
-  if (handoff) assert(stopMusic, 'music stops before the coffin begins to open')
-  const intervals = rise.slice(1).map(({ atMs }, index) => {
-    const previous = rise[index].atMs
-    return atMs - (stopMusic && index === 0 ? Math.max(stopMusic.atMs, previous) : previous)
-  })
-  for (const [index, actual] of intervals.entries()) {
-    const expected = original.intervals[index]
-    if (Math.abs(actual - expected) > 50)
-      issues.push({ rule: 'drawn boss reveal cadence', step: index + 1, expected, actual })
-  }
-  const visibleBeforeSpeech = rise.length > 0 ? firstSpeech.atMs - rise[0].atMs : 0
-  if (
-    (!handoff && Math.abs(visibleBeforeSpeech - original.beforeTalkMs) > 100) ||
-    (handoff &&
-      firstSpeech.atMs - (rise.at(-1)?.atMs ?? firstSpeech.atMs) < original.beforeTalkMs - 50)
-  )
-    issues.push({ rule: 'speech must follow the full reveal', actual: visibleBeforeSpeech })
-
-  const arrival = []
-  if (original.arrival) {
-    const lead = control.party?.map(({ id, spriteId, frame, world }) => ({
-      id,
-      sprite: typeof spriteId === 'number' ? spriteId : source.spriteChunks.get(spriteId),
-      frame,
-      world,
-    }))
-    check(
-      'first visible handoff costume and party',
-      [{ id: 'li-xiaoyao', ...original.arrival, world: control.leader }],
-      lead,
-    )
-    const successorFrames = world.filter(
-      ({ scene, order, atMs }) =>
-        scene === handoff.scene && order >= control.order - 1 && atMs <= control.atMs + 2350,
-    )
-    for (const [actor, { asset, position, frame, facing: direction, turns }] of Object.entries(
-      original.arrivalActors,
-    )) {
-      check(
-        `returned actor ${actor} remains in the visible cast`,
-        [],
-        successorFrames
-          .filter((sample) => sample.visible && !sample.actors[actor])
-          .map(({ order }) => order),
-      )
-      const poses = []
-      for (const sample of successorFrames) {
-        const draw = sample.actors[actor]
-        if (!draw) continue
-        const { atMs } = sample
-        const pose = {
-          asset: draw.asset,
-          position: draw.position,
-          frame: draw.frame,
-          facing: draw.facing,
-        }
-        if (isDeepStrictEqual(poses.at(-1)?.pose, pose)) continue
-        poses.push({ atMs, pose, resource: draw.resource, rect: draw.rect })
-      }
-      const expected = [{ ms: 0, frame, facing: direction }, ...turns]
-      check(
-        `returned actor ${actor} pose sequence`,
-        expected.map(({ frame, facing }) => ({ asset, position, frame, facing })),
-        poses.map(({ pose }) => pose),
-      )
-      for (const [index, { atMs }] of poses.entries()) {
-        const actual = atMs - control.atMs
-        if (expected[index] && Math.abs(actual - expected[index].ms) > 65)
-          issues.push({
-            rule: `returned actor ${actor} turn time`,
-            step: index,
-            expected: expected[index].ms,
-            actual,
-          })
-      }
-      arrival.push({ actor, poses })
-    }
-    const falseReturn = world.find(
-      ({ order, scene, colors, visible }) =>
-        scene === spec.scene &&
-        won.order < order &&
-        order < control.order &&
-        (visible ?? colors.some(([r, g, b]) => r || g || b)),
-    )
-    if (falseReturn)
-      issues.push({ rule: 'source scene flashed before the direct handoff', actual: falseReturn })
-    const music = events.find(
-      ({ kind, track, context, order }) =>
-        kind === 'music-start' &&
-        track === source.successorTrack &&
-        context === 'running' &&
-        won.order < order,
-    )
-    assert(music, 'authored handoff music reached the audio output')
-  }
-
-  let rewardMs
-  if (original.reward) {
-    const visible = ({ slots }) =>
-      slots.some(({ slot, lines }) => slot === 'narration' && lines.join('') === original.reward)
-    const note = draws.find((draw) => draw.atMs > won.atMs && visible(draw))
-    const cleared = note && draws.find((draw) => draw.atMs > note.atMs && !visible(draw))
-    assert(note && cleared, 'earned item notice must be visibly shown and cleared')
-    rewardMs = cleared.atMs - note.atMs
-    if (Math.abs(rewardMs - 1400) > 45)
-      issues.push({ rule: 'earth bead notice dwell', actual: rewardMs })
-  }
-  let quake
-  if (original.quake) {
-    const { frames, level, steps, stepMs } = original.quake
-    const finalFrames = events.filter(
-      ({ kind, scene, order }) =>
-        kind === 'scene-composite' &&
-        scene === spec.scene &&
-        order > won.order &&
-        order < control.order,
-    )
-    quake = finalFrames.filter(({ ditherStep }) => ditherStep !== undefined)
-    check(
-      'all dither steps reached the final screen',
-      Array.from({ length: steps + 1 }, (_, step) => step),
-      [...new Set(quake.map(({ ditherStep }) => ditherStep))],
-    )
-    check(
-      'reward panel cleared before the dither snapshot',
-      true,
-      quake[0]?.ditherStep === 0 && quake[0].notePlatePixels < 64,
-    )
-    const start = quake[0]?.atMs
-    for (const { atMs, ditherStep, shift, black } of quake) {
-      const countdown = frames - ditherStep + 1
-      const expected = ditherStep > 0 && countdown > 0 ? (countdown % 2 ? -level : level) : 0
-      check(`composited quake step ${ditherStep}`, [expected, expected !== 0], [shift, black])
-      if (Math.abs(atMs - start - ditherStep * stepMs) > 75)
-        issues.push({ rule: 'dither output cadence', step: ditherStep, actual: atMs - start })
-    }
-    if (frames === steps) {
-      const trailing = finalFrames.filter(
-        ({ order, shift }) => order > (quake.at(-1)?.order ?? won.order) && shift !== 0,
-      )
-      check('no quake bleeds into the following dialogue', [], trailing)
-    }
-  }
-  const dialogue = [
-    [source.pre, trigger, launch],
-    [source.post, won, control],
-  ].flatMap(([commands, from, until]) => {
-    let at = from.atMs
-    const presented = draws.filter(
-      ({ scene, atMs }) => scene === spec.scene && atMs >= at && atMs < until.atMs,
-    )
-    const pages = expectedDialoguePages(commands).flatMap(({ lines, ...heading }) => {
-      const result = []
-      for (let i = 0; i < lines.length; i += 4)
-        result.push({ ...heading, lines: lines.slice(i, i + 4) })
-      return result
-    })
-    return pages.map((page) => {
-      const witness = presented.find(
-        ({ atMs, slots }) =>
-          atMs >= at &&
-          slots.some(
-            ({ portrait, slot, portraitLayout, speaker: heading, lines }) =>
-              portrait === page.portrait &&
-              slot === page.slot &&
-              speaker(heading) === page.speaker &&
-              portraitLayout === (page.portrait !== null) &&
-              isDeepStrictEqual(lines.map(subtitle), page.lines),
-          ),
-      )
-      if (!witness)
-        issues.push({ rule: 'rendered dialogue page, portrait, speaker and slot', expected: page })
-      else at = witness.atMs
-      return { ...page, atMs: witness?.atMs }
-    })
-  })
-  const rawSprites = new Map(resources.map((item) => [item.order, item]))
-  const paintDigest = (resource) => {
-    const { width, height, pixels, opaque } = rawSprites.get(resource)
-    return sha256(JSON.stringify([width, height, pixels, opaque]))
-  }
-  const pixels = rise.map(({ resource }) => paintDigest(resource))
-  const arrivalPixels = arrival.map(({ actor, poses }) => ({
-    actor,
-    draws: poses.map(({ resource, rect }) => ({ rect, pixels: paintDigest(resource) })),
-  }))
-  return {
-    issues,
-    rise,
-    intervals,
-    firstSpeech,
-    arrival,
-    arrivalPixels,
-    rewardMs,
-    quake,
-    dialogue,
-    pixels,
-  }
-}
-
-function checkRingPresentation(
-  events,
-  draws,
-  { trigger, launch, entry, menu, won, control },
-  game,
-) {
-  const expected = source.ring
-  const window = (event) => event.atMs > entry.atMs && event.atMs < menu.atMs
-  const audible = (event) => event.context === 'running'
-  const dialogue = draws
-    .filter((draw) => window(draw) && draw.scene === spec.scene && draw.slots.length > 0)
-    .map(({ atMs, slots }) => ({
-      atMs,
-      slots: slots.map(({ slot, speaker: name, portrait, portraitLayout, lines }) => ({
-        slot,
-        speaker: speaker(name),
-        portrait,
-        portraitLayout,
-        lines: lines.map(subtitle).filter(Boolean),
-      })),
-    }))
-  const pages = expectedDialoguePages(source.turnStart).map((page) => ({
-    ...page,
-    portraitLayout: true,
-  }))
-  assert.equal(pages.length, 6, 'six original battle pages')
-  const full = pages.map((page, i) => {
-    const slots = i === 4 ? [page, pages[3]] : [page]
-    const draw = dialogue.find(
-      ({ slots: actual }) =>
-        actual.length === slots.length &&
-        slots.every((slot) => actual.some((candidate) => isDeepStrictEqual(candidate, slot))),
-    )
-    assert(draw, `missing ring battle page ${i + 1} with all intended portraits`)
-    return draw
-  })
-  assert(
-    full.every(({ atMs }, i) => i === 0 || full[i - 1].atMs < atMs),
-    'ring page order',
-  )
-
-  const stop = events.find(
-    (event) =>
-      window(event) &&
-      event.kind === (game ? 'music-stop' : 'music-fade-out') &&
-      event.track === spec.music &&
-      audible(event),
-  )
-  assert(stop, 'native battle track stops or starts fading at the script cue')
-  if (!game) assert.equal(stop.ms, expected.fadeMs, 'authored battle fade duration')
-  assert(full[4].atMs < stop.atMs && stop.atMs < full[5].atMs, 'music stop between the two pages')
-  const effects = events.filter(
-    (event) => window(event) && event.kind === 'sfx-start' && event.asset === expected.cue,
-  )
-  assert.equal(effects.length, 1, 'ring challenge sound plays once')
-  const [sound] = effects
-  assert(audible(sound) && sound.atMs > full[5].atMs, 'sound follows the final timed line')
-  assert(dialogue.at(-1).atMs < sound.atMs, 'battle dialogue is cleared before the sound')
-  const restart = events.find(
-    (event) =>
-      event.kind === 'music-start' && event.track === expected.restartTrack && window(event),
-  )
-  assert(restart && audible(restart), 'native duel music starts before player selection')
-  const waitMs = restart.atMs - sound.atMs
-  assert(
-    Math.abs(waitMs - expected.waitMs) < 100,
-    `ring duel music after source wait (${waitMs}ms, expected ${expected.waitMs}ms)`,
-  )
-
-  const frames = events.filter(({ kind }) => kind === 'world-drawn')
-  const visible = ({ colors }) => colors.some(([r, g, b]) => r || g || b)
-  const moves = []
-  for (const frame of frames) {
-    if (frame.order <= trigger.order || frame.order >= launch.order) continue
-    const actor = frame.actors.e548
-    if (!actor || isDeepStrictEqual(moves.at(-1)?.position, actor.position)) continue
-    moves.push({ atMs: frame.atMs, camera: frame.camera, ...actor })
-  }
-  assert.deepEqual(
-    moves.map(({ position }) => position),
-    expected.movements,
-    'Yueru actual movement',
-  )
-  assert(
-    moves.every(({ frame, asset }) => Number.isInteger(frame) && asset === expected.yueruSprite),
-    'Yueru uses the actual movement sprite',
-  )
-  let nextStep = 1
-  const movementIntervals = expected.movementBeats.map(({ count, intervalMs }, i) => {
-    const run = moves.slice(nextStep, nextStep + count)
-    nextStep += count
-    const intervals = run.slice(1).map(({ atMs }, index) => atMs - run[index].atMs)
-    assert(
-      intervals.every((elapsed) => Math.abs(elapsed - intervalMs) <= 50),
-      `ring movement ${i + 1} cadence: ${JSON.stringify(intervals)}ms`,
-    )
-    return intervals
-  })
-  const returned = frames.find(
-    (frame) => frame.order > won.order && frame.scene === spec.scene && visible(frame),
-  )
-  assert(returned && returned.order < control.order, 'actual first visible ring return')
-  assert.deepEqual(
-    [returned.leader, returned.camera],
-    [expected.leader, expected.camera],
-    'ring return at the source party position and camera anchor',
-  )
-  assert.deepEqual(
-    [returned.actors.e547 ?? null, returned.actors.e548?.position, returned.actors.e551?.position],
-    [null, expected.movements.at(-1), expected.patriarch],
-    'ring winner and Lin family actors at the actual first visible return',
-  )
-  const successorMusic = events.find(
-    (event) =>
-      event.kind === 'music-start' &&
-      event.track === expected.successorTrack &&
-      event.order > returned.order,
-  )
-  assert(
-    successorMusic && audible(successorMusic) && successorMusic.order < control.order,
-    'Lin family music starts before the first visible frame',
-  )
-  for (const frame of frames.filter((frame) => frame.scene === control.scene && visible(frame))) {
-    assert.deepEqual(
-      [frame.camera, frame.leader],
-      [control.camera, control.leader],
-      'successor geometry throughout the recorded entrance',
-    )
-  }
-  return { full, stop, sound, restart, waitMs, moves, movementIntervals, returned, successorMusic }
-}
-
-function checkThiefForeground(events, draws, { trigger, launch, won, control }, game) {
-  const issues = []
-  const expect = (condition, rule, actual) => {
-    if (!condition) issues.push({ rule, actual })
-  }
-  const worldFrames = events.filter(({ kind }) => kind === 'world-drawn')
-  const pre = worldFrames.filter(({ order }) => order >= trigger.order && order < launch.order)
-  const post = worldFrames.filter(
-    ({ order, atMs }) => order > won.order && atMs <= control.atMs + 34,
-  )
-  const initial = pre.find(({ ambience, changing }) => ambience === 'night' && !changing)
-  const day = post.find(({ ambience, changing }) => ambience === 'day' && !changing)
-  const palette = events.find(
-    (event) =>
-      event.order > won.order && (game ? event.ip === 13843 : event.op === 'toggleDayNight'),
-  )
-  const expectedPages = [
-    {
-      slot: 'top',
-      speaker: null,
-      portrait: null,
-      lines: source.pre.slice(2, 3).map((row) => row.text),
-    },
-    {
-      slot: 'bottom',
-      speaker: '女飞贼',
-      portrait: 41,
-      lines: source.post
-        .filter(({ messageIndex }) => [4608, 4609].includes(messageIndex))
-        .map((row) => row.text),
-    },
-    {
-      slot: 'bottom',
-      speaker: '林月如',
-      portrait: 22,
-      lines: source.post.filter(({ messageIndex }) => messageIndex === 4611).map((row) => row.text),
-    },
-  ]
-  const painted = expectedPages.map((page, index) => {
-    const opening = index === 0
-    const start = opening ? trigger.atMs : won.atMs
-    const end = opening ? launch.atMs : control.atMs
-    const frames = draws.filter(
-      ({ atMs, scene, slots }) =>
-        scene === spec.scene &&
-        atMs >= start &&
-        atMs <= end &&
-        slots.some(
-          ({ speaker: heading, lines }) => speaker(heading) === page.speaker && lines.length > 0,
-        ),
-    )
-    const full = frames.find(({ slots }) =>
-      slots.some(({ lines }) => isDeepStrictEqual(lines.map(subtitle), page.lines.map(subtitle))),
-    )
-    const first = frames[0]
-    const slot = full?.slots.find(({ speaker: heading }) => speaker(heading) === page.speaker)
-    const actual = slot && {
-      slot: slot.slot,
-      speaker: speaker(slot.speaker),
-      portrait: slot.portrait,
-      lines: slot.lines,
-      portraitLayout: slot.portraitLayout,
-    }
-    expect(
-      actual &&
-        isDeepStrictEqual(
-          { ...actual, lines: actual.lines.map(subtitle) },
-          { ...page, lines: page.lines.map(subtitle), portraitLayout: page.portrait !== null },
-        ),
-      `rendered dialogue ${index + 1}`,
-      actual ?? null,
-    )
-    return { firstMs: first?.atMs ?? null, full: actual ?? null }
-  })
-  expect(initial, 'settled night frame before entering battle', pre[0] ?? null)
-  expect(
-    post[0]?.ambience === 'night' && !post[0].changing,
-    'first world frame still at night',
-    post[0] ?? null,
-  )
-  for (const [rule, frame] of [
-    ['contact', initial],
-    ['world return', post[0]],
-  ]) {
-    if (!frame) {
-      expect(false, `${rule} frame present`, null)
-      continue
-    }
-    expect(
-      isDeepStrictEqual(frame.camera, [1088, 144]) && isDeepStrictEqual(frame.leader, [1248, 256]),
-      `${rule} first camera and leader`,
-      frame,
-    )
-    const thief = frame.actors[spec.owner]
-    const standIn = frame.actors.e1630
-    expect(
-      thief?.asset === 350 &&
-        thief.frame === 3 &&
-        thief.facing === 'left' &&
-        isDeepStrictEqual(thief.position, [1296, 280]),
-      `${rule} thief pose`,
-      thief ?? null,
-    )
-    expect(
-      standIn?.asset === 380 && isDeepStrictEqual(standIn.position, [1312, 272]),
-      `${rule} second actor draw`,
-      standIn ?? null,
-    )
-  }
-  const paletteMs = day && palette ? day.atMs - palette.atMs : null
-  expect(
-    paletteMs !== null && paletteMs >= 775 && paletteMs <= 1050,
-    '800 ms palette transition',
-    paletteMs,
-  )
-  expect(
-    day && painted[1].firstMs !== null && painted[1].firstMs >= day.atMs - 20,
-    'dawn finishes before the first rendered line',
-    { dayMs: day?.atMs, firstLineMs: painted[1].firstMs },
-  )
-  const colorWeight = (frame) => frame?.colors.reduce((total, [r, g, b]) => total + r + g + b, 0)
-  expect(
-    initial && day && colorWeight(initial) > 0 && colorWeight(day) > colorWeight(initial),
-    'visible brightening at the unchanged camera',
-    { night: colorWeight(initial), day: colorWeight(day) },
-  )
-
-  const jump = events.filter(
-    ({ kind, asset, order }) =>
-      kind === 'sfx-start' && asset === 45 && order > won.order && order < control.order,
-  )
-  expect(jump.length === 1, 'one actual jump sound', jump)
-  const thiefDraws = post.filter(({ actors }) => actors[spec.owner])
-  const firstStep = thiefDraws.find(({ actors }) => actors[spec.owner].position[1] === 288)
-  const lastJump = thiefDraws.find(({ actors }) => actors[spec.owner].position[1] === 452)
-  const hidden =
-    lastJump && post.find(({ actors, order }) => order > lastJump.order && !actors[spec.owner])
-  expect(
-    hidden && painted[2].firstMs !== null && hidden.atMs < painted[2].firstMs,
-    'thief finishes escape before Lin Yueru speaks',
-    { hiddenMs: hidden?.atMs, firstLineMs: painted[2].firstMs },
-  )
-  const positions = []
-  if (firstStep && lastJump) {
-    for (const { actors, leader, order } of thiefDraws) {
-      if (order < firstStep.order || order > lastJump.order) continue
-      const pose = actors[spec.owner]
-      const frame = [pose.position, pose.frame, pose.facing, leader]
-      if (!isDeepStrictEqual(frame, positions.at(-1))) positions.push(frame)
-    }
-  }
-  const afterJump = [
-    [20, 8],
-    [16, 8],
-    [12, 8],
-    [8, 10],
-    [4, 12],
-    [0, 14],
-    [0, 16],
-  ]
-  const sources = []
-  let [x, y] = [1104, 376]
-  for (const [dx, dy] of afterJump) {
-    x -= dx
-    y += dy
-    sources.push([[x, y], 13, 'down'])
-  }
-  const jumps = positions.map((frame) => frame.slice(0, 3)).filter(([[, y]]) => y > 376)
-  expect(isDeepStrictEqual(jumps, sources), 'all seven drawn leap positions', jumps)
-  const leaderRoute = [
-    [55, -23, 0],
-    [56, -23, 0],
-    [57, -23, 0],
-    ...Array.from({ length: 11 }, (_, step) => [58, -22 + step, 0]),
-  ]
-  const paints = events.filter(({ kind, surface }) => kind === 'paint' && surface === 'world')
-  function formationAt(frame, reason) {
-    const party = frame?.geometry?.party
-      .slice()
-      .sort((a, b) => a.slot - b.slot)
-      .map((member) => ({
-        role: member.id,
-        position: member.world,
-        frame: member.frame,
-        sprite:
-          typeof member.spriteId === 'string'
-            ? source.spriteChunks.get(member.spriteId)
-            : member.spriteId,
-      }))
-    expect(
-      party?.length === 2 &&
-        party.every(({ frame, sprite }) => Number.isInteger(frame) && Number.isInteger(sprite)),
-      reason,
-      { position: frame?.position, party },
-    )
-    return party ?? null
-  }
-  const arrival = paints.find(({ order }) => order > trigger.order && order < launch.order)
-  const contactFormation = formationAt(arrival, 'both party sprites on the first contact frame')
-  const afterVictory = paints.filter(({ order }) => order > won.order && order < control.order)
-  const formations = leaderRoute.map((position) =>
-    formationAt(
-      afterVictory.find((entry) => isDeepStrictEqual(entry.position, position)),
-      'both party sprites at the actual route footstep',
-    ),
-  )
-  return {
-    issues,
-    paletteMs,
-    painted,
-    positions,
-    formations,
-    contactFormation,
-    jumpMs: jump[0]?.atMs,
-    hiddenMs: hidden?.atMs,
-  }
-}
-
-function checkSpiderForeground(events, trigger, cue, launch) {
-  const paint = events.filter(
-    ({ kind, order, surface }) =>
-      kind === 'paint' && surface === 'world' && order > trigger.order && order < launch.order,
-  )
-  const warning = paint.find(
-    ({ box }) => box?.text === '月如～小心！' && box.phase.startsWith('waiting'),
-  )
-  assert(warning && warning.order < cue.order, 'the warning was painted before 182 started')
-  const [col, row, height] = spec.contact
-  const movement = [0.5, 1, 1.5, 2].map((delta) => {
-    const frame = paint.find(
-      (event) =>
-        event.order > cue.order && isDeepStrictEqual(event.position, [col + delta, row, height]),
-    )
-    assert(frame, `missing painted spider nudge ${delta} cells from contact`)
-    return frame
-  })
-  const speech = paint.find(
-    ({ box, order }) => order > movement.at(-1).order && speaker(box?.speaker) === '黑蜘蛛',
-  )
-  assert(speech, 'missing the spider dialogue after the fourth nudge')
-  const observed = [cue, ...movement, speech]
-  assert(observed.slice(1).every((event, i) => event.order > observed[i].order))
-  const intervals = observed.slice(1).map((event, i) => event.atMs - observed[i].atMs)
-  const expected = [400, 100, 100, 100, 200]
-  const samplingTolerance = [90, 44, 44, 44, 60]
-  for (const [i, duration] of intervals.entries()) {
-    assert(
-      Math.abs(duration - expected[i]) <= samplingTolerance[i],
-      `Black Spider foreground beat ${i + 1}: ${duration.toFixed(1)} ms, original ${expected[i]} ms`,
-    )
-  }
-  const spiderPosition = ({ actors }) =>
-    actors.find(({ id, state }) => id === 'e2347' && state === 1)?.position
-  const spiderSteps = []
-  for (const frame of paint) {
-    if (frame.order <= cue.order || frame.order > speech.order) continue
-    const position = spiderPosition(frame)
-    if (position && !isDeepStrictEqual(spiderSteps.at(-1)?.position, position))
-      spiderSteps.push({ atMs: frame.atMs, position })
-  }
-  const originalSpiderPath = [
-    [61.125, 25.125, 0],
-    [61.375, 25.375, 0],
-    [61.875, 25.875, 0],
-    [62.625, 26.625, 0],
-    [63.625, 27.625, 0],
-    [64.75, 28.75, 0],
-    [65.875, 29.875, 0],
-    [67, 31, 0],
-  ]
-  assert.deepEqual(
-    movement.map(spiderPosition),
-    originalSpiderPath.slice(3, 7),
-    'Black Spider pose drawn in the same frame as each party nudge',
-  )
-  assert.deepEqual(
-    spiderSteps.map(({ position }) => position),
-    originalSpiderPath,
-  )
-  assert.deepEqual(spiderPosition(speech), originalSpiderPath.at(-1))
-  const firstSpiderStep = spiderSteps[0].atMs - cue.atMs
-  assert(
-    Math.abs(firstSpiderStep - 100) <= 50,
-    `Black Spider starts moving after the first world tick: ${firstSpiderStep.toFixed(1)} ms`,
-  )
-  return {
-    intervalsMs: intervals,
-    soundAtMs: cue.atMs,
-    spiderSteps,
-    movement: movement.map((frame) => ({
-      atMs: frame.atMs,
-      position: frame.position,
-      spiderPosition: spiderPosition(frame),
-    })),
-    speechAtMs: speech.atMs,
-    speechSpiderPosition: spiderPosition(speech),
   }
 }
 
@@ -1332,18 +162,7 @@ async function inspectForegroundRecording(coverage, path, report, dali) {
   }
 }
 
-async function inspect(path, engine) {
-  const bytes = await readFile(path)
-  const report = JSON.parse(bytes)
-  const game = engine === 'game'
-  assert.equal(report.engine, engine)
-  assert.equal(report.fragment, spec.id)
-  assert.deepEqual(report.input, spec)
-  assert.equal(report.status, 'passed', report.failure)
-  assert.deepEqual(report.errors, [])
-  assert.deepEqual(report.cleanupErrors ?? [], [])
-  assert.equal(report.inputExecution.status, 'passed')
-  assertInputLedger(report.actions, { requireReceipts: true })
+function checkRouteInputs(report, game) {
   const steps = entranceSteps(spec)
   const revisitRoutes = source.toad
     ? [
@@ -1353,8 +172,6 @@ async function inspect(path, engine) {
       ]
     : []
   const routeInputs = [
-    ['approach', [approachKey]],
-    ...(leavesByScript ? [] : [['exit', [exitKey]]]),
     ...(entrance
       ? [
           ['entrance', [entrance.key]],
@@ -1362,7 +179,15 @@ async function inspect(path, engine) {
         ]
       : []),
     ...revisitRoutes.map(([phase, , moves]) => [phase, moves.map(({ key }) => key)]),
+    ['approach', [approachKey]],
+    ...(leavesByScript ? [] : [['exit', [exitKey]]]),
   ]
+  assert.deepEqual(
+    report.actions.filter((a) => a.kind === 'down').map(({ phase, key }) => [phase, key]),
+    routeInputs.flatMap(([phase, keys]) => keys.map((key) => [phase, key])),
+    'boss movement order and physical keys',
+  )
+  if (!leavesByScript) assert.equal(report.actions.at(-1).phase, 'exit', 'final held departure')
   if (spec.interact)
     assert.deepEqual(
       report.actions
@@ -1393,15 +218,6 @@ async function inspect(path, engine) {
         `one physical press for ${phase}`,
       )
   }
-  for (const [phase, keys] of routeInputs)
-    assert.deepEqual(
-      report.actions.filter((a) => a.phase === phase).map((a) => [a.kind, a.key]),
-      keys.flatMap((key) => [
-        ['down', key],
-        ['up', key],
-      ]),
-      `physical held keys for ${phase}`,
-    )
   if (revisit) {
     const confirm = game ? 'Space' : 'Enter'
     for (const [phase, scene] of [
@@ -1416,25 +232,42 @@ async function inspect(path, engine) {
       )
     }
   }
+  return { steps, revisitRoutes }
+}
+
+async function checkCheckpoint({ run, read, saved }, game, saveHash) {
+  const start = entrance?.start ?? revisit?.checkpoint ?? spec.start
+  const initialFacing = facing(entrance?.key ?? source.toad?.steps.into[0].key ?? approachKey)
+  const {
+    scene,
+    position,
+    facing: direction,
+    cash: initialCash,
+    inventory,
+    party: initialParty,
+  } = run.initial.state
   assert.deepEqual(
-    report.contexts.map(({ label, initialDatabases }) => [label, initialDatabases]),
-    game
-      ? [
-          ['canonical-boot', []],
-          [spec.id, []],
-        ]
-      : [[spec.id, []]],
+    [
+      scene,
+      position,
+      direction,
+      initialCash,
+      inventory,
+      initialParty.map(({ id, level, hp, mp }) => [id, level, hp, mp]),
+    ],
+    [
+      checkpointScene,
+      start,
+      initialFacing,
+      0,
+      itemEntrance ? [{ itemId: itemEntrance.id, count: 1 }] : (spec.inventory ?? []),
+      party.map(({ role, level, hp, mp }) => [role, level, hp, mp]),
+    ],
+    'initial world does not match the boss checkpoint',
   )
-  const [run] = report.cases
-  const read = async (ref) => {
-    const binding = await readEvidenceArtifact(dirname(path), ref)
-    assert.equal(binding.binding.status, 'verified')
-    return binding.value
-  }
-  const [saved, raw] = await Promise.all([read(report.save), read(run.raw)])
+  assert.equal(game ? saved.gs.dwCash : saved.world.money, 0, 'save money')
+  const readback = game ? saved : await read(run.slotReadback)
   if (finale) {
-    assert.deepEqual(run.initial.state.inventory, spec.inventory)
-    const readback = game ? saved : await read(run.slotReadback)
     for (const [id, state] of Object.entries(source.preludeStates)) {
       const actual = game
         ? readback.gs.allEventObjects.find(({ id: number }) => `e${number}` === id)?.sState
@@ -1444,11 +277,13 @@ async function inspect(path, engine) {
   }
   if (game) {
     assert.equal(gameScene({ scene: checkpointScene }), saved.gs.wNumScene)
+    const [x, y] = worldPosition(start)
+    assert.deepEqual(saved.gs.party, { x, y, facing: initialFacing }, 'save position')
     assert.deepEqual(
       saved.gs.partyMembers,
       party.map(({ roleId }) => roleId),
     )
-    assert.equal(run.slotReadback, report.save.sha256)
+    assert.equal(run.slotReadback, saveHash)
     if (source.inn) assert.equal(saved.gs.allEventObjects.find(({ id }) => id === 62)?.sState, 0)
     if (spec.accessory)
       assert.equal(saved.gs.PlayerRolesRuntime.rgwEquipment[5][0], Number(spec.accessory))
@@ -1457,12 +292,12 @@ async function inspect(path, engine) {
       assert.equal(saved.gs.allEventObjects.find(({ id }) => id === 1846)?.sState, 0)
     }
   } else {
-    const readback = await read(run.slotReadback)
-    assert.deepEqual(readback.position, {
-      sceneId: checkpointScene,
-      pos: grid(entrance?.start ?? revisit?.checkpoint ?? spec.start),
-      facing: facing(entrance?.key ?? source.toad?.steps.into[0].key ?? approachKey),
-    })
+    assert.deepEqual(
+      saved.position,
+      { sceneId: checkpointScene, pos: grid(start), facing: initialFacing },
+      'save position',
+    )
+    assert.deepEqual(readback.position, saved.position, 'loaded boss checkpoint')
     assert.equal(readback.version, saved.version)
     assert.equal(readback.contentVersion, saved.contentVersion)
     assert.deepEqual(readback.world.party, saved.world.party)
@@ -1479,14 +314,12 @@ async function inspect(path, engine) {
     const [visit] = spec.sceneRoute.visits
     if (game) assert.equal(saved.gs.sceneOnEnterIp[gameScene(visit)], visit.start)
     else {
-      const readback = await read(run.slotReadback)
       assert.deepEqual(readback.world.script.behaviors.scenes[visit.scene]?.onEnter, {
         selection: { kind: 'use', value: visit.variant },
       })
     }
   }
   if (itemEntrance) {
-    assert.deepEqual(run.initial.state.inventory, [{ itemId: itemEntrance.id, count: 1 }])
     if (game) {
       for (const [id, state] of Object.entries(itemEntrance.states)) {
         const npc = saved.gs.allEventObjects.find(({ id: number }) => `e${number}` === id)
@@ -1495,50 +328,34 @@ async function inspect(path, engine) {
           assert.deepEqual([npc.facing, npc.scriptedFrame], ['down', itemEntrance.frames[id]])
       }
     } else {
-      const readback = await read(run.slotReadback)
       assert.deepEqual(readback.world.script.entityState[checkpointScene], itemEntrance.states)
       for (const [id, frame] of Object.entries(itemEntrance.frames))
         assert.equal(readback.sceneRuntime[checkpointScene].entities[id].fixedFrame, frame)
     }
   }
-  assert.equal(raw.engine, engine)
-  assert.equal(raw.overflow, false)
-  assert.deepEqual(raw.errors, [])
-  assert.equal(raw.seed, spec.seed)
-  const events = raw.events
-  assert(events.length > 0)
-  const resources = raw.resources ?? []
-  if (observesForeground(spec)) {
-    assert(resources.length > 0, 'actual decoded sprites')
-    const orders = new Set(resources.map(({ order }) => order))
-    for (const { kind, seq, width, height, pixels, opaque } of resources) {
-      assert.equal(kind, 'sprite-frame')
-      assert.equal(resources[seq]?.pixels, pixels)
-      assert(
-        width > 0 &&
-          height > 0 &&
-          pixels.length === width * height &&
-          opaque.length === pixels.length,
-      )
-    }
-    for (const { actors } of events.filter(({ kind }) => kind === 'world-drawn'))
-      assert(
-        Object.values(actors).every(({ resource }) => orders.has(resource)),
-        'missing draw receipt',
-      )
+}
+
+async function inspect(path, engine) {
+  const bytes = await readFile(path)
+  const report = JSON.parse(bytes)
+  const game = engine === 'game'
+  const recording = await readBossRecording(path, report, engine, spec, source)
+  const { run, read, raw } = recording
+  const comparisonSourceChange = await checkBossSources(report, source.paths)
+  const identity = {
+    engine,
+    report: resolve(path),
+    reportSha256: sha256(bytes),
+    revision: report.revision,
+    profile: report.profile,
+    raw: run.raw,
+    sourceHashes: report.dependencies.hashes,
+    warnings: report.warnings,
+    ...(comparisonSourceChange && { comparisonSourceChange }),
   }
-  assert(
-    events.every(({ seq }, i) => seq === i),
-    'truncated event stream',
-  )
-  const nativeOrder = [...events, ...resources].sort((left, right) => left.order - right.order)
-  assert(
-    nativeOrder.every(
-      ({ order, atMs }, i) =>
-        order === i && Number.isFinite(atMs) && (i === 0 || atMs >= nativeOrder[i - 1].atMs),
-    ),
-    'unbound or out-of-order native evidence',
-  )
+  const { steps, revisitRoutes } = checkRouteInputs(report, game)
+  await checkCheckpoint(recording, game, report.save.sha256)
+  const events = verifyBossTrace(raw, engine, spec)
   const find = (type) => events.filter(({ kind }) => kind === type)
   const once = (type) => {
     const hits = find(type)
@@ -1631,14 +448,7 @@ async function inspect(path, engine) {
       'victory activated the downstream encounter',
     )
     return {
-      engine,
-      report: resolve(path),
-      reportSha256: sha256(bytes),
-      revision: report.revision,
-      profile: report.profile,
-      raw: run.raw,
-      sourceHashes: report.dependencies.hashes,
-      warnings: report.warnings,
+      ...identity,
       serial,
       foregroundCoverage: serial.coverage,
       clips: { contactMs: trigger.atMs, returnMs: control.atMs, exitMs: departure.atMs },
@@ -1784,7 +594,11 @@ async function inspect(path, engine) {
           )
         }),
     )
-    assert(battleKeys.length > 0)
+    assert.deepEqual(
+      battleKeys.slice(0, battleParty.length).map(({ key }) => key),
+      battleParty.map(() => 'KeyD'),
+      'battle-select must defend with each first turn player',
+    )
   }
 
   if (spec.recovery) {
@@ -2025,7 +839,7 @@ async function inspect(path, engine) {
     assert.equal(soundIds.filter((asset) => asset === 503).length, 3)
     const worldCue = effectSounds.find(({ asset }) => asset === 182)
     assert(trigger.order < worldCue.order && worldCue.order < launch[0].order)
-    spiderForeground = checkSpiderForeground(events, trigger, worldCue, launch[0])
+    spiderForeground = checkSpiderForeground(spec, events, trigger, worldCue, launch[0])
   }
   assert.equal(
     soundIds.filter((asset) => asset === source.original.deathSound).length,
@@ -2111,12 +925,10 @@ async function inspect(path, engine) {
   } else if (handoff) {
     assert.equal(control.scene, handoff.scene)
     assert.deepEqual(last.position, handoff.finalPosition ?? handoff.position)
-    const [col, row] = handoff.position
-    const x = 16 * (col - row)
-    const y = 8 * (col + row)
-    assert.deepEqual(control.leader, [x, y], 'first visible successor feet')
+    const leader = worldPosition(handoff.position)
+    assert.deepEqual(control.leader, leader, 'first visible successor feet')
     if (!handoff.fieldPosition)
-      assert.deepEqual(control.camera, [x - 160, y - 112], 'first visible successor camera')
+      assert.deepEqual(control.camera, cameraAt(leader), 'first visible successor camera')
     const landed = events.find(
       ({ kind, order }) =>
         kind === 'world-drawn' && order === control.order - (source.route ? 2 : 1),
@@ -2131,9 +943,8 @@ async function inspect(path, engine) {
     )
     assert(load, 'missing actual authored scene handoff')
   } else if (scriptedReturn) {
-    const [col, row] = returnedAt
-    const leader = [16 * (col - row), 8 * (col + row)]
-    const camera = [leader[0] - 160, leader[1] - 112]
+    const leader = worldPosition(returnedAt)
+    const camera = cameraAt(leader)
     assert.deepEqual(
       [control.scene, control.leader, control.camera],
       [spec.scene, leader, camera],
@@ -2289,6 +1100,8 @@ async function inspect(path, engine) {
     finale
       ? undefined
       : checkDialogue(
+          spec,
+          source,
           events,
           { trigger: trigger.order, battle: launch[0].order },
           { won: won.order, control: control.order },
@@ -2431,17 +1244,17 @@ async function inspect(path, engine) {
     : undefined
   const foreground =
     scenario === 'thief'
-      ? checkThiefForeground(events, renderedDialogue, boundaries, game)
+      ? checkThiefForeground(spec, source, events, renderedDialogue, boundaries, game)
       : undefined
   const outside =
     scenario === 'yueru-outside'
       ? {
           ...inspectOutsidePresentation(raw, source, boundaries),
-          dialogue: checkOutsideDialogue(renderedDialogue, boundaries),
+          dialogue: checkOutsideDialogue(spec, source, renderedDialogue, boundaries),
         }
       : undefined
   const ring = source.ring
-    ? checkRingPresentation(events, renderedDialogue, boundaries, game)
+    ? checkRingPresentation(spec, source, events, renderedDialogue, boundaries, game)
     : undefined
   if (ring)
     ring.opening = inspectRingOpening({
@@ -2452,8 +1265,12 @@ async function inspect(path, engine) {
       expected: source.ring.opening,
       locale: source.locale,
     })
-  const inn = source.inn ? checkInnPresentation(raw, renderedDialogue, boundaries) : undefined
-  const tomb = source.tomb ? checkTombPresentation(raw, renderedDialogue, boundaries) : undefined
+  const inn = source.inn
+    ? checkInnPresentation(spec, source, raw, renderedDialogue, boundaries)
+    : undefined
+  const tomb = source.tomb
+    ? checkTombPresentation(spec, source, raw, renderedDialogue, boundaries)
+    : undefined
   if (tomb) {
     // The first six bands still contain pixels from the outgoing world frame.
     const activeFrames = events.filter(
@@ -2475,7 +1292,7 @@ async function inspect(path, engine) {
       })
   }
   const tian = source.tian
-    ? checkTianPresentation(events, renderedDialogue, boundaries, game)
+    ? checkTianPresentation(spec, source, events, renderedDialogue, boundaries, game)
     : undefined
   if (tian) {
     const phaseKeys = (phase) => report.actions.filter((action) => action.phase === phase)
@@ -2585,14 +1402,7 @@ async function inspect(path, engine) {
     },
   }
   return {
-    engine,
-    report: resolve(path),
-    reportSha256: sha256(bytes),
-    revision: report.revision,
-    profile: report.profile,
-    raw: run.raw,
-    sourceHashes: report.dependencies.hashes,
-    warnings: report.warnings,
+    ...identity,
     dialogue,
     foreground,
     outside,
@@ -2702,10 +1512,6 @@ if (!failures.length) {
   }
   if (game.dali) failures.push(...compareRainRouteCast(game.dali.rainRoute, reforge.dali.rainRoute))
   const comparableGame = game.comparable
-  assert.equal(difference(comparableGame, structuredClone(comparableGame)), null)
-  const changed = structuredClone(comparableGame)
-  changed.ending.music += 1
-  assert.deepEqual(difference(comparableGame, changed)?.path, ['ending', 'music'])
   if (game.revision !== reforge.revision)
     failures.push({ path: ['revision'], game: game.revision, reforge: reforge.revision })
   if (game.profile !== reforge.profile)

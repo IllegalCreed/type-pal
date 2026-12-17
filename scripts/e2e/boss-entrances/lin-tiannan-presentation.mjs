@@ -5,6 +5,7 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { bindPresentedWorld, exposedWorld } from './presented-world.mjs'
 import { inspectWorldDialogueCoverage } from './world-dialogue-coverage.mjs'
 
 const castByScene = {
@@ -39,15 +40,7 @@ export function readLinTiannanPresentation(commands, spec) {
     groups: Object.fromEntries(
       Object.entries(windows).map(([phase, entries]) => [
         phase,
-        sourceDialogueGroups(commands, entries).flatMap((group) => {
-          // The long uninterrupted lower declaration fills a four-line page before continuing.
-          if (group.rows[0].id !== 'dlg.6672') return group
-          assert.equal(group.rows.length, 7)
-          return [
-            { ...group, rows: group.rows.slice(0, 4) },
-            { ...group, rows: group.rows.slice(4) },
-          ]
-        }),
+        sourceDialogueGroups(commands, entries),
       ]),
     ),
     landing: [
@@ -81,20 +74,18 @@ function presentedState(frame, chunks) {
   }
 }
 
-export function inspectLinTiannanPresentation({
+function inspectArrivals({
   events,
   draws,
-  boundaries,
-  source,
-  spec,
+  trigger,
+  launch,
   game,
   facts,
+  bindings,
+  chunks,
+  check,
+  issues,
 }) {
-  const { trigger, launch, won, control } = boundaries
-  const issues = []
-  const check = (rule, actual, expected) => {
-    if (!isDeepStrictEqual(actual, expected)) issues.push({ rule, actual, expected })
-  }
   const hooks = events.filter(
     ({ kind, order }) => kind === 'scene-hook' && order > trigger.order && order < launch.order,
   )
@@ -115,9 +106,6 @@ export function inspectLinTiannanPresentation({
   // The original executes a movement beat before revealing either destination.
   const expectedFeet = facts.landing.map(([x, y], index) =>
     index === 0 ? [x - 16, y - 8] : [x + 8, y - 4],
-  )
-  const paintedViews = new Map(
-    events.filter(({ kind }) => kind === 'world-drawn').map((frame) => [frame.order, frame]),
   )
   for (const [index, frame] of firstEntries.entries()) {
     const [x, y] = expectedFeet[index] ?? []
@@ -146,22 +134,22 @@ export function inspectLinTiannanPresentation({
           !backdrop.dark,
       )
       check(`${frame.scene} contains visible frames before movement`, reveal.length > 0, true)
-      const expected = presentedState(frame, source.spriteChunks)
+      const expected = presentedState(frame, chunks)
       const wrong = reveal.find(
-        ({ view }) =>
-          !isDeepStrictEqual(presentedState(paintedViews.get(view), source.spriteChunks), expected),
+        (render) =>
+          !isDeepStrictEqual(presentedState(exposedWorld(bindings, render), chunks), expected),
       )
       if (wrong)
         issues.push({
           issue: 'wrong-visible-scene-frame',
           scene: frame.scene,
           at: wrong,
-          actual: presentedState(paintedViews.get(wrong.view), source.spriteChunks),
+          actual: presentedState(exposedWorld(bindings, wrong), chunks),
           expected,
         })
     }
   }
-  const arrivals = firstEntries.map((frame) => presentedState(frame, source.spriteChunks))
+  const arrivals = firstEntries.map((frame) => presentedState(frame, chunks))
   const briefingFollower = arrivals[0]?.party['li-xiaoyao']
   check(
     'Li Xiaoyao is in the expected first audience formation',
@@ -171,13 +159,75 @@ export function inspectLinTiannanPresentation({
   // Reforge seeds the authored walking trail. Game places the follower on the leader
   // at this first draw. Check each concrete foot before comparing the rest of the pose.
   if (briefingFollower) briefingFollower[1] = expectedFeet[0]
-  const world = events.filter(({ kind, visible }) => kind === 'world-drawn' && visible)
-  const firstReturn = world.find(({ scene, order }) => scene === spec.scene && order > won.order)
+  return { firstEntries, arrivals }
+}
+
+function inspectReturn({ events, bindings, sceneId, won, control, issues, check }) {
+  const returnFrames = events.filter(
+    ({ kind, scene, order }) =>
+      kind === 'world-render' && scene === sceneId && order > won.order && order < control.order,
+  )
+  const returning = []
+  let detached
+  for (const render of returnFrames) {
+    const view = exposedWorld(bindings, render)
+    if (!view) detached ??= render
+    else if (view !== returning.at(-1)) returning.push(view)
+  }
+  if (detached) issues.push({ issue: 'wrong-visible-return', at: detached })
+  const firstReturn = returning[0]
   check(
     'the duel returned to the world before releasing control',
     Boolean(firstReturn && firstReturn.order < control.order),
     true,
   )
+  const returnWalks = castByScene[sceneId].map((actor) => {
+    const track = []
+    for (const frame of returning) {
+      const pose = positionAndPose(frame.actors[actor])
+      if (!isDeepStrictEqual(pose?.[1], track.at(-1)?.[1])) track.push(pose)
+    }
+    return { actor, track }
+  })
+  return { firstReturn, returnWalks }
+}
+
+export function inspectLinTiannanPresentation({
+  events,
+  draws,
+  boundaries,
+  source,
+  spec,
+  game,
+  facts,
+}) {
+  const { trigger, launch, won, control } = boundaries
+  const issues = []
+  const check = (rule, actual, expected) => {
+    if (!isDeepStrictEqual(actual, expected)) issues.push({ rule, actual, expected })
+  }
+  const bindings = bindPresentedWorld(events)
+  const { firstEntries, arrivals } = inspectArrivals({
+    events,
+    draws,
+    trigger,
+    launch,
+    game,
+    facts,
+    bindings,
+    chunks: source.spriteChunks,
+    check,
+    issues,
+  })
+  const { firstReturn, returnWalks } = inspectReturn({
+    events,
+    bindings,
+    sceneId: spec.scene,
+    won,
+    control,
+    issues,
+    check,
+  })
   const firstBattleFrames = events.filter(
     ({ kind, order }) =>
       order > launch.order &&
@@ -195,7 +245,6 @@ export function inspectLinTiannanPresentation({
   const windows = {
     audience: [trigger.atMs, changeScene?.atMs ?? 0],
     challenge: [changeScene?.atMs ?? 0, launch.atMs],
-    battle: [launch.atMs, won.atMs],
     return: [won.atMs, control.atMs],
   }
   const battleDialogue = compareRenderedDialogue(
@@ -204,8 +253,7 @@ export function inspectLinTiannanPresentation({
     source.locale,
   )
   issues.push(...battleDialogue.findings.map((finding) => ({ phase: 'battle', ...finding })))
-  const coverage = Object.entries(windows).flatMap(([phase, [start, end]]) => {
-    if (phase === 'battle') return []
+  const coverage = Object.entries(windows).map(([phase, [start, end]]) => {
     const scene = facts.groups[phase][0].scene
     return inspectWorldDialogueCoverage({
       phase,
@@ -219,17 +267,6 @@ export function inspectLinTiannanPresentation({
       draws,
       locale: source.locale,
     })
-  })
-  const returning = world.filter(
-    ({ atMs, scene }) => scene === spec.scene && atMs >= won.atMs && atMs < control.atMs,
-  )
-  const returnWalks = castByScene[spec.scene].map((actor) => {
-    const track = []
-    for (const frame of returning) {
-      const pose = positionAndPose(frame.actors[actor])
-      if (!isDeepStrictEqual(pose?.[1], track.at(-1)?.[1])) track.push(pose)
-    }
-    return { actor, track }
   })
   return {
     issues,

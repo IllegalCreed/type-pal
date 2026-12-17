@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict'
-import { readdir, readFile } from 'node:fs/promises'
+import { readdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { tsImport } from 'tsx/esm/api'
+import {
+  actors,
+  catalogueSources,
+  readEquipmentTables,
+  slots,
+} from './battle-equipment-catalogue.mjs'
 import { repoRoot } from './browser-journey.mjs'
 
-export const slots = ['head', 'cloak', 'body', 'weapon', 'feet', 'accessory']
-export const actors = ['li-xiaoyao', 'zhao-linger', 'lin-yueru', 'wu-hou', 'anu', 'gai-luojiao']
 const leaders = [0, 1, 2, 4]
 export const room = {
   scene: 's002',
@@ -28,18 +32,14 @@ export const scriptFixtureRoutes = {
   reforgeSave: '/__q2-world-equip-save.json',
 }
 const source = {
+  ...catalogueSources,
   gameScene: 'data/extracted/data/scene/2.json',
-  scripts: 'data/extracted/events/all.json',
   objects: 'data/extracted/data/event-objects.json',
   reforgeScene: 'projects/pal/content/scenes/s002.json',
   roomBefore: 'projects/pal/content/scenes/s001.json',
-  gameItems: 'data/extracted/data/items.json',
   gameRoles: 'data/extracted/data/player-roles.json',
   palActors: 'projects/pal/content/actors.json',
-  palItems: 'projects/pal/content/items.json',
-  palSkills: 'projects/pal/content/skills.json',
   palManifest: 'projects/pal/manifest.json',
-  assetIndex: 'projects/pal/assets/index.json',
 }
 export async function worldEquipmentSources(inputs) {
   const raw = 'data/extracted'
@@ -99,53 +99,8 @@ export async function worldEquipmentSources(inputs) {
   ].sort()
 }
 
-export async function loadEquipmentInputs() {
-  return Object.fromEntries(
-    await Promise.all(
-      Object.entries(source).map(async ([name, path]) => [
-        name,
-        JSON.parse(await readFile(resolve(repoRoot, path), 'utf8')),
-      ]),
-    ),
-  )
-}
-
-export function equipmentCatalogue({ gameItems, scripts, palItems }) {
-  const raw = gameItems.filter(({ flags }) => flags.equipable)
-  const authored = palItems.filter(({ equip }) => equip)
-  assert.equal(raw.length, 106)
-  assert.deepEqual(raw.map(({ id }) => String(id)).sort(), authored.map(({ id }) => id).sort())
-  const commands = scripts.segments.find(({ name }) => name === 'all').commands
-  return new Map(
-    raw.map(({ id, flags, scriptOnEquip, _name }) => {
-      const { equip } = authored.find(({ id: key }) => key === String(id))
-      const roles = actors.flatMap((_, index) => (flags.equipableBy[index] ? [index] : []))
-      assert.deepEqual(roles.map((index) => actors[index]).sort(), [...equip.equipableBy].sort())
-      const first = commands[scriptOnEquip]
-      assert.deepEqual(
-        [first.opcode, ...first.operands],
-        [0x18, slots.indexOf(equip.slot) + 11, id, 0],
-      )
-      const effects = []
-      for (let ip = scriptOnEquip + 1; commands[ip].op !== 'end'; ip++) {
-        assert(ip - scriptOnEquip <= 8, `unrecognized equipment program ${id}`)
-        const { opcode, operands } = commands[ip]
-        effects.push([opcode, ...operands])
-      }
-      return [
-        String(id),
-        {
-          id: String(id),
-          name: _name,
-          slot: equip.slot,
-          roles,
-          scriptOnEquip,
-          effects,
-          authored: equip.effects,
-        },
-      ]
-    }),
-  )
+export function loadEquipmentInputs() {
+  return readEquipmentTables(source)
 }
 
 const equipment = (ids) => ids.map((id) => (id ? String(id) : ''))
@@ -242,8 +197,28 @@ export function equipmentScenario(id, catalogue, wrongSlot = false) {
   return { id, party, starting, stock, plan, covered: covered ?? [], wrongSlot }
 }
 
+// Repeated tsImport installs a new loader for each fixture. Share only the module
+// functions, never the world, commands or scene objects mutated by a scenario.
+let fixtureRuntime
+async function loadFixtureRuntime() {
+  const { buildWorld, validateActors } = await tsImport(
+    '../../packages/content/src/index.ts',
+    import.meta.url,
+  )
+  const { buildCurrentSavePayload } = await tsImport(
+    '../../packages/reforge/src/save/ops.ts',
+    import.meta.url,
+  )
+  return { buildWorld, validateActors, buildCurrentSavePayload }
+}
+
 export async function makeEquipmentFixture(inputs, scenario) {
-  const { gameScene, scripts, objects, reforgeScene } = structuredClone(inputs)
+  const { gameScene, scripts, objects, reforgeScene } = structuredClone({
+    gameScene: inputs.gameScene,
+    scripts: inputs.scripts,
+    objects: inputs.objects,
+    reforgeScene: inputs.reforgeScene,
+  })
   const { roomBefore, palActors } = inputs
   const prepare = roomBefore.hooks.onEnter.variants.default.flow.stages[0].entry.prepare
   assert(prepare.some(({ kind, asset }) => kind === 'playMusic' && asset === 'music.pal.031'))
@@ -307,14 +282,8 @@ export async function makeEquipmentFixture(inputs, scenario) {
       },
     })
   }
-  const { buildWorld, validateActors } = await tsImport(
-    '../../packages/content/src/index.ts',
-    import.meta.url,
-  )
-  const { buildCurrentSavePayload } = await tsImport(
-    '../../packages/reforge/src/save/ops.ts',
-    import.meta.url,
-  )
+  fixtureRuntime ??= loadFixtureRuntime()
+  const { buildWorld, validateActors, buildCurrentSavePayload } = await fixtureRuntime
   const templates = scenario.party.map((index) => actors[index])
   const actorMap = Object.fromEntries(
     validateActors(palActors.filter(({ id }) => templates.includes(id))).map((actor) => [

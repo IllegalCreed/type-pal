@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import {
+  catalogueSources,
+  equipmentCatalogue,
+  readEquipmentTables,
+} from './battle-equipment-catalogue.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
+import { recordBattlePage } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
-import { battleObserverScript } from './battle-trace-observer.mjs'
-import { equipmentCatalogue, loadEquipmentInputs } from './battle-weapon-world-scenarios.mjs'
-import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { pressRecordedKey } from './input-ledger.mjs'
+import { launchBattleTrial } from './battle-trial-entry.mjs'
+import { runBrowserJourney } from './browser-journey.mjs'
 
 const [engine, selector = 'all', captureFlag] = process.argv.slice(2)
 assert(engine === 'game' || engine === 'reforge')
@@ -27,19 +29,63 @@ const enemies = ['first', 'second', 'third'].map((id, slot) => ({
   templateId: 'enemy-399',
 }))
 const seed = 1729
-const skillsPath = 'projects/pal/content/skills.json'
-const catalogue = equipmentCatalogue(await loadEquipmentInputs())
-const { skills } = JSON.parse(await readFile(resolve(repoRoot, skillsPath), 'utf8'))
+const source = {
+  ...catalogueSources,
+  gameObjects: 'data/extracted/data/object-magics.json',
+  gameMagic: 'data/extracted/data/magic.json',
+  palSkills: 'projects/pal/content/skills.json',
+  palSprites: 'projects/pal/content/battle-sprites.json',
+}
+const inputs = await readEquipmentTables(source)
+const catalogue = equipmentCatalogue(inputs)
+const { skills } = inputs.palSkills
 const cases = [...catalogue.values()].flatMap(({ id, slot, roles, authored, effects }) => {
   const grant = effects.find(([opcode, field]) => opcode === 0x1a && field === 65)
   if (!grant || (selector !== 'all' && selector !== id)) return []
   const skill = skills.find(({ id }) => id === String(grant[2]))
   assert(slot === 'accessory' && roles.includes(1))
-  assert(authored.some(({ kind, skillId }) => kind === 'grantSkill' && skillId === skill?.id))
-  assert(skill.target === 'oneEnemy' || skill.target === 'allEnemies')
+  assert(
+    skill && authored.some(({ kind, skillId }) => kind === 'grantSkill' && skillId === skill.id),
+  )
   return [{ item: id, skill }]
 })
 assert.equal(cases.length, selector === 'all' ? 7 : 1)
+
+function projectAsset(id, kind) {
+  const asset = inputs.assetIndex.assets[id]
+  assert.equal(asset?.kind, kind, `unexpected equipment spell asset ${id}`)
+  return `projects/pal/${asset.path}`
+}
+
+function spellSources({ skill }) {
+  const object = inputs.gameObjects[Number(skill.id)]
+  assert.equal(String(object.id), skill.id)
+  const magic = inputs.gameMagic[object.magicNumber]
+  assert.equal(magic.id, object.magicNumber)
+  assert.equal(skill.target, object.flags.applyToAll ? 'allEnemies' : 'oneEnemy')
+  assert.equal(skill.cost.mp, magic.costMP)
+
+  // Summons address another spell before the FIRE chunk (PAL_BattleShowPlayerSummonMagicAnim).
+  // The summoned fighter itself comes from a separate player sprite.
+  const files = []
+  const summon = skill.effects.find((effect) => effect.kind === 'summon')
+  assert.equal(Boolean(summon), magic.type === 'summon')
+  if (summon) {
+    const fighter = inputs.palSprites.find(({ id }) => id === summon.battleSprite)
+    assert.equal(fighter?.profile.kind, 'summon')
+    files.push(
+      `data/extracted/data/battle-sprite/player/${magic.special + 10}.rle`,
+      projectAsset(fighter.asset, 'battle-sprite'),
+    )
+  }
+  const chunk = summon ? inputs.gameMagic[magic.effect].effect : magic.effect
+  assert.equal(skill.animation.effectSprite, chunk)
+  files.push(
+    `data/extracted/data/magic/fire-${String(chunk).padStart(2, '0')}.rle`,
+    projectAsset(`effect-sprite.pal.magic.${String(chunk).padStart(3, '0')}`, 'effect-sprite'),
+  )
+  return files
+}
 
 function launchSpec(item) {
   const id = `equipped-spell-${item}`
@@ -120,19 +166,18 @@ await runBrowserJourney({
   viewport: { width: 960, height: 720 },
   initScripts: game ? [installGameBattleAdapter] : [],
   sources: [
-    skillsPath,
-    'data/extracted/data/items.json',
+    ...Object.values(source),
+    ...cases.flatMap(spellSources),
+    'data/extracted/data/fire-sprites.json',
+    'data/extracted/data/battle-sprites.json',
     'data/extracted/data/player-roles.json',
     'data/extracted/data/enemy-teams.json',
-    'data/extracted/data/magic.json',
-    'data/extracted/events/all.json',
-    'projects/pal/content/items.json',
     'projects/pal/content/actors.json',
     'projects/pal/content/enemy-teams.json',
     'projects/pal/content/battle-fields.json',
-    'projects/pal/assets/index.json',
   ],
-  async journey({ newPage, baseURL, out, report, until, capture, health }) {
+  async journey(browser) {
+    const { newPage, out, report, health, capture } = browser
     Object.assign(report, { engine, lane: 'Q2', cases: [] })
     for (const { item, skill } of cases) {
       const configured = launchSpec(item)
@@ -140,26 +185,11 @@ await runBrowserJourney({
       const page = await newPage(runId)
       const run = { item, skill: skill.id, configured }
       report.cases.push(run)
-      const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
-      try {
-        await page.addInitScript(
-          battleObserverScript({
-            engine,
-            scenarioId: runId,
-            runId,
-            observeMagicOverlays: true,
-            random: { algorithm: 'mulberry32', seed },
-          }),
-        )
-        await page.goto(baseURL + (game ? '/?skip-intro=1' : '/q2-battle.html'))
-        await until(read, (view) => view?.ready, 'native battle entry', 60_000)
-        if (game) {
-          const reject = page.getByRole('button', { name: '拒绝', exact: true })
-          if (await reject.isVisible()) await reject.click()
-          if (capture.enabled) await page.locator('#boot-loading').waitFor({ state: 'detached' })
-        }
-        await page.evaluate((spec) => globalThis.__battleHarness.launch(spec), configured)
-        run.opening = await until(read, (view) => view?.snapshot, 'equipped battle start', 60_000)
+      await recordBattlePage({ page, out, runId, result: run }, async (saveTrace) => {
+        const { read, initial } = await launchBattleTrial(page, browser, runId, configured, {
+          observeMagicOverlays: true,
+        })
+        run.opening = initial
         assert.equal(String(run.opening.nativePlayers[0].equipment[5]), item)
         if (capture.enabled) {
           report.fragment = `q2-${runId}`
@@ -177,7 +207,6 @@ await runBrowserJourney({
         for (;;) {
           health()
           const view = await read()
-          assert(!view.failure && !view.errors?.length, JSON.stringify(view.errors))
           if (view.terminal) {
             run.terminal = view.terminal
             break
@@ -199,18 +228,16 @@ await runBrowserJourney({
             : { turn, actorId, kind: 'attack', targetId: target }
           const key = next(view, command)
           if (key) {
-            await pressRecordedKey({
-              keyboard: page.keyboard,
-              action: { key, phase: 'battle', context: runId, turn, actorId },
-              record: (input) => report.actions.push(input),
+            await pressBattleKey(page, engine, report.actions, {
+              key,
+              context: runId,
+              turn,
+              actorId,
             })
           }
-          await page.evaluate(
-            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-          )
+          await waitForBattlePaint(page)
         }
-        const trace = await page.evaluate(() => globalThis.__battleEvidence.read())
-        run.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, trace)
+        const trace = await saveTrace()
         assert(!trace.overflow && !trace.errors.length)
         assert.equal(run.terminal.result, 'victory')
         assert.equal(run.terminal.settlementCount, 1)
@@ -247,13 +274,7 @@ await runBrowserJourney({
         }
         if (capture.enabled)
           await capture.finish(page, { event: 'battle-result', runId, state: run.terminal })
-      } finally {
-        if (!run.trace) {
-          const trace = await page.evaluate(() => globalThis.__battleEvidence?.read())
-          if (trace) run.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, trace)
-        }
-        await page.close()
-      }
+      })
     }
   },
 })

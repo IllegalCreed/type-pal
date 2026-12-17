@@ -1,0 +1,374 @@
+import assert from 'node:assert/strict'
+import { isDeepStrictEqual as same } from 'node:util'
+import { createSeedableRng } from '../../packages/game/src/core/rng.ts'
+import { inspectBeeHandoff } from './battle-world-bee-handoff.mjs'
+import { honeycombText } from './battle-world-bee-scenario.mjs'
+
+const position = ({ col, row }) => [col, row]
+const gridFromGame = ([x, y]) => [(x / 16 + y / 8) / 2, (y / 8 - x / 16) / 2]
+const hpMp = ({ party }) => party.map(({ hp, mp }) => [hp, mp])
+const expectedSteps = [94, 95, 96, 97].map((col) => [col, 45])
+const startingHealth = [[470, 400]]
+const recoveredHealth = [[475, 405]]
+
+function makeFacts(engine, trace, row, check) {
+  if (engine === 'game') return gameFacts(trace, row, check)
+  return reforgeFacts(trace, row, check)
+}
+
+function gameFacts(trace, row, check) {
+  const { frames, rng, slots, commands } = trace.native
+  const rngSamples = []
+  const tape = createSeedableRng(trace.seed)
+  for (const draw of rng) {
+    const before = tape.getState()
+    const sample = tape.next()
+    const [low, high] = draw.args
+    const value =
+      draw.kind === 'rangeFloat'
+        ? low + sample * (high - low)
+        : low + Math.floor(sample * (high - low + 1))
+    rngSamples.push(sample)
+    check(
+      'Game 原生抽样步及数值',
+      [draw.before, draw.after, draw.value],
+      [before, tape.getState(), value],
+    )
+  }
+  check(
+    'Game 抽样目的',
+    rng.map(({ kind, args }) => [kind, args]),
+    [
+      ...Array.from({ length: 3 }, () => ['rangeFloat', [0.9, 1.1]]),
+      ...Array.from({ length: 2 }, () => ['rangeInclusive', [0, 5]]),
+      ['rangeInclusive', [2, 3]],
+      ['rangeInclusive', [1, 100]],
+      ['rangeInclusive', [1, 100]],
+    ],
+  )
+  const encounter = frames.find(({ resume, battle }) => resume && battle?.enemies.length === 2)
+  const start = trace.restores[0]
+  check(
+    'Game 实际读档定位及原始接敌入口',
+    [
+      trace.restores.length,
+      start?.grid,
+      start?.npc.label,
+      start?.party[0].weapon,
+      encounter?.scene,
+      encounter?.field,
+      encounter?.resume.owner,
+      encounter?.resume.entry,
+      encounter?.grid,
+    ],
+    [1, [93, 45], 'L_41142', 187, 7, 12, 154, 41143, [97, 45]],
+  )
+  check(
+    'Game 实战实际属性',
+    [
+      row.role.attackStrength,
+      row.role.defense,
+      row.role.magicStrength,
+      row.role.dexterity,
+      row.role.fleeRate,
+      row.role.spriteNumInBattle,
+      row.role.attackAll,
+      row.role.equipment[3],
+    ],
+    [266, 170, 220, 258, 266, 7, 1, 187],
+  )
+  const queued = frames.find(({ battle }) => battle?.pending.length)?.battle
+  const committed = queued?.pending[0]
+  check(
+    'Game 原生一次群攻提交',
+    [
+      queued?.pending.length,
+      queued?.auto,
+      committed?.[0],
+      committed?.[1].type,
+      committed?.[1].target,
+      committed?.[1].targetSide,
+    ],
+    [1, false, 0, 'attack', -1, 'enemy'],
+  )
+  const win = frames.find(({ battle }) => battle?.settlement?.screen?.kind === 'exp-cash')
+  const settle = win?.battle.settlement.screen
+  const dying = commands.flatMap((event) => event.commands)
+  const notices = frames.filter(({ dialog }) => dialog?.text === honeycombText)
+  const hidden = frames.find(({ npc }) => npc?.state === -1)
+  check(
+    'Game 槽执行在世界恢复前',
+    slots.every((entry) => entry.order < hidden?.order),
+    true,
+  )
+  check(
+    'Game 实际隐藏和可操控的世界末帧',
+    [
+      hidden?.renderer,
+      hidden?.grid,
+      hidden?.npc.vanishTime,
+      hidden?.event.owner,
+      frames.find(({ menu, order }) => menu?.kind === 'in-game' && order > hidden?.order)?.menu
+        .kind,
+      row.end.renderer,
+      row.end.grid,
+      row.end.ready,
+    ],
+    ['world', [97, 45], 800, 154, 'in-game', 'world', [97, 45], true],
+  )
+  return {
+    movement: trace.moves.map(({ to }) => gridFromGame(to)),
+    rngSamples,
+    rolls: rng.slice(6).map(({ value }) => value),
+    slotVisits: slots.map(({ stage, slot, loot, hp, mp, draws }) => [
+      stage,
+      slot,
+      loot,
+      [[hp, mp]],
+      draws,
+    ]),
+    defeat: win?.battle.enemies.map(({ id, hp, defeated }) => [id, hp, defeated]),
+    experienceAndCash: [settle?.expGained, settle?.cashGained],
+    healthAtSettlement: win ? hpMp(win) : null,
+    damage: dying
+      .filter(({ op }) => op === 'showDamageNum')
+      .map(({ value, color }) => [value, color]),
+    notices: notices.map((frame) => [frame.dialog.text, frame.renderer, frame.loot, hpMp(frame)]),
+    noticeTimes: notices.map(({ atMs }) => atMs),
+    returned: hidden ? { health: hpMp(hidden), money: hidden.cash, loot: hidden.loot } : null,
+  }
+}
+
+function reforgeFacts(trace, row, check) {
+  const events = (kind) => trace.events.filter((event) => event.kind === kind)
+  const [contact] = events('contact')
+  check(
+    'Reforge 原生明雷入口及战场',
+    [
+      events('contact').length,
+      contact?.scene,
+      contact?.entity,
+      contact?.team,
+      contact && position(contact.player),
+      events('field').map(({ fieldId }) => fieldId),
+    ],
+    [1, 's006', 'e154', 'team-4', [97, 45], [12]],
+  )
+  const [prepared] = events('prepared')
+  const actor = prepared.players[0]
+  check(
+    'Reforge 实战实际属性',
+    [
+      actor.attackStrength,
+      actor.defense,
+      actor.magicStrength,
+      actor.baseDexterity,
+      actor.fleeRate,
+      prepared.appearance[0],
+      actor.attackAll,
+      actor.grantedStatuses,
+    ],
+    [266, 170, 220, 258, 266, 'player-fighter-7', true, ['dualAttack']],
+  )
+  check(
+    'Reforge 实际读档定位、装备及体力',
+    [
+      row.initial.boot.checkpointLoad,
+      position(row.initial.run.position),
+      row.initial.party[0].weapon,
+      hpMp(row.initial),
+    ],
+    ['loaded', [93, 45], '187', startingHealth],
+  )
+  check(
+    'Reforge 原生一次群攻提交',
+    events('command').map(({ playerIndex, turn, action }) => [
+      playerIndex,
+      turn,
+      action.kind,
+      action.targetEnemyIdx,
+    ]),
+    [[0, 1, 'attack', -1]],
+  )
+  const actions = events('action')
+  const [action] = actions
+  check(
+    'Reforge 实际只有该次群攻行动',
+    actions.map(({ action }) => [action.side, action.idx, action.kind]),
+    [['player', 0, 'attack']],
+  )
+  const draws = events('draw')
+  check(
+    'Reforge 战斗及槽抽样顺序',
+    draws.map(({ source, slot }) => [source, slot]),
+    [...Array.from({ length: 6 }, () => ['battle', null]), ['drop', 0], ['drop', 1]],
+  )
+  const tape = createSeedableRng(trace.seed)
+  check(
+    'Reforge 原生单位抽样',
+    draws.map(({ sample }) => sample),
+    draws.map(() => tape.next()),
+  )
+  const chances = events('chance')
+  check(
+    'Reforge 真实掉落分支执行',
+    chances.map(({ percent, sample, matched }) => [percent, sample, matched]),
+    draws.slice(6).map(({ sample }) => [11, sample, sample * 100 < 11]),
+  )
+  const [win] = events('settlement')
+  const [writeback] = events('writeback')
+  const [hidden] = events('hidden')
+  const notices = events('notice')
+  const slots = events('slot')
+  check(
+    'Reforge 结算之后按敌槽执行，最后提示之后隐藏',
+    [
+      win?.screen.kind,
+      writeback?.result,
+      writeback?.slots,
+      slots.every((entry) => entry.order > writeback?.order && entry.order < hidden?.order),
+      notices.every((entry) => entry.order > writeback?.order && entry.order < hidden?.order),
+      writeback?.party,
+    ],
+    ['exp-cash', 'victory', ['enemy-403', 'enemy-403'], true, true, startingHealth],
+  )
+  check(
+    'Reforge 实际生命周期和可操控的世界末帧',
+    [
+      hidden?.entity,
+      hidden?.scene,
+      hidden?.state,
+      hidden && position(hidden.position),
+      row.returned.entity.hidden,
+      row.control.run.menuActive,
+      position(row.end.run.position),
+      row.end.encounterBusy,
+      row.end.run.battleActive,
+      row.end.run.menuActive,
+    ],
+    [
+      'e154',
+      's006',
+      { phase: 'despawned', remainingTicks: 800 },
+      [97, 45],
+      true,
+      true,
+      [97, 45],
+      false,
+      false,
+      false,
+    ],
+  )
+  check(
+    'Reforge 每个实际飘字与群攻击中序列一致',
+    events('number').map(({ value }) => value),
+    action?.action.attackAllSweeps.flatMap(({ hits }) => hits.map(({ value }) => value)),
+  )
+  return {
+    movement: events('move').map(({ to }) => position(to)),
+    rngSamples: draws.map(({ sample }) => sample),
+    rolls: chances.map(({ sample }) => 1 + Math.floor(sample * 100)),
+    slotVisits: slots.map(({ stage, slot, loot, party, draws }) => [
+      stage,
+      slot,
+      loot,
+      party,
+      draws,
+    ]),
+    defeat: action?.enemies
+      .filter(Boolean)
+      .map(({ id, hp }) => [Number(id.slice(6)), hp, hp === 0]),
+    experienceAndCash: [win?.screen.exp, win?.screen.cash],
+    healthAtSettlement: hpMp(row.victory),
+    damage: events('number').map(({ value, tone }) => [value, tone ?? 'blue']),
+    notices: notices.map(({ text, surface, loot, party }) => [text, surface, loot, party]),
+    noticeTimes: notices.map(({ atMs }) => atMs),
+    returned: hidden
+      ? {
+          health: hidden.party,
+          money: hidden.money,
+          loot: hidden.inventory.find(({ itemId }) => itemId === '115')?.count ?? 0,
+        }
+      : null,
+  }
+}
+
+export function judgeBeeVictory(engine, trace, row, spec, inputs) {
+  assert.equal(trace.seed, spec.seed)
+  assert.equal(trace.overflow, false)
+  assert.deepEqual(trace.errors, [])
+  const findings = []
+  const check = (rule, actual, expected) => {
+    if (!same(actual, expected)) findings.push({ engine, runId: row.label, rule, actual, expected })
+  }
+  const story = inputs.filter(({ scope }) => scope === 'story')
+  const confirm = engine === 'game' ? 'Space' : 'Enter'
+  check(
+    '实际相同方向步进和一次群攻确认',
+    story.map(({ key, phase, kind }) => [phase, key, kind]),
+    [
+      ['world-approach', 'ArrowRight', 'down'],
+      ['world-approach', 'ArrowRight', 'up'],
+      ['battle', confirm, 'press'],
+      ['settlement', confirm, 'press'],
+      ['world-control', 'Escape', 'press'],
+      ['world-control', 'Escape', 'press'],
+    ],
+  )
+  const { noticeTimes, ...facts } = makeFacts(engine, trace, row, check)
+  check('同一地图真实四格接敌', facts.movement, expectedSteps)
+  check('蜂巢低区间命中及11/12边界', facts.rolls, spec.rolls)
+  check('实际击败两个同模板敌槽', facts.defeat, [
+    [403, 0, true],
+    [403, 0, true],
+  ])
+  check('各入账一次经验和金钱', facts.experienceAndCash, [4, 4])
+  check('结算时尚未半恢复', facts.healthAtSettlement, startingHealth)
+  const samples = Array.from({ length: 8 }, () => 0)
+  const rng = createSeedableRng(spec.seed)
+  check(
+    '固定种子完整八抽',
+    facts.rngSamples,
+    samples.map(() => rng.next()),
+  )
+  // Attack 266 against (−7 + (1+6)×4)=21 defense, divided by two physical resistance.
+  const base = Math.trunc(Math.trunc(266 * 2 - 21 * 1.6 + 0.5) / 2)
+  const damage = facts.rngSamples.slice(3, 5).flatMap((sample) => {
+    const raw = base * (Math.floor(sample * 6) === 0 ? 3 : 1)
+    return [
+      [raw, 'blue'],
+      [Math.floor(raw / 2), 'blue'],
+    ]
+  })
+  check('两挥伤害数值按源槽顺序和超杀规则（Game 飘字命令，Reforge 实绘）', facts.damage, damage)
+  let count = 0
+  const slots = spec.grants.flatMap((grant, slot) => {
+    const before = ['before', slot, count, startingHealth, 6 + slot]
+    count += grant
+    return [before, ['after', slot, count, startingHealth, 7 + slot]]
+  })
+  check('每槽恰执行一次并产生预期库存增量', facts.slotVisits, slots)
+  check(
+    '逐份战场提示保留到结算恢复前',
+    facts.notices,
+    Array.from({ length: count }, (_, index) => [
+      honeycombText,
+      'battle',
+      index + 1,
+      startingHealth,
+    ]),
+  )
+  check('回世界恢复一半并保留实际奖励', facts.returned, {
+    health: recoveredHealth,
+    money: 4,
+    loot: count,
+  })
+  if (noticeTimes.length === 2)
+    check(
+      '两条独立提示各有约一秒半停留',
+      noticeTimes[1] - noticeTimes[0] >= 1280 && noticeTimes[1] - noticeTimes[0] <= 1750,
+      true,
+    )
+  const handoff = inspectBeeHandoff(engine, trace, check, count > 0)
+  return { seed: spec.seed, repetition: row.repetition, facts, noticeTimes, handoff, findings }
+}

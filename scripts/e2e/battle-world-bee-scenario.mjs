@@ -101,13 +101,69 @@ export function beeWorldArguments(args = process.argv.slice(2)) {
   assert(cases.length > 0, 'choose a registered battle outcome and seed')
   assert(!values.capture || cases.length === 1, 'capture requires one explicit case')
   if (escapeExits) cases = beeEscapeExits.map((exit) => ({ ...cases[0], ...exit }))
-  return {
-    cases,
-    capture: values.capture === true,
-    escape: values.escape,
-    escapeExits,
-    postBattleSave,
-    postWin,
-    probe: values.probe === true,
-  }
+  const capture = values.capture === true
+  const probe = values.probe === true
+  const repetitions = capture || probe || escapeExits ? [1] : [1, 2]
+  const runs = cases.flatMap((spec) =>
+    repetitions.map((repetition) => {
+      const { seed, exitKey, exitSteps } = spec
+      const label = `seed-${seed}-run-${repetition}${exitKey ? `-${exitKey}-${exitSteps}` : ''}`
+      return { ...spec, label, repetition }
+    }),
+  )
+  const suffix = [
+    escaped ? `-escape-${values.escape}` : '',
+    postWin ? '-post-win-save' : postBattleSave ? '-save' : '',
+    capture ? `-${cases[0].seed}-capture` : probe ? '-probe' : '',
+    escapeExits ? '-exits' : '',
+  ].join('')
+  const fragment = escapeExits
+    ? 'q2-world-escape-exits'
+    : escaped
+      ? 'q2-world-player-escape'
+      : 'q2-world-bee'
+  const input = escaped
+    ? { ...beeWorldInput, party: beeEscapeParty, battleInput: ['KeyQ'] }
+    : postWin
+      ? { ...beeWorldInput, party: [beePostWin.before], postWin: true }
+      : beeWorldInput
+  return { runs, suffix, fragment, input, capture, escaped, postBattleSave, postWin, probe }
+}
+
+// Both runners and their offline judges require these inputs, including the
+// ambient tracks that resume after the battle. Each engine has its own asset layout.
+export const beeSources = {
+  game: [
+    'data/extracted/data/scene/6.json',
+    'data/extracted/data/tilemap/4.json',
+    'data/extracted/data/items.json',
+    'data/extracted/data/player-roles.json',
+    'data/extracted/data/enemies.json',
+    'data/extracted/data/enemy-objects.json',
+    'data/extracted/data/enemy-teams.json',
+    'data/extracted/data/battle-fields.json',
+    'data/extracted/data/battle-bgs.json',
+    'data/extracted/events/all.json',
+    'data/extracted/sounds/66.wav',
+    'data/extracted/sounds/73.wav',
+    'data/extracted/music/003.mid',
+    'data/extracted/music/037.mid',
+  ],
+  reforge: [
+    'projects/pal/content/scenes/s006.json',
+    'projects/pal/content/maps/map-004.json',
+    'projects/pal/content/enemies.json',
+    'projects/pal/content/shared-scripts.json',
+    'projects/pal/content/enemy-teams.json',
+    'projects/pal/content/battle-fields.json',
+    'projects/pal/content/actors.json',
+    'projects/pal/content/items.json',
+    'projects/pal/content/locale.json',
+    'projects/pal/manifest.json',
+    'projects/pal/assets/index.json',
+    'projects/pal/assets/migrated/sounds/066.wav',
+    'projects/pal/assets/migrated/sounds/073.wav',
+    'projects/pal/assets/migrated/music/003.mid',
+    'projects/pal/assets/migrated/music/037.mid',
+  ],
 }

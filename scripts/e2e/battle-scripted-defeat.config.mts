@@ -5,6 +5,8 @@ import game from '../../packages/game/vite.config.ts'
 import reforge from '../../packages/reforge/vite.config.ts'
 import { instrumentGameBattle } from './battle-game-instrumentation.mjs'
 import { instrumentReforgeBattle } from './battle-reforge-instrumentation.mjs'
+import { observeBattleMusic } from './battle-reforge-music.mts'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { instrumentGameRestore } from './scene-lifecycle-trace.mjs'
 
@@ -12,14 +14,7 @@ const engine = process.env.Q2_DEFEAT_ENGINE
 assert(engine === 'game' || engine === 'reforge', 'scripted defeat requires one engine')
 const base = engine === 'game' ? game : reforge
 
-function replaceOnce(source: string, anchor: string, replacement: string): string {
-  assert.equal(source.split(anchor).length, 2, `scripted defeat observation anchor: ${anchor}`)
-  return source.replace(anchor, replacement)
-}
-
-function after(source: string, anchor: string, observation: string): string {
-  return replaceOnce(source, anchor, `${anchor}\n${observation}`)
-}
+const { replaceOnce, after } = observationAnchors('scripted defeat observation anchor')
 
 function observeGame(source: string, file: string): string | null {
   const target = `/packages/game/src/${file}`
@@ -330,22 +325,11 @@ ${move}
         `    globalThis.__defeat?.reforgeSceneHook(scene.id, slot, resolved)\n${end}`,
       )
     }
-    case 'audio/bgm.ts': {
-      const played = after(
-        source,
-        '      sequencer.play()',
-        '      globalThis.__defeat?.music(asset, ctx.state)',
-      )
-      return replaceOnce(
-        played,
-        '        if (seq) seq.pause()\n        playing = undefined',
-        `        if (seq) {
-          seq.pause()
-          if (playing) globalThis.__defeat?.musicStop(playing, ctx.state)
-        }
-        playing = undefined`,
-      )
-    }
+    case 'audio/bgm.ts':
+      return observeBattleMusic(source, {
+        play: 'globalThis.__defeat?.music(playingAsset, ctx.state)',
+        stop: 'globalThis.__defeat?.musicStop(playingAsset, ctx.state)',
+      })
     case 'audio/sfx.ts':
       return instrumentReforgeBattle(source, `packages/reforge/src/${file}`).code
     default:
@@ -358,9 +342,7 @@ const plugin: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(source, id) {
-    const path = id.split('?')[0]?.replaceAll('\\', '/')
-    const owner = `/packages/${engine}/src/`
-    const file = path?.split(owner)[1]
+    const file = battleSourceFile(id, engine)
     if (!file) return null
     const code = engine === 'game' ? observeGame(source, file) : observeReforge(source, file)
     return code === null ? null : { code, map: null }

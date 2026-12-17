@@ -6,7 +6,11 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import ts from 'typescript'
-import { GAME_BATTLE_TARGETS, instrumentGameBattle } from './battle-game-instrumentation.mjs'
+import {
+  GAME_BATTLE_TARGETS,
+  gameBattlePlugin,
+  instrumentGameBattle,
+} from './battle-game-instrumentation.mjs'
 
 const source = (file) => readFile(new URL(`../..${file}`, import.meta.url), 'utf8')
 const compile = (code, globals = {}) => {
@@ -55,9 +59,17 @@ test('Q2 observation guards the actual native battle boundaries and rejects drif
       assert.equal(observed.anchors.placeholder, 3)
       assert.equal(observed.anchors['round-start'], 1)
       assert.equal(observed.anchors['round-end'], 1)
-      assert.equal(
-        observed.anchors.actionComplete,
-        native.includes('function tickActionFollowup(') ? 2 : 4,
+      // Both animated and immediate actions advance the queue before publishing completion.
+      assert.equal(observed.anchors.actionComplete, 2)
+      assert.equal(observed.anchors['casualty-effect-before'], 1)
+      assert.equal(observed.anchors['casualty-effect-after'], 1)
+      assert.throws(
+        () =>
+          instrumentGameBattle(
+            native.replace('state.currentActionIndex++', 'state.currentActionIndex--'),
+            file,
+          ),
+        /boundary census changed/,
       )
       for (const name of ['tickPerformAction', 'tickPostAction', 'autoFillIncapacitatedActions']) {
         assert.throws(
@@ -71,6 +83,16 @@ test('Q2 observation guards the actual native battle boundaries and rejects drif
       }
     }
   }
+})
+
+test('the Game observation plugin is bound to the serving checkout', async () => {
+  const file = '/packages/game/src/core/rng.ts'
+  const native = await source(file)
+  const path = fileURLToPath(new URL(`../..${file}`, import.meta.url))
+  const plugin = gameBattlePlugin()
+  assert.equal(plugin.transform(native, `/other${path}`), null, 'same suffix from another checkout')
+  assert.equal(plugin.apply, 'serve')
+  assert.match(plugin.transform(native, `${path}?t=1`).code, /__battleGameRandom/)
 })
 
 test('observed native mulberry32 preserves each value, draw count and final state', async () => {
@@ -120,6 +142,15 @@ test('Game observes the native cooperative fallback after both hits and before a
       instrumentGameBattle(native.replace('rangeInclusive(2, 3)', 'rangeInclusive(2, 4)'), coop),
     /battle RNG boundaries changed/,
   )
+  const modules = new Map(
+    targets.map((file) => [new URL(`../..${file}`, import.meta.url).href, file]),
+  )
+  const host = new Map(
+    ['__battleEvidence', '__battleGameRandom', '__battleGameCoopFallback'].map((name) => [
+      name,
+      Object.getOwnPropertyDescriptor(globalThis, name),
+    ]),
+  )
   const hook = registerHooks({
     resolve(specifier, context, next) {
       try {
@@ -135,13 +166,22 @@ test('Game observes the native cooperative fallback after both hits and before a
       }
     },
     load(url, context, next) {
-      const file = targets.find((target) => url.endsWith(target))
+      const file = modules.get(url)
       if (!file) return next(url, context)
       const { code } = instrumentGameBattle(readFileSync(fileURLToPath(url), 'utf8'), file)
       return { format: 'module-typescript', source: code, shortCircuit: true }
     },
   })
   try {
+    // Native callbacks are process globals. Keep other observers intact even if import fails.
+    for (const [name, original] of host) {
+      if (original && !original.configurable) throw new Error(`Cannot isolate existing ${name}`)
+      Object.defineProperty(globalThis, name, {
+        configurable: true,
+        writable: true,
+        value: undefined,
+      })
+    }
     const [
       { performCoopMagic },
       { makeCoopState, makeRole, COOP_MAGIC, OBJ_MAGICS, TEST_COOP_OBJ_ID },
@@ -218,9 +258,10 @@ test('Game observes the native cooperative fallback after both hits and before a
     assert.deepEqual(cooperative.timeline, ['spell-damage-variance'])
   } finally {
     hook.deregister()
-    delete globalThis.__battleEvidence
-    delete globalThis.__battleGameRandom
-    delete globalThis.__battleGameCoopFallback
+    for (const [name, original] of host) {
+      if (original) Object.defineProperty(globalThis, name, original)
+      else delete globalThis[name]
+    }
   }
 })
 

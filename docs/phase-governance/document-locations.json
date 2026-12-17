@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "5d061926a1421b71d2150cf7f154c8cfe65529e66153f463dae923f0e1a76899",
+      "afterSha256": "7065e4e06722099c2588a8a17d0f618814a641c988d6f8c72d4ed48ddca68a3c",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-16",
+        "date": "2026-12-17",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 3520,
-        "acceptanceScope": "核 101 个原待核路径、两个原留审、68 个新增路径和 15 个相邻增量，区分归并、退役及保留项。"
+        "reviewedLines": 3720,
+        "acceptanceScope": "核 101 个原待核路径、100 个新增路径，区分三个旧路径的职责迁移，核计数和逐行指针。"
       }
     },
     {
@@ -2595,15 +2595,15 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "26b580c09c3efdc9b668e8b74aaba76f9139b4fafcc2208553c3ef4f9f284ee8",
+      "afterSha256": "3aa7021469c4ea34ae4d3abf819f90f3204af25cfa648e4445ee27c3c4cf57c9",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-16",
+        "date": "2026-12-17",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 711,
+        "reviewedLines": 712,
         "acceptanceScope": "核本卡有限收口和生成索引。"
       }
     },
@@ -4401,14 +4401,14 @@
     {
       "path": "docs/testing/catalog.json",
       "mode": "testing-source-bridge",
-      "afterSha256": "e32db3759c25323c27f888aa9f3d893ccf58244d1b2642ce5cec086382c8e783",
+      "afterSha256": "0bd851f8ff12a051b843f55603531532bbcf5ae053e4f81f635583d06a87b3e4",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
-        "reviewedLines": 12835,
-        "acceptanceScope": "逐项核 #100 以来四条来源的指纹、范围和锚点，反向还原原件。仅活动场景的现行用例行址同步，保全历史正文和旧执行身份。"
+        "date": "2026-12-17",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 13110,
+        "acceptanceScope": "复核战斗工具 40 处来源的原文和当前锚点。38 处变动，原执行和验收范围保留。"
       }
     },
     {
@@ -5551,27 +5551,27 @@
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/evidence.json",
       "templateId": "test-machine-evidence-v1",
-      "afterSha256": "45eaf0eb747ab4f932671ec51659dc6fc7a5f71a3023897ee753df3bc102d0b4",
+      "afterSha256": "3fe563821c0648be1f4bc1ff42542b3b07c634667c0a1b9719a86bec447b621a",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
-        "reviewedLines": 15618,
-        "acceptanceScope": "逐项核 #100 以来四条来源的指纹、范围和锚点，反向还原原件。仅活动场景的现行用例行址同步，保全历史正文和旧执行身份。"
+        "date": "2026-12-17",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 15893,
+        "acceptanceScope": "复核战斗工具 40 处来源的原文和当前锚点。38 处变动，原执行和验收范围保留。"
       }
     },
     {
       "path": "docs/testing/domains/cross-phase/battle-foundation/report.md",
       "templateId": "test-domain-report-v1",
-      "afterSha256": "64810402cb09f4df9e4b6216527b0747aa7ccbb5383672e8f1e43ea8a5136199",
+      "afterSha256": "45feb450e79d4844ba1d998bde6421f9e8b4a704c7b8c035fc61a16297a31eaa",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-14",
-        "conclusion": "独立复核本次增量和适用证据后接受。",
+        "date": "2026-12-17",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 1955,
-        "acceptanceScope": "逐项核 #100 以来四条来源的指纹、范围和锚点，反向还原原件。仅活动场景的现行用例行址同步，保全历史正文和旧执行身份。"
+        "acceptanceScope": "复核战斗工具 40 处来源的原文和当前锚点。38 处变动，原执行和验收范围保留。"
       }
     },
     {
@@ -7500,6 +7500,19 @@
         "date": "2026-12-16",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
         "reviewedLines": 129,
+        "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-E2E-BATTLE-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "a8e1bf38ac00412038835bbf7bc7461d12c622e1aede9e1d0cb23f2d85cf20e6",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-17",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 135,
         "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
       }
     }
@@ -9572,6 +9585,12 @@
       "sha256": "61b13e05127751caf092c989e29763b227fa6d641c82062846315f9c50c09ec3",
       "bytes": 2101159,
       "purpose": "移动和演出取证工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-BATTLE-1.tar.gz",
+      "sha256": "2d4428adf9b8d119934980095e29a5e98542fa8e1da47ab8fcd1e93743ae8e0e",
+      "bytes": 2729451,
+      "purpose": "战斗输入、结算与演出取证工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
     }
   ],
   "artifactAliases": [],

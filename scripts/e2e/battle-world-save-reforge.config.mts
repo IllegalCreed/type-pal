@@ -1,10 +1,7 @@
-import assert from 'node:assert/strict'
+import { battleSourceFile, observationAnchors } from './battle-source-file.mts'
 import base from './battle-world-bee-reforge.config.mts'
 
-function after(source: string, anchor: string, line: string): string {
-  assert.equal(source.split(anchor).length, 2, `Reforge save evidence anchor changed: ${anchor}`)
-  return source.replace(anchor, `${anchor}\n${line}`)
-}
+const { replaceOnce, after } = observationAnchors('Reforge save evidence anchor changed')
 
 function observeRewardFrame(source: string): string {
   return after(
@@ -32,7 +29,8 @@ function observeRewardFrame(source: string): string {
 }
 
 function observeLifecycle(source: string): string {
-  const withTick = source.replace(
+  const withTick = replaceOnce(
+    source,
     '    if (!table) return\n    const stepped = advanceEntityLifecycleWorldStep(table, {',
     `    const witness = activeScene.scene.id === 's006' ? globalThis.__q2BeePostWin : undefined
     const bee = witness && activeScene.scene.entities.find((entity) => entity.id === 'e154')
@@ -49,7 +47,6 @@ function observeLifecycle(source: string): string {
     }
     const stepped = advanceEntityLifecycleWorldStep(table, {`,
   )
-  assert.notEqual(withTick, source, 'Reforge lifecycle observer anchor changed')
   return after(
     after(
       withTick,
@@ -68,18 +65,27 @@ const saves = {
   apply: 'serve' as const,
   enforce: 'pre' as const,
   transform(source: string, id: string) {
-    const file = id.split('?')[0]
-    if (file?.endsWith('/packages/reforge/src/world-scene-presentation.ts')) {
+    const file = battleSourceFile(id, 'reforge')
+    if (file === 'battle/battle-world-result.ts') {
+      // A skill can be awarded independently of a level. Record its ID before the UI renders names.
+      return after(
+        source,
+        '    rng,\n  )',
+        `  if (globalThis.__beeWorld?.postWin)
+    globalThis.__beeWorld.event('victory-skills', { learned: report.learned })`,
+      )
+    }
+    if (file === 'world-scene-presentation.ts') {
       return after(
         source,
         '        occlusionTrigger: false,\n      })',
         "      if (entity.id === 'e154') globalThis.__q2BeePostWin?.markSprite(sprites.at(-1))",
       )
     }
-    if (file?.endsWith('/packages/reforge/src/render.ts')) {
+    if (file === 'render.ts') {
       const anchor = '    for (const entry of entries) entry.draw()'
-      assert.equal(source.split(anchor).length, 2, 'Reforge sprite draw anchor changed')
-      return source.replace(
+      return replaceOnce(
+        source,
         anchor,
         `    for (const entry of entries) {
       entry.draw()
@@ -87,7 +93,7 @@ const saves = {
     }`,
       )
     }
-    if (file?.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+    if (file === 'battle/battle-session.ts') {
       return after(
         after(
           source,
@@ -107,7 +113,7 @@ const saves = {
         }`,
       )
     }
-    if (!file?.endsWith('/packages/reforge/src/main.ts')) return null
+    if (file !== 'main.ts') return null
     const withMenu = after(
       source,
       '  if (import.meta.env.DEV) runtimeObservationReady = true',
@@ -136,12 +142,12 @@ const saves = {
       "      outcome = await doLoad(bootLoadSlot, undefined, 'fade-in')",
       "      if (outcome === 'loaded') globalThis.__q2SaveRestored?.(bootLoadSlot)",
     )
-    const seeded = atTitle.replace(
+    const seeded = replaceOnce(
+      atTitle,
       'settleBattleVictory(session, world, canonicalProject, playVictory, undefined, {',
       `settleBattleVictory(session, world, canonicalProject, playVictory,
         globalThis.__beeWorld?.postWin ? () => globalThis.__beeWorld.take('growth') : undefined, {`,
     )
-    assert.notEqual(seeded, atTitle, 'Reforge world growth RNG anchor changed')
     const toast = after(
       seeded,
       `      renderSpans(ctx, [{ text: toast.text }], 120, 6, {

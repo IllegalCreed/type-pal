@@ -12,6 +12,7 @@ function install(
     gameScene,
     contactScene = scene,
     owner,
+    watched,
     seed,
     foreground,
     entrance,
@@ -189,6 +190,11 @@ function install(
       .filter(({ count }) => count > 0)
       .map(({ itemId, count }) => ({ itemId: String(itemId), count }))
       .sort((left, right) => Number(left.itemId) - Number(right.itemId))
+  // A supplied cast replaces the adjacent event slot used by the thief route.
+  // The trigger itself is always included, even when no other actor is watched.
+  const watchesActor = (id) =>
+    id === owner ||
+    (watched?.length ? watched.includes(id) : Number(id.slice(1)) === Number(owner.slice(1)) - 1)
   const gameWorld = (gs) => ({
     scene: `s${String(gs.wNumScene - 1).padStart(3, '0')}`,
     position: grid(gs.party),
@@ -197,7 +203,7 @@ function install(
     inventory: ordered(gs.inventory),
     party: gameParty(gs),
     actors: gs.npcs
-      .filter(({ id }) => id === Number(owner.slice(1)) || id === Number(owner.slice(1)) - 1)
+      .filter(({ id }) => watchesActor(`e${id}`))
       .map((npc) => ({ id: `e${npc.id}`, state: npc.sState, position: grid(npc) })),
     music: gs.wNumMusic,
     mode: gs.mode,
@@ -233,7 +239,7 @@ function install(
       inventory: ordered(world.inventory),
       party: rfParty(world.party),
       actors: globalThis.__rfScene.entities
-        .filter(({ id }) => id === owner || Number(id.slice(1)) === Number(owner.slice(1)) - 1)
+        .filter(({ id }) => watchesActor(id))
         .map(({ id, pos }) => ({
           id,
           state: world.script.entityState?.[runtime.sceneId]?.[id] ?? null,
@@ -253,7 +259,7 @@ function install(
       battle: phase
         ? {
             phase,
-            menu: phase === 'menu' && seen.has('command-menu-drawn'),
+            menu: phase === 'menu' && has('command-menu-drawn'),
             slots: battle.enemySlotDefs().map(({ id }) => ({ id })),
           }
         : null,

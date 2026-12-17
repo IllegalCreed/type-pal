@@ -38,20 +38,24 @@ export function inspectOutsidePresentation(
   const exit = {}
   for (const actor of source.outsideActors) {
     const { id, asset, position, frame, facing } = actor
-    const pose = first?.actors[id]
+    const expectedPose = [asset, position, frame, facing]
+    const drawnPose = (actor) => actor && [actor.asset, actor.position, actor.frame, actor.facing]
     equal(
       `${id} in the first world drawing after victory`,
-      [pose?.asset, pose?.position, pose?.frame, pose?.facing],
-      [asset, position, frame, facing],
+      drawnPose(first?.actors[id]),
+      expectedPose,
     )
     if (actor.stationary) {
-      equal(
-        `${id} keeps its bound pose during the return sequence`,
-        after.every(({ actors }) =>
-          isDeepStrictEqual([actors[id]?.position, actors[id]?.frame], [position, frame]),
-        ),
-        true,
+      const changed = after.find(
+        ({ actors }) => !isDeepStrictEqual(drawnPose(actors[id]), expectedPose),
       )
+      if (changed)
+        issues.push({
+          rule: `${id} keeps its bound pose during the return sequence`,
+          atMs: changed.atMs,
+          actual: drawnPose(changed.actors[id]),
+          expected: expectedPose,
+        })
       continue
     }
     const expected = Array.from({ length: 16 }, (_, step) => {

@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import type { Plugin } from 'vite'
+import { battleSourceFile } from './battle-source-file.mts'
 
 function after(code: string, anchor: string, probe: string): string {
   assert.equal(code.split(anchor).length, 2, '019 encounter observation anchor changed')
@@ -19,13 +20,15 @@ export function enemyEscapeRoutePlugins(engine: string, base: Plugin[], owner: s
     return {
       ...plugin,
       transform(source, id, options) {
-        if (id.endsWith('/packages/game/src/core/scene-system.ts'))
+        const file = battleSourceFile(id, engine)
+        if (!file) return null
+        if (engine === 'game' && file === 'core/scene-system.ts')
           return after(
             source,
             'if (loadEventFromNpc(gs, npc)) {',
             '      globalThis.__enemyEscape?.entry(gs.wNumScene, npc.id, gs.party)',
           )
-        if (id.endsWith('/packages/game/src/present/battle/draw-battle-ui.ts'))
+        if (engine === 'game' && file === 'present/battle/draw-battle-ui.ts')
           return after(
             source,
             '    gs.dialogBox != null || gs.dialogBoxKept != null || (state.battleDialogQueue?.length ?? 0) > 0',
@@ -33,7 +36,7 @@ export function enemyEscapeRoutePlugins(engine: string, base: Plugin[], owner: s
     phase: state.phase, selecting: state.selectionStartedForTurn === state.turn, menu: state.uiState,
   })`,
           )
-        if (id.endsWith('/packages/reforge/src/main.ts')) {
+        if (engine === 'reforge' && file === 'main.ts') {
           const observed = after(
             source,
             '    setHostileBusy(true)',
@@ -50,7 +53,7 @@ export function enemyEscapeRoutePlugins(engine: string, base: Plugin[], owner: s
             options,
           )
         }
-        if (id.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+        if (engine === 'reforge' && file === 'battle/battle-session.ts') {
           const observed = after(
             source,
             '    const selectionContext = sel === undefined ? null : this.selectionContext(sel)',
