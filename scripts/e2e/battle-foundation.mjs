@@ -10,6 +10,7 @@ import {
 } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { validateBattlePresentation } from './battle-presentation.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
@@ -17,7 +18,6 @@ import { validateBattleRules } from './battle-rules.mjs'
 import { validateBattleTrace } from './battle-trace-contract.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { pressRecordedKey } from './input-ledger.mjs'
 
 const args = process.argv.slice(2)
 const option = (name, fallback) => {
@@ -157,22 +157,14 @@ await runBrowserJourney({
               command,
             )
             if (key) {
-              await pressRecordedKey({
-                keyboard: page.keyboard,
-                action: {
-                  key,
-                  phase: 'battle',
-                  scope: 'story',
-                  context: runId,
-                  commandIndex: consumed,
-                },
-                record: (input) => report.actions.push(input),
+              await pressBattleKey(page, engine, report.actions, {
+                key,
+                context: runId,
+                commandIndex: consumed,
               })
             }
             // Observe a rendered frame after the physical key; never substitute a state change.
-            await page.evaluate(
-              () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-            )
+            await waitForBattlePaint(page)
           }
           await page.screenshot({ path: resolve(out, `${runId}-terminal.png`) })
           if (capture.enabled)

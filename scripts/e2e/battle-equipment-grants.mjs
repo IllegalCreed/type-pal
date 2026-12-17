@@ -6,11 +6,11 @@ import {
 } from './battle-equipment-catalogue.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { runBrowserJourney } from './browser-journey.mjs'
-import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, selector = 'all', captureFlag] = process.argv.slice(2)
 assert(engine === 'game' || engine === 'reforge')
@@ -243,15 +243,14 @@ await runBrowserJourney({
             : { turn, actorId, kind: 'attack', targetId: target }
           const key = next(view, command)
           if (key) {
-            await pressRecordedKey({
-              keyboard: page.keyboard,
-              action: { key, phase: 'battle', context: runId, turn, actorId },
-              record: (input) => report.actions.push(input),
+            await pressBattleKey(page, engine, report.actions, {
+              key,
+              context: runId,
+              turn,
+              actorId,
             })
           }
-          await page.evaluate(
-            () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-          )
+          await waitForBattlePaint(page)
         }
         const trace = await saveTrace()
         assert(!trace.overflow && !trace.errors.length)

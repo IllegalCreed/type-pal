@@ -19,10 +19,7 @@ const spriteNumber = (id) => Number(id.split('-').at(-1))
 const sortedStock = (entries) =>
   [...entries].filter(([, count]) => count > 0).sort(([a], [b]) => a.localeCompare(b))
 const signedWord = (word) => (word >= 0x8000 ? word - 0x10000 : word)
-const legacyRegen = new Map([
-  [563, 0],
-  [564, 1],
-])
+const legacyRegen = new Set([563, 564])
 
 function baseRole(inputs, id, engine) {
   const raw = inputs.gameRoles.roles[id]
@@ -140,7 +137,8 @@ function expectedParty(inputs, catalogue, engine, party, equipment) {
     }
     role.res = role.res.map((value) => Math.min(100, value))
     role.skills.sort()
-    role.regen.sort((a, b) => a - b)
+    // Game exposes poison IDs. Reforge reports amounts in fixed HP, MP order.
+    if (engine === 'game') role.regen.sort((a, b) => a - b)
     return role
   })
 }
@@ -155,7 +153,9 @@ function pairedCore(observation, engine, inputs) {
     party: observation.party.map(({ cooperative, skills, regen, ...role }) => ({
       ...role,
       regen:
-        engine === 'game' ? [563, 564].map((symbol) => (regen.includes(symbol) ? 20 : 0)) : regen,
+        engine === 'game'
+          ? [...legacyRegen].map((symbol) => (regen.includes(symbol) ? 20 : 0))
+          : regen,
       // Skills and cooperative magic are compared against separate, source-derived
       // oracles. Both retain their actual values in the native run evidence.
       baseSkills: baseRole(inputs, role.id, engine).skills,
@@ -165,6 +165,28 @@ function pairedCore(observation, engine, inputs) {
 
 function afterInput(record, input, timeOrigin) {
   return Number.isFinite(record.atMs) && timeOrigin + record.atMs >= input.atMs - 2
+}
+
+function equipmentPresses(keys, scenario, step) {
+  // Opening menus and scrolling the list precede the labelled part of the step.
+  const begin = keys.findIndex((key) => key.operation !== undefined)
+  assert(begin >= 0, 'missing physical item selection')
+  const operations = keys.slice(begin)
+  const expected = [['select-item', 'Enter']]
+  if (scenario.id === 'party' && step.item === '164')
+    expected.push(['confirm-ineligible-role', 'Enter'])
+  if (step.role !== normalizedRole(step.first.role))
+    expected.push(['next-party-member', 'ArrowDown'])
+  expected.push(['confirm-role', 'Enter'])
+  assert.deepEqual(
+    operations.map(({ operation, key }) => [operation, key]),
+    expected,
+  )
+  return {
+    itemPress: operations[0],
+    denied: operations.find(({ operation }) => operation === 'confirm-ineligible-role'),
+    navigate: operations.find(({ operation }) => operation === 'next-party-member'),
+  }
 }
 
 export function auditEquipmentRun({ engine, scenario, row, trace, actions, inputs, catalogue }) {
@@ -324,26 +346,27 @@ export function auditEquipmentRun({ engine, scenario, row, trace, actions, input
         (key) => key.phase === 'world-equip' && key.step === id && key.context === row.runId,
       ),
     )
+    const firstFinding = findings.length
     checkState(id, before, 'before')
     if (step.absentFromMenu) {
       assert.equal(scenario.id, 'party')
-      check(id, 'party-wide-available-item', step.absentFromMenu.includes(item), true)
+      // A captured list is useful for diagnosis but cannot replace an equip.
+      findings.push({
+        step: id,
+        rule: 'party-wide-available-item',
+        actual: step.absentFromMenu,
+        expected: item,
+      })
       continue
     }
-    const firstFinding = findings.length
     const position = scenario.party.indexOf(role)
     const present = expectedGear[position][slot]
     const lastKey = keys.at(-1)
     assert.equal(lastKey.key, 'Enter')
     if (kind === 'equip') {
       equips++
-      const itemPress = keys.find(({ operation }) => operation === 'select-item')
-      const navigate = keys.find(({ operation }) => operation === 'next-party-member')
-      assert.equal(itemPress?.key, 'Enter', 'missing physical item selection')
-      assert.equal(lastKey.operation, 'confirm-role', 'missing physical role confirmation')
-      if (scenario.id === 'party' && item === '164') {
-        const denied = keys.find(({ operation }) => operation === 'confirm-ineligible-role')
-        assert.equal(denied?.key, 'Enter')
+      const { itemPress, denied, navigate } = equipmentPresses(keys, scenario, step)
+      if (denied) {
         assert(step.denied && afterInput(step.first, itemPress, trace.timeOrigin))
         assert(itemPress.atMs <= denied.atMs && denied.atMs <= lastKey.atMs)
         check(id, 'ineligible-confirm-keeps-menu', step.denied.state.menu, step.selected.menu)

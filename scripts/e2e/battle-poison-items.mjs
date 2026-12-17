@@ -2,13 +2,13 @@ import assert from 'node:assert/strict'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
+import { pressBattleKey, waitForBattlePaint } from './battle-key-dispatch.mjs'
 import { recordBattleCase } from './battle-page.mjs'
 import { makeSpec, poisonCases } from './battle-poison-scenarios.mjs'
 import { poisonSources, verifyPoisonSources } from './battle-poison-sources.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
-import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, selector = 'all', mode] = process.argv.slice(2)
 assert(
@@ -30,10 +30,6 @@ const semantic = ({ turn, actorId, actorSide, kind, itemId, skillId, targetId, t
   targetId,
   ...(targetSide ? { targetSide } : {}),
 })
-const paint = (page) =>
-  page.evaluate(
-    () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-  )
 const sources = [...poisonSources, 'scripts/e2e/battle-poison-compare.mjs']
 
 await runBrowserJourney({
@@ -138,13 +134,13 @@ await runBrowserJourney({
                 acknowledged = true
                 active = clock + 300
               }
-              await pressRecordedKey({
-                keyboard: page.keyboard,
-                action: { key, phase: 'battle', scope: 'story', context: label, commandIndex },
-                record: (input) => report.actions.push(input),
+              await pressBattleKey(page, engine, report.actions, {
+                key,
+                context: label,
+                commandIndex,
               })
             }
-            await paint(page)
+            await waitForBattlePaint(page)
           }
         },
       )
