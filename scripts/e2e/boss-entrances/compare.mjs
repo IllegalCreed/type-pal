@@ -50,11 +50,11 @@ import { compareWorldDialogueCast } from './world-dialogue-coverage.mjs'
 import { inspectOutsidePresentation } from './yueru-outside-presentation.mjs'
 
 const [scenario, gamePath, reforgePath] = process.argv.slice(2)
-const spec = scenarios[scenario]
 assert(
-  spec && gamePath && reforgePath && process.argv.length === 5,
+  Object.hasOwn(scenarios, scenario) && gamePath && reforgePath && process.argv.length === 5,
   'usage: node scripts/e2e/boss-entrances/compare.mjs SCENARIO GAME_REPORT REFORGE_REPORT',
 )
+const spec = scenarios[scenario]
 const source = await readSources(spec)
 const linTiannanFacts =
   spec.id === 'shangshu-lin-tiannan'

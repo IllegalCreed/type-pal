@@ -50,9 +50,9 @@ function battlePageFailure(runId, failures) {
   return new AggregateError(failures, `${runId}: ${details.join('\n')}`, { cause: failures[0] })
 }
 
-// A page action and its last read or close can fail independently. Keep
-// both causes in the journey stack while running the cleanup exactly once.
-export async function withBattleCleanup(label, action, cleanup) {
+// A failed last read must not skip a separate trace export or page close.
+// Run in registration order, keeping each cause in the serialized journey stack.
+export async function withBattleCleanup(label, action, ...steps) {
   const failures = []
   let result
   try {
@@ -60,10 +60,12 @@ export async function withBattleCleanup(label, action, cleanup) {
   } catch (error) {
     failures.push(error)
   }
-  try {
-    await cleanup()
-  } catch (error) {
-    failures.push(error)
+  for (const step of steps) {
+    try {
+      await step()
+    } catch (error) {
+      failures.push(error)
+    }
   }
   if (failures.length) throw battlePageFailure(label, failures)
   return result

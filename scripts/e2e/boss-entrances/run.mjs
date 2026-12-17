@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
 import { tsImport } from 'tsx/esm/api'
 import { nextGameBattleKey } from '../battle-game-input.mjs'
+import { recordGameAdvance, waitForBattlePaint } from '../battle-key-dispatch.mjs'
+import { withBattleCleanup } from '../battle-page.mjs'
 import { nextReforgeBattleKey } from '../battle-reforge-input.mjs'
 import { toGamePixel } from '../battle-scripted-defeat-scenario.mjs'
 import { runBrowserJourney, sha256 } from '../browser-journey.mjs'
@@ -29,14 +31,14 @@ import {
 import { woodTaoistCommand } from './wood-taoist-presentation.mjs'
 
 const [engine, scenario, option] = process.argv.slice(2)
-const spec = scenarios[scenario]
 assert(
   (engine === 'game' || engine === 'reforge') &&
-    spec &&
+    Object.hasOwn(scenarios, scenario) &&
     [undefined, '--capture'].includes(option) &&
     process.argv.length <= 5,
   'usage: node scripts/e2e/boss-entrances/run.mjs game|reforge SCENARIO [--capture]',
 )
+const spec = scenarios[scenario]
 const game = engine === 'game'
 const entrance = spec.entrance
 const revisit = spec.revisit
@@ -852,9 +854,7 @@ async function playEncounter({ page, press, health, capture }) {
       const key = nextKey({ ...live, snapshot: { ...live.snapshot, enemies } }, planned)
       if (key) await press(key, 'battle-select')
     }
-    await page.evaluate(
-      () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))),
-    )
+    await waitForBattlePaint(page)
   }
 }
 
@@ -1020,11 +1020,11 @@ await runBrowserJourney({
     let fixture
     if (game) {
       const setup = await newPage('canonical-boot')
-      try {
-        fixture = await makeGameFixture(setup, baseURL, until)
-      } finally {
-        await setup.close()
-      }
+      fixture = await withBattleCleanup(
+        'canonical-boot',
+        () => makeGameFixture(setup, baseURL, until),
+        () => setup.close(),
+      )
     } else fixture = await makeReforgeFixture()
     report.save = await writeEvidenceArtifact(out, 'input.json', fixture.payload)
     report.predecessor = {
@@ -1038,21 +1038,12 @@ await runBrowserJourney({
       const input = await pressRecordedKey({
         keyboard: page.keyboard,
         action: { context: spec.id, key, phase },
-        record,
+        // Append the live receipt. The Game clock is known only after dispatch.
+        record: (attempt) => report.actions.push(attempt),
       })
       if (!game || phase === 'restore') return
-      const frame = await page.evaluate(() => globalThis.__tpgs?.frameNum)
-      if (frame === undefined) return
-      const advanced = await page.waitForFunction(
-        (previous) => globalThis.__tpgs.frameNum > previous && globalThis.__tpgs.frameNum,
-        frame,
-        { timeout: 4000 },
-      )
-      try {
-        input.gameLogic = { dispatchedFrame: frame, observedFrame: await advanced.jsonValue() }
-      } finally {
-        await advanced.dispose()
-      }
+      const frame = await page.evaluate(() => globalThis.__tpgs.frameNum)
+      await recordGameAdvance(page, input, frame, 4000)
     }
     const wait = (accept, stage, timeout) =>
       until(
@@ -1061,7 +1052,7 @@ await runBrowserJourney({
         stage,
         timeout,
       )
-    try {
+    async function play() {
       if (game) {
         result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
         assert.equal(result.slotReadback, report.save.sha256)
@@ -1290,19 +1281,28 @@ await runBrowserJourney({
         grid: departure,
         world: result.departure.state,
       })
-    } finally {
-      result.last = await read(page).catch(() => null)
-      const raw = await trace(page).catch(() => undefined)
-      if (raw) result.raw = await writeEvidenceArtifact(out, 'trace.json', raw)
-      if (foreground) {
+    }
+    await withBattleCleanup(
+      spec.id,
+      play,
+      async () => {
+        result.last = await read(page)
+      },
+      async () => {
+        const raw = await trace(page)
+        assert(raw, 'missing boss battle trace')
+        result.raw = await writeEvidenceArtifact(out, 'trace.json', raw)
+      },
+      async () => {
+        if (!foreground) return
         const dialogue = await page.evaluate(() => globalThis.__e2eRenderedDialogue())
         result.renderedDialogue = await writeEvidenceArtifact(
           out,
           'rendered-dialogue.json',
           dialogue,
         )
-      }
-      await page.close()
-    }
+      },
+      () => page.close(),
+    )
   },
 })
