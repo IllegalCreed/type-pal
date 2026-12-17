@@ -2,9 +2,11 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { mkdir, readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
-import { fileURLToPath, pathToFileURL } from 'node:url'
+import { fileURLToPath } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
+import { isDirectCommand } from '../direct-command.mjs'
 import { compareBattleRepeats, compareBattleTraces } from './battle-comparison.mjs'
+import { assertBattleInputs, assertBattleRun, battleJudges } from './battle-foundation-receipts.mjs'
 import {
   battleFoundationInputSources,
   battleFoundationScenario,
@@ -14,7 +16,6 @@ import { validateBattlePresentation } from './battle-presentation.mjs'
 import { validateBattleRules } from './battle-rules.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
 // The engines sample actual renders on different clocks. Two 40 ms PAL ticks bound the
@@ -32,7 +33,9 @@ const herbPlacement = ({ heals }) =>
 /** Rejudge original hash-bound bytes. A runner's status never substitutes for business evidence. */
 export async function compareBattleReports(gamePath, reforgePath, group = 'all') {
   const scenarios = battleFoundationScenarioGroup(group)
-  const expectedRunIds = scenarios.flatMap(({ id }) => [`${id}-1`, `${id}-2`]).sort()
+  const runs = scenarios.flatMap((scenario) =>
+    [1, 2].map((index) => ({ scenario, runId: `${scenario.id}-${index}` })),
+  )
   const bundles = []
   for (const [engine, path] of [
     ['game', gamePath],
@@ -70,21 +73,12 @@ export async function compareBattleReports(gamePath, reforgePath, group = 'all')
       current.hashes,
       'report hash summary differs from dependency receipt',
     )
-    assertInputLedger(report.actions, { requireReceipts: true })
-    assert.equal(report.inputExecution?.status, 'passed')
-    assert.equal(report.inputExecution.actions, report.actions.length)
     assert.deepEqual(
-      report.contexts.map(({ label }) => label).sort(),
-      expectedRunIds,
-      'missing distinct fresh contexts',
+      report.results.map(({ runId, scenarioId }) => [runId, scenarioId]),
+      runs.map(({ runId, scenario }) => [runId, scenario.id]),
+      'unexpected execution order or identity',
     )
-    for (const context of report.contexts) {
-      assert.deepEqual(context.initialDatabases, [])
-      assert(
-        report.actions.some((action) => action.context === context.label),
-        `no real input receipt: ${context.label}`,
-      )
-    }
+    assertBattleInputs(report, runs)
     const traces = new Map()
     const traceBindings = []
     for (const entry of report.results) {
@@ -96,28 +90,7 @@ export async function compareBattleReports(gamePath, reforgePath, group = 'all')
       assert.equal(value.engine, engine)
       assert.equal(value.runId, entry.runId)
       assert.equal(value.scenarioId, entry.scenarioId)
-      const { expected } = battleFoundationScenario(entry.scenarioId)
-      if (expected.retainedEquipment)
-        for (const { slot, equipmentIndex, itemId } of expected.retainedEquipment)
-          for (const stage of ['initial', 'last'])
-            assert.equal(
-              entry[stage].nativePlayers[slot].equipment[equipmentIndex],
-              itemId,
-              `${engine}/${entry.runId}: equipped item ${itemId} at ${stage}`,
-            )
-      for (const [commandIndex, command] of expected.commands.entries())
-        if (command.cancelTargetId)
-          assert(
-            report.actions.some(
-              (input) =>
-                input.context === entry.runId &&
-                input.commandIndex === commandIndex &&
-                input.key === 'Escape' &&
-                input.execution.status === 'completed',
-            ),
-            `no completed physical target cancellation: ${entry.runId}/${commandIndex}`,
-          )
-      assert(!traces.has(value.runId), 'duplicate execution identity')
+      assertBattleRun(engine, entry, value, battleFoundationScenario(entry.scenarioId))
       traces.set(value.runId, value)
       traceBindings.push({
         runId: value.runId,
@@ -137,18 +110,7 @@ export async function compareBattleReports(gamePath, reforgePath, group = 'all')
     })
   }
   const [game, reforge] = bundles
-  for (const source of [
-    'scripts/e2e/battle-foundation-compare.mjs',
-    'scripts/e2e/battle-foundation-scenarios.mjs',
-    'scripts/e2e/battle-comparison.mjs',
-    'scripts/e2e/battle-presentation.mjs',
-    'scripts/e2e/battle-casualty-presentation.mjs',
-    'scripts/e2e/battle-enemy-cast-presentation.mjs',
-    'scripts/e2e/battle-random-instrumentation.mjs',
-    'scripts/e2e/battle-rules.mjs',
-    'scripts/e2e/battle-trace-contract.mjs',
-    'scripts/e2e/battle-trace-observer.mjs',
-  ]) {
+  for (const source of battleJudges) {
     assert.match(
       game.report.hashes[source] ?? '',
       /^[a-f0-9]{64}$/,
@@ -273,16 +235,6 @@ export async function compareBattleReports(gamePath, reforgePath, group = 'all')
     )
     results.push({ scenarioId: id, paired, repeats })
   }
-  assert.equal(
-    game.traces.size,
-    expectedRunIds.length,
-    'unexpected Game execution outside the matrix',
-  )
-  assert.equal(
-    reforge.traces.size,
-    expectedRunIds.length,
-    'unexpected Reforge execution outside the matrix',
-  )
   return {
     kind: 'battle-foundation-comparison',
     schemaVersion: 1,
@@ -305,7 +257,7 @@ export async function compareBattleReports(gamePath, reforgePath, group = 'all')
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+if (isDirectCommand(import.meta.url)) {
   const group = process.argv[5]
   assert(
     process.argv.length === 5 || (process.argv.length === 6 && group.startsWith('--group=')),

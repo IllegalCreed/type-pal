@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { compareBattleRepeats } from './battle-comparison.mjs'
+import { battleJudges } from './battle-foundation-receipts.mjs'
 import {
   battleFoundationInputSources,
   battleFoundationScenario,
@@ -74,16 +75,7 @@ await runBrowserJourney({
   sources: [
     ...(await battleFoundationInputSources(repoRoot)),
     'scripts/e2e/battle-foundation.mjs',
-    'scripts/e2e/battle-foundation-compare.mjs',
-    'scripts/e2e/battle-foundation-scenarios.mjs',
-    'scripts/e2e/battle-comparison.mjs',
-    'scripts/e2e/battle-presentation.mjs',
-    'scripts/e2e/battle-casualty-presentation.mjs',
-    'scripts/e2e/battle-enemy-cast-presentation.mjs',
-    'scripts/e2e/battle-random-instrumentation.mjs',
-    'scripts/e2e/battle-rules.mjs',
-    'scripts/e2e/battle-trace-contract.mjs',
-    'scripts/e2e/battle-trace-observer.mjs',
+    ...battleJudges,
     'scripts/e2e/battle-reforge-input.mjs',
     'scripts/e2e/battle-game-input.mjs',
     'scripts/e2e/battle-game-adapter.mjs',
