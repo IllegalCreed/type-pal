@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { battleSourceFile } from './battle-source-file.mts'
 import base from './battle-world-bee-game.config.mts'
 
 function replace(source: string, anchor: string, replacement: string) {
@@ -11,8 +12,8 @@ const saves = {
   apply: 'serve' as const,
   enforce: 'pre' as const,
   transform(source: string, id: string) {
-    const path = id.split('?')[0]
-    if (path?.endsWith('/packages/game/src/core/scene-system.ts')) {
+    const file = battleSourceFile(id, 'game')
+    if (file === 'core/scene-system.ts') {
       return replace(
         replace(
           source,
@@ -35,7 +36,7 @@ const saves = {
         })`,
       )
     }
-    if (path?.endsWith('/packages/game/src/present/present.ts')) {
+    if (file === 'present/present.ts') {
       return replace(
         source,
         '      draw: (f) => drawSprite(f, capturedSprite, capturedSX, capturedSY + 7),',
@@ -47,7 +48,7 @@ const saves = {
       },`,
       )
     }
-    if (path?.endsWith('/packages/game/src/present/battle/draw-battle-ui.ts')) {
+    if (file === 'present/battle/draw-battle-ui.ts') {
       return replace(
         replace(
           source,
@@ -63,17 +64,17 @@ const saves = {
         selected, position: [x, y] })`,
       )
     }
-    if (path?.endsWith('/packages/game/src/core/menu/menu-driver.ts')) {
+    if (file === 'core/menu/menu-driver.ts') {
       const anchor = 'await Save.saveSlot(slot, gs)'
       assert.equal(source.split(anchor).length, 2, 'Game manual save commit anchor changed')
       return source.replace(anchor, `${anchor}\n          globalThis.__q2SaveWritten?.(slot)`)
     }
-    if (path?.endsWith('/packages/game/src/tools/toast.ts')) {
+    if (file === 'tools/toast.ts') {
       const anchor = "el.style.transform = 'translateY(0)'"
       assert.equal(source.split(anchor).length, 2, 'Game shown-toast anchor changed')
       return source.replace(anchor, `${anchor}\n  globalThis.__q2SaveToast?.(message)`)
     }
-    if (path?.endsWith('/packages/game/src/shell/bootstrap.ts')) {
+    if (file === 'shell/bootstrap.ts') {
       const anchor = 'globalThis.__beeGameRestored?.(gs);'
       const absent = `      console.warn(\`[bootstrap.loadGame] slot \${slot} 空,load skip\`)`
       assert.equal(source.split(anchor).length, 2, 'Game after-load anchor changed')

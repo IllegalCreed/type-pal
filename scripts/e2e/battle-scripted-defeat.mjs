@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { recordBattlePage } from './battle-page.mjs'
 import { scriptedDefeatObserver } from './battle-scripted-defeat-observer.mjs'
 import {
   defeatScenario,
@@ -123,7 +124,7 @@ async function restoreReforge(page, baseURL, payload) {
 async function nextPress(page, key, phase, context, record) {
   const input = await pressRecordedKey({
     keyboard: page.keyboard,
-    action: { key, phase, context, scope: 'story' },
+    action: { key, phase, context },
     record,
   })
   if (engine !== 'game') return
@@ -159,8 +160,8 @@ await runBrowserJourney({
     let fixture
     if (engine === 'game') {
       const setup = await newPage('canonical-boot')
-      await setup.addInitScript(observer)
       try {
+        await setup.addInitScript(observer)
         fixture = await gameFixture(setup, baseURL, until)
       } finally {
         await setup.close()
@@ -179,8 +180,8 @@ await runBrowserJourney({
       const result = { context, repetition: index, actionRange: { start: report.actions.length } }
       report.cases.push(result)
       const page = await newPage(context)
-      await page.addInitScript(observer)
-      const record = (action) => report.actions.push(canonicalInput(action))
+      // Game appends the observed frame after the browser acknowledges the key.
+      const record = (action) => report.actions.push(action)
       const press = (key, phase) => nextPress(page, key, phase, context, record)
       const wait = (accept, block, timeout) =>
         until(
@@ -189,91 +190,97 @@ await runBrowserJourney({
           block,
           timeout,
         )
-      let trace
+      const recording = {}
       try {
-        if (engine === 'game') {
-          result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
-          assert.equal(result.slotReadback, report.save.sha256)
-        } else await restoreReforge(page, baseURL, fixture.payload)
-        const { state: initial } = await wait(
-          ({ state }) => ready(state) && (engine === 'game' || state.checkpoint === 'loaded'),
-          'current save restored on Yangzhou map',
-          60_000,
-        )
-        result.initial = initial
-        assert.deepEqual(initial.position, [...route.start, 0])
-        assert.deepEqual(
-          initial.party.map(({ id, hp, mp }) => [id, hp, mp]),
-          [[spec.player, spec.hp, spec.mp]],
-        )
-        assert.deepEqual(
-          initial.actors.map(({ id, state }) => [id, state]),
-          spec.entities.map((id) => [id, 1]),
-        )
-        await capture.arm(page, { event: 'before-story-battle', scene, grid: route.start })
-        await replayCommittedRoute({
-          page,
-          route: routePlan,
-          health,
-          onInput: (input) => record({ ...input, context, phase: 'approach' }),
-        })
-        let defended = false,
-          confirms = 0
-        for (;;) {
-          const step = await wait(
-            ({ state, ended }) =>
-              (ended && ready(state)) || confirmable(state) || (state.battle?.menu && !defended),
-            'live dialogue, battle command or script returning control',
-            30_000,
-          )
-          const { state, ended } = step
-          if (ended && ready(state)) break
-          if (confirmable(state)) {
-            assert(++confirms < 24, 'story did not finish within bounded confirm count')
-            const display = activeLine(state)
-            if (capture.enabled && state.box.text) {
-              await capture.readable(state.box.text, display, async () => {
-                const observed = await read(page)
-                return activeLine(observed.state)
-              })
+        await recordBattlePage(
+          { page, out, runId: context, result: recording, readTrace },
+          async (saveTrace) => {
+            await page.addInitScript(observer)
+            if (engine === 'game') {
+              result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
+              assert.equal(result.slotReadback, report.save.sha256)
+            } else await restoreReforge(page, baseURL, fixture.payload)
+            const { state: initial } = await wait(
+              ({ state }) => ready(state) && (engine === 'game' || state.checkpoint === 'loaded'),
+              'current save restored on Yangzhou map',
+              60_000,
+            )
+            result.initial = initial
+            assert.deepEqual(initial.position, [...route.start, 0])
+            assert.deepEqual(
+              initial.party.map(({ id, hp, mp }) => [id, hp, mp]),
+              [[spec.player, spec.hp, spec.mp]],
+            )
+            assert.deepEqual(
+              initial.actors.map(({ id, state }) => [id, state]),
+              spec.entities.map((id) => [id, 1]),
+            )
+            await capture.arm(page, { event: 'before-story-battle', scene, grid: route.start })
+            await replayCommittedRoute({
+              page,
+              route: routePlan,
+              health,
+              onInput: (input) => record(canonicalInput({ ...input, context, phase: 'approach' })),
+            })
+            let defended = false,
+              confirms = 0
+            for (;;) {
+              const step = await wait(
+                ({ state, ended }) =>
+                  (ended && ready(state)) ||
+                  confirmable(state) ||
+                  (state.battle?.menu && !defended),
+                'live dialogue, battle command or script returning control',
+                30_000,
+              )
+              const { state, ended } = step
+              if (ended && ready(state)) break
+              if (confirmable(state)) {
+                assert(++confirms < 24, 'story did not finish within bounded confirm count')
+                const display = activeLine(state)
+                if (capture.enabled && state.box.text) {
+                  await capture.readable(state.box.text, display, async () => {
+                    const observed = await read(page)
+                    return activeLine(observed.state)
+                  })
+                }
+                await press(
+                  engine === 'game' ? 'Space' : 'Enter',
+                  ended ? 'post-defeat-dialogue' : 'pre-defeat-dialogue',
+                )
+                await wait(
+                  ({ state }) => !confirmable(state) || activeLine(state) !== display,
+                  'native confirmation consumed',
+                )
+                continue
+              }
+              assert.equal(defended, false, 'expected one defensive choice')
+              result.commandMenu = state
+              await press(spec.choice.key, 'battle')
+              defended = true
             }
-            await press(
-              engine === 'game' ? 'Space' : 'Enter',
-              ended ? 'post-defeat-dialogue' : 'pre-defeat-dialogue',
+            assert(defended, 'scripted defeat never accepted a real battle command')
+            await press('Escape', 'world-control')
+            await wait(({ state }) => state.menuActive, 'world menu opens after scripted defeat')
+            await press('Escape', 'world-control')
+            const { state: returned } = await wait(
+              ({ state, menuClosed }) => ready(state) && menuClosed,
+              'close recovered world menu',
             )
-            await wait(
-              ({ state }) => !confirmable(state) || activeLine(state) !== display,
-              'native confirmation consumed',
-            )
-            continue
-          }
-          assert.equal(defended, false, 'expected one defensive choice')
-          result.commandMenu = state
-          await press(spec.choice.key, 'battle')
-          defended = true
-        }
-        assert(defended, 'scripted defeat never accepted a real battle command')
-        await press('Escape', 'world-control')
-        await wait(({ state }) => state.menuActive, 'world menu opens after scripted defeat')
-        await press('Escape', 'world-control')
-        const { state: returned } = await wait(
-          ({ state, menuClosed }) => ready(state) && menuClosed,
-          'close recovered world menu',
+            result.returned = returned
+            await saveTrace()
+            await capture.finish(page, {
+              event: 'story-control-restored',
+              engine,
+              world: returned,
+              scene,
+              grid: returned.position,
+            })
+          },
         )
-        result.returned = returned
-        trace = await readTrace(page)
-        await capture.finish(page, {
-          event: 'story-control-restored',
-          engine,
-          world: returned,
-          scene,
-          grid: returned.position,
-        })
       } finally {
         result.actionRange.end = report.actions.length
-        trace ??= await readTrace(page).catch(() => undefined)
-        if (trace) result.raw = await writeEvidenceArtifact(out, `${context}-trace.json`, trace)
-        await page.close()
+        if (recording.trace) result.raw = recording.trace
       }
     }
   },

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import base from '../../packages/game/vite.config.ts'
+import { battleSourceFile } from './battle-source-file.mts'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { instrumentGameRestore } from './scene-lifecycle-trace.mjs'
 
@@ -19,23 +20,23 @@ export default {
       apply: 'serve' as const,
       enforce: 'pre' as const,
       transform(source: string, id: string) {
-        const file = id.slice(id.lastIndexOf('/packages/') + 1)
-        if (file === 'packages/game/src/core/scene-system.ts') {
+        const file = battleSourceFile(id, 'game')
+        if (file === 'core/scene-system.ts') {
           const contact = 'if (loadEventFromNpc(gs, npc)) {'
           return replaceAnchor(
-            instrumentInnTrace(source, file).code,
+            instrumentInnTrace(source, `packages/game/src/${file}`).code,
             contact,
             `${contact}\n      globalThis.__beeGameContact?.(gs, npc)`,
           )
         }
-        if (file === 'packages/game/src/core/battle/battle-system.ts') {
+        if (file === 'core/battle/battle-system.ts') {
           return replaceAnchor(
             source,
             'const rng = createSeedableRng(input.rngSeed ?? Date.now())',
             'const rng = globalThis.__beeGameRng ?? createSeedableRng(input.rngSeed ?? Date.now())',
           )
         }
-        if (file === 'packages/game/src/core/battle/actions/flee.ts') {
+        if (file === 'core/battle/actions/flee.ts') {
           const roll = '  const roll = state.rng.rangeInclusive(0, def)'
           return replaceAnchor(
             source,
@@ -44,7 +45,7 @@ export default {
   globalThis.__beeEscapeRoll?.({ slot: playerIdx, turn: state.turn + 1, luck: str, resistance: def, roll, success: str >= roll && !state.isBoss })`,
           )
         }
-        if (file === 'packages/game/src/core/battle/battle-settlement.ts') {
+        if (file === 'core/battle/battle-settlement.ts') {
           const start = '    if (en && (en.scriptOnBattleEnd ?? 0) > 0) {'
           const end = '    nextPostBattleEnemy.set(settlement, ei + 1)'
           return replaceAnchor(
@@ -57,7 +58,7 @@ export default {
             `${end}\n    if (en && (en.scriptOnBattleEnd ?? 0) > 0) {\n      globalThis.__beeGameSlot?.('after', gs, ei, en.scriptOnBattleEnd, state)\n    }`,
           )
         }
-        if (file === 'packages/game/src/present/present.ts') {
+        if (file === 'present/present.ts') {
           const freeze = 'if (gs.paletteFadeState?.freeze) {'
           const world = 'if (gs.fadeState && !gs.fadeState.backupPixels) {'
           const flush = `palette: Palette,
@@ -82,7 +83,7 @@ export default {
             observedFlush,
           )
         }
-        if (file === 'packages/game/src/present/battle/present-battle.ts') {
+        if (file === 'present/battle/present-battle.ts') {
           const label = '    if (this.battleMsg) {'
           source = replaceAnchor(
             source,
@@ -97,7 +98,7 @@ ${label}`,
             `${round}\n      globalThis.__beeGameIntro?.(completedRounds)`,
           )
         }
-        if (file === 'packages/game/src/shell/audio-midi.ts') {
+        if (file === 'shell/audio-midi.ts') {
           const play = '      sequencer.play()'
           const stop = '      playingTrack = -1\n      seq?.pause()\n      last = undefined'
           return replaceAnchor(
@@ -112,7 +113,7 @@ ${stop}
       if (seq && stoppedTrack > 0) globalThis.__beeGameMusic?.('stop', stoppedTrack, ctx)`,
           )
         }
-        if (file === 'packages/game/src/shell/audio.ts') {
+        if (file === 'shell/audio.ts') {
           const start = '    src.start()'
           return replaceAnchor(
             source,
@@ -120,14 +121,14 @@ ${stop}
             `${start}\n    globalThis.__beeGameAmbient?.(soundId, c.state, src.buffer)`,
           )
         }
-        if (file === 'packages/game/src/shell/bootstrap.ts') {
+        if (file === 'shell/bootstrap.ts') {
           const draw =
             'flushToCanvas(fb, canvasCtx, applyDialogIconPaletteShift(gs, gs.palette ?? palette))'
           const route =
             'if (!presentBattleFrame(fb, gs, battlePresent, battleAssets, drained, ticked)) {'
           const start = '      w.__lastBattleFieldId = battleFieldId'
           const routed = replaceAnchor(
-            instrumentGameRestore(source, file, '__beeGameRestored'),
+            instrumentGameRestore(source, `packages/game/src/${file}`, '__beeGameRestored'),
             route,
             'const renderedBattle = presentBattleFrame(fb, gs, battlePresent, battleAssets, drained, ticked)\n      if (!renderedBattle) {',
           )

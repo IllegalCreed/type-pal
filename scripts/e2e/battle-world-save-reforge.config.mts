@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { battleSourceFile } from './battle-source-file.mts'
 import base from './battle-world-bee-reforge.config.mts'
 
 function after(source: string, anchor: string, line: string): string {
@@ -68,15 +69,15 @@ const saves = {
   apply: 'serve' as const,
   enforce: 'pre' as const,
   transform(source: string, id: string) {
-    const file = id.split('?')[0]
-    if (file?.endsWith('/packages/reforge/src/world-scene-presentation.ts')) {
+    const file = battleSourceFile(id, 'reforge')
+    if (file === 'world-scene-presentation.ts') {
       return after(
         source,
         '        occlusionTrigger: false,\n      })',
         "      if (entity.id === 'e154') globalThis.__q2BeePostWin?.markSprite(sprites.at(-1))",
       )
     }
-    if (file?.endsWith('/packages/reforge/src/render.ts')) {
+    if (file === 'render.ts') {
       const anchor = '    for (const entry of entries) entry.draw()'
       assert.equal(source.split(anchor).length, 2, 'Reforge sprite draw anchor changed')
       return source.replace(
@@ -87,7 +88,7 @@ const saves = {
     }`,
       )
     }
-    if (file?.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+    if (file === 'battle/battle-session.ts') {
       return after(
         after(
           source,
@@ -107,7 +108,7 @@ const saves = {
         }`,
       )
     }
-    if (!file?.endsWith('/packages/reforge/src/main.ts')) return null
+    if (file !== 'main.ts') return null
     const withMenu = after(
       source,
       '  if (import.meta.env.DEV) runtimeObservationReady = true',

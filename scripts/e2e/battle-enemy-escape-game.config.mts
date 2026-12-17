@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import base from '../../packages/game/vite.config.ts'
+import { battleSourceFile } from './battle-source-file.mts'
 import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 
 function replaceOnce(source: string, anchor: string, replacement: string): string {
@@ -24,7 +25,7 @@ export default {
       apply: 'serve' as const,
       enforce: 'pre' as const,
       transform(source: string, id: string) {
-        const file = id.split('?')[0]?.split('/packages/game/src/').at(-1)
+        const file = battleSourceFile(id, 'game')
         switch (file) {
           case 'core/scene-system.ts':
             return after(

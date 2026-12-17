@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
 import base from '../../packages/reforge/vite.config.ts'
+import { battleSourceFile } from './battle-source-file.mts'
 
 function replaceOnce(source: string, anchor: string, replacement: string): string {
   assert.equal(source.split(anchor).length, 2, `Reforge enemy escape anchor changed: ${anchor}`)
@@ -23,7 +24,7 @@ export default {
       apply: 'serve' as const,
       enforce: 'pre' as const,
       transform(source: string, id: string) {
-        const file = id.split('?')[0]?.split('/packages/reforge/src/').at(-1)
+        const file = battleSourceFile(id, 'reforge')
         switch (file) {
           case 'main.ts': {
             const touch =

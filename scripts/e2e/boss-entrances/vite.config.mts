@@ -4,6 +4,7 @@ import type { Plugin } from 'vite'
 import { instrumentGameBattle } from '../battle-game-instrumentation.mjs'
 import { instrumentReforgeBattle } from '../battle-reforge-instrumentation.mjs'
 import base from '../battle-scripted-defeat.config.mts'
+import { battleSourceFile } from '../battle-source-file.mts'
 import {
   instrumentReforgeRenderEvidence,
   REFORGE_RENDER_TARGETS,
@@ -100,8 +101,8 @@ function reforgeDrop(source: string, file: string) {
   if (file === 'audio/bgm.ts') {
     return after(
       source,
-      '      seq.fadeTo(0, fadeOutMs)',
-      '      globalThis.__bossMusicFade?.(playing, fadeOutMs, ctx.state)',
+      '      sequencer.fadeTo(0, fadeOutMs)',
+      '      globalThis.__bossMusicFade?.(playingAsset, fadeOutMs, ctx.state)',
     )
   }
   if (file === 'main.ts') {
@@ -165,19 +166,18 @@ const observeBoss: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(source, id) {
-    const file = id.split('?')[0]?.replaceAll('\\', '/')
-    const local = file?.split(`/packages/${engine}/src/`)[1]
+    const local = battleSourceFile(id, engine)
     if (!local) return null
     const additional =
       engine === 'game' ? gamePresentation(source, local) : reforgeDrop(source, local)
     if (additional !== null) return { code: additional, map: null }
     const gameSprites = '/packages/game/src/present/battle/draw-battle-sprites.ts'
     const reforgeSprites = 'packages/reforge/src/battle/present-battle.ts'
-    if (file?.endsWith(gameSprites))
+    if (engine === 'game' && local === 'present/battle/draw-battle-sprites.ts')
       return { code: instrumentGameBattle(source, gameSprites).code, map: null }
-    if (file?.endsWith(`/${reforgeSprites}`))
+    if (engine === 'reforge' && local === 'battle/present-battle.ts')
       return { code: instrumentReforgeBattle(source, reforgeSprites).code, map: null }
-    if (file?.endsWith('/packages/reforge/src/battle/battle-session.ts')) {
+    if (engine === 'reforge' && local === 'battle/battle-session.ts') {
       let code = after(
         source,
         '        enemies.push(draw)',
@@ -203,7 +203,7 @@ ${dialogue}`,
         map: null,
       }
     }
-    if (file?.endsWith('/packages/reforge/src/battle/battle-world-result.ts')) {
+    if (engine === 'reforge' && local === 'battle/battle-world-result.ts') {
       const anchor = '  rng: () => number = Math.random,'
       assert.equal(source.split(anchor).length, 2)
       return {
@@ -223,8 +223,9 @@ const observeForeground: Plugin = {
   apply: 'serve',
   enforce: 'pre',
   transform(source, id) {
-    const path = id.split('?')[0]?.replaceAll('\\', '/')
-    if (path?.endsWith('/packages/game/src/present/battle/present-battle.ts')) {
+    const local = battleSourceFile(id, engine)
+    if (!local) return null
+    if (engine === 'game' && local === 'present/battle/present-battle.ts') {
       const anchor = '    const settlement = state.settlement'
       return {
         code: replaceOnce(
@@ -236,7 +237,7 @@ ${anchor}`,
         map: null,
       }
     }
-    if (path?.endsWith('/packages/game/src/present/present.ts')) {
+    if (engine === 'game' && local === 'present/present.ts') {
       const actor = '      draw: (f) => drawSprite(f, capturedSprite, capturedSX, capturedSY + 7),'
       let code = replaceOnce(
         source,
@@ -286,7 +287,7 @@ ${anchor}`,
       )
       return { code, map: null }
     }
-    if (path?.endsWith('/packages/game/src/present/screen-shake.ts')) {
+    if (engine === 'game' && local === 'present/screen-shake.ts') {
       const up = after(
         source,
         '      indices.fill(0, (SCREEN_H - level) * SCREEN_W, SCREEN_H * SCREEN_W)',
@@ -301,7 +302,7 @@ ${anchor}`,
         map: null,
       }
     }
-    if (path?.endsWith('/packages/reforge/src/screen-shake-presentation.ts')) {
+    if (engine === 'reforge' && local === 'screen-shake-presentation.ts') {
       return {
         code: after(
           source,
@@ -311,7 +312,7 @@ ${anchor}`,
         map: null,
       }
     }
-    if (path?.endsWith('/packages/game/src/shell/bootstrap.ts')) {
+    if (engine === 'game' && local === 'shell/bootstrap.ts') {
       return {
         code: after(
           source,
@@ -321,11 +322,13 @@ ${anchor}`,
         map: null,
       }
     }
-    const reforgeTarget = REFORGE_RENDER_TARGETS.find((file) => path?.endsWith(`/${file}`))
+    const reforgeTarget = REFORGE_RENDER_TARGETS.find(
+      (file) => file === `packages/${engine}/src/${local}`,
+    )
     if (reforgeTarget)
       return { code: instrumentReforgeRenderEvidence(source, reforgeTarget).code, map: null }
 
-    if (path?.endsWith('/packages/reforge/src/main.ts')) {
+    if (engine === 'reforge' && local === 'main.ts') {
       const surfaces = after(
         source,
         '      globalThis.__defeat?.reforgeDraw(true)',
@@ -362,14 +365,13 @@ ${anchor}`,
       }`,
       )
       if (observesFilms) {
-        const end = '    syncDitherDebugDataset()\n  }\n\n  /** 调试层'
-        composed = replaceOnce(
+        // Held frames and the battle layer return before the world finishes drawing.
+        composed = after(
           composed,
-          end,
+          '    worldOutputComposed = true',
           `    globalThis.__bossForeground?.reforgeRainDraw(activeScene.scene.id,
       cinematicLayerDrawn ? frameAnimationPresentation.visibleFrame : undefined,
-      frameAnimationPresentation.mode, fadeDriver.value, presentedWorldDialogue)
-${end}`,
+      frameAnimationPresentation.mode, fadeDriver.value, presentedWorldDialogue)`,
         )
       }
       return {
@@ -383,7 +385,7 @@ ${end}`,
         map: null,
       }
     }
-    if (path?.endsWith('/packages/reforge/src/dialog/dialog-box.ts')) {
+    if (engine === 'reforge' && local === 'dialog/dialog-box.ts') {
       const update = '    this.update(nowMs)'
       return {
         code: replaceOnce(

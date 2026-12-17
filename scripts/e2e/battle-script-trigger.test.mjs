@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import test from 'node:test'
+import { fileURLToPath } from 'node:url'
 import vm from 'node:vm'
 import { tsImport } from 'tsx/esm/api'
 import ts from 'typescript'
@@ -49,8 +50,8 @@ test('chapter battle probes both observe the accepted native trigger owner', asy
   const engine = process.env.Q2_DEFEAT_ENGINE
   process.env.Q2_DEFEAT_ENGINE = 'reforge'
   try {
-    const file = '/packages/reforge/src/main.ts'
-    const source = await readFile(new URL(`../..${file}`, import.meta.url), 'utf8')
+    const file = fileURLToPath(new URL('../../packages/reforge/src/main.ts', import.meta.url))
+    const source = await readFile(file, 'utf8')
     const defeat = await tsImport('./battle-scripted-defeat.config.mts', import.meta.url)
     const escapeConfig = await tsImport('./battle-enemy-escape-reforge.config.mts', import.meta.url)
     const contact = defeat.default.plugins.find(
@@ -59,14 +60,17 @@ test('chapter battle probes both observe the accepted native trigger owner', asy
     const flee = escapeConfig.default.plugins.find(
       (plugin) => plugin.name === 'reforge-native-enemy-escape',
     )
+    for (const plugin of [contact, flee]) {
+      assert(plugin.transform(source, `/other-checkout/${file}`) === null, plugin.name)
+    }
     assertTrigger(
-      contact.transform(source, file).code,
+      contact.transform(source, `${file}?t=1`).code,
       '__defeat?.reforgeContact',
       's093',
       'e1759',
       { col: 55, row: 8, height: 0 },
     )
-    assertTrigger(flee.transform(source, file), '__enemyEscape?.entry', 's036', 'e602', {
+    assertTrigger(flee.transform(source, `${file}?t=1`), '__enemyEscape?.entry', 's036', 'e602', {
       col: 73,
       row: 10,
       height: 0,
