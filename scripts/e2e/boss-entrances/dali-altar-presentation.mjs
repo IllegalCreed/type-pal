@@ -4,6 +4,7 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { isBottomEdgeCull } from './presented-world.mjs'
 import { inspectRainRouteFrames } from './rain-route-presentation.mjs'
 import { inspectWorldDialogueCoverage } from './world-dialogue-coverage.mjs'
 
@@ -464,37 +465,6 @@ function inspectRainStreetCast({ events, source, reveal, flight, threaten, first
   })
 }
 
-// A sprite can overlap the final four rows and still fail the event viewport
-// test. Its selected pose proves a movement step, never a submitted sprite.
-function altarEdgePose(actor, camera, game) {
-  const { position, rect, cullVy } = actor
-  if (
-    !game &&
-    (actor.reason !== 'event-viewport' ||
-      !isDeepStrictEqual(actor.eventViewport, [320, 200]) ||
-      actor.height !== 0)
-  )
-    return false
-  if (
-    !Array.isArray(rect) ||
-    rect.length !== 4 ||
-    !rect.every(Number.isSafeInteger) ||
-    rect[2] <= 0 ||
-    rect[3] <= 0
-  )
-    return false
-  const [left, top, width, height] = rect
-  const screenY = top - camera[1]
-  return (
-    left < camera[0] + 320 &&
-    left + width > camera[0] &&
-    screenY < 200 &&
-    cullVy === screenY + 4 &&
-    cullVy >= 200 &&
-    isDeepStrictEqual(position, [left + Math.floor(width / 2), top + height - 7])
-  )
-}
-
 export function inspectDaliAltar({ events, draws, boundaries, source, spec, game }) {
   const { trigger, launch, won, control } = boundaries
   const issues = []
@@ -634,7 +604,7 @@ export function inspectDaliAltar({ events, draws, boundaries, source, spec, game
       const valid =
         !Object.hasOwn(actors, id) &&
         spec.watched.includes(id) &&
-        altarEdgePose(actor, camera, game)
+        isBottomEdgeCull(actor, camera, game)
       check(`${id} was omitted by the original bottom-edge culling rule`, valid, true)
       if (!valid) continue
       const witness = { pose: poseOf(actor), rect: actor.rect, camera, cullVy: actor.cullVy }
