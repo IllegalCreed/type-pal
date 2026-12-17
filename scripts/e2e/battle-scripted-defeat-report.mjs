@@ -5,7 +5,7 @@ import {
   makeReforgeDefeatSave,
   defeatScenario as spec,
 } from './battle-scripted-defeat-scenario.mjs'
-import { assertWorldBattleInputs } from './battle-world-inputs.mjs'
+import { assertWorldBattleInputs, checkLogicAdvances } from './battle-world-inputs.mjs'
 import { encodeEvidenceArtifact, readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertInputLedger } from './input-ledger.mjs'
 
@@ -140,28 +140,6 @@ function checkPage(row, trace) {
     ],
     'returned world after closing the menu',
   )
-}
-
-function checkLogicAdvances(actions, engine) {
-  let prior = 0
-  for (const { gameLogic, phase, kind } of actions) {
-    if (engine !== 'game' || kind !== 'press') {
-      assert.equal(gameLogic, undefined, 'unexpected Game frame')
-      continue
-    }
-    // The title movie can run before the Game clock exists. A restore can
-    // also reset it, so only compare successive frames within the story.
-    if (phase === 'restore' && !gameLogic) continue
-    const { dispatchedFrame, observedFrame } = gameLogic ?? {}
-    assert(
-      Number.isSafeInteger(dispatchedFrame) &&
-        dispatchedFrame >= prior &&
-        Number.isSafeInteger(observedFrame) &&
-        observedFrame > dispatchedFrame,
-      'missing Game logic advance',
-    )
-    if (phase !== 'restore') prior = observedFrame
-  }
 }
 
 export async function readDefeatRecording(absolute, report, engine, profile) {
