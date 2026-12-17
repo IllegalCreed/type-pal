@@ -13,9 +13,10 @@ import {
   readIslandGameCheckpoint,
   readIslandReforgeCheckpoint,
 } from './fairy-island-checkpoint.mjs'
+import { openIslandGameSlot } from './fairy-island-game-slot.mjs'
 import { executeFixedRoute, fixedRoutePlan } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
-import { islandGameObserverScript } from './island-game-observer.mjs'
+import { assertIslandGameTrace, islandGameObserverScript } from './island-game-observer.mjs'
 import { kitchenReady } from './kitchen-contract.mjs'
 import { readLongEvidenceArchive, writeLongEvidenceArtifact } from './long-evidence.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
@@ -26,11 +27,27 @@ import {
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
 import { storyPageEvidence } from './story-page-evidence.mjs'
-import {
-  assertWaterMoonPalaceGameTrace,
-  installWaterMoonPalaceGameObserver,
-} from './water-moon-palace-game-observer.mjs'
+import { installWaterMoonPalaceGameObserver } from './water-moon-palace-game-observer.mjs'
 import { waterMoonPalaceObserverScript } from './water-moon-palace-reforge-trace.mjs'
+
+function palaceDoorBounds(engine, trace, rendered) {
+  const triggers =
+    engine === 'game'
+      ? trace.events.filter(
+          ({ kind, channel, actor, ip }) =>
+            kind === 'command' && channel === 'trigger' && actor === 348 && ip === 4415,
+        )
+      : trace.causes.filter(
+          ({ phase, author }) =>
+            phase === 'run-started' && author?.entity === 'e348' && author.channel === 'trigger',
+        )
+  assert.equal(triggers.length, 1, 'one native palace door trigger required')
+  return {
+    startAtMs: triggers[0].atMs,
+    startOrder: triggers[0].order,
+    endAtMs: rendered.frames.at(-1).atMs,
+  }
+}
 
 export async function runPalaceOvernight(args = process.argv.slice(2), live) {
   const { values: options } = parseArgs({
@@ -48,7 +65,7 @@ export async function runPalaceOvernight(args = process.argv.slice(2), live) {
   const scene = 's020'
   const verifyRestore = (archive, expected) => {
     if (game) {
-      assertWaterMoonPalaceGameTrace(archive)
+      assertIslandGameTrace(archive, '011')
       assert.equal(archive.gameRestores.length, 1)
       assert.equal(archive.gameRestores[0].source, 'commit:loadGameFromSlot')
       return assertBoatGameRestore(expected, archive.gameRestores[0].payload)
@@ -184,53 +201,7 @@ ${palacePresentationObserver(engine)}`,
         const restore = async (bytes, position, label) => {
           page = await newPage(label)
           if (game) {
-            await page.goto(baseURL)
-            await until(
-              async () => {
-                const reject = page.getByRole('button', { name: '拒绝', exact: true })
-                if (await reject.isVisible()) await reject.click()
-                const enter = page.locator('#boot-loading-enter-btn')
-                if (await enter.isVisible()) await enter.click()
-                const prompt = page.getByText('点击屏幕开始 / Click to start', { exact: true })
-                if (await prompt.isVisible()) await prompt.click()
-                const movie = await page.evaluate(() => document.querySelector('video')?.currentSrc)
-                if (movie) {
-                  await press('Enter', 'close title prelude')
-                  await until(
-                    () => page.evaluate(() => document.querySelector('video')?.currentSrc),
-                    (next) => next !== movie,
-                    'title prelude closed',
-                  )
-                  return false
-                }
-                return (await snapshot())?.menu?.kind === 'opening'
-              },
-              Boolean,
-              'native title menu',
-              60_000,
-            )
-            const staged = await page.evaluate(async (text) => {
-              const { Save } = await import('/src/core/save/api.ts')
-              const { parseImportedSave, serializeSave } = await import('/src/tools/save-io.ts')
-              if ((await Save.listSlots()).length)
-                throw new Error('new Game context inherited a slot')
-              await Save.saveSlot(1, parseImportedSave(text))
-              return serializeSave(await Save.loadSlot(1))
-            }, bytes.toString('utf8'))
-            assert.equal(sha256(staged), sha256(bytes))
-            await press('ArrowDown', 'select continue')
-            await until(
-              snapshot,
-              (s) => s.menu?.kind === 'opening' && s.menu.cursor === 1,
-              'continue selected',
-            )
-            await press('Enter', 'open save selection')
-            await until(
-              snapshot,
-              (s) => s.menu?.kind === 'save-slot' && s.menu.cursor === 0,
-              'formal slot selected',
-            )
-            await press('Enter', 'load formal Game slot')
+            await openIslandGameSlot({ page, baseURL, until, press, snapshot, bytes })
           } else {
             await page.route('**/__011-checkpoint.json', (route) =>
               route.fulfill({ contentType: 'application/json', body: bytes }),
@@ -247,7 +218,7 @@ ${palacePresentationObserver(engine)}`,
           await waitForOpeningFrame(page, until)
           return { restored, proof: verifyRestore(await archive(), JSON.parse(bytes)) }
         }
-        const walk = (plan, mode, beforeFirstInput) =>
+        const walk = (plan, beforeFirstInput) =>
           executeFixedRoute({
             beforeFirstInput,
             page,
@@ -266,7 +237,11 @@ ${palacePresentationObserver(engine)}`,
                 : page.evaluate(() => window.__readErrandRouteEvidence()),
             finished: (state) =>
               same(state.position, plan.completion.position) &&
-              (mode === 'ready' ? ready(state) : game ? !!state.dialog : !!state.runtime?.dialogue),
+              (plan.completion.mode === 'ready'
+                ? ready(state)
+                : game
+                  ? !!state.dialog
+                  : !!state.runtime?.dialogue),
           })
         try {
           const restored = live
@@ -294,7 +269,7 @@ ${palacePresentationObserver(engine)}`,
             engine,
             0,
             firstDirection,
-            (beforeFirstInput) => walk(approach, 'dialogue', beforeFirstInput),
+            (beforeFirstInput) => walk(approach, beforeFirstInput),
           )
           console.log(`[011/${engine}] reached the door dialogue by the frozen input plan`)
           phase = 'door-through-morning'
@@ -358,28 +333,12 @@ ${palacePresentationObserver(engine)}`,
           if (capture.enabled) assert(rendered.media.length > 0)
           if (live) {
             const trace = await archive()
-            const triggers = game
-              ? trace.events.filter(
-                  ({ kind, channel, actor, ip }) =>
-                    kind === 'command' && channel === 'trigger' && actor === 348 && ip === 4415,
-                )
-              : trace.causes.filter(
-                  ({ phase, author }) =>
-                    phase === 'run-started' &&
-                    author?.entity === 'e348' &&
-                    author.channel === 'trigger',
-                )
-            assert.equal(triggers.length, 1, 'one native palace door trigger required')
-            report.storyBounds = {
-              startAtMs: triggers[0].atMs,
-              startOrder: triggers[0].order,
-              endAtMs: rendered.frames.at(-1).atMs,
-            }
+            report.storyBounds = palaceDoorBounds(engine, trace, rendered)
             await recordLiveStory({
               report,
               out,
               point: { scene, position: end, facing: 'up' },
-              archive,
+              archive: () => trace,
               persist,
             })
             return
@@ -406,26 +365,10 @@ ${palacePresentationObserver(engine)}`,
             )
           const saved = JSON.parse(bytes)
           const trace = await archive()
-          const triggers = game
-            ? trace.events.filter(
-                ({ kind, channel, actor, ip }) =>
-                  kind === 'command' && channel === 'trigger' && actor === 348 && ip === 4415,
-              )
-            : trace.causes.filter(
-                ({ phase, author }) =>
-                  phase === 'run-started' &&
-                  author?.entity === 'e348' &&
-                  author.channel === 'trigger',
-              )
-          assert.equal(triggers.length, 1, 'one native palace door trigger required')
-          report.storyBounds = {
-            startAtMs: triggers[0].atMs,
-            startOrder: triggers[0].order,
-            endAtMs: rendered.frames.at(-1).atMs,
-          }
+          report.storyBounds = palaceDoorBounds(engine, trace, rendered)
           let captureProof
           if (game) {
-            assertWaterMoonPalaceGameTrace(trace)
+            assertIslandGameTrace(trace, '011')
             const save = trace.saveCaptures.at(-1)
             const completion = trace.saveCompletions.at(-1)
             assert.equal(completion.captureSeq, save.seq)
@@ -449,7 +392,7 @@ ${palacePresentationObserver(engine)}`,
           phase = 'fresh-morning-control'
           const fresh = await restore(bytes, end, 'fresh post-overnight checkpoint')
           assert(finished(fresh.restored))
-          await walk(walkingProof, 'ready')
+          await walk(walkingProof)
           report.contextTraces.push(await persist(out, '011-fresh-trace.json', await archive()))
           report.checks.terminalRestore = 'passed'
           report.persistence = { ...fresh.proof, freshContext: true }
