@@ -102,13 +102,18 @@ function installBossForeground({
     })
   }
 
-  function canvasState(context) {
+  function sampleColors(context) {
     const { width, height } = context.canvas
-    const colors = [0.2, 0.48, 0.79].flatMap((x) =>
+    return [0.2, 0.48, 0.79].flatMap((x) =>
       [0.18, 0.47, 0.72].map((y) =>
         Array.from(context.getImageData(Math.floor(x * width), Math.floor(y * height), 1, 1).data),
       ),
     )
+  }
+
+  function canvasState(context) {
+    const { width, height } = context.canvas
+    const colors = sampleColors(context)
     const black =
       colors.every(([r, g, b]) => r === 0 && g === 0 && b === 0) &&
       context.getImageData(0, 0, width, height).data.every((value, i) => i % 4 === 3 || value === 0)
@@ -190,26 +195,23 @@ function installBossForeground({
       notePlatePixels,
     })
   }
-  function commit(frame, context, step) {
-    if (includesParty) frame = { ...frame, party: observation.worldDraw()?.party }
-    if (visitScenes && step !== undefined) frame = { ...frame, ditherStep: step }
-    const signature = JSON.stringify(frame)
-    const entering = entrance && frame.scene === scene && !entered
+
+  function sceneTransition(sceneId) {
+    const entering = entrance && sceneId === scene && !entered
     const ended = (handoffScene || scriptedReturn) && observation.read().ended
-    const arriving = handoffScene && frame.scene === handoffScene && !successor && ended
+    const arriving = handoffScene && sceneId === handoffScene && !successor && ended
     const returning = scriptedReturn && !returned && ended
-    const leaving = handoffScene && frame.scene === scene && !successor && ended
-    const newVisit = visitScenes && lastVisit !== frame.scene
+    const leaving = handoffScene && sceneId === scene && !successor && ended
+    const newVisit = visitScenes && lastVisit !== sceneId
     // A curtain can uncover the same world submission without any actor or camera change.
-    const followReveal = handoffMatte && ended && frame.scene === handoffScene
+    const followReveal = handoffMatte && ended && sceneId === handoffScene
     const boundary = entering || arriving || returning || leaving || newVisit
-    if (previous === signature && !boundary && !followReveal) return
+    return { entering, arriving, returning, newVisit, boundary, followReveal }
+  }
+
+  function sampleWorld(frame, context, step, { boundary, followReveal }) {
     const { width, height } = context.canvas
-    const colors = [0.2, 0.48, 0.79].flatMap((x) =>
-      [0.18, 0.47, 0.72].map((y) =>
-        Array.from(context.getImageData(Math.floor(x * width), Math.floor(y * height), 1, 1).data),
-      ),
-    )
+    const colors = sampleColors(context)
     const fullFrame =
       boundary || (followReveal && !previousVisible && frame.leader.some(Boolean))
         ? context.getImageData(0, 0, width, height).data
@@ -220,19 +222,23 @@ function installBossForeground({
       (fullFrame
         ? fullFrame.some((value, index) => index % 4 !== 3 && value > 0)
         : colors.some(([red, green, blue]) => Math.max(red, green, blue) > 0))
-    if (previous === signature && previousVisible === visible) return
-    previous = signature
-    previousVisible = visible
-    lastWorldDraw = observation.event('world-drawn', { ...frame, colors, visible })
-    if (newVisit && visible) {
+    return { colors, fullFrame, visible }
+  }
+
+  function recordVisibleTransition(
+    frame,
+    { colors, fullFrame },
+    { newVisit, entering, arriving, returning },
+  ) {
+    if (newVisit) {
       lastVisit = frame.scene
       observation.event('scene-first-drawn', { ...frame, colors })
     }
-    if (entering && visible) {
+    if (entering) {
       entered = true
       observation.eventOnce('entrance-drawn', { ...frame, colors })
     }
-    if (arriving && visible) {
+    if (arriving) {
       successor = { ...frame, colors }
       if (handoffMatte)
         successor.flatColor = fullFrame.every((value, index) => value === fullFrame[index % 4])
@@ -240,10 +246,25 @@ function installBossForeground({
           : null
       observation.eventOnce('successor-drawn', successor)
     }
-    if (returning && visible) {
+    if (returning) {
       returned = { ...frame, colors }
       observation.eventOnce('scripted-return-drawn', returned)
     }
+  }
+
+  function commit(frame, context, step) {
+    if (includesParty) frame = { ...frame, party: observation.worldDraw()?.party }
+    if (visitScenes && step !== undefined) frame = { ...frame, ditherStep: step }
+    const signature = JSON.stringify(frame)
+    const transition = sceneTransition(frame.scene)
+    if (previous === signature && !transition.boundary && !transition.followReveal) return
+    const sample = sampleWorld(frame, context, step, transition)
+    const { colors, visible } = sample
+    if (previous === signature && previousVisible === visible) return
+    previous = signature
+    previousVisible = visible
+    lastWorldDraw = observation.event('world-drawn', { ...frame, colors, visible })
+    if (visible) recordVisibleTransition(frame, sample, transition)
   }
 
   function reforgeEdgeActors(draws, camera, pixels) {
