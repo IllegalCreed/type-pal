@@ -4,6 +4,7 @@ import {
   inspectClearedDialogueFrames,
   sourceDialogueGroups,
 } from '../rendered-dialogue-comparison.mjs'
+import { bindPresentedWorld, exposedWorld } from './presented-world.mjs'
 import { inspectWorldDialogueCoverage } from './world-dialogue-coverage.mjs'
 
 export function readSerialBattles({ spec, commands, body, teams, objects, enemies }) {
@@ -44,20 +45,29 @@ export function readSerialBattles({ spec, commands, body, teams, objects, enemie
   })
 }
 
-function inspectPalaceMovement(events, contact, launch, game, issues) {
-  const stage = events.filter(
-    ({ kind, visible, scene, order }) =>
-      kind === 'world-drawn' &&
-      visible &&
-      scene === 's278' &&
-      contact.order < order &&
-      order < launch.order,
-  )
+function inspectPalaceMovement(events, bindings, contact, launch, game, issues) {
+  const stage = []
+  for (const render of events) {
+    if (
+      render.kind !== 'world-render' ||
+      render.scene !== 's278' ||
+      render.order <= contact.order ||
+      render.order >= launch.order
+    )
+      continue
+    const view = exposedWorld(bindings, render)
+    if (!view) {
+      issues.push({ issue: 'palace-unbound-movement-frame', order: render.order })
+      break
+    }
+    if (view !== stage.at(-1)) stage.push(view)
+  }
   const plans = [
     ['e4741', 564, 1488, 1048, -4, 2, 4, 'down', 400, 200, 0],
     ['e4748', 38, 1408, 1104, 8, -8, 4, 'up', 100, 300, 0],
-    ['e4743', 562, 1232, 1192, 8, -4, 10, 'up', 200, 200, 2],
-    ['e4744', 544, 1200, 1176, 8, -4, 10, 'up', 500, 200, 6],
+    // At x=1240 both sprites already overlap the left edge of the camera (1248).
+    ['e4743', 562, 1232, 1192, 8, -4, 10, 'up', 200, 200, 1],
+    ['e4744', 544, 1200, 1176, 8, -4, 10, 'up', 500, 200, 5],
     ['e4745', 544, 1264, 1208, 8, -4, 10, 'up', 400, 200, 0],
   ]
   return plans.map(([id, asset, x, y, dx, dy, count, facing, pause, interval, first]) => {
@@ -69,19 +79,25 @@ function inspectPalaceMovement(events, contact, launch, game, issues) {
       frame: offset + [0, 1, 0, 2][i % 4],
     })).slice(first)
     expected.at(-1).frame = offset
+    // 35289 turns e4748 in place after the last step. The dialogue wait
+    // before this turn is not part of the movement cadence.
+    const walkingPoses = expected.length
+    if (id === 'e4748') expected.push({ ...expected.at(-1), facing: 'down', frame: 0 })
     const poses = []
     for (const view of stage) {
       const actor = view.actors[id]
-      if (!actor || (first && actor.position[0] < x + first * dx)) continue
-      const last = poses.at(-1)
-      if (last && isDeepStrictEqual(last.pose.position, actor.position)) continue
+      if (!actor) continue
       const { asset, position, facing, frame } = actor
-      poses.push({ atMs: view.atMs, order: view.order, pose: { asset, position, facing, frame } })
+      const pose = { asset, position, facing, frame }
+      if (isDeepStrictEqual(poses.at(-1)?.pose, pose)) continue
+      poses.push({ atMs: view.atMs, order: view.order, pose })
     }
     const actual = poses.map(({ pose }) => pose)
     if (!isDeepStrictEqual(actual, expected))
       issues.push({ issue: 'palace-foreground-movement', actor: id, actual, expected })
-    const timings = poses.slice(1).map(({ atMs }, i) => Math.round(atMs - poses[i].atMs))
+    const timings = poses
+      .slice(1, walkingPoses)
+      .map(({ atMs }, i) => Math.round(atMs - poses[i].atMs))
     for (const [i, actual] of timings.entries()) {
       const start = !first && i === 0
       const expected = start ? pause : interval
@@ -124,7 +140,8 @@ export function inspectSerialBattles({
   assert.equal(launches.length, source.serial.length, 'native launches in one foreground')
   const finishes = events.filter(({ kind }) => kind === 'battle-finished')
   assert.equal(finishes.length, launches.length, 'each native launch reaches its outcome')
-  const movements = inspectPalaceMovement(events, trigger, launches[0], game, issues)
+  const bindings = bindPresentedWorld(events)
+  const movements = inspectPalaceMovement(events, bindings, trigger, launches[0], game, issues)
   const battles = source.serial.map((facts, i) => {
     const stage = i + 1
     const from = launches[i]
@@ -198,8 +215,24 @@ export function inspectSerialBattles({
       .map(({ slot, turn, action: selected }) => ({ slot, turn, ...action(selected, game) }))
     check(
       stage,
-      'first round uses an actual defense for all active slots',
+      'first round uses a defense command for all active slots',
       commands.filter(({ turn }) => turn === 1).map(({ slot, kind }) => [slot, kind]),
+      facts.roles.map((_, slot) => [slot, 'defend']),
+    )
+    // Speed determines execution order. Verify each participant by slot.
+    const executed = rows
+      .filter(
+        (row) =>
+          row.kind === 'action' &&
+          row.turn === 1 &&
+          (game ? row.actor.isEnemy === false : row.action.side === 'player'),
+      )
+      .map((row) => [game ? row.actor.idx : row.action.idx, action(row.action, game).kind])
+      .sort(([left], [right]) => left - right)
+    check(
+      stage,
+      'executed defense in every active slot on the first turn',
+      executed,
       facts.roles.map((_, slot) => [slot, 'defend']),
     )
     assert(commands.some(({ turn, kind }) => turn > 1 && kind === 'attack'))
@@ -238,10 +271,9 @@ export function inspectSerialBattles({
       background: true,
     })
   })
-  const world = new Map(
-    events.filter(({ kind }) => kind === 'world-drawn').map((row) => [row.order, row]),
+  const first = events.find(
+    ({ kind, order, visible }) => kind === 'world-drawn' && visible && order < trigger.order,
   )
-  const first = [...world.values()].find(({ order, visible }) => visible && order < trigger.order)
   const startingRoles = first?.party.map(({ id }) => id)
   check(
     0,
@@ -258,51 +290,97 @@ export function inspectSerialBattles({
     source.lingerAppearance.native.sprite,
   )
 
-  const [col, row, half] = source.commands[35396].operands
+  const returnFrames = inspectPalaceReturn({
+    events,
+    bindings,
+    commands: source.commands,
+    scene: spec.scene,
+    from: finishes.at(-1),
+    through: coverage.at(-1).cues[0]?.firstComplete?.atMs,
+    control,
+    visibleSprite,
+    issues,
+  })
+  return { issues, battles, coverage, movements, returnFrames }
+}
+
+// 35392–35418 holds Li carrying Ling'er through the first speech. Only
+// after the second page does he change sprite, turn left and face down.
+function inspectPalaceReturn({
+  events,
+  bindings,
+  commands,
+  scene,
+  from,
+  through,
+  control,
+  visibleSprite,
+  issues,
+}) {
+  const [col, row, half] = commands[35396].operands
   const [x, y] = [col * 32 + half * 16, row * 16 + half * 8]
-  const gesture = source.commands[35399].operands[1]
-  const sprite = source.commands[35397].operands[1]
-  const from = finishes.at(-1)
-  const through = coverage.at(-1).cues[0]?.firstComplete?.atMs
-  const returnFrames = events.filter(
-    ({ kind, atMs, view, scene }) =>
-      kind === 'world-render' &&
-      scene === spec.scene &&
-      view !== null &&
-      from.atMs < atMs &&
-      atMs <= through,
-  )
-  assert(returnFrames.length, 'actual first palace return composed before speech')
-  for (const receipt of returnFrames) {
-    const composed = world.get(receipt.view)
-    const actual = composed && {
-      leader: composed.leader,
-      camera: composed.camera,
-      cast: Object.keys(composed.actors).sort(),
-      party: composed.party.map(({ id, spriteId, world, frame }) => [
+  const [eventId, state] = commands[35392].operands
+  assert.deepEqual([commands[35392].opcode, eventId, state], [0x49, 4750, 2])
+  const expected = [
+    [35397, 35399],
+    [35410, 35411],
+    [35410, 35413],
+  ].map(([look, turn]) => {
+    assert.deepEqual([commands[look].opcode, commands[turn].opcode], [0x65, 0x15])
+    const [direction, gesture] = commands[turn].operands
+    return {
+      leader: [x, y],
+      camera: [x - 160, y - 112],
+      // The only other actor on the first return is the stationary event in scene 278.
+      actors: [[`e${eventId - 1}`, 629, [1392, 1128], 'down', 0]],
+      party: [['li-xiaoyao', commands[look].operands[1], [x, y], direction * 3 + gesture]],
+    }
+  })
+  const changes = []
+  let firstFrames = 0
+  let wrong = false
+  for (const render of events) {
+    if (
+      render.kind !== 'world-render' ||
+      render.scene !== scene ||
+      render.order <= from.order ||
+      render.order >= control.order
+    )
+      continue
+    const draw = exposedWorld(bindings, render)
+    const actual = draw && {
+      leader: draw.leader,
+      camera: draw.camera,
+      actors: Object.entries(draw.actors).map(([id, actor]) => [
+        id,
+        actor.asset,
+        actor.position,
+        actor.facing,
+        actor.frame,
+      ]),
+      party: draw.party?.map(({ id, spriteId, world, frame }) => [
         id,
         visibleSprite(spriteId),
         world,
         frame,
       ]),
-      visible: composed.visible,
     }
-    const expected = {
-      leader: [x, y],
-      camera: [x - 160, y - 112],
-      cast: ['e4749'],
-      party: [['li-xiaoyao', sprite, [x, y], gesture]],
-      visible: true,
+    if (render.atMs <= through) {
+      firstFrames++
+      if (!wrong && !isDeepStrictEqual(actual, expected[0])) {
+        issues.push({
+          issue: 'palace-wrong-first-return-composition',
+          order: render.order,
+          actual,
+          expected: expected[0],
+        })
+        wrong = true
+      }
     }
-    if (!isDeepStrictEqual(actual, expected)) {
-      issues.push({
-        issue: 'palace-wrong-first-return-composition',
-        order: receipt.order,
-        actual,
-        expected,
-      })
-      break
-    }
+    if (!changes.length || !isDeepStrictEqual(actual, changes.at(-1))) changes.push(actual)
   }
-  return { issues, battles, coverage, movements, returnFrames: returnFrames.length }
+  assert(firstFrames, 'actual first palace return composed before speech')
+  if (!isDeepStrictEqual(changes, expected))
+    issues.push({ issue: 'palace-wrong-return-sequence', actual: changes, expected })
+  return firstFrames
 }

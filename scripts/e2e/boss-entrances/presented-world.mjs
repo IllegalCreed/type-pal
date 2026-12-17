@@ -22,6 +22,14 @@ export function bindPresentedWorld(events) {
   return bindings
 }
 
+// For intervals that require an exposed scene throughout. Scripted fades
+// and films have separate visibility rules.
+export function exposedWorld(bindings, render) {
+  const view = bindings.get(render)
+  const layer = render.backdrop
+  return view?.visible && layer?.textured && !layer.dark ? view : undefined
+}
+
 // A sprite can overlap the final four rows and still fail the event viewport
 // test. Its selected pose proves a movement step, never a submitted sprite.
 export function isBottomEdgeCull(actor, camera, game) {
