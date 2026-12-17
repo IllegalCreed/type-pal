@@ -1,137 +1,259 @@
 import assert from 'node:assert/strict'
+import { battlePlaybackIssue } from './battle-audio-cues.mjs'
+import { animationMatches, firstNumberDraws, validBattleFrames } from './battle-rendered-frames.mjs'
 
-export function verifyCoopOutcome(trace, { selection, skillId, predecessor }) {
-  const summon = skillId === '351'
-  assert(trace && !trace.overflow && trace.errors.length === 0, JSON.stringify(trace?.errors))
-  const command = trace.commands.find(({ kind }) => kind === 'coop')
-  const cast = trace.actions.find(({ kind }) => kind === 'coop')
-  assert(command && cast, 'native cooperative command or core action missing')
-  assert.equal(command.skillId, skillId)
-  assert.equal(cast.skillId, skillId)
-  assert.equal(cast.actorId, 'li-xiaoyao')
-  assert.deepEqual(cast.native.lastAction.coopContributors, [0, 1])
+const leader = 'li-xiaoyao'
+const party = [leader, 'zhao-linger', 'lin-yueru']
+
+function checkCast(trace, skillId, targetId) {
+  assert.equal(trace.commands.length, 1, 'expected one cooperative command')
+  const [command] = trace.commands
+  const expected = [1, leader, 'coop', skillId, targetId]
+  const move = ({ turn, actorId, kind, skillId, targetId }) => [
+    turn,
+    actorId,
+    kind,
+    skillId,
+    targetId,
+  ]
+  assert.deepEqual(move(command), expected, 'cooperative command')
+  assert.equal(command.source, 'BattleCommandSelection:submit:pendingActions.set')
+  const [cast] = trace.actions
+  assert.equal(
+    trace.actions.filter((a) => a.kind === 'coop').length,
+    1,
+    'expected one cooperative action',
+  )
+  assert.deepEqual(move(cast), expected, 'first cooperative action')
+  assert.equal(cast.source, 'BattleSession:stepBattle:before-lastAction-consumption')
+  assert(command.order < cast.order, 'action before submission')
+  const native = cast.native?.lastAction
+  assert(native, 'missing native cooperative action')
   assert.deepEqual(
-    cast.before.players.map(({ hp }) => hp),
+    [native.side, native.idx, native.kind, native.skillId, native.coopContributors],
+    ['player', 0, 'coop', skillId, [0, 1]],
+    'native cooperative contributors',
+  )
+  for (const state of [cast.before, cast.after]) {
+    assert.deepEqual(
+      state.players.map((p) => p.id),
+      party,
+      'cooperative player order',
+    )
+    assert.deepEqual(
+      state.players.map((p) => p.mp),
+      [4, 3, 5],
+      'cooperative MP changed',
+    )
+  }
+  assert.deepEqual(
+    cast.before.players.map((p) => p.hp),
     [90, 130, 1],
   )
   assert.deepEqual(
-    cast.after.players.map(({ mp }) => mp),
-    [4, 3, 5],
+    cast.before.enemies.map((e) => e && [e.id, e.slot, e.hp]),
+    [['bee-1', 0, 32], ['bee-2', 1, 32], null, null, null],
+    'initial enemies',
   )
+  assert.deepEqual(cast.before, trace.start.state, 'initial state changed before casting')
   assert.deepEqual(cast.after.inventory, cast.before.inventory)
   assert.equal(cast.after.money, cast.before.money)
   assert.deepEqual(cast.native.growthAfter, cast.native.growthBefore)
-  const frames = trace.presentations.filter(
+  return cast
+}
+
+function checkSound(trace, cast, assetId) {
+  const issue = battlePlaybackIssue(trace)
+  assert.equal(issue, null, issue ?? 'invalid cooperative audio')
+  const nextAction = trace.actions[1]?.order ?? Infinity
+  const request = trace.audioEvents.find(
     (event) =>
-      event.kind === 'battle-frame' &&
-      event.payload.turn === 1 &&
-      event.payload.animation?.kind === 'coop',
+      event.kind === 'sfx-request' &&
+      event.assetId === assetId &&
+      event.order > cast.order &&
+      event.order < nextAction,
   )
-  const fire = frames.flatMap(({ payload }) =>
-    (payload.magicOverlays ?? []).filter(({ spriteChunk }) => spriteChunk === (summon ? 13 : 27)),
-  )
-  assert(fire.length, 'missing actually painted skill FIRE frames')
-  const settledHp = cast.after.players.map(({ hp }) => hp)
-  if (summon) {
-    assert.equal(selection.phase, 'menu')
-    assert.equal(command.targetId, null)
-    assert.equal(command.targetSide, 'enemy')
-    assert.deepEqual(settledHp, [2, 42, 1])
-    const hits = cast.native.lastAction.magicHits
-    assert.deepEqual(
-      hits.map(({ idx }) => idx),
-      [0, 1],
-    )
-    assert(cast.after.enemies.filter(Boolean).every(({ hp }) => hp === 0))
-    assert(
+  assert(
+    request &&
       trace.audioEvents.some(
-        ({ kind, assetId }) => kind === 'sfx-start' && assetId === 'sound.pal.303',
+        (event) => event.kind === 'sfx-start' && event.cueId === request.cueId,
       ),
-      'missing real summon sound',
-    )
-    assert(
-      frames.some(({ payload }) => payload.players.length === 0),
-      'missing summon fade',
-    )
-    const spirit = frames.flatMap(({ payload }) => (payload.summon ? [payload.summon] : []))
-    assert(spirit.length > 1 && spirit[0].frameIndex === 0, 'missing actual 武神 sprite draws')
-    assert(
-      spirit.every(({ x, y }) => x === 232 && y === 187),
-      '武神出场偏移应独立于 FIRE13',
-    )
-    return {
-      selection,
-      settledHp,
-      hits,
-      summon: {
-        first: spirit[0],
-        distinctFrames: new Set(spirit.map((draw) => draw.frameIndex)).size,
-      },
-      firstFire: fire[0],
-    }
-  }
-  assert.deepEqual(cast.after.enemies, cast.before.enemies)
-  const recovery = trace.presentations.find(
-    ({ kind, payload }) =>
-      kind === 'battle-frame' &&
-      payload.turn === 1 &&
-      payload.numbers.some(
-        ({ side, tone, value }) => side === 'player' && tone === 'yellow' && value === 37,
-      ),
+    'cooperative sound was not started',
   )
-  if (predecessor) {
-    assert.equal(selection.targetSide, 'enemy')
-    assert.equal(command.targetId, 'bee-2')
-    assert.deepEqual(settledHp, [1, 10, 1])
-    assert.equal(recovery, undefined)
-  } else {
-    assert.equal(selection.targetSide, 'ally')
-    assert.equal(command.targetId, 'zhao-linger')
-    assert.equal(cast.targetId, command.targetId)
-    assert.equal(cast.native.lastAction.targetAllyIdx, 1)
-    assert.deepEqual(cast.native.lastAction.hpAfterContribution, [1, 10, 1])
-    assert.deepEqual(settledHp, [1, 47, 1])
-    const firstFire = fire[0]
-    assert.deepEqual([firstFire.frameIndex, firstFire.x, firstFire.y], [0, 224, 164])
-    assert(fire.every(({ x, y }) => x === firstFire.x && y === firstFire.y))
-    assert(recovery, 'missing target recovery number')
-    assert(recovery.payload.numbers.some(({ slot, age }) => slot === 1 && age === 0))
-    assert.deepEqual(
-      recovery.payload.players.map(({ x, y }) => [x, y]),
-      [
-        [180, 180],
-        [234, 170],
-        [270, 146],
-      ],
-      'recovery must appear after party poses return',
-    )
-    assert.equal(recovery.payload.magicOverlays, undefined)
-    assert(
-      !frames.some(({ payload }) => payload.numbers.some(({ tone }) => tone === 'blue')),
-      'HP contribution damage was rendered as a hit',
-    )
-    assert(
-      trace.audioEvents.some(
-        ({ kind, assetId }) => kind === 'sfx-start' && assetId === 'sound.pal.138',
-      ),
-      'missing started authored skill effect sound',
-    )
-    const otherActions = trace.actions.filter(
-      ({ turn, actorId, actorSide }) => turn === 1 && !actorSide && actorId !== cast.actorId,
-    )
-    assert.deepEqual(
-      otherActions.map(({ actorId, kind }) => [actorId, kind]),
-      [
-        ['zhao-linger', 'pass'],
-        ['lin-yueru', 'pass'],
-      ],
-    )
+}
+
+// Redraws can repeat the same image. Neither authored spell loops its effect sheet.
+function checkFrames(draws, frameCount, x, y, label) {
+  let last = -1
+  for (const draw of draws) {
+    assert.equal(draw.x, x, label)
+    assert.equal(draw.y, y, label)
+    assert(draw.frameIndex === last || draw.frameIndex === last + 1, label)
+    last = draw.frameIndex
   }
+  assert.equal(last, frameCount - 1, label)
+  return draws[0]
+}
+
+function checkSummon(trace, selection, frames, settledHp, firstFire) {
+  const [cast] = trace.actions
+  assert.equal(selection.phase, 'menu')
+  assert.equal(trace.commands[0].targetSide, 'enemy')
+  assert.equal(cast.targetSide, 'enemy')
+  assert.deepEqual(cast.native.lastAction.hpAfterContribution, [2, 42, 1], 'summon contribution')
+  assert.deepEqual(settledHp, [2, 42, 1])
+  const hits = cast.native.lastAction.magicHits
+  assert.deepEqual(
+    hits.map(({ idx, hpLost }) => [idx, hpLost]),
+    [
+      [0, 32],
+      [1, 32],
+    ],
+    'summon damage',
+  )
+  assert.deepEqual(
+    cast.after.enemies.map((e) => e && [e.id, e.slot, e.hp, e.alive]),
+    [['bee-1', 0, 0, false], ['bee-2', 1, 0, false], null, null, null],
+    'summon enemies',
+  )
+  const spirit = frames.flatMap(({ payload }) => (payload.summon ? [payload.summon] : []))
+  const first = checkFrames(spirit, 4, 232, 187, '武神 spirit frames')
+  assert(
+    frames.some(({ payload }) => payload.players.length === 0),
+    'missing summon fade',
+  )
+  assert(
+    trace.presentations.some(
+      ({ kind, order, payload }) =>
+        kind === 'battle-frame' &&
+        order > frames.at(-1).order &&
+        payload.phase === 'won' &&
+        payload.settlement === 'exp-cash',
+    ),
+    'missing victory settlement',
+  )
   return {
     selection,
     settledHp,
-    targetId: cast.targetId,
-    firstFire: fire[0],
-    recovery: recovery?.payload.numbers[0],
+    hits,
+    summon: { first, distinctFrames: new Set(spirit.map((draw) => draw.frameIndex)).size },
+    firstFire,
   }
+}
+
+function checkSupport(trace, selection, frames, settledHp, firstFire, predecessor) {
+  const [cast, next] = trace.actions
+  assert.deepEqual(
+    [selection.phase, selection.targetIndex, selection.targetSide],
+    ['target', 1, predecessor ? 'enemy' : 'ally'],
+    'cooperative target',
+  )
+  assert(next && next.order > cast.order, 'missing cooperative pass')
+  assert.deepEqual(cast.after.enemies, cast.before.enemies)
+  // A following enemy strike may hit the same slot. Read the first appearance of
+  // each number before the party's next action, after the formation has dispersed.
+  const observed = firstNumberDraws(
+    frames.filter((f) => f.order > cast.order && f.order < next.order),
+  )
+  if (predecessor) {
+    assert.equal(cast.native.lastAction.targetEnemyIdx, 1)
+    assert.deepEqual(settledHp, [1, 10, 1])
+    assert.equal(observed.length, 0, 'unexpected predecessor recovery')
+    return { selection, settledHp, targetId: cast.targetId, firstFire }
+  }
+  assert.equal(cast.native.lastAction.targetAllyIdx, 1)
+  assert.deepEqual(cast.native.lastAction.hpAfterContribution, [1, 10, 1], 'healing contribution')
+  assert.deepEqual(settledHp, [1, 47, 1])
+  assert.deepEqual(
+    observed.map(({ number: n }) => [n.side, n.slot, n.tone, n.value, n.age]),
+    [['player', 1, 'yellow', 37, 0]],
+    'target recovery number',
+  )
+  const [{ frame, number }] = observed
+  assert.deepEqual(
+    frame.payload.players.map(({ slot, x, y }) => [slot, x, y]),
+    [
+      [0, 180, 180],
+      [1, 234, 170],
+      [2, 270, 146],
+    ],
+    'recovery must appear after party poses return',
+  )
+  assert.equal(frame.payload.magicOverlays, undefined)
+  assert(
+    !frames.some(
+      ({ payload }) =>
+        payload.animation?.kind === 'coop' && payload.numbers.some((n) => n.tone === 'blue'),
+    ),
+    'HP contribution damage was rendered as a hit',
+  )
+  const teammates = trace.actions.filter((a) => a.turn === 1 && !a.actorSide && a !== cast)
+  assert.deepEqual(
+    teammates.map((a) => [a.actorId, a.kind, a.native.inaction]),
+    [
+      ['zhao-linger', 'pass', 'cooperative-action'],
+      ['lin-yueru', 'pass', 'cooperative-action'],
+    ],
+    'cooperative pass',
+  )
+  return { selection, settledHp, targetId: cast.targetId, firstFire, recovery: number }
+}
+
+// Both probes stop before trial teardown: selection on turn two or the first
+// victory screen. Their native recordings do not claim a terminal settlement.
+export function verifyCoopOutcome(trace, { selection, skillId, predecessor, runId }) {
+  assert(trace && !trace.overflow && trace.errors.length === 0, JSON.stringify(trace?.errors))
+  assert.deepEqual(
+    [trace.engine, trace.scenarioId, trace.runId, trace.random],
+    ['reforge', skillId, runId, { algorithm: 'mulberry32', seed: 6 }],
+    'cooperative identity',
+  )
+  for (const group of [
+    [trace.start],
+    trace.commands,
+    trace.actions,
+    trace.audioEvents,
+    trace.presentations,
+  ]) {
+    assert(
+      group.every(
+        (event) =>
+          event?.engine === 'reforge' && event.scenarioId === skillId && event.runId === runId,
+      ),
+      'cooperative event identity',
+    )
+  }
+  const summon = skillId === '351'
+  assert.equal(selection.menuIndex, 2, 'cooperative menu')
+  const targetId = summon ? null : predecessor ? 'bee-2' : 'zhao-linger'
+  const cast = checkCast(trace, skillId, targetId)
+  const settledHp = cast.after.players.map((p) => p.hp)
+  const rendered = trace.presentations.filter((event) => event.kind === 'battle-frame')
+  assert(validBattleFrames(rendered, 'reforge', 3), 'invalid rendered cooperative frames')
+  const frames = rendered.filter(
+    (f) => f.payload.turn === 1 && f.payload.animation?.kind === 'coop',
+  )
+  assert(
+    frames.length && frames.every((f) => f.order > cast.order && animationMatches(f, cast)),
+    'cooperative animation',
+  )
+  const fire = frames.flatMap(({ payload }) => payload.magicOverlays ?? [])
+  assert(
+    fire.every((m) => m.spriteChunk === (summon ? 13 : 27)),
+    'FIRE source',
+  )
+  checkSound(trace, cast, summon ? 'sound.pal.303' : 'sound.pal.138')
+  if (summon) {
+    const firstFire = checkFrames(fire, 8, 120, 146, 'FIRE13')
+    return checkSummon(trace, selection, frames, settledHp, firstFire)
+  }
+  // On the frozen predecessor, a single-ally effect was aimed at the second bee.
+  const firstFire = checkFrames(
+    fire,
+    20,
+    predecessor ? 130 : 224,
+    predecessor ? 100 : 164,
+    'FIRE27',
+  )
+  return checkSupport(trace, selection, rendered, settledHp, firstFire, predecessor)
 }

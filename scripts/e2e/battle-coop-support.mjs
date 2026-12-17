@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { verifyCoopOutcome } from './battle-coop-outcome.mjs'
+import { recordBattlePage } from './battle-page.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 import { encodeEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -72,6 +73,20 @@ async function authoredFiles() {
   return { [actorsPath]: actors, [skillsPath]: skills }
 }
 
+async function spellSources() {
+  const { assets } = JSON.parse(
+    await readFile(resolve(repoRoot, projectPath, 'assets/index.json'), 'utf8'),
+  )
+  const ids = summon
+    ? ['effect-sprite.pal.magic.013', 'battle-sprite.pal.player.010', 'sound.pal.303']
+    : ['effect-sprite.pal.magic.027', 'sound.pal.138']
+  return ids.map((id) => {
+    const asset = assets[id]
+    assert.equal(asset?.kind, id.split('.')[0], `unexpected co-op asset ${id}`)
+    return `${projectPath}/${asset.path}`
+  })
+}
+
 await runBrowserJourney({
   name: `q2-battle-coop-${summon ? 'summon' : 'support'}${predecessor ? '-predecessor' : ''}`,
   packageName: '@type-pal/reforge',
@@ -87,6 +102,8 @@ await runBrowserJourney({
     `${projectPath}/content/enemies.json`,
     `${projectPath}/content/battle-fields.json`,
     `${projectPath}/assets/index.json`,
+    `${projectPath}/content/battle-sprites.json`,
+    ...(await spellSources()),
     'scripts/e2e/battle-reforge-adapter.mjs',
   ],
   async journey({ newPage, baseURL, out, report, until, capture }) {
@@ -109,8 +126,6 @@ await runBrowserJourney({
       const result = { runId }
       report.run.push(result)
       const read = () => page.evaluate(() => globalThis.__battleHarness?.read())
-      const trace = () => page.evaluate(() => globalThis.__battleEvidence?.read())
-      let collected
       const key = async (value) => {
         await pressRecordedKey({
           keyboard: page.keyboard,
@@ -118,7 +133,7 @@ await runBrowserJourney({
           record: (input) => report.actions.push(input),
         })
       }
-      try {
+      const collected = await recordBattlePage({ page, out, runId, result }, async () => {
         // Serve independent authored documents inside this fresh browser context.
         // The public project reader, asset bytes and BattleTrial stay on their normal paths.
         for (const [path, value] of Object.entries(authored)) {
@@ -189,12 +204,7 @@ await runBrowserJourney({
           state: final.snapshot,
           runId,
         })
-      } finally {
-        collected = await trace()
-        if (collected)
-          result.trace = await writeEvidenceArtifact(out, `${runId}-trace.json`, collected)
-        await page.close()
-      }
+      })
       result.summary = verifyCoopOutcome(collected, {
         selection: result.selection,
         skillId,
