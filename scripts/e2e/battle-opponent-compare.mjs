@@ -264,10 +264,7 @@ function comparePair(first, second, scenario) {
   return { id: scenario.id, first: first.runId, second: second.runId, differences, observations }
 }
 
-async function readReport(path, engine, scenarios, sources) {
-  const absolute = resolve(path)
-  const bytes = await readFile(absolute)
-  const report = JSON.parse(bytes)
+function checkProfile(report, engine) {
   assert.equal(report.status, 'passed')
   assert.equal(report.engine, engine)
   assert(['verify', 'capture'].includes(report.profile))
@@ -276,21 +273,9 @@ async function readReport(path, engine, scenarios, sources) {
     assert.equal(report.repeats, 1)
     assert.equal(report.media?.status, 'passed')
   }
-  const definition = {
-    entry: producer,
-    packageName: engine,
-    traceConfig: `scripts/e2e/battle-${engine}.config.mts`,
-    declared: [...new Set([...sources, ...report.dependencies.definition.declared])],
-  }
-  const current = await recordingDependencies(repoRoot, definition)
-  assertDependencyClosure(report.dependencies, current)
-  assert.deepEqual(report.hashes, current.hashes, 'recorded producer dependencies changed')
-  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((path) => Object.hasOwn(current.hashes, path)),
-    [],
-    'recorded producer differs from its Git revision',
-  )
+}
+
+async function readTrialCases(absolute, report, scenarios, engine) {
   assertInputLedger(report.actions, { requireReceipts: true })
   assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
   const labels = scenarios.flatMap(({ id }) =>
@@ -352,6 +337,30 @@ async function readReport(path, engine, scenarios, sources) {
       ...inspectOpponentRun(trace, scenario),
     })
   }
+  return runs
+}
+
+async function readReport(path, engine, scenarios, sources) {
+  const absolute = resolve(path)
+  const bytes = await readFile(absolute)
+  const report = JSON.parse(bytes)
+  checkProfile(report, engine)
+  const definition = {
+    entry: producer,
+    packageName: engine,
+    traceConfig: `scripts/e2e/battle-${engine}.config.mts`,
+    declared: [...new Set([...sources, ...report.dependencies.definition.declared])],
+  }
+  const current = await recordingDependencies(repoRoot, definition)
+  assertDependencyClosure(report.dependencies, current)
+  assert.deepEqual(report.hashes, current.hashes, 'recorded producer dependencies changed')
+  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
+  assert.deepEqual(
+    changed.filter((path) => Object.hasOwn(current.hashes, path)),
+    [],
+    'recorded producer differs from its Git revision',
+  )
+  const runs = await readTrialCases(absolute, report, scenarios, engine)
   return {
     engine,
     report: absolute,

@@ -2,11 +2,8 @@ import assert from 'node:assert/strict'
 import { recordBattlePlan, requireFullPlan } from './battle-command-runner.mjs'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
-import {
-  battleStatusCases,
-  battleStatusSources,
-  prepareBattleStatusInputs,
-} from './battle-status-scenarios.mjs'
+import { battleStatusCases } from './battle-status-scenarios.mjs'
+import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
 import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
 
 const [engine, selector = 'all', mode, ...extra] = process.argv.slice(2)
@@ -21,7 +18,7 @@ assert(
 const selected = battleStatusCases(selector)
 assert(mode !== '--capture' || selected.length === 1, 'review capture is one fixed battle')
 const repeats = mode ? 1 : 2
-const prepare = await prepareBattleStatusInputs()
+const { prepare } = await readBattleStatusSources(repoRoot)
 
 function inspectStatusMenu(scenario, result) {
   const probe = scenario.silenceMenuProbe

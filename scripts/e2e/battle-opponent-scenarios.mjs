@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
-import { battleStatusSources, prepareBattleStatusInputs } from './battle-status-scenarios.mjs'
+import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
 
 const raw = 'data/extracted/data'
 const canonical = 'projects/pal/content'
@@ -13,7 +13,7 @@ const fields = [
   { team: 104, scene: 's071', field: 55 },
   { team: 55, scene: 's045', field: 27 },
   { team: 344, scene: 's218', field: 34 },
-  { team: 203, scene: 's185', field: 17, rawBattleStart: 26202 },
+  { team: 203, scene: 's185', field: 17, rawBattleStart: 26202, rawField: 26200 },
   { team: 40, scene: 's015', field: 10 },
   { team: 137, scene: 's101', field: 20 },
   { team: 237, scene: 's229', field: 11 },
@@ -37,7 +37,7 @@ const fields = [
   { team: 185, scene: 's147', field: 40 },
   { team: 201, scene: 's185', field: 16 },
   // Both palace battles use the field set before team 289 (SSS 35311), not s278's default.
-  { team: 222, scene: 's278', field: 51, rawBattleStart: 35389 },
+  { team: 222, scene: 's278', field: 51, rawBattleStart: 35389, rawField: 35311 },
   { team: 224, scene: 's201', field: 35 },
   { team: 225, scene: 's201', field: 35 },
   { team: 226, scene: 's201', field: 35 },
@@ -136,6 +136,84 @@ function commandPlan(team, opponents, party) {
   return [...opening, ...party.map(({ id }, i) => attack(2, id, opponents[i].id))]
 }
 
+function encounterBoss(spec, source, script) {
+  const { team, scene, field, rawBattleStart, rawField } = spec
+  const id = `team-${team}`
+  const encounter = findEncounters(source, id).find(
+    (entry) => (entry.fieldId ?? source.battleFieldId) === field,
+  )
+  const rawEncounter = rawBattleStart === undefined ? null : script[rawBattleStart]
+  if (source) assert(encounter, `${scene} has no ${id} encounter on battle field ${field}`)
+  else if (rawBattleStart !== undefined) {
+    assert.equal(rawEncounter?.opcode, 0x07)
+    assert.deepEqual(rawEncounter.operands, [team, 41075, 41073])
+  } else {
+    assert.equal(team, 312)
+    assert(!script.some((entry) => entry.opcode === 0x07 && entry.operands[0] === team))
+  }
+  if (source && rawBattleStart !== undefined) {
+    assert(Number.isSafeInteger(rawField))
+    assert(
+      !script.slice(rawField + 1, rawBattleStart).some((entry) => entry.opcode === 0x4a),
+      `${id} changed battle field before launch`,
+    )
+    const { opcode: setField, operands: fieldOperands } = script[rawField]
+    const { opcode: startBattle, operands: battleOperands } = rawEncounter
+    assert.deepEqual(
+      [setField, fieldOperands, startBattle, battleOperands],
+      [0x4a, [field, 0, 0], 0x07, [team, 41075, 0]],
+    )
+  }
+  return source ? Boolean(encounter.boss) : rawEncounter?.operands[2] === 0
+}
+
+function checkZombieKing(script, object, authored) {
+  assert.equal(object.scriptOnTurnStart, 42476)
+  const program = authored.ai.hooks.turnStart
+  assert.equal(program.initial, 'initial')
+  const first = program.states.initial
+  const second = program.states[first.next.state]
+  for (const [index, magic] of [
+    [42476, 0xffff],
+    [42478, 357],
+  ]) {
+    assert.equal(script[index].opcode, 0x67)
+    assert.deepEqual(script[index].operands, [magic, 0, 0])
+    assert.equal(script[index + 1].advance, true)
+  }
+  assert.deepEqual(first.body, [
+    {
+      kind: 'setFallback',
+      fallback: { action: { kind: 'pass' }, chancePercent: 100 },
+    },
+  ])
+  assert.deepEqual(second.body, [
+    {
+      kind: 'setFallback',
+      fallback: { action: { kind: 'cast', skillId: '357' }, chancePercent: 100 },
+    },
+  ])
+}
+
+async function verifyOpponentSprite(root, assetIndex, { sprite, spriteChunk }) {
+  const asset = assetIndex.assets[sprite]
+  assert.equal(asset?.kind, 'battle-sprite', sprite)
+  assert.equal(
+    asset.path,
+    `assets/migrated/battle-sprites/enemy/${String(spriteChunk).padStart(3, '0')}.rle`,
+    sprite,
+  )
+  const source = `data/extracted/data/battle-sprite/enemy/${spriteChunk}.rle`
+  const target = `projects/pal/${asset.path}`
+  const [original, authored] = await Promise.all(
+    [source, target].map((path) => readFile(resolve(root, path))),
+  )
+  assert.equal(asset.bytes, authored.length, sprite)
+  assert(original.equals(authored), `${sprite} differs from original bytes`)
+  assert.equal(createHash('sha256').update(original).digest('hex'), asset.sha256, sprite)
+  return { sprite, source, target, sha256: asset.sha256 }
+}
+
 export async function battleOpponentScenarios(root, selector = 'all') {
   const chosen = new Set(selector.split(','))
   const selected = fields.filter(({ team }) => chosen.has('all') || chosen.has(`team-${team}`))
@@ -143,70 +221,27 @@ export async function battleOpponentScenarios(root, selector = 'all') {
     selected.length && (selector === 'all' || selected.length === chosen.size),
     `unknown opponent formation in ${selector}`,
   )
-  const paths = [
-    `${raw}/enemy-teams.json`,
-    `${raw}/enemy-objects.json`,
-    `${raw}/enemies.json`,
-    `${raw}/enemy-pos.json`,
-    `${raw}/battle-fields.json`,
-    `${canonical}/enemy-teams.json`,
-    `${canonical}/enemies.json`,
-    `${canonical}/battle-fields.json`,
-    `${canonical}/battle-sprites.json`,
-    'projects/pal/assets/index.json',
-    'data/extracted/events/all.json',
-    ...selected.map(({ scene }) => scene && `${canonical}/scenes/${scene}.json`),
-  ]
-  const [
-    originalTeams,
-    originalObjects,
-    originalEnemies,
-    { layouts },
-    originalFields,
-    authoredTeams,
-    authoredEnemies,
-    authoredFields,
-    battleSprites,
-    assetIndex,
-    events,
-    ...scenes
-  ] = await Promise.all(
-    paths.map(async (path) => (path ? JSON.parse(await readFile(resolve(root, path))) : null)),
-  )
-  const prepare = await prepareBattleStatusInputs(root)
-  const script = events.segments.find(({ name }) => name === 'all').commands
+  const json = async (path) => JSON.parse(await readFile(resolve(root, path), 'utf8'))
+  const sceneIds = new Set(selected.map(({ scene }) => scene).filter(Boolean))
+  const [sources, { layouts }, originalFields, authoredFields, battleSprites, assetIndex, entries] =
+    await Promise.all([
+      readBattleStatusSources(root),
+      json(`${raw}/enemy-pos.json`),
+      json(`${raw}/battle-fields.json`),
+      json(`${canonical}/battle-fields.json`),
+      json(`${canonical}/battle-sprites.json`),
+      json('projects/pal/assets/index.json'),
+      Promise.all(
+        [...sceneIds].map(async (id) => [id, await json(`${canonical}/scenes/${id}.json`)]),
+      ),
+    ])
+  const scenes = new Map(entries)
+  const { prepare, readFormation, script } = sources
   return Promise.all(
-    selected.map(async (formationSpec, index) => {
+    selected.map(async (formationSpec) => {
       const { team, scene, field, rawBattleStart, seed = 4, attackStrength = 6500 } = formationSpec
       const id = `team-${team}`
-      const source = scenes[index]
-      const encounter = findEncounters(source, id).find(
-        (entry) => (entry.fieldId ?? source.battleFieldId) === field,
-      )
-      const rawEncounter = rawBattleStart === undefined ? null : script[rawBattleStart]
-      if (source) assert(encounter, `${scene} has no ${id} encounter on battle field ${field}`)
-      else if (rawBattleStart !== undefined) {
-        assert.equal(rawEncounter?.opcode, 0x07)
-        assert.deepEqual(rawEncounter.operands, [team, 41075, 41073])
-      } else {
-        assert.equal(team, 312)
-        assert(!script.some((entry) => entry.opcode === 0x07 && entry.operands[0] === team))
-      }
-      if (source && rawBattleStart !== undefined) {
-        const fieldInstruction = team === 222 ? 35311 : 26200
-        assert(
-          !script
-            .slice(fieldInstruction + 1, rawBattleStart)
-            .some((entry) => entry.opcode === 0x4a),
-          `${id} changed battle field before launch`,
-        )
-        const { opcode: setField, operands: fieldOperands } = script[fieldInstruction]
-        const { opcode: startBattle, operands: battleOperands } = rawEncounter
-        assert.deepEqual(
-          [setField, fieldOperands, startBattle, battleOperands],
-          [0x4a, [field, 0, 0], 0x07, [team, 41075, 0]],
-        )
-      }
+      const boss = encounterBoss(formationSpec, scenes.get(scene), script)
       const battleField = originalFields.find(({ id }) => id === field)
       const authoredField = authoredFields.find(({ id }) => id === field)
       assert.deepEqual(
@@ -216,27 +251,13 @@ export async function battleOpponentScenarios(root, selector = 'all') {
       )
       assert.equal(authoredField.screenWave, battleField.screenWave, `${field} wave`)
 
-      const formation = originalTeams.find(({ id }) => id === team)
-      const authoredTeam = authoredTeams.find(({ id }) => id === `team-${team}`)
-      assert(formation && authoredTeam, `missing original or authored ${id}`)
-      const firstEnd = formation.enemyObjectIndexes.indexOf(65535)
-      const extent = firstEnd === -1 ? formation.enemyObjectIndexes.length : firstEnd
-      assert(formation.enemyObjectIndexes.slice(extent).every((entry) => entry === 65535))
-      assert.equal(authoredTeam.slots.length, extent, `${id} formation extent`)
-      const names = formation._names.values()
+      const { extent, roster, names } = readFormation(team)
+      const labels = names.values()
       const victoryScriptOwners = []
-      const slots = formation.enemyObjectIndexes.map((objectIndex, slot) => {
-        if (objectIndex === 0 || objectIndex === 65535) {
-          assert.equal(authoredTeam.slots[slot] ?? null, null, `${id} empty slot ${slot}`)
-          return null
-        }
-        const templateId = `enemy-${objectIndex}`
-        assert.equal(authoredTeam.slots[slot], templateId, `${id} slot ${slot}`)
-        const object = originalObjects.find((entry) => entry.objectIndex === objectIndex)
-        const original = originalEnemies.find((entry) => entry.id === object?.enemyId)
-        const authored = authoredEnemies.find((entry) => entry.id === templateId)
-        assert(original && authored, `missing object ${objectIndex}`)
-        assert.equal(authored.stats.health, original.health)
+      const slots = roster.map((member) => {
+        if (!member) return null
+        const { slot, templateId, object, original, authored } = member
+        const { objectIndex } = object
         assert.equal(authored.yPosOffset, original.yPosOffset)
         const victoryScript = object.scriptOnBattleEnd
         if (sceneRewardScripts.has(victoryScript)) {
@@ -247,33 +268,7 @@ export async function battleOpponentScenarios(root, selector = 'all') {
             ...sceneReward(script, authored.onDefeated, victoryScript),
           })
         }
-        if (team === 26) {
-          assert.equal(object.scriptOnTurnStart, 42476)
-          const program = authored.ai.hooks.turnStart
-          assert.equal(program.initial, 'initial')
-          const first = program.states.initial
-          const second = program.states[first.next.state]
-          for (const [index, magic] of [
-            [42476, 0xffff],
-            [42478, 357],
-          ]) {
-            assert.equal(script[index].opcode, 0x67)
-            assert.deepEqual(script[index].operands, [magic, 0, 0])
-            assert.equal(script[index + 1].advance, true)
-          }
-          assert.deepEqual(first.body, [
-            {
-              kind: 'setFallback',
-              fallback: { action: { kind: 'pass' }, chancePercent: 100 },
-            },
-          ])
-          assert.deepEqual(second.body, [
-            {
-              kind: 'setFallback',
-              fallback: { action: { kind: 'cast', skillId: '357' }, chancePercent: 100 },
-            },
-          ])
-        }
+        if (team === 26) checkZombieKing(script, object, authored)
         const sprite = battleSprites.find(({ id }) => id === authored.battleSprite)
         assert.equal(
           sprite?.asset,
@@ -284,7 +279,7 @@ export async function battleOpponentScenarios(root, selector = 'all') {
           id: `foe-${slot}`,
           slot,
           templateId,
-          name: names.next().value,
+          name: labels.next().value,
           objectIndex,
           health: original.health,
           position: { x, y: y + original.yPosOffset },
@@ -295,24 +290,7 @@ export async function battleOpponentScenarios(root, selector = 'all') {
       })
       const opponents = slots.filter(Boolean)
       const sprites = await Promise.all(
-        opponents.map(async ({ sprite, spriteChunk }) => {
-          const asset = assetIndex.assets[sprite]
-          assert.equal(asset?.kind, 'battle-sprite', sprite)
-          assert.equal(
-            asset.path,
-            `assets/migrated/battle-sprites/enemy/${String(spriteChunk).padStart(3, '0')}.rle`,
-            sprite,
-          )
-          const source = `data/extracted/data/battle-sprite/enemy/${spriteChunk}.rle`
-          const target = `projects/pal/${asset.path}`
-          const [original, authored] = await Promise.all(
-            [source, target].map((path) => readFile(resolve(root, path))),
-          )
-          assert.equal(asset.bytes, authored.length, sprite)
-          assert(original.equals(authored), `${sprite} differs from original bytes`)
-          assert.equal(createHash('sha256').update(original).digest('hex'), asset.sha256, sprite)
-          return { sprite, source, target, sha256: asset.sha256 }
-        }),
+        opponents.map((opponent) => verifyOpponentSprite(root, assetIndex, opponent)),
       )
       // Ling'er would make the leaf monster end team 40 before command selection.
       const activeHeroes = team === 40 ? [heroes[0], heroes[2]] : heroes
@@ -332,8 +310,7 @@ export async function battleOpponentScenarios(root, selector = 'all') {
       }))
       const commands = commandPlan(team, opponents, party)
       const configured = prepare({ id, seed, team, party, commands })
-      const boss = source ? Boolean(encounter.boss) : rawEncounter?.operands[2] === 0
-      if (!source) assert.equal(configured.game.fixture.battleFieldId, field)
+      if (!scene) assert.equal(configured.game.fixture.battleFieldId, field)
       configured.game.fixture.battleFieldId = field
       configured.game.fixture.isBoss = boss
       configured.reforge.config.fieldId = field

@@ -8,11 +8,8 @@ import { isDeepStrictEqual as same } from 'node:util'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
 import { drewBattleNarration } from './battle-rendered-frames.mjs'
 import { checkStatusRules } from './battle-status-rules.mjs'
-import {
-  battleStatusCases,
-  battleStatusSources,
-  prepareBattleStatusInputs,
-} from './battle-status-scenarios.mjs'
+import { battleStatusCases } from './battle-status-scenarios.mjs'
+import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
 import { projectBattleBusinessTrace, validateRecording } from './battle-trace-contract.mjs'
 import { repoRoot } from './browser-journey.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -129,10 +126,7 @@ function comparePair(first, second) {
   }
 }
 
-async function readReport(path, engine, selector, scenarios, prepare, commonSources) {
-  const absolute = resolve(path)
-  const bytes = await readFile(absolute)
-  const report = JSON.parse(bytes)
+function checkProfile(report, engine, selector) {
   assert.equal(report.engine, engine)
   assert.match(report.revision, /^[a-f0-9]{40}$/u, 'invalid producer revision')
   assert.equal(git('cat-file', '-t', report.revision).toString().trim(), 'commit')
@@ -142,25 +136,9 @@ async function readReport(path, engine, selector, scenarios, prepare, commonSour
   assert.equal(report.counter, 'none')
   assert.equal(report.repeats, 2)
   assert.deepEqual(report.errors, [])
-  const { definition } = report.dependencies
-  assert.equal(definition.entry, entry)
-  assert.equal(definition.packageName, engine)
-  assert.equal(definition.traceConfig, `scripts/e2e/battle-${engine}.config.mts`)
-  for (const source of commonSources)
-    assert(definition.declared.includes(source), `missing source binding ${source}`)
-  const current = await recordingDependencies(repoRoot, definition)
-  assertDependencyClosure(report.dependencies, current)
-  assert.deepEqual(report.hashes, report.dependencies.hashes)
-  const drift = Object.keys(current.hashes).filter(
-    (path) => report.hashes[path] !== current.hashes[path],
-  )
-  assert.deepEqual(drift, [], 'producer sources have changed')
-  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((path) => Object.hasOwn(current.hashes, path)),
-    [],
-    'tracked producer bytes differ from the recording revision',
-  )
+}
+
+async function readTrialCases(absolute, report, scenarios, engine, prepare) {
   assertInputLedger(report.actions, { requireReceipts: true })
   assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
   const ids = runIds(scenarios)
@@ -222,12 +200,40 @@ async function readReport(path, engine, selector, scenarios, prepare, commonSour
       binding: result.trace,
     })
   }
+  return runs
+}
+
+async function readReport(path, engine, selector, scenarios, prepare, commonSources) {
+  const absolute = resolve(path)
+  const bytes = await readFile(absolute)
+  const report = JSON.parse(bytes)
+  checkProfile(report, engine, selector)
+  const { definition } = report.dependencies
+  assert.equal(definition.entry, entry)
+  assert.equal(definition.packageName, engine)
+  assert.equal(definition.traceConfig, `scripts/e2e/battle-${engine}.config.mts`)
+  for (const source of commonSources)
+    assert(definition.declared.includes(source), `missing source binding ${source}`)
+  const current = await recordingDependencies(repoRoot, definition)
+  assertDependencyClosure(report.dependencies, current)
+  assert.deepEqual(report.hashes, report.dependencies.hashes)
+  const drift = Object.keys(current.hashes).filter(
+    (path) => report.hashes[path] !== current.hashes[path],
+  )
+  assert.deepEqual(drift, [], 'producer sources have changed')
+  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
+  assert.deepEqual(
+    changed.filter((path) => Object.hasOwn(current.hashes, path)),
+    [],
+    'tracked producer bytes differ from the recording revision',
+  )
+  const runs = await readTrialCases(absolute, report, scenarios, engine, prepare)
   return { report: absolute, sha256: hash(bytes), revision: report.revision, engine, runs }
 }
 
 export async function compareStatusReports(gamePath, reforgePath, selector) {
   const scenarios = battleStatusCases(selector)
-  const prepare = await prepareBattleStatusInputs()
+  const { prepare } = await readBattleStatusSources(repoRoot)
   const judgeRevision = git('rev-parse', 'HEAD').toString().trim()
   const judgeHashes = {}
   for (const judge of judges) {

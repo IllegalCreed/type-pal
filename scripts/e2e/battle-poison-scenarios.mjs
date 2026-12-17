@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { battleFoundationScenario, battleLaunchSpec } from './battle-foundation-scenarios.mjs'
+import { buildBattleTrial } from './battle-trial-setup.mjs'
 
 const hero = 'li-xiaoyao'
 const linger = 'zhao-linger'
@@ -195,11 +195,16 @@ export function poisonCases(selection = 'all') {
 
 /** Use the exact teams checked against both catalogues before launching or rejudging. */
 export function makeSpec({ label, team, seed, hp, attack, commands }, premises) {
-  const party = [
-    { id: hero, role: 0, hp: hp[0], speed: 900, attack: attack[0] },
-    { id: linger, role: 1, hp: hp[1], speed: 500, attack: attack[1] },
-    { id: anu, role: 4, hp: hp[2], speed: 250, attack: attack[2] },
-  ]
+  const party = [hero, linger, anu].map((id, index) => ({
+    id,
+    hp: hp[index],
+    speed: [900, 500, 250][index],
+    attack: attack[index],
+    level: 6,
+    maxHP: 180,
+    defense: 400,
+    skills: [],
+  }))
   const checkedTeam = premises.teams.find(({ id }) => id === team)
   assert(checkedTeam, `unverified poison team ${team}`)
   const enemies = checkedTeam.objects.map((objectIndex, slot) => ({
@@ -207,65 +212,5 @@ export function makeSpec({ label, team, seed, hp, attack, commands }, premises) 
     slot,
     templateId: `enemy-${objectIndex}`,
   }))
-  const stock = new Map()
-  for (const { itemId } of commands) if (itemId) stock.set(itemId, (stock.get(itemId) ?? 0) + 1)
-  const spec = battleLaunchSpec(battleFoundationScenario('herb-settlement'))
-  Object.assign(spec, {
-    id: `poison-${label}`,
-    seed,
-    enemies,
-    party: party.map(({ id, role, hp, speed }) => ({ id, actorId: id, gameRole: role, hp, speed })),
-  })
-  Object.assign(spec.game.fixture, {
-    id: `q2-${spec.id}`,
-    label,
-    enemyTeamId: team,
-    battleFieldId: 7,
-    partyMembers: party.map(({ role }) => role),
-    playerOverrides: Object.fromEntries(
-      party.map(({ role, hp, speed, attack }) => [
-        role,
-        {
-          // Primary XP below changes the combat level without reseeding hidden growth.
-          hp,
-          maxHP: 180,
-          mp: 100,
-          maxMP: 100,
-          attackStrength: attack,
-          defense: 400,
-          magicStrength: 50,
-          dexterity: speed,
-          fleeRate: 30,
-          magic: [],
-        },
-      ]),
-    ),
-    expOverrides: Object.fromEntries(party.map(({ role }) => [role, { wExp: 0, wLevel: 6 }])),
-    inventory: [...stock].map(([itemId, count]) => ({ itemId: Number(itemId), count })),
-  })
-  Object.assign(spec.reforge.config, {
-    party: {
-      members: party.map(({ id, hp, speed, attack }) => ({
-        actorId: id,
-        stats: {
-          level: 6,
-          maxHP: 180,
-          maxMP: 100,
-          attack,
-          defense: 400,
-          magicAttack: 50,
-          speed,
-          luck: 30,
-        },
-        equipment: {},
-        skills: { kind: 'replace', ids: [] },
-        hp: { kind: 'value', value: hp },
-        mp: { kind: 'full' },
-      })),
-    },
-    enemies: { kind: 'team', teamId: `team-${team}` },
-    bag: { items: [...stock].map(([itemId, quantity]) => ({ itemId, quantity })) },
-    fieldId: 7,
-  })
-  return spec
+  return buildBattleTrial({ id: `poison-${label}`, label, seed, team, party, commands, enemies })
 }
