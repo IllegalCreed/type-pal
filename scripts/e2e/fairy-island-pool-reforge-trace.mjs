@@ -4,6 +4,7 @@ import { ERRAND_TRACE_TARGETS, instrumentErrandTrace } from './errand-trace-plug
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { createSnapshotGraph } from './snapshot-graph.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 const scene = 's016'
 const relevant = ['party', 'e212', 'e213', 'e216', 'e217', 'e218', 'e219', 'e220', 'e221', 'e233']
@@ -60,10 +61,9 @@ export function fairyIslandPoolTracePlugin() {
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      const file = ERRAND_TRACE_TARGETS.find(
-        (path) => path.startsWith('packages/reforge/') && id.endsWith(`/${path}`),
-      )
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!file?.startsWith('packages/reforge/') || !ERRAND_TRACE_TARGETS.includes(file))
+        return null
       let { code } = instrumentErrandTrace(source, file)
       if (file.endsWith('/main.ts')) {
         code = replaceAnchor(

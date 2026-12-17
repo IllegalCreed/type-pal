@@ -1,23 +1,16 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { isAbsolute, resolve } from 'node:path'
 import { setTimeout as delay } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { readCaptureWorld } from './capture-local.mjs'
 import { installCommittedRoutePlayback, recordStandingPartyInput } from './committed-route.mjs'
-import {
-  readCheckpointInput,
-  readEvidenceArtifact,
-  writeEvidenceArtifact,
-} from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
-import {
-  assertFairyMazeGameFreshTrace,
-  assertFairyMazeGameTrace,
-} from './fairy-island-maze-game-observer.mjs'
+import { readIslandGameCheckpoint } from './fairy-island-checkpoint.mjs'
 import {
   assertFairyPoolGameTrace,
   FAIRY_POOL_GAME_TRACE_TARGETS,
@@ -69,60 +62,19 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
   const payloadPosition = ({ gs }) => [gs.party.x, gs.party.y]
   const actor = (state, id) => state.allEventObjects.find((npc) => npc.id === id)
 
-  const { predecessorRef, predecessorReport, inputBytes, predecessor } = live
-    ? { predecessor: await readCaptureWorld(live.page, 'game') }
-    : await (async () => {
-        const predecessorRef = {
-          report: options.from,
-          sha256: JSON.parse(await readFile(options.from, 'utf8')).checkpoint?.sha256,
-        }
-        const { payload: predecessor, artifacts } = await readCheckpointInput(
-          predecessorRef,
-          'game',
-          '008',
-        )
-        const [predecessorReport, predecessorSave] = artifacts
-        const previous = predecessorReport.value
-        assert.equal(previous.kind, 'verify')
-        assert.equal(previous.case, 'story')
-        assert.equal(previous.checkpoint.path, '008.end.save.json')
-        assert.equal(previous.checks.terminalSave, 'passed')
-        assert.equal(previous.checks.terminalRestore, 'passed')
-        assert.equal(previous.persistence.freshContext, true)
-        assert.equal(previous.contextTraces.length, 2)
-        assert.equal(predecessor.gs.wNumScene, sceneNumber)
-        assert.deepEqual(payloadPosition(predecessor), start)
-        assert.equal(herbCount(predecessor.gs), 0)
-        assert.equal(actor(predecessor.gs, 233).sState, 1)
-        const [previousStory, previousRestored] = await Promise.all(
-          previous.contextTraces.map(async (reference) => {
-            const artifact = await readEvidenceArtifact(dirname(options.from), reference)
-            assert.equal(
-              artifact.binding.status,
-              'verified',
-              '008 native trace lacks its byte binding',
-            )
-            return artifact.value
-          }),
-        )
-        assertFairyMazeGameTrace(previousStory)
-        assertFairyMazeGameFreshTrace(previousRestored)
-        const previousCapture = previousStory.saveCaptures.at(-1)
-        const previousAck = previousStory.saveCompletions.at(-1)
-        assert.equal(previousCapture.order, previous.checkpoint.captureProof.inputOrder)
-        assert.equal(previousAck.order, previous.checkpoint.captureProof.acknowledgementOrder)
-        assert.equal(previousCapture.slot, 1)
-        assert.equal(previousCapture.source, 'before:Save.saveSlot:deepClone')
-        assert.equal(previousAck.source, 'commit:Save.saveSlot')
-        assert.equal(previousAck.captureSeq, previousCapture.seq)
-        assert(previousCapture.order < previousAck.order)
-        assertBoatGameSaveCapture(predecessor, previousCapture.payload)
-        assert.equal(previousRestored.gameRestores[0].source, 'commit:loadGameFromSlot')
-        assertBoatGameRestore(predecessor, previousRestored.gameRestores[0].payload)
-        const inputBytes = await readFile(predecessorSave.path)
-        assert.equal(sha256(inputBytes), predecessorSave.sha256)
-        return { predecessorRef, predecessorReport, inputBytes, predecessor }
-      })()
+  const {
+    predecessor: predecessorRef,
+    inputBytes,
+    payload: predecessor,
+  } = live
+    ? { payload: await readCaptureWorld(live.page, 'game') }
+    : await readIslandGameCheckpoint(options.from, '008')
+  if (!live) {
+    assert.equal(predecessor.gs.wNumScene, sceneNumber)
+    assert.deepEqual(payloadPosition(predecessor), start)
+    assert.equal(herbCount(predecessor.gs), 0)
+    assert.equal(actor(predecessor.gs, 233).sState, 1)
+  }
 
   const { herb: routeToHerb, pool: routeToPool, return: routeBackToPool } = fairyPoolRoutes('game')
 
@@ -179,9 +131,7 @@ export async function runFairyPoolGame(args = process.argv.slice(2), live) {
           engine: 'game',
           kind: 'verify',
           case: 'story',
-          ...(live
-            ? {}
-            : { predecessor: { ...predecessorRef, reportSha256: predecessorReport.sha256 } }),
+          ...(!live && { predecessor: predecessorRef }),
           route: { status: 'running', inputs: [], legs: [] },
           checks: {},
           secondaryDiagnostics: [],

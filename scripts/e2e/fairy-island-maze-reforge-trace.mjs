@@ -4,6 +4,7 @@ import { ERRAND_TRACE_TARGETS, instrumentErrandTrace } from './errand-trace-plug
 import { createEvidenceRecorder } from './evidence-recorder.mjs'
 import { createScriptCausalObserver } from './script-causal-observer.mjs'
 import { createSnapshotGraph } from './snapshot-graph.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 export const mazeScenes = ['s017', 's018', 's016']
 
@@ -185,10 +186,9 @@ export function fairyIslandMazeTracePlugin({ scenes = mazeScenes, continuous = f
     enforce: 'pre',
     apply: 'serve',
     transform(source, id) {
-      const file = ERRAND_TRACE_TARGETS.find(
-        (path) => path.startsWith('packages/reforge/') && id.endsWith(`/${path}`),
-      )
-      if (!file) return null
+      const file = storyTraceSource(id)
+      if (!file?.startsWith('packages/reforge/') || !ERRAND_TRACE_TARGETS.includes(file))
+        return null
       let { code } = instrumentErrandTrace(source, file)
       if (file.endsWith('/main.ts')) {
         code = replaceAnchor(
@@ -324,7 +324,7 @@ export function verifyMazeCausality(trace, observations) {
       firstCommandPath: commands[0]?.occurrence?.path ?? null,
       endOrder: end.order,
     })
-    return { events, commands }
+    return { events, commands, end }
   }
   const actualTriggers = starts.filter((start) => start.author?.channel === 'trigger')
   assert.deepEqual(
@@ -337,7 +337,12 @@ export function verifyMazeCausality(trace, observations) {
       starts.filter((event) => window(event) && triggerOwner(event, row.target)),
       `${row.target} trigger`,
     )
-    const { events, commands } = remember(start)
+    const scene = row.target === 'e265' ? 's018' : 's017'
+    assert.equal(start.scene, scene, 'trigger fired in the wrong scene')
+    assert.equal(start.author.scene, scene, 'trigger belongs to a different scene')
+    const { events, commands, end } = remember(start)
+    assert.equal(end.resolved, true, 'maze trigger did not resolve')
+    assert(window(end) && end.order > start.order, 'trigger ended outside its action')
     if (row.ride) {
       assert.equal(start.stage, row.ride.stage)
       row.nativeRide = verifyRide(trace.events, commands, events, row.ride)
@@ -357,6 +362,7 @@ export function verifyMazeCausality(trace, observations) {
         ),
         'hammer child dispatch',
       )
+      assert.equal(leaf(call).target.scene, scene, 'hammer called a different scene')
       assert.equal(start.parentRunId, item.runId)
       assert.equal(start.parentOccurrence, call.occurrence.id)
       assert.equal(start.author.behavior, 'break-with-hammer')
@@ -371,6 +377,7 @@ export function verifyMazeCausality(trace, observations) {
         ),
         'actual statue break',
       )
+      assert.equal(leaf(broken).target.scene, scene, 'hammer broke a statue in another scene')
       assert.equal(broken.poses[row.target].state.visible, false)
     } else if (row.pickup) {
       assert.deepEqual(
@@ -394,7 +401,14 @@ export function verifyMazeCausality(trace, observations) {
         assert(new Set(row.plateDraws.map(({ frame }) => frame)).size > 1)
         for (const { order, frame, frameResourceId } of row.plateDraws) {
           const draw = trace.events.find((event) => event.order === order)
-          assert(order < start.order, 'blink evidence must precede the first press')
+          assert(
+            row.startOrder < order && order < start.order,
+            'blink must be observed on approach before the plate triggers',
+          )
+          assert.equal(draw?.kind, 'actor-render')
+          assert.equal(draw.source, 'render:world')
+          assert.equal(draw.scene, scene)
+          assert.equal(draw.sceneVisit, start.sceneVisit)
           assert.equal(draw?.id, 'e262')
           assert.equal(draw.state.drawStatus, 'drawn')
           assert.equal(draw.state.visible, true)

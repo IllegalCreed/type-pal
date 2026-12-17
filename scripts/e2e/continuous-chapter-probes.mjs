@@ -4,6 +4,7 @@ import { instrumentInnTrace } from './inn-trace-plugin.mjs'
 import { instrumentKitchenTrace } from './kitchen-trace-plugin.mjs'
 import { instrumentMealTrace } from './meal-trace-plugin.mjs'
 import { instrumentOpeningTrace } from './opening-trace-plugin.mjs'
+import { storyTraceSource } from './story-trace-source.mjs'
 
 const reforgeMain = 'packages/reforge/src/main.ts'
 
@@ -115,8 +116,14 @@ export function withContinuousChapterProbes(probe) {
   return {
     ...probe,
     transform(source, id) {
-      const path = Object.keys(nativePersistenceTaps).find((path) => id.endsWith(`/${path}`))
-      const result = wireContinuousChapterProbes(source, path, probe.transform(source, id))
+      const path = storyTraceSource(id)
+      if (!path) return null
+      // The wrapped main.ts observer and the persistence taps must see the same host.
+      const result = wireContinuousChapterProbes(
+        source,
+        path,
+        probe.transform(source, id.split('?', 1)[0]),
+      )
       if (path === reforgeMain && result)
         return { ...result, code: wireReadDiagnosticHandoff(result.code) }
       return result

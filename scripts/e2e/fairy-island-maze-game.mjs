@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict'
-import { readFile, writeFile } from 'node:fs/promises'
-import { dirname, isAbsolute, resolve } from 'node:path'
+import { writeFile } from 'node:fs/promises'
+import { isAbsolute, resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { assertBoatGameRestore, assertBoatGameSaveCapture } from './boat-game-save-domain.mjs'
 import { sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
-import { readCheckpointInput, writeEvidenceArtifact } from './evidence-artifact.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { guardedEvidenceReader } from './evidence-diagnostics.mjs'
 import { evidenceObserverScript } from './evidence-recorder.mjs'
+import { readIslandGameCheckpoint } from './fairy-island-checkpoint.mjs'
 import {
   assertFairyMazeGameFreshTrace,
   assertFairyMazeGameTrace,
@@ -22,7 +23,6 @@ import {
 } from './fairy-island-maze-game-plan.mjs'
 import { executeFixedRoute } from './fixed-route-plan.mjs'
 import { canonicalInput, pressRecordedKey } from './input-ledger.mjs'
-import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { waitForOpeningFrame } from './opening-frame.mjs'
 
 import { directStoryCommand, recordLiveStory, runStoryJourney } from './story-journey.mjs'
@@ -53,59 +53,16 @@ export async function runFairyMazeGame(args = process.argv.slice(2), live) {
     ['waiting-page-key', 'waiting-end-key'].includes(dialog?.phase)
   const positionOf = ({ gs }) => [gs.party.x, gs.party.y]
 
-  const { predecessorRef, predecessorReport, inputBytes } = live
-    ? {}
-    : await (async () => {
-        const suppliedReport = JSON.parse(await readFile(options.from, 'utf8'))
-        const predecessorRef = { report: options.from, sha256: suppliedReport.checkpoint?.sha256 }
-        const { payload: predecessor, artifacts } = await readCheckpointInput(
-          predecessorRef,
-          'game',
-          '007',
-        )
-        const [predecessorReport, predecessorSave] = artifacts
-        const previous = predecessorReport.value
-        assert.equal(previous.kind, 'verify')
-        assert.equal(previous.case, 'story')
-        assert.equal(previous.checkpoint.path, '007.end.save.json')
-        assert.equal(previous.checks.terminalSave, 'passed')
-        assert.equal(previous.checks.terminalRestore, 'passed')
-        assert.equal(previous.persistence.freshContext, true)
-        assert.equal(previous.contextTraces.length, 2)
-        assert.equal(predecessor.gs.wNumScene, 18)
-        assert.deepEqual(positionOf(predecessor), mazePosition)
-        assert.equal(itemCount(predecessor.gs, hammerItem), 1)
-        const [previousStory, previousRestored] = await Promise.all(
-          previous.contextTraces.map(async (reference) => {
-            const archive = await readLongEvidenceArtifact(dirname(options.from), reference)
-            assert.equal(
-              archive.binding.status,
-              'verified',
-              '007 native trace lacks its byte binding',
-            )
-            return archive.value
-          }),
-        )
-        const previousCapture = previousStory.saveCaptures.find(
-          ({ order }) => order === previous.checkpoint.captureProof.inputOrder,
-        )
-        const previousAck = previousStory.saveCompletions.find(
-          ({ order }) => order === previous.checkpoint.captureProof.acknowledgementOrder,
-        )
-        assert(previousCapture && previousAck, '007 formal F5 capture or acknowledgement missing')
-        assert.equal(previousCapture.source, 'before:Save.saveSlot:deepClone')
-        assert.equal(previousAck.source, 'commit:Save.saveSlot')
-        assert.equal(previousCapture.slot, 1)
-        assert.equal(previousAck.captureSeq, previousCapture.seq)
-        assert(previousCapture.order < previousAck.order)
-        assertBoatGameSaveCapture(predecessor, previousCapture.payload)
-        assert.equal(previousRestored.gameRestores.length, 1)
-        assert.equal(previousRestored.gameRestores[0].source, 'commit:loadGameFromSlot')
-        assertBoatGameRestore(predecessor, previousRestored.gameRestores[0].payload)
-        const inputBytes = await readFile(predecessorSave.path)
-        assert.equal(sha256(inputBytes), predecessorSave.sha256)
-        return { predecessorRef, predecessorReport, inputBytes }
-      })()
+  const {
+    predecessor: predecessorRef,
+    inputBytes,
+    payload: predecessor,
+  } = live ? {} : await readIslandGameCheckpoint(options.from, '007')
+  if (!live) {
+    assert.equal(predecessor.gs.wNumScene, 18)
+    assert.deepEqual(positionOf(predecessor), mazePosition)
+    assert.equal(itemCount(predecessor.gs, hammerItem), 1)
+  }
 
   const mazePlan = fairyMazeGamePlan()
   const specialRaftWaypoints = [
@@ -240,9 +197,7 @@ export async function runFairyMazeGame(args = process.argv.slice(2), live) {
           engine: 'game',
           kind: 'verify',
           case: 'story',
-          ...(live
-            ? {}
-            : { predecessor: { ...predecessorRef, reportSha256: predecessorReport.sha256 } }),
+          ...(!live && { predecessor: predecessorRef }),
           route: { status: 'running', inputs: [], legs: [] },
           mazeActions: [],
           checks: {},
