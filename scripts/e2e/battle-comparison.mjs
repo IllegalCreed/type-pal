@@ -9,6 +9,7 @@ const finding = (rule, expected, actual) => ({ domain: 'business', rule, expecte
 const omitted = new Set(['order', 'seq', 'atMs', 'source', 'engine', 'scenarioId', 'runId'])
 const native = (entry) =>
   Object.fromEntries(Object.entries(entry).filter(([key]) => !omitted.has(key)))
+// A new page can paint on a different clock. Keep the native before/after poison slots.
 const nativeRound = ({ clockMs: _clockMs, ...entry }) => native(entry)
 const firstDifference = (left, right) => {
   for (let i = 0; i < Math.max(left.length, right.length); i++)
@@ -17,7 +18,7 @@ const firstDifference = (left, right) => {
   return null
 }
 
-function checkedPair(first, second, scenario, repeat) {
+function checkedPair(first, second, scenario, mode) {
   const validations = [first, second].map((trace) => validateBattleTrace(trace, scenario))
   const findings = validations.flatMap((result, index) =>
     result.findings.map((entry) => ({
@@ -26,12 +27,13 @@ function checkedPair(first, second, scenario, repeat) {
       recording: index,
     })),
   )
-  if (
-    !findings.length &&
-    (repeat
-      ? first.engine !== second.engine || first.runId === second.runId
-      : first.engine !== 'game' || second.engine !== 'reforge')
-  )
+  if (findings.length) return { validations, findings }
+
+  const repeat = mode === 'repeat'
+  const wrongPair = repeat
+    ? first.engine !== second.engine || first.runId === second.runId
+    : first.engine !== 'game' || second.engine !== 'reforge'
+  if (wrongPair)
     findings.push(
       finding(
         'independent-run-identity',
@@ -42,9 +44,26 @@ function checkedPair(first, second, scenario, repeat) {
   return { validations, findings }
 }
 
+const semanticKeys = new Set([
+  'turn',
+  'actorId',
+  'actorSide',
+  'kind',
+  'targetId',
+  'targetSide',
+  'itemId',
+  'skillId',
+  'guard',
+  'before',
+  'after',
+  ...omitted,
+])
+const nativeExtras = (entry) =>
+  Object.fromEntries(Object.entries(entry).filter(([key]) => !semanticKeys.has(key)))
+
 /** Cross-engine acceptance concerns semantic commands and effective state, not native damage rolls. */
 export function compareBattleTraces(game, reforge, scenario) {
-  const { validations, findings } = checkedPair(game, reforge, scenario, false)
+  const { validations, findings } = checkedPair(game, reforge, scenario, 'cross-engine')
   const result = {
     kind: 'battle-cross-engine-comparison',
     scenarioId: scenario?.id,
@@ -61,25 +80,9 @@ export function compareBattleTraces(game, reforge, scenario) {
       findings.push(finding(`cross-engine-${key}`, left[key], right[key]))
       break
     }
-  const semanticKeys = new Set([
-    'turn',
-    'actorId',
-    'actorSide',
-    'kind',
-    'targetId',
-    'targetSide',
-    'itemId',
-    'skillId',
-    'guard',
-    'before',
-    'after',
-    ...omitted,
-  ])
   result.rawActionDifferences = game.actions.flatMap((entry, actionIndex) => {
-    const extra = (value) =>
-      Object.fromEntries(Object.entries(value).filter(([key]) => !semanticKeys.has(key)))
-    const first = extra(entry),
-      second = extra(reforge.actions[actionIndex])
+    const first = nativeExtras(entry),
+      second = nativeExtras(reforge.actions[actionIndex])
     return same(first, second)
       ? []
       : [{ actionIndex, game: first, reforge: second, accepted: false }]
@@ -97,9 +100,19 @@ export function compareBattleTraces(game, reforge, scenario) {
   return result
 }
 
+// Within one engine even equal draws attributed to different consumers are distinct.
+const repeatedDraw = ({ index, value, source, purpose, queue, target }) => ({
+  index,
+  value,
+  source,
+  purpose,
+  queue,
+  target,
+})
+
 /** Repetition is strict for one engine's business facts, native action facts and random sequence. */
 export function compareBattleRepeats(first, second, scenario) {
-  const { validations, findings } = checkedPair(first, second, scenario, true)
+  const { validations, findings } = checkedPair(first, second, scenario, 'repeat')
   const result = {
     kind: 'battle-repeat-comparison',
     scenarioId: scenario?.id,
@@ -120,22 +133,8 @@ export function compareBattleRepeats(first, second, scenario) {
     ],
     [
       'repeat-random-draws',
-      first.randomDraws.map(({ index, value, source, purpose, queue, target }) => ({
-        index,
-        value,
-        source,
-        purpose,
-        queue,
-        target,
-      })),
-      second.randomDraws.map(({ index, value, source, purpose, queue, target }) => ({
-        index,
-        value,
-        source,
-        purpose,
-        queue,
-        target,
-      })),
+      first.randomDraws.map(repeatedDraw),
+      second.randomDraws.map(repeatedDraw),
     ],
   ])
     if (!same(left, right)) {
