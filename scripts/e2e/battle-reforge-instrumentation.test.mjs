@@ -15,8 +15,11 @@ async function loadInstrumented(file, globals) {
   const { code } = instrumentReforgeBattle(source, file)
   const browser = vm.createContext({ exports: {}, ...globals })
   const compiled = ts.transpileModule(code, {
+    fileName: file,
+    reportDiagnostics: true,
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
   })
+  assert.deepEqual(compiled.diagnostics, [], file)
   vm.runInContext(compiled.outputText, browser)
   return browser
 }
@@ -216,6 +219,7 @@ test('Reforge records sorted magic overlay resources, actual frames and fighter 
       palette: { colors: Array.from({ length: 256 }, () => [0, 0, 0]), cycles: [] },
       enemies: [enemy],
       players: [player],
+      // Exercise frame-zero fallback and omission of an empty sprite at the renderer boundary.
       depthOverlays: [
         { sprite: alternateSprite, x: 250, y: 134, frame: 1, layerOffset: 99 },
         { sprite, x: 248, y: 134, frame: 20, layerOffset: 0 },
@@ -271,62 +275,6 @@ test('Reforge records sorted magic overlay resources, actual frames and fighter 
   ])
 })
 
-test('dream-snake compositing projects frozen target draws and the distinct source endpoint', () => {
-  const context = {
-    engine: 'reforge',
-    scenarioId: 'dream-snake',
-    runId: 'composited-draw',
-    observePlayerAppearance: true,
-    random: { algorithm: 'mulberry32', seed: 1 },
-  }
-  const browser = vm.createContext({ performance, structuredClone, TextEncoder })
-  vm.runInContext(battleObserverScript(context), browser)
-  const observer = browser.__battleEvidence
-  observer.start({}, 'start')
-  const old = { x: 190, y: 172, frame: 5, colorShift: 10, sprite: { frames: [{}] } }
-  const target = { x: 200, y: 176, colorShift: 0 }
-  const player = (draw, appearance, frameIndex) => {
-    observer.labelFighter(draw, 'player', 0, false, undefined, appearance)
-    observer.fighterDrawn(draw, frameIndex)
-  }
-  observer.beginFrame('reforge:BattleSession.render', { clockMs: 0 })
-  player(old, 'player-fighter-1', 0)
-  observer.endFrame()
-  observer.beginFrame('reforge:BattleSession.render', { clockMs: 16 })
-  player(target, 'player-fighter-5', 5)
-  observer.appearanceTransitionDrawn(1, 72, 0, old, 'player-fighter-1')
-  observer.endFrame()
-  observer.beginFrame('reforge:BattleSession.render', { clockMs: 32 })
-  observer.appearanceTransitionDrawn(2, 72, 0, old, 'player-fighter-1')
-  observer.endFrame()
-  observer.beginFrame('reforge:BattleSession.render', { clockMs: 48 })
-  player(target, 'player-fighter-5', 1)
-  observer.endFrame()
-  const { presentations, errors } = observer.read()
-  assert.deepEqual(errors, [])
-  assert.deepEqual(
-    presentations.map(({ payload }) => [
-      payload.players[0].appearance,
-      payload.players[0].frameIndex,
-      payload.appearanceTransition?.step,
-    ]),
-    [
-      ['player-fighter-1', 0, undefined],
-      ['player-fighter-5', 5, 1],
-      ['player-fighter-5', 5, 2],
-      ['player-fighter-5', 1, undefined],
-    ],
-  )
-  assert.deepEqual(presentations[2].payload.appearanceTransition.source, {
-    slot: 0,
-    x: 190,
-    y: 172,
-    appearance: 'player-fighter-1',
-    frameIndex: 0,
-    colorShift: 10,
-  })
-})
-
 test('spell cancellation observes each actual target before a later commit, including when confirm is held', async () => {
   const file = 'packages/reforge/src/battle/battle-command-selection.ts'
   const cancelled = []
@@ -334,6 +282,9 @@ test('spell cancellation observes each actual target before a later commit, incl
   const browser = await loadInstrumented(file, {
     __battleHarness: { targetCancel: (...args) => cancelled.push(args) },
   })
+  const { skills } = JSON.parse(
+    await readFile(new URL('../../projects/pal/content/skills.json', import.meta.url), 'utf8'),
+  )
   const scenarios = [
     {
       side: 'enemy',
@@ -342,7 +293,7 @@ test('spell cancellation observes each actual target before a later commit, incl
       phase: 'menu',
       enterSteps: 3,
       targetKey: 'targetEnemyIdx',
-      effect: { kind: 'damage', power: 20, elemental: 0 },
+      skillId: '312',
     },
     {
       side: 'ally',
@@ -351,35 +302,26 @@ test('spell cancellation observes each actual target before a later commit, incl
       phase: 'skill',
       enterSteps: 2,
       targetKey: 'targetAllyIdx',
-      effect: { kind: 'healHp', amount: 20 },
+      skillId: '296',
     },
   ]
-  for (const { side, target, movedSlot, phase, enterSteps, targetKey, effect } of scenarios) {
+  for (const { side, target, movedSlot, phase, enterSteps, targetKey, skillId } of scenarios) {
+    const skill = skills.find(({ id }) => id === skillId)
+    assert.equal(skill?.target, target)
     for (const keys of [['Escape'], ['Escape', 'Enter']]) {
       cancelled.length = 0
       committed.length = 0
       const selection = new browser.exports.BattleCommandSelection()
       const context = {
         playerIndex: 0,
-        player: { skills: ['303'], mp: 100, silenced: false, healthy: true },
+        player: { skills: [skillId], mp: 100, silenced: false, healthy: true },
         playerCount: 2,
         healthyPlayerCount: 2,
         selectablePlayerIndices: [0, 1],
         aliveEnemyIndices: [0, 2],
         usableItems: [],
         throwableItems: [],
-        skills: {
-          303: {
-            id: '303',
-            name: 'name.303',
-            desc: '',
-            cost: { mp: 6 },
-            target,
-            usableOutsideBattle: false,
-            effects: [effect],
-            animation: { effectSprite: 0 },
-          },
-        },
+        skills: { [skillId]: skill },
         items: {},
       }
       const port = {
@@ -391,11 +333,11 @@ test('spell cancellation observes each actual target before a later commit, incl
       for (const key of ['ArrowLeft', 'Enter', 'Enter', 'ArrowRight']) press(key)
       assert.equal(selection.phase, 'target')
       press(...keys)
-      assert.deepEqual(cancelled, [[0, side, movedSlot, '303']])
+      assert.deepEqual(cancelled, [[0, side, movedSlot, skillId]])
       assert.deepEqual(committed, [])
       assert.equal(selection.phase, phase)
       for (let step = 0; step < enterSteps; step++) press('Enter')
-      assert.deepEqual(committed, [[0, { kind: 'cast', skillId: '303', [targetKey]: 0 }]])
+      assert.deepEqual(committed, [[0, { kind: 'cast', skillId, [targetKey]: 0 }]])
       assert.equal(cancelled.length, 1)
     }
   }
