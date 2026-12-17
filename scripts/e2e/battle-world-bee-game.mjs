@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
 import { createSeedableRng } from '../../packages/game/src/core/rng.ts'
+import { withBattleCleanup } from './battle-page.mjs'
+import { recordBeePage } from './battle-world-bee-page.mjs'
 import {
   beeEscapeParty,
   beePostWin,
@@ -233,6 +235,7 @@ function installBeeObserver(makeRng, createRecorder) {
     }
   }
   const eventKeys = new Set(['ArrowRight', 'Space', 'Escape', 'KeyQ'])
+  if (escapeCase) for (const key of ['ArrowLeft', 'ArrowUp', 'ArrowDown']) eventKeys.add(key)
   let contacted,
     battleEntered = false,
     commandReady = false,
@@ -972,18 +975,16 @@ await runBrowserJourney({
       cases: [],
     })
     const setup = await newPage('canonical-scene-baseline')
-    let fixture
-    try {
-      const built = await buildFixture(setup, baseURL, until)
-      fixture = built.fixture
-      report.save = {
-        ...(await writeEvidenceArtifact(out, 'game-input.json', fixture)),
-        canonicalSha256: built.canonicalSha256,
-      }
-      report.predecessor = { kind: 'canonical-world-save-fixture', ...report.save }
-    } finally {
-      await setup.close()
+    const { fixture, canonicalSha256 } = await withBattleCleanup(
+      'canonical-scene-baseline',
+      () => buildFixture(setup, baseURL, until),
+      () => setup.close(),
+    )
+    report.save = {
+      ...(await writeEvidenceArtifact(out, 'game-input.json', fixture)),
+      canonicalSha256,
     }
+    report.predecessor = { kind: 'canonical-world-save-fixture', ...report.save }
     for (const spec of selected) {
       for (const repetition of capture.enabled || probe || escapeExits ? [1] : [1, 2]) {
         const { seed, exitKey, exitSteps } = spec
@@ -1005,211 +1006,212 @@ await runBrowserJourney({
             health,
             onInput: (event) => record(canonicalInput({ ...event, context: label, phase })),
           })
-        let trace
-        try {
-          const { loaded, slotReadback } = await restore(page, baseURL, seed, fixture, press, until)
-          assert.equal(slotReadback, report.save.sha256)
-          result.initial = loaded
-          result.slotReadback = slotReadback
-          await capture.arm(page, {
-            event: 'before-world-movement',
-            seed,
-            scene,
-            grid: loaded.grid,
-          })
-          await walk(plan, 'world-approach')
-          const encounter = await wait(
+        await recordBeePage(
+          {
             page,
-            until,
-            (s) => s?.battle?.phase === 'selectAction' && s.battle.ui === 'selectMove',
-            'native Game bee battle command',
-          )
-          assert.deepEqual(
-            [
-              encounter.starts,
-              encounter.team,
-              encounter.field,
-              encounter.resume.owner,
-              encounter.resume.entry,
-            ],
-            [1, 4, 12, 154, 41143],
-          )
-          assert.deepEqual(encounter.grid, stop)
-          assert.deepEqual(
-            encounter.battle.enemies.map(({ id, hp }) => [id, hp]),
-            [
-              [403, 32],
-              [403, 32],
-            ],
-          )
-          assert.equal(encounter.battle.selection, 0)
-          result.encounter = encounter
-          if (escapeCase) {
-            const { verifyWorldEscape } = await import('./battle-world-escape.mjs')
-            trace = await verifyWorldEscape({
-              engine: 'game',
-              result,
+            out,
+            capture,
+            report,
+            result,
+            readTrace: (target) => target.evaluate(() => globalThis.__beeGameEvidence?.()),
+          },
+          async ({ evidence, seal }) => {
+            const { loaded, slotReadback } = await restore(
               page,
-              read: () => read(page),
-              until,
-              press,
-              capture,
-              probe,
-              walk,
-              evidence: () => page.evaluate(() => globalThis.__beeGameEvidence()),
-            })
-            result.raw = await writeEvidenceArtifact(out, `${label}-trace.json`, trace)
-            continue
-          }
-          result.role = await page.evaluate(async () => {
-            const { getBattleResources } = await import(
-              '/src/core/battle/battle-runtime-context.ts'
-            )
-            const {
-              attackStrength,
-              defense,
-              magicStrength,
-              dexterity,
-              fleeRate,
-              attackAll,
-              spriteNumInBattle,
-              attackSound,
-              weaponSound,
-              equipment,
-            } = getBattleResources(globalThis.__tpgs).playerRoles.roles[4]
-            return {
-              attackStrength,
-              defense,
-              magicStrength,
-              dexterity,
-              fleeRate,
-              attackAll,
-              spriteNumInBattle,
-              attackSound,
-              weaponSound,
-              equipment,
-            }
-          })
-          assert.equal(result.role.attackAll, 1)
-          await press('Space', 'battle', 'confirm normal group attack')
-          const victory = await wait(
-            page,
-            until,
-            (s) =>
-              s?.battle?.settlement?.screen?.kind === 'exp-cash' &&
-              s.battle.settlement.shownMs > 40,
-            'actual deaths and victory settlement',
-          )
-          assert.deepEqual(
-            victory.battle.enemies.map(({ hp, defeated }) => [hp, defeated]),
-            [
-              [0, true],
-              [0, true],
-            ],
-          )
-          assert.deepEqual(victory.battle.settlement.screen, {
-            kind: 'exp-cash',
-            expGained: 4,
-            cashGained: 4,
-            isBoss: false,
-          })
-          assert.deepEqual(hpMp(victory), postWin ? recoveredHpMp : startingHpMp)
-          result.victory = victory
-          if (capture.enabled)
-            await capture.readable(
-              '获得经验值 4，打败敌人得 4 文钱',
-              true,
-              async () => (await read(page)).battle?.settlement?.screen?.kind === 'exp-cash',
-            )
-          await press('Space', 'settlement', 'confirm earned experience and cash screen')
-          if (postWin) {
-            for (const [kind, text] of [
-              ['level-up', '阿奴修行提升'],
-              ['learn-magic', `阿奴练成${beePostWin.skill.label}`],
-            ]) {
-              const shown = (s) =>
-                s?.battle?.settlement?.screen?.kind === kind && s.battle.settlement.shownMs > 40
-              await wait(page, until, shown, `native Game ${kind} page`)
-              if (capture.enabled)
-                await capture.readable(text, true, async () => shown(await read(page)))
-              await press('Space', 'settlement', `confirm ${kind} page`)
-            }
-          }
-          const returned = await wait(
-            page,
-            until,
-            (s) => ready(s) && s.npc?.state === -1,
-            'same world ready with hidden bee',
-          )
-          assert.deepEqual(returned.grid, stop)
-          assert.deepEqual(hpMp(returned), recoveredHpMp)
-          assert.equal(returned.cash - loaded.cash, 4)
-          assert.equal(returned.battle, null)
-          result.returned = returned
-          await press(returnInput[0], 'world-control', 'open world menu after victory')
-          result.control = await wait(
-            page,
-            until,
-            (state) => state?.menu?.kind === 'in-game',
-            'world menu accepts input after victory',
-          )
-          await press(returnInput[1], 'world-control', 'close world menu')
-          result.end = await until(
-            () => page.evaluate(() => globalThis.__beeGameLastFrame()),
-            (frame) => ready(frame) && frame.grid[0] === stop[0] && frame.grid[1] === stop[1],
-            'rendered world after closing menu',
-          )
-          if (!postWin)
-            await until(
-              () =>
-                page.evaluate(() => {
-                  const { ambient, handoff } = globalThis.__beeGameEvidence().native
-                  const resumed = handoff.find(({ stage }) => stage === 'world-ready')
-                  return resumed && ambient.some(({ atMs }) => atMs >= resumed.atMs)
-                }),
-              Boolean,
-              'actual ten-mile ambience resumes after the world menu closes',
-              12_000,
-            )
-          trace = await page.evaluate(() => globalThis.__beeGameEvidence())
-          result.raw = await writeEvidenceArtifact(out, `${label}-trace.json`, trace)
-          result.milestones = verifyTrace(trace, result)
-          result.actionRange.end = report.actions.length
-          if (postBattle) {
-            await postBattle({
-              engine: 'game',
-              page,
-              newPage,
               baseURL,
-              out,
-              report,
+              seed,
+              fixture,
+              press,
               until,
-              health,
-              capture,
-              result,
-              postWin,
+            )
+            assert.equal(slotReadback, report.save.sha256)
+            result.initial = loaded
+            result.slotReadback = slotReadback
+            await capture.arm(page, {
+              event: 'before-world-movement',
+              seed,
+              scene,
+              grid: loaded.grid,
             })
-          }
-          if (capture.enabled)
-            await capture.readable('探索画面', true, async () => ready(await read(page)))
-          await capture.finish(page, {
-            event: postBattle ? 'after-post-battle-save-and-load' : 'after-world-menu-round-trip',
-            seed,
-            scene,
-            grid: result.end.grid,
-          })
-        } finally {
-          result.actionRange.end ??= report.actions.length
-          try {
-            if (!trace) {
-              const partial = await page.evaluate(() => globalThis.__beeGameEvidence?.())
-              if (partial)
-                result.raw = await writeEvidenceArtifact(out, `${label}-trace.json`, partial)
+            await walk(plan, 'world-approach')
+            const encounter = await wait(
+              page,
+              until,
+              (s) => s?.battle?.phase === 'selectAction' && s.battle.ui === 'selectMove',
+              'native Game bee battle command',
+            )
+            assert.deepEqual(
+              [
+                encounter.starts,
+                encounter.team,
+                encounter.field,
+                encounter.resume.owner,
+                encounter.resume.entry,
+              ],
+              [1, 4, 12, 154, 41143],
+            )
+            assert.deepEqual(encounter.grid, stop)
+            assert.deepEqual(
+              encounter.battle.enemies.map(({ id, hp }) => [id, hp]),
+              [
+                [403, 32],
+                [403, 32],
+              ],
+            )
+            assert.equal(encounter.battle.selection, 0)
+            result.encounter = encounter
+            if (escapeCase) {
+              const { verifyWorldEscape } = await import('./battle-world-escape.mjs')
+              await verifyWorldEscape({
+                engine: 'game',
+                result,
+                page,
+                read: () => read(page),
+                until,
+                press,
+                capture,
+                probe,
+                walk,
+                evidence,
+              })
+              return
             }
-          } finally {
-            if (!capture.enabled) await page.close()
-          }
-        }
+            result.role = await page.evaluate(async () => {
+              const { getBattleResources } = await import(
+                '/src/core/battle/battle-runtime-context.ts'
+              )
+              const {
+                attackStrength,
+                defense,
+                magicStrength,
+                dexterity,
+                fleeRate,
+                attackAll,
+                spriteNumInBattle,
+                attackSound,
+                weaponSound,
+                equipment,
+              } = getBattleResources(globalThis.__tpgs).playerRoles.roles[4]
+              return {
+                attackStrength,
+                defense,
+                magicStrength,
+                dexterity,
+                fleeRate,
+                attackAll,
+                spriteNumInBattle,
+                attackSound,
+                weaponSound,
+                equipment,
+              }
+            })
+            assert.equal(result.role.attackAll, 1)
+            await press('Space', 'battle', 'confirm normal group attack')
+            const victory = await wait(
+              page,
+              until,
+              (s) =>
+                s?.battle?.settlement?.screen?.kind === 'exp-cash' &&
+                s.battle.settlement.shownMs > 40,
+              'actual deaths and victory settlement',
+            )
+            assert.deepEqual(
+              victory.battle.enemies.map(({ hp, defeated }) => [hp, defeated]),
+              [
+                [0, true],
+                [0, true],
+              ],
+            )
+            assert.deepEqual(victory.battle.settlement.screen, {
+              kind: 'exp-cash',
+              expGained: 4,
+              cashGained: 4,
+              isBoss: false,
+            })
+            assert.deepEqual(hpMp(victory), postWin ? recoveredHpMp : startingHpMp)
+            result.victory = victory
+            if (capture.enabled)
+              await capture.readable(
+                '获得经验值 4，打败敌人得 4 文钱',
+                true,
+                async () => (await read(page)).battle?.settlement?.screen?.kind === 'exp-cash',
+              )
+            await press('Space', 'settlement', 'confirm earned experience and cash screen')
+            if (postWin) {
+              for (const [kind, text] of [
+                ['level-up', '阿奴修行提升'],
+                ['learn-magic', `阿奴练成${beePostWin.skill.label}`],
+              ]) {
+                const shown = (s) =>
+                  s?.battle?.settlement?.screen?.kind === kind && s.battle.settlement.shownMs > 40
+                await wait(page, until, shown, `native Game ${kind} page`)
+                if (capture.enabled)
+                  await capture.readable(text, true, async () => shown(await read(page)))
+                await press('Space', 'settlement', `confirm ${kind} page`)
+              }
+            }
+            const returned = await wait(
+              page,
+              until,
+              (s) => ready(s) && s.npc?.state === -1,
+              'same world ready with hidden bee',
+            )
+            assert.deepEqual(returned.grid, stop)
+            assert.deepEqual(hpMp(returned), recoveredHpMp)
+            assert.equal(returned.cash - loaded.cash, 4)
+            assert.equal(returned.battle, null)
+            result.returned = returned
+            await press(returnInput[0], 'world-control', 'open world menu after victory')
+            result.control = await wait(
+              page,
+              until,
+              (state) => state?.menu?.kind === 'in-game',
+              'world menu accepts input after victory',
+            )
+            await press(returnInput[1], 'world-control', 'close world menu')
+            result.end = await until(
+              () => page.evaluate(() => globalThis.__beeGameLastFrame()),
+              (frame) => ready(frame) && frame.grid[0] === stop[0] && frame.grid[1] === stop[1],
+              'rendered world after closing menu',
+            )
+            if (!postWin)
+              await until(
+                () =>
+                  page.evaluate(() => {
+                    const { ambient, handoff } = globalThis.__beeGameEvidence().native
+                    const resumed = handoff.find(({ stage }) => stage === 'world-ready')
+                    return resumed && ambient.some(({ atMs }) => atMs >= resumed.atMs)
+                  }),
+                Boolean,
+                'actual ten-mile ambience resumes after the world menu closes',
+                12_000,
+              )
+            result.milestones = verifyTrace(await seal(), result)
+            if (postBattle) {
+              await postBattle({
+                engine: 'game',
+                page,
+                newPage,
+                baseURL,
+                out,
+                report,
+                until,
+                health,
+                capture,
+                result,
+                postWin,
+              })
+            }
+            if (capture.enabled)
+              await capture.readable('探索画面', true, async () => ready(await read(page)))
+            await capture.finish(page, {
+              event: postBattle ? 'after-post-battle-save-and-load' : 'after-world-menu-round-trip',
+              seed,
+              scene,
+              grid: result.end.grid,
+            })
+          },
+        )
       }
     }
   },
