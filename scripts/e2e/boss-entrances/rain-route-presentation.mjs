@@ -1,4 +1,5 @@
 import { isDeepStrictEqual } from 'node:util'
+import { bindPresentedWorld } from './presented-world.mjs'
 
 const fighters = {
   s230: ['e4132', 'e4133', 'e4134', 'e4135', 'e4136', 'e4137'],
@@ -70,7 +71,7 @@ function wrongAnimalStep(changes, path) {
 }
 
 export function inspectRainRouteFrames({ events, hooks, launch, source, issues }) {
-  const byOrder = new Map(events.map((event) => [event.order, event]))
+  const bindings = bindPresentedWorld(events)
   return hooks.map(({ scene, order, atMs, start, stage }, index) => {
     const visit = index + 1
     const end = hooks[index + 1] ?? launch
@@ -96,7 +97,7 @@ export function inspectRainRouteFrames({ events, hooks, launch, source, issues }
       const hidden = renders.slice(first, last + 1).find((render) => !showsWorld(render))
       if (hidden)
         issue('rain-route-interrupted-visible-world', {
-          actual: location(hidden, byOrder.get(hidden.view)),
+          actual: location(hidden, bindings.get(hidden)),
           backdrop: hidden.backdrop,
         })
     }
@@ -106,18 +107,13 @@ export function inspectRainRouteFrames({ events, hooks, launch, source, issues }
     )
     for (const render of renders) {
       if (render.view === null) continue
-      const frame = byOrder.get(render.view)
-      if (
-        !frame ||
-        frame.kind !== 'world-drawn' ||
-        frame.scene !== scene ||
-        frame.order >= render.order ||
-        !frame.actors ||
-        !Array.isArray(frame.party) ||
-        !render.backdrop
-      ) {
-        issue('rain-route-unbound-presented-world', { actual: location(render, frame) })
-        break
+      const frame = bindings.get(render)
+      if (!frame?.actors || !Array.isArray(frame.party) || !render.backdrop) {
+        issue('rain-route-unbound-presented-world', {
+          actual: location(render, frame),
+          view: render.view,
+        })
+        continue
       }
       if (render.backdrop.dark) continue
       paints.push({ frame, render })
@@ -138,6 +134,8 @@ export function inspectRainRouteFrames({ events, hooks, launch, source, issues }
       const wrong = drawn.find(
         ({ pose: [sprite, position, facing, frame] }) =>
           sprite !== original.spriteNum ||
+          !Array.isArray(position) ||
+          position.length !== 2 ||
           !position.every(Number.isFinite) ||
           !directions.includes(facing) ||
           !Number.isInteger(frame) ||
@@ -150,11 +148,11 @@ export function inspectRainRouteFrames({ events, hooks, launch, source, issues }
       const steps = actors[actor].filter(({ pose }) => pose)
       const faded = actors[actor].findLast(({ pose }) => pose === null)
       const duration = (faded?.atMs ?? paints.at(-1)?.render.atMs) - steps.at(-1)?.atMs
+      const { x, y } = sourceCast.get(actor)
+      const displaced = steps.find(({ pose }) => !isDeepStrictEqual(pose[1], [x, y]))
+      if (displaced) issue('rain-fighter-mark', { actor, actual: displaced, expected: [x, y] })
       const wrong = steps.find(
-        ({ pose }) =>
-          !isDeepStrictEqual(pose[1], steps[0].pose[1]) ||
-          pose[2] !== 'down' ||
-          pose[3] > ([597, 598].includes(pose[0]) ? 2 : 3),
+        ({ pose }) => pose[2] !== 'down' || pose[3] > ([597, 598].includes(pose[0]) ? 2 : 3),
       )
       if (steps.length < 4 || !Number.isFinite(duration) || duration > 1200 || wrong)
         issue('rain-fighter-action-stopped', {

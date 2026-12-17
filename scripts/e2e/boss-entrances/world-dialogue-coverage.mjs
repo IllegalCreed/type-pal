@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util'
 import { compareRenderedDialogue } from '../rendered-dialogue-comparison.mjs'
+import { bindPresentedWorld } from './presented-world.mjs'
 
 const text = (lines) => lines.join('').replace(/\s/gu, '')
 const hasDialogue = (slots) =>
@@ -81,7 +82,7 @@ function dialogueSpans(draws, endAtMs) {
   return spans
 }
 
-function inspectWorldFrames(frames, world, draws, end) {
+function inspectWorldFrames(frames, bindings, draws, end) {
   const spans = dialogueSpans(draws, end)
 
   const issues = []
@@ -89,7 +90,6 @@ function inspectWorldFrames(frames, world, draws, end) {
     return { issues: [{ issue: 'missing-continuous-world-frames' }], spans, checkedFrames: 0 }
   const gap = frames.find((frame, i) => i > 0 && frame.renderId !== frames[i - 1].renderId + 1)
   if (gap) issues.push({ issue: 'missing-submitted-world-frame', at: gap })
-  const views = new Map(world.map((frame) => [frame.order, frame]))
   const dialogue = frames.filter((frame) => frame.dialogue)
   if (!dialogue.length) issues.push({ issue: 'missing-dialogue-on-submitted-world-frames' })
   for (const span of spans) {
@@ -101,7 +101,7 @@ function inspectWorldFrames(frames, world, draws, end) {
     ({ renderId, slots }) => hasDialogue(slots) && !frameIds.has(renderId),
   )
   if (missingDraw) issues.push({ issue: 'unbound-dialogue-draw', at: missingDraw })
-  const firstBad = dialogue.find(({ backdrop, view }) => !backdrop || !views.has(view))
+  const firstBad = dialogue.find((frame) => !frame.backdrop || !bindings.has(frame))
   if (firstBad) issues.push({ issue: 'missing-painted-dialogue-background', at: firstBad })
   const hidden = dialogue.find(({ backdrop }) => backdrop && (backdrop.dark || !backdrop.textured))
   if (hidden) issues.push({ issue: 'dialogue-background-hidden', at: hidden })
@@ -143,9 +143,10 @@ export function inspectWorldDialogueCoverage({
   const frames = background
     ? events.filter((event) => event.kind === 'world-render' && inWindow(event))
     : []
-  const byOrder = new Map(world.map((frame) => [frame.order, frame]))
-  const visibleFrames = frames.flatMap(({ view, backdrop, renderId, atMs, dialogue }) => {
-    const drawing = byOrder.get(view)
+  const bindings = bindPresentedWorld(background ? events : [])
+  const visibleFrames = frames.flatMap((frame) => {
+    const { backdrop, renderId, atMs, dialogue } = frame
+    const drawing = bindings.get(frame)
     return dialogue && drawing && backdrop?.textured && !backdrop.dark
       ? [{ ...drawing, renderId, atMs }]
       : []
@@ -162,7 +163,7 @@ export function inspectWorldDialogueCoverage({
       issues.push({ issue: 'missing-key-actor-draw', cue: cue.cue })
   let backdrop
   if (background) {
-    backdrop = inspectWorldFrames(frames, world, dialogue, end)
+    backdrop = inspectWorldFrames(frames, bindings, dialogue, end)
     issues.push(...backdrop.issues)
   }
   return {
