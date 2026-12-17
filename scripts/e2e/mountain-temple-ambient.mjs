@@ -165,9 +165,13 @@ export function verifyTempleAmbient(
       assert.deepEqual(
         [caller.author.scene, caller.author.entity, caller.author.sceneSession],
         [row.scene, `e${actor}`, row.lifecycle.sceneSession],
+        'ambient sound belongs to another scene visit',
       )
       assert.deepEqual([caller.activityId, caller.runnerId], [row.activityId, row.runnerId])
-      assert(caller.atMs <= row.atMs && row.atMs <= (endedRuns.get(row.runId) ?? Infinity))
+      assert(
+        caller.atMs <= row.atMs && row.atMs <= (endedRuns.get(row.runId) ?? Infinity),
+        'ambient sound outside the caller lifetime',
+      )
     }
     return { scene: row.scene, id, atMs: row.atMs }
   })

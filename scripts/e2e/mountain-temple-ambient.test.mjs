@@ -34,11 +34,14 @@ test('an ambient sound across a fragment boundary requires the original active c
   ])
   assert.throws(() => verify([]), /missing native ambient caller/)
   const { author } = hillside.start
-  assert.throws(() =>
-    verify([{ causes: [{ ...hillside.start, author: { ...author, sceneSession: 's006:1' } }] }]),
+  assert.throws(
+    () =>
+      verify([{ causes: [{ ...hillside.start, author: { ...author, sceneSession: 's006:1' } }] }]),
+    /ambient sound belongs to another scene visit/,
   )
-  assert.throws(() =>
-    verify([{ causes: [hillside.start, { phase: 'run-ended', runId: 10, atMs: 250 }] }]),
+  assert.throws(
+    () => verify([{ causes: [hillside.start, { phase: 'run-ended', runId: 10, atMs: 250 }] }]),
+    /ambient sound outside the caller lifetime/,
   )
 })
 

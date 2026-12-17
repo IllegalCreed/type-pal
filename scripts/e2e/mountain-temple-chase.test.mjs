@@ -177,6 +177,7 @@ test('Game samples the inherited pose after frameNum increments but before the f
     (t) => t.causes.at(-1).batchId++,
     (t) => t.events[0].tick++,
     (t) => t.events[0].state.frame++,
+    (t) => (t.events[0].before = structuredClone(t.events[0].state)),
     (t) => (t.events[0].order = t.causes[0].order),
     (t) => (t.worldRenders[0].order = t.events[1].order - 1),
   ]) {

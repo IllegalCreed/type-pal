@@ -417,8 +417,13 @@ async function inspectNightJourney({
     ...visuals,
     ...(touchLeads && { touchLeads }),
   }
-  if (mode !== 'story') return receipt
   const worldResources = await compareStoryWorldResources(repoRoot, [{ engine, trace: story }])
+  const verified = {
+    ...receipt,
+    worldResources: worldResources.proofs,
+    findings: [...receipt.findings, ...worldResources.findings],
+  }
+  if (mode === 'stairs') return verified
   const secretPassage = checkSecretPassagePersistence({
     engine,
     trace: story,
@@ -427,10 +432,9 @@ async function inspectNightJourney({
     presentation,
   })
   return {
-    ...receipt,
-    worldResources: worldResources.proofs,
+    ...verified,
     secretPassage,
-    findings: [...receipt.findings, ...worldResources.findings, ...secretPassage.findings],
+    findings: [...verified.findings, ...secretPassage.findings],
   }
 }
 
