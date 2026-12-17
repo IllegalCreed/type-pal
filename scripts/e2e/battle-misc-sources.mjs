@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
+import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
 
 /** The two status pages use RGM portraits, separate from the battle HUD faces. */
 export async function battleMiscSources(root, members) {

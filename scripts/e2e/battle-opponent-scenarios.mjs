@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
-import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
+import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
 import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
 
 const raw = 'data/extracted/data'

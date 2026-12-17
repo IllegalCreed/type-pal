@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { recordBattlePlan, requireFullPlan } from './battle-command-runner.mjs'
-import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
+import { battleFoundationInputSources } from './battle-foundation-sources.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { battleStatusCases } from './battle-status-scenarios.mjs'
 import { battleStatusSources, readBattleStatusSources } from './battle-status-sources.mjs'
