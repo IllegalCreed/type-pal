@@ -27,6 +27,7 @@ import {
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url))
 const entry = 'scripts/e2e/battle-poison-items.mjs'
+const describeCommand = (index, command) => `command ${index} ${command.itemId ?? command.skillId}`
 const unitPoison = (unit) => unit.poisons ?? []
 const itemCount = (state, itemId) =>
   state.inventory.find((row) => row.itemId === itemId)?.count ?? 0
@@ -87,19 +88,7 @@ function checkOpening(state, scenario, premises, check) {
   )
 }
 
-function compareCase(trace, scenario, premises) {
-  validateRecording(trace, {
-    id: `poison-${scenario.label}`,
-    random: { algorithm: 'mulberry32', seed: scenario.seed },
-  })
-  const rounds = trace.rounds ?? []
-  const findings = []
-  const check = (name, actual, expected) => {
-    if (!same(actual, expected)) findings.push({ name, expected, actual })
-  }
-  const { label, commands, focus } = scenario
-  const expected = expectedPoisonActions(label)
-  checkOpening(trace.start.state, scenario, premises, check)
+function checkBattlePlan(trace, { commands, focus }, expected, check) {
   // Lethal poison may skip later turns, but selection for a turn finishes before
   // its first action. A surviving action alone does not prove its command was submitted.
   const lastTurn = trace.actions.at(-1)?.turn ?? 0
@@ -133,6 +122,107 @@ function compareCase(trace, scenario, premises) {
         [true, stock - 1],
       )
     }
+}
+
+// Queue rolls belong to initiative. Only draws between that queue and the native
+// action (or after the previous action or round boundary) belong to this item.
+function actionDraws(trace, actionIndex) {
+  const actual = trace.actions[actionIndex]
+  const predecessor = trace.actions[actionIndex - 1]
+  const previousBoundary = trace.rounds?.findLast(
+    ({ order }) => order < actual.order && order > (predecessor?.order ?? 0),
+  )
+  const beforeOrder = previousBoundary?.order ?? predecessor?.order ?? trace.start.order
+  const lastQueue = trace.randomDraws.findLast(
+    ({ order, purpose }) =>
+      order > beforeOrder && order < actual.order && purpose === 'queue-dexterity',
+  )
+  const last = lastQueue?.order ?? beforeOrder
+  const draws = trace.randomDraws.filter(({ order }) => order > last && order < actual.order)
+  return { beforeOrder, draws }
+}
+
+function checkPoisonRolls(draws, label, command, { index, side, slot, roll }, check) {
+  const location = describeCommand(index, command)
+  // This was the historical instrumentation name for exactly the same opcode sample.
+  const purpose = ({ purpose }) =>
+    purpose === 'enemy-equivalent-poison-script' ? 'player-poison-resistance' : purpose
+  const expectedDraws =
+    command.itemId === '137' && command.kind === 'throw' ? ['spell-damage-variance'] : roll
+  check(`${location} RNG purpose/order`, draws.map(purpose), expectedDraws)
+  for (const { target, index } of draws) {
+    if (target) check(`${location} RNG target ${index}`, target, { turn: command.turn, side, slot })
+  }
+  if (label === 'garlic-resistance')
+    check(
+      `${location} resistance roll`,
+      draws.map(({ value }) => 1 + Math.floor(value * 100)),
+      [24],
+    )
+  if (label === 'throw-lethal-after-resist')
+    check(
+      `${location} sorcery roll`,
+      draws
+        .filter((entry) => entry.purpose === 'poison-resistance')
+        .map(({ value }) => Math.floor(value * 10)),
+      [index === 0 ? 6 : 3],
+    )
+}
+
+// A later action or the next poison tick can display the very same damage.
+function checkDamageNumbers(
+  { trace, animated, firstDraws },
+  actionIndex,
+  { side, slot, damage },
+  location,
+  check,
+) {
+  const actual = trace.actions[actionIndex]
+  const nextAnimation = animated.slice(actionIndex + 1).find(Boolean)
+  const nextRound = trace.rounds?.find(({ order }) => order > actual.order)
+  const startFrame = animated[actionIndex]
+  check(`${location} native animation`, Boolean(startFrame), true)
+  const through = Math.min(
+    nextAnimation?.order ?? Infinity,
+    nextRound?.order ?? Infinity,
+    trace.terminal.order,
+  )
+  const feedback = firstDraws.filter(
+    ({ frame, number }) =>
+      frame.order >= (startFrame?.order ?? actual.order) &&
+      frame.order < through &&
+      number.side === side &&
+      number.slot === slot,
+  )
+  if (damage !== undefined) {
+    check(
+      `${location} drawn blue damage`,
+      feedback.map(({ number }) => shown(number)),
+      [{ side, slot, value: damage, tone: 'blue' }],
+    )
+  } else
+    check(
+      `${location} draws no damage`,
+      feedback.map(({ number }) => shown(number)),
+      [],
+    )
+  return { feedback, through }
+}
+
+function compareCase(trace, scenario, premises) {
+  validateRecording(trace, {
+    id: `poison-${scenario.label}`,
+    random: { algorithm: 'mulberry32', seed: scenario.seed },
+  })
+  const rounds = trace.rounds ?? []
+  const findings = []
+  const check = (name, actual, expected) => {
+    if (!same(actual, expected)) findings.push({ name, expected, actual })
+  }
+  const { label, commands } = scenario
+  const expected = expectedPoisonActions(label)
+  checkOpening(trace.start.state, scenario, premises, check)
+  checkBattlePlan(trace, scenario, expected, check)
   const frames = trace.presentations.filter(({ kind }) => kind === 'battle-frame')
   const receipts = []
   if (!validBattleFrames(frames, trace.engine, scenario.hp.length)) {
@@ -149,10 +239,11 @@ function compareCase(trace, scenario, premises) {
       (frame) => frame.order > lower && frame.order <= upper && animationMatches(frame, action),
     )
   })
+  const presentation = { trace, animated, firstDraws }
   for (const witness of expected) {
-    const { index, side, slot, hp: expectedHp, poisons: expectedPoisons, roll, damage } = witness
+    const { index, side, slot, hp: expectedHp, poisons: expectedPoisons } = witness
     const command = commands[index]
-    const location = `command ${index} ${command.itemId ?? command.skillId}`
+    const location = describeCommand(index, command)
     const actionIndex = trace.actions.findIndex((action) => same(moveIdentity(action), command))
     if (actionIndex === -1) {
       check(location, 'missing native action', command)
@@ -173,69 +264,15 @@ function compareCase(trace, scenario, premises) {
         state[group].filter((unit, index) => unit && (group !== units || index !== slot))
       check(`${location} other ${group}`, unrelated(actual.after), unrelated(actual.before))
     }
-    const predecessor = trace.actions[actionIndex - 1]
-    const previousBoundary = rounds.findLast(
-      ({ order }) => order < actual.order && order > (predecessor?.order ?? 0),
+    const { beforeOrder, draws } = actionDraws(trace, actionIndex)
+    checkPoisonRolls(draws, label, command, witness, check)
+    const { feedback, through } = checkDamageNumbers(
+      presentation,
+      actionIndex,
+      witness,
+      location,
+      check,
     )
-    const beforeOrder = previousBoundary?.order ?? predecessor?.order ?? trace.start.order
-    const lastQueue = trace.randomDraws.findLast(
-      ({ order, purpose }) =>
-        order > beforeOrder && order < actual.order && purpose === 'queue-dexterity',
-    )
-    const last = lastQueue?.order ?? beforeOrder
-    const draws = trace.randomDraws.filter(({ order }) => order > last && order < actual.order)
-    // This was the historical instrumentation name for exactly the same opcode sample.
-    const purpose = ({ purpose }) =>
-      purpose === 'enemy-equivalent-poison-script' ? 'player-poison-resistance' : purpose
-    const expectedDraws =
-      command.itemId === '137' && command.kind === 'throw' ? ['spell-damage-variance'] : roll
-    check(`${location} RNG purpose/order`, draws.map(purpose), expectedDraws)
-    for (const { target, index } of draws) {
-      if (target)
-        check(`${location} RNG target ${index}`, target, { turn: command.turn, side, slot })
-    }
-    if (label === 'garlic-resistance')
-      check(
-        `${location} resistance roll`,
-        draws.map(({ value }) => 1 + Math.floor(value * 100)),
-        [24],
-      )
-    if (label === 'throw-lethal-after-resist')
-      check(
-        `${location} sorcery roll`,
-        draws
-          .filter((entry) => entry.purpose === 'poison-resistance')
-          .map(({ value }) => Math.floor(value * 10)),
-        [index === 0 ? 6 : 3],
-      )
-    const nextAnimation = animated.slice(actionIndex + 1).find(Boolean)
-    const nextRound = rounds.find(({ order }) => order > actual.order)
-    const startFrame = animated[actionIndex]
-    check(`${location} native animation`, Boolean(startFrame), true)
-    const through = Math.min(
-      nextAnimation?.order ?? Infinity,
-      nextRound?.order ?? Infinity,
-      trace.terminal.order,
-    )
-    const feedback = firstDraws.filter(
-      ({ frame, number }) =>
-        frame.order >= (startFrame?.order ?? actual.order) &&
-        frame.order < through &&
-        number.side === side &&
-        number.slot === slot,
-    )
-    if (damage !== undefined) {
-      check(
-        `${location} drawn blue damage`,
-        feedback.map(({ number }) => shown(number)),
-        [{ side, slot, value: damage, tone: 'blue' }],
-      )
-    } else
-      check(
-        `${location} draws no damage`,
-        feedback.map(({ number }) => shown(number)),
-        [],
-      )
     receipts.push({
       command,
       orders: { first: beforeOrder, last: through },
@@ -313,7 +350,7 @@ async function readPoisonTrials(report, directory, scenarios, premises) {
   const results = []
   const runs = []
   for (const [index, scenario] of scenarios.entries()) {
-    const { label, commands, focus } = scenario
+    const { label, commands } = scenario
     const result = report.cases[index]
     assert.deepEqual(result.configured, makeSpec(scenario, premises))
     assert.deepEqual(result.planned, commands)
