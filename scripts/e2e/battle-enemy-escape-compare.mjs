@@ -1,16 +1,16 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
 import { isDeepStrictEqual } from 'node:util'
+import { escapeSources } from './battle-enemy-escape-fixture.mjs'
 import { checkEscapeDialogue, checkEscapeFlight } from './battle-enemy-escape-presentation.mjs'
-import { repoRoot, sha256 } from './browser-journey.mjs'
+import { readEscapeRecording } from './battle-enemy-escape-report.mjs'
+import { assertBattleRevision, identifyBattleJudge } from './battle-recording-revision.mjs'
+import { repoRoot } from './browser-journey.mjs'
 import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
 import { recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
 
 const judge = 'scripts/e2e/battle-enemy-escape-compare.mjs'
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot })
 const contact = [73, 10, 0]
 const startParty = [
   ['li-xiaoyao', 150, 100, 0],
@@ -62,6 +62,40 @@ async function sourceFacts() {
   return { pages: [lines.slice(0, 2).join('\n'), ...lines.slice(2)], next }
 }
 
+// Playwright uses integer wall time. The page reports high-resolution timestamps
+// relative to its own origin, including the interval for which Right was held.
+function checkContactInputs(story, trace, group, check) {
+  const [down, up] = story
+  const approach = group('approach-move')[0]
+  const trigger = group('contact')[0]
+  const start = group('battle-start')[0]
+  check(
+    'walk and contact inside the recorded input window',
+    Number.isFinite(trace.timeOrigin) &&
+      trace.timeOrigin > 0 &&
+      approach?.seq < trigger?.seq &&
+      trigger.seq < start?.seq &&
+      down?.atMs - 2 <= trace.timeOrigin + approach.atMs &&
+      trace.timeOrigin + trigger.atMs <= up?.atMs + 2,
+  )
+}
+
+function checkConfirmations(presses, pages, trace, group, check) {
+  const exit = group('sound').find(({ id }) => id === 45)
+  check(
+    'each confirmation follows its page before the next cue',
+    presses.length === 3 &&
+      pages.length === 3 &&
+      presses.every((action, i) => {
+        const next = pages[i + 1] ?? exit
+        return (
+          action.atMs >= trace.timeOrigin + pages[i].atMs - 2 &&
+          action.atMs <= trace.timeOrigin + next?.atMs + 2
+        )
+      }),
+  )
+}
+
 function checkRun(engine, row, trace, actions, source) {
   const findings = []
   const check = (name, actual, expected = true) => {
@@ -72,37 +106,45 @@ function checkRun(engine, row, trace, actions, source) {
   const group = (kind) => events.filter((event) => event.kind === kind)
   const timing = {}
   check(
+    'native event order',
+    events.every(
+      ({ seq, order, atMs }, i) =>
+        seq === i &&
+        order === i &&
+        Number.isFinite(atMs) &&
+        atMs >= 0 &&
+        (i === 0 || atMs >= events[i - 1].atMs),
+    ),
+  )
+
+  check(
     'sealed actual timeline',
     [trace.engine, trace.seed, trace.errors, trace.overflow],
     [engine, 6, [], false],
   )
-  check(
-    'initial state from current save',
-    [
-      row.initial.scene,
-      row.initial.position,
-      row.initial.ownerState,
-      row.initial.party,
-      row.initial.cash,
-      row.initial.items,
-    ],
-    ['s036', [72, 10, 0], 2, startParty, 150, []],
-  )
+  check('initial state from current save', row.initial, {
+    scene: 's036',
+    position: [72, 10, 0],
+    ready: true,
+    ...(isGame ? { menu: null } : { checkpoint: 'loaded' }),
+    cash: 150,
+    items: [],
+    party: startParty,
+    ownerState: 2,
+    retained: [],
+    box: null,
+  })
+  const story = actions.filter(({ scope }) => scope === 'story')
   check(
     'one real right press and three dialogue confirmations',
-    actions
-      .filter(({ scope }) => scope === 'story')
-      .map(({ kind, key, phase }) => [
-        kind,
-        phase,
-        key === 'Space' || key === 'Enter' ? 'confirm' : key,
-      ]),
+    story.map(({ kind, key, phase }) => [kind, phase, key]),
     [
       ['down', 'approach', 'ArrowRight'],
       ['up', 'approach', 'ArrowRight'],
-      ...Array.from({ length: 3 }, () => ['press', 'dialogue', 'confirm']),
+      ...Array.from({ length: 3 }, () => ['press', 'dialogue', isGame ? 'Space' : 'Enter']),
     ],
   )
+  checkContactInputs(story, trace, group, check)
   check(
     'one actual walk and contact',
     [
@@ -115,16 +157,16 @@ function checkRun(engine, row, trace, actions, source) {
   const starts = group('battle-start')
   check(
     'actual team 25 and field 24',
-    [
-      starts.map(({ team }) => Number(String(team).split('-').at(-1))),
-      isGame ? starts.map(({ field }) => field) : group('field').map(({ field }) => field),
-    ],
-    [[25], [24]],
+    isGame
+      ? starts.map(({ team, field, boss }) => [team, field, boss])
+      : [starts.map(({ team }) => team), group('field').map(({ field }) => field)],
+    isGame ? [[25, 24, true]] : [['team-25'], [24]],
   )
   check('no rule random draw before scripted exit', group('rng'), [])
   const paints = group('paint')
   const battle = paints.filter((frame) => frame.battle && frame.scene === 's036')
-  const { pages, uniquePages } = checkEscapeDialogue({ battle, source, timing, check })
+  const { pages, uniquePages } = checkEscapeDialogue({ battle, source, timing, check, isGame })
+  checkConfirmations(story.slice(2), uniquePages, trace, group, check)
   const finalizations = group('finalize')
   const end = finalizations[0]
   check(
@@ -134,16 +176,36 @@ function checkRun(engine, row, trace, actions, source) {
     ),
     isGame ? [['terminated', 8853, 602]] : [['enemyFled', { exp: 0, cash: 0 }]],
   )
-  checkEscapeFlight({ battle, source, timing, check, group, uniquePages, end })
+  checkEscapeFlight({ battle, source, timing, check, group, uniquePages, end, isGame })
   const target = paints.find(
     ({ scene, box }) =>
-      scene === 's037' && box?.phase.startsWith('waiting') && box.text === source.next,
+      scene === 's037' &&
+      box?.phase === (isGame ? 'waiting-page-key' : 'waiting-input') &&
+      box.text === source.next,
   )
   check(
     'the native on-enter hook actually shows its first two lines',
-    [target?.position, target?.party, target?.cash, target?.items, row.returned?.box.text],
+    [target?.position, target?.party, target?.cash, target?.items, row.returned?.box?.text],
     [[76, 10, 0], [startParty[0]], 150, [], source.next],
   )
+  if (target) {
+    const { atMs, seq, order, kind, battle: inBattle, escape: flight, fighters, ...state } = target
+    check('returned state matches the world cue', row.returned, state)
+    check(
+      'the waiting cue is back in the world',
+      [
+        inBattle,
+        flight,
+        fighters,
+        target.ready,
+        target.box.style,
+        target.box.portrait,
+        target.retained,
+        paints.at(-1)?.seq,
+      ],
+      [false, null, [], false, 'bottom', null, [], target.seq],
+    )
+  }
   const stable = paints.find(
     ({ scene, position, party }) =>
       scene === 's037' && isDeepStrictEqual(position, [76, 10, 0]) && party.length === 1,
@@ -151,6 +213,7 @@ function checkRun(engine, row, trace, actions, source) {
   const nextCue =
     stable && paints.find(({ scene, box, atMs }) => scene === 's037' && box && atMs >= stable.atMs)
   if (stable && nextCue && end) {
+    check('world continuation after finalization', stable.seq > end.seq)
     timing.entranceToStory = nextCue.atMs - stable.atMs
     timing.terminalToStory = nextCue.atMs - end.atMs
     check(
@@ -171,9 +234,6 @@ async function loadReport(reportPath, engine, source) {
   const path = resolve(reportPath)
   const report = await readEvidenceArtifact(dirname(path), { path: basename(path) })
   const value = report.value
-  assert.deepEqual([value.engine, value.status, value.errors], [engine, 'passed', []])
-  assert(['verify', 'capture'].includes(value.profile))
-  assert.match(value.revision, /^[a-f0-9]{40}$/u)
   const { definition, hashes } = value.dependencies
   assert.deepEqual(
     [definition.entry, definition.packageName, definition.traceConfig],
@@ -183,31 +243,15 @@ async function loadReport(reportPath, engine, source) {
       `scripts/e2e/battle-enemy-escape-${engine}.config.mts`,
     ],
   )
+  for (const item of escapeSources(engine))
+    assert(definition.declared.includes(item), `missing source ${item}`)
   assert.deepEqual(await recordingDependencies(repoRoot, definition), value.dependencies)
-  const changed = git('diff', '--name-only', '-z', value.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((file) => Object.hasOwn(hashes, file)),
-    [],
-    'recording source drift',
+  assert.deepEqual(value.hashes, hashes, 'escape recording hashes')
+  assertBattleRevision(repoRoot, value.revision, Object.keys(hashes))
+  const recordings = await readEscapeRecording(report, engine)
+  const runs = recordings.map(({ row, trace, actions }) =>
+    checkRun(engine, row, trace, actions, source),
   )
-  const fixture = await readEvidenceArtifact(dirname(path), value.save)
-  assert.equal(fixture.binding.status, 'verified')
-  assertInputLedger(value.actions)
-  assert.equal(value.cases.length, value.profile === 'capture' ? 1 : 2)
-  assert.equal(new Set(value.cases.map(({ context }) => context)).size, value.cases.length)
-  const runs = []
-  let next = 0
-  for (const row of value.cases) {
-    assert.equal(row.actionRange.start, next)
-    next = row.actionRange.end
-    const native = await readEvidenceArtifact(dirname(path), row.raw)
-    assert.equal(native.binding.status, 'verified')
-    if (engine === 'game') assert.equal(row.slotReadback, fixture.sha256)
-    const actions = value.actions.slice(row.actionRange.start, row.actionRange.end)
-    assert(actions.length && actions.every(({ context }) => context === row.context))
-    runs.push(checkRun(engine, row, native.value, actions, source))
-  }
-  assert.equal(next, value.actions.length)
   return {
     engine,
     path,
@@ -219,11 +263,12 @@ async function loadReport(reportPath, engine, source) {
   }
 }
 
-const [left, right, output] = process.argv.slice(2)
-assert(left && right && output, 'usage: battle-enemy-escape-compare.mjs GAME REFORGE OUTPUT')
-const judgeRevision = git('rev-parse', 'HEAD').toString().trim()
-const judgeSha256 = sha256(await readFile(resolve(repoRoot, judge)))
-assert.equal(judgeSha256, sha256(git('show', `${judgeRevision}:${judge}`)))
+const [left, right, output, ...extra] = process.argv.slice(2)
+assert(
+  left && right && output && !extra.length,
+  'usage: battle-enemy-escape-compare.mjs GAME REFORGE OUTPUT',
+)
+const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
 const source = await sourceFacts()
 const engines = await Promise.all([
   loadReport(left, 'game', source),
@@ -266,7 +311,8 @@ const result = {
   status: findings.length || badPair ? 'rejected' : 'passed',
   producerRevision: game.revision,
   judgeRevision,
-  judgeSha256,
+  judgeSha256: judgeHashes[judge],
+  judgeHashes,
   engines,
   paired,
   repeated,

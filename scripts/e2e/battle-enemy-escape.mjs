@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { escapeSources, reforgeFixture, spec } from './battle-enemy-escape-fixture.mjs'
 import { enemyEscapeObserver } from './battle-enemy-escape-observer.mjs'
+import { recordBattlePage } from './battle-page.mjs'
 import { runBrowserJourney, sha256 } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
@@ -124,6 +125,87 @@ async function restoreReforge(page, baseURL, payload) {
   await page.goto(`${baseURL}/?e2e-load=%2F__q2-enemy-escape-save.json`)
 }
 
+async function playEncounter({
+  page,
+  baseURL,
+  until,
+  capture,
+  fixture,
+  report,
+  result,
+  press,
+  record,
+}) {
+  const { context } = result
+  if (engine === 'game') {
+    result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
+    assert.equal(result.slotReadback, report.save.sha256)
+  } else await restoreReforge(page, baseURL, fixture.payload)
+  const initial = await until(
+    () => read(page),
+    (state) => ready(state) && (engine === 'game' || state.checkpoint === 'loaded'),
+    'native encounter fixture ready',
+    60_000,
+  )
+  result.initial = initial
+  assert.deepEqual(initial.position, spec.start)
+  assert.deepEqual(
+    initial.party.map(([id]) => id),
+    spec.party,
+  )
+  assert.equal(initial.ownerState, 2)
+  await capture.arm(page, {
+    event: 'before-enemy-escape',
+    scene: spec.scene,
+    grid: spec.start,
+  })
+  let contact
+  await withRecordedKey({
+    keyboard: page.keyboard,
+    key: 'ArrowRight',
+    body: async () => {
+      contact = await until(
+        () =>
+          page.evaluate(() =>
+            globalThis.__enemyEscape.trace().events.find(({ kind }) => kind === 'contact'),
+          ),
+        Boolean,
+        'e602 contact after one right step',
+        7000,
+      )
+    },
+    onInput: (action) => record({ ...action, context, phase: 'approach' }),
+  })
+  assert.deepEqual(contact.position, spec.contact)
+  let confirms = 0
+  for (;;) {
+    const state = await until(
+      () => read(page),
+      (value) => confirmable(value?.box),
+      'next authored dialogue',
+    )
+    const key = pageKey(state.box)
+    if (capture.enabled && state.box.text)
+      await capture.readable(state.box.text, key, async () => pageKey((await read(page)).box))
+    if (state.scene === spec.nextScene) {
+      result.returned = state
+      break
+    }
+    assert(++confirms < 10, 'enemy escape did not finish within bounded confirm count')
+    await press(engine === 'game' ? 'Space' : 'Enter', 'dialogue')
+    await until(
+      () => read(page),
+      (value) => !confirmable(value?.box) || pageKey(value.box) !== key,
+      'native dialogue confirmation consumed',
+    )
+  }
+  await capture.finish(page, {
+    event: 'enemy-escape-scene-continuation',
+    scene: result.returned.scene,
+    grid: result.returned.position,
+  })
+}
+
 const observer = enemyEscapeObserver({ ...spec, engine })
 await runBrowserJourney({
   name: `q2-enemy-escape-${engine}-${mode?.slice(2) ?? 'verify'}`,
@@ -149,6 +231,8 @@ await runBrowserJourney({
       ...(await writeEvidenceArtifact(out, 'input.json', fixture.payload)),
       ...(fixture.canonicalSha256 ? { canonicalSha256: fixture.canonicalSha256 } : {}),
     }
+    report.fragment = 'q2-enemy-escape'
+    report.predecessor = { kind: 'enemy-escape-fixture', ...report.save }
     for (let i = 1; i <= (mode ? 1 : 2); i++) {
       const context = `half-snake-${i}`
       const result = { context, actionRange: { start: report.actions.length } }
@@ -169,79 +253,30 @@ await runBrowserJourney({
           }
         }
       }
+      const recording = {}
       try {
-        if (engine === 'game') {
-          result.slotReadback = await restoreGame(page, baseURL, until, press, fixture.payload)
-          assert.equal(result.slotReadback, report.save.sha256)
-        } else await restoreReforge(page, baseURL, fixture.payload)
-        const initial = await until(
-          () => read(page),
-          (state) => ready(state) && (engine === 'game' || state.checkpoint === 'loaded'),
-          'native encounter fixture ready',
-          60_000,
-        )
-        result.initial = initial
-        assert.deepEqual(initial.position, spec.start)
-        assert.deepEqual(
-          initial.party.map(([id]) => id),
-          spec.party,
-        )
-        assert.equal(initial.ownerState, 2)
-        await capture.arm(page, {
-          event: 'before-enemy-escape',
-          scene: spec.scene,
-          grid: spec.start,
-        })
-        let contact
-        await withRecordedKey({
-          keyboard: page.keyboard,
-          key: 'ArrowRight',
-          body: async () => {
-            contact = await until(
-              () =>
-                page.evaluate(() =>
-                  globalThis.__enemyEscape.trace().events.find(({ kind }) => kind === 'contact'),
-                ),
-              Boolean,
-              'e602 contact after one right step',
-              7000,
-            )
+        const native = await recordBattlePage(
+          { page, out, runId: context, result: recording, readTrace: trace },
+          async () => {
+            await playEncounter({
+              page,
+              baseURL,
+              until,
+              capture,
+              fixture,
+              report,
+              result,
+              press,
+              record,
+            })
           },
-          onInput: (action) => record({ ...action, context, phase: 'approach' }),
-        })
-        assert.deepEqual(contact.position, spec.contact)
-        let confirms = 0
-        for (;;) {
-          const state = await until(
-            () => read(page),
-            (value) => confirmable(value?.box),
-            'next authored dialogue',
-          )
-          const key = pageKey(state.box)
-          if (capture.enabled && state.box.text)
-            await capture.readable(state.box.text, key, async () => pageKey((await read(page)).box))
-          if (state.scene === spec.nextScene) {
-            result.returned = state
-            break
-          }
-          assert(++confirms < 10, 'enemy escape did not finish within bounded confirm count')
-          await press(engine === 'game' ? 'Space' : 'Enter', 'dialogue')
-          await until(
-            () => read(page),
-            (value) => !confirmable(value?.box) || pageKey(value.box) !== key,
-            'native dialogue confirmation consumed',
-          )
-        }
-        await capture.finish(page, {
-          event: 'enemy-escape-scene-continuation',
-          scene: result.returned.scene,
-          grid: result.returned.position,
-        })
+        )
+        assert(native.events.length, 'empty enemy escape trace')
+        assert.deepEqual(native.errors, [])
+        assert.equal(native.overflow, false)
       } finally {
         result.actionRange.end = report.actions.length
-        const raw = await trace(page).catch(() => undefined)
-        if (raw) result.raw = await writeEvidenceArtifact(out, `${context}-trace.json`, raw)
-        await page.close()
+        if (recording.trace) result.raw = recording.trace
       }
     }
   },
