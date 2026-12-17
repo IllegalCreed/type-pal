@@ -49,10 +49,43 @@ function sourceEdges(commands, { x, y, autoLabel }) {
   return { entry, edges }
 }
 
+// The two-step palace approach passes a movement slice (events and causes only).
+// Only a full recorder can bind the pose to its native paint and decoded resource.
+function lakeDrawCheck(trace) {
+  const movementOnly = !Object.hasOwn(trace, 'resources') && !Object.hasOwn(trace, 'worldRenders')
+  if (movementOnly) assert.deepEqual(Object.keys(trace).sort(), ['causes', 'events'])
+  const renders = new Map(trace.worldRenders?.map((row) => [row.renderId, row]))
+  const resources = new Map(trace.resources?.map((row) => [row.order, row]))
+  return ({ state, order, sceneVisit, renderId }) => {
+    const rect = state.geometry?.worldRect
+    if (
+      !Number.isSafeInteger(state.frame) ||
+      state.frame < 0 ||
+      !Number.isSafeInteger(state.frameResourceId) ||
+      !Array.isArray(rect) ||
+      rect.length !== 4 ||
+      !rect.every(Number.isFinite)
+    )
+      return false
+    if (movementOnly) return true
+    const render = renders.get(renderId)
+    const frame = resources.get(state.frameResourceId)
+    return (
+      render?.scene === lake &&
+      render.sceneVisit === sceneVisit &&
+      frame?.kind === 'sprite-frame' &&
+      frame.order < order &&
+      rect[2] === frame.width &&
+      rect[3] === frame.height
+    )
+  }
+}
+
 export function verifyLakeMotion({ trace, engine, authored, commands, objects }) {
   const findings = []
   const proof = []
   const dispatch = new Map()
+  const boundDraw = lakeDrawCheck(trace)
   if (engine === 'game') {
     for (const row of trace.causes) {
       if (row.scene === lake && row.phase === 'auto-batch-start' && !dispatch.has(row.tick))
@@ -123,8 +156,7 @@ export function verifyLakeMotion({ trace, engine, authored, commands, objects })
         state.drawStatus === 'drawn',
     )
     for (const rendered of drawn) {
-      const state = rendered.state
-      if (state.frame == null || state.frameResourceId == null || !state.geometry) {
+      if (!boundDraw(rendered)) {
         findings.push({ issue: 'unbound-fish-pose', id: actor.id, engine, order: rendered.order })
         break
       }

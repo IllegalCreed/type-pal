@@ -7,18 +7,29 @@ const worldStepMs = 100
 
 export function returnCaptureCadence({ frames, worlds, media }, scenes = RETURN_SCENES) {
   const intervals = new Map(scenes.map((scene) => [scene, []]))
-  const sceneAt = ({ native }) => {
-    const frame = frames[native]
-    assert(frame, 'capture frame has no native submission')
-    return worlds[frame.world]?.scene
-  }
+  let previousScene
   for (const [index, sample] of media.entries()) {
-    if (index === 0) continue
-    const previous = media[index - 1]
-    const elapsed = sample.atMs - previous.atMs
-    assert(Number.isFinite(elapsed) && elapsed > 0, 'invalid capture submission interval')
-    const scene = sceneAt(sample)
-    if (scene && scene === sceneAt(previous)) intervals.get(scene)?.push(elapsed)
+    const { native, captureFrame, atMs } = sample
+    assert(Number.isSafeInteger(captureFrame) && captureFrame >= 0, 'invalid capture frame')
+    assert(Number.isFinite(atMs) && atMs >= 0, 'invalid capture submission time')
+    const frame = frames[native]
+    assert(
+      Number.isSafeInteger(native) && native >= 0 && frame?.id === native,
+      'missing native paint',
+    )
+    // Fades and battles can have no field paint. An index, however, binds an actual world.
+    const scene = frame.world == null ? null : worlds[frame.world]?.scene
+    if (frame.world != null)
+      assert(Number.isSafeInteger(frame.world) && scene, 'unbound world paint')
+    if (index > 0) {
+      const previous = media[index - 1]
+      assert.equal(captureFrame, previous.captureFrame + 1, 'nonconsecutive capture frames')
+      assert(native >= previous.native, 'reversed native paint')
+      const elapsed = atMs - previous.atMs
+      assert(elapsed > 0, 'invalid capture submission interval')
+      if (scene && scene === previousScene) intervals.get(scene)?.push(elapsed)
+    }
+    previousScene = scene
   }
   const visits = Array.from(intervals, ([scene, gaps]) => {
     assert(gaps.length >= 10, `missing capture cadence for ${scene}`)

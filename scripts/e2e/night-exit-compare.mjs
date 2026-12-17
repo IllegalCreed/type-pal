@@ -67,15 +67,19 @@ function inputRoute(leg, spec, trace, game) {
 }
 
 const miaoActors = ['e59', 'e60', 'e61']
-const saveFoot = (save, game) =>
-  game
-    ? continuousGrid([save.gs.party.x, save.gs.party.y], 'game')
-    : [(save.position.pos ?? save.position).col, (save.position.pos ?? save.position).row]
-function terminalState(before, after, mode, game) {
+function terminalState(before, after, mode, game, endWorld) {
   const { scene, position } = NIGHT_CASES[mode].end
   const source = game ? before.gs : before.world
   const target = game ? after.gs : after.world
-  assert.deepEqual(saveFoot(after, game), position)
+  const saved = game ? after.gs.party : (after.position.pos ?? after.position)
+  const native = game ? [saved.x, saved.y] : [saved.col, saved.row, saved.height]
+  if (!game) assert.equal(saved.height, 0, 'wrong terminal map height')
+  assert.deepEqual(continuousGrid(native, game ? 'game' : 'reforge'), position)
+  assert.deepEqual(
+    endWorld,
+    { scene, position: native, facing: 'left', controlReturned: true },
+    'terminal report differs from the required stop',
+  )
   assert.deepEqual(target.inventory, source.inventory, 'inventory changed in a walking/story case')
   if (game) {
     assert.equal(after.gs.wNumScene, originalScene(scene))
@@ -360,7 +364,7 @@ async function inspectNightJourney({
   const moves = expected.map((leg, index) =>
     inputRoute(report.route.legs[index], leg, leg === fresh ? freshTrace : story, game),
   )
-  const terminal = terminalState(predecessor, target, mode, game)
+  const terminal = terminalState(predecessor, target, mode, game, report.endWorld)
   const touchLeads = mode === 'stairs' && verifyInnTouchLeads(story, engine, '014', mode)
   const anchors = game
     ? gameAnchors(story.causes, mode, commands)
@@ -568,7 +572,6 @@ function observedNightSide(
     [report.fragment, report.profile, report.case, report.status, report.route.status],
     ['014', profile, 'story', 'passed', 'passed'],
   )
-  assert.equal(report.endWorld.controlReturned, true)
   assert.equal(presentation.engine, report.engine)
   assertErrandCollector(trace, '014 live story')
   return inspectNightJourney({

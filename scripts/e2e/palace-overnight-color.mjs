@@ -98,6 +98,10 @@ export async function checkBlackoutNarrationColor(
     sampler,
     '-fps_mode',
     'passthrough',
+    // Distinct VFR paints can be closer than one nominal output tick.
+    // Preserve the recording's clock as well as its frame count.
+    '-enc_time_base:v',
+    'demux',
     '-pix_fmt',
     'rgb24',
     '-f',
