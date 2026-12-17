@@ -1,18 +1,16 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual } from 'node:util'
-import { beeEscapeCases, beeEscapeParty, beeWorldInput } from './battle-world-bee-scenario.mjs'
+import { isDirectCommand } from '../direct-command.mjs'
+import { identifyBattleJudge } from './battle-recording-revision.mjs'
+import { readBeeReport } from './battle-world-bee-report.mjs'
+import { beeEscapeCases } from './battle-world-bee-scenario.mjs'
 import { judgeWorldEscape } from './battle-world-escape-outcome.mjs'
-import { repoRoot, sha256 } from './browser-journey.mjs'
-import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
+import { repoRoot } from './browser-journey.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 
 const judge = 'scripts/e2e/battle-world-escape-compare.mjs'
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot })
 async function verifyPremises() {
   const load = async (path) => JSON.parse(await readFile(resolve(repoRoot, path)))
   const [raw, scene, teams, enemies] = await Promise.all([
@@ -35,81 +33,21 @@ async function verifyPremises() {
   assert.equal(2 * (fleeRate + (level + 6) * 4), 60)
 }
 
-async function readReport(path, engine, spec) {
-  const absolute = resolve(path)
-  const bytes = await readFile(absolute)
-  const report = JSON.parse(bytes)
-  assert.deepEqual(
-    [report.engine, report.status, report.fragment, report.errors],
-    [engine, 'passed', 'q2-world-player-escape', []],
-  )
-  assert(['verify', 'capture'].includes(report.profile))
-  assert.match(report.revision, /^[a-f0-9]{40}$/u)
-  assert.deepEqual(report.input, { ...beeWorldInput, party: beeEscapeParty, battleInput: ['KeyQ'] })
-  const { definition } = report.dependencies
-  assert.deepEqual(
-    [definition.entry, definition.packageName, definition.traceConfig],
-    [
-      `scripts/e2e/battle-world-bee-${engine}.mjs`,
-      engine,
-      `scripts/e2e/battle-world-bee-${engine}.config.mts`,
-    ],
-  )
-  assert.deepEqual(await recordingDependencies(repoRoot, definition), report.dependencies)
-  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((file) => Object.hasOwn(report.dependencies.hashes, file)),
-    [],
-  )
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-  const count = report.profile === 'verify' ? 2 : 1
-  const expectedContexts = Array.from({ length: count }, (_, i) => `seed-${spec.seed}-run-${i + 1}`)
-  assert.deepEqual(report.contexts, [
-    ...(engine === 'game' ? [{ label: 'canonical-scene-baseline', initialDatabases: [] }] : []),
-    ...expectedContexts.map((label) => ({ label, initialDatabases: [] })),
-  ])
-  assert.deepEqual(
-    report.cases.map(({ label }) => label),
-    expectedContexts,
-  )
-  const save = await readEvidenceArtifact(dirname(absolute), report.save)
-  assert.equal(save.binding.status, 'verified')
-  let cursor = 0
-  const runs = []
-  for (const row of report.cases) {
-    assert.deepEqual([row.escape, row.seed, row.attempts], [spec.escape, spec.seed, spec.attempts])
-    if (engine === 'game') assert.equal(row.slotReadback, save.sha256)
-    const { start, end } = row.actionRange
-    assert(start === cursor && end > start && end <= report.actions.length, 'unbound action range')
-    const inputs = report.actions.slice(start, end)
-    assert(inputs.every(({ context }) => context === row.label))
-    cursor = end
-    const raw = await readEvidenceArtifact(dirname(absolute), row.raw)
-    assert.equal(raw.binding.status, 'verified')
-    runs.push(judgeWorldEscape(engine, raw.value, row, inputs))
-  }
-  assert.equal(cursor, report.actions.length)
-  return {
+function readReport(path, engine, spec) {
+  return readBeeReport(
+    path,
     engine,
-    profile: report.profile,
-    report: absolute,
-    sha256: sha256(bytes),
-    revision: report.revision,
-    runs,
-  }
+    'q2-world-player-escape',
+    [spec],
+    (side, trace, row, _spec, keys) => judgeWorldEscape(side, trace, row, keys),
+  )
 }
 
 export async function compareWorldEscapeReports(outcome, gamePath, reforgePath) {
   const spec = beeEscapeCases.find((entry) => entry.escape === outcome)
   assert(spec, 'unknown world escape case')
-  const judgeRevision = git('rev-parse', 'HEAD').toString().trim()
-  const judgeSha256 = sha256(await readFile(resolve(repoRoot, judge)))
-  assert.equal(
-    judgeSha256,
-    sha256(git('show', `${judgeRevision}:${judge}`)),
-    'freeze escape comparator',
-  )
+  const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
+  const judgeSha256 = judgeHashes[judge]
   await verifyPremises()
   const [game, reforge] = await Promise.all([
     readReport(gamePath, 'game', spec),
@@ -139,6 +77,7 @@ export async function compareWorldEscapeReports(outcome, gamePath, reforgePath) 
     outcome,
     judgeRevision,
     judgeSha256,
+    judgeHashes,
     producerRevision: game.revision,
     engines: [game, reforge],
     paired,
@@ -147,10 +86,10 @@ export async function compareWorldEscapeReports(outcome, gamePath, reforgePath) 
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [outcome, game, reforge, out] = process.argv.slice(2)
+if (isDirectCommand(import.meta.url)) {
+  const [outcome, game, reforge, out, ...extra] = process.argv.slice(2)
   assert(
-    outcome && game && reforge && out,
+    outcome && game && reforge && out && !extra.length,
     'usage: battle-world-escape-compare.mjs success|failure GAME REFORGE OUTPUT',
   )
   const result = await compareWorldEscapeReports(outcome, game, reforge)

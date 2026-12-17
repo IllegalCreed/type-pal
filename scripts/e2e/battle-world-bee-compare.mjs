@@ -1,17 +1,15 @@
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { basename, dirname, resolve } from 'node:path'
-import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
+import { isDirectCommand } from '../direct-command.mjs'
+import { identifyBattleJudge } from './battle-recording-revision.mjs'
 import { judgeBeeVictory } from './battle-world-bee-outcome.mjs'
-import { beeCases, beeWorldInput, honeycombText } from './battle-world-bee-scenario.mjs'
-import { repoRoot, sha256 } from './browser-journey.mjs'
-import { readEvidenceArtifact, writeEvidenceArtifact } from './evidence-artifact.mjs'
-import { recordingDependencies } from './evidence-dependencies.mjs'
-import { assertInputLedger } from './input-ledger.mjs'
+import { readBeeReport } from './battle-world-bee-report.mjs'
+import { beeCases, honeycombText } from './battle-world-bee-scenario.mjs'
+import { repoRoot } from './browser-journey.mjs'
+import { writeEvidenceArtifact } from './evidence-artifact.mjs'
 
-const git = (...args) => execFileSync('git', args, { cwd: repoRoot })
 const judge = 'scripts/e2e/battle-world-bee-compare.mjs'
 async function verifySources() {
   const paths = [
@@ -67,80 +65,16 @@ async function verifySources() {
   )
 }
 
-async function readReport(path, engine) {
-  const absolute = resolve(path)
-  const bytes = await readFile(absolute)
-  const report = JSON.parse(bytes)
-  assert.match(report.revision, /^[a-f0-9]{40}$/u)
-  assert.equal(git('cat-file', '-t', report.revision).toString().trim(), 'commit')
-  assert.deepEqual(
-    [report.engine, report.status, report.fragment, report.profile, report.errors],
-    [engine, 'passed', 'q2-world-bee', 'verify', []],
-  )
-  assert.deepEqual(report.input, beeWorldInput)
-  const { definition } = report.dependencies
-  assert.deepEqual(
-    [definition.entry, definition.packageName, definition.traceConfig],
-    [
-      `scripts/e2e/battle-world-bee-${engine}.mjs`,
-      engine,
-      `scripts/e2e/battle-world-bee-${engine}.config.mts`,
-    ],
-  )
-  assert.deepEqual(await recordingDependencies(repoRoot, definition), report.dependencies)
-  const changed = git('diff', '--name-only', '-z', report.revision, '--').toString().split('\0')
-  assert.deepEqual(
-    changed.filter((file) => Object.hasOwn(report.dependencies.hashes, file)),
-    [],
-    'recording dependency drift from candidate',
-  )
-  assertInputLedger(report.actions, { requireReceipts: true })
-  assert.deepEqual(report.inputExecution, { status: 'passed', actions: report.actions.length })
-  const cases = beeCases.flatMap((spec) => [1, 2].map((repetition) => ({ spec, repetition })))
-  const labels = cases.map(({ spec, repetition }) => `seed-${spec.seed}-run-${repetition}`)
-  assert.deepEqual(report.contexts, [
-    ...(engine === 'game' ? [{ label: 'canonical-scene-baseline', initialDatabases: [] }] : []),
-    ...labels.map((label) => ({ label, initialDatabases: [] })),
-  ])
-  assert.deepEqual(
-    report.cases.map(({ label }) => label),
-    labels,
-  )
-  const save = await readEvidenceArtifact(dirname(absolute), report.save)
-  assert.equal(save.binding.status, 'verified')
-  let cursor = 0
-  const runs = []
-  for (const [index, row] of report.cases.entries()) {
-    const { spec, repetition } = cases[index]
-    assert.deepEqual(
-      [row.seed, row.repetition, row.rolls, row.grants],
-      [spec.seed, repetition, spec.rolls, spec.grants],
-    )
-    if (engine === 'game') assert.equal(row.slotReadback, save.sha256)
-    const { start, end } = row.actionRange
-    assert(start === cursor && end > start && end <= report.actions.length, 'unbound input range')
-    const inputs = report.actions.slice(start, end)
-    assert(
-      inputs.every(({ context }) => context === row.label),
-      'input context differs',
-    )
-    cursor = end
-    const raw = await readEvidenceArtifact(dirname(absolute), row.raw)
-    assert.equal(raw.binding.status, 'verified')
-    runs.push({ ...judgeBeeVictory(engine, raw.value, row, spec, inputs), artifact: row.raw })
-  }
-  assert.equal(cursor, report.actions.length, 'unused input receipts')
-  return { report: absolute, sha256: sha256(bytes), revision: report.revision, engine, runs }
+function readReport(path, engine) {
+  return readBeeReport(path, engine, 'q2-world-bee', beeCases, (side, trace, row, spec, keys) => ({
+    ...judgeBeeVictory(side, trace, row, spec, keys),
+    artifact: row.raw,
+  }))
 }
 
 export async function compareWorldBeeReports(gameReport, reforgeReport) {
-  const revision = git('rev-parse', 'HEAD').toString().trim()
-  const judgeSha256 = sha256(await readFile(resolve(repoRoot, judge)))
-  assert.equal(
-    judgeSha256,
-    sha256(git('show', `${revision}:${judge}`)),
-    'freeze world comparator first',
-  )
+  const { judgeRevision, judgeHashes } = await identifyBattleJudge(repoRoot, judge)
+  const judgeSha256 = judgeHashes[judge]
   await verifySources()
   const [game, reforge] = await Promise.all([
     readReport(gameReport, 'game'),
@@ -183,8 +117,9 @@ export async function compareWorldBeeReports(gameReport, reforgeReport) {
         ? 'rejected'
         : 'passed',
     producerRevision: game.revision,
-    judgeRevision: revision,
+    judgeRevision,
     judgeSha256,
+    judgeHashes,
     engines: [game, reforge],
     paired,
     repeated,
@@ -192,10 +127,10 @@ export async function compareWorldBeeReports(gameReport, reforgeReport) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const [game, reforge, output] = process.argv.slice(2)
+if (isDirectCommand(import.meta.url)) {
+  const [game, reforge, output, ...extra] = process.argv.slice(2)
   assert(
-    game && reforge && output,
+    game && reforge && output && !extra.length,
     'usage: node scripts/e2e/battle-world-bee-compare.mjs GAME_REPORT REFORGE_REPORT NEW_OUTPUT',
   )
   const result = await compareWorldBeeReports(game, reforge)

@@ -39,7 +39,10 @@ export function assertBeeVictoryTrace(trace, engine, actions) {
   if (engine === 'game') checkGameVictory(trace)
   else assertWorldTimeline(trace, ['events', 'handoff', 'inputs'])
 
-  const { inputs, timeOrigin } = engine === 'game' ? trace.native : trace
+  checkKeyEdges(engine === 'game' ? trace.native : trace, actions)
+}
+
+function checkKeyEdges({ inputs, timeOrigin }, actions) {
   const edges = actions
     .filter(({ scope }) => scope === 'story')
     .flatMap((key) => (key.kind === 'press' ? key.execution.dispatches : [key]))
@@ -60,4 +63,86 @@ export function assertBeeVictoryTrace(trace, engine, actions) {
       'native input edge outside dispatch',
     )
   }
+}
+
+function checkCooldown({ samples, secondContact, afterExpiry = [] }) {
+  assert.deepEqual(
+    samples.map(({ remaining }) => remaining),
+    Array.from({ length: 16 }, (_, i) => 15 - i),
+    'escape cooldown steps',
+  )
+  const observations = [...samples, ...afterExpiry]
+  if (secondContact) observations.push(secondContact)
+  for (const [i, event] of observations.entries()) {
+    assert(
+      Number.isFinite(event.atMs) &&
+        event.atMs >= 0 &&
+        Number.isSafeInteger(event.tick) &&
+        event.tick >= 0,
+      'invalid cooldown clock',
+    )
+    if (!i) continue
+    const previous = observations[i - 1]
+    // Fleeing and returning to the menu may advance Game's frame counter before
+    // the first decrement. Thereafter every world tick has one witness.
+    assert(event.atMs > previous.atMs, 'cooldown time order')
+    assert(
+      i === 1 ? event.tick > previous.tick : event.tick === previous.tick + 1,
+      'cooldown tick sequence',
+    )
+  }
+}
+
+export function assertBeeEscapeTrace(trace, engine, actions, row) {
+  const game = engine === 'game'
+  const { moves, restores, errors, overflow, native, cooldown } = trace
+  if (game)
+    assertWorldTimeline({ ...native, moves, restores, errors, overflow }, [
+      ...gameLists,
+      'escapeRolls',
+      'escapeLabels',
+      'escapeSound',
+    ])
+  else assertWorldTimeline(trace, ['events', 'handoff', 'inputs'])
+  const raw = game ? native : trace
+  checkKeyEdges(raw, actions)
+  assert.deepEqual(
+    row.attemptedMenus,
+    Array.from({ length: row.attempts }, (_, i) => `${i + 1}:0`),
+    'party escape menu turns',
+  )
+  const departure = row.exitKey
+    ? [
+        [row.exitKey, 'down', 'world-escape-departure'],
+        [row.exitKey, 'up', 'world-escape-departure'],
+      ]
+    : [
+        ['Escape', 'press', 'world-control'],
+        ['Escape', 'press', 'world-control'],
+      ]
+  assert.deepEqual(
+    actions
+      .filter(({ scope }) => scope === 'story')
+      .map(({ key, kind, phase }) => [key, kind, phase]),
+    [
+      ['ArrowRight', 'down', 'world-approach'],
+      ['ArrowRight', 'up', 'world-approach'],
+      ...Array.from({ length: row.attempts }, () => ['KeyQ', 'press', 'battle-escape']),
+      ...departure,
+    ],
+    'escape input sequence',
+  )
+  const sounds = game
+    ? native.escapeSound
+    : trace.events.filter(({ kind }) => kind === 'escape-sound')
+  assert.deepEqual(
+    sounds.map(({ track, audioContextState, seconds }) => [
+      track,
+      audioContextState,
+      Number.isFinite(seconds) && seconds > 0,
+    ]),
+    [[45, 'running', true]],
+    'playable escape sound',
+  )
+  checkCooldown(cooldown)
 }

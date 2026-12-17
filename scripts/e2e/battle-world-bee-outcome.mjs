@@ -340,7 +340,7 @@ export function judgeBeeVictory(engine, trace, row, spec, inputs) {
       [Math.floor(raw / 2), 'blue'],
     ]
   })
-  check('两挥实绘蓝字按源槽顺序和超杀规则', facts.damage, damage)
+  check('两挥伤害数值按源槽顺序和超杀规则（Game 飘字命令，Reforge 实绘）', facts.damage, damage)
   let count = 0
   const slots = spec.grants.flatMap((grant, slot) => {
     const before = ['before', slot, count, startingHealth, 6 + slot]

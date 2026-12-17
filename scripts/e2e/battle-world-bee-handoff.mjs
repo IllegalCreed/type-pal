@@ -51,11 +51,29 @@ export function inspectBeeHandoff(engine, trace, check, hasLoot) {
     ],
     [0, [1, 2, 3, 4, 5, 6], true, true, true],
   )
+  const frames = [
+    entry,
+    ...intro,
+    game ? rows('contact-world')[0] : rows('battle-entry-complete')[0],
+  ]
+  check(
+    '接敌与入场像素指纹完整',
+    frames.every((frame) => {
+      const pixels = frame?.pixels
+      return game
+        ? typeof pixels?.rgbaHash === 'string' &&
+            /^[a-f0-9]{8}$/u.test(pixels.rgbaHash) &&
+            typeof pixels.indexHash === 'string' &&
+            /^[a-f0-9]{8}$/u.test(pixels.indexHash)
+        : Number.isInteger(pixels?.hash) && pixels.hash >= 0 && pixels.hash <= 0xffffffff
+    }),
+    true,
+  )
   if (game) {
     check(
       'Game 入场初帧仍是实际接敌地图',
-      entry?.pixels.rgbaHash,
-      rows('contact-world')[0]?.pixels.rgbaHash,
+      [entry?.pixels.rgbaHash, entry?.pixels.indexHash],
+      [rows('contact-world')[0]?.pixels.rgbaHash, rows('contact-world')[0]?.pixels.indexHash],
     )
   } else {
     const [complete] = rows('battle-entry-complete')
