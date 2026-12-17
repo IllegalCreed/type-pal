@@ -674,17 +674,17 @@
     {
       "path": "docs/ops/audits/code-quality-file-ledger.md",
       "mode": "reviewed",
-      "afterSha256": "7065e4e06722099c2588a8a17d0f618814a641c988d6f8c72d4ed48ddca68a3c",
+      "afterSha256": "c5c06e899274decbdccb7bdffd44ab313758f695f9117a3a0ba5dd97a048bdb2",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "historyDisposition": "fixed-git-source",
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-17",
+        "date": "2026-12-18",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 3720,
-        "acceptanceScope": "核 101 个原待核路径、100 个新增路径，区分三个旧路径的职责迁移，核计数和逐行指针。"
+        "reviewedLines": 3854,
+        "acceptanceScope": "核 102 个原路径，区分两处归并、32 个新增及只验差异路径，核计数和逐行证据。"
       }
     },
     {
@@ -2595,16 +2595,16 @@
     {
       "path": "docs/ops/tasks/index.md",
       "mode": "reviewed",
-      "afterSha256": "3aa7021469c4ea34ae4d3abf819f90f3204af25cfa648e4445ee27c3c4cf57c9",
+      "afterSha256": "26f699f15032f6c3ed5950a6cf9e1ef9ca67c63baf4e18bd7ffa1145ed024625",
       "templateId": "governance-index-v1",
       "historyOverlay": false,
       "review": {
         "author": "/root",
         "reviewer": "/root/doc_delta_review",
-        "date": "2026-12-17",
+        "date": "2026-12-18",
         "conclusion": "独立复核本次文档增量和对应证据后接受。",
-        "reviewedLines": 712,
-        "acceptanceScope": "核本卡有限收口和生成索引。"
+        "reviewedLines": 714,
+        "acceptanceScope": "核录像工具、客栈对白两卡状态和生成索引。"
       }
     },
     {
@@ -7515,6 +7515,32 @@
         "reviewedLines": 135,
         "acceptanceScope": "核工具范围、双端原件、失败与反控、测试迁移、集中门和本地归档。未预授远端及作者观感验收。"
       }
+    },
+    {
+      "path": "docs/tasks/cards/E2E-INN-GREETING-PAINT-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "fe0bfbf2940600b843fb61c14027e1eddb950a27059aee85874e45ce357f5b57",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-18",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 44,
+        "acceptanceScope": "核学剑回访单项授权、原失败、时序、首次进入、存读与相邻衔接证据。"
+      }
+    },
+    {
+      "path": "docs/tasks/cards/QUALITY-E2E-RECORDING-1.md",
+      "templateId": "task-card-v1",
+      "afterSha256": "c72ec8c45d1fb04a1c135eabf10c5a3bd1dcf3d90288dda8b50c8a761db2520e",
+      "review": {
+        "author": "/root",
+        "reviewer": "/root/doc_delta_review",
+        "date": "2026-12-18",
+        "conclusion": "独立复核本次文档增量和对应证据后接受。",
+        "reviewedLines": 140,
+        "acceptanceScope": "核原件、逐文件索引、集中门诊断、失败披露和终态交接。后续回写检查及远端结果另验，不授予新观感结论。"
+      }
     }
   ],
   "retired": [
@@ -9591,6 +9617,12 @@
       "sha256": "2d4428adf9b8d119934980095e29a5e98542fa8e1da47ab8fcd1e93743ae8e0e",
       "bytes": 2729451,
       "purpose": "战斗输入、结算与演出取证工具的八维审查、测试迁移、反证、双端录制索引与集中门原件。"
+    },
+    {
+      "path": "docs/tasks/evidence/QUALITY-E2E-RECORDING-1.tar.gz",
+      "sha256": "bd4905884397e5ecdaa7bb37ae17c126ebc3a4837b849e15c69c562c73114ee6",
+      "bytes": 1415362,
+      "purpose": "录像、章节路线和分屏工具逐文件核验，客栈对白时序、反证、双端原件索引及复验入口。"
     }
   ],
   "artifactAliases": [],
