@@ -36,7 +36,7 @@ await runBrowserJourney({
     const failures = []
     for (const scenario of selected) {
       const { label, commands, focus } = scenario
-      const spec = makeSpec(scenario)
+      const spec = makeSpec(scenario, premises)
       const result = { label, configured: spec, planned: commands, focus }
       report.cases.push(result)
       const trace = await recordBattlePlan(browser, failures, {

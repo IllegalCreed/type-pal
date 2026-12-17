@@ -1,20 +1,5 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
 import { battleFoundationScenario, battleLaunchSpec } from './battle-foundation-scenarios.mjs'
-import { repoRoot } from './browser-journey.mjs'
-
-const load = async (path) => JSON.parse(await readFile(resolve(repoRoot, path), 'utf8'))
-const [rawTeams, rawEnemies, rawObjects, rawItems, palTeams, palEnemies, palItems] =
-  await Promise.all([
-    load('data/extracted/data/enemy-teams.json'),
-    load('data/extracted/data/enemies.json'),
-    load('data/extracted/data/enemy-objects.json'),
-    load('data/extracted/data/items.json'),
-    load('projects/pal/content/enemy-teams.json'),
-    load('projects/pal/content/enemies.json'),
-    load('projects/pal/content/items.json'),
-  ])
 
 const hero = 'li-xiaoyao'
 const linger = 'zhao-linger'
@@ -41,7 +26,7 @@ const hit = (actorId = anu, targetId = foe(), turn = 1) => ({
   targetId,
 })
 const defend = (actorId, turn = 1) => ({ turn, actorId, kind: 'defend', targetId: null })
-export const six = [
+export const poisonCombinations = [
   {
     item: 122,
     name: '鹤顶红',
@@ -157,7 +142,7 @@ const bounds = [
 ]
 const usePair = (start, next) => [use(hero, start, linger), use(linger, next, linger), hit()]
 const throwPair = (start, next) => [toss(hero, start), toss(linger, next), hit()]
-const pairs = six.flatMap(({ item, counters, lethal }) => [
+const pairs = poisonCombinations.flatMap(({ item, counters, lethal }) => [
   open(`use-counters-${item}`, usePair(counters, item), { focus: [0, 1] }),
   open(`use-lethal-${item}`, usePair(lethal, item), { focus: [0, 1] }),
   open(`throw-lethal-${item}`, throwPair(lethal, item), { focus: [0, 1] }),
@@ -167,7 +152,7 @@ const controls = [
   open('throw-counter-does-not-cure', throwPair(124, 122), { focus: [0, 1] }),
   // Phoenix has sorcery resistance 4. Seed 2 supplies rolls 6 and 3 after the four queue draws.
   open('throw-lethal-after-resist', throwPair(123, 122), { team: 203, seed: 2, focus: [0, 1] }),
-  // Both incoming statuses coexist: blood begonia does not counter peacock bile in this direction.
+  // Crane red first clears begonia and ends its script before the lethal check for peacock bile.
   open(
     'use-counter-before-lethal',
     [use(hero, 124, anu), use(linger, 123, anu), use(anu, 122, anu), ...finishNextRound],
@@ -206,34 +191,22 @@ export function poisonCases(selection = 'all') {
   return selected
 }
 
-export function makeSpec({ label, team, seed, hp, attack, commands }) {
+/** Use the exact teams checked against both catalogues before launching or rejudging. */
+export function makeSpec({ label, team, seed, hp, attack, commands }, premises) {
   const party = [
     { id: hero, role: 0, hp: hp[0], speed: 900, attack: attack[0] },
     { id: linger, role: 1, hp: hp[1], speed: 500, attack: attack[1] },
     { id: anu, role: 4, hp: hp[2], speed: 250, attack: attack[2] },
   ]
-  const rawTeam = rawTeams.find(({ id }) => id === team)
-  const palTeam = palTeams.find(({ id }) => id === `team-${team}`)
-  const enemies = rawTeam.enemyObjectIndexes.flatMap((objectIndex, slot) => {
-    if (objectIndex === 65535 || objectIndex === 0) return []
-    const raw = rawObjects.find((entry) => entry.objectIndex === objectIndex)
-    const rawStats = rawEnemies.find(({ id }) => id === raw.enemyId)
-    const templateId = `enemy-${objectIndex}`
-    const authored = palEnemies.find(({ id }) => id === templateId)
-    assert.equal(palTeam.slots[slot], templateId)
-    assert.equal(rawStats.health, authored.stats.health)
-    assert.equal(raw.resistanceToSorcery, authored.ai.resistanceToSorcery)
-    return [{ id: foe(slot), slot, templateId }]
-  })
+  const checkedTeam = premises.teams.find(({ id }) => id === team)
+  assert(checkedTeam, `unverified poison team ${team}`)
+  const enemies = checkedTeam.objects.map((objectIndex, slot) => ({
+    id: foe(slot),
+    slot,
+    templateId: `enemy-${objectIndex}`,
+  }))
   const stock = new Map()
   for (const { itemId } of commands) if (itemId) stock.set(itemId, (stock.get(itemId) ?? 0) + 1)
-  for (const { kind, itemId } of commands) {
-    if (!itemId) continue
-    const raw = rawItems.find(({ id }) => id === Number(itemId))
-    const pal = palItems.find(({ id }) => id === itemId)
-    assert(raw.flags[kind === 'item' ? 'usable' : 'throwable'] && raw.flags.consuming)
-    assert(pal[kind === 'item' ? 'use' : 'throw'])
-  }
   const spec = battleLaunchSpec(battleFoundationScenario('herb-settlement'))
   Object.assign(spec, {
     id: `poison-${label}`,

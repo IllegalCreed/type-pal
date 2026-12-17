@@ -6,7 +6,7 @@ import { dirname, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { isDeepStrictEqual as same } from 'node:util'
 import { battleFoundationInputSources } from './battle-foundation-scenarios.mjs'
-import { makeSpec, poisonCases, six } from './battle-poison-scenarios.mjs'
+import { makeSpec, poisonCases, poisonCombinations } from './battle-poison-scenarios.mjs'
 import { poisonSources, verifyPoisonSources } from './battle-poison-sources.mjs'
 import { firstNumberDraws } from './battle-presentation.mjs'
 import { validateRecording } from './battle-trace-contract.mjs'
@@ -26,7 +26,7 @@ const crane = 556
 const bile = 557
 const begonia = 558
 const corpse = 555
-const byItem = new Map(six.map((row) => [row.item, row]))
+const byItem = new Map(poisonCombinations.map((row) => [row.item, row]))
 const pid = (item) => byItem.get(item).poison
 const poisons = (...ids) => ids.sort((a, b) => a - b)
 const player = (index, slot, hp, active, roll, damage) => ({
@@ -439,7 +439,7 @@ export async function comparePoisonReports(gamePath, reforgePath, selector = 'al
     for (const [index, scenario] of scenarios.entries()) {
       const { label, commands, focus } = scenario
       const result = report.cases[index]
-      const configured = makeSpec(scenario)
+      const configured = makeSpec(scenario, premises)
       assert.deepEqual(result.configured, configured)
       assert.deepEqual(result.planned, commands)
       assert.deepEqual(result.focus, focus)
