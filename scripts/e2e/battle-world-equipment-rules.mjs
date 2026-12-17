@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import { isDeepStrictEqual as same } from 'node:util'
-import { actors, room } from './battle-weapon-world-scenarios.mjs'
+import { actors } from './battle-equipment-catalogue.mjs'
+import { room } from './battle-world-equipment-scenarios.mjs'
 
 const statNames = ['attack', 'magicAttack', 'defense', 'speed', 'luck']
 const resistanceNames = ['poison', 'wind', 'thunder', 'water', 'fire', 'earth']

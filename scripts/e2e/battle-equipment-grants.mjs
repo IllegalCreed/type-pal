@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict'
-import { readFile } from 'node:fs/promises'
-import { resolve } from 'node:path'
+import {
+  catalogueSources,
+  equipmentCatalogue,
+  readEquipmentTables,
+} from './battle-equipment-catalogue.mjs'
 import { installGameBattleAdapter } from './battle-game-adapter.mjs'
 import { nextGameBattleKey } from './battle-game-input.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { nextReforgeBattleKey } from './battle-reforge-input.mjs'
 import { battleObserverScript } from './battle-trace-observer.mjs'
-import { equipmentCatalogue, loadEquipmentInputs } from './battle-weapon-world-scenarios.mjs'
-import { repoRoot, runBrowserJourney } from './browser-journey.mjs'
+import { runBrowserJourney } from './browser-journey.mjs'
 import { pressRecordedKey } from './input-ledger.mjs'
 
 const [engine, selector = 'all', captureFlag] = process.argv.slice(2)
@@ -27,9 +29,10 @@ const enemies = ['first', 'second', 'third'].map((id, slot) => ({
   templateId: 'enemy-399',
 }))
 const seed = 1729
-const skillsPath = 'projects/pal/content/skills.json'
-const catalogue = equipmentCatalogue(await loadEquipmentInputs())
-const { skills } = JSON.parse(await readFile(resolve(repoRoot, skillsPath), 'utf8'))
+const source = { ...catalogueSources, palSkills: 'projects/pal/content/skills.json' }
+const inputs = await readEquipmentTables(source)
+const catalogue = equipmentCatalogue(inputs)
+const { skills } = inputs.palSkills
 const cases = [...catalogue.values()].flatMap(({ id, slot, roles, authored, effects }) => {
   const grant = effects.find(([opcode, field]) => opcode === 0x1a && field === 65)
   if (!grant || (selector !== 'all' && selector !== id)) return []
@@ -120,17 +123,13 @@ await runBrowserJourney({
   viewport: { width: 960, height: 720 },
   initScripts: game ? [installGameBattleAdapter] : [],
   sources: [
-    skillsPath,
-    'data/extracted/data/items.json',
+    ...Object.values(source),
     'data/extracted/data/player-roles.json',
     'data/extracted/data/enemy-teams.json',
     'data/extracted/data/magic.json',
-    'data/extracted/events/all.json',
-    'projects/pal/content/items.json',
     'projects/pal/content/actors.json',
     'projects/pal/content/enemy-teams.json',
     'projects/pal/content/battle-fields.json',
-    'projects/pal/assets/index.json',
   ],
   async journey({ newPage, baseURL, out, report, until, capture, health }) {
     Object.assign(report, { engine, lane: 'Q2', cases: [] })

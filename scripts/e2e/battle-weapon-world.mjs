@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict'
 import { resolve } from 'node:path'
 import { setTimeout as pause } from 'node:timers/promises'
+import { actors, equipmentCatalogue } from './battle-equipment-catalogue.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import {
-  actors,
-  equipmentCatalogue,
   equipmentScenario,
   gameWorldCheckpoint,
   loadEquipmentInputs,
@@ -12,7 +11,7 @@ import {
   room,
   scriptFixtureRoutes,
   worldEquipmentSources,
-} from './battle-weapon-world-scenarios.mjs'
+} from './battle-world-equipment-scenarios.mjs'
 import { runBrowserJourney } from './browser-journey.mjs'
 import { installCommittedRoutePlayback } from './committed-route.mjs'
 import { writeEvidenceArtifact } from './evidence-artifact.mjs'
