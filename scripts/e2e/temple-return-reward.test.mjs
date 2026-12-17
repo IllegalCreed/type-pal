@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { inspectHiveNotices } from './temple-return-battle-compare.mjs'
+import { inspectHiveNotices } from './temple-return-reward.mjs'
 
 // Two disjoint bands stand for the field and the verified notice. The
 // 205 peak distinguishes the two blend rules at level 31 (99 vs 100).

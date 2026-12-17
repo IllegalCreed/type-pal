@@ -21,21 +21,14 @@ import { sourceDialogueGroups } from './rendered-dialogue-comparison.mjs'
 import { checkSpriteResources } from './sprite-resource-contract.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
 import { assertStoryRecordingContexts, readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
-import {
-  hillsideVisualPaths,
-  readHillsideVisualOracle,
-  verifyReturnEncounter,
-} from './temple-return-battle-compare.mjs'
-import {
-  verifyAmbientActors,
-  verifyEnvoyDepartures,
-  verifyTimedCast,
-} from './temple-return-cast-compare.mjs'
+import { hillsideVisualPaths, readHillsideVisualOracle } from './temple-return-battle-compare.mjs'
+import { verifyAmbientActors, verifyTimedCast } from './temple-return-cast-compare.mjs'
 import {
   inspectContinuousChaseLineage,
   inspectRestoredChaseLineage,
   readChaseLineage,
 } from './temple-return-chase-compare.mjs'
+import { verifyEnvoyDepartures } from './temple-return-envoys.mjs'
 import { inspectInnDoorPatrol } from './temple-return-inn-door-patrol.mjs'
 import {
   compareReturnViews,
@@ -52,6 +45,7 @@ import {
   TEMPLE_RETURN_STANDING_START,
   TEMPLE_RETURN_START,
 } from './temple-return-route.mjs'
+import { verifyReturnEncounter } from './temple-return-settlement.mjs'
 
 const read = async (file) => JSON.parse(await readFile(resolve(repoRoot, file), 'utf8'))
 const originalCuts = [
