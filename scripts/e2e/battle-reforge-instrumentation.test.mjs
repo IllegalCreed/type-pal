@@ -405,3 +405,49 @@ test('spell cancellation observes each actual target before a later commit, incl
     }
   }
 })
+
+test('the trial driver waits for a drawn, input-ready reward page and releases it on advance', async () => {
+  const file = 'packages/reforge/src/battle/battle-settlement-presentation.ts'
+  const source = await readFile(new URL(`../../${file}`, import.meta.url), 'utf8')
+  let ready = false
+  const browser = vm.createContext({
+    exports: {},
+    __battleHarness: {
+      settlementInput(allowed) {
+        ready = allowed
+      },
+    },
+  })
+  const code = instrumentReforgeBattle(source, file).code
+  vm.runInContext(
+    ts.transpileModule(code, {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+    }).outputText,
+    browser,
+  )
+  const reward = { kind: 'exp-cash', exp: 1, cash: 3 }
+  const learned = { kind: 'learn-magic', name: '李逍遥', magicName: '气疗术' }
+  const pages = new browser.exports.BattleSettlementPresentation({
+    buildSettlement: () => [reward, learned],
+  })
+  pages.observeCorePhase('won', false)
+  assert.equal(ready, false)
+  const idle = new Set()
+  const enter = new Set(['Enter'])
+  assert.equal(pages.advance(299, idle), null)
+  assert.equal(pages.currentScreen, reward)
+  pages.markPageDrawn()
+  assert.equal(ready, false)
+  assert.equal(pages.advance(1, idle), null)
+  assert.equal(ready, true, 'the displayed reward now accepts Enter')
+  assert.equal(pages.advance(0, enter), null)
+  assert.equal(pages.currentScreen, learned)
+  assert.equal(ready, false, 'the previous page cannot authorize another press')
+  pages.markPageDrawn()
+  assert.equal(pages.advance(299, idle), null)
+  assert.equal(ready, false)
+  assert.equal(pages.advance(1, idle), null)
+  assert.equal(ready, true)
+  assert.equal(pages.advance(0, enter), 'victory')
+  assert.equal(ready, false)
+})

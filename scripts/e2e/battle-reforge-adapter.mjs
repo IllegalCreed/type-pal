@@ -37,6 +37,7 @@ let beforeLog = 0
 let terminal
 let sessionReady = false
 let settlementCount = 0
+let settlementReady = false
 let commandCount = 0
 let targetCancels = 0
 let seeded
@@ -389,6 +390,9 @@ const harness = {
         : 'performPlayerAction:incapacitated-return',
     })
   },
+  settlementInput(allowed) {
+    settlementReady = allowed
+  },
   settled() {
     settlementCount++
   },
@@ -458,7 +462,7 @@ const harness = {
       terminal: clone(terminal),
       failure,
       canConfirmDialogue: activeDialogue?.phase === 'waiting-input' && !terminal,
-      canConfirmSettlement: nativeState?.phase === 'won' && !activeDialogue && !terminal,
+      canConfirmSettlement: settlementReady && !activeDialogue && !terminal,
     }
   },
 }

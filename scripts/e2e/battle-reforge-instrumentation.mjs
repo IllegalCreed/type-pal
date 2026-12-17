@@ -13,6 +13,7 @@ export const REFORGE_BATTLE_TARGETS = [
   'packages/reforge/src/battle/enemy-hook-runtime.ts',
   'packages/reforge/src/dialog/dialog-box.ts',
   'packages/reforge/src/battle/battle-command-selection.ts',
+  'packages/reforge/src/battle/battle-settlement-presentation.ts',
 ]
 
 function observeSfx(node, ast, source, add, evidenceCall) {
@@ -102,6 +103,31 @@ function observeTargetCancel(node, ast, add, call) {
   )
 }
 
+function observeTrialSettlement(node, ast, add, call) {
+  if (ts.isExpressionStatement(node) && node.getText(ast) === 'this.pageDrawn = false') {
+    add('settlement-consumed', node.end, `\n${call('settlementInput', 'false')}`)
+    return
+  }
+  if (
+    !ts.isReturnStatement(node) ||
+    !node.expression ||
+    !ts.isBinaryExpression(node.expression) ||
+    node.expression.operatorToken.kind !== ts.SyntaxKind.AmpersandAmpersandToken ||
+    ts.findAncestor(node, ts.isMethodDeclaration)?.name.getText(ast) !== 'acceptPageInput'
+  )
+    return
+  const { left, right } = node.expression
+  assert.equal(left.getText(ast), 'this.elapsedMs >= SETTLEMENT_CONFIRM_MIN_MS')
+  assert.equal(right.getText(ast), "(pressed.has(' ') || pressed.has('Enter'))")
+  // Only the trial branch reaches the key check, after its own clock permits input.
+  add(
+    'settlement-key-begin',
+    right.getStart(ast),
+    '(globalThis.__battleHarness.settlementInput(this.pageDrawn), ',
+  )
+  add('settlement-key-end', right.end, ')')
+}
+
 /** Serve-only hooks at existing producers. Normal mode never replaces a native expression. */
 export function instrumentReforgeBattle(code, file, counter = 'none') {
   assert(['none', 'double-herb'].includes(counter), `unknown battle counter: ${counter}`)
@@ -112,6 +138,7 @@ export function instrumentReforgeBattle(code, file, counter = 'none') {
   const isBattleScene = file.endsWith('/battle/present-battle.ts')
   const isDialogBox = file.endsWith('/dialog/dialog-box.ts')
   const isCommandSelection = file.endsWith('/battle/battle-command-selection.ts')
+  const isSettlement = file.endsWith('/battle/battle-settlement-presentation.ts')
   const isEnemyHookRuntime = file.endsWith('/battle/enemy-hook-runtime.ts')
   const ast = ts.createSourceFile(file, code, ts.ScriptTarget.Latest, true)
   assert.equal(ast.parseDiagnostics.length, 0, `unparseable source: ${file}`)
@@ -125,6 +152,7 @@ export function instrumentReforgeBattle(code, file, counter = 'none') {
   const evidenceCall = (method, args = '') => `globalThis.__battleEvidence?.${method}(${args});\n`
   const visit = (node) => {
     const source = node.getText(ast)
+    if (isSettlement) observeTrialSettlement(node, ast, add, call)
     if (isCommandSelection) observeTargetCancel(node, ast, add, call)
     if (
       isEnemyHookRuntime &&
@@ -486,7 +514,9 @@ export function instrumentReforgeBattle(code, file, counter = 'none') {
                     ]
   const expectedForSource = isEnemyHookRuntime
     ? ['enemy-hook-chance-before', 'enemy-hook-chance-after']
-    : expected
+    : isSettlement
+      ? ['settlement-key-begin', 'settlement-key-end', 'settlement-consumed']
+      : expected
   assert.deepEqual(
     Object.keys(anchors).sort(),
     expectedForSource.sort(),
