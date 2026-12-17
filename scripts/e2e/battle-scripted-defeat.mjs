@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { recordGameAdvance } from './battle-key-dispatch.mjs'
 import { recordBattlePage } from './battle-page.mjs'
 import { scriptedDefeatObserver } from './battle-scripted-defeat-observer.mjs'
 import {
@@ -130,16 +131,7 @@ async function nextPress(page, key, phase, context, record) {
   if (engine !== 'game') return
   const previous = await page.evaluate(() => globalThis.__tpgs?.frameNum)
   if (previous === undefined) return
-  const consumed = await page.waitForFunction(
-    (frame) => globalThis.__tpgs.frameNum > frame && globalThis.__tpgs.frameNum,
-    previous,
-    { timeout: 3000 },
-  )
-  try {
-    input.gameLogic = { dispatchedFrame: previous, observedFrame: await consumed.jsonValue() }
-  } finally {
-    await consumed.dispose()
-  }
+  await recordGameAdvance(page, input, previous, 3000)
 }
 
 const confirmable = ({ box }) =>

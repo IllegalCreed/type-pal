@@ -11,10 +11,16 @@ export async function pressBattleKey(page, engine, actions, action) {
   if (engine !== 'game') return
 
   const dispatchedFrame = await page.evaluate(() => globalThis.__tpgs.frameNum)
+  await recordGameAdvance(page, input, dispatchedFrame, 3000)
+}
+
+// Call after the key reaches the browser. Title inputs can precede clock creation,
+// so each route decides when the clock is required and how long it may wait.
+export async function recordGameAdvance(page, input, dispatchedFrame, timeout) {
   const observed = await page.waitForFunction(
     (frame) => (globalThis.__tpgs.frameNum > frame ? globalThis.__tpgs.frameNum : false),
     dispatchedFrame,
-    { timeout: 3000 },
+    { timeout },
   )
   try {
     input.gameLogic = { dispatchedFrame, observedFrame: await observed.jsonValue() }
