@@ -25,6 +25,7 @@ import {
 import { readTemplePredecessor, verifyTempleRestore } from './mountain-temple-checkpoint.mjs'
 import { inspectTemplePresentation } from './mountain-temple-presentation.mjs'
 import { TEMPLE_END, TEMPLE_FRESH, TEMPLE_ROUTE, TEMPLE_SCENES } from './mountain-temple-route.mjs'
+import { assertStoryRecordingContexts } from './story-checkpoint-input.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const root = fileURLToPath(new URL('../../', import.meta.url))
@@ -174,9 +175,7 @@ async function readSide(path, engine, commands, originalActors, nightTint) {
   assert.deepEqual(report.errors, [])
   assert.equal(report.checks.terminalSave, 'passed')
   assert.equal(report.checks.terminalRestore, 'passed')
-  assert.equal(report.contexts.length, 2)
-  for (const context of report.contexts)
-    assert.deepEqual(context.initialDatabases, [], 'inherited browser database')
+  assertStoryRecordingContexts(report)
   assertInputLedger(report.actions, { requireReceipts: true })
   const def = report.dependencies.definition
   assert.equal(def.entry, 'scripts/e2e/mountain-temple.mjs')

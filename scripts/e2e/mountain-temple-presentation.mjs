@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { isDeepStrictEqual as equal } from 'node:util'
 import { TEMPLE_END, TEMPLE_MAPS, TEMPLE_SCENES, TEMPLE_START } from './mountain-temple-route.mjs'
 import { requireSceneTransferCoverage } from './scene-handoff.mjs'
+import { matchStoryCast } from './story-cast-binding.mjs'
 
 const maps = new Map(
   TEMPLE_SCENES.map((scene, i) => [scene, `map-${String(TEMPLE_MAPS[i]).padStart(3, '0')}`]),
@@ -26,45 +27,9 @@ function drawPose(actor, engine) {
   }
 }
 
-// One actor-render can cover several world paints. Keep the original range;
-// expanding it would let a bad throughRenderId allocate unbounded entries.
-function nativeCast(trace) {
-  const byActor = new Map()
-  for (const event of trace.events) {
-    if (event.kind !== 'actor-render') continue
-    const rows = byActor.get(event.id) ?? []
-    rows.push(event)
-    byActor.set(event.id, rows)
-  }
-  let index = -1
-  return (row, actor) => {
-    while (trace.worldRenders[index + 1]?.atMs <= row.atMs) index++
-    const render = trace.worldRenders[index]
-    if (!render || render.scene !== row.world.scene) return false
-    const draw = byActor
-      .get(actor.id)
-      ?.findLast(
-        (tap) =>
-          tap.sceneVisit === render.sceneVisit &&
-          tap.scene === render.scene &&
-          tap.renderId <= render.renderId &&
-          render.renderId <= tap.throughRenderId,
-      )
-    const state = draw?.state
-    return (
-      state?.drawStatus === 'drawn' &&
-      state.frameResourceId === actor.frameResourceId &&
-      state.frame === actor.frame &&
-      state.facing === actor.facing &&
-      state.drawOrder === actor.drawOrder &&
-      equal(state.geometry?.worldRect, actor.rect)
-    )
-  }
-}
-
 export function inspectTemplePresentation(presentation, inputs) {
   const { nightTint, cuts, originalActors, route, trace } = inputs
-  const drawn = nativeCast(trace)
+  const drawn = matchStoryCast(trace)
   const { engine, frames, worlds, dialogues, pixels, errors, overflow } = presentation
   const game = engine === 'game'
   assert.deepEqual(errors, [])
@@ -157,7 +122,7 @@ export function inspectTemplePresentation(presentation, inputs) {
         !actor.facing ||
         !Number.isInteger(actor.frame) ||
         actor.frameResourceId == null ||
-        (painted && !drawn(row, actor)) ||
+        (painted && !drawn(row.atMs, world.scene, actor)) ||
         !actor.rect.every(Number.isFinite)
       )
         issue('unbound-actual-sprite-draw', row, { actor: actor.id, expected, actual: actor })

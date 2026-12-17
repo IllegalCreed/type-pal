@@ -8,6 +8,16 @@ import { readCheckpointInput } from './evidence-artifact.mjs'
 import { readLongEvidenceArtifact } from './long-evidence.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 
+// Offline comparison accepts a verify or capture run. A predecessor must
+// additionally be a verified story, never a movie or a live-page fragment.
+export function assertStoryRecordingContexts(report) {
+  assert(['verify', 'capture'].includes(report.profile), 'invalid recording profile')
+  assert.equal(report.kind, report.profile)
+  assert.equal(report.contexts.length, 2)
+  for (const context of report.contexts)
+    assert.deepEqual(context.initialDatabases, [], 'inherited browser database')
+}
+
 // Standalone drivers cross a save boundary. Continuous drivers already own
 // a live page and must never install the predecessor in that page.
 export async function readStoryCheckpoint(from, engine, fragment) {
@@ -22,7 +32,7 @@ export async function readStoryCheckpoint(from, engine, fragment) {
   const [source, save] = artifacts
   const previous = source.value
   assert.equal(previous.profile, 'verify')
-  assert.equal(previous.kind, 'verify')
+  assertStoryRecordingContexts(previous)
   assert.equal(previous.case, 'story')
   assert.deepEqual(previous.errors, [])
   assert.equal(previous.route.status, 'passed')
@@ -36,9 +46,6 @@ export async function readStoryCheckpoint(from, engine, fragment) {
   assert.equal(previous.checks.terminalSave, 'passed')
   assert.equal(previous.checks.terminalRestore, 'passed')
   assert.equal(previous.persistence.freshContext, true, 'expected a fresh restore context')
-  assert.equal(previous.contexts.length, 2)
-  for (const context of previous.contexts)
-    assert.deepEqual(context.initialDatabases, [], 'inherited browser database')
   assert.equal(previous.contextTraces.length, 2)
   assert.equal(previous.endWorld.controlReturned, true)
   const inputBytes = await readFile(save.path)

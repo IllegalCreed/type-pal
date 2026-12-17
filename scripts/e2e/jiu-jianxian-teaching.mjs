@@ -320,7 +320,10 @@ export async function runJiuJianxianTeaching(args = process.argv.slice(2), live)
           report.failedPhase = phase
           await retainRejected(snapshot)
           if (!report.film) await film.diagnose(publishFilm)
-          if (filmDiagnostics.length) (report.secondaryDiagnostics ??= []).push(...filmDiagnostics)
+          if (filmDiagnostics.length) {
+            report.secondaryDiagnostics ??= []
+            report.secondaryDiagnostics.push(...filmDiagnostics)
+          }
           throw error
         }
       },

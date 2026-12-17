@@ -7,7 +7,7 @@ import { repoRoot } from './browser-journey.mjs'
 import { committedRouteReceipt } from './committed-route.mjs'
 import { continuousGrid } from './continuous-route.mjs'
 import { assertErrandCollector } from './errand-contract.mjs'
-import { readCheckpointInput, readEvidenceArtifact } from './evidence-artifact.mjs'
+import { readEvidenceArtifact } from './evidence-artifact.mjs'
 import { assertDependencyClosure, recordingDependencies } from './evidence-dependencies.mjs'
 import { fixedRoutePlan } from './fixed-route-plan.mjs'
 import { verifyInnTouchLeads } from './inn-touch-lead.mjs'
@@ -17,10 +17,11 @@ import {
   inspectNightExitPresentation,
   nightExitDialogueGroups,
 } from './night-exit-presentation.mjs'
-import { NIGHT_CASES } from './night-exit-route.mjs'
+import { NIGHT_CASES, NIGHT_START } from './night-exit-route.mjs'
 import { assertReforgeRestoreInput } from './restore-input-contract.mjs'
 import { checkSecretPassagePersistence } from './secret-passage-persistence.mjs'
 import { standingInputFinding } from './standing-input-comparison.mjs'
+import { assertStoryRecordingContexts, readLongStoryCheckpoint } from './story-checkpoint-input.mjs'
 import { compareStoryWorldResources } from './story-world-draw-resources.mjs'
 
 const removeSpacing = (text) => text.replace(/\s/gu, '')
@@ -283,6 +284,7 @@ async function side(path, engine, mode, commands, locale, nightTint) {
   assert.equal(report.checks.terminalSave, 'passed')
   assert.equal(report.checks.terminalRestore, 'passed')
   assert.deepEqual(report.errors, [])
+  assertStoryRecordingContexts(report)
   const def = report.dependencies.definition
   assert.equal(def.entry, 'scripts/e2e/night-exit.mjs')
   assert.equal(def.traceConfig, `scripts/e2e/night-exit-${engine}.config.mts`)
@@ -293,10 +295,13 @@ async function side(path, engine, mode, commands, locale, nightTint) {
   const sourceChanges = Object.entries(report.hashes)
     .filter(([file, recorded]) => current.hashes[file] !== recorded)
     .map(([file, recorded]) => ({ engine, file, recorded, current: current.hashes[file] }))
-  const prior = await readCheckpointInput(report.predecessor, engine, '013')
-  assert.equal(prior.artifacts[0].sha256, report.predecessor.reportSha256)
-  assert.equal(prior.artifacts[0].value.profile, 'verify')
-  assert.equal(prior.artifacts[0].value.checks.terminalRestore, 'passed')
+  const prior = await readLongStoryCheckpoint(
+    report.predecessor.report,
+    engine,
+    '013',
+    NIGHT_START.scene,
+  )
+  assert.deepEqual(prior.predecessor, report.predecessor)
   assert.equal(report.contextTraces.length, 2)
   const [presentation, saved, runTrace, freshTrace] = await Promise.all([
     readEvidenceArtifact(directory, report.presentation),
