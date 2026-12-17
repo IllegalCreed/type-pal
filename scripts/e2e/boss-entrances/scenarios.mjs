@@ -98,25 +98,28 @@ const southernParty = [taoyuanParty[0], cityParty[1], taoyuanParty[1]].map((memb
   defense: 390,
 }))
 export function partyFor(spec) {
-  const members =
-    {
-      xiaoyao: [party[0]],
-      'xiaoyao-protected': [{ ...party[0], defense: 350 }],
-      city: cityParty,
-      tomb: fullParty,
-      ming: mingOpeningParty,
-      taoyuan: taoyuanParty,
-      'anu-led': [taoyuanParty[1], taoyuanParty[0]],
-      shangshu: [party[1], party[0]],
-      'dali-altar': [cityParty[1], taoyuanParty[0], taoyuanParty[1]].map((member) => ({
-        ...member,
-        hp: 1950,
-        maxHP: 1950,
-        attack: 1020 - member.roleId * 60,
-      })),
-      'southern-palace': [southernParty[1], southernParty[0], southernParty[2]],
-      'baiyue-finale': southernParty.slice(0, 1),
-    }[spec.party] ?? party
+  const formations = {
+    xiaoyao: [party[0]],
+    'xiaoyao-protected': [{ ...party[0], defense: 350 }],
+    city: cityParty,
+    tomb: fullParty,
+    ming: mingOpeningParty,
+    taoyuan: taoyuanParty,
+    'anu-led': [taoyuanParty[1], taoyuanParty[0]],
+    shangshu: [party[1], party[0]],
+    'dali-altar': [cityParty[1], taoyuanParty[0], taoyuanParty[1]].map((member) => ({
+      ...member,
+      hp: 1950,
+      maxHP: 1950,
+      attack: 1020 - member.roleId * 60,
+    })),
+    'southern-palace': [southernParty[1], southernParty[0], southernParty[2]],
+    'baiyue-finale': southernParty.slice(0, 1),
+  }
+  if (spec.party !== undefined) {
+    assert(Object.hasOwn(formations, spec.party), `unknown boss party: ${spec.party}`)
+  }
+  const members = spec.party === undefined ? party : formations[spec.party]
   return spec.initialHP === undefined
     ? members
     : members.map((member) => ({ ...member, hp: spec.initialHP }))
@@ -2201,9 +2204,14 @@ function tianSource({ gameScene, rfScene }, commands, spec, body, object) {
   assert.deepEqual([commands[23617].opcode, commands[23617].operands], [0x25, [2430, 23297, 0]])
   assert.equal(gate.triggerLabel, 'L_23294')
   const selected = body.find(({ kind }) => kind === 'selectEntityBehavior')
-  assert.equal(selected.target.entity, 'e2429')
+  assert.deepEqual(selected.target, { scene: spec.scene, entity: 'e2429' })
+  assert.equal(selected.channel, 'trigger')
+  assert.equal(selected.selection.kind, 'use')
   const relocation = rfScene.entities.find(({ id }) => id === 'e2429')
-  assert(relocation.behaviors.trigger[selected.selection.value])
+  assert(
+    Object.hasOwn(relocation.behaviors.trigger, selected.selection.value),
+    'missing gate trigger',
+  )
   const { turns, spells } = readTurnStartStop(
     commands,
     object.scriptOnTurnStart,
