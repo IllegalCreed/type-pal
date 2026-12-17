@@ -4,7 +4,7 @@ import {
   compareMagicCasualty,
   comparePoisonCasualty,
 } from './battle-casualty-presentation.mjs'
-import { compareEnemyCast } from './battle-enemy-cast-presentation.mjs'
+import { compareEnemyCast, matchesEnemyCastPlan } from './battle-enemy-cast-presentation.mjs'
 import {
   compareAutomaticBlock,
   compareDefendRecovery,
@@ -287,6 +287,11 @@ export function validateBattlePresentation(trace, scenario) {
   })
   if (!validBattleFrames(frames, trace?.engine, playerCount)) {
     fail('integrity', 'rendered-frame-stream', { count: frames.length })
+    return result()
+  }
+
+  if (!matchesEnemyCastPlan(scenario.expected)) {
+    fail('oracle', 'enemy-cast-expectation', { probes: scenario.expected.enemyCasts })
     return result()
   }
 
