@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises'
 import { dirname, resolve } from 'node:path'
 import { checkBattleCapture } from './battle-capture.mjs'
 import { beeCases, beePostWin, beeWorldInput } from './battle-world-bee-scenario.mjs'
+import { assertBeeVictoryTrace } from './battle-world-bee-trace.mjs'
 import { assertPageInputTimes, assertWorldBattleInputs } from './battle-world-inputs.mjs'
 import {
   assertPostWinPredecessor,
@@ -286,7 +287,8 @@ async function checkTitleLoads(
   return loadReveal
 }
 
-function checkBeeApproach({ engine, actions, postWin }, row, trace) {
+function checkBeeApproach({ engine, actions, postWin }, row, story) {
+  const trace = engine === 'game' ? story.native : story
   const game = engine === 'game'
   const keys = actions.slice(row.actionRange.start, row.actionRange.end)
   const confirm = game ? 'Space' : 'Enter'
@@ -309,6 +311,7 @@ function checkBeeApproach({ engine, actions, postWin }, row, trace) {
     expected,
     'battle key sequence',
   )
+  assertBeeVictoryTrace(story, engine, keys)
   const contacts = game
     ? trace.handoff.filter((item) => item.stage === 'contact')
     : event(trace, 'contact')
@@ -363,11 +366,9 @@ async function inspectRun(row, recording) {
   const { engine, profile, load, actions, postWin } = recording
   assert.equal(row.seed, postWin ? beePostWin.seed : 99)
   const story = await load(row.raw)
-  assert.equal(story.overflow, false)
-  assert.deepEqual(story.errors, [])
   const rawBattle = engine === 'game' ? story.native : story
   assert.equal(story.seed, row.seed, 'recording seed')
-  checkBeeApproach(recording, row, rawBattle)
+  checkBeeApproach(recording, row, story)
   const rewardScroll = rewardScrollBoundary(engine, story)
   const progression = postWin ? inspectWinProgression(story, engine) : undefined
   const evidence = row.postBattleSave
